@@ -62,10 +62,11 @@ export const ACT3_FOES = {
     cycle: [move("Give Tongue", null, [word("pack", 2)]), move("Go for the Hocks", null, [word("pack", 6)], 2), move("Run with the Pack", null, [word("pack", 2)], 3)],
   },
   // The two move together: a small hit, a song for the herd, and the great one, which the song is the turn to lay for. With
-  // no song they hit for 66 in two turns, and a run with more than half its health ended there. grown: 98; 11, 13
+  // no song they hit for 66 in two turns, and a run with more than half its health ended there. The song makes them 1
+  // stronger: a turn that does nothing and costs them nothing could be held for ever by Déjà Moo. grown: 98; 11, 13
   night_rider: {
     name: "Night Rider", role: "regular", hp: 142, data: { at: "ahead" }, apart: 0,
-    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)]), move("Lights Out", "club", [hit(25)], 3)],
+    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)], 1), move("Lights Out", "club", [hit(25)], 3)],
   },
   // Nobody need fell it: it is cows. grown: 70
   night_herd: {
@@ -94,7 +95,7 @@ export const ACT3_FOES = {
   // It stops the third carriage for the turn the engine delivers in; it has no hit of its own. What it posts is worth most
   // to the Gun Van's many. grown: 64; 9, and +1 for all
   mail_van: {
-    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside" },
+    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside", flees: true },
     cycle: [move("Dead Letter", null, [word("freeze:third")]), move("Postage Paid", null, [everyFoe(2), block(6)])],
   },
   // ---- the hard fights ----
@@ -155,5 +156,21 @@ export const ACT3_FOES = {
       move("Hand on the Brake", null, [drag(1)]),
       move("Mind the Step", "club", [word("kick", 32), hit(33)], 4),
     ],
+  },
+  // Another way he fights: at dinner on the last carriage of his dining train, on the track beside hers. Only her carriages on
+  // the places beside him can hit him, and his dinner hits for each of those places (mechanics/train/foe-words/beside.ts). So
+  // she comes up for his other two moves and falls back for the first, and what hits belongs at the front.
+  devil_table: {
+    name: "The Devil Himself", role: "boss", hp: 1000, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
+    cycle: [move("Dinner Is Served", null, [word("serve", 16)], 3), move("I'll Have That One", "hook", [onCar(40, "car:beside")], 3), move("Spill the Gravy", "club", [hit(30)], 3)],
+  },
+  // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
+  // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps
+  // (mechanics/train/foe-words/moon.ts). His hits grow with the light, and the first takes the back carriage: so a turn in
+  // the dark is for coupling and for saving, and part of what is saved has to be Block. drawn: 1100; 22, 34, 46,
+  // and a good train took it all in the first full moon
+  devil_moon: {
+    name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", moon: { counts: [0, 1, 2] } }, stands: { tall: 1.5, on: "sky" },
+    cycle: [move("Sleep Tight", "bite", [onCar(22, "car:rear")], 3), move("Shadow Play", "bite", [hit(40)], 3), move("High Moon", "bite", [hit(54)], 3)],
   },
 } as const satisfies FoeRows;

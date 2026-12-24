@@ -69,12 +69,22 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
+  // Nothing is drunk here, so each bottle he gives is one he drinks (foes/show.test.ts plays the ones she drinks).
+  medicine_show: () => {
+    expect(on("medicine_show", "bottle")).toEqual(EIGHT);
+    expect(takes("medicine_show")[4]!).toBeGreaterThan(takes("medicine_show")[1]!);
+  },
   // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
   riverboat_queen: () => {
     const { first, step } = FOES.riverboat_queen.data.bets!;
     const starts = turns("riverboat_queen").map((t) => Number(t.signs.find((s) => s.sign === "bet")!.n));
     const by = starts.slice(1).map((n, i) => n - starts[i]!);
     expect([on("riverboat_queen", "bet"), starts[0], by[0], by.at(-1)! > step]).toEqual([EIGHT, first, step, true]);
+  },
+  devil_moon: () => {
+    expect(FOES.devil_moon.data.moon!.counts).toEqual([0, 1, 2]);
+    expect([on("devil_moon", "car-hit", "back"), on("devil_moon", "hit")]).toEqual([[1, 4, 7], [2, 3, 5, 6, 8]]);
+    expect([takes("devil_moon")[2]! > Math.max(...takes("devil_moon").slice(0, 2)), takes("devil_moon")[5]! > Math.max(...takes("devil_moon").slice(3, 5))]).toEqual([true, true]);
   },
   model_one: () => {
     const by = turns("model_one").slice(1).map((t, k) => t.takes! - turns("model_one")[k]!.takes!);
@@ -136,6 +146,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [1, 3, 5, 7]]),
   hangmans_widow: () => expect([on("her_hook", "hook", undefined, 0), on("her_hook", "hook", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
   devil: () => expect([on("devil", "hit"), on("devil", "drag"), on("devil", "pull"), on("devil", "guard")]).toEqual([EIGHT, [1, 3, 5, 7], [2, 4, 6, 8], [2, 4, 6, 8]]),
+  devil_table: () => expect([on("devil_table", "hit"), on("devil_table", "car-hit")]).toEqual([[1, 3, 4, 6, 7], [2, 5, 8]]),
   devil_aboard: () => expect([on("devil_aboard", "kick"), on("devil_aboard", "hit")]).toEqual([EIGHT.slice(1), EIGHT]),
 };
 

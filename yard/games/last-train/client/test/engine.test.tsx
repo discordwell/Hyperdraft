@@ -22,8 +22,9 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { winFight } from "../../test/helpers/chart-walk.ts";
 import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { engine } from "../engine.tsx";
-import type { Lay, LtEvent, LtObs, LtState, LtView } from "../shape.tsx";
+import type { Lay, LtEvent, LtObs, LtState, LtView, Model } from "../shape.tsx";
 import { layKey, liftKey, moveOf, readKey } from "../shape.tsx";
+import { flatcarCards } from "../table.tsx";
 
 const played = (s: GameState): Game => gameForRun(game, s.run);
 
@@ -243,7 +244,9 @@ describe("a scene between acts", () => {
 // Regression (a stranger's check, 2026-12-23): the Hangman took her back carriage before stop 10, and no page said she had one fewer.
 describe("the back carriage", () => {
   it("is told as taken by the one step that takes it, and stands behind the Hangman until he is beaten", () => {
-    let s: LtState = { inner: start(seedsOf("dev", 1)[0]!, "hard").inner, seam: [] };
+    // A run whose first act the Hangman ends.
+    const his = seedsOf("dev", 40).map((seed) => start(seed, "hard").inner).find((inner) => String(engine.observe({ inner, seam: [] }).bosses?.[0]) === "a1_hangman")!;
+    let s: LtState = { inner: his, seam: [] };
     const took: number[] = [];
     let cars = 0;
     for (let n = 0; n < 400 && s.inner.run.act === 1 && took.length === 0; n++) {
@@ -389,6 +392,29 @@ describe("the boxcars a fight opens with", () => {
     const first = opens.slice(0, at + 2).reduce((v, e) => engine.fold(v, e), engine.present({ ...s, inner: between({ fittings: ["long_siding"] }) }));
     expect(Object.keys(first.cars)).toHaveLength(2);
     expect(first.cars).toEqual(a!.folded.cars);
+  });
+
+  // Regression (a film, 2026-12-24): a boxcar is in no deck once the fight is over, and its small card stood empty while
+  // the last foe fell.
+  it("keep their small cards' faces while the blow that ends the fight plays", () => {
+    const start = engine.pack!.enter!(inFight(between({ fittings: ["long_siding"] }), "a1_heelers"));
+    const s = structuredClone(start) as unknown as { inner: { screen: { enc: { enemies: { hp: number }[] } } } };
+    s.inner.screen.enc.enemies.forEach((e) => (e.hp = 1));
+    let page = s as unknown as LtState;
+    let a: Act | null = null;
+    for (let n = 0; n < 12 && a?.after.inner.screen.view !== "reward"; n++) {
+      const acts = engine.observe(page).legal.map((l) => act(page, l.key));
+      const standing = (x: Act): number => (x.after.inner.screen.view === "encounter" ? x.after.inner.screen.enemies.length : 0);
+      a = acts.sort((x, y) => standing(x) - standing(y))[0]!;
+      if (a.after.inner.screen.view === "encounter") page = a.state;
+    }
+    expect(a!.after.inner.screen.view).toBe("reward");
+    const told = events(a!.shown), falls = told.findIndex((e) => e.e === "defeated");
+    expect(falls).toBeGreaterThanOrEqual(0);
+    const view = told.slice(0, falls + 1).reduce((v, e) => engine.fold(v, e), engine.present(page));
+    const small = (obs: LtObs) => flatcarCards({ obs, shown: a!.before, view, legal: [] } as unknown as Model).flatMap((f) => (f.coupled === null ? [] : [[f.coupled.kind, f.coupled.name]]));
+    expect(small(a!.before).filter(([kind]) => kind === "boxcar")).toHaveLength(2);
+    expect(small(a!.after)).toEqual(small(a!.before));
   });
 });
 

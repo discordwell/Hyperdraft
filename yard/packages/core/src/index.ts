@@ -71,7 +71,7 @@ export type { FoeThen, ForecastOpts, PlanUnknown, TurnForecast } from "./engine/
 export { UNHURT, realHp } from "./engine/unhurt.ts";
 
 export { coreOps } from "./ops/index.ts";
-export { hesitate, resume, showAgain, showMove } from "./ops/changeIntent.ts";
+export { hesitate, resume, showAgain, showMove, showsNext } from "./ops/changeIntent.ts";
 export { attackNow } from "./ops/attack.ts";
 export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";

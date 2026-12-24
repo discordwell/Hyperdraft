@@ -114,7 +114,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "spider reel wire legs metal drum",
   },
   fence: {
-    rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops.`,
+    rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops. Once every other foe is down, it leaves.`,
     looks: "scarecrow coat hat barbed wire gate cloak",
   },
   repo_man: {
@@ -219,7 +219,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "cannon gift ribbon gun present",
   },
   mail_van: {
-    rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger.",
+    rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger. Once every other foe is down, it leaves.",
     looks: "present box parcel gift wagon",
   },
   drover: {
@@ -249,6 +249,14 @@ const FOES: OwnEntries["foes"] = {
   devil_aboard: {
     rule: "From his second turn on he destroys the carriage he stands on, climbs onto the next one ahead, and hits you. On your front carriage there is no next one, and he hits you once more instead.",
     looks: "devil satan coat whip boss final second",
+  },
+  devil_table: {
+    rule: "Only the carriages beside his table can hit him, and each Highball brings up one more. On turns 1, 4 and 7 his dinner hits you for each of your places beside him.",
+    looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
+  },
+  devil_moon: {
+    rule: "The moon behind him is dark on turns 1 and 4, and nothing can hurt him then. On turns 3 and 6 it is full: he takes double damage, and hits you hardest. The energy and the cards you don't use stay yours for the next turn.",
+    looks: "devil satan moon night cord shadow eyes boss final act 3",
   },
 };
 

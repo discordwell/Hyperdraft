@@ -1,4 +1,4 @@
-// W, the wiki's key (wiki/glance.ts): a tap opens the wiki, held down it is only a look.
+// W, the wiki's key (wiki/key.ts): a tap opens the wiki, held down it is only a look.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GLANCE_MS, wikiTakes } from "../src/wiki/glance.ts";

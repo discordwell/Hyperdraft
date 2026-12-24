@@ -7,14 +7,11 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 
-/** The first fight's hint to lay (kit coordinator's choice c, 2026-12-19: "Tap a card, then a block."). */
-export const LAY_HINT_TOUCH = "Tap a card, then a block.";
 /** An empty block's words. */
 export const BLOCK_LINE_TOUCH = "Tap a card, then this block, to lay it.";
 
 /** The desk's sentences that name a mouse's gesture, each with a finger's. */
 export const TOUCH_SAYS: readonly (readonly [mouse: string, touch: string])[] = [
-  ["Drag cards onto blocks.", LAY_HINT_TOUCH],
   ["Drag a card here to lay it.", BLOCK_LINE_TOUCH],
 ];
 

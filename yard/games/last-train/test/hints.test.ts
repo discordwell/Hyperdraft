@@ -19,7 +19,7 @@ import { numberOn } from "../wiki/reads.ts";
 import { braces, does, same } from "./helpers/foe-work.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
-import { edit, trainIn } from "./helpers/train-fixture.ts";
+import { edit, nextFight, read, trainIn } from "./helpers/train-fixture.ts";
 
 const helps: Readonly<Partial<Record<FoeKey, string>>> = hints.helps;
 const line = (k: FoeKey): string => helps[k] ?? "";
@@ -56,6 +56,12 @@ const big = (k: FoeKey): readonly number[] => {
 const after = (turns: readonly number[]): readonly number[] => turns.map((t) => t + 1);
 const before = (turns: readonly number[]): readonly number[] => turns.map((t) => t - 1);
 
+/** How many bottles Doctor Sulfur hands out on a turn. */
+const bottlesOn = (turn: number): number => {
+  const { rounds, turns } = (FOES.medicine_show.data as { readonly bottles: { readonly rounds: readonly (readonly string[])[]; readonly turns: number } }).bottles;
+  return rounds[Math.min(rounds.length - 1, Math.floor((turn - 1) / turns))]!.length;
+};
+
 /** "On turns 2, 4 and 6", as a line says it. */
 const NAMED = /turns? \d+(?:(?:, | and | to | or )\d+)*/g;
 const numbers = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number);
@@ -85,9 +91,12 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   hound: [when("hound", (d) => word("pack")(d) && "n" in d && d.n === Math.max(...FOES.hound.cycle.flatMap((m) => m.does).map((x) => ("n" in x ? (x.n ?? 0) : 0))))],
   night_rider: [when("night_rider", (d) => "block" in d), big("night_rider")],
   mail_engine: [big("mail_engine")],
+  devil_moon: [when("devil_moon", onCar("rear")), big("devil_moon")],
   drover: [after(when("drover", word("drag")))],
   trestle_foreman: [when("sawyer", word("cut"))],
   sawyer: [when("sawyer", word("cut"))],
+  devil_table: [when("devil_table", word("serve"))],
+  medicine_show: [TURNS.filter((t) => bottlesOn(t) === 2)],
 };
 
 /** What else a line says of a foe that its row can hold, on both difficulties. */
@@ -344,6 +353,22 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     const burned = scene({ cars: HEADS(3), draw: ["brace", "brace", "brace", "brace", "brace", "scrap_heap"] }).end({ lever: "wide" }).end();
     expect(burned.foes[0]! - burned.play("scrap_heap").foes[0]!).toBe(5 + 3 * 5);
   },
+  twice_cooked: () => {
+    const s = scene({ cars: ["headbutt", "headbutt", "twice_cooked"], hand: ["rolling_blaze"] }).play("rolling_blaze").end().end();
+    expect(s.hand.filter((k) => k === "headbutt+")).toHaveLength(2);
+    expect(s.change({ energy: 0 }).lay("headbutt+", 1).lay("headbutt+", 2).end().train).toEqual(["headbutt+", "headbutt+"]);
+  },
+  all_change: () => {
+    const [with_, without] = [["dead_mans_switch", "headbutt", "headbutt"], ["brace", "headbutt", "headbutt"]].map((cars) => scene({ cars: cars as readonly Held[], hand: ["all_change"] }).play("all_change"));
+    expect([200 - with_!.foes[0]!, 200 - without!.foes[0]!, with_!.hand]).toEqual([2 * 2, 0, ["dead_mans_switch", "headbutt", "headbutt"]]);
+  },
+  carry_on: () => {
+    const won = scene({ cars: ["mail_car", "carry_on", "headbutt"], foes: [idle(2)] }).end();
+    const next = nextFight(won.s, "second", won.game);
+    expect(Object.keys(trainIn(next, won.game).cars)).toEqual(["1", "2"]);
+    // Five, and the Mail Car's.
+    expect(read(next, won.game).enc.piles.hand).toHaveLength(6);
+  },
   fire_drill: () => {
     const [with_, without] = [["headbutt", "fire_drill"], ["headbutt", "brace"]].map((cars) => scene({ cars: cars as readonly Held[] }).end({ lever: "wide" }).end());
     expect([with_!.train[0], without!.train[0], with_!.end().train[0]]).toEqual(["headbutt", undefined, undefined]);
@@ -371,13 +396,19 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     expect([s.end().hand.length, s.end().end().hand.length]).toEqual([8, 10]);
     expect(taken(s, 2)[1]).toBeGreaterThan(taken(s, 1)[0]!);
   },
-  gravy_train: () => {
-    const played = (hand: readonly Held[], first: boolean): readonly number[] => {
-      const s = first ? scene({ cars: ["gravy_train"], hand, energy: 3 }).play("brace") : scene({ cars: ["gravy_train"], hand, energy: 3 });
-      const next = s.play("round_trip");
-      return [next.energy - s.energy, next.hand.length - (s.hand.length - 1)];
-    };
-    expect([played(["brace", "round_trip"], true), played(["round_trip"], false)]).toEqual([[1, 4], [-1, 4]]);
+  deja_moo: () => {
+    const s = scene({ cars: ["deja_moo"], hand: ["cowlossus"] }).play("cowlossus");
+    const hit = 200 - s.foes[0]!;
+    expect([hit > 30, 200 - s.end().foes[0]!, s.end().energy]).toEqual([true, 2 * hit, 3]);
+  },
+  youre_hired: () => {
+    const s = scene({ hand: ["youre_hired", "double_shift"], foes: [hits(9, 10), idle()] }).play("youre_hired").lay("double_shift", 2).end();
+    // As he joins, as the Double Shift couples behind him, and twice in the pass.
+    expect(s.foes[1]).toBe(200 - 4 * 9);
+  },
+  look_no_hooves: () => {
+    const drawn = (cars: readonly Held[]): number => scene({ cars }).end().hand.length;
+    expect([drawn(["look_no_hooves", "headbutt"]), drawn(["look_no_hooves", "headbutt", "perpetual_mootion"])]).toEqual([0, 6]);
   },
   return_ticket: () => {
     const once = scene({ hand: ["return_ticket", "steam_hammer"], heat: 10, energy: 3 }).play("return_ticket").play("steam_hammer");

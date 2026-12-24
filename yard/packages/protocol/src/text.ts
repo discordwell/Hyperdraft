@@ -310,8 +310,9 @@ export function movesLine(m: MovesView): string {
 
 /** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
 function lostInAll(v: EncounterView, w: Words): string {
-  const { lost, afterBlock, unknown } = v.incoming;
-  return lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`;
+  const { lost, afterBlock, unknown, gold } = v.incoming;
+  const paid = gold === undefined ? "" : `; ${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`;
+  return paid + (lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`);
 }
 
 /** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */
@@ -386,7 +387,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}${comesTo}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names, plainEnd)}${tell}`);
-  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
+  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn, ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
   lines.push(...stageLines(v, w));
   for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
@@ -466,6 +467,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new: ${card(c)}`));
       lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
     }
+    else if (p.tears !== undefined) lines.push(`Take symbols off the case, one at a time: ${p.tears.from.map((x) => `up to ${x.n} off ${v.beats.flatMap((b) => b.steps).find((s) => s.key === x.step)?.name ?? x.step}`).join(", ")}.`);
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
     else lines.push(`Choose ${p.must === true ? "" : "up to "}${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to ${p.own?.pick ?? (w.exhaust === undefined ? "Exhaust" : useUpVerb(w))}.`);
   }

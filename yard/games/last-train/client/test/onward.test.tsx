@@ -110,11 +110,13 @@ describe("the last blow", () => {
     expect(after.filter((b) => b.beat === "cut" || b.beat === "hold")).toEqual([]);
   });
 
-  it("is followed by the open land for a moment, and then by the whole offer, 1.2 s after it and half of that at Fast", () => {
+  it("is followed by the open land for a moment, and then by what it paid, 1.2 s after it and half of that at Fast", () => {
     // The page turns 160 to 300 ms after the blow lands, by how heavy he is.
-    const whole = 230 + GOES.after + 2 * GOES.apart + GOES.rises;
-    expect(whole).toBeGreaterThan(1100);
-    expect(whole).toBeLessThanOrEqual(1250);
+    const first = 200 + GOES.after + GOES.rises;
+    expect(first).toBeGreaterThan(1150);
+    expect(first).toBeLessThanOrEqual(1250);
+    // All of it is there a moment later.
+    expect(2 * GOES.apart).toBeLessThanOrEqual(120);
     // The hand is down and the ground clear long before.
     expect(TURNS.won).toBeLessThanOrEqual(GOES.after - 200);
   });

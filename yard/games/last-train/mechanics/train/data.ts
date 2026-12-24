@@ -55,6 +55,7 @@ function cardDataProblem(raw: Json | undefined): string | null {
   if (typeof raw["key"] !== "string" || raw["key"] === "") return "its train data names no kind (key)";
   if (!PAINTS.includes(raw["paint"] as never)) return `its paint ${String(raw["paint"])} is none of ${PAINTS.join(", ")}`;
   if (!optional(raw, "route", (x) => ROUTES.includes(x as never))) return `its route ${String(raw["route"])} is none of ${ROUTES.join(", ")}`;
+  if (!optional(raw, "bottle", (x) => x === true)) return "its bottle is not true";
   if (!optional(raw, "owner", (x) => x === "LN216" || x === "LN217")) return `its owner row ${String(raw["owner"])} is neither LN216 nor LN217`;
   const own = raw["own"];
   if (own !== undefined && !ownShape(own)) return "its own words are not a sentence for a side, or one for each tier";
@@ -88,6 +89,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   role: [(x) => typeof x === "string" && Object.hasOwn(ROLE, x), "a boss's part, or herd"],
   town: [TOWN, "a model, a health of 1 or more, a step and a shell"],
   pricks: [some, "a health of 1 or more"],
+  flees: [(x) => x === true, "true"],
   mad: [some, "a Strength of 1 or more"],
   herd: [(x) => isObj(x) && some(x["stampede"]) && some(x["spared"]), "a stampede and the cows that are spared"],
   calls: [OTHER, "a foe and a health of 1 or more"],
@@ -96,7 +98,10 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   keeps: [(x) => typeof x === "string", "a foe"],
   mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
+  beside: [(x) => isObj(x) && some(x["n"]), "how many of your places are beside it as the fight starts, 1 or more"],
+  moon: [(x) => isObj(x) && Array.isArray(x["counts"]) && x["counts"].length > 0 && x["counts"].every(whole), "how many times a hit counts at each of its moves"],
   bets: [(x) => isObj(x) && some(x["first"]) && some(x["step"]) && optional(x, "hard", some), "a first bet and a step of 1 or more"],
+  bottles: [(x) => isObj(x) && some(x["turns"]) && Array.isArray(x["rounds"]) && x["rounds"].length > 0 && x["rounds"].every((r) => Array.isArray(r) && r.length > 0 && r.every((b) => typeof b === "string")), "the bottles of each round, and the turns a round lasts"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 
@@ -240,7 +245,8 @@ function enemyFaults(game: Game, def: EnemyDef): MechFault[] {
   const problem = foeDataProblem(def.mech?.[TRAIN]);
   if (problem !== null) out.push(fault("foe-data", `${path}.mech.${TRAIN}`, `${def.name}: ${problem}`));
   else {
-    const { town, calls, then, throws, keeps } = foeData(def)!;
+    const { town, calls, then, throws, keeps, bottles } = foeData(def)!;
+    for (const key of new Set(bottles?.rounds.flat())) if (dataOf(game)(key)?.bottle !== true) out.push(fault("foe-bottle", `${path}.mech.${TRAIN}.bottles`, `${def.name} hands out ${key}, which is no bottle of the game`));
     const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"], ["foe-other", "throws.foe", throws?.foe, "throws"], ["foe-other", "keeps", keeps, "keeps carriages for"]] as const;
     for (const [code, where, foe, does] of others) if (foe !== undefined && game.content.enemies[foe as EnemyId] === undefined) out.push(fault(code, `${path}.mech.${TRAIN}.${where}`, `${def.name} ${does} ${foe}, which is no enemy of the game`));
   }

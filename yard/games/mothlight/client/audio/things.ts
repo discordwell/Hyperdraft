@@ -213,6 +213,11 @@ export const THINGS = {
     paper(s, 0.12, 0.2, 1500, 800, 0.6);
     s.burst({ at: 0.27, dur: 0.05, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.55 });
   }),
+  // Up to the chart: two strokes of his wings, and the wind over the sea grows wide.
+  lift: fx("ui", 900, -3, 3, (s) => {
+    for (let i = 0; i < 2; i++) { const at = i * s.between(0.13, 0.16); s.burst({ at, dur: 0.12, type: "lowpass", freq: 330 + 60 * i, to: 150, q: 0.7, attack: 0.02, peak: 0.95 - 0.2 * i }); paper(s, at + 0.02, 0.09, 900, 500, 0.3); }
+    s.burst({ at: 0.08, dur: 0.78, type: "bandpass", freq: 360, to: 1250, q: 0.6, attack: 0.3, peak: 0.5 });
+  }),
   // A new day on the chart: an oar put in.
   oar: fx("effects", 900, -10, 2, (s) => {
     creak(s, 0, 0.32, 92, 0.35);
@@ -235,14 +240,6 @@ export const THINGS = {
   ),
 
   // A fight: the water parts. A hard one, and a keeper, from further down.
-  "fight.begins": fx("effects", 1700, -7, 1, (s) =>
-    room(s, 1.4, 1300, -8, (d) => {
-      slosh(d, 0, 1.0, 420, 1100, 1.2, 7);
-      warmth(d, 0.05, hz("D3"), 0.35, 1.4, 0.4);
-      warmth(d, 0.05, hz("A3"), 0.35, 1.4, 0.35);
-      warmth(d, 0.2, hz("D4"), 0.35, 1.2, 0.25);
-    }),
-  ),
   "fight.hard": fx("effects", 2400, -4, 1, (s) =>
     room(s, 1.8, 1000, -7, (d) => {
       thud(d, 0, 78, 0.8, 0.8);

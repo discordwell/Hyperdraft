@@ -11,9 +11,15 @@ import type { Draw, Marks, Pen, Point } from "./marks.ts";
 import { out, over } from "./marks.ts";
 import type { Standing } from "./parts.ts";
 import { afloat, starred, throwsOf } from "./ride.ts";
+import type { Missile } from "./shots.ts";
 import { shoot } from "./shots.ts";
 
 const DEG = Math.PI / 180;
+/**
+ * What a machine flings in one move, where that is not what its picture always throws (beats.tsx `FLINGS`): nothing of its own
+ * (the kitchens do: diner.ts), what it holds put into the carriage over it, or a missile.
+ */
+export type Fling = "kitchens" | "stabs" | Missile;
 /** Back against the brake, on at the train, and home, ms at Normal; it is stopped this long before what it throws lands. */
 const LEGS = { back: 200, on: 120, home: 240 } as const;
 const STOPS = DRIVES_MS - LEGS.back - LEGS.on;
@@ -21,6 +27,8 @@ const STOPS = DRIVES_MS - LEGS.back - LEGS.on;
 const BACK = { px: 34, share: 0.16, least: 16 } as const;
 const ON = { px: 90, share: 0.42 } as const;
 const STANDS_MS = 40;
+/** The furthest one that stabs rolls for it, as a share of its height. */
+const STABS = 0.75;
 /** How far its nose goes up on the way back, and down as it is stopped. */
 const NOSE = { up: 0.5 * DEG, down: 1.5 * DEG } as const;
 /** The least a chain and a hook are drawn, as a share of their size at scale 1. */
@@ -39,11 +47,15 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/copy_works": [0.6, 0.88],
   "enemy/bessemer_two": [0.36, 0.77],
   "enemy/riverboat_queen": [0.45, 0.16],
+  // The bottle springs up from under his mallet.
+  "enemy/medicine_show": [0.45, 0.2],
   "enemy/rail_gang": [0.353, 0.282],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
   "enemy/gun_car": [0.42, 0.72],
   "enemy/cold_front": [0.2, 0.48],
+  // The point of his fork, held out.
+  "enemy/devil_table": [0.149, 1.016],
 };
 const MOUTH = [0.42, 0.36] as const;
 /** What a hook goes out on, where that is no chain of steel: hers is wool. */
@@ -91,10 +103,17 @@ export class Drives {
    * has one; `to`: what it strikes; `room`: from its back to the page's edge; `ahead`: from its front to the back of the
    * one before it on its rail, which it runs no nearer to; `chips`: the ink of the Riverboat Queen's.
    */
-  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number; readonly chips?: string }): void {
-    const { lands, pace, at, k } = o;
+  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number; readonly chips?: string; readonly flings?: Fling }): void {
+    const { lands, pace, at, k, flings } = o;
     const dir = f.faces === "right" ? 1 : -1;
-    const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), on = Math.max(0, Math.min(ON.px, ON.share * f.height, o.ahead));
+    const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), ahead = Math.max(0, Math.min(ON.px, ON.share * f.height, o.ahead));
+    const [x, y] = MOUTHS[f.art] ?? MOUTH;
+    const mouth = (): Point => {
+      const s = at();
+      return s === null ? { x: 0, y: 0 } : { x: s.x + dir * x * s.w, y: s.y - y * s.h };
+    };
+    // One that stabs what stands over it rolls until it is under that.
+    const on = flings === "stabs" ? Math.max(-STABS * f.height, Math.min(STABS * f.height, dir * (o.to().x - mouth().x))) : flings === "kitchens" ? 0 : ahead;
     const stops = lands - STOPS * pace, sets = stops - LEGS.on * pace, from = sets - LEGS.back * pace;
     const was = o.first ? undefined : this.drives.get(f.id);
     const d: Drive = was ?? { legs: [], stopped: [], back };
@@ -102,15 +121,27 @@ export class Drives {
     d.legs.push({ at: sets, ms: LEGS.on * pace, to: on, goes: runs }, { at: lands + STANDS_MS * pace, ms: LEGS.home * pace, to: 0, goes: smooth });
     d.stopped = [...d.stopped, stops];
     this.drives.set(f.id, d);
-    const throws = throwsOf(f.art);
-    if (o.first && !afloat(f.art)) this.brakes(throws === "steam", from, sets, dir, at, k);
+    const throws = flings ?? throwsOf(f.art);
+    if (o.first && flings !== "kitchens" && !afloat(f.art)) this.brakes(throws === "steam", from, sets, dir, at, k);
+    if (throws === "kitchens") return;
+    if (throws === "stabs") return this.stabs(lands, pace, mouth, o.to, k);
     if (throws === "hook") return this.casts(f.id, lands, pace, dir, { ...o, ink: LINES[f.art] ?? DRAW.steel });
-    const [x, y] = MOUTHS[f.art] ?? MOUTH;
-    const mouth = (): Point => {
-      const s = at();
-      return s === null ? { x: 0, y: 0 } : { x: s.x + dir * x * s.w, y: s.y - y * s.h };
-    };
     shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k, flashed: starred(f.art), ...(o.chips === undefined ? {} : { chips: o.chips }) });
+  }
+
+  /** The fork goes up out of his hand into what stands over him, and its handle shakes there. */
+  private stabs(lands: number, pace: number, from: () => Point, to: () => Point, k: number): void {
+    const goes = lands - SHOT_MS * pace, ends = lands + 260 * pace;
+    this.marks.add(goes, ends, (pen, t) => {
+      const [a, b] = [from(), to()];
+      const u = over(t, goes, lands - goes), v = over(t, lands, ends - lands);
+      const turn = Math.atan2(b.y - a.y, b.x - a.x) + 0.16 * Math.sin(30 * v) * (1 - v);
+      const long = Math.hypot(b.x - a.x, b.y - a.y) * u * (1 - out(over(v, 0.6, 0.4)));
+      if (long < 4) return;
+      const tip = 26 * k;
+      pen.at(a.x, a.y, turn).poly([0, -4.5 * k, long, -4.5 * k, long, 4.5 * k, 0, 4.5 * k], DRAW.steel, 3 * k);
+      for (const side of [-1, 1]) pen.poly([long - 4 * k, side * 3 * k, long + 4 * k, side * 11 * k, long + tip, side * 9 * k, long + tip, side * 5 * k, long + 8 * k, side * 5 * k], DRAW.steel, 3 * k);
+    });
   }
 
   /** What its brake throws up as it is driven back against it: steam out of the cylinders of one that has them, else sparks from under its wheels. */

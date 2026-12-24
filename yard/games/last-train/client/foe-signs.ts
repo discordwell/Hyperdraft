@@ -37,6 +37,7 @@ export const SIGN_SAYS = {
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
   "bet-block": { title: "Bets on your Block", line: "Have as much Block as she bets when your turn ends, and she loses that much health and doesn't hit you. Have less, and she hits you for what she bet." },
+  bottle: { title: "Drinks what you leave", line: "Each bottle you drink makes him do this turn's act once more. Each one you leave he drinks himself: the number beside it is the Strength he gets, for the rest of the fight." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 
@@ -61,11 +62,14 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   ash: { glyph: "ash", number: true },
   cast: { glyph: "cast", number: true },
   copies: { glyph: "hit", number: true },
+  serve: { glyph: "hit", number: true },
   tip: { glyph: "tip", number: false },
   cut: { glyph: "cut", number: false },
   kick: { glyph: "kick", number: false },
   call: { glyph: "arrive", number: false },
   bet: { glyph: "bet", number: true },
+  cure: { glyph: "guard", number: true },
+  drinks: { glyph: "bottle", number: true },
 };
 
 /** A word's sign, whatever carriage it names after its colon ("board:rear"); null for a word that is no foe's. */
@@ -81,7 +85,7 @@ export const signNumber = (ev: string, n: number): number | null => (n > 0 && (f
 export const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
 /** What follows the number of a word that hits once for that much of each thing it counts. */
-const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies" };
+const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies", serve: " a place" };
 
 /** The chips the wiki draws for a foe's word to the train: the fight's sign and its number. */
 export const mechChips: MechChips = (op) => {
@@ -101,23 +105,38 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
     signs: actionChips(content, hard && a.hardEffect !== undefined ? { ...a, effect: a.hardEffect } : a, mechChips, hitGlyph).map(({ part, n }) => ({ glyph: part.part === "mech" ? part.glyph : part.part === "status" ? part.status : (PART_GLYPHS[part.part] ?? "act"), n })),
   }));
 
+/** The moon behind a foe, dark, half and full: the light his hits taken count by (types.ts `FoeData.moon`). */
+export type MoonGlyph = "moon-dark" | "moon-half" | "moon-full";
+const MOONS: readonly { readonly glyph: MoonGlyph; readonly title: string }[] = [
+  { glyph: "moon-dark", title: "Dark moon" },
+  { glyph: "moon-half", title: "Half moon" },
+  { glyph: "moon-full", title: "Full moon" },
+];
+
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
+  flees: { glyph: "flee", title: "Won't fight alone" },
   twice: { glyph: "twice", title: "Two moves a turn" },
   mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },
   then: { glyph: "then", title: "Fights on" },
-  // On its bar at half, not among its badges (table.tsx `halfOf`).
+  // On its bar at half, not among its badges (table.tsx `barMarkOf`).
   throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },
+  beside: { glyph: "beside", title: "Beside you" },
+  // As it is drawn off a fight; in one, the moon as it stands (`traitSign`).
+  moon: { glyph: "moon-full", title: "The moon behind him" },
 };
 
-/** The number beside the sign of a thing a foe has of its own, as it is now; null for one with none. */
-export const traitNumber = (t: FoeTrait, data: FoeData): number | null => (t === "bursts" ? data.bursts!.at : null);
+/** What stands beside the sign of a thing a foe has of its own, as it is now: its number, or what a hit on it counts by; null for one with none. */
+export const traitNumber = (t: FoeTrait, data: FoeData): number | string | null => (t === "bursts" ? data.bursts!.at : t === "beside" ? data.beside!.n : t === "moon" && data.moon!.now !== undefined ? `×${data.moon!.now}` : null);
+
+/** The sign of a thing a foe has of its own, as it is now: the moon's by its light. */
+export const traitSign = (t: FoeTrait, data: FoeData): (typeof TRAIT_SIGNS)[FoeTrait] => (t === "moon" && data.moon!.now !== undefined ? MOONS[data.moon!.now]! : TRAIT_SIGNS[t]);

@@ -64,8 +64,8 @@ export const GOES = {
   /** An offered card comes up, each so long behind the one before it. */
   rises: 230,
   apart: 55,
-  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered. A press ends it (`useComes`). */
-  after: 640,
+  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered: 1.2 s from the blow to its cards. A press ends it (`useComes`). */
+  after: 800,
   /** The same for the next offer on that land: what lay there of the last one goes first. */
   clears: 230,
   /** The board beside her on the chart comes out. */
@@ -101,7 +101,8 @@ export function gaveBy(was: Observation, now: Observation): Gave {
   return {
     cards: b.filter((c) => !had.has(Number(c.uid))).map((c) => ({ uid: Number(c.uid), card: String(c.card) })),
     lost: [...had.keys()].filter((u) => !has.has(u)),
-    better: [...had].filter(([u, c]) => (has.get(u)?.tier ?? c.tier) > c.tier).map(([u]) => u),
+    // An upgrade in a fight is the fight's (Twice Cooked), and its own events tell it.
+    better: was.screen.view === "encounter" ? [] : [...had].filter(([u, c]) => (has.get(u)?.tier ?? c.tier) > c.tier).map(([u]) => u),
     fittings: now.run.relics.map((r) => r.relic as string).filter((r) => !worn.has(r)),
     gold: now.run.gold - was.run.gold,
   };

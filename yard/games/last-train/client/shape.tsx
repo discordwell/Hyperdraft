@@ -162,6 +162,8 @@ export type FightObs = {
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
+  /** The cards that start the next fight coupled if this one is won, the cards laid coupled first, each on its carriage; `stands` false: there is no place for it there, and it goes into the draw pile. Absent: none (carry.ts `ridesNext`). */
+  readonly stays?: readonly { readonly card: number; readonly flatcar: number; readonly stands: boolean }[];
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
@@ -240,6 +242,10 @@ export type LtView = {
   readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
   /** The bets that stand (`TrainView.bets`), as each is settled or called off: what lies on her rake (rail/pot.ts). */
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
+  /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
+  readonly beside: number | null;
+  /** The foe with the moon behind it, and what a hit on it counts by the move it shows (moonlight.ts); null while it shows none. */
+  readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -523,6 +529,8 @@ export const ZONE = {
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
   lay: (flatcar: number): string => `lay:${flatcar}`,
+  /** What a foe who puts cards in your hand holds out (Doctor Sulfur's bottle): they come from there. */
+  foe: (uid: number): string => `foe:${uid}`,
 } as const;
 
 /** Drop targets (`data-drop`): a play with no target, a foe, a flatcar. */
@@ -579,11 +587,11 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bet-block",
+  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bottle", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
+  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move",
+  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart
@@ -667,6 +675,8 @@ export type TrainLayout = {
   /** Daisy on the engine's open footplate, and her plate. */
   readonly hero: Spot & { readonly plate: Rect };
   readonly foes: readonly FoeSpot[];
+  /** The moon over the train, in a fight whose foe stands in it (layout.tsx `MOON`): its middle and its radius. */
+  readonly moon?: Point & { readonly r: number };
   /** The engine's Heat and the caboose's Drag, each a glyph and its number on its vehicle. */
   readonly heat: Rect;
   readonly drag: Rect;
@@ -689,6 +699,8 @@ export type LayoutInput = {
   readonly held?: readonly number[];
   /** How high the riders on the caboose stand over its roof, in engine heights: the Drag's count stands over their heads. */
   readonly roof?: number;
+  /** How many of her places are beside a foe whose own train runs beside hers (types.ts `FoeData.beside`); absent where none does. */
+  readonly beside?: number;
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */

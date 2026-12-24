@@ -7,8 +7,10 @@ import type { Doing } from "./acts.ts";
 import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, shareOf } from "./acts.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { copyDealt } from "./foe-words/copies.ts";
+import { lightOn } from "./foe-words/moon.ts";
 import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
+import { fallsAs } from "./hire.ts";
 import { holding } from "./holds.ts";
 
 /** Whether a foe stands on the board now. */
@@ -48,6 +50,7 @@ export function hitNow(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): { readonly n
 export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
   const { n, times } = hitNow(ctx, act, d);
   let felled = false;
+  delete d.fell;
   for (let i = 0; i < times && !ctx.port.over(); i++) felled = (act.to === undefined ? hitOne(ctx, d, n) : hitEach(ctx, d, act.to, n)) || felled;
   makesRoom(ctx);
   if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);
@@ -91,7 +94,8 @@ const fromTheHand = (ctx: TrainCtx, d: Doing): boolean => d.at.face === "played"
 
 /**
  * One hit, through the port: the foe is marked hit this turn (the smoke lifts), and a car's adds what it took to its damage
- * this run. A card's from the hand deals a foe in the air half, before a Flag makes it more. A car's hit is heard, and so
+ * this run. A card's from the hand deals a foe in the air half, before a Flag makes it more; one on a foe in the moon counts
+ * as many times as its light says, and in the dark it is told as a hit for nothing, and nothing follows it. A car's hit is heard, and so
  * is a foe that falls; then the hit costs Daisy what a foe that pricks says, unless it won the fight. `only`: it is a hit
  * on one foe, so what its fall sets off (foes.ts `kinFell`) comes before anything that hears it: an answer never hits a
  * herd the fall has spared.
@@ -101,9 +105,12 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   const car = d.at.face === "coupled" ? d.at : null;
   const own = foeOwn(ctx, foe);
   const byHand = fromTheHand(ctx, d);
+  const fell = fallsAs(ctx, foe);
   const lands = car !== null ? n + holding(ctx, "hitsMore", 0) : own?.air === true && byHand ? Math.floor(n / 2) : n;
-  const took = ctx.port.hit(foe, lands, d.at.face === "bolted" ? d.at.key : d.at.card, true);
+  const light = lightOn(ctx, foe, own);
+  const took = ctx.port.hit(foe, lands * light, d.at.face === "bolted" ? d.at.key : d.at.card, true);
   ctx.sees?.hit?.(foe);
+  if (light === 0) return 0;
   if (!s.turn.hitFoes.includes(foe)) s.turn.hitFoes.push(foe);
   if (car !== null) {
     const k = String(car.card);
@@ -114,7 +121,8 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   d.dealt += took;
   if (!standing(ctx, foe)) {
     if (only) kinFell(ctx);
-    happens(ctx, "felled", { ...aboutOf(d), foe }, d.chain);
+    (d.fell ??= []).push(fell);
+    happens(ctx, "felled", { ...aboutOf(d), foe, fell }, d.chain);
   }
   if (own?.pricks !== undefined && !ctx.port.over()) {
     ctx.port.emit("prick", own.pricks, { foe });

@@ -280,7 +280,8 @@ describe("what a foe has of its own", () => {
     for (const [kind, d] of Object.entries(game.content.enemies)) {
       // What the Company Town throws is on its bar, at half its health (ahead.test.tsx holds it there).
       // What the Riverboat Queen bets stands over her as a count, beside what she hits for (queen.test.tsx).
-      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
+      // What Doctor Sulfur hands her is in her hand (show.test.tsx).
+      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, bottles: _bottles, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
       const badge = badgeOf(foeDataOf(game, enemyId(kind)));
       expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {
@@ -347,8 +348,8 @@ describe("a foe's word to the train", () => {
     }));
     expect([...drawn.values()].filter((d) => d.glyph === "act")).toEqual([]);
     expect([drawn.get("kick"), drawn.get("call")]).toEqual([{ glyph: "kick", n: null }, { glyph: "arrive", n: null }]);
-    // Those three deal the same thing: a hit, for each of something or for what the carriages dealt.
-    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack" && w !== "copies").map(([, d]) => d.glyph);
+    // Those four deal the same thing: a hit, for each of something or for what the carriages dealt.
+    const apart = [...drawn].filter(([w]) => !["bill", "pack", "copies", "serve"].includes(w)).map(([, d]) => d.glyph);
     expect(new Set(apart).size).toBe(apart.length);
   });
 });

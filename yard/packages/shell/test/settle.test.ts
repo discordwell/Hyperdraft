@@ -83,6 +83,41 @@ describe("a control that has just come up", () => {
     expect(s.settled(trophy, 2080, false)).toBe(true);
   });
 
+  // Regression (2026-12-24, the published Beast on a phone): GO ON, a page over the whole window that is only read, came up
+  // under the press on CONTINUE before it, and every press in the half second after it was drawn was lost.
+  it("but one that only puts away what is read takes any press once it is drawn, but for his last made twice", () => {
+    const goOn = inside(inside(null));
+    /** CONTINUE pressed at 1000, GO ON put there by it and drawn at `drawn`; whether a press at `at`, in the same place, goes to it. */
+    const presses = (drawn: number, at: number, read = true) => {
+      const s = new Settling(MS);
+      s.pressed(1000, false);
+      s.came(goOn.parentElement!, drawn, 1016);
+      return s.takes(goOn, "go-on", at, true, read);
+    };
+    expect(presses(1050, 1350), "as soon as he can have read it").toBe(true);
+    expect(presses(1050, 1350, false), "any other control").toBe(false);
+    expect(presses(1050, 1200), "a double tap on CONTINUE").toBe(false);
+    expect(presses(2300, 2310), "drawn late on a busy page").toBe(true);
+    expect(presses(Infinity, 2200), "not drawn yet").toBe(false);
+    const s = new Settling(MS);
+    s.pressed(1000, false);
+    s.came(goOn, 1050, 1016);
+    expect(s.clicks(goOn, 1200), "the click of a press that came down on CONTINUE").toBe(false);
+    expect([s.takes(goOn, "go-on", 1200, true, true), s.takes(goOn, "go-on", 1310, true, true)], "a press that went nowhere is no first of two").toEqual([false, true]);
+  });
+
+  it("and a key's press the same: Enter on CONTINUE made twice leaves the page that is only read, and the next puts it away", () => {
+    const [s, on, goOn] = [new Settling(MS), inside(null), inside(null)];
+    expect(s.keys(on, 1000, false)).toBe(true);
+    s.came(goOn, Infinity, 1016);
+    expect(s.keys(goOn, 1400, true), "not drawn yet").toBe(false);
+    s.came(goOn, 1050, 1016);
+    expect([s.keys(goOn, 1200, true), s.keys(goOn, 1310, true)]).toEqual([false, true]);
+    s.pressed(2000, false);
+    expect(s.keys(goOn, 2200, true), "nor right after a press by hand").toBe(false);
+    expect(s.keys(on, 2210, false), "any other control the focus is on takes every one").toBe(true);
+  });
+
   it("nor after a card of his hand, nor what was there before his press", () => {
     const s = new Settling(MS);
     const end = inside(null);

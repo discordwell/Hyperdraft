@@ -1,5 +1,5 @@
-// The fights the game opens by themselves (content/starts.ts): the Slag Run and the three cards of Milk It's, their state
-// made with no client.
+// The fights the game opens by themselves (content/starts.ts): the Slag Run, the three cards of Milk It's and those of You're
+// Hired's, their state made with no client.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
@@ -79,6 +79,24 @@ describe("the Slag Run, opened by itself", () => {
   });
 });
 
+describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
+  const cook = (): GameState => startState(game, "cook", 7);
+
+  it("opens on turn 1 with all three in the hand, and Twice Cooked coupled, where neither the foes' fire nor its own Play line reaches it", () => {
+    const s = cook();
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
+    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
+    expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
+    expect(STARTS.cook.coupled.slice(2, -1)).toEqual(["twice_cooked"]);
+  });
+
+  it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {
+    const s = take(take(cook(), "endTurn:").state, "endTurn:").state;
+    const back = enc(s).piles.hand.filter((h) => s.run.deck[h.uid]!.tier > 0).map((h) => kindOf(s, h.uid));
+    expect(back).toHaveLength(2);
+  });
+});
+
 describe("Milk It, Moove Over and Go Down Swinging, opened by themselves", () => {
   const milk = (runSeed = 7): GameState => startState(game, "milk", runSeed);
 
@@ -97,5 +115,20 @@ describe("Milk It, Moove Over and Go Down Swinging, opened by themselves", () =>
     const r = take(s, "endTurn:");
     expect(r.events.flatMap((e) => (e.e === "mech" && e.ev === "line" ? [e.about?.card] : []))).toEqual([front]);
     expect(fightTrain(r.state).cars[at(1)]).toBeUndefined();
+  });
+});
+
+describe("You're Hired, Déjà Moo and Look, No Hooves, opened by themselves", () => {
+  it("opens on turn 1 with all three in the hand, and a foe about to hit that the first of them fells: he rides along", () => {
+    const s = startState(game, "hired", 7);
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_repo"), 1]);
+    const hand = enc(s).piles.hand.map((h) => kindOf(s, h.uid));
+    expect(hand).toEqual(STARTS.hired.hand);
+    expect(hand).toEqual(expect.arrayContaining(["youre_hired", "deja_moo", "look_no_hooves"]));
+    const [bailiff] = enc(s).enemies;
+    const r = step(game, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: bailiff!.uid }, { events: false });
+    if (!r.ok) throw new Error("the card is not played");
+    expect(enc(r.state).enemies.map((e) => e.uid)).not.toContain(bailiff!.uid);
+    expect(kindOf(r.state, fightTrain(r.state).cars[at(5)]!)).toBe("hired_hand");
   });
 });

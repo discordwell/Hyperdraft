@@ -44,6 +44,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
 import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
+import type { FoeKey } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { fullWords } from "../mechanics/train/carriages.ts";
@@ -251,6 +252,9 @@ function whichOf(map: MapFacts, id: string): string {
  */
 const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
+/** What a boss does that a train is built for on the way to him, said from the act's first stop on. */
+const BOSS_DOES: Readonly<Record<string, string>> = { devil_table: "Only the carriages beside his table can hit him, and each Highball brings up one more." } satisfies Partial<Record<FoeKey, string>>;
+
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
@@ -285,7 +289,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const trouble = foesOf(s);
   const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
   const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
-  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const line = [boss !== null ? `The boss at the end of Act ${act}. ${BOSS_DOES[boss.foe] ?? ""}`.trim() : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
   // To whoever cannot see it, the name says what is won there and what was left there too.
@@ -407,9 +411,9 @@ const TRAIN_LEAST = 150;
 
 /**
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
- * health, the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
+ * health and each fitting bolted on, its picture saying its name and what it does. The deck is in the shell's corner.
  */
-export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean; /** How far a fight's train goes up on the page of what it paid (land.tsx). */ readonly up?: number }) {
+export function TrainBar(props: { readonly model: Model; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean; /** How far a fight's train goes up on the page of what it paid (land.tsx). */ readonly up?: number }) {
   const o = pageObs(props.model)?.inner;
   return o === undefined ? null : <BarOf {...props} o={o} />;
 }
@@ -432,13 +436,13 @@ const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold
  * The same bar over a page that is a panel's (Buck's cab, gift.tsx), whose own stands under it and takes no press.
  * Regression (the look at the stops, 2026-12-23): in the cab DECK, RULES and SETTINGS were dim and none of them opened.
  */
-export function BarOver(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean }) {
+export function BarOver(props: { readonly model: Model; readonly train?: boolean }) {
   const o = pageObs(props.model)?.inner;
   return o === undefined ? null : <BarItems {...props} o={o} shows={barNumbers(props.model, o)} over />;
 }
 
 /** `over`: it stands over the page's own, which is the one read for what it shows. `under`: the page's own while that one stands, no higher than its page: a page has no layer of its own, so its bar covered the live one. */
-function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
+function BarItems(props: { readonly model: Model; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
   const { hp } = barNumbers(props.model, o);
@@ -972,7 +976,7 @@ export function RunPage(props: Props) {
   return (
     <div ref={page} data-region="run" style={{ position: "absolute", inset: 0 }}>
       {stopOf(props.model) !== null ? <StopPage model={props.model} box={props.box} send={props.send} /> : props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} />}
-      <TrainBar model={props.model} send={props.send} train={stopOf(props.model) === null} />
+      <TrainBar model={props.model} train={stopOf(props.model) === null} />
     </div>
   );
 }

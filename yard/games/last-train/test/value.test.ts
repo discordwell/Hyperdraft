@@ -47,7 +47,7 @@ const NO_HAND: HandRates = { dmg: 0, block: 0, cost: 1, draw: 5, plays: 3, spend
 /** The starter's hand: Headbutt 6 and Brace 5, half each, three plays of five. */
 const STARTER_HAND: HandRates = { ...NO_HAND, dmg: 3, block: 2.5 };
 
-const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, cinders: 0, pan: 0, hp: 80, ...o });
+const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, kept: 0, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, blows: {}, cinders: 0, pan: 0, hp: 80, ...o });
 
 /** A train on a fake fight: the cards on flatcars from 1, a foe of `hp` at `at`. */
 function trainOn(cars: readonly CardKey[], o: { readonly hp?: number; readonly at?: Trouble; readonly heat?: number; readonly drag?: number; readonly flatcars?: number; readonly tuning?: Partial<TrainTuning> } = {}): { readonly f: FakeFight; readonly ctx: TrainCtx } {
@@ -80,6 +80,26 @@ function townTrain(models: readonly ReturnType<typeof model>[], o: { readonly to
 
 /** The leaf's own price of the foe and Daisy beside the train's: what the leaf reads with this much foe health. */
 const leafTotal = (cars: readonly CardKey[], hp: number, leaf: Leaf): number => -FOE_HP * hp + runsWorth(trainOn(cars, { hp }).ctx, leaf);
+
+describe("a turn that draws no hand, and a foe that joins", () => {
+  const worth = (cars: readonly CardKey[], hp: number): number => runsWorth(trainOn(cars, { hp, flatcars: 8 }).ctx, leafWith({ hand: STARTER_HAND, hits: 10, typicalHits: 10 }));
+
+  it("charges a turn with no hand for the plays it goes without, so Look, No Hooves is worth its place behind a long train and not behind a short one", () => {
+    const hooves = (cars: readonly CardKey[]): number => worth([...cars, "look_no_hooves"], 300) - worth([...cars, "brace"], 300);
+    expect(hooves(["headbutt"])).toBeLessThan(0);
+    expect(hooves(["cowcatcher", "headbutt", "headbutt", "slag_shot", "cowcatcher", "headbutt"])).toBeGreaterThan(0);
+  });
+
+  it("has a foe that falls ride the coupled You're Hired's train, with its hits on average for its blow", () => {
+    const f = fakeFight([{ key: "a", hp: 2, at: "ahead" }, { key: "b", hp: 400, at: "ahead" }]);
+    const ctx = fakeCtx(f, { flatcars: 4 });
+    (["headbutt", "youre_hired"] as const).forEach((k, i) => onFlatcar(ctx, f, i + 1, addCard(f, i + 1, k)));
+    const [first, second] = ctx.port.foes().map((x) => x.uid);
+    const dealt = (blow: number): number => playRuns(ctx, leafWith({ blows: { [first!]: blow, [second!]: 5 } })).dealt;
+    expect(dealt(0)).toBe((2 + 6) * HORIZON);
+    expect(dealt(9)).toBe((2 + 6 + 9) * HORIZON);
+  });
+});
 
 describe("the copy of the train it plays ahead on", () => {
   it("is the same train, and shares nothing with it but the rules a card left", () => {
@@ -553,7 +573,7 @@ describe("the train's value through the engine, on the probe pack", () => {
       if (es.enc.outcome !== null) break;
       const t = trainOf(game, leaf);
       const ctx = ctxOf(es, t);
-      const dry = playRuns(ctx, leafOf(es, ctx.port, ctx.data)).runs[0]!;
+      const dry = playRuns(ctx, leafOf(es, ctx)).runs[0]!;
       const gang = es.enc.enemies[0]!.hp;
       startPlayerTurn(es);
       expect(gang - (es.enc.enemies[0]?.hp ?? 0), `turn ${es.enc.turn}`).toBe(dry.dmg);
