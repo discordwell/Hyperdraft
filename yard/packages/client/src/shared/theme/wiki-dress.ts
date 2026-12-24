@@ -69,6 +69,8 @@ export const WIKI_DRESS = `
 .wk .wk-one-event .wk-scenic { border-radius: 0; box-shadow: 0 0 0 9px var(--slip-lit), 0 0 0 10px var(--w-line), 13px 14px 0 9px color-mix(in srgb, var(--paper-shade) 45%, transparent); margin: 10px; }
 .wk .wk-scene { overflow: visible; margin: 14px 0 6px 6px; border: 9px solid var(--slip-lit); box-shadow: 0 0 0 1px var(--w-line), ${LIES}; }
 .wk .wk-scene::before { ${clip(34, "44px", -34)} }
+/* on a phone the name begins higher, and the clip holds the corner beside it */
+[data-form="phone"].wk-root .wk-scene::before { left: 10px; top: -22px; width: 24px; height: 47px; }
 .wk .wk-scene .wk-ground { overflow: hidden; background: var(--slip-ink); }
 .wk .wk-scene .wk-left { --w-ink: var(--slip-lit); --w-ink-2: var(--slip); color: var(--slip-lit); --w-shade: var(--paper-shade); --w-bad: var(--form-bar); --w-link: var(--form-bar); }
 .wk .wk-scene .wk-step { color: var(--slip-lit); }
