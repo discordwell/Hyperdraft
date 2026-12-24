@@ -4,7 +4,7 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, EnemySlot, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
-import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -55,10 +55,8 @@ type Beast = {
 function nose(b: Beast): TraitDef[] {
   const op = b.lunge?.effect.find((o) => o.op === "attack");
   if (b.lunge === undefined || op === undefined || op.op !== "attack") return [];
-  const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
   const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
-  const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
-  return [{ id: "smells_moult", name: "Smells a moult", says: `Moult while it is not attacking, and it comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
+  return [{ id: "smells_moult", name: "Smells a moult", says: smellsSays(b.lunge.name, `${op.amount}${more ? " or more" : ""}`, typeof op.times === "number" ? op.times : 1, op.flags?.includes(PAST) === true) }];
 }
 
 /** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
@@ -110,9 +108,21 @@ export function or(room: CaseDef, ...foes: string[]): CaseDef {
   return { ...room, mech: { [MOULT]: data as unknown as Json } };
 }
 
-/** On Hard, more come in as turn 2 ends, however many are dead by then, where the room is met at the act's stop `from` or later (`RoomData.moreFrom`). */
-export const more = (room: CaseDef, from: number, first: string, ...others: string[]): CaseDef => ({
-  ...room,
-  hardWaves: [{ enemies: [slot(first), ...others.map(slot)], turn: 3, onItsTurn: true }],
-  mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), moreFrom: from } as unknown as Json },
-});
+/**
+ * What the room is on Hard from the act's stop `from` on (`RoomData.late`). `comes`: they come in as turn 2 ends, even if everybody is
+ * dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
+ * "sexton@buries", a move no order names: already at it.
+ */
+export function late(room: CaseDef, from: number, { comes = [], opens }: { readonly comes?: readonly string[]; readonly opens?: readonly string[] }): CaseDef {
+  const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
+    if (foe === "") return [];
+    const { enemy, at } = placed(foe);
+    if (enemy !== room.enemies[i]?.enemy) throw new Error(`${room.id} has no ${foe} in place ${i + 1}`);
+    return [[i, at === undefined ? null : actionId(at)]];
+  });
+  return {
+    ...room,
+    ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: 3, onItsTurn: true }] }),
+    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
+  };
+}
