@@ -363,6 +363,7 @@ describe("the signs on a card in the hand", () => {
     expect(gives("moove_over")).toBe("guard 7, move, + / move, +");
     expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 1, light 1, + / (hand 1)", "upgrade 2, light 2, + / (hand 1)"]);
     expect(gives("all_change")).toBe("change / hand 1, +");
+    expect([gives("look_no_hooves"), gives("look_no_hooves", 1)]).toEqual(["no-hand, passes 4, + / no-hand, passes 3, +", "no-hand, passes 6, + / no-hand, passes 4, +"]);
     expect([gives("carry_on"), gives("carry_on", 1)]).toEqual(["fire, label 1, + / (label 2)", "fire, label 2, + / (label 2+)"]);
     const undrawn = playable.filter((d) => !/draw/i.test(words(String(d.id)))).map((d) => String(d.id));
     expect(wearing("draw").filter((id) => undrawn.includes(id))).toEqual([]);
