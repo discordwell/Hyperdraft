@@ -52,8 +52,8 @@ describe("marks", () => {
       const lines = paths(glyph.svg);
       // Check the contents of every full-sized disc and every wide turning arc.
       const round = lines.filter(d => /[Aa](?:[89]|1\d)(?:\.\d+)? /.test(d));
-      // Besides mana only a mouth that is open and a window with one in it are round: neither is read as a pearl at 19 px (2026-12-23).
-      if (round.length) expect([...MANA, "generic", "eat", "swallow"], key).toContain(key);
+      // Besides mana only a mouth that is open, a window with one in it and the whorl of END TURN are round: none is read as a pearl at 19 px (2026-12-24).
+      if (round.length) expect([...MANA, "generic", "eat", "swallow", "round"], key).toContain(key);
       for (const d of lines) {
         expect(d, key).not.toMatch(/M[\d. ]+(L[\d. ]+){3}Z/);
       }
