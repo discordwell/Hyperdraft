@@ -141,13 +141,13 @@ export function liftedAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">,
   return e !== null && e.e === "mech" && e.by === LINE && e.ev === FOE_EV.lifted && e.about?.foe !== undefined ? { foe: e.about.foe as number, n: e.n, replay: d.replay, at: d.at } : lifted;
 }
 
-/** A trick of hers in the claw that has just struck her: his from that blow on, which the log has before what it takes, until he is home and it is told that he has it. */
-export function takenAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, taken: Taken | null): Taken | null {
+/** A trick of hers in the claw that has just struck her, his whose blow it is (`draws`): his from that blow on, which the log has before what it takes, until he is home and it is told that he has it. */
+export function takenAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, taken: Taken | null, draws: Draws | null): Taken | null {
   if (d.cue.t !== "event") return taken;
   const e = d.cue.event, act = d.cue.within.at(-1)?.children ?? [], seized = (x: (typeof act)[number]): boolean => !isBlock(x) && x.e === "mech" && x.by === LINE && x.ev === FOE_EV.seized;
   if (seized(e)) return null;
-  const has = e.e === "hit" && e.target.unit === "player" ? act.slice(act.indexOf(e) + 1).find(seized) : undefined;
-  return has !== undefined && !isBlock(has) && has.e === "mech" && has.about?.foe !== undefined ? { foe: has.about.foe as number, replay: d.replay, at: d.at } : taken;
+  const takes = draws !== null && e.e === "hit" && e.target.unit === "player" && act.slice(act.indexOf(e) + 1).some(seized);
+  return takes ? { foe: draws.foe, replay: d.replay, at: d.at } : taken;
 }
 
 /** The tricks a foe has taken off her line so far; any other cue leaves them off. */
@@ -354,10 +354,10 @@ export const slice: Slice<Shape> = {
     const fallen = fallenAt(d, local.fallen ?? null);
     const paid = paidAt(d, local.paid ?? null);
     const lifted = liftedAt(d, local.lifted ?? null);
-    const taken = takenAt(d, local.taken ?? null);
     const wiped = wipedAt(d, local.wiped ?? NONE_WIPED);
     const framed = framedAt(d, local.framed ?? NONE_FRAMED, landed);
     const draws = drawsAt(d, local.draws ?? null);
+    const taken = takenAt(d, local.taken ?? null, draws);
     const flung = flungAt(d, local.flung ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
