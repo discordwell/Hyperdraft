@@ -210,6 +210,9 @@ export const CARD_KEYS = [
   "say_your_prayers",
   "when_in_rome",
   "not_yet",
+  "lap_of_honour",
+  "back_to_basics",
+  "any_second_now",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
