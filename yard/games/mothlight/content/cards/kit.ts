@@ -60,7 +60,6 @@ type More = {
   readonly whenBurns?: (up: number) => Op[];
   readonly needs?: (up: number) => Need;
   readonly held?: (up: number) => Held;
-  readonly over?: (up: number) => number;
   /** It would do nothing in a run whose lantern is never lit. */
   readonly light?: true;
 };
@@ -84,7 +83,7 @@ export function card(key: string, name: string, rarity: ActionCardDef["rarity"],
   };
   const side = (up: number): Side => {
     const less = more.less?.(up) ?? null;
-    return { ...(less === null ? {} : { less }), ...(more.whenBurns ? { whenBurns: more.whenBurns(up) } : {}), ...(more.needs ? { needs: more.needs(up) } : {}), ...(more.held ? { held: more.held(up) } : {}), ...(more.over ? { over: more.over(up) } : {}) };
+    return { ...(less === null ? {} : { less }), ...(more.whenBurns ? { whenBurns: more.whenBurns(up) } : {}), ...(more.needs ? { needs: more.needs(up) } : {}), ...(more.held ? { held: more.held(up) } : {}) };
   };
   const base = face(0);
   return { id: cardKey(key), name, rarity, archetype: rarity === "starter" ? "starter" : "neutral", symbols: [],

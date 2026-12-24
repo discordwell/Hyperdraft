@@ -10,7 +10,7 @@ import { Found, resultsOf } from "../src/wiki/frame/Found.tsx";
 import { Short } from "../src/wiki/frame/Peek.tsx";
 import { cap, madeOf, placeFrom } from "../src/wiki/frame/made.ts";
 import { EventPage, EventsPage } from "../src/wiki/frame/pages/events.tsx";
-import { FoesPage } from "../src/wiki/frame/pages/foes.tsx";
+import { FoePage, FoesPage } from "../src/wiki/frame/pages/foes.tsx";
 import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
 import { HowPage } from "../src/wiki/frame/pages/how.tsx";
 import { NowPage, gathered, wornBy } from "../src/wiki/frame/pages/now.tsx";
@@ -47,6 +47,17 @@ describe("the wiki's pages", () => {
   it("tell two of one name apart among all the foes by more than the act they stand under", () => {
     const foes = [squid(2), { ...squid(2), id: "old_squid", health: { regular: "90" } }, squid(3)];
     expect(words(drawn({ foes }, <FoesPage />))).toContain("Squid 20 health Squid 90 health Act 3 Squid");
+  });
+
+  // Harrow, 2026-12-24: whoever steps in as the second of a kind may be another person, and the page drew the first three times over.
+  it("say of each of a kind in a fight which of them it is, for the game to draw", () => {
+    const turns = { turns: [{ signs: [] }] }, row = (foe: string, from: number) => ({ foe, from, regular: turns });
+    const e: Partial<Entries> = { foes: [{ ...squid(1), fights: ["reef"] }, { ...squid(2), fights: ["reef"] }], fights: [{ id: "reef", name: "The Reef", act: 1, kind: "plain", rows: [row("squid_1", 1), row("squid_2", 1), row("squid_1", 2), row("squid_1", 4)] }] };
+    const w = wikiOf(e), box = { w: 1440, h: 900 }, whose: Draw = { ...draw, Pic: ({ pic, nth }) => <i data-who={`${pic} ${nth ?? "-"}`} /> };
+    const html = renderToStaticMarkup(<FrameContext.Provider value={{ w, draw: whose, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}><FoePage id="squid_1" ask={null} lit={LIT} /></FrameContext.Provider>);
+    const who = [...html.matchAll(/data-who="e:(squid_\d [^"]*)"/g)].map((m) => m[1]);
+    // At the head he, then the others and the next two of his kind; in the table his rows first.
+    expect(who).toEqual(["squid_1 -", "squid_2 0", "squid_1 1", "squid_1 2", "squid_1 0", "squid_1 1", "squid_1 2", "squid_2 0"]);
   });
 
   // Pelagic's lead, 2026-12-24: "the wiki's frame has no place for an event's ways".

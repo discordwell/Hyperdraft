@@ -31,7 +31,7 @@ const beside = <A extends object, B extends object>(a: A, b: Apart<A, B> extends
 let joined: Table | null = null;
 function table(): Table {
   joined ??= {
-    acts: beside(beside(beside(beside(BASE.acts, PASS.acts), HAND.acts), GUARD.acts), LOAD.acts),
+    acts: beside(beside(beside(beside(beside(BASE.acts, PLAY.acts), PASS.acts), HAND.acts), GUARD.acts), LOAD.acts),
     tallies: beside(beside(beside(beside(beside(BASE.tallies, PLAY.tallies), PASS.tallies), HAND.tallies), GUARD.tallies), LOAD.tallies),
     hears: beside(beside(beside(beside(beside(BASE.hears, PLAY.hears), PASS.hears), HAND.hears), GUARD.hears), LOAD.hears),
     holds: beside(beside(beside(beside(beside(beside(BASE.holds, PLAY.holds), PASS.holds), HAND.holds), GUARD.holds), LOAD.holds), ROAD.holds),

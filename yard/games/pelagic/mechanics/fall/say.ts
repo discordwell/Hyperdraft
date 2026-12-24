@@ -16,7 +16,7 @@ import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { cardByUid, faceAt, foeOf, idOf } from "./data.ts";
 import { borrowed, byId, foodNeeded, has, hunterOf, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
-import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
+import { TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
 import { PACK, ownAway } from "./own.ts";
@@ -578,8 +578,6 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
     case "toughness":
       return `${who} has +${n} toughness this turn`;
-    case "next":
-      return `${who} keeps ${n} of what it has grown for the next fight it joins`;
     case "costs":
       return `${who} costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case "free":
@@ -605,11 +603,9 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
 export function deedSaid(game: Game, deed: FightDeed): string {
   switch (deed) {
     case "together":
-      return `${andList(TOGETHER.map((key) => creatureName(game, key)))} ${TOGETHER.length === 1 ? "stands" : "stand"} on your floor`;
+      return `neither ${TOGETHER.map((key) => creatureName(game, key)).join(" nor ")} has sunk in this fight`;
     case "untouched":
       return "you have lost no health this fight";
-    case "crowd":
-      return `${CROWD_AT_WIN} or more followers stand on your floor`;
   }
 }
 

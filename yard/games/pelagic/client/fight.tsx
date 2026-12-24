@@ -54,7 +54,7 @@ import { Done } from "./done.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PHONE_GHOST, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -64,7 +64,7 @@ import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
 import { called } from "./meant.ts";
 import { useMurmurs } from "./murmur.ts";
-import { AskLook, useAway } from "./offered.tsx";
+import { AskLook, Said as Told, saidRoom, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
@@ -85,6 +85,7 @@ import { GuardGone, Whose } from "./whose.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
+import { Pencil, endsByKey, isSure, unmadeOf, useEnds } from "./unmade.tsx";
 import { doneRect, Ways } from "./ways.tsx";
 import { lesson } from "./ends.ts";
 
@@ -198,13 +199,14 @@ function Price(props: { readonly n: number; readonly size: number; /** A dark st
   );
 }
 
+const pressEnd = (): void => document.querySelector<HTMLElement>(`[data-control="${CONTROL.endTurn}"]`)?.click();
 function Verdict(props: { readonly board: Board; readonly rect: Rect }) {
   const { verdict, doubt } = props.board;
   const v = verdict === null ? null : VERDICT[verdict];
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line(props.board) ?? "Nothing ends this turn." });
   if (v === null) return null;
   // YOU WIN looks like a key, lime like END TURN's shell under it, and people press it: it presses END TURN. YOU DIE is a sign alone.
-  const press = verdict === "wins" ? () => document.querySelector<HTMLElement>(`[data-control="${CONTROL.endTurn}"]`)?.click() : undefined;
+  const press = verdict === "wins" ? pressEnd : undefined;
   return (
     <div {...tip} onClick={press} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, ...(press && { cursor: "pointer" }), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={verdict === "dies" ? "dies" : "strike"} size={24} />
@@ -248,7 +250,7 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
     <span style={{ position: "relative", display: "flex", width: "100%", height: "100%", alignItems: "flex-end", justifyContent: "center" }}>
       <style>{END_TURN_CSS}</style>
       <svg aria-hidden="true" data-shell="" viewBox="-58 -58 116 116" style={{ position: "absolute", left: 0, right: 0, marginInline: "auto", top: 0, height: phone ? "100%" : "92%", aspectRatio: "1", borderRadius: "50%", ...(doomed ? { filter: "hue-rotate(228deg) saturate(1.1) brightness(.78)" } : {}) }} dangerouslySetInnerHTML={{ __html: SHELL_SVG }} />
-      <span className="display" data-words="end-turn" style={{ position: "relative", width: "100%", padding: phone ? "3px 0" : "6px 0", borderRadius: phone && v !== null ? 10 : 999, background: doomed ? DOOM : "var(--ink)", color: "var(--paper)", fontSize: phone ? 14 : 20, lineHeight: 1.05, textAlign: "center", whiteSpace: "nowrap", border: `var(--stroke-hair) solid ${doomed ? LOSS : "var(--line)"}` }}>
+      <span className="display" data-words="end-turn" style={{ position: "relative", width: "100%", padding: phone ? "3px 0" : "6px 0", borderRadius: phone && v !== null ? 10 : 999, background: doomed ? DOOM : "var(--ink)", color: "var(--paper)", fontSize: (phone ? 14 : 20) * Math.min(1, 8.6 / props.words.length), lineHeight: 1.05, textAlign: "center", whiteSpace: "nowrap", border: `var(--stroke-hair) solid ${doomed ? LOSS : "var(--line)"}` }}>
         {phone && v !== null && (
           <span data-region="verdict" data-verdict={verdict!} style={{ display: "block", fontSize: 18, fontWeight: 850, color: doomed ? LOSS : "var(--game-glow)" }}>
             {v.words}
@@ -271,25 +273,15 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
  */
 export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first.", costs: "Yours eat, then strike, before the hunt does." } as const;
 
-/**
- * END TURN with an ink half given ends the turn, and what is in her arms is seen to go home to the hand as it does (ink.tsx).
- * What the ink still wants is seen before the press: the arm that waits. Regressions: two cards in her arms went without a
- * word (the player of 2026-12-22); then the press only gave them back and the turn went on (a stranger, 2026-12-23: "with one
- * card in and one place empty I pressed End Turn: the turn did not end"; the lead: a press goes through).
- */
-function armsHome(m: Model, send: Send<Shape>): void {
-  if (m.local.arms.length > 0) send({ kind: "local", msg: { t: "arms", arms: [] } });
-}
-
-function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; /** The board, once nothing is told: what the turn comes to. */ readonly board: Board | null }) {
+function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; /** The board, once nothing is told: what the turn comes to as END TURN ends it. */ readonly board: Board | null; /** What has not happened, once END TURN was pressed on it. */ readonly anyway: string | null }) {
   const verdict = props.board?.verdict ?? null;
   const costs = props.board === null ? 0 : turnCosts(props.board);
   const doubt = props.board?.doubt === true;
   const bait = props.board === null || props.board.playing ? 0 : props.board.bait.comes;
-  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.${bait > 0 ? ` For what it cost you, ${bait} food falls as your next turn starts.` : ""}` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.anyway !== null ? `${props.anyway} End the turn, and it goes back to your hand.` : props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.${bait > 0 ? ` For what it cost you, ${bait} food falls as your next turn starts.` : ""}` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
-      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} bait={bait} />
+      <EndTurnFace words={props.anyway === null ? props.words : "END ANYWAY"} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} bait={bait} />
     </ActionButton>
   );
 }
@@ -407,7 +399,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
-  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card), card);
+  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card), card, paceOf(m.shell.settings) > 0);
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
@@ -531,6 +523,11 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
+  const unmade = unmadeOf(m, card), sure = isSure(m, unmade);
+  const presses = useEnds(m, send, unmade, end !== null);
+  /** What END TURN comes to now, without what has still to happen: the water shows that too. */
+  const real = board.playing ? null : (unmade?.real ?? board);
+  const wins = board.verdict === "wins" && real?.verdict !== "wins";
   const handFace = (uid: number) => {
     const h = cardOfHand(uid);
     return h === null ? null : faceInHand(h, uid, viewOf(uid));
@@ -575,7 +572,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
       {dives && <style>{DIVES}</style>}
-      <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
+      <RunBar m={m} box={box} send={send} foot={l.bandTop} then={board} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
@@ -589,7 +586,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
       {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
-      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
+      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} pace={paceOf(m.shell.settings)} onPick={inked} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {fetcher !== undefined && <AtHome o={o} t={t!} fish={fetcher} stage={l.stage} card={phone ? { w: 78, h: 110 } : z.card} phone={phone} send={send} />}
@@ -606,13 +603,12 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
 
       {/* ---- the right column */}
       <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
-      {l.verdict !== null && !board.playing && <Verdict board={board} rect={l.verdict} />}
+      <span onPointerDownCapture={presses.down} style={{ display: "contents" }}>{l.verdict !== null && real !== null && (unmade !== null && (wins || sure) ? <Pencil rect={l.verdict} wins={wins} unmade={unmade} sure={sure} onClick={pressEnd} /> : <Verdict board={real} rect={l.verdict} />)}</span>
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.filter((x) => x.uid === m.local.arms.at(-1)?.card).map(called)[0] ?? null) : null} />
       <div
         className="row"
-        onClickCapture={() => {
-          if (end !== null) armsHome(m, send);
-        }}
+        onPointerDownCapture={presses.down}
+        onClickCapture={presses.click}
         style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}
       >
         {done !== null ? (
@@ -620,9 +616,10 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
             DONE
           </ActionButton>
         ) : (
-          <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} board={board.playing ? null : board} />
+          <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} board={real} anyway={sure ? unmade!.line : null} />
         )}
       </div>
+      {phone && sure && <Told x={l.endTurn.x} end={l.endTurn.x + l.endTurn.w} y={l.endTurn.y - saidRoom(true) - 14} phone pace={paceOf(m.shell.settings)}>{unmade!.line}</Told>}
 
       {/* ---- the piles, the limit and the hand */}
       {piles}
@@ -658,7 +655,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
         // before the words go under 14, and all of it where they need it.
         least={wordsAt(laid[0])}
         wordsFirst
-        {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ spots, cards, size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
+        {...(phone ? { ghost: PHONE_GHOST, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ spots, cards, size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
       />
       <Dealt hand={l.hand} spots={new Map(cards.flatMap((c, i) => (laid[i] === undefined ? [] : [[c.uid, laid[i]] as const])))} card={{ w: laid[0]?.w ?? z.card.w, h: laid[0]?.h ?? z.card.h }} backdrop={backdrop} pace={paceOf(m.shell.settings)} />
       {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} hand={l.hand} cards={row.flatMap((h) => { const v = viewOf(h.uid); return v === null ? [] : [{ uid: h.uid, clouds: v.clouds }]; })} />}
@@ -726,8 +723,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (key !== "e") return false;
   const end = endTurnKey(m.legal);
   if (end === null) return false;
-  armsHome(m, send);
-  send({ kind: "act", key: end });
+  if (endsByKey(m, send)) send({ kind: "act", key: end });
   return true;
 };
 

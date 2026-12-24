@@ -50,6 +50,9 @@ ${P} .m-start[data-asking] > .m-start-line { position: absolute; z-index: 1; lef
 ${P} .m-start-line > .m-slip.m-slip { display: block; left: 0; top: 0; width: 100%; height: 100%; opacity: 1; } ${P} .m-start-line > span { position: relative; }
 ${P} .m-smalls { margin: 2px 0 0 -9px; flex-wrap: nowrap; } ${P} .m-smalls .m-way { min-width: 44px; padding: 4px 9px 7px; font-size: 17px; white-space: nowrap; }
 ${P} .m-before { margin-top: 5px; line-height: 1.16; } ${P} nav[data-saved] ~ .m-before > [data-region="last-runs"] { display: none !important; }
+${P} .m-noted { position: absolute; z-index: 2; left: ${u(96)}; right: 8px; bottom: 5px; line-height: 1.16; pointer-events: none; } ${P} .m-noted .small { font-size: 15px; }
+/* So low, the two lines under Regular and Hard had Settings and the wiki half out of the window. */
+@media (max-height: 372px) { ${P} .m-starts.m-starts { grid-template-columns: repeat(3, auto); justify-content: space-between; } ${P} .m-start:not([data-asking]) > .m-start-line { display: none; } }
 /* A window this narrow is drawn a little smaller than it is laid (packages/shell/src/layout/screens.ts), and neither a finger nor an eye is. */
-@media (max-width: 760px) { ${P} :is(.m-hook, .m-start-line, .m-before, .m-before .small, nav > .m-main > small) { font-size: 16.2px; } ${P} .m-side { top: ${u(278)}; } ${P} .m-hook { line-height: 1.15; } ${P} .m-before { margin-top: 2px; } ${P} nav[data-saved] ~ .m-before { margin-top: -7px; } ${P} nav:has([data-asking]) ~ .m-before { visibility: hidden; } ${P} :is(.m-start-name, .m-smalls .m-way, nav > .m-main) { min-height: 48px; } ${P} .m-smalls .m-way { min-width: 48px; } }
+@media (max-width: 760px) { ${P} :is(.m-hook, .m-start-line, .m-before, .m-before .small, .m-noted .small, nav > .m-main > small) { font-size: 16.2px; } ${P} .m-side { top: ${u(278)}; } ${P} .m-hook { line-height: 1.15; } ${P} .m-before { margin-top: 2px; } ${P} nav[data-saved] ~ .m-before { margin-top: -7px; } ${P} nav:has([data-asking]) ~ .m-before { visibility: hidden; } ${P} :is(.m-start-name, .m-smalls .m-way, nav > .m-main) { min-height: 48px; } ${P} .m-smalls .m-way { min-width: 48px; } }
 `;

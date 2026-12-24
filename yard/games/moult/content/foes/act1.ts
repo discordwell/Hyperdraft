@@ -27,8 +27,9 @@ export const beasts1: EnemyDef[] = [
     hp: 24,
     moves: [move("stab", "Stab", "knife", strikes(9)), move("sticks", "Sticks on a body", null, does("body", 1))],
     order: { cycle: ["stab", "stab", "sticks"] },
+    put: [move("without", "Has no body to stick on", null, does("lies", 0))],
     lunge: move("lunge", "Runs in", "knife", strikes(11)),
-    rules: [{ is: "bodies", n: 3 }],
+    rules: [{ is: "bodies", n: 3, each: 2 }],
   }),
   beast("bombardier", "Bombardier", {
     hp: 38,

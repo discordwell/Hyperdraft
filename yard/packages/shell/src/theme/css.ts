@@ -227,6 +227,8 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 /* While it stands for a page that is not whole yet (app/whole.ts), what is under it is nobody's to press. */
 :root[data-waits]::view-transition { pointer-events: auto; cursor: progress; }
 :root[data-waits] { cursor: progress; }
+/* Once the control he pressed fills (ui/press-fill.ts) it says how far the next page is, and no line at the page's foot does, a game's own by \`html[data-waits] body::after\`: as before the script (node/early.ts). */
+body:has([data-press-fills])::after { content: none !important; }
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }

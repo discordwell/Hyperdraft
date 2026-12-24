@@ -66,7 +66,6 @@ export async function leadsCut(page: Page, card: string, id: string): Promise<st
         const b = body.getBoundingClientRect();
             const past = [...c.querySelectorAll<HTMLElement>(".lead-title, .lead-hook, .lead-facts, .lead-go")].some((e) => {
           const r = e.getBoundingClientRect();
-          if (r.width === 0) return false; // what they say is left out where not a line of it has room
           return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
         });
         const face = c.querySelector(".lead-face")?.getBoundingClientRect().bottom ?? b.bottom;

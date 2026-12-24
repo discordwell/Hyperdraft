@@ -10,8 +10,8 @@
 // BUILD-WORDS W6 (2026-12-09): no heading over the cards; an elite's or a boss's
 // portrait heads the receipt and says whose take they are.
 
-import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
@@ -20,7 +20,9 @@ import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
+import { useFrameNow } from "../shared/layout/phone.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ClosedStamp } from "../shared/ui/ClosedStamp.tsx";
 import { closedAt } from "../shared/layout/closed.ts";
@@ -94,7 +96,7 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
     head.style.visibility = "hidden";
     const x = (to.left + to.width / 2 - page.left) / zoom - at.x;
     const y = (to.top + to.height / 2 - page.top) / zoom - at.y;
-    const small = parseFloat(getComputedStyle(head).fontSize) / at.letters;
+    const small = (parseFloat(getComputedStyle(head).fontSize) * (Number(head.parentElement?.style.zoom) || 1)) / at.letters;
     const goes = el.current.animate([{ translate: "0 0", scale: "1", rotate: "0deg" }, { translate: `${x}px ${y}px`, scale: String(small), rotate: `${STAMP_TURN - at.turn}deg` }], { duration: paced(STAMP.fly), easing: "cubic-bezier(0.4, 0, 0.9, 0.7)", fill: "forwards" });
     const lands = () => {
       head.style.visibility = "";
@@ -118,13 +120,38 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
 /** The turn of the receipt's own stamp, in degrees (style.ts `.stamp-big`). */
 const STAMP_TURN = -4;
 
+/** The smallest the receipt is drawn where it lies along the file's upper edge. */
+const EDGE_LEAST = 0.6;
+
+/**
+ * The receipt's size where it lies along the file's upper edge, beside the tabs: whole, or as much smaller as it has to be
+ * to end before them. Regression (2026-12-24): on the smallest phone what an optional step paid lay under the first tab.
+ */
+function useBeforeTabs(): RefObject<HTMLDivElement | null> {
+  const receipt = useRef<HTMLDivElement>(null);
+  useFrameNow();
+  useFontsIn();
+  useLayoutEffect(() => {
+    const el = receipt.current;
+    if (el === null || el.closest('[data-sheet="edge"]') === null) return;
+    el.style.zoom = "1";
+    const tabs = document.querySelector('[data-region="corner"]')?.getBoundingClientRect();
+    const last = el.lastElementChild?.getBoundingClientRect();
+    if (tabs === undefined || last === undefined || last.right + 8 <= tabs.left || last.top >= tabs.bottom) return;
+    const from = el.getBoundingClientRect().left;
+    el.style.zoom = String(Math.max(EDGE_LEAST, (tabs.left - 8 - from) / (last.right - from)));
+  });
+  return receipt;
+}
+
 export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
   const favors = useStore().game.content.favors ?? {};
+  const edge = useBeforeTabs();
   return (
-    <div data-region="receipt" className="receipt">
+    <div ref={edge} data-region="receipt" className="receipt">
       {props.place !== undefined && (
         <span className="receipt-place" aria-hidden="true">
           <Art assetKey={props.place} act={props.act} fit="cover" />
@@ -472,6 +499,17 @@ function Leave(props: { readonly actionKey: string | null; readonly one: boolean
   );
 }
 
+/** When the case's file is shut over what he left in it, ms at Normal (style.ts `file-shuts`): from then on it goes off the table (`.paid`). */
+const SHUT = 230;
+
+function Shuts() {
+  useEffect(() => {
+    sound("fileShuts", { inMs: paced(SHUT) });
+    sound("fileGoes", { inMs: paced(SHUT) });
+  }, []);
+  return <span className="file-cover" aria-hidden="true" />;
+}
+
 export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const { content } = useStore().game;
@@ -521,6 +559,7 @@ export function Reward(props: { readonly frame: Frame }) {
   return (
     <RunScreen region="reward" room={room}>
       <div className={filed ? "reward-grid open-file" : "reward-grid"} data-glide="" data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+        {goes && filed && <Shuts />}
         {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>

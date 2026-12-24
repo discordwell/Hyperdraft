@@ -53,6 +53,7 @@ import { EARLY, leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
+import { needsStage } from "./turn.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
@@ -634,12 +635,13 @@ export function App() {
   // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
   // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
+  store.stagePart = part;
   const partComing = useComingPart(part);
   const alone = useAlone(store, intro, s.screen === "game", f?.form);
   useEffect(() => {
     if (s.screen === "game" && intro === null) void part?.want();
   }, [part, s.screen, intro === null]);
-  const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  const waits = partComing && needsStage(store, snap);
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
   const unready = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;

@@ -581,6 +581,8 @@ export type CaseStepDef = StepDef & {
   readonly faces?: Facing;
   /** What he works there, which `faces` faces (lint 20's facing clause); every step on a person and every force step says it. */
   readonly subject?: StepSubject;
+  /** The step is a way out of the room, and where in the picture its sill is: he goes to it as its symbols come home, and through it as the case closes. No rule reads it. */
+  readonly out?: Mark;
   /**
    * Lint 21 (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there,
    * or has a second way"): the enemy the step is worked with, such as Big Sal for "Talk terms". No rule reads it; the
@@ -1481,6 +1483,13 @@ export type MapSpacing = {
    * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
    */
   readonly lastFork?: StopKind;
+  /**
+   * A kind every way can turn to on a row before the last, as `lastFork` on the last: each stop of the row before leads to
+   * one, and to something else as well where it leads to more than one stop. It stands on that row whatever its `from`
+   * (Mothlight, 2026-12-24: of 200 beginners the second room of Act 2 ended 45 of the 85 who came to it, all with no way
+   * to health before it). `acts` absent: every act. Default: none.
+   */
+  readonly forks?: readonly { readonly row: number; readonly kind: StopKind; readonly acts?: readonly ActNo[] }[];
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */

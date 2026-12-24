@@ -313,11 +313,11 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 }
 
 /**
- * What whoever brought it says, as many whole lines as the card has room for and one at least; the rest under the pointer
- * or a finger. The card's words are as large as he has them where all of them stand on it so, else at the largest size
- * under it at which they do; where they do at none, at the largest that leaves the name and one line their room; and
- * where not a line of them has any, none is drawn over what stands under them. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing
- * showed that it did.
+ * What whoever brought it says, as many whole lines as the card has room for: one at least on a desk, and none on a phone
+ * whose card is full (2026-12-24: at 750 by 340 the one line was printed over how the job pays). The rest is under the
+ * pointer or a finger. The card's words are as large as he has them where all of them stand on it so, else at the largest
+ * size under it at which they do, else at the largest that leaves the name and one line their room. Regression
+ * (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing showed that it did.
  */
 function Speech(props: { readonly says: string; readonly by: string | undefined; readonly onCut: (cut: boolean) => void }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -330,20 +330,19 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
     const card = el?.closest<HTMLElement>(".lead-body");
     if (el === null || text === null || text === undefined || !face || !card) return;
     const isCut = () => text.scrollHeight > el.clientHeight + 2;
-    const stands = () => el.getBoundingClientRect().bottom <= face.getBoundingClientRect().bottom + 1;
+    const lineOf = () => Number.parseFloat(getComputedStyle(text).lineHeight);
+    /** Whether a line of it has room over what stands under it: letters stand in the middle three quarters of their line. */
+    const stands = () => el.clientHeight >= lineOf() * 0.75 && el.getBoundingClientRect().bottom <= face.getBoundingClientRect().bottom + 1;
     const at = (more: number) => card.style.setProperty("--text-more", String(more));
     const sizes = most > 0 ? [6, 5, 4, 3, 2, 1, 0].map((n) => (most * n) / 6) : [0];
     const tried = (fits: () => boolean) => sizes.some((more) => (at(more), fits()));
     const fit = () => {
       text.style.webkitLineClamp = "none";
-      el.style.display = "";
       if (!tried(() => stands() && !isCut())) tried(stands);
-      const line = Number.parseFloat(getComputedStyle(text).lineHeight);
       const cut = isCut();
-      if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / line))}`;
-      const room = stands();
-      if (!room) el.style.display = "none";
-      onCut(cut || !room);
+      if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / lineOf()))}`;
+      text.style.opacity = stands() ? "" : "0";
+      onCut(cut);
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;

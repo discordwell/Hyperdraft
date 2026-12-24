@@ -4,7 +4,6 @@
 import type { GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { endTurnPlan, gameForRun, legalActions, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { leftFlame } from "../mechanics/road.ts";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 
@@ -25,7 +24,7 @@ export const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === 
 /** What the lantern is left with after a fight that is won. */
 export function leftBy(state: GameState): WickView["won"] {
   const lantern = lanternOf(state.run), { lit, last, gave = 0, healed = 0 } = lantern;
-  return last === null ? null : { lit, last, pays: 0, gave, heals: healed, left: leftFlame(lantern as never) };
+  return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
 /** The turn's end, played out. */

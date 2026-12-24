@@ -11,7 +11,7 @@
 import type { ReactNode } from "react";
 import type { CardFaceView, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { offerView } from "../../../packages/core/src/index.ts";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./card.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { fight, part } from "../content/keys.ts";
 import type { Figure } from "./quits.tsx";

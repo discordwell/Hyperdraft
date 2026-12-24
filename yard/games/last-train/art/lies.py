@@ -27,7 +27,7 @@ TURN = {
     'coyote': 172, 'rustler': 160, 'devil': BACK, 'devil_rider': BACK, 'night_rider': 100, 'fence_rider': 78, 'repo_man': 96,
     'night_herd': ROOF, 'rail_gang': ROOF, 'outrider': 0, 'ramrod': 0,
 }
-CUT = {'heeler': .385}
+CUT = {'heeler': .41}
 # The ground is seen from above, so one lying on it has an arm, a knee or a wheel nearer than the middle of it. Set down on its
 # lowest part it hangs over its own shadow by a boot or a hat (the look at the wagon, 2026-12-23: the Yard Bull, the Fence Rider).
 NEARER = {
@@ -58,5 +58,5 @@ def lies(foe):
     return [*out, cut, nearer] if nearer else [*out, cut] if cut else out
 
 
-rows = {foe: lies(foe) for foe in sorted(FOES) if (ART / f'char.{foe}.idle.webp').exists()}
+rows = {foe: lies(foe) for foe in sorted(FOES) if 'gait' in FOES[foe] and (ART / f'char.{foe}.idle.webp').exists()}
 (GAME / 'client/rail/lies.json').write_text('{\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in rows.items()) + '\n}\n')

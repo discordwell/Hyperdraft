@@ -75,7 +75,9 @@ export const HUB_CSS = `
 @keyframes mini-pin { from { visibility: hidden; transform: translate(-50%, -50%) translate(10px, -46px) scale(2.6); } 1% { visibility: visible; } }
 /* Yesterday's leaf off the wall calendar: its foot lifts, it tears along the top and falls behind the desk. */
 .cal-fall { position: absolute; overflow: hidden; pointer-events: none; }
-.cal-leaf { position: absolute; background: var(--paper); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
+/* The wall or the desk with nothing of his on it, over the painted thing. */
+.room-bare { position: absolute; overflow: hidden; pointer-events: none; mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
+.cal-leaf { position: absolute; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
 @keyframes cal-leaf { 0% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(5deg) scaleY(0.9); animation-timing-function: linear; } 60% { transform: translate(-75%, 80%) rotate(-16deg); animation-timing-function: linear; } 100% { transform: translate(-125%, 330%) rotate(-42deg); } }
 /* The door's lettering, gilt on the frosted pane and read from inside, reversed. */
 .door-letters text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 55%, var(--spot)); opacity: 0.72; }
@@ -248,8 +250,18 @@ export const HUB_CSS = `
 .laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
 .laid[data-laid="fades"] { pointer-events: none; animation: sheet-fades calc(200ms * var(--pace)) linear forwards; }
 @keyframes sheet-fades { to { opacity: 0; } }
+/* What was found goes to its pin (Close.tsx): its place is dark with the press, what was said goes off by the lower edge. */
+.laid[data-laid="pin"] { pointer-events: none; }
+.laid[data-laid="pin"] .hub { background: none; }
+.laid[data-laid="pin"] :is(.hub-pic:not([data-close-picture]), .hub-backdrop, .dim, .go-on) { visibility: hidden; }
+.laid[data-laid="pin"] :is(.close-card, .close-slip) { animation: sheet-falls calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes sheet-falls { to { translate: 0 60vh; } }
 .laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes sheet-leaves { to { translate: 100% 0; } }
+/* A day off's page goes into its place again (Laid.tsx): nothing in it takes a press, and the cot is drawn as it stands there. */
+.laid[data-laid="shrinks"] { pointer-events: none; }
+.laid[data-laid="shrinks"] .rest-scene > .hub-pic { animation: from-the-cot calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes from-the-cot { to { transform: none; filter: none; } }
 .dayoff-look { position: absolute; inset: 0; background: var(--ink); }
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
@@ -279,7 +291,9 @@ export const HUB_CSS = `
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
 .close-slip { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
-.close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
+.close-card { position: absolute; z-index: 1; display: flex; flex-direction: column; gap: 10px; }
+:is(.close-card, .close-slip) { animation: sheet-rises calc(160ms * var(--pace)) var(--ease-out) calc(98ms * var(--pace)) backwards; }
+@keyframes sheet-rises { from { translate: 0 60vh; } }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
@@ -289,7 +303,8 @@ export const HUB_CSS = `
 .close-card[data-under-found="true"] .close-speech { gap: 14px; align-items: center; }
 .close-card[data-under-found="true"] .bust { width: 96px; height: 96px; }
 .close-card[data-under-found="true"] .words { flex: 1 1 auto; padding: 12px 18px; }
-.close-found { position: absolute; border: var(--stroke) solid var(--paper); box-shadow: var(--shadow-hard); background: var(--ink); }
+/* Over the case's file, out of which it is drawn (Close.tsx). */
+.close-found { position: absolute; z-index: 1; border: var(--stroke) solid var(--paper); box-shadow: var(--shadow-hard); background: var(--ink); }
 .close-card .handed { display: flex; gap: 12px; align-items: center; }
 .close-card .handed + .handed { margin-top: 8px; }
 .close-card .handed .lead-name { font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1.05; }
@@ -314,6 +329,12 @@ export const HUB_CSS = `
 @keyframes carry-comes { from { transform: var(--wall); } to { transform: none; } }
 @keyframes carry-goes { from { transform: none; } to { transform: var(--wall); } }
 .walk-from { cursor: default; }
+/* The light comes up on the city, and as what was found sits on the pin, the pin's own picture takes its place. */
+[data-region="walk"] > .hub-pic::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0; animation: city-dark calc(240ms * var(--pace)) linear backwards; }
+@keyframes city-dark { from { opacity: 0.75; } }
+.pin.walk-from { animation: pin-sits calc(60ms * var(--pace)) linear calc(180ms * var(--pace)) backwards; }
+@keyframes pin-sits { from { opacity: 0; } }
+[data-region="walk"][data-left="true"] > .hub-pic::after, [data-region="walk"][data-left="true"] .walk-from { animation: none; }
 
 /* The opening (§1.2). */
 .prologue { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; }
