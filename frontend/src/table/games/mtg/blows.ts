@@ -55,5 +55,5 @@ export function doesOf(it: Item, card: Card | undefined): { does: Does; n: strin
   const text = it.text || card?.text || '', does = read(it, card);
   if (does === 'burn') return { does, n: (/deals? (\d+|X) damage/i.exec(text)?.[1] ?? '').replace('X', String(it.x ?? 'X')) };
   if (does === 'grow') return { does, n: /gets? (\+\d+)\/\+\d+/.exec(text)?.[1] ?? '' };
-  return { does: does === 'stop' ? 'counter' : does === null || does === 'hold' ? 'aim' : does, n: '' };
+  return { does: does === 'stop' ? 'counter' : does === null || does === 'hold' || does === 'seize' ? 'aim' : does, n: '' };
 }

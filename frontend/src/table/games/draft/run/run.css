@@ -26,7 +26,7 @@
 .dr-bust { position: relative; align-self: stretch; width: 96px; overflow: hidden; } .dr-bust .dr-person { position: absolute; left: 0; top: 4px; width: 100%; }
 .dr-who-is { flex: 1; align-self: start; padding: 14px 4px 0; display: flex; align-items: center; gap: 7px; color: #fff5dc; font-size: 16px; } .dr-who-is b { font: 600 21px/1 var(--t-font); } .dr-who-is > span { display: flex; gap: 3px; min-height: 21px; }
 .dr-who[data-seat='2'] .dr-who-is { flex-direction: row-reverse; }
-.dr-who-pile { position: absolute; left: 156px; bottom: 16px; height: 22px; } .dr-who[data-seat='2'] .dr-who-pile { left: auto; right: 156px; } .dr-who-pile i { width: 4px; height: 20px; border-radius: 1px; background: linear-gradient(90deg, #c23a58, #8f1d38 60%, #5c0f24); margin-right: -1.5px; }
+.dr-who-pile { position: absolute; left: 156px; bottom: 16px; height: 22px; } .dr-who-is > .dr-who-pile { gap: 0; } /* 44px to the first pane: from the eighth on they lie closer */ .dr-who[data-seat='2'] .dr-who-pile { left: auto; right: 156px; } .dr-who-pile i { width: 4px; height: 20px; border-radius: 1px; background: linear-gradient(90deg, #c23a58, #8f1d38 60%, #5c0f24); margin-right: min(1.5px, 40px / var(--of) - 4px); }
 .dr-packet { position: absolute; z-index: 3; left: 102px; bottom: 10px; width: 40px; height: 56px; filter: drop-shadow(0 4px 4px rgb(30 20 70 / .5)); transform-origin: center; }
 .dr-packet { animation: dr-caught .26s ease-out; } @keyframes dr-caught { 0% { transform: scale(1.22) rotate(-6deg); } 55% { transform: scale(.94); } }
 .dr-who-pile i { animation: dr-caught .3s ease-out; }

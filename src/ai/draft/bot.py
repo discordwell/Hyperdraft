@@ -140,6 +140,19 @@ class Mind:
         laid = combat.best_blocks(combat.units(h, h.att), combat.ready_blockers(h, foe), h.life[foe], h.life[h.active]).blocks
         return laid if D.check_blocks(h, laid) is None else ()
 
+    def others(self, tried: list[tuple]) -> list[tuple]:
+        """Blocks the sums on paper did not choose, one more guard each: what comes with a blow (a card drawn, a last
+        deed) shows only when it is played out."""
+        g, first = self.root, tried[0]
+        free = [u.id for u in combat.ready_blockers(g, self.seat) if all(u.id != b for b, _ in first)]
+        out = []
+        for a in sorted(g.att, key=lambda i: -permanent_value(g, g.obj[i], D.seen(g, i))):
+            for b in free:
+                more = (*first, (b, a))
+                if D.check_blocks(g, more) is None and more not in tried:
+                    out.append(more)
+        return out[:16]
+
     @staticmethod
     def order(h: D.Game, a: D.Ask) -> str:
         """Hit first what is worth most for the damage it takes, if it can be killed at all."""

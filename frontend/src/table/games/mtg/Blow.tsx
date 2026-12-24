@@ -130,7 +130,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
         body.querySelector<HTMLElement>('.ty-lift')?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/([-\d.]+)px/g, (_, px: string) => `${Number(px) / grow}px`) })), time);
         table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/ rotate.*/, '') })), time);
         body.setAttribute('data-strikes', '');
-        setTimeout(() => body.removeAttribute('data-strikes'), over);
+        setTimeout(() => body.removeAttribute('data-strikes'), last ? beatMs : over);
       }
       const gave = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), k = whom ? Number(struck?.style.getPropertyValue('--k')) || 1 : 1;
       flares(gave, lands, felt, 1.5 + Math.min(1, n * 0.12));

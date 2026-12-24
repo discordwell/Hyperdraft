@@ -225,6 +225,14 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0, f: 410, ring: 0.2, peak: 0.7, modes: MODES.casting });
     steam(s, 0.1, 0.4, 0.5);
   }),
+  seize: v(620, -5, (s) => { // a wave runs over the table, shuts round a card, and drags it back over the linen
+    s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 420, to: 1500, q: 0.8, attack: 0.13, peak: 1.1 });
+    s.burst({ at: 0.1, dur: 0.2, type: 'bandpass', freq: 2100, to: 500, q: 0.7, attack: 0.012, peak: 1.2 });
+    thud(s, 0.11, 130, 0.16, 0.9);
+    china(s, 0.13, 0.12, 0.2);
+    s.burst({ at: 0.2, dur: 0.32, type: 'bandpass', freq: 520, to: 1300, q: 1, attack: 0.2, peak: 0.7 });
+    creak(s, 0.2, 0.24, 210, 0.35);
+  }, 2),
   hold: v(140, -9, (s) => {
     struck(s, { at: 0, f: s.vary(700, 0.03), ring: 0.12, peak: 0.7, modes: MODES.steel, dull: 1.1 });
     wood(s, 0.05, 220, 0.8, 0.08);

@@ -1,4 +1,5 @@
 /** What is drawn on the page and not woven: blossoms, banners, the backs of cards, marks. */
+import { useId } from 'react';
 import { CROSS } from '../../magic/countered';
 import { Sign } from '../../magic/mana';
 import { CREAM, GOLD, INK, LAND, type Dye } from './cloth/dye';
@@ -28,7 +29,7 @@ const FRINGE = Array.from({ length: 9 }, (_, i) => `M${186 - (i < 5 ? i : 8 - i)
 /** Where a banner is torn across: what stays on the pole, and what falls. */
 const RIP = 'L128 8L118 34L136 52L114 74L132 98L112 122L124 158', TORN = [`M0 -20${RIP}L0 170Z`, `M230 -20${RIP}L230 170Z`];
 /** A player's banner on its pole. `broken`: the pole has snapped where the band holds it and leans, and the outer half of the banner falls. */
-export function Standard({ mine, short, broken }: { mine: boolean; short: boolean; broken: boolean }) {
+export function Standard({ mine, short, broken = false }: { mine: boolean; short: boolean; broken?: boolean }) {
   const [cloth, thread] = mine ? [CREAM, '#2f6a5a'] : ['#2a1a33', '#a8393f'], foot = short ? 150 : 321, own = useId();
   const top = <><path d="M18 18v7M18 146v6" stroke={GOLD} strokeWidth="10" /><path d="M18 -2l9 15-9 13-9-13z" fill={GOLD} stroke={INK} strokeWidth="2" /></>;
   const flag = <>

@@ -215,7 +215,7 @@ def test_magic_tells_only_what_is_so(monkeypatch):
         up = [i for i in foe["creatures"] if not cards[i].get("tapped")]
         sent = [lane["attacker"] for lane in (board["combat"] or {"lanes": []})["lanes"]]
         if "end your turn" in told or "end yours" in told:
-            assert button.kind == "end" and not you["land_drop"], told
+            assert button.kind == "end" and "land" not in kinds, told
         if "It can attack from your next turn on" in told:
             assert any(cards[i].get("sick") for i in you["creatures"])
         if "Press Attack" in told:

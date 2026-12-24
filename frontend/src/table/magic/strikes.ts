@@ -7,7 +7,7 @@ import { fallen, goneOf, hitsOf } from './tells';
 export type Way = 'run' | 'swoop' | 'pounce' | 'ram' | 'dash' | 'slide' | 'throw';
 export type Mark = 'blade' | 'cross' | 'claws' | 'jaws' | 'fire' | 'spark' | 'smash' | 'arrow' | 'fangs' | 'thorns' | 'wave' | 'light' | 'goo' | 'sting' | 'chill' | 'gears';
 /** What a spell or an ability does where it is aimed. */
-export type Does = 'burn' | 'kill' | 'stop' | 'back' | 'grow' | 'hold';
+export type Does = 'burn' | 'kill' | 'stop' | 'back' | 'grow' | 'hold' | 'seize';
 
 /** The first that fits the type line; the sharper word stands before the broader one. */
 const KINDS: [RegExp, Way, Mark][] = [
@@ -54,7 +54,9 @@ export type Hit = [from: string, to: string, amount: number];
 
 /** Whom it is aimed at leaves the table and comes back at once, as new: it is the same one to the table, which would show nothing of it. */
 export const blinks = (item: Item | undefined, card: Card | undefined): boolean => !!item?.targets.length && /\bexile\b.*\bthen return (it|that card|those cards)\b/is.test(`${item.text}\n${card?.text ?? ''}`.replace(/\([^)]*\)/g, ''));
+const SEIZES = /\bgain control of\b|\byou control enchanted\b/i;
 const GONE = 0.38; // of a beat: until it has gone, once it is reached
+const PULLED = 0.8; // of a beat: until whoever is seized is half over the table
 
 const LIES = 0.4; // of a beat: who fell in the last blow is down before everybody goes home
 
@@ -62,7 +64,7 @@ const LIES = 0.4; // of a beat: who fell in the last blow is down before everybo
 export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: Step<MagicBoard>): Beat {
   // It goes to what it is aimed at (`Blows`), and as it gets there the board changes: yours at once, theirs is followed with the eye.
   if (raw.kind === 'falls') {
-    const top = board.stack[0], there = top?.by === 'you' ? 0.8 : 1.05, lasts = there + (blinks(top, board.cards[top?.card ?? '']) ? GONE : 0);
+    const top = board.stack[0], card = board.cards[top?.card ?? ''], there = top?.by === 'you' ? 0.8 : 1.05, lasts = there + (blinks(top, card) ? GONE : top && doesOf(top, card) === 'seize' ? PULLED : 0);
     return { ...(raw as Beat), targets: [], lasts, there: there / lasts };
   }
   if (raw.kind !== 'blow') return raw as Beat;
@@ -95,10 +97,11 @@ const arrives = (text: string) => (text.match(/^(?:(?:When|As) [^\n,]*\benters\b
 export function doesOf(item: Item, card: Card | undefined): Does | null {
   const all = item.text || card?.text || '', text = done(item.kind === 'spell' && !item.targets.length && /Creature|Artifact|Enchantment|Planeswalker/.test(card?.line ?? '') ? arrives(all) : all);
   if (/\bdamage\b|\bfights?\b|^\d+ and \d+$/i.test(text)) return 'burn';
+  if (SEIZES.test(text)) return 'seize';
   if (/counter target/i.test(text)) return 'stop';
   if (/exile.*return (it|that card|those cards|them)/is.test(text)) return 'back';
   if (/destroy|exile (?!a nonland)|exile$|[-−][\dX]+\/[-−][\dX]+|sacrifices/i.test(text)) return 'kill';
   if (/owner(s'|'s) (hand|library)/i.test(text)) return 'back';
   if (/\+\d+\/\+\d+|gets? \+|earthbend|double the power|counters? on target|scavenge|mentor|(double|first) strike|indestructible/i.test(text)) return 'grow';
-  return /\btap\b|can't (attack|block|be blocked)|gain control/i.test(text) ? 'hold' : null;
+  return /\btap\b|can't (attack|block|be blocked)/i.test(text) ? 'hold' : null;
 }
