@@ -110,3 +110,22 @@ export function closedDayOffice(tags: readonly string[], want: (o: Observation) 
   save.run.actLog = { ...save.run.actLog, followed: 0, lastOffDuty: 0 };
   return save;
 }
+
+/** One state of each kind of page of a run. */
+export function pages(): { readonly kind: string; readonly id: string }[] {
+  const wants: Readonly<Record<string, (o: Observation) => boolean>> = {
+    case: (o) => o.screen.view === "encounter" && o.screen.pending === null,
+    "card reward": (o) => o.screen.view === "reward" && o.screen.choice.choice === "card",
+    "boss's relics": (o) => o.screen.view === "reward" && o.screen.choice.choice === "bossRelic",
+    "a thing to keep": (o) => o.screen.view === "reward" && o.screen.choice.choice === "thing",
+    fence: (o) => o.screen.view === "fence",
+    study: (o) => o.screen.view === "study",
+    morning: (o) => o.screen.view === "board",
+    caller: (o) => o.screen.view === "board" && o.screen.caller !== undefined,
+    "at the door": (o) => o.screen.view === "board" && o.screen.door !== undefined,
+  };
+  return Object.entries(wants).flatMap(([kind, want]) => {
+    const f = allFrames().find((x) => want(observe(noir, x.save)));
+    return f === undefined ? [] : [{ kind, id: f.id }];
+  });
+}
