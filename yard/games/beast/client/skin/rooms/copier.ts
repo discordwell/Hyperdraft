@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed, small } from "./strokes.ts";
 
@@ -76,23 +76,9 @@ export const copier: Room = {
     }
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const { x, half, top } = BOX;
-    // Its lamp goes along under the glass and back; when it has got there, one more sheet is on its way out.
-    const bar = patch({ x: x - 60, y: top - 60, w: 120, h: 100 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const next = patch({ x: x + half + 4, y: 488, w: 104, h: 14 }, 2.2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(208, 28, (pen) => { pen.fillStyle = "#141a2c"; pen.fillRect(0, 0, 208, 28); pen.fillStyle = "#f2f4ee"; pen.fillRect(4, 4, 200, 20); }) }));
-    const glow = patch({ x: x - 330, y: 160, w: 760, h: 480 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const t = (time * 0.34 + 0.3) % 1, go = t < 0.5 ? t * 2 : 2 - t * 2, at = x - half + 40 + (half * 2 - 80) * go;
-      bar.position.x = at / 100;
-      bar.material.opacity = 0.9;
-      const out = Math.min(1, Math.max(0, (t - 0.5) * 3));
-      next.scale.set((104 * Math.max(0.02, out)) / 100, 0.14, 1);
-      next.rotation.z = 0.23;
-      next.position.x = (x + half + 2 + 50 * out) / 100;
-      next.position.y = (540 - (506 - 12 * out)) / 100;
-      glow.position.x = (at * 0.4 + (x + 50) * 0.6) / 100;
-      glow.material.opacity = 0.13 + 0.04 * go;
-    };
-  },
+  moves: [
+    // Its lamp goes along under the glass, and back.
+    { w: 120, h: 100, at: [BOX.x, BOX.top - 10], color: light, lit: true, does: shines({ seen: 0.9, by: 0, every: 8, late: 0.1, sways: BOX.half - 40 }) },
+    { w: 760, h: 480, at: [BOX.x + 40, 400], color: signal, lit: true, does: shines({ seen: 0.145, by: 0.015, every: 8, late: 0.1, sways: 50 }) },
+  ],
 };

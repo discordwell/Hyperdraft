@@ -1,7 +1,7 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, twitch, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk, placed } from "./strokes.ts";
 
 // Side by Side (2026-12-23): steel doors all the way down the block, and two of them open, one at each end of the room (asked
 // for so). In both it is the same to the last cup, only the other way round: they have never seen each other. But a string goes
@@ -14,7 +14,7 @@ const DOOR = { w: 196, top: 186, r: 74 } as const, EVERY = 350;
 /** The two that are open, by their middles. */
 const OPEN = [-640, -640 + 6 * EVERY] as const;
 /** The string goes over the tallest number and under the counters. Its hook in either doorway: how far in from its middle, and down; how far the tin hangs from it, and how far the string sags on its way across. */
-const HOOK = { dx: 44, y: 194, tin: 150, sag: 46 } as const;
+const HOOK = { dx: 44, y: 194, tin: 150, sag: 46 } as const, FROM = OPEN[0] + HOOK.dx, TO = OPEN[1] - HOOK.dx, SAYS = { every: 7.5, times: 3 } as const;
 
 const outline = (x: number, grow = 0): string => { const l = x - DOOR.w / 2 - grow, r = x + DOOR.w / 2 + grow, t = DOOR.top - grow, c = DOOR.r + grow; return `M${l} ${FLOOR}V${t + c}A${c} ${c} 0 0 1 ${l + c} ${t}H${r - c}A${c} ${c} 0 0 1 ${r} ${t + c}V${FLOOR}Z`; };
 
@@ -66,6 +66,9 @@ function open(b: Brush, pen: Pen, x: number, in_: 1 | -1): void {
   });
 }
 
+/** String, with its shadow under it. */
+const line = (pen: Pen, draw: (dy: number) => void): void => { for (const [color, width, dy] of [["#2c0d18a0", 7, 7], ["#f2d8c4", 5, 0]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.lineCap = "round"; pen.beginPath(); draw(dy); pen.stroke(); } };
+
 /** A tin, its open end down, hung by its bottom. */
 function tin(b: Brush): void {
   b.rect(-23, 0, 46, 56, b.across(-23, 23, "#8f3a2e", "#ff8a6a", "#ffd9b8", "#c2553f", "#7a2c28"));
@@ -116,29 +119,14 @@ export const next_door: Room = {
     color += shine(pos, vec2(.01,.05)) * (.09 + .12*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
+  moves: [
     // The light in both, which goes up and down in both at once.
-    const glow = OPEN.map((x) => patch({ x: x - 230, y: 130, w: 460, h: 520 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-    const from = OPEN[0] + HOOK.dx, to = OPEN[1] - HOOK.dx, w = to - from, h = HOOK.sag + 24;
-    const line = (pen: Pen, draw: (dy: number) => void): void => { for (const [color, width, dy] of [["#2c0d18a0", 7, 7], ["#f2d8c4", 5, 0]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.lineCap = "round"; pen.beginPath(); draw(dy); pen.stroke(); } };
-    // The string, over every head and number; it hums when either says something.
-    const string = patch({ x: from, y: HOOK.y - 6, w, h }, 3, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w / 2, h / 2, (pen) => { pen.scale(0.5, 0.5); line(pen, (dy) => { pen.moveTo(3, 6 + dy); pen.quadraticCurveTo(w / 2, 6 + HOOK.sag * 2 + dy, w - 3, 6 + dy); }); }) }));
-    // A tin on its end of it, about the hook.
-    const long = HOOK.tin + 64, map = picture(64, long, (pen) => { line(pen, (dy) => { pen.moveTo(32 + dy / 2, 2); pen.lineTo(32 + dy / 2, HOOK.tin); }); pen.translate(32, HOOK.tin); tin(brush(pen, ROOM_INKS.next_door)); });
-    const tins = [from, to].map((x) => ({ x, mesh: patch({ x: x - 32, y: HOOK.y, w: 64, h: long }, 4, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })) }));
-    const still = string.scale.y, top = string.position.y;
-    return (time) => {
-      for (const g of glow) g.material.opacity = 0.13 + 0.025 * Math.sin(time * 1.9) * Math.sin(time * 0.7);
-      // The one speaks, then the other; each time both tins shake.
-      const t = time % 6.4, says = t > 1 && t < 2.2 ? Math.sin((t - 1) * 2.62) : t > 3.6 && t < 4.4 ? Math.sin((t - 3.6) * 3.93) : 0, hum = says * Math.sin(time * 47);
-      string.scale.y = still * (1 + 0.12 * hum);
-      string.position.y = top - (still * 0.12 * hum) / 2;
-      for (const [k, { x, mesh }] of tins.entries()) {
-        const a = (k === 0 ? 1 : -1) * (0.05 + 0.06 * hum);
-        mesh.rotation.z = a;
-        mesh.position.x = (x + (Math.sin(a) * long) / 2) / 100;
-        mesh.position.y = (540 - HOOK.y - (Math.cos(a) * long) / 2) / 100;
-      }
-    };
-  },
+    ...OPEN.map((x): Part => ({ w: 460, h: 520, at: [x, 390], color: signal, lit: true, does: shines({ seen: 0.13, by: 0.02, every: 4.7 }) })),
+    // The string, over every head and number; it hums when either says something, and a tin shakes on each end of it.
+    { w: TO - FROM, h: HOOK.sag + 24, at: [FROM, HOOK.y - 6], hold: [0, 6], fine: 0.5, does: twitch({ tall: 0.08, ...SAYS }), paint: (pen) => line(pen, (dy) => { pen.moveTo(3, 6 + dy); pen.quadraticCurveTo((TO - FROM) / 2, 6 + HOOK.sag * 2 + dy, TO - FROM - 3, 6 + dy); }) },
+    ...([[FROM, 1], [TO, -1]] as const).map(([x, s]): Part => ({
+      w: 90, h: HOOK.tin + 70, at: [x, HOOK.y], hold: [45, 0], does: twitch({ turn: -s * 0.09, ...SAYS }),
+      paint: (pen) => placed(pen, 45, 0, -s * 0.05, 1, () => { line(pen, (dy) => { pen.moveTo(dy / 2, 2); pen.lineTo(dy / 2, HOOK.tin); }); pen.translate(0, HOOK.tin); tin(brush(pen, ROOM_INKS.next_door)); }),
+    })),
+  ],
 };

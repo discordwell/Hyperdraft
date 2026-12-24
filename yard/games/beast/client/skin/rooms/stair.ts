@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Paint, type Pen } from "../brush.ts";
+import { light as shines, orbit, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -116,19 +116,12 @@ export const stair: Room = {
     color += shine(pos, vec2(.008,.05)) * (.1 + .12*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: LAMP.x - 420, y: LAMP.y - 260, w: 840, h: 720 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 840, h: 720, at: [LAMP.x, LAMP.y + 100], color: light, lit: true, does: shines({ seen: 0.12, by: 0.015, every: 4.3 }) },
     // Small ones, at the lamp yet.
-    const map = picture(48, 32, (pen) => { const b = brush(pen, ROOM_INKS.stair); for (const s of [-1, 1]) b.form("#2a1c30", `M0 0C${s * 4} -14 ${s * 20} -14 ${s * 21} -4C${s * 21} 4 ${s * 8} 6 ${s * 4} 4C${s * 12} 8 ${s * 8} 14 0 8Z`, 24, 16, 1); });
-    const moths = [[0, 2.3, 120, 44, 1], [2.1, -1.7, 90, 60, 0.8], [4, 2.9, 60, 34, 0.66]].map(([from, speed, rx, ry, size]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, size: size!, mesh: patch({ x: 0, y: 0, w: 48, h: 32 }, 3, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })) }));
-    return (time) => {
-      glow.material.opacity = 0.12 + 0.02 * Math.sin(time * 2.3);
-      for (const { from, speed, rx, ry, size, mesh } of moths) {
-        const a = from + time * speed, x = LAMP.x + rx * Math.cos(a), y = LAMP.y + 40 + ry * Math.sin(a) + 9 * Math.sin(a * 4.7);
-        mesh.position.set(x / 100, (540 - y) / 100, mesh.position.z);
-        mesh.scale.set(0.48 * size * (0.7 + 0.3 * Math.sin(time * 23 + from * 5)), 0.32 * size, 1);
-        mesh.rotation.z = -0.6 * Math.cos(a) * Math.sign(speed);
-      }
-    };
-  },
+    ...[[120, 44, 6.4, 0, 1], [90, 60, -7.6, 0.3, 0.8], [60, 34, 5.2, 0.6, 0.66]].map(([across, deep, every, late, size]): Part => ({
+      w: 48 * size!, h: 32 * size!, at: [LAMP.x, LAMP.y + 40], does: orbit({ across: across!, deep: deep!, every: every!, late: late!, strays: 9 }),
+      paint(pen) { pen.scale(size!, size!); const b = brush(pen, ROOM_INKS.stair); for (const s of [-1, 1]) b.form("#2a1c30", `M0 0C${s * 4} -14 ${s * 20} -14 ${s * 21} -4C${s * 21} 4 ${s * 8} 6 ${s * 4} 4C${s * 12} 8 ${s * 8} 14 0 8Z`, 24, 16, 1); },
+    })),
+  ],
 };

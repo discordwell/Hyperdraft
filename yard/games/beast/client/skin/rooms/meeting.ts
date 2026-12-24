@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { glimpse, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk } from "./strokes.ts";
 
@@ -104,15 +104,9 @@ export const meeting: Room = {
     color += lamp * .2 * exp(-over*over*.1);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    // On to the next slide, which is the same one: dark for a blink, and there it is again.
-    const { x, y, w, h } = SCREEN;
-    const dark = patch({ x, y, w, h }, 1, new THREE.MeshBasicMaterial({ color: "#1b1838", transparent: true, depthWrite: false }));
-    const spill = patch({ x: x - 260, y: y - 200, w: w + 520, h: h + 420 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const t = time % 7.4, off = t > 6.9 && t < 7.06 ? 1 : t >= 7.06 ? Math.max(0, 1 - (t - 7.06) / 0.2) * 0.4 : 0;
-      dark.material.opacity = 0.9 * off;
-      spill.material.opacity = (0.13 + 0.012 * Math.sin(time * 9)) * (1 - 0.8 * off);
-    };
-  },
+  moves: [
+    // On to the next slide, which is the same one: dark for a moment, and there it is again.
+    { w: SCREEN.w, h: SCREEN.h, at: [SCREEN.x + SCREEN.w / 2, SCREEN.y + SCREEN.h / 2], fine: 0.05, does: glimpse({ seen: 0.85, dips: 9 }), paint(pen) { pen.fillStyle = "#1b1838"; pen.fillRect(0, 0, SCREEN.w, SCREEN.h); } },
+    { w: SCREEN.w + 520, h: SCREEN.h + 420, at: [SCREEN.x + SCREEN.w / 2, SCREEN.y + SCREEN.h / 2 + 10], color: light, lit: true, does: shines({ seen: 0.13, by: 0.012, every: 4.1, dips: 9 }) },
+  ],
 };

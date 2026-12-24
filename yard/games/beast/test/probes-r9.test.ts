@@ -78,14 +78,14 @@ describe("T5 r9: the defects this round's lookers found", () => {
 
   // Looker-rules 2 (LN297, LN139): Party Popper's lead over The Old Padlock was the kept Hello, Everybody! (Loud 4, a big
   // card every deck holds): +9.0 points of runs won with no card taken, -10.5 with Popper deaf to it. The kept card is
-  // now under the big line, so no trophy or reader of the big noise pays for it.
-  it("R2: the kept Hello, Everybody! makes no big noise, and Party Popper draws nothing from it", () => {
+  // now under the big line, so no trophy that reads a Loud of 3 or more pays for it.
+  it("R2: the kept Hello, Everybody! is under Loud 3, and Party Popper draws nothing from it", () => {
     // The Surprise! before it takes the card a fight's first loud one draws (2026-12-23).
     const s = playKind(handOf(packFight([...STARTER, "air_horn"], { relics: ["popper"], fight: "monitor" }), ["surprise", "hello", "air_horn"]), "surprise").state;
     const after = playKind(s, "hello");
     expect(after.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     expect(read(after.state, pack).enc.piles.hand.length).toBe(read(s, pack).enc.piles.hand.length - 1);
-    expect(screen(after.state)).toContain("  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.");
+    expect(screen(after.state)).toContain("  Loud this turn: 3, the numbers on the cards you played, added up.");
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
     expect(words("hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing. Loud 2.");
@@ -220,10 +220,10 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(playKind(s, "hundred_days").lines.some((l) => /is shut in a cell of its own for one hundred days\.$/.test(l))).toBe(true);
   });
 
-  // Looker-first-timer F3 (LN172): "Big noise this turn: 3." never said what makes it.
-  it("F3: the big noise line says what makes it", () => {
+  // Looker-first-timer F3 (LN172): the line of the turn's noise never said what makes it.
+  it("F3: the line of this turn's Loud says what makes it", () => {
     const s = ed(handOf(packFight([...STARTER, "air_horn"]), ["air_horn"]), (_es, c) => void (c.noise = 4));
-    expect(screen(s)).toContain("  Big noise this turn: 4, the Loud of your cards of Loud 3 or more.");
+    expect(screen(s)).toContain("  Loud this turn: 4, the numbers on the cards you played, added up.");
   });
 
   // Looker-first-timer F4: with the push meeting the bars, the forecast said "the cell takes every bar (The Old Padlock

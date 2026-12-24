@@ -1,8 +1,7 @@
 // The Doorman at the end of every map of the run (2026-12-24, asked for so): small, before an open door, and in the door
 // what he brings this time: whom he walked past, the thing on its seven chains, or the burning man (content/act3/ways.ts).
 // A deck is built towards it, so it is there from the first map on, in the lower right corner of every one, and says
-// nothing until it is pointed at. Its place is `placeOnLine`'s on the desk's map page and `placeOnPlan`'s everywhere else.
-// Where the plan stands (the desk's map drawer) its end is at the top, and so is he.
+// nothing until it is pointed at. Its place is `placeOnLine`'s on a desk's map page and `placeOnPlan`'s on a phone's.
 
 import type { ReactNode } from "react";
 import type { Game } from "../../../packages/core/src/index.ts";
@@ -37,15 +36,14 @@ export function placeOnLine(size: Size): Rect {
   return { x: route.x + route.w - DESK.w - page.x, y: route.y - DESK.h - page.y, ...DESK };
 }
 
-/** In the lower right corner of the plan as `geometry` lays it (plan-lies.ts): under its last two rooms, which stand in the middle; in the upper left one, beside them, where the plan stands. */
+/** In the lower right corner of the plan as `geometry` lays it (plan-lies.ts): under its last two rooms, which stand in the middle. */
 export function placeOnPlan(map: MapFacts, geometry: PlanGeometry, g: Game): Rect | null {
-  const { paper, rooms, stands } = sheetOf(map, geometry, g);
+  const { paper, rooms } = sheetOf(map, geometry, g);
   const last = lastRooms(map).flatMap((s) => rooms.get(s.id)?.box ?? []);
   if (last.length === 0) return null;
-  const under = Math.max(...last.map((r) => r.y + r.h)), beside = Math.min(...last.map((r) => r.x));
-  const [x, right] = stands ? [AIR, beside - 2 * AIR] : [beside, paper.w - AIR], [y, foot] = stands ? [AIR, under] : [under + AIR, paper.h - AIR];
+  const right = paper.w - AIR, foot = paper.h - AIR;
+  const x = Math.min(...last.map((r) => r.x)), y = Math.max(...last.map((r) => r.y + r.h)) + AIR;
   const scale = Math.min(1, (right - x) / CORNER.w, (foot - y) / CORNER.h), w = Math.round(CORNER.w * scale), h = Math.round(CORNER.h * scale);
-  if (stands) return { x: paper.x + x, y: paper.y + y, w, h };
   return { x: paper.x + right - w, y: paper.y + foot - h, w, h };
 }
 

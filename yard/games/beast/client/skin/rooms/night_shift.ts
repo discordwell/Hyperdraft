@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { drip, light as shines, shown, spell, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -82,19 +82,11 @@ export const night_shift: Room = {
     vec2 ring = fract(pos/vec2(2.3,1.7)+vec2(own*0.,.3))-.5; float round_ = abs(length(ring*vec2(2.3,1.7))-.17); color *= 1. - .3*(1.-smoothstep(.012,.03,round_))*step(.5,fract(sin(dot(floor(pos/vec2(2.3,1.7)+vec2(0.,.3)),vec2(4.1,9.7)))*43.7));
     return color * (.9+.18*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
+  moves: [
     // It drips; and what is in the pot is kept hot, and has been since the morning.
-    const { x, foot } = MACHINE, drop = patch({ x: x - 4, y: foot - 138, w: 8, h: 14 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: "#5c2814", transparent: true, depthWrite: false }));
-    const lamp = patch({ x: x + 14, y: foot - 258, w: 80, h: 80 }, 2.1, new THREE.MeshBasicMaterial({ map: soft, color: "#ff4c38", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const steam = [0, 1, 2].map((k) => ({ k, mesh: patch({ x, y: foot - 200, w: 60, h: 60 }, 2.2 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#ffe8cc", transparent: true, depthWrite: false })) }));
-    const glow = patch({ x: PILE.x - 460, y: 60, w: 800, h: 620 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const t = (time * 0.7) % 1;
-      drop.position.y = (540 - (foot - 134 + 74 * t * t)) / 100;
-      drop.material.opacity = t < 0.9 ? 1 : 0;
-      lamp.material.opacity = 0.5 + 0.2 * Math.sin(time * 1.9);
-      for (const { k, mesh } of steam) { const u = (time * 0.2 + k / 3) % 1; mesh.position.x = (x + 14 * Math.sin(u * 6 + k * 2)) / 100; mesh.position.y = (540 - (foot - 110 - 230 * u)) / 100; mesh.scale.set(0.4 + 1.1 * u, 0.5 + 1.2 * u, 1); mesh.material.opacity = 0.2 * Math.sin(u * Math.PI); }
-      glow.material.opacity = Math.sin(time * 17) * Math.sin(time * 1.3) > 0.95 ? 0.05 : 0.11;
-    };
-  },
+    { w: 8, h: 14, at: [MACHINE.x, MACHINE.foot - 138], hold: [4, 0], color: "#5c2814", does: spell({ every: 17, from: 0.2, to: 8.6 }, drip({ falls: 70, every: 2.8 })) },
+    { w: 80, h: 80, at: [MACHINE.x + 54, MACHINE.foot - 218], color: "#ff4c38", lit: true, does: shines({ seen: 0.5, by: 0.2, every: 3.4 }) },
+    ...[0, 1, 2].map((k): Part => ({ w: 40, h: 50, at: [MACHINE.x, MACHINE.foot - 110], color: "#ffe8cc", does: shown({ every: 17, from: 8.6, to: 17 }, steam({ up: 230, sways: 14, every: 5, late: k / 3, seen: 0.2, grows: 2.5 })) })),
+    { w: 800, h: 620, at: [PILE.x - 60, 370], color: signal, lit: true, does: shines({ seen: 0.11, by: 0.01, every: 4.9, dips: 17 }) },
+  ],
 };

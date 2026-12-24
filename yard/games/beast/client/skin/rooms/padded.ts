@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import type { Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -37,12 +37,18 @@ const far = (x: number, y: number, ax: number, ay: number, bx: number, by: numbe
   const dx = bx - ax, dy = by - ay, u = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
   return Math.hypot(x - ax - u * dx, y - ay - u * dy);
 };
+const swell = (d: number, r: number, high: number): number => { const u = Math.max(0, 1 - (d / r) ** 2); return high * u * Math.sqrt(u); };
+/** The parts of the hand, each with the box it lifts the felt in, and how far it does there. */
+const PARTS = [
+  ...FINGERS.map(([ax, ay, bx, by, cx, cy, r]) => ({ x0: Math.min(ax, bx, cx) - r * 1.55, x1: Math.max(ax, bx, cx) + r * 1.55, y0: Math.min(ay, by, cy) - r * 1.55, y1: Math.max(ay, by, cy) + r * 1.55, lifts: (x: number, y: number) => swell(Math.min(far(x, y, ax, ay, bx, by), far(x, y, bx, by, cx, cy)), r * 1.55, r * 1.45) })),
+  { x0: -158, x1: 158, y0: -121, y1: 189, lifts: (x: number, y: number) => swell(Math.hypot(x, (y - 34) * 1.02), 158, 74) },
+  { x0: -138, x1: 138, y0: -119, y1: 51, lifts: (x: number, y: number) => swell(Math.hypot(x * 0.8, (y + 34) * 1.3), 110, 50) },
+];
 /** How far the felt stands out at a point, from the palm's middle: over the palm and each finger, and slack between them. */
 function stands(x: number, y: number): number {
-  const swell = (d: number, r: number, high: number): number => { const u = Math.max(0, 1 - (d / r) ** 2); return high * u * Math.sqrt(u); };
-  const all = FINGERS.map(([ax, ay, bx, by, cx, cy, r]) => swell(Math.min(far(x, y, ax, ay, bx, by), far(x, y, bx, by, cx, cy)), r * 1.55, r * 1.45));
-  all.push(swell(Math.hypot(x, (y - 34) * 1.02), 158, 74), swell(Math.hypot(x * 0.8, (y + 34) * 1.3), 110, 50));
-  return 9 * Math.log(all.reduce((sum, h) => sum + Math.exp(h / 9), 0) / all.length);
+  let sum = 0;
+  for (const p of PARTS) sum += x < p.x0 || x > p.x1 || y < p.y0 || y > p.y1 ? 1 : Math.exp(p.lifts(x, y) / 9);
+  return sum === PARTS.length ? 0 : 9 * Math.log(sum / PARTS.length);
 }
 /** Where a point of the wall lies on the felt: what stands out comes nearer, up towards the lamp. */
 const lies = (x: number, y: number): readonly [number, number] => { const h = Math.max(0, stands(x - HAND.x, y - HAND.y)); return [x + 0.0016 * h * (x - HAND.x), y - 0.5 * h]; };
@@ -58,20 +64,32 @@ function pad(pen: Pen, x: number, y: number, tone: number): void {
   pen.fill(path);
 }
 
+/** How strong the light on the felt is over the hand, and below nothing the shade, every `EVERY` px across and `STEP` down. Regression (measured 2026-12-23): it was told twice, for the wall and for the hand that taps, and the room's first picture took two and a half times as long as the others'. */
+const STEP = 3, EVERY = 6;
+let lights: readonly number[] | null = null;
+function lightOn(): readonly number[] {
+  const out: number[] = [], reach = PRESS.w / 2 - 6;
+  for (let y = 0; y < PRESS.h; y += STEP) for (let x = 0; x <= PRESS.w; x += EVERY) {
+    const u = PRESS.x + x - HAND.x, v = PRESS.y + y - HAND.y, h = stands(u, v);
+    const lit = (-0.5 * (h - stands(u + 5, v)) * -1 - 0.86 * (stands(u, v + 5) - h)) / 5 * -1;
+    const under = Math.max(0, stands(u - 16, v - 26) - h) / 46, edge = Math.min(1, Math.max(0, (reach - Math.abs(u)) / 40), Math.max(0, y / 30), Math.max(0, (PRESS.h - y) / 40));
+    out.push(edge * (0.95 * lit + 0.0025 * h - 1.2 * under));
+  }
+  return out;
+}
+
 /** The light and the shade that lie on the felt for it, over what is painted there: a strip at a time, `deep` as strong. */
 function pressed(pen: Pen, deep: number): void {
-  const step = 3, every = 6, reach = PRESS.w / 2 - 6;
-  for (let y = 0; y < PRESS.h; y += step) {
+  const lit = (lights ??= lightOn());
+  let k = 0;
+  for (let y = 0; y < PRESS.h; y += STEP) {
     const strip = pen.createLinearGradient(PRESS.x, 0, PRESS.x + PRESS.w, 0);
-    for (let x = 0; x <= PRESS.w; x += every) {
-      const u = PRESS.x + x - HAND.x, v = PRESS.y + y - HAND.y, h = stands(u, v);
-      const lit = (-0.5 * (h - stands(u + 5, v)) * -1 - 0.86 * (stands(u, v + 5) - h)) / 5 * -1;
-      const under = Math.max(0, stands(u - 16, v - 26) - h) / 46, edge = Math.min(1, Math.max(0, (reach - Math.abs(u)) / 40), Math.max(0, y / 30), Math.max(0, (PRESS.h - y) / 40));
-      const at = deep * edge * (0.95 * lit + 0.0025 * h - 1.2 * under);
+    for (let x = 0; x <= PRESS.w; x += EVERY) {
+      const at = deep * lit[k++]!;
       strip.addColorStop(x / PRESS.w, at > 0 ? `rgb(255 250 230 / ${Math.min(0.85, at).toFixed(3)})` : `rgb(82 50 22 / ${Math.min(0.8, -at).toFixed(3)})`);
     }
     pen.fillStyle = strip;
-    pen.fillRect(PRESS.x, PRESS.y + y, PRESS.w, step);
+    pen.fillRect(PRESS.x, PRESS.y + y, PRESS.w, STEP);
   }
 }
 
@@ -120,14 +138,8 @@ export const padded: Room = {
     color += shine(pos, vec2(.05,.12)) * .05;
     return color * (.96+.08*grit) * (1. - .62*smoothstep(-.8,2.,pos.y));
   }`,
-  lives({ patch, picture }) {
-    const press = patch(PRESS, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(PRESS.w, PRESS.h, (pen) => { pen.translate(-PRESS.x, -PRESS.y); pressed(pen, 0.8); }) }));
-    // Two taps, a wait, and one more: it leans in for each.
-    const taps = [0.6, 1.15, 3.1], every = 7;
-    return (time) => {
-      const t = time % every, tap = Math.max(...taps.map((at) => (t < at ? 0 : Math.exp(-(t - at) * 5) * Math.min(1, (t - at) * 14))));
-      press.material.opacity = 0.25 + 0.6 * tap;
-      press.scale.setScalar((PRESS.w / 100) * (1 + 0.025 * tap));
-    };
-  },
+  moves: [
+    // It leans on the wall, and leans back.
+    { w: PRESS.w, h: PRESS.h, at: [PRESS.x, PRESS.y], hold: [0, 0], does: shines({ seen: 0.5, by: 0.32, every: 5.4 }), paint(pen) { pen.translate(-PRESS.x, -PRESS.y); pressed(pen, 0.8); } },
+  ],
 };

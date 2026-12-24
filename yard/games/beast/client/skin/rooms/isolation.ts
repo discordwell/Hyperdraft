@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { shown, spell, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk, placed } from "./strokes.ts";
 
@@ -113,19 +113,9 @@ export const isolation: Room = {
     color += lamp * pane * .3;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    // A second breath over the painted one: it comes, spreads, and thins.
-    const { x, y, r } = BREATH, box = { x: x - 1.3 * r, y: y - 1.1 * r, w: 2.6 * r, h: 2.2 * r };
-    const fog = patch(box, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(Math.round(box.w), Math.round(box.h), (pen) => { pen.translate(-box.x, -box.y); breath(pen, x, y, r); }) }));
-    const steam = patch({ x: -490, y: 250, w: 80, h: 90 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: "#fbffdf", transparent: true, depthWrite: false }));
-    return (time) => {
-      const t = time % 5.2, out = t < 1.1 ? Math.sin((t / 1.1) * Math.PI / 2) : Math.exp(-(t - 1.1) * 0.9);
-      fog.material.opacity = 0.75 * out;
-      fog.scale.set((box.w / 100) * (0.82 + 0.24 * Math.min(1, t / 1.6)), (box.h / 100) * (0.82 + 0.24 * Math.min(1, t / 1.6)), 1);
-      const u = (time / 4 + 0.3) % 1;
-      steam.material.opacity = 0.34 * Math.sin(Math.PI * u);
-      steam.scale.set(0.3 + 0.35 * u, 0.5 + 0.4 * u, 1);
-      steam.position.set((-450 + 12 * Math.sin(u * 6)) / 100, (540 - 330 + 70 * u) / 100, steam.position.z);
-    };
-  },
+  moves: [
+    // A second breath over the painted one: it comes, spreads, and thins; and after it the steam off the cup.
+    { w: 2.6 * BREATH.r, h: 2.2 * BREATH.r, at: [BREATH.x, BREATH.y], does: spell({ every: 14, from: 0.3, to: 6.8 }, steam({ up: 0, sways: 0, every: 6.5, seen: 0.75, grows: 0.14 })), paint(pen) { pen.scale(0.9, 0.9); breath(pen, 1.44 * BREATH.r, 1.22 * BREATH.r, BREATH.r); } },
+    ...[0, 0.5].map((late): Part => ({ w: 34, h: 50, at: [-450, 330], color: "#fbffdf", does: shown({ every: 14, from: 6.8, to: 14 }, steam({ up: 70, sways: 12, every: 4.4, late, seen: 0.34, grows: 0.9 })) })),
+  ],
 };
