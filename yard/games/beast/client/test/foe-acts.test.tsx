@@ -31,7 +31,7 @@ import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
-import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, POUNCE, POUNCES, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { sceneOf } from "../table.tsx";
@@ -540,6 +540,41 @@ describe("the rules as they are played", () => {
     expect(heard(playIn(playIn(f, 0), 1), "off")).toEqual(["thing.lunge", "hit.beast", "hit.beast"]);
     expect(heard(playIn(f, 2))).toEqual(["hunts.listens"]);
     expect(heard(playIn(last, 0)), "the blow that ends the run").toEqual(["hunts.leaps", "hit.beast"]);
+  });
+
+  // 2026-12-24, as asked: "a bit easy because they all politely waited their turn / they should all attack at once".
+  it("have every loose spider leap at him in the same moment, and land on him one close behind the other", () => {
+    const f = foeFight([{ key: "spider", in: true }, "spider", "spider", "spider"], ["duck"], { bars: 60, hp: 200 }), [, ...loose] = f.things.map(thingFigure);
+    const laid = cuesOf(f, "endTurn:press"), leaps = laid.filter((c) => c.beats.some((b) => b.beat === "pose" && b.pose === POUNCES));
+    expect(leaps, "one moment for all of them").toHaveLength(1);
+    const [leap] = leaps, does = leap!.beats;
+    expect(does.flatMap((b) => (b.beat === "pose" && b.pose === POUNCES ? [b.who] : [])).toSorted()).toEqual([...loose].toSorted());
+    // The one in the cage has no part in it, and nobody attacks in a moment of its own.
+    expect(laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "attack" ? [b.who] : []))).toSorted()).toEqual([...loose].toSorted());
+    expect(does.filter((b) => b.beat === "sound"), "each heard").toHaveLength(3);
+    const lands = laid.filter((c) => c.beats.some((b) => b.beat === "hit" && b.who === HERO && !b.blocked));
+    expect(lands.map((c) => c.beats.flatMap((b) => (b.beat === "hit" ? [b.amount] : [])))).toEqual([[25], [25], [25]]);
+    const at = lands.map((c) => c.at);
+    expect(at[0]! - leap!.at, "the crouch and the leap").toBeGreaterThanOrEqual(POUNCE.flies);
+    expect([at[1]! - at[0]!, at[2]! - at[1]!]).toEqual([POUNCE.next, POUNCE.next]);
+    // Who strikes first is the first of them, as their numbers stand from the left: the stage gives a blow to the newest attack that still owes one.
+    expect(does.flatMap((b) => (b.beat === "attack" ? [b.who] : []))).toEqual(loose.toReversed());
+  });
+
+  it("have five of them heard as three, and with motion off each hits in its own turn and nothing leaps", () => {
+    const five = foeFight(["spider", "spider", "spider", "spider", "spider"], ["duck"], { hp: 400 });
+    const leap = cuesOf(five, "endTurn:press").find((c) => c.beats.some((b) => b.beat === "pose" && b.pose === POUNCES))!;
+    expect(leap.beats.filter((b) => b.beat === "attack")).toHaveLength(5);
+    expect(leap.beats.filter((b) => b.beat === "sound")).toHaveLength(3);
+    const still = cuesOf(five, "endTurn:press", "off");
+    expect(still.flatMap((c) => c.beats.filter((b) => b.beat === "pose" && b.pose === POUNCES))).toEqual([]);
+    expect(still.filter((c) => c.beats.some((b) => b.beat === "attack"))).toHaveLength(5);
+  });
+
+  it("have a spider that is alone leap at him by itself", () => {
+    const f = foeFight(["spider"], ["duck"], { hp: 60 }), it = thingFigure(f.things[0]!);
+    const does = cuesOf(f, "endTurn:press").flatMap((c) => c.beats.flatMap((b): readonly string[] => (b.beat === "pose" && b.who === it ? [b.pose] : b.beat === "attack" ? ["attack"] : b.beat === "hit" ? [`hit ${b.amount}`] : [])));
+    expect(does).toEqual([POUNCES, "attack", "hit 25"]);
   });
 
   it("have the Sound Man type before its noise lands", () => {

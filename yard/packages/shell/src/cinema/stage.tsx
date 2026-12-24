@@ -173,7 +173,7 @@ export function makeStage(style:Cinema) {
       scene.size(current.scale,current.form ?? "desk",height/(height+below));
       const way = cut === null ? null : came(cut,stamp,reduced);
       scene.look(cut === null || way === null ? null : nearer(cut.shot.part,way.near),width,height,way?.on,below,cut?.shot.stands ? 0 : undefined,cut?.from);
-      // A blow built up to lights the whole stage and pushes it in for a moment.
+      // A blow built up to pushes the whole stage in for a moment, and lights it (director.ts `glowAt`).
       let jolt = 0;
       // The one the mouse is on looks into the lens (page.ts `ATTR.points`), and none while a step plays or a cut stands.
       const pointed = idle && shot === null && quiet === undefined && replay.progress() === null ? pointedAt() : null;
@@ -239,7 +239,7 @@ export function makeStage(style:Cinema) {
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       for (const rig of director.rigs.values()) scene.lightAt(rig.who,director.bentAt(rig,stamp).light > 0 ? landedAt(rig) : null);
-      if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
+      if (flash.current) flash.current.style.opacity = String(.62 * director.glowAt(stamp) ** 2);
       scene.shots?.draw(reduced ? [] : shotsAt(stamp));
       const [right,down] = director.quakeAt(stamp);
       // It comes nearer as one with what lies on it, and grows over what the page had under it.

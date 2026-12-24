@@ -25,6 +25,7 @@ import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
+import { FIELD_BLOCK } from "../../mechanics/cage/room-words.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
@@ -323,8 +324,8 @@ describe("a field's price of the next card", () => {
     expect([price(page(last)), price(page(last, 0))]).toEqual([["none"], ["none"]]);
   });
 
-  it("says beside the card SCP-3125 takes the 5 Block it gives, which the Grey Man's does not", () => {
-    const block = (markup: string): number => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="block"[^>]*>/g)].filter(([tag]) => / data-chip-n="5"/.exec(tag) !== null).length;
+  it("says beside the card SCP-3125 takes the Block it gives, which the Grey Man's does not", () => {
+    const block = (markup: string): number => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="block"[^>]*>/g)].filter(([tag]) => tag.includes(` data-chip-n="${FIELD_BLOCK}"`)).length;
     const f = foeFight(["scp_3125"], ["surprise", "surprise"], { bars: 12 });
     expect([block(page(f)), block(page(f, 0))]).toEqual([1, 1]);
     const g = playIn(foeFight(["grey"], ["duck", "surprise", "surprise"], { bars: 12 }), 0);
@@ -378,13 +379,16 @@ describe("SCP-3125's room on the page", () => {
     }
   });
 
-  // On a phone the chips under one of five spiders covered the next, so the number of one that waits stands over its head.
-  it("says over each spider that waits what it would hit for, and draws no mark for it on its plate", () => {
+  // 2026-12-24, as asked: they all attack at once, so over each of them stands its own hit and END TURN says the sum. On a
+  // phone the chips under one of five covered the next, so the number stands over its head.
+  it("says over each spider the hit it brings as this turn ends, a fist as over anything that hits, and on END TURN what they take together", () => {
     for (const [w, h] of [DESK, PHONE]) {
-      const markup = page(room(5), null, w, h);
-      const waits = [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="waits"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1]);
-      expect(waits, `${w} by ${h}`).toEqual(["30", "25"]);
-      expect(markup).not.toContain('data-mark="behind"');
+      const f = room(5), markup = page(f, null, w, h);
+      const chips = [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="([a-z]+)"[^>]*>/gi)].flatMap(([tag, glyph]) => (/ data-chip-n="(\d+)"/.exec(tag) === null ? [] : [[glyph, Number(/ data-chip-n="(\d+)"/.exec(tag)![1])] as const]));
+      expect(chips, `${w} by ${h}`).toEqual([45, 40, 35, 30, 25].map((n) => ["hit", n]));
+      expect(turnOf(f.game, f.s)!.ends.map((o) => o.hits.total)).toEqual([45 + 40 + 35 + 30 + 25]);
+      const under = markup.slice(markup.indexOf("data-end-under"));
+      expect(under.slice(0, under.indexOf("</button>")).replace(/<[^>]*>/g, " "), `${w} by ${h}: on END TURN`).toMatch(/\D175\s+HEALTH/);
     }
   });
 });

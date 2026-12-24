@@ -295,7 +295,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "just-came-in",
       q: "Does the one that just came in hit me this turn?",
-      a: "Not if it came in during your turn or as you ended it: the sign over it is what it does next turn. One that comes in as a turn starts, as some do on Hard, makes its move that same turn.",
+      a: "Not if it came in during your turn or as you ended it: the sign over it is what it does next turn. One that comes in as a turn starts, as some do on Hard and late in Act 3, makes its move that same turn.",
       also: ["Does a new one attack right away?", "Do I need Block when another comes in?"],
     },
     {
