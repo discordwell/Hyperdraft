@@ -85,14 +85,16 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
       const n = ++replays;
       const obsAt = { view: view!, obs: deps.obs(), before: replay.before ?? null };
       let at = 0;
-      const cues = cuesOf(replay.shown).map((cue) => {
+      const all = cuesOf(replay.shown), turns = replay.stays === true ? all.findIndex((cue) => deps.cues.beats(cue, obsAt).some((b) => b.beat === "cut")) : -1;
+      const cues = (turns < 0 ? all : all.slice(0, turns)).map((cue) => {
         const beats = deps.cues.beats(cue, obsAt);
         const dur = FACTOR[speed] * beats.reduce((a, b) => a + (b.beat === "hold" ? b.ms : 100), 0);
         const d: Delivered<EventOf<G>> = { cue, beats, at, dur, seq: seq++, snap: false, replay: n };
         at += dur;
         return { d, end: at };
       });
-      playing = { replay, cues, next: 0, t: 0, last: clock.now(), factor: FACTOR[speed], rate: 1, n };
+      const kept = cues.reduce<ViewOf<G>>((v, { d }) => (d.cue.t === "event" ? deps.engine.fold(v, d.cue.event) : v), view!);
+      playing = { replay: turns < 0 ? replay : { ...replay, expected: kept }, cues, next: 0, t: 0, last: clock.now(), factor: FACTOR[speed], rate: 1, n };
       if (FACTOR[speed] === 0 || cues.length === 0) end();
       else {
         tick();
