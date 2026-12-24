@@ -1201,7 +1201,7 @@ export class Director {
    * It steps out of a way open on another's body (`WayOut`), once that one stands: small in the opening, two blinks at
    * the light, then down to the floor and to its place, at its own size as it gets there.
    */
-  private stepOut(r: Rig, x: number, t: number, door: Rig, out: WayOut): void {
+  private stepOut(r: Rig, x: number, t: number, door: Rig, out: Extract<WayOut, { readonly ahead: number }>): void {
     const opens = Math.max(t, door.slot.endsAt());
     const goes = opens + DOORWAY.out + DOORWAY.blinks;
     const start = door.slot.final() + door.side * out.ahead * door.height;

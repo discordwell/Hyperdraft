@@ -845,10 +845,10 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const cageH = Math.round(Math.min(heroH * CAGE_MOST, high));
   // Its base stands on the floor under the feet of what is in it.
   const cage: Rect = { x: Math.round(cageFrom), y: Math.round(ground + 2 - cageH), w: Math.round(cageTo - cageFrom), h: cageH };
-  // In-cage figures' intents stand over the cage's top, clear of its bars.
+  // In-cage figures' intents stand over the cage's top, clear of its bars, and those of a line behind over the front one's.
   for (const { uid } of inCage) {
     const s = stands.get(thingFigure(uid))!;
-    stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) } });
+    stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) - (behind.includes(uid) ? INTENT_H + 4 : 0) } });
   }
   const inGap = gapStand(i, cage, tall);
   if (inGap !== null) {

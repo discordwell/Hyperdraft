@@ -113,7 +113,8 @@ describe("SCP-3199's brood", () => {
       expect(lines).toHaveLength(things.length);
       for (const [i, line] of lines.entries()) {
         expect([...line.matchAll(/font-size:([\d.]+)px/g)].map((m) => Number(m[1])).filter((px) => px < READ), `turn ${turns + 1}`).toEqual([]);
-        expect(line.replace(/<[^>]*>/g, "").match(/(\d+)\/(\d+)/)?.slice(1).map(Number), line).toEqual([things[i]!.fright, things[i]!.nerve]);
+        const at = (what: string): number => Number(line.match(new RegExp(`data-value-of="${what}:[^"]*">(\\d+)<`))?.[1]);
+        expect([at("fright"), at("nerve")]).toEqual([things[i]!.fright, things[i]!.nerve]);
       }
       const fists = [...markup.matchAll(/data-intent-of="[^"]*"/g)].length, hits = [...markup.matchAll(/data-chip-glyph="hit"/g)].length;
       expect([fists, hits]).toEqual([things.length, things.filter((x) => x.foe?.egg !== true).length]);
