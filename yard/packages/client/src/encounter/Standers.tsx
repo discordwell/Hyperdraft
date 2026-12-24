@@ -65,7 +65,7 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   // attack patterns"; it said "Not in the fight yet." and no more). It stays out of the fight: no ring, no aim.
   const pattern = waiting ? (store.currentSession()?.pattern({ of: "waiting", enemy: e.id as EnemyId, cast: e.cast }) ?? null) : null;
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  const tip = useTip(waiting ? { ...words, page: `e:${e.id}`, press: "Press for its wiki page.", extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : { ...words, page: "t:bystander" }, { reduced: props.reduced, acts: waiting });
+  const tip = useTip(waiting ? { ...words, page: `e:${e.id}`, extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : { ...words, page: "t:bystander" }, { reduced: props.reduced, acts: waiting });
   const named = useNamedOnce(!waiting && hasName(m, e) ? e.id : null);
   const his = useTextPx();
   // A thin figure is tapped as a tap's width on a phone (its box is placed absolutely, so the pad needs no style).
