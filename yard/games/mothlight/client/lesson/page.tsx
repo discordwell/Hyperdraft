@@ -11,7 +11,7 @@ import type { Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import { windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
-import { darkOver, lessonStyle } from "../skin/lesson.ts";
+import { darkOver, lessonStyle, shownStyle } from "../skin/lesson.ts";
 import { lampOn } from "../water.ts";
 
 type Props = ViewProps<Shape>;
@@ -58,7 +58,7 @@ function Led({ box, model }: Props): ReactNode {
   }, [store]);
   return (
     <span ref={mark} data-still-lesson={pace === 0 ? "" : undefined}>
-      <style>{`${lessonStyle}\n[data-region="lesson"] { --u: ${unitOf(box)}px; }${said !== null && said.at + 1 < said.of ? '\n[data-region="lantern"] [data-on="win"] { display: none; }' : ""}`}</style>
+      <style>{`${lessonStyle}${said !== null && said.buttons.every((b) => b.word !== "Skip") ? shownStyle : ""}\n[data-region="lesson"] { --u: ${unitOf(box)}px; }${said !== null && said.at + 1 < said.of ? '\n[data-region="lantern"] [data-on="win"] { display: none; }' : ""}`}</style>
     </span>
   );
 }
@@ -78,5 +78,11 @@ const onReward = (Reward: ComponentType<Props>) => (props: Props): ReactNode => 
   return <Reward {...props} />;
 };
 
+/** A lost turn that "Show me" lays on the page (the shell's lookback/show.ts) ends here: who stands there is seen, and the page's own buttons wait with the run. */
+const onEnding = (Ending: ComponentType<Props>) => (props: Props): ReactNode => {
+  useSnap();
+  return useStore().lesson() === null ? <Ending {...props} /> : <><Shore box={props.box} model={props.model} region="water" open left={null} /><Led {...props} /></>;
+};
+
 /** The game's pages with the lesson in them. */
-export const withLesson = (v: Views<Shape>): Views<Shape> => ({ ...v, fight: onFight(v.fight), reward: onReward(v.reward) });
+export const withLesson = (v: Views<Shape>): Views<Shape> => ({ ...v, fight: onFight(v.fight), reward: onReward(v.reward), ending: onEnding(v.ending!) });

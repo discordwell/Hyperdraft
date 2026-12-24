@@ -15,6 +15,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { AskPage, GameTerms, Meant } from "../../wiki/src/registry.ts";
+import type { WhyState } from "./wiki/ask-site.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -101,6 +102,8 @@ export type Envelope<G extends GameShape> = {
    * was kept reads as none.
    */
   readonly undo: UndoHistory<G> | null;
+  /** Where the way back begins (session/way.ts `Begins`), for its words. Absent: nobody knows, as in a save of before it was kept. */
+  readonly begins?: "run" | "later";
   /**
    * The run was won: the title offers it still, and CONTINUE opens its ending where the player was (ask G2-won-reload:
    * a reload on a won run's ending lost its pictures and its summary). Absent: not won, or a save of before it was kept.
@@ -247,7 +250,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -306,6 +309,8 @@ export type ShellState = {
    * is paid, rests, is dealt or sounds again that did when one was here first. Every game's own pages read it.
    */
   readonly back?: boolean;
+  /** The way back stands open as a list over the page (ui/WayBack.tsx), which shows a moment of it still while the player points at its line. */
+  readonly way?: boolean;
   /** Counts the times one went back or forward to another page or another fight: the stage stands that at once. */
   readonly jump?: number;
   readonly settings: Settings;
@@ -2375,6 +2380,8 @@ export type GameClient<G extends GameShape> = {
    * observation has it (session/stood.ts), a stop by its name on the map.
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
+  /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
+  readonly stopGlyphs?: () => Readonly<Record<string, string>>;
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
@@ -2501,8 +2508,7 @@ export type CoachedStep<G extends GameShape = GameShape> = {
   readonly puzzle?: true;
 };
 
-/** What a refused action's Why sends as the fight's state (the ask endpoint's `state`, kind "why"): small, the game's own words. */
-export type WhyState = { readonly hand?: readonly string[]; readonly table?: unknown };
+export type { WhyState };
 
 /** The game's parts the in-game wiki draws with (`GameClient.wiki`). */
 export type WikiParts<G extends GameShape = GameShape> = {
@@ -2530,7 +2536,7 @@ export type WikiParts<G extends GameShape = GameShape> = {
   /**
    * The signs the fight draws over a foe now for what it does next, by its uid, each with its sentence; null for none. The
    * wiki's file is made of them as every fight is played (packages/wiki/src/made/turns.ts), so a row of its table of turns
-   * says what stands over the foe's head. Asked in Node, never by a page.
+   * says what stands over the foe's head; and with the wiki open over a fight the frame asks it for the turn that stands.
    */
   meant?(obs: ObsOf<G>, foe: number): readonly Meant[] | null;
   /**
@@ -2558,6 +2564,27 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * shell's own. `hard`: the numbers are Hard's.
    */
   page?(page: AskPage, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode; readonly whole?: true } | null;
+  /** The wiki every game is to have, in this game's dress, which comes with it (`later(async () => (await import("./skin-wiki.tsx")).DRESS)`). Absent: the panel at the side, until this game's own pages are whole. */
+  readonly frame?: Later<WikiFrame>;
+};
+
+/**
+ * What a game brings to the wiki's frame (wiki/frame/): the frame is the same in every game, and this is its dress. A game
+ * that gives one has the frame in place of the panel at the side, and its build writes `wiki/entries.json`, which fills it
+ * (packages/wiki/src/entries.ts). Its cards, its signs and its pictures are the ones its pages draw.
+ *
+ * The owner, 2026-12-24: "Every game should have a wiki button and help so figure out a good consistent interface for that:
+ * every game wiki." And of the first of two designs, which this follows: "yeah, solid".
+ */
+export type WikiFrame = {
+  /** Its sheet: the frame's own properties on `.wk` (`--w-leaf`, `--w-hot`, …; wiki/frame/css.ts has them all), and what this game draws otherwise, each rule under `.wk`. */
+  readonly css?: string;
+  /** What a foe has its eye on, drawn (ids of the file's `aims`): beside its rule on its page. */
+  readonly Eyes?: ComponentType<{ readonly aims: readonly string[] }>;
+  /** A card as it lies once it is played, beside the card on its page: a carriage in its train. Null for a card that leaves nothing. */
+  readonly Placed?: ComponentType<{ readonly card: string }>;
+  /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
+  readonly bare?: readonly string[];
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */

@@ -216,12 +216,12 @@ describe("a notch of the lever", () => {
     const ends = endsOf(m.legal);
     const sent: unknown[] = [];
     const e = (key: string, more: object = {}) => ({ key, repeat: false, ctrlKey: false, metaKey: false, altKey: false, ...more }) as KeyboardEvent;
-    for (const [key, does] of [["e", ends.endTurn], ["h", ends.highball], ["W", ends.wide]] as const) {
+    for (const [key, does] of [["e", ends.endTurn], ["h", ends.highball], ["O", ends.wide]] as const) {
       expect(fightKeys(e(key), m, (i) => sent.push(i)), key).toBe(true);
       expect(sent.at(-1)).toEqual({ kind: "act", key: does });
     }
-    expect(fightKeys(e("w", { repeat: true }), m, (i) => sent.push(i))).toBe(false);
-    expect(fightKeys(e("w"), modelOf(withEnergy(slag(), 1)), (i) => sent.push(i))).toBe(false);
+    expect(fightKeys(e("o", { repeat: true }), m, (i) => sent.push(i))).toBe(false);
+    expect(fightKeys(e("o"), modelOf(withEnergy(slag(), 1)), (i) => sent.push(i))).toBe(false);
     expect(sent.length).toBe(3);
   });
 

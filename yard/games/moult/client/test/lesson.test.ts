@@ -11,7 +11,7 @@ import type { Tried } from "../engine.tsx";
 import { engine as plain } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Lesson } from "../lesson/engine.ts";
-import { LOOK, comingAs, lessonOf, readies, startOf, withLesson } from "../lesson/engine.ts";
+import { LOOK, lessonOf, startOf, withLesson } from "../lesson/engine.ts";
 import type { Ends } from "../lesson/steps.ts";
 import { STEPS, isEnd } from "../lesson/steps.ts";
 import type { Page } from "../lesson/way.ts";
@@ -163,20 +163,6 @@ describe("the lesson", () => {
     expect(enc(ended).hand.find((c) => c.name === "Plate")!.why).toBe("Not in this step.");
   });
 
-  // The press that closes the opening held the page a tenth of a second for this (2026-12-23).
-  it("is worked out before it is asked for, once, and is the same step", () => {
-    let seen = 0;
-    const own = withLesson({ ...plain, observe: (state) => { seen++; return plain.observe(state); } }), open = (): GameState => own.starts![startOf(1)]!(1);
-    for (const does of readies(own, startOf(1))) does();
-    const coming = comingAs(own, startOf(1));
-    expect(seen).toBe(1);
-    const state = open(), o = own.observe(state);
-    expect([coming?.obs, coming?.view, coming?.legal]).toEqual([o, own.present(state), own.legal(o)]);
-    expect(seen).toBe(1);
-    expect(told(o)).toEqual(told(see(engine.starts![startOf(1)]!(1)).o));
-    expect(open()).not.toBe(state);
-  });
-
   it("changes nothing outside its own steps", () => {
     const state = plain.newRun({ seed: 9, difficulty: "regular", variant: null }, plain.profiles.fresh);
     expect(told(engine.observe(state))).toEqual(told(plain.observe(state)));
@@ -184,7 +170,7 @@ describe("the lesson", () => {
   });
 });
 
-describe("the way to the lesson and back", () => {
+describe("the way to the tutorial and back", () => {
   /** A browser with a run just begun, past its opening. */
   const clock = new ManualClock();
   function begun(): Page {
@@ -195,9 +181,10 @@ describe("the way to the lesson and back", () => {
   }
   const saved = (store: Page): string | null => store.deviceStore()!.getItem(storageKey(client.ns, "save"));
 
-  it("comes to nobody by itself", () => {
+  // It opened by itself on a browser's first run until the owner had every game's title offer it (2026-12-24).
+  it("does not come by itself: a first run goes from its opening to the road", () => {
     const store = begun();
-    expect([store.inTutorial(), lessonOf(store.obs() as Observation)]).toEqual([null, null]);
+    expect([store.sessionMode(), store.inTutorial(), lessonOf(store.obs() as Observation)]).toEqual(["run", null, null]);
   });
 
   it.each([1, 2, 3, 4, 5, 6])("left at step %i, the run is the one it was", (n) => {
@@ -220,11 +207,11 @@ describe("the way to the lesson and back", () => {
     expect(store.past.last).toEqual([]);
   });
 
-  it("goes back to the title when it was begun there", () => {
-    const store = begun();
+  it("goes back to the title when it was begun there, and the run still waits", () => {
+    const store = begun(), before = saved(store);
     store.send({ kind: "title" });
     store.openTutorial();
     store.leaveTutorial();
-    expect([store.sessionMode(), store.getSnapshot().shell.screen]).toEqual([null, "title"]);
+    expect([store.sessionMode(), store.getSnapshot().shell.screen, saved(store)]).toEqual([null, "title", before]);
   });
 });

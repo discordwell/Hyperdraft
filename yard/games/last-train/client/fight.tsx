@@ -693,7 +693,7 @@ function notchesOf(fight: FightObs | null, foes: readonly { readonly uid: number
   return {
     end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, shuts: false, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
     highball: pull("highball", "Highball", highballLine(makes.passes), "H"),
-    wide: pull("wide", "Wide open", wideLine(makes), "W"),
+    wide: pull("wide", "Wide open", wideLine(makes), "O"),
   };
 }
 
@@ -1596,11 +1596,15 @@ function PhoneParts(props: {
   );
 }
 
-/** Each notch of the lever has its key: E ends the turn (the cards laid couple on), H pulls a highball, W goes wide open. A key held down pulls once, and one pressed in the still moment after the foes' turn (the shell's `INERT_MS`) takes nothing, and is heard to. */
+/**
+ * Each notch of the lever has its key: E ends the turn (the cards laid couple on), H pulls a highball, O goes wide open. A
+ * key held down pulls once, and one pressed in the still moment after the foes' turn (the shell's `INERT_MS`) takes
+ * nothing, and is heard to. W, which it was, opens the wiki in every game (2026-12-24).
+ */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || encounterOf(pageObs(m)) === null) return false;
   const ends = endsOf(m.legal);
-  const key = { e: ends.endTurn, h: ends.highball, w: ends.wide }[e.key.toLowerCase()] ?? null;
+  const key = { e: ends.endTurn, h: ends.highball, o: ends.wide }[e.key.toLowerCase()] ?? null;
   if (key === null) return false;
   if (m.shell.inert) {
     takesNone();

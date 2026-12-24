@@ -10,6 +10,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Continue, Regular, Hard and Tutorial on the title, each one press; a question before a saved run is given up | nothing, or `useStarts()` on a title the game draws itself; `words.starts` for a line under each | [starts.md](starts.md) |
 | A Tutorial that is opened by a press, left at any moment, and touches nothing of a run | one of `lesson`, `boards` and `coached`, or `guided`: one fight with the words of `tutorial` beside it | [starts.md](starts.md), [wiki.md](wiki.md) |
 | A rule book inside the game, and a box to ask it | the folder `games/<id>/wiki/`, and `wiki` | [wiki.md](wiki.md) |
+| A wiki of eight sections with a search, drawn from one file | `games/<id>/wiki/entries.ts`; a game with rules of its own writes the file | [wiki-entries.md](wiki-entries.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
@@ -39,7 +40,8 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
 | A turn that has ended comes back whole, for a first lesson: hand, piles, foes and all, and neither the save nor the record says it was played | `holds` on the slice, and a control that sends `turnBack` | `src/game.ts` |
-| UNDO as a word, Command+Z, play again in one press, Escape shuts what is open | nothing | |
+| UNDO that goes back as far as the last act's boss on Regular, out of a lost run too, and over what was chosen at a stop on Hard; held, a list of the way back | nothing, or `<UndoButton>` where the table wants it; `undoable`, `stood` | [going-back.md](going-back.md) |
+| Command+Z, play again in one press, Escape shuts what is open | nothing | |
 
 Rules that hold for every game:
 
