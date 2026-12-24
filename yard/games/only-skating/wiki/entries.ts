@@ -23,6 +23,7 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { caseParts } from "./index.ts";
+import { ASKS } from "./questions.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 const t = lineTuning(game), d = debtTuning(game);
@@ -272,6 +273,16 @@ const stops: readonly StopEntry[] = [
   { id: "boss", name: "Boss", word: "boss", pic: "glyph:boss", line: `The end of the act. It pays ${pays("boss")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and a rare card, and you throw a card out of your deck.`, text: ["You heal before the next act."] },
 ];
 
+// ---- a player's own words -------------------------------------------------------------------------------------------
+
+/** Words a player looks for a thing by, beside the ones the ask box knows (questions.ts `ASKS`). */
+const ALSO_ASKED: Readonly<Record<string, readonly string[]>> = {
+  "t:block": ["defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["keep a card"], "t:rest": ["heal"], "t:stash": ["event"], "t:bar": ["multiplier"], "t:land": ["attack", "hit"], "t:ride": ["wait"],
+  "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["dark gods"],
+};
+/** The ask box's too, but for the page the wiki has no entry of. */
+const ASKED = Object.fromEntries([...new Set([...Object.keys(ASKS), ...Object.keys(ALSO_ASKED)])].flatMap((k) => (k === "u:line.mix" ? [] : [[k, [...new Set([...(ASKS[k] ?? []), ...(ALSO_ASKED[k] ?? [])])]]])));
+
 // ---- the signs ------------------------------------------------------------------------------------------------------
 
 const signs: readonly SignEntry[] = [
@@ -379,10 +390,7 @@ export const entries: OwnEntries = {
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
   pairsBy: PAIRS,
-  asks: {
-    "t:block": ["armour", "armor", "shield", "defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["retain", "keep a card"], "t:rest": ["campfire", "heal"], "t:hard-fight": ["elite"], "t:stash": ["treasure", "chest", "event"], "t:energy": ["mana"], "t:bar": ["multiplier", "combo"], "t:style": ["power"], "t:land": ["attack", "hit"], "t:ride": ["end turn", "wait"],
-    "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],
-  },
+  asks: ASKED,
   foes: FOES,
   beside: WAYS,
   unsaid: ["receiver"],

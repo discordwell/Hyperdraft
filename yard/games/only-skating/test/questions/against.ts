@@ -3,7 +3,7 @@
 
 import { expect } from "vitest";
 import type { ActNo, EnemyState, GameState, LogEntry, Profile, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, intentHidden, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
@@ -15,7 +15,7 @@ import { debtRunOf } from "../../mechanics/state.ts";
 import type { FightOpts } from "../helpers/fight.ts";
 import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
-import { blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
+import { AT_PLAIN, blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
 import type { Way } from "../helpers/stops.ts";
 import { keysOf, onward, run, stepped, to, until, wonHere } from "../helpers/stops.ts";
 
@@ -124,6 +124,16 @@ const DEALS = dealTable(game)!;
 
 export const PROOFS: Proofs = {
   // ---- a fight, and who is in it ------------------------------------------------------------------------------------------
+  "hidden-move": {
+    says: "fact",
+    shows: "a Long Mask's move is hidden after a ride with a trick up, not after one with none, and shows again on the turn after a landing; nobody else hides his",
+    run: () => {
+      const s = room("a3-masks"), hides = (x: GameState): boolean[] => enemies(x).map((e) => intentHidden(read(game, x), e.uid));
+      const up = rides(plays(s, ["kickflip"]));
+      expect([hides(s), hides(up), hides(rides(s)), hides(lands(lined(up, 1)))].map((h) => h.some((b) => b))).toEqual([false, true, false, false]);
+      expect(hides(rides(plays(room(AT_PLAIN), ["kickflip"]))).some((b) => b)).toBe(false);
+    },
+  },
   "lost-turn": {
     says: "no",
     shows: "on the bridge the knight loses his Hammer to a ride and turns round next turn as he would have; it is back when his order comes to it. The Sisters who knelt through their shields ring the bell next",
