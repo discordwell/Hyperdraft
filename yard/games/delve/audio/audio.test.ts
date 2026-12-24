@@ -1,6 +1,6 @@
 // Delve's audio: the cue table against the engine, every sound reached, the mechanic's sounds told apart by ear, the
-// beds by place and the credits made from them. The gate's own rules (peaks, loudness, licences, hashes) are the audio
-// report's (tools/audio/report.ts), run by `pnpm yard check --stage G5 --game delve`.
+// beds by place and the credits made from them. The report's own rules (peaks, loudness, licences, hashes) are
+// tools/audio/report.ts's, run by `pnpm audio:report --game delve`.
 
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
@@ -11,6 +11,7 @@ import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues } from "../../../tools/audio/report.ts";
 import { foeId } from "../content/foes.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
+import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
@@ -23,6 +24,8 @@ const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const PLAYER = { unit: "player" };
 const FOE = { unit: "enemy", uid: 1 };
 const card = (from: string, to: string): Beat => ({ beat: "card", uid: 1, from, to });
+
+const sign = (kind: FoeSign["kind"]) => ev({ e: "mech", by: COURSE, ev: "sign", n: 1, about: { own: { foe: 1, kind, on: { block: 0 } } } });
 
 /** One event for every branch of `soundOf`, and one of every kind the table gives a list. */
 const EVENTS: readonly GameEvent[] = [
@@ -39,6 +42,7 @@ const EVENTS: readonly GameEvent[] = [
   ev({ e: "status", unit: FOE, status: "vulnerable", delta: 1, after: 1 }),
   ...Object.keys(COURSE_EVENTS).map((k) => ev({ e: "mech", by: COURSE, ev: k, n: 1 })),
   ...[0, 1, 2, 7].map((n) => ev({ e: "mech", by: COURSE, ev: "fired", n })),
+  sign("frost"),
   ...Object.keys(NOISE_EVENTS).map((k) => ev({ e: "mech", by: NOISE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: foeId("wolf"), hp: 12, cast: null, from: null }),
   ev({ e: "arrived", enemy: 2, def: foeId("stowe"), hp: 600, cast: null, from: null }),
@@ -172,6 +176,10 @@ describe("the cue table", () => {
     for (const [kind, cue] of Object.entries(CUES)) if (cue === "silent") expect(soundOf(ev({ e: kind })), kind).toBeNull();
     for (const k of ["unfired", "snapped"]) expect(soundOf(ev({ e: "mech", by: COURSE, ev: k, n: 1 })), k).toBeNull();
     expect(soundOf(ev({ e: "mech", by: NOISE, ev: "arrived", n: 1 }))).toBeNull();
+  });
+
+  test("a foe's frost is heard as it freezes a block; a sign with no sound of its own is silent", () => {
+    expect([sign("frost"), sign("stretch")].map(soundOf)).toEqual(["course.frost", null]);
   });
 });
 

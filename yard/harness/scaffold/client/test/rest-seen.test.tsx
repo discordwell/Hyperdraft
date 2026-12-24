@@ -27,7 +27,7 @@ describe("a rest the run went straight on from", () => {
     const step = { key: "travel:x", action: { t: "travel", stop: "x" }, before: { ...board, legal: [] }, after: fight, shown: [heal(12), started], lines: [], ended: null } as unknown as Committed<Shape>;
     const local = slice.onStep!(step, slice.init());
     expect(local.rest).toEqual({ heal: 12 });
-    const model: Model = { obs: fight, shown: fight, view: null, legal: [], aim: null, dug: [], rest: local.rest, scene: 0, shell: {} as never };
+    const model: Model = { obs: fight, shown: fight, view: null, legal: [], aim: null, dug: [], rest: local.rest, scene: 0, fired: null, shell: {} as never };
     expect(client.views.over(model)?.name).toBe("rested");
     const seen = slice.update(local, { t: "restSeen" }, fight);
     expect(client.views.over({ ...model, rest: seen.rest })).toBeNull();

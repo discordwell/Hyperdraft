@@ -69,6 +69,7 @@
         37,
         38,
         39,
+        194,
         40,
         41,
         42,
@@ -233,13 +234,14 @@
     },
     {
       "id": "2.12",
-      "title": "Rewards, the Fence and upgrades",
+      "title": "Rewards, the shop and upgrades",
       "rules": [
         123,
         124,
         125,
         126,
         127,
+        195,
         128
       ]
     },
@@ -297,7 +299,7 @@
     {
       "n": 2,
       "section": "2.1",
-      "text": "A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
+      "text": "A wild symbol counts as any one of the five where a step, a pair or a text such as \"a boot card\" reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
       "order": false,
       "terms": [],
       "cites": []
@@ -321,7 +323,7 @@
     {
       "n": 5,
       "section": "2.1",
-      "text": "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",
+      "text": "A Habit is in play from the moment you play it until the encounter ends, and its text applies the whole time, so what it does as you play it can set off its own \"Whenever\".",
       "order": false,
       "terms": [],
       "cites": []
@@ -750,7 +752,7 @@
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn. The enemies a case opens with are just in too, so nobody swings on turn 1, and a Scene that hurts you starts on turn 2.",
       "order": false,
       "terms": [
         "just in"
@@ -888,7 +890,7 @@
     {
       "n": 70,
       "section": "2.6",
-      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.",
+      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and \"the target\" still means the enemy that died.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1164,7 +1166,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.",
+      "text": "A case pays 12 to 20 gold, an elite case 28 to 40 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 90 to 110 gold. A few cases pay by how they end, and say so.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1226,7 +1228,7 @@
     {
       "n": 107,
       "section": "2.11",
-      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
+      "text": "Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
       "order": false,
       "terms": [],
       "cites": [
@@ -1237,7 +1239,7 @@
     {
       "n": 108,
       "section": "2.11",
-      "text": "On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
+      "text": "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
       "order": false,
       "terms": [],
       "cites": [
@@ -1291,7 +1293,7 @@
     {
       "n": 114,
       "section": "2.11",
-      "text": "Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.",
+      "text": "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1299,7 +1301,7 @@
     {
       "n": 115,
       "section": "2.11",
-      "text": "Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
+      "text": "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
       "order": true,
       "terms": [],
       "cites": [
@@ -1355,7 +1357,7 @@
     {
       "n": 121,
       "section": "2.11",
-      "text": "Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.",
+      "text": "Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads) and the second on a rolled day from 6 to 9.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1397,7 +1399,7 @@
     {
       "n": 126,
       "section": "2.12",
-      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.",
+      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock on every visit.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1407,7 +1409,7 @@
     {
       "n": 127,
       "section": "2.12",
-      "text": "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
+      "text": "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), the boss relic 350, and a removal 75 plus 25 for each removal already bought this run.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1820,7 +1822,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk, but a scry a relic gives for a card you play is the last step of that card's text, so it comes before them.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1936,7 +1938,7 @@
     {
       "n": 186,
       "section": "2.10",
-      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
       "order": true,
       "terms": [],
       "cites": [
@@ -1978,7 +1980,7 @@
     {
       "n": 190,
       "section": "2.10",
-      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.",
+      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind, and otherwise pays 15 gold. Where the kit holds three pieces besides the book, you choose which of the four stays behind.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1986,7 +1988,7 @@
     {
       "n": 191,
       "section": "2.10",
-      "text": "An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.",
+      "text": "An elite case's piece replaces the piece of its kind.",
       "order": false,
       "terms": [],
       "cites": []
@@ -2011,6 +2013,26 @@
       "cites": [
         139
       ]
+    },
+    {
+      "n": 194,
+      "section": "2.4",
+      "text": "**A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.",
+      "order": false,
+      "terms": [
+        "A case ends with its man"
+      ],
+      "cites": []
+    },
+    {
+      "n": 195,
+      "section": "2.12",
+      "text": "**Somebody at the office door:** On each board day from the act's second on which no caller comes, somebody stands at the office door with one thing to sell for gold: a card that suits your deck, upgraded; a relic; the pick of a few rare cards; an upgrade, a removal or a second copy of a card; every Jab and Duck upgraded; somebody who owes you one; max health; your health back; or a day more on your leads. What the Fence sells too costs half as much again. Buying takes no day, you need not answer, he is gone when the day is, and each comes once an act.",
+      "order": false,
+      "terms": [
+        "Somebody at the office door"
+      ],
+      "cites": []
     }
   ]
 }

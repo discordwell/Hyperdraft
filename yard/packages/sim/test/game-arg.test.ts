@@ -2,8 +2,7 @@
 // by default and by name never in another's place. Before X1 the commands named the first game on 42 lines.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -11,6 +10,10 @@ import { noir } from "@yard/content-noir";
 import { PROBE_FIGHTS, probe1 } from "../../content-probe/src/index.ts";
 import { gameIds } from "../../core/node/manifest.ts";
 import { describeSpec, findLoops, needBench, oneGame, parseFlags, probeDefaults, rand, randomEncounterSetup } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const BIN = fileURLToPath(new URL("../bin/", import.meta.url));
 
@@ -29,17 +32,17 @@ describe("parseFlags --game", () => {
   it("refuses an unknown game with the known ones, and two games in one command", () => {
     expect(() => parseFlags(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
     // sim:ab's arm parse: the shared flags, then the arm's.
-    expect(() => parseFlags(["--game", "anchor", "--bot", "t2", "--game", "probe"])).toThrow("--game is given twice: anchor, probe");
+    expect(() => parseFlags(["--game", "stub", "--bot", "t2", "--game", "probe"])).toThrow("--game is given twice: stub, probe");
   });
 
   it("refuses a paired command whose arms play two games", () => {
-    expect(() => oneGame([parseFlags([]), parseFlags(["--game", "anchor"])])).toThrow("the arms play different games (four-dollars, anchor)");
-    expect(() => oneGame([parseFlags(["--game", "anchor"]), parseFlags(["--game", "anchor", "--hard"])])).not.toThrow();
+    expect(() => oneGame([parseFlags([]), parseFlags(["--game", "stub"])])).toThrow("the arms play different games (four-dollars, stub)");
+    expect(() => oneGame([parseFlags(["--game", "stub"]), parseFlags(["--game", "stub", "--hard"])])).not.toThrow();
   });
 
   it("names another game in a label, and leaves the first game's labels as they were", () => {
     expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2 boss-c3=4,6,4");
-    expect(describeSpec(parseFlags(["--skill", "expert", "--game", "anchor"]))).toBe("game=anchor expert: t2 boss-c3=4,6,4");
+    expect(describeSpec(parseFlags(["--skill", "expert", "--game", "stub"]))).toBe("game=stub expert: t2 boss-c3=4,6,4");
   });
 });
 
@@ -70,7 +73,7 @@ describe("the sim's commands", () => {
     expect(played.length).toBeGreaterThan(0);
     for (const id of played) expect(PROBE_FIGHTS).toContain(id);
     // A task carries the game to a worker thread, which loads it from the manifest's module.
-    const out = join(mkdtempSync(join(tmpdir(), "yard-game-arg-")), "runs.json");
+    const out = join(testDir("yard-game-arg-"), "runs.json");
     const w = spawnSync(process.execPath, [`${BIN}sim-runs.ts`, "--game", "probe", "--bot", "greedy", "--runs", "1", "--workers", "1", "--out", out], { encoding: "utf8" });
     rmSync(dirname(out), { recursive: true, force: true });
     expect(w.status, w.stderr).toBe(0);

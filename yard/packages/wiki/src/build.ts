@@ -4,7 +4,7 @@
 import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
-import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLeftOut, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import type { Source } from "./game.ts";
 import type { Credits } from "../../protocol/src/credits.ts";
@@ -14,7 +14,11 @@ import type { RuleBook } from "./rules.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
+import { lookCss } from "./site/look.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
+import type { RunPlan } from "./plan/plan.ts";
+import type { Draw, Finals } from "./pictures.ts";
+import { fillPictures, pointersNote } from "./pictures.ts";
 
 /**
  * What a game's wiki is built from: the module the manifest's `wiki` names exports one as `wikiGame` (the first game's
@@ -31,13 +35,29 @@ export type WikiGame = {
   readonly baseline: string | null;
   /** What the game takes from elsewhere, credited on the wiki's credits page as on the game's (packages/protocol credits.ts). */
   readonly credits?: Credits;
+  /** The line at the foot of every page, linking the credits page: the licence the wiki is shared under. Shown only with `credits`. */
+  readonly licence?: string;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page. */
+  readonly basedOn?: Readonly<Record<string, string>>;
+  /** The game's art run's finals, which fill the pages' pictures that have one (pictures.ts); none: the client fills them. */
+  readonly finals?: Finals;
+  /** The names of the art run's finals that are Git LFS pointers, not pictures (pictures.ts `pointersIn`): the report names them. */
+  readonly pointers?: readonly string[];
+  /** The game's drawings made in code, which fill the pictures no final fills (pictures.ts); none: those stay empty. */
+  readonly draw?: Draw;
+  /** The pictures its wiki's data draws one by one, by the key a page names, each an SVG document (pack.ts `PackWikiData.drawings`). */
+  readonly drawings?: Readonly<Record<string, string>>;
 };
 
 export type BuildOptions = {
   /** Seeds per case for the behaviour check (default 400). */
   readonly seeds?: number;
+  /** Whether the foes' sentences are held against fights played here (default true): it reads no page and writes none, and takes a minute of a big game. */
+  readonly fights?: boolean;
   /** Record today's coverage as the new floor before checking. */
   readonly raiseBaseline?: boolean;
+  /** What a run of the game gives (plan/load.ts `loadPlan`), for its page "Plan a run"; none, and the wiki has no such page. */
+  readonly plan?: RunPlan;
 };
 
 export type BuildResult = {
@@ -50,6 +70,10 @@ export type BuildResult = {
   readonly coverage: Coverage;
   /** Pages by folder ("cards", "enemies", "" for the root). */
   readonly pages: Readonly<Record<string, number>>;
+  /** The pictures the site carries, by their path in it, each with the art run's final to copy there (pictures.ts). */
+  readonly art: ReadonlyMap<string, string>;
+  /** What the report tells beside its checks, failing none: finals that are pointers and how to fetch them. */
+  readonly notes: readonly string[];
 };
 
 export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult {
@@ -61,21 +85,24 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const baseline = game.baseline === null ? [] : opts.raiseBaseline === true ? raiseBaseline(cov, game.baseline) : readBaseline(game.baseline);
 
   const checks: CheckResult[] = [checkRulesCurrent(book, game.bible), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
-  const claims = claimResults(model, simulateFights(source.game, seeds));
-  checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model), checkFlagClauses(model));
+  if (opts.fights !== false) checks.push(checkBehaviour(model, claimResults(model, simulateFights(source.game, seeds, undefined, model.own.readings, model.own.strongDeck)), seeds));
+  checks.push(checkTextCollisions(model), checkFlagClauses(model));
 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, manual, game.credits);
+  const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }), ...(opts.plan === undefined ? {} : { plan: opts.plan }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
+  const art = fillPictures(files, game.finals ?? new Map(), game.draw, game.drawings);
   files.set("manual.md", md);
-  files.set("assets/site.css", CSS);
+  files.set("assets/site.css", model.look === null ? CSS : `${CSS}${lookCss(model.look)}`);
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));
-  checks.push(checkLinks(files));
-  const report = checksPage(model, checks);
+  checks.push(checkLinks(files, new Set(art.keys())), ...(model.leftOut === null ? [] : [checkLeftOut(model.leftOut, files)]));
+  const pointers = pointersNote(game.pointers ?? []);
+  const notes = pointers === null ? [] : [pointers];
+  const report = checksPage(model, checks, notes);
 
   const pages: Record<string, number> = {};
   for (const path of files.keys()) {
@@ -83,7 +110,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
     const folder = path.includes("/") ? path.slice(0, path.indexOf("/")) : "";
     pages[folder] = (pages[folder] ?? 0) + 1;
   }
-  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
+  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages, art, notes };
 }
 
 /** The manual quotes every rule in force, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */
@@ -109,5 +136,6 @@ export function report(result: BuildResult): string {
     .map(([f, n]) => `${f === "" ? "top level" : f} ${n}`)
     .join(", ");
   lines.push(`${total} pages (${byFolder}); rule coverage ${result.coverage.covered.length} of ${result.coverage.total}`);
+  for (const n of result.notes) lines.push(`note ${n}`);
   return lines.join("\n");
 }

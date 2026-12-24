@@ -4,7 +4,7 @@
 // index); `framesOf` plays the same runs again to take the chosen states. loops/frames.ts chooses which.
 
 import type { CaseId, Difficulty, FindDef, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { caseDef, caseId, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { bossesOf, caseDef, caseId, casesOfBoss, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import type { EncounterSetup } from "./bot.ts";
 import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
@@ -168,11 +168,12 @@ function momentOf(after: GameState, log: readonly LogEntry[], rested: boolean): 
  */
 export function formKit(game: Game, id: CaseId): FindDef[] | null {
   for (const act of game.content.acts) {
-    const form = act.boss.variants.find((v) => v.case === id);
+    const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(id));
+    const form = boss?.variants.find((v) => v.case === id);
     const held = (form?.when ?? []).flatMap((c) => (c.cond === "piece" && c.held ? [c.kind] : []));
     if (form === undefined || held.length === 0) continue;
     const book = Object.values(game.content.cases).find((c) => c.find?.kind === "book")?.find ?? { kind: "book" as const, name: "book" };
-    return [book, ...held.map((kind) => ({ kind, name: act.boss.topUp?.[kind as Exclude<typeof kind, "book">] ?? kind }))];
+    return [book, ...held.map((kind) => ({ kind, name: boss?.topUp?.[kind as Exclude<typeof kind, "book">] ?? kind }))];
   }
   return null;
 }

@@ -45,7 +45,7 @@ describe("check kinds beyond the cellar's", () => {
   });
 });
 
-// The cellar's labels: deck cards are uids 1..10 in setup order, rats R1..R6 are enemy uids 1..6.
+// The cellar's labels: deck cards are uids 1..10 in setup order, and the setup names each enemy's uid.
 const labels = wineCellarExample.setup.deck.map((d) => d.label);
 const uidOf = (label: string) => cardUid(labels.indexOf(label) + 1);
 const labelOf = (uid: number) => labels[uid - 1];
@@ -53,7 +53,7 @@ const labelOf = (uid: number) => labels[uid - 1];
 function toAction(a: ExampleAction): Action {
   switch (a.do) {
     case "play":
-      return { t: "play", card: uidOf(a.card), target: a.target === null ? null : enemyUid(Number(a.target.slice(1))) };
+      return { t: "play", card: uidOf(a.card), target: a.target === null ? null : enemyUid(wineCellarExample.setup.enemies[a.target]!) };
     case "endTurn":
       return { t: "endTurn", payload: examplePayload(a, uidOf) };
     case "scry":
@@ -79,43 +79,46 @@ function encounter(obs: Observation): EncounterView {
   return obs.screen;
 }
 
-/** Each rat's intent: its sentence and its one part, a bite of so much (ui-v2 D1, D2). */
+/** Each one's intent: its sentence and its one part, a bite or a punch of so much (ui-v2 D1, D2). */
 const intents = (v: EncounterView) => v.enemies.map((e) => [e.uid, e.intent?.text, e.intent?.parts]);
 const bite = (perHit: number) => [{ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }];
+const punch = (perHit: number) => [{ part: "hit", how: "fist", hits: 1, perHit, byThen: [] }];
 
 describe("observing the wine cellar", () => {
-  it("rule 47: turn 1 shows three rats biting for 2 and the Scene's arrival; incoming 6", () => {
+  it("turn 1 shows what three rats and a Goon will do on turn 2 and the Scene's arrival; nothing incoming", () => {
     const v = encounter(observe(noir, after(0)));
     expect(intents(v)).toEqual([
-      [1, "Bite 2", bite(2)],
-      [2, "Bite 2", bite(2)],
-      [3, "Bite 2", bite(2)],
+      [1, "Bite 3", bite(3)],
+      [2, "Bite 3", bite(3)],
+      [3, "Bite 3", bite(3)],
+      [4, "Punch 9", punch(9)],
     ]);
     expect(v.scene.intent?.text).toBe("1 Sewer Rat arrives");
-    expect(v.incoming).toEqual({ total: 6, afterBlock: 6, bySource: [1, 2, 3].map((actor) => ({ actor, total: 2, afterBlock: 2 })), unknown: [] });
+    expect(v.incoming).toEqual({ total: 0, afterBlock: 0, lost: 0, bySource: [], unknown: [] });
   });
 
-  it("rule 47: turn 2 starts with incoming 4; after Sweet Talk's 2 Shaken R4 shows Bite 1, and Duck's 5 Block stops it", () => {
+  it("rule 47: turn 2 starts with incoming 15; after Sweet Talk's 2 Shaken the Goon shows Punch 6, and Duck's 5 Block takes most of it", () => {
     const start = encounter(observe(noir, after(3)));
     expect(start.turn).toBe(2);
-    expect(start.incoming).toMatchObject({ total: 4, afterBlock: 4 });
-    // Jab B on R3, Duck B, Sweet Talk on R4.
+    expect(start.incoming).toMatchObject({ total: 15, afterBlock: 15 });
+    // Jab B on R3, Duck B, Sweet Talk on the Goon.
     const end = encounter(observe(noir, after(6)));
-    expect(intents(end)).toEqual([[4, "Bite 1", bite(1)]]);
+    expect(intents(end)).toEqual([[4, "Punch 6", punch(6)], [5, "Bite 3", bite(3)]]);
     expect(end.block).toBe(5);
-    // Duck's Block takes R4's one hit.
-    expect(end.incoming).toEqual({ total: 1, afterBlock: 0, bySource: [{ actor: 4, total: 1, afterBlock: 0 }], unknown: [] });
+    // Duck's Block goes to the Goon's hit, the first to land.
+    expect(end.incoming).toEqual({ total: 9, afterBlock: 4, lost: 4, bySource: [{ actor: 4, total: 6, afterBlock: 1 }, { actor: 5, total: 3, afterBlock: 3 }], unknown: [] });
   });
 
-  it("rule 47: turn 3 shows R4 still Shaken (Bite 1) beside two fresh rats", () => {
+  it("rule 47: turn 3 shows the Goon still Shaken (Punch 6) beside three rats", () => {
     const v = encounter(observe(noir, after(7)));
     expect(v.turn).toBe(3);
     expect(intents(v)).toEqual([
-      [4, "Bite 1", bite(1)],
-      [5, "Bite 2", bite(2)],
-      [6, "Bite 2", bite(2)],
+      [4, "Punch 6", punch(6)],
+      [5, "Bite 3", bite(3)],
+      [6, "Bite 3", bite(3)],
+      [7, "Bite 3", bite(3)],
     ]);
-    expect(v.incoming).toEqual({ total: 5, afterBlock: 5, bySource: [{ actor: 4, total: 1, afterBlock: 1 }, { actor: 5, total: 2, afterBlock: 2 }, { actor: 6, total: 2, afterBlock: 2 }], unknown: [] });
+    expect(v.incoming).toEqual({ total: 15, afterBlock: 15, lost: 15, bySource: [{ actor: 4, total: 6, afterBlock: 6 }, ...[5, 6, 7].map((actor) => ({ actor, total: 3, afterBlock: 3 }))], unknown: [] });
   });
 
   it("rules 85-88: the window is on screen during and after a scry, and the draw takes its front (line B's Snoop)", () => {

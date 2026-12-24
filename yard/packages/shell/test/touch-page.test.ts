@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { INPUT_ATTR } from "../src/app/input.ts";
 import { skinCss } from "../src/theme/css.ts";
-import { TOUCH_CSS, installTouchPage } from "../src/theme/touch.ts";
+import { FINGER_MEDIA, TOUCH_CSS, fingerCanTouch, installTouchPage } from "../src/theme/touch.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { faceOf, tinySkin } from "./fixture/game.tsx";
 import { render, testStore } from "./helpers.ts";
@@ -76,7 +76,7 @@ describe("the page under a finger", () => {
 
   it("stops iOS's own pinch, and lets it be once uninstalled", () => {
     const doc = new EventTarget() as unknown as Document;
-    const stop = installTouchPage(doc);
+    const stop = installTouchPage(doc, () => true);
     const pinch = new Event("gesturestart", { cancelable: true });
     doc.dispatchEvent(pinch);
     expect(pinch.defaultPrevented).toBe(true);
@@ -87,5 +87,31 @@ describe("the page under a finger", () => {
     const after = new Event("gesturestart", { cancelable: true });
     doc.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(false);
+  });
+
+  // Regression (shell-mend, 2026-12-20; shell-touch's verifier): the pinch was stopped on every device, a desk's trackpad
+  // pinch in Safari among them. Not measured on macOS: Linux WebKit sends no gesture events.
+  it("stops the pinch only where a finger can touch the page, read at each event, as the overscroll rule", () => {
+    const doc = new EventTarget() as unknown as Document;
+    let coarse = false;
+    const stop = installTouchPage(doc, () => coarse);
+    const desk = new Event("gesturestart", { cancelable: true });
+    doc.dispatchEvent(desk);
+    expect(desk.defaultPrevented, "a desk's trackpad pinch").toBe(false);
+    coarse = true;
+    const finger = new Event("gesturechange", { cancelable: true });
+    doc.dispatchEvent(finger);
+    expect(finger.defaultPrevented, "a finger's pinch").toBe(true);
+    stop();
+  });
+
+  it("reads a finger by the overscroll rule's own query", () => {
+    const asked: string[] = [];
+    const win = (matches: boolean) => ({ matchMedia: (q: string) => (asked.push(q), { matches }) as MediaQueryList });
+    expect(fingerCanTouch(win(true))).toBe(true);
+    expect(fingerCanTouch(win(false))).toBe(false);
+    expect(fingerCanTouch(undefined)).toBe(false);
+    expect(new Set(asked)).toEqual(new Set([FINGER_MEDIA]));
+    expect(TOUCH_CSS).toContain(`@media ${FINGER_MEDIA} { html, body { overscroll-behavior: none; } }`);
   });
 });

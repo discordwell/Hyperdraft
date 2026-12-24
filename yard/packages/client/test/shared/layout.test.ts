@@ -15,9 +15,9 @@ import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
-import { CHIP_H, HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
+import { HAND_CARD_LEAST, CHIP_H, HEAD, MAX_TOP_CUT, PAYS, RAIL, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
-import { frameFor, overlaps, right } from "../../src/shared/layout/screens.ts";
+import { frameFor, frameOf, overlaps, right } from "../../src/shared/layout/screens.ts";
 
 /** The room a row of chips may take: its stretch, one chip tall, standing on its foot. */
 const chipRect = (l: EncounterLayout, c: ChipSlot): Rect => ({ x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u });
@@ -58,7 +58,7 @@ describe("the encounter layout", () => {
       if (!f.ok) throw new Error("frame");
       // Rule 185 (the retuning, 2026-12-05): rooms met from day 9 hold up to nine (rats swarming in the cellars).
       for (const enemies of [1, 2, 3, 4, 5, 6, 7, 8, 9])
-            for (const hand of [1, 4, 5, 6, 10]) {
+            for (const hand of [1, 4, 5, 6, 8, 10]) {
                 const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
                 const at = `${w}x${h} e${enemies} h${hand}`;
                 // The band's panel stands inside its strip, under the run bar, with its tabs' room under it.
@@ -73,10 +73,13 @@ describe("the encounter layout", () => {
                 ])
                   problems.push(`${at}: ${p}`);
                 for (const r of l.handCards) if (r.x < l.hand.x - 0.5 || r.x + r.w > l.hand.x + l.hand.w + 0.5) problems.push(`${at}: a card leaves the hand row`);
-                if (hand === 10) {
-                  const shown = l.handCards[1]!.x - l.handCards[0]!.x;
-                  if (shown < 55) problems.push(`${at}: a card shows ${shown} px`);
-                }
+                // Regression (the owner's screen, 1728 by 934, whose box is 1440 by 900): from six cards on each covered
+                // the next one's words. None covers another, and each is wide enough for its words.
+                const step = hand === 1 ? l.card.w : l.handCards[1]!.x - l.handCards[0]!.x;
+                if (w === 1440 && step < l.handCards[0]!.w) problems.push(`${at}: a card covers another`);
+                if (l.handCards[0]!.w < HAND_CARD_LEAST) problems.push(`${at}: a card ${l.handCards[0]!.w} wide`);
+                // Where a narrow window lays them on each other, the middle of a card and of its SPEND band is still its own.
+                if (step < l.handCards[0]!.w * 0.6) problems.push(`${at}: a card shows ${step} px`);
                 // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
                 if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
                 // Every enemy keeps its chips and plate inside its own slot.
@@ -87,6 +90,50 @@ describe("the encounter layout", () => {
               }
     }
     expect(problems).toEqual([]);
+  });
+
+  // Regression (a run by hand, 2026-12-22): in the Steward's Report the cards in play lay over "Nobody beaten down 28-48",
+  // the one thing that fight is about, and moved under it they lay on his face.
+  it("lists the cards in play under what the case pays, and never on the detective's face", () => {
+    for (const [w, h] of [[1728, 934], [1366, 768], [1440, 900], [1024, 768]] as const) {
+      const f = frameFor({ w, h });
+      if (!f.ok) throw new Error("frame");
+      for (const pays of [0, 1, 2, 3, 4])
+        for (const x of [0.06, 0.08, 0.15, STAGE.detectiveX, 0.4]) {
+          const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, hand: 5, spendSlots: 2, augie: x, pays });
+          const at = `${w}x${h}, ${pays} lines, he stands at ${x}`;
+          const listFoot = pays === 0 ? 0 : l.band.y + l.band.h + (PAYS.tabs + 2 * PAYS.pad + pays * PAYS.line + (pays - 1) * PAYS.gap) * l.u;
+          expect(l.inPlay.y, at).toBeGreaterThan(listFoot);
+          const head = { x: l.augie.feet.x - 0.1 * l.augie.height, y: l.augie.feet.y - l.augie.height, w: 0.2 * l.augie.height, h: 0.2 * l.augie.height };
+          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.head + RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
+        }
+    }
+  });
+
+  // Regression (a whole run on Hard, 2026-12-22): three who owed one lay on the odd rule's first words and on the first
+  // card in play. Every one of them has a place of its own with the most of everything on the screen.
+  it("keeps whoever owes you one off the cards in play, the plates and the heading", () => {
+    const wrong: string[] = [];
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 360]] as const) {
+      const f = frameOf({ w, h });
+      if (!f.ok) throw new Error("frame");
+      for (const owed of [1, 3, 6])
+        for (const inPlay of [0, 6])
+          for (const enemies of [1, 3, 6])
+            for (const x of [0.06, 0.12, STAGE.detectiveX, 0.3, 0.4]) {
+              const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand: 5, spendSlots: 2, augie: x, owed, inPlay });
+              const at = `${w}x${h}, ${owed} owe, ${inPlay} in play, ${enemies} men, he stands at ${x}`;
+              expect(l.favors, at).toHaveLength(owed);
+              expect(l.favors[0]!.h, at).toBeGreaterThan(22);
+              const all: Record<string, Rect> = { runBar: l.runBar, player: l.playerPlate, bottom: l.bottom, column: l.leftColumn, ...(inPlay === 0 ? {} : { inPlay: l.inPlay }) };
+              l.favors.forEach((r, i) => (all[`favor${i}`] = r));
+              if (l.favorsHead !== null) all["heading"] = l.favorsHead;
+              l.enemyPlates.forEach((r, i) => (all[`plate${i}`] = r));
+              for (const p of noOverlaps(all)) if (/favor|heading|inPlay/.test(p)) wrong.push(`${at}: ${p}`);
+              if (l.phone === true && x >= STAGE.detectiveX && right(l.inPlay) > l.augieBack + 8) wrong.push(`${at}: inPlay lies on him`);
+            }
+    }
+    expect(wrong.slice(0, 12)).toEqual([]);
   });
 
   it("fits the whole box in any window down to 60% of it, and asks for landscape below that", () => {
@@ -144,9 +191,12 @@ describe("the whole-picture stage", () => {
   // The maintainer's ruling (2026-12-03), replacing "a background is shown whole": "the picture keeps its full width
   // and its bottom, and up to 12% of its top may stand behind the run bar and case band". At 1280 by 720 the stack
   // under the feet asked for 12.04%; the plates give up the third of a pixel.
-  it("cuts at most 12% off the picture's top, and never its sides or its foot, at every size and count", () => {
+  // A window wider than 1440's shape is filled to its edges (2026-12-22) and its picture is larger with it: there the top
+  // gives up to a fifth, and the plates none of their height.
+  it("cuts at most 12% off the picture's top, 20% on a wide window, and never its sides or its foot, at every size and count", () => {
     const cuts: string[] = [];
-    for (const [w, h] of [...SIZES, [1280, 800], [1366, 768], [1600, 900], [1920, 1080]] as const) {
+    const plateAt1440 = layoutAt(1440, 900, 1).l.enemyPlates[0]!.h;
+    for (const [w, h] of [...SIZES, [1280, 800], [1366, 768], [1600, 900], [1728, 934], [1920, 1080]] as const) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 3, 6])
@@ -155,8 +205,9 @@ describe("the whole-picture stage", () => {
           const at = `${w}x${h} e${enemies} t${tallest}`;
           const cut = -l.picture.y / l.picture.h;
           cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
-          expect(cut, at).toBeLessThanOrEqual(MAX_TOP_CUT + 1e-9);
+          expect(cut, at).toBeLessThanOrEqual((f.frame.size.w > 1440 ? 0.2 : MAX_TOP_CUT) + 1e-9);
           expect(MAX_TOP_CUT).toBe(0.12);
+          if (f.frame.size.w > 1440) expect(l.enemyPlates[0]!.h, at).toBeCloseTo(plateAt1440, 6);
           // The sides: the picture is the box's width from its left edge. The foot: its bottom edge is on the screen.
           expect([l.picture.x, l.picture.w], at).toEqual([0, f.frame.size.w]);
           expect(l.picture.y + l.picture.h, at).toBeLessThanOrEqual(f.frame.size.h);

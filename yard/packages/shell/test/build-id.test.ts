@@ -6,15 +6,15 @@
 // of one source, as two commits name them, have one page; the commit is beside it in build.json, where the page reads
 // it for the run log's header and its title.
 
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
 import { BUILD_FILE, readBuildCommit } from "../src/app/build.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const SHELL = join(import.meta.dirname, "..");
-const out = mkdtempSync(join(tmpdir(), "yard-build-id-"));
+const out = testDir("yard-build-id-");
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 /** The stub built as the commit `commit` names it, into a folder of its own. */

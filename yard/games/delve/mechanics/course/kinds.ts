@@ -20,6 +20,7 @@ import { MASON_KINDS } from "../../content/pool/mason.ts";
 import { NEUTRAL_KINDS } from "../../content/pool/neutral.ts";
 import { QUARRY_KINDS } from "../../content/pool/quarry.ts";
 import { STARTER_KINDS } from "../../content/pool/starter.ts";
+import { TRADER_KINDS } from "../../content/pool/trader.ts";
 
 /**
  * A card kind: its name, its width, how the chassis lists it, and its course data. A3 r1 (LN77): the starter's kinds are
@@ -32,6 +33,11 @@ export type Kind = {
   readonly type: "attack" | "skill";
   readonly rarity: Rarity;
   readonly course: CourseCardData;
+  /**
+   * ADDENDUM-12 part 2 (2026-12-19; LN538): sold on the trader's second shelf alone (core `CardDef.fenceOnly`), never a
+   * fight's reward, an event's or a start deck's (content/pool/trader.ts).
+   */
+  readonly fenceOnly?: true;
 };
 
 /**
@@ -78,6 +84,7 @@ export const KINDS = {
   ...LODE_KINDS,
   ...QUARRY_KINDS,
   ...NEUTRAL_KINDS,
+  ...TRADER_KINDS,
 } as const satisfies Record<string, Kind>;
 
 export type KindKey = keyof typeof KINDS;
@@ -109,5 +116,6 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     base: face,
     upgraded: face,
     mech: { course: k.course },
+    ...(k.fenceOnly === true ? { fenceOnly: true as const } : {}),
   };
 }

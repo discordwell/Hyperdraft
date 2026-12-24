@@ -1,5 +1,5 @@
 /** The boats cut out of their paintings, all with the bow to the right, and how each looks in light, in the dark and as a shadow. */
-import type { Card } from '../board';
+import type { Card } from '../board-state';
 import META from '../hulls/hulls.json';
 
 const FILES = import.meta.glob<string>('../hulls/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -41,7 +41,7 @@ export function picture(url: string): Promise<HTMLImageElement | null> {
   if (!known) {
     known = new Promise((ok) => {
       const i = new Image();
-      i.onload = () => ok(i);
+      i.onload = () => void i.decode().catch(() => {}).then(() => ok(i)); // unpacked now, and not in the picture it is first drawn in
       i.onerror = () => ok(null);
       i.src = url;
     });
@@ -90,8 +90,11 @@ function dressed(img: HTMLImageElement, px: number): Dress {
   return { lit, dark, shade };
 }
 
+let fetched = false;
 /** Fetches every hull while nothing else is asked for: a boat that is found has its painting at once. */
 export function fetchHulls(): void {
+  if (fetched) return;
+  fetched = true;
   const left = [...HULLS.values()];
   const next = () => {
     const hull = left.pop();
@@ -101,17 +104,21 @@ export function fetchHulls(): void {
   next();
 }
 
-/** Every hull at the size it is drawn, made when it is first asked for. */
+/** Every hull at about the size it is drawn, made when it is first asked for. A row that closes up makes its boats smaller: they keep what they have,
+ * and one that must be made anew is seen in the old until then. */
 export class Dresses {
-  private made = new Map<string, Dress | null>();
+  private made = new Map<string, Map<number, Dress | null>>();
 
   get(hull: Hull, px: number): Dress | null {
     const size = Math.ceil(px / 48) * 48;
-    const key = `${hull.art}@${size}`;
-    const known = this.made.get(key);
-    if (known !== undefined) return known;
-    this.made.set(key, null);
-    void picture(hullUrl(hull)).then((img) => img && this.made.set(key, dressed(img, size)));
-    return null;
+    const has = this.made.get(hull.art) ?? new Map<number, Dress | null>();
+    this.made.set(hull.art, has);
+    let best = 0; // the smallest that is large enough, or else the largest
+    for (const [of, dress] of has) if (dress && (best < size ? of > best : of >= size && of < best)) best = of;
+    if ((best < size || best > size * 1.7) && !has.has(size)) {
+      has.set(size, null);
+      void picture(hullUrl(hull)).then((img) => img && has.set(size, dressed(img, size)));
+    }
+    return has.get(best) ?? null;
   }
 }

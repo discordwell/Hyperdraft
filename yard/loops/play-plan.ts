@@ -11,8 +11,12 @@
 // the engine's keys for every action of its run; the spec makes each by its gesture and plays the next listed seed when
 // a run ends before every page kind was seen.
 //
-// Prints one line of JSON, the plan: the rule, every seed tried with how its run went, and the runs listed.
+// Prints one line of JSON, the plan: the rule, every seed tried with how its run went, and the runs listed. With
+// `--out <file>` it writes that line to the file instead, whole or not at all (a file beside it, then renamed), and says
+// where: the loops derive the plan once so, before the specs that play it (loops/client.ts `withPlan`).
 
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { Game } from "../packages/core/src/index.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import type { ActionKey, Engine, GameShape, StateOf } from "../packages/shell/src/engine.ts";
@@ -74,9 +78,19 @@ export function planOf(game: string, e: Engine<GameShape>, newPlayer: () => Engi
 
 if (import.meta.main) {
   const m = loopGame(process.argv.slice(2));
+  const at = process.argv.indexOf("--out");
+  const out = at === -1 ? undefined : process.argv[at + 1];
+  if (at !== -1 && (out === undefined || out.startsWith("--"))) throw new Error("--out needs a file");
   if (needClient(m, "the play plan").kind !== "shell") throw new Error(`${m.id}'s client has a build of its own: its play is its own e2e`);
   const client = (await loadShellClient(m)) as { readonly engine: Engine<GameShape> };
   const pack: Game = await loadGame(gameRefOf(m));
   const spec = parseFlags(["--skill", "expert", "--game", m.id]).spec;
-  process.stdout.write(`${JSON.stringify(planOf(m.id, client.engine, () => enginePlayer(client.engine, pack, makeBot(pack, spec)), "the sim's expert (--skill expert)"))}\n`);
+  const plan = planOf(m.id, client.engine, () => enginePlayer(client.engine, pack, makeBot(pack, spec)), "the sim's expert (--skill expert)");
+  if (out === undefined) process.stdout.write(`${JSON.stringify(plan)}\n`);
+  else {
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(`${out}.${process.pid}`, `${JSON.stringify(plan)}\n`);
+    renameSync(`${out}.${process.pid}`, out);
+    console.log(`play plan of ${m.id}: ${plan.runs.length} of ${plan.tried.length} seeds listed, written to ${out}`);
+  }
 }

@@ -1,0 +1,10 @@
+{
+  "id": "bench-tracks",
+  "title": "Bench Tracks",
+  "hook": "The stub with two tracks to play.",
+  "pack": {
+    "module": "yard/harness/scaffold/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/bench-tracks/client/index.tsx"
+}

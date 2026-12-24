@@ -2,14 +2,16 @@
 import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
+import { useComes, useLate, useSettled } from './doing';
 import { Back, Held } from './Face';
 import { Fall } from './Fall';
-import { Gem } from './Gem';
+import { Gem, Numeral } from './Gem';
 import { at } from './Hearth';
 import type { Layout } from './layout';
 import { Pane, Picture, useScale } from './Pane';
+import { chosenPower, useForeseen, useSecondClick } from './Power';
 import { JEWELS, Mark, lasting } from './signs';
-import { dealt, known, type Hearthstone, type Side } from './types';
+import { arrived, known, type Hearthstone, type Side } from './types';
 
 type Who = 'you' | 'foe';
 const edgeOf = (who: Who) => (who === 'you' ? 'warm' : 'cool');
@@ -20,7 +22,7 @@ function Over({ what, seed, much, size: [w, h] }: { what: 'frost' | 'cracks'; se
 }
 
 /** Taunt: it stands behind wrought iron. */
-const Iron = () => (
+export const Iron = () => (
   <svg className="hs-iron" viewBox="0 0 176 226" preserveAspectRatio="none" aria-hidden>
     <path d="M0 226V0H22V9Q88 -7 154 9V0H176V226ZM10 220H166V30Q88 -2 10 30Z" />
     {[[8, 7], [168, 7], [5, 76], [171, 76], [5, 152], [171, 152]].map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="3.4" />)}
@@ -29,57 +31,77 @@ const Iron = () => (
 
 export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; who: Who; size: [number, number] }) {
   const { card: find, preview, board } = usePlay<Hearthstone>();
-  const found = find(id);
+  const found = useSettled(find(id), useLate(`as:${id}`)), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
+  const hurt = useSettled(known(found) ? (found.max_health ?? 0) - (found.health ?? 0) : 0, late);
+  const light = ghost || (known(found) && board.active === who && (who === 'you' ? !!found.can_attack : found.can_attack || !found.new)), lit = useSettled(light, acts);
+  const cold = useSettled(known(found) && !!found.frozen, late); // white when what freezes it is there
   if (!known(found)) return <Thing id={id} ghost={ghost} className="hs-minion"><Back edge={edgeOf(who)} /></Thing>;
   const card = found, words = card.keywords ?? [], seed = [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
   const fate = ghost ? null : preview?.fate(id)?.kind, then = ghost ? undefined : (preview?.board.cards[id] as typeof card | undefined);
-  const lost = (c: typeof card) => (c.max_health ?? 0) - (c.health ?? 0), deep = (c: typeof card) => (lost(c) * 2 >= (c.max_health ?? 1) ? 2 : lost(c) > 0 ? 1 : 0);
-  const cracked = deep(card), will = fate === 'dies' ? 3 : then && typeof then.health === 'number' && lost(then) > lost(card) ? Math.max(1, deep(then)) : 0;
-  const lit = ghost || (board.active === who && (who === 'you' ? !!card.can_attack : card.can_attack || !card.new));
+  const lost = (c: typeof card) => (c.max_health ?? 0) - (c.health ?? 0), deep = (c: typeof card, gone = lost(c)) => (gone * 2 >= (c.max_health ?? 1) ? 2 : gone > 0 ? 1 : 0);
+  const cracked = deep(card, hurt), will = fate === 'dies' ? 3 : then && typeof then.health === 'number' && lost(then) > lost(card) ? Math.max(1, deep(then)) : 0;
   const life = lasting(card), jewels = words.filter((w) => JEWELS[w] && !((w === 'Rush' || w === 'Charge') && !card.new));
   const has = (w: string) => (words.includes(w) ? (then && Array.isArray(then.keywords) && !then.keywords.includes(w) ? 'goes' : '') : undefined);
   return (
     <Thing
-      id={id} ghost={ghost} className="hs-minion" data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
-      data-stealth={has('Stealth')} data-frozen={card.frozen ? '' : undefined}
+      id={id} ghost={ghost} className="hs-minion" data-own={id} data-own-way={comes ? '' : undefined} data-who={who} data-lit={lit ? '' : undefined} data-new={!ghost && arrived(board, who, card) ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
+      data-stealth={has('Stealth')} data-frozen={cold ? '' : undefined}
     >
       {words.includes('Taunt') && <Iron />}
       <Pane art={card.art} shape="pane" edge={edgeOf(who)} size={size} />
       {cracked > 0 && fate !== 'dies' && <Over what="cracks" seed={seed} much={cracked} size={size} />}
       {will > 0 && <Over what="cracks" seed={seed + (will === cracked ? 1 : 0)} much={will} size={size} />}
-      {(card.frozen || then?.frozen === true) && <Over what="frost" seed={seed} size={size} />}
+      {(cold || then?.frozen === true) && <Over what="frost" seed={seed} size={size} />}
       {words.includes('Stealth') && <span className="hs-veil" />}
       {words.includes('Shield') && <span className="hs-second" />}
       {(jewels.length > 0 || life) && (
         <span className="hs-jewels">
           {jewels.map((w) => <i key={w} data-jewel={w} title={w}><Mark sign={JEWELS[w]} /></i>)}
-          {life && <i data-jewel={life}><Mark sign={life === 'dies' ? 'skull' : 'bell'} /></i>}
+          {life && <i data-jewel={life}><Mark sign={life === 'dies' ? 'broken' : 'bell'} /></i>}
         </span>
       )}
       <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} falls={fate === 'dies'} />
-      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
+      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} floats={false} falls={fate === 'dies'} printed={card.printed_health} whole={card.max_health} />
     </Thing>
   );
 }
 
-/** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), and a skull when that is enough. */
+/** What stands against a hero, at the life it will be taken from: how much, in the turn to come (or still, in its own), beside it
+ * what a card lying open in the enemy's fire takes besides, and a skull when that is enough. */
 function Threat({ who, side }: { who: Who; side: Side }) {
-  const { preview, board } = usePlay<Hearthstone>();
-  const will = preview?.board[who] as Side | undefined, then = will && typeof will.threat === 'number' ? will : side;
-  if (board.phase !== 'main' || (!side.threat && !then.threat)) return null;
-  const kills = then.threat >= Number(then.life) + Number(then.armor), says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat} with what is in play`;
+  const { preview, board, card, hold, standing, bind, table } = usePlay<Hearthstone>();
+  const fire = (s: Side) => s.threat_from_their_hearth ?? 0, all = (s: Side) => s.threat + fire(s);
+  const will = preview?.board[who] as Side | undefined, then = will && typeof all(will) === 'number' ? will : side;
+  if (board.phase !== 'main' || (table.over && !table.lookingBack) || (!all(side) && !all(then))) return null; // a match given up stays in its turn, and no turn comes
+  const kills = all(then) >= Number(then.life) + Number(then.armor);
+  const own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
+  const { name, text } = dealing(then, who, board.active === who, kills, (id) => card(id)?.name ?? 'a card', board[who === 'you' ? 'foe' : 'you'].power);
   return (
-    <span className="hs-threat" title={says} aria-label={says} data-kills={kills ? '' : undefined}
-      data-change={then.threat === side.threat ? undefined : (then.threat < side.threat) === (who === 'you') ? 'good' : 'bad'}>
-      <Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b>
+    <span ref={bind(`threat:${who}`)} className="hs-threat" aria-label={name} data-say={own ? `${name}. ${text}` : undefined} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
+      data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}>
+      {kills && <Mark sign="skull" />}
+      {(then.threat > 0 || !fire(then)) && <Numeral text={then.threat ? `-${then.threat}` : '0'} />}
+      {fire(then) > 0 && <i><Mark sign="flame" /><Numeral text={`-${fire(then)}`} /></i>}
     </span>
   );
 }
 
+/** What the red number at a hero's life says, taken apart: `next`: in the turn that comes and not in the one that is on. */
+export function dealing(side: Side, who: Who, next: boolean, kills: boolean, name: (id: string) => string, power: string): { name: string; text: string } {
+  const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you';
+  const parts = [there > 0 && [there, 'with what is in play'], by > 0 && [by, `with the hero power (${name(power)})`], fire > 0 && [fire, `with ${name(side.threat_from_their_hearth_by ?? '')} from their fire`]].filter((p) => p !== false);
+  const sum = parts.map(([n, how], i) => `${parts.length > 1 ? `${n} ` : ''}${i || parts.length > 1 ? how : String(how)[0].toUpperCase() + String(how).slice(1)}`).join(', ');
+  return {
+    name: `${theirs ? 'They' : 'You'} can deal ${side.threat + fire} ${next ? 'next turn' : 'this turn'}`,
+    text: `${sum || 'Nothing in play can reach the hero'}. ${kills ? `That is enough to kill ${theirs ? 'you' : 'them'}.` : `Cards in ${theirs ? 'their' : 'your'} hand are not counted.`}`,
+  };
+}
+
 export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {
-  const { card, table, preview, board } = usePlay<Hearthstone>();
+  const play = usePlay<Hearthstone>(), { card, table, preview, board } = play, again = useSecondClick(), foreseen = useForeseen(), chosen = who === 'you' && chosenPower(play) !== null;
   const hero = card(side.hero), power = card(side.power), weapon = side.weapon ? card(side.weapon) : undefined, box = layout.hero[who];
   const can = (id: string) => table.moves.some((m) => m.source === id && m.why_not === null), now = board.active === who;
+  const lands = useLate(side.hero);
   const arms = preview?.board[who] as Side | undefined, coming = arms && typeof arms.weapon === 'string' && arms.weapon !== side.weapon ? arms.weapon : null;
   const comes = coming ? card(coming) : undefined;
   // A window that is about to go: by the stones on their way to it, by the move being weighed, or because he has fallen.
@@ -88,7 +110,6 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   useEffect(() => { stood.current = !broken; }, [broken]);
   const ends = thrown?.into === side.hero && table.coming?.board[who].life === 0;
   const cracked = broken ? 1 : ends ? (0.8 * (beats.filter((b) => b.kind === 'stone').length - 1)) / Number(thrown.of) : arms?.life === 0 ? 0.82 : 0;
-  const hits = preview ? dealt(board, preview.board as Hearthstone, who) - Math.max(0, side.armor - Number(arms?.armor)) : 0;
   const threw = useRef(false); // the stones have all landed when he falls
   useEffect(() => { threw.current = !!thrown; }, [thrown]);
   if (!hero || !power) return null;
@@ -97,22 +118,24 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
       <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} data-falls={broken ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
         <Pane art={hero.art} shape="hero" edge={edgeOf(who)} size={[box.w, box.h]} />
         {hero.frozen && !broken && <Over what="frost" seed={3} size={[box.w, box.h]} />}
-        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} landed={threw.current} />}
+        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} late={threw.current ? 0 : lands} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
         <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
-        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} by={arms?.life === 0 && hits > side.life ? -hits : undefined} />
+        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} />
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
-        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined}>
+        <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined} data-out={table.shows?.id === side.power ? '' : undefined}
+          data-again={chosen ? '' : undefined} data-own-touch={who === 'you' && again ? '' : undefined} onClick={who === 'you' ? again : undefined} {...(who === 'you' ? foreseen.over : {})}>
+          {who === 'you' && foreseen.shows}
           <Pane art={power.art} shape="round" edge={edgeOf(who)} size={layout.phone ? [54, 54] : [100, 100]} />
           <Gem kind="mana" n={power.power_cost} className="hs-cost" label="Mana" />
         </Thing>
         {side.weapon && weapon && (
           <Thing id={side.weapon} className="hs-weapon" data-lit={who === 'foe' || can(side.hero) ? '' : undefined}>
             <Pane art={weapon.art} shape="plate" edge={edgeOf(who)} />
-            <Gem kind="attack" of={`${side.weapon}.attack`} className="hs-attack" label="Attack" floats={false} />
-            <Gem kind="health" of={`${side.weapon}.health`} className="hs-health" label="Uses" good="up" floats={false} />
+            <Gem kind="attack" of={`${side.weapon}.attack`} className="hs-attack" label="Attack" floats={false} printed={weapon.printed_attack} />
+            <Gem kind="uses" of={`${side.weapon}.health`} className="hs-health" label="Uses" good="up" floats={false} />
           </Thing>
         )}
         {coming && comes && <Thing id={coming} ghost className="hs-weapon" data-lit=""><Pane art={comes.art} shape="plate" edge={edgeOf(who)} /></Thing>}
@@ -135,12 +158,16 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
       {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label="The next turn’s draw hurts" />}
     </span>
   );
-  const grave = <Pile of={`${who}.graveyard`} label={`${name} graveyard`} className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>;
+  const grave = (
+    <span className="hs-gone">
+      <Pile of={`${who}.graveyard`} label={`${name} graveyard`} says="Dead minions, played spells and melted stones lie here." className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>
+    </span>
+  );
   return (
     <div className="hs-piles" data-who={who} style={at(layout.piles[who])}>
       {deck}
       {who === 'foe' && (
-        <div className="hs-backs" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
+        <div className="hs-backs" data-their-hand="" aria-label={`${side.hand_size} cards in their hand`} title={`${side.hand_size} cards in their hand`} style={{ '--n': side.hand_size } as React.CSSProperties}>
           {Array.from({ length: hidden }, (_, i) => <span key={i} className="hs-behind"><Back edge="cool" /></span>)}
           {side.hand.map((id) => <Thing key={id} id={id} className="hs-behind">{known(card(id)) ? <Held id={id} card={card(id)!} edge="cool" /> : <Back />}</Thing>)}
         </div>

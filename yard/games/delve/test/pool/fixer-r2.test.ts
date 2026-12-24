@@ -57,11 +57,15 @@ describe("F1: the turn search lays Temper and the Anvil together (LN90)", () => 
   // search grows a row a card at a time under a beam of ten, which the one-card rows of a Pick and a Chisel at each of
   // five blocks filled; the Anvil alone and Temper alone add nothing, so the row that holds both was never grown, and the
   // routes measure read Temper dead with 98 partners tried. Without the pair seeds the pilot laid both in 0 of 128 such
-  // hands; with them in all.
-  it("the routes measure's pilot lays the Anvil and Temper in every hand that holds both and two edges", () => {
+  // hands; with them in all. A4 r2 (2026-12-18; LN456): the Anvil lifts the edges to its right itself and Temper counts
+  // the edges, so each pays alone and laying both is no longer the only row that pays: with a Mattock in hand the pilot
+  // lays Temper, the Mattock and a Pick off the face (seeds 3 and 5). The pair seeds still put both down where the row
+  // holds them and two one-block edges.
+  it("the routes measure's pilot lays Temper in every hand that holds it, the Anvil and two edges, and the Anvil beside it in most", () => {
     const stressed = shaped(game, { masks: [], stress: 10 });
     const deck = ["pick", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace", "wall", "lamp", "rubble", "temper", "anvil"].map((k) => ({ card: kindId(k as KindKey), upgraded: false, tier: 1 }));
     const missed: number[] = [];
+    const both: number[] = [];
     let met = 0;
     for (let sd = 1; met < 6 && sd < 200; sd++) {
       const s = encounterState(stressed, { caseId: fightId(13), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 700 }, sd);
@@ -72,9 +76,10 @@ describe("F1: the turn search lays Temper and the Anvil together (LN90)", () => 
       bot.reset();
       const key = bot.decide(observe(stressed, s), publicModel(stressed, s)).key;
       const laid = key.slice("endTurn:".length).split(",").filter((x) => x !== "").map((x) => s.run.deck[Number(x.split("@")[0]) as CardUid]!.card);
-      if (!laid.includes(kindId("anvil")) || !laid.includes(kindId("temper"))) missed.push(sd);
+      if (!laid.includes(kindId("temper"))) missed.push(sd);
+      if (laid.includes(kindId("anvil")) && laid.includes(kindId("temper"))) both.push(sd);
     }
-    expect([met, missed]).toEqual([6, []]);
+    expect([met, missed, both.length >= 4]).toEqual([6, [], true]);
   }, 120_000);
 });
 
@@ -123,13 +128,16 @@ describe("F4: Deep Echo's count climbs (the referee's loop probe)", () => {
     expect(Array.from({ length: 11 }, (_, n) => climbed(n))).toEqual([0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4]);
   });
 
-  it("Deep Echo, Read the Grain, Dowsing and a Pick on the face, every Work: the marks grow, and never double past the fourth Work", () => {
-    const order = ["echo", "grain", "dowsing", "pick"] as const;
+  it("Deep Echo, Read the Grain and a Pick on the face, every Work, on a seam that never empties: the marks grow, and never double past the fourth Work", () => {
+    const order = ["echo", "grain", "pick"] as const;
     let s = encounterState(game, { caseId: fightId(5), difficulty: "regular", soured: false, deck: order.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), relics: [], flags: [], hp: 99_999 }, 1) as GameState;
     const marks: number[] = [];
     for (let turn = 0; turn < 16 && s.screen.screen === "encounter"; turn++) {
       const enc = s.screen.enc;
-      const len = (enc.mech![COURSE] as unknown as CourseState).len;
+      const course = enc.mech![COURSE] as unknown as CourseState;
+      const len = course.len;
+      // 2026-12-22: Dowsing kept the seam in ore; no card that fires every Work puts any in it now.
+      course.seam.ore = 99;
       const used = new Set<number>();
       const lay = order.flatMap((k, i) => {
         const h = enc.piles.hand.find((x) => s.run.deck[x.uid]!.card === kindId(k) && !used.has(x.uid));
@@ -173,22 +181,24 @@ describe("F7: the boss keepsakes are eleven, so none can be counted on (LN362)",
 describe("F8: the keepsakes that change a card change its face, and Mossy Cairn's open face is dug", () => {
   const face = (key: string, held: readonly string[]): string => mechCardText(game, game.content.cards[kindId(key as KindKey)]!, 1, held.map((k) => keepsakeId(k as never)))!;
 
-  it("Keld's Stamp: a Pick's face says it is worked and no longer says it digs", () => {
-    expect([face("pick", []).includes("digs"), face("pick", ["stamp"]).includes("digs"), face("pick", ["stamp"]).includes("worked")]).toEqual([true, false, true]);
+  // A4 r2 (2026-12-18; LN449, LN456): no face says "worked"; under Keld's Stamp a Pick says the next tier's hit.
+  it("Keld's Stamp: a Pick's face says the hit of the tier it fires at and no longer says it digs", () => {
+    expect([face("pick", []).includes("digs"), face("pick", ["stamp"]).includes("digs"), face("pick", ["stamp"]).includes("worked")]).toEqual([true, false, false]);
+    expect([face("pick", []).startsWith("Edge. Hit the front foe for 5."), face("pick", ["stamp"]).startsWith("Edge. Hit the front foe for 8.")]).toEqual([true, true]);
   });
 
   it("Mason's Plumb: Raise the Fold's face counts from one other wall", () => {
-    expect([face("fold", []).includes("with two other walls"), face("fold", ["masonplumb"]).includes("with one other wall,")]).toEqual([true, true]);
+    expect([face("fold", []).includes("with two others,"), face("fold", ["masonplumb"]).includes("with one other,")]).toEqual([true, true]);
   });
 
-  it("Dovetail Gauge: Set the Foot's face says it counts as two Cairns", () => {
-    expect([face("foot", []).includes("as a Cairn standing"), face("foot", ["dovetail"]).includes("as two Cairns standing")]).toEqual([true, true]);
+  it("Dovetail Gauge: a wall's face says it counts as a Cairn", () => {
+    expect([face("wall", []).includes("as a Cairn"), face("wall", ["dovetail"]).includes("as a Cairn")]).toEqual([false, true]);
   });
 
   it("the run's observation reads the deck's faces with the keepsakes held", () => {
     const s = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: ["pick", "brace"].map((k) => ({ card: kindId(k as KindKey), upgraded: false, tier: 1 })), relics: [keepsakeId("stamp") as never], flags: [], hp: 70 }, 1) as GameState;
     const said = JSON.stringify(observe(game, s));
-    expect([said.includes("Hit the front foe for 5. It is worked whatever its metal."), said.includes("Hit the front foe for 5. On the seam's face")]).toEqual([true, false]);
+    expect([said.includes("Hit the front foe for 8. Width 1."), said.includes("Hit the front foe for 5. On the seam's face"), said.includes("worked")]).toEqual([true, false, false]);
   });
 
   it("Mossy Cairn: a Cairn standing on the last block digs the seam at every Work", () => {

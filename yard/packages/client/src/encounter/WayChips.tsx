@@ -30,6 +30,7 @@
 import type { IntentView, PlanActor } from "@yard/core";
 import type { HTMLAttributes } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { CHIP_H } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
@@ -45,7 +46,7 @@ import { arrivalW, placeWays, roomSpec, standSpec } from "./ways.ts";
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
 
 /** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
@@ -59,8 +60,10 @@ export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents:
  */
 export function useSceneChips(m: EncounterModel, intent: IntentView | null): { readonly chips: Chip[]; readonly press: () => void } {
   const store = useStore();
+  const snap = useSnap();
   const steps = stepsOf(m.enc.beats);
-  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps };
+  const hp = snap.view?.hp ?? snap.obs?.run.hp;
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps, ...(hp === undefined ? {} : { hp }) };
   const extra = patternTip(store.currentSession()?.pattern({ of: "scene" }) ?? null, intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx);
   const chips = intent === null ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   return { chips, press: () => store.inspect({ kind: "scene" }) };
@@ -86,7 +89,7 @@ type Row = {
   readonly key: string;
   readonly spec: WaySpec;
   readonly chips: readonly Chip[];
-  readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick" | "onContextMenu">;
+  readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick">;
   readonly cursor?: string;
   /** Rule 54: the row of one just in, drawn as the turn after's (ChipRow). */
   readonly justIn?: boolean;
@@ -103,7 +106,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const scene = useSceneChips(m, intent);
   const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press, onContextMenu: (ev) => (ev.preventDefault(), scene.press()) }, cursor: "pointer" });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
@@ -140,14 +143,20 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     }
   }
 
-  const slots = placeWays(m, rows.map((r) => r.spec));
+  // On a phone the odd rule's line stands under the menu buttons, where a crowded floor lifts the room's chip: one that
+  // says nothing comes gives way to it.
+  const { phone, clip, u } = m.layout;
+  const all = placeWays(m, rows.map((r) => r.spec));
+  const inTheWay = (i: number): boolean =>
+    phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
+  const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));
   return (
     <>
-      {rows.map((r, i) => (
-        <Tail key={`tail:${r.key}`} slot={slots[i]!} u={m.layout.u} of={r.key} />
+      {drawn.map(({ r, slot }) => (
+        <Tail key={`tail:${r.key}`} slot={slot} u={u} of={r.key} />
       ))}
-      {rows.map((r, i) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
+      {drawn.map(({ r, slot }) => (
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
       ))}
     </>
   );

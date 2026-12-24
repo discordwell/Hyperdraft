@@ -25,7 +25,7 @@ export const LONG = 640;
 export const HIT_MS = LONG * HIT;
 const LEAD = '#1b1215';
 /** Hot, plain and deep glass. */
-const GLASS: Record<Look, [string, string, string]> = {
+export const GLASS: Record<Look, [string, string, string]> = {
   Mage: ['#f2fbff', '#8fd0ff', '#3f6fe6'], Warrior: ['#fff3cc', '#ffb340', '#d6451c'], Hunter: ['#fbffdc', '#c5dc4e', '#5f8a26'],
   Paladin: ['#fffdea', '#ffdb62', '#e89a14'], Priest: ['#ffffff', '#ecd9ff', '#a97ff0'], Rogue: ['#f7f0ff', '#a88bea', '#46307c'],
   Shaman: ['#f2ffff', '#74e8f2', '#1a94c4'], Warlock: ['#ffe3f4', '#f0459a', '#7a0f49'], Druid: ['#f6ffdf', '#8ade5c', '#2c8238'],
@@ -260,8 +260,6 @@ export interface Thrown {
   to: { x: number; y: number };
   picture: ImageBitmap | null;
   size: [number, number];
-  t0: number;
-  ms: number;
   /** How far its way bends to one side, as a share of its length. */
   bend: number;
 }

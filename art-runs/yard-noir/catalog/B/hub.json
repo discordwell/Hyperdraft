@@ -1258,6 +1258,15 @@
     256,
     596
    ]
+  },
+  "office/glass/nell": {
+   "kind": "glass",
+   "part": "parts/office.glass.nell.png",
+   "out": "office.glass.nell.png",
+   "size": [
+    256,
+    596
+   ]
   }
  },
  "spots": {

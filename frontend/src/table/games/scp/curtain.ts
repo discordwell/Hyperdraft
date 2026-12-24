@@ -35,3 +35,30 @@ export function paintCurtain(canvas: HTMLCanvasElement, w: number, h: number, po
   }
   x.putImageData(im, 0, 0);
 }
+
+const sewn = new Map<string, HTMLCanvasElement>();
+/** The same curtain, painted once: it takes a tenth of a second, and hangs in many places. */
+export function curtainOf(w: number, h: number, power: number, folds: number, seed: number): HTMLCanvasElement {
+  const key = [w, h, power.toFixed(2), folds, seed].join(' ');
+  let own = sewn.get(key);
+  if (!own) {
+    own = document.createElement('canvas');
+    paintCurtain(own, w, h, power, folds, seed);
+    if (sewn.size > 24) sewn.delete(sewn.keys().next().value!);
+    sewn.set(key, own);
+  }
+  return own;
+}
+
+const round = (n: number, by: number) => Math.max(by, Math.round(n / by) * by);
+/** How sharply a cloth is painted that is so large on the page. */
+export const clothSize = (width: number, height: number, small: number): [number, number] => [round(Math.min(700, small * 2), 20), round(Math.min(500, Math.max(40, (height * small * 2) / width)), 20)];
+
+/** The great curtain that tears: its folds, and how bright it is for the heat behind it. */
+export const GREAT = { folds: 15, small: 300, wide: 1 } as const;
+export function warmGreat(board: { w: number; h: number }, power: number, seed: number): void {
+  const [w, h] = clothSize(board.w * GREAT.wide, board.h, GREAT.small);
+  const work = () => void curtainOf(w, h, power, GREAT.folds, seed);
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(work, { timeout: 600 });
+  else setTimeout(work, 60);
+}

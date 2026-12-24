@@ -7,12 +7,13 @@ They are asked
     stack    when they can counter it, when it is aimed at something of theirs, and when what they hold would do less
              once it has happened: then it is played out both ways (``better_now``)
     attack   always
-    blocks   of their own attack always; of the other side's when a card does more now than after the blows, but not
+    blocks   of their own attack, unless it wins as it stands; of the other side's when a card does more now than after the blows, but not
              again when nobody blocks and the attack is still what they let through (``scene``)
     end      always: their mana comes back next
 
-and, with "Ask me" (``Game.wary``), whenever they could answer. Magic's own sense for this (``src/ai/mtg/stops.py``) reads
-the words on the cards, because a copy of its engine is slow; a copy of this core is not, so here nothing is guessed."""
+and, with "Ask me" (``Game.wary``), whenever they could answer, before an attack of the other side too. Magic's own sense
+for this (``src/ai/mtg/stops.py``) reads the words on the cards, because a copy of its engine is slow; a copy of this core
+is not, so here nothing is guessed."""
 from __future__ import annotations
 
 import random
@@ -27,8 +28,10 @@ WORTH = 0.5     # points (``value``): what an answer has to lose by waiting
 def asks(g: D.Game, waved: tuple = ()) -> bool:
     """Whether the seat that could answer now is asked. ``waved``: the attack it last let through."""
     seat, window = g.ask.seat, g.ask.window
-    if g.wary >> seat & 1 or window in ("attack", "end") or window == "blocks" and seat == g.active:
+    if g.wary >> seat & 1 or window in ("attack", "end") or window == "blocks" and seat == g.active and not _won(g):
         return True
+    if window == "blocks" and seat == g.active:
+        return False
     moves = D.priority_moves(g, seat, window)
     if window == "stack":
         top = g.stack[-1]
@@ -46,6 +49,14 @@ def scene(g: D.Game) -> tuple:
     come = [(i, vw[i].p, vw[i].t, vw[i].kw) for i in g.att if i in vw]
     left = g.life[1 - g.active] - sum(max(0, p) * (("double strike" in kw) + (i not in g.fs)) for i, p, _, kw in come)
     return g.turn, left, tuple(come)
+
+
+def _won(g: D.Game) -> bool:
+    """Whether the attack wins as it stands, with nobody doing anything more. Whatever the other side still does puts it to its attacker again."""
+    h, seat = D.clone(g), g.active
+    while h.over is None and h.ask is not None and h.ask.kind == "respond":
+        D.apply(h, D.PASS)
+    return h.over == seat
 
 
 def _owned(g: D.Game, ref: str, seat: int) -> bool:

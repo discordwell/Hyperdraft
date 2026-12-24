@@ -1,14 +1,15 @@
 /** The two pictures of the introduction, and the cloth behind the door. */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Skull } from '../../kit';
 import type { Card } from '../../magic';
-import { useBaked, type Job } from './cloth/bake';
+import { introSeen } from '../../memory';
+import { bake, useBaked, type Job } from './cloth/bake';
 import { crownOf } from './cloth/plants';
 import type { Dye } from './cloth/dye';
-import { Ground, Ribs, Sheet, Tree, u } from './Cloth';
+import { Ground, plant, Ribs, Sheet, Tree, u } from './Cloth';
 import { dyesOf, sizeOf } from './cut';
 import { Face } from './Face';
-import { Body } from './Figure';
+import { Body, figureOf, tuftOf } from './Figure';
 import { cluster, layout } from './layout';
 import { Blade, Blossom, Standard } from './Signs';
 
@@ -45,7 +46,7 @@ function Woven({ card, x, y, k, gone = false }: { card: Card; x: number; y: numb
   return (
     <>
       <span className="ty-fig" data-doom={gone ? '' : undefined} style={{ width: u(w), height: u(h), transform: `translate(${u(x - w / 2)}, ${u(y - h)}) scale(${k})` }}><span className="ty-lift"><Body card={card} dyes={GREEN} /></span></span>
-      <span className="ty-plate" data-doom={gone ? '' : undefined} style={{ transform: `translate(${u(x)}, ${u(y)})`, zIndex: 9 }}><span className="ty-tag"><span className="ty-pt">{gone ? <><s>{card.power}/{card.toughness}</s><Skull /></> : <><b>{card.power}</b><i>/</i><b>{card.toughness}</b></>}</span></span></span>
+      <span className="ty-plate" data-doom={gone ? '' : undefined} style={{ transform: `translate(${u(x)}, ${u(y)})`, zIndex: 9 }}><span className="ty-tag"><span className="ty-pt">{gone && <em className="ty-will" data-dies=""><Skull /></em>}<b>{card.power}</b><i>/</i><b>{card.toughness}</b></span></span></span>
     </>
   );
 }
@@ -63,11 +64,17 @@ export function FightScene() {
   );
 }
 
+/** Both pictures, woven while the door is looked at: whoever has not seen them yet gets them with the first match. */
+const ahead = () => Promise.all([LAND, FIGHT, ...[ELVES, CURATOR, CUB].flatMap((card) => [figureOf(card, GREEN, 2), tuftOf(card, GREEN, 2)])].map((job) => job && bake(job)).concat(plant(290, GREEN, 31) as Promise<null>));
+
 /** The bar over the board of a match. */
 const bar = () => (innerWidth < 700 ? 44 : 40);
 
 /** Behind the door: the cloth of the match to come, dyed by both decks, so that it is woven by the time it begins. */
 export function Door({ you, foe }: { you: string; foe: string }) {
   const l = layout(innerWidth, innerHeight - bar());
+  useEffect(() => {
+    if (!introSeen('mtg')) void ahead();
+  }, []);
   return <div className="ty-door" style={{ '--u': `${l.u}px` } as CSSProperties}><Ground l={l} dyes={{ you: dyesOf(you), foe: dyesOf(foe) }} /></div>;
 }

@@ -1,0 +1,30 @@
+// The fights of Act 2, the Steerworks (rows.ts). Each asks its own question of a train, in the line over it.
+
+import type { FightRows } from "./rows.ts";
+
+export const ACT2_FIGHTS = {
+  // Every turn it hits 3 harder. When do you stop building the train and hit it?
+  a2_model: { kind: "open", trouble: "alongside", scene: "a2-first-model", room: ["model_one"] },
+  // Drag, then the big one. Is this the turn for the Highball?
+  a2_gang: { kind: "open", trouble: "ahead", scene: "a2-first-gang", room: ["rail_gang"] },
+  // One goes for your front carriage, the other for your third. Where do you stand the good ones?
+  a2_committee: { kind: "plain", trouble: "alongside", scene: "a2-vote", room: ["committee_man", "chair"] },
+  // The Fence is in your train's way, and each hit it takes costs you 2. Through it with one big hit, or past it by hand?
+  a2_wire: { kind: "plain", trouble: "ahead", scene: "a2-wire", room: ["wire_stringer"] },
+  // One takes your third carriage, the other your money whenever he gets through. What is your Block for this turn?
+  a2_repo: { kind: "plain", trouble: "aboard", scene: "a2-paper", room: ["bailiff", "repo_man"] },
+  // Your best carriage is on fire: twice the work next turn, and then it is gone. What do you do with the last of it?
+  a2_slag: { kind: "plain", trouble: "ahead", scene: "a2-slag", room: ["slag_ladle", "slag_ladle"] },
+  // One on each end. The Drum is the soft one and makes both worse. Which one first?
+  a2_band: { kind: "plain", trouble: "aboard", scene: "a2-band", room: ["tuba", "drum"] },
+  // Your Heat halves and the carriage you coupled last freezes. What do you spend before he does, and what do you lay last?
+  a2_cold: { kind: "plain", trouble: "alongside", scene: "a2-cold", room: ["cold_front"] },
+  // It rolls into the front of your train, and each carriage stops 10 of it. What stands there, and how much of it do you block?
+  a2_second: { kind: "hard", trouble: "alongside", scene: "a2-second", room: ["model_two"] },
+  // He charges for every carriage. How long a train can you pay for?
+  a2_sums: { kind: "hard", trouble: "aboard", scene: "a2-sums", room: ["auditor"] },
+  // He turns your train end for end. Does yours work both ways round?
+  a2_table: { kind: "hard", trouble: "ahead", scene: "a2-table", room: ["turntable"] },
+  // Its models stand in your train's way, each worse than the last. Clear them, or let the train grind and go for the Town by hand?
+  a2_town: { kind: "boss", trouble: "alongside", scene: "a2-boss", room: ["company_town"] },
+} as const satisfies FightRows;

@@ -4,10 +4,15 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
+import { useFrameNow } from "../layout/phone.ts";
+import { spare } from "../layout/screens.ts";
 
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly children: ReactNode }) {
   const store = useStore();
   const ref = useRef<HTMLDivElement>(null);
+  const frame = useFrameNow();
+  // Past 1440 a drawer takes most of what the page gained, up to four cards in a row.
+  const more = frame === null ? 0 : Math.min(160, spare(frame) * 0.7);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
@@ -26,7 +31,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
         aria-label={props.title}
         data-region={`drawer-${props.kind}`}
         className="ink"
-        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "min(384px, 34vw)", zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", display: "flex", flexDirection: "column" }}
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: `calc(min(384px, 34vw) + ${more}px)`, zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", display: "flex", flexDirection: "column" }}
       >
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
           <h2>{props.title}</h2>

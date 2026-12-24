@@ -1,0 +1,23 @@
+/* What is read (kit/Inspect.tsx): on an enamel sign of the house, screwed to the tiles; of a card of the hand it is screwed on under the card. */
+.t-table[data-game=scp] { --t-read-w: clamp(220px, 29vh, 300px); --t-read-words: 320px; --t-read-small: 210px; }
+.t-table[data-game=scp] .t-read { filter: drop-shadow(0 8px 10px rgb(30 30 24 / .38)); }
+.t-table[data-game=scp] .t-stuff {
+  --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 13px 17px; --key: linear-gradient(#f7e26a, #e9cb38 60%, #d9b92c); --key-ink: #26241c; --key-edge: 0 2px 3px rgb(0 20 18 / .5); --key-round: 2px; font: 500 16.5px/1.32 var(--t-font);
+  --bolt: radial-gradient(circle at 40% 34%, #fff 0 .8px, #cfd3c4 1.4px 2.5px, #123f39 3px 3.6px, transparent 4px) no-repeat;
+  border-radius: 3px; color: #f8f4e8;
+  background: var(--bolt) 3px 3px / 12px 12px, var(--bolt) calc(100% - 3px) 3px / 12px 12px, var(--bolt) 3px calc(100% - 3px) / 12px 12px, var(--bolt) calc(100% - 3px) calc(100% - 3px) / 12px 12px,
+    linear-gradient(168deg, rgb(255 255 255 / .16), transparent 32%), #28645b;
+  box-shadow: inset 0 0 0 1.5px #f8f4e8, inset 0 0 0 3px #28645b, inset 0 -10px 16px rgb(0 30 26 / .22), 0 0 0 1.5px #1b4a43;
+}
+.t-table[data-game=scp] .t-read-words { gap: 5px; padding: 14px 21px 16px; }
+/* An open pile: on a larger plate of it. */
+.t-table[data-game=scp] .t-stuff.t-large { padding: 20px 28px 28px; border-radius: 5px; box-shadow: inset 0 0 0 3px #28645b, inset 0 0 0 5px #f8f4e8, inset 0 0 0 7px #28645b, inset 0 -20px 40px rgb(0 30 26 / .22), 0 0 0 2px #1b4a43, 0 22px 40px rgb(30 30 24 / .5); }
+.t-table[data-game=scp] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 700 20px/1.1 var(--t-display); }
+.t-table[data-game=scp] .t-again { min-width: 5em; border-radius: 2px; font: 700 16px/1.1 var(--t-display); }
+.t-table[data-game=scp] .t-again:not([data-yet]) { background: var(--key); color: var(--key-ink); box-shadow: var(--key-edge); }
+.t-table[data-game=scp] .t-read-name { font: 700 20px/1.1 var(--t-display); }
+.t-table[data-game=scp] .t-read-line { font-size: 16px; opacity: 1; color: #bfe0d3; }
+.t-table[data-game=scp] .t-read-why { color: #ffe35c; }
+.t-table[data-game=scp] .t-read-terms { font-size: 16px; opacity: 1; } .t-table[data-game=scp] .t-read-terms dt { color: #ffe35c; }
+.t-table[data-game=scp] .t-read .scp-card { width: 100%; }
+.t-table[data-game=scp] .scp-asks { filter: drop-shadow(0 8px 12px rgb(30 30 24 / .45)); }

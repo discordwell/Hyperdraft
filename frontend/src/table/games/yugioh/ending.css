@@ -1,0 +1,70 @@
+/* The last page (Ending.tsx). `--s` is a unit of the court, as on the board. */
+.yg-ending { position: absolute; inset: 0; overflow: clip; font-family: var(--t-font); }
+.yg-end, .yg-end-words { position: absolute; inset: 0; pointer-events: none; }
+.yg-end-cut { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: block; font: 400 40px/1 Nib, var(--t-font); }
+.yg-end-cut > canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 0 rgb(255 246 228 / .55)) drop-shadow(0 -2px 1px rgb(16 14 40 / .6)); }
+.yg-end[data-mood=won] .yg-end-cut > canvas { filter: drop-shadow(0 2px 0 rgb(255 240 200 / .5)) drop-shadow(0 -2px 1px rgb(16 14 40 / .7)) drop-shadow(0 0 22px rgb(255 206 96 / .55)); }
+
+.yg-end .yg-block { pointer-events: auto; }
+.yg-block[data-tone=lapis] { --top: #27336f; --front: #18204c; --side: #131a3f; --cut: rgb(8 10 34 / .5); --edge: #5266b4; }
+.yg-end-slab { color: #f3ecdf; }
+.yg-end-slab > .yg-top {
+  display: grid; grid-template-columns: 1fr auto calc(330 * var(--s)); align-items: center; gap: calc(26 * var(--s)); box-sizing: border-box; padding: 0 calc(28 * var(--s));
+  background: radial-gradient(circle at 12% 30%, rgb(240 191 76 / .5) 0 1px, transparent 2px), radial-gradient(circle at 63% 72%, rgb(240 191 76 / .45) 0 1.5px, transparent 2.5px), radial-gradient(circle at 88% 18%, rgb(240 191 76 / .4) 0 1px, transparent 2px), linear-gradient(170deg, #31408a, var(--top) 45%, #1f2a60);
+}
+.yg-end-why { display: grid; gap: calc(12 * var(--s)); min-width: 0; font-size: max(13px, calc(17 * var(--s))); line-height: 1.25; }
+.yg-end-why > p:first-child { font-size: max(16px, calc(25 * var(--s))); line-height: 1.1; text-wrap: balance; }
+.yg-end .t-record { justify-content: start; gap: 4px 12px; font-size: max(13px, calc(15 * var(--s))); opacity: .85; }
+
+.yg-end .yg-story { --you: #8fb4ff; --foe: #ff7d72; --at: calc(316 * var(--s)); display: grid; grid-template: auto 1fr / var(--at) auto; gap: 2px calc(18 * var(--s)); width: auto; }
+.yg-end .yg-story-said { font-size: max(13px, calc(15 * var(--s))); }
+.yg-end .yg-story-said b { font-size: max(18px, calc(24 * var(--s))); }
+.yg-end .yg-story-said small { font-size: max(12px, calc(14 * var(--s))); }
+.yg-end .yg-story svg { grid-row: 2; }
+.yg-end .yg-story-floor, .yg-end .yg-story-near { stroke: rgb(243 236 223 / .45); }
+.yg-end .yg-story-life { stroke-width: 3.2; }
+.yg-end .yg-story-dot { stroke: #18204c; }
+.yg-end .yg-story-blows { grid-area: 1 / 2 / 3; flex-direction: column; gap: 4px; margin: 0; }
+.yg-end .yg-story-blows button { flex: 0 1 auto; min-height: calc(47 * var(--s)); grid-template-columns: auto 1fr; gap: 0 10px; padding: 2px 10px 2px 4px; background: rgb(243 236 223 / .1); }
+.yg-end .yg-story-blows button:hover { background: rgb(243 236 223 / .24); }
+.yg-end .yg-story-face { grid-row: 1 / 3; width: calc(30 * var(--s)); }
+.yg-end .yg-story-blows b { align-self: end; font-size: max(16px, calc(20 * var(--s))); color: #ffb3a6; }
+.yg-end[data-mood=won] .yg-story-blows b { color: #ffdf8d; }
+.yg-end .yg-story-blows small { grid-column: 2; align-self: start; font-size: 12px; text-align: left; opacity: .8; }
+
+/* The stone that is pressed: it stands out of the slab, and goes down under the finger. */
+.yg-end-ways { display: grid; gap: calc(8 * var(--s)); min-width: 0; }
+.yg-end-stone { --a: #ffe9a8; --b: #eebc4d; --c: #a56a1e; display: block; }
+.yg-end:not([data-mood=won]) .yg-end-stone { --a: #fffaf0; --b: #e9dfcb; --c: #a89a84; }
+.yg-end-stone > .t-end-again { display: block; width: 100%; min-height: calc(74 * var(--s)); padding: .34em .5em .2em; background: linear-gradient(170deg, var(--a), var(--b) 55%); box-shadow: 0 calc(9 * var(--s)) 0 var(--c), 0 calc(15 * var(--s)) calc(12 * var(--s)) rgb(6 8 30 / .6), inset 0 0 0 1.5px var(--a); color: #1c2140; font: 400 calc(31 * var(--s))/1 Nib, var(--t-font); text-wrap: balance; transition: transform .1s, box-shadow .1s; }
+.yg-end-stone > .t-end-again:hover { transform: translateY(-2px); box-shadow: 0 calc(11 * var(--s)) 0 var(--c), 0 calc(19 * var(--s)) calc(14 * var(--s)) rgb(6 8 30 / .6), inset 0 0 0 2px #fff; }
+.yg-end-stone > .t-end-again:active { transform: translateY(calc(6 * var(--s))); box-shadow: 0 calc(3 * var(--s)) 0 var(--c), 0 calc(5 * var(--s)) calc(6 * var(--s)) rgb(6 8 30 / .6); }
+.yg-end-small { display: flex; justify-content: center; gap: 4px 14px; margin-top: calc(6 * var(--s)); font-size: max(14px, calc(17 * var(--s))); }
+.yg-end-small > button:hover { background: rgb(243 236 223 / .16); }
+
+/* The match is over: your hand goes, and what stood on the side that gave up. */
+.t-table:has(.yg-end) .yg-hand { transform: translateY(120%); transition: transform .3s ease-in; visibility: hidden; }
+.t-table:has(.yg-end[data-mood=lost]) .yg-court .yg-block[data-side=you], .t-table:has(.yg-end:not([data-mood=lost])) .yg-court .yg-block[data-side=foe] { opacity: 0; transition: opacity .3s; }
+.t-table:has(.yg-end) .yg-cords { opacity: 0; }
+
+.yg-end[data-phone] .yg-end-slab { box-shadow: 0 8px 0 var(--front), 0 16px 18px rgb(16 14 40 / .5); }
+.yg-end[data-phone] .yg-end-slab > .yg-top { grid-template: auto 1fr auto / minmax(0, 1fr); gap: 6px; width: 100%; height: 100%; padding: 10px 12px 6px; }
+.yg-end[data-phone] .yg-end-why { text-align: center; font-size: 14px; }
+.yg-end[data-phone] .yg-end-why > p:first-child { font-size: 19px; }
+.yg-end[data-phone] .yg-story { --at: auto; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-content: center; }
+.yg-end[data-phone] .yg-story-blows button { min-height: 44px; }
+.yg-end[data-phone] .yg-story-face { width: 28px; }
+.yg-end[data-phone] .yg-end-ways { gap: 4px; }
+.yg-end[data-phone] .yg-end-stone { --s: .62px; }
+.yg-end[data-phone] .yg-end-stone > .t-end-again { min-height: 52px; font-size: 24px; }
+.yg-end[data-phone] .yg-end-small { margin-top: 4px; font-size: 15px; }
+.yg-end[data-phone] .t-record { justify-content: center; font-size: 13px; }
+
+/* The chisel runs along the words, then the slab is pushed up to the edge. */
+.t-ending:not([data-again]) .yg-end-cut { animation: yg-end-cuts .4s cubic-bezier(.3, .2, .6, 1) backwards; }
+.t-ending:not([data-again]) .yg-end[data-mood=won] .yg-end-cut > canvas { animation: yg-end-pours .7s ease-out backwards; }
+.t-ending:not([data-again]) .yg-end-slab { animation: yg-end-slides .5s .3s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes yg-end-cuts { from { clip-path: inset(-12% 84% -12% -6%); } to { clip-path: inset(-12% -6% -12% -6%); } }
+@keyframes yg-end-pours { from { opacity: .55; filter: brightness(.4); } }
+@keyframes yg-end-slides { from { transform: translateY(calc(100% + 60px)); } }
+@media (prefers-reduced-motion: reduce) { .t-ending .yg-end * { animation: none !important; transition: none !important; } }

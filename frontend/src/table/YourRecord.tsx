@@ -12,6 +12,10 @@ import './record.css';
 
 const share = ({ won, lost }: Shown): number => (won + lost ? won / (won + lost) : 0.5);
 const cameTo = ({ won, lost }: Shown): string => (won + lost > 1 ? `${won}–${lost}` : won ? 'Won' : lost ? 'Lost' : 'Drawn');
+/** The squares in words, so that an empty one is known for a lost one. */
+const sum = (kind: 'matches' | 'runs', shown: readonly Shown[]): string => (
+  shown.length === 1 ? `last ${kind === 'runs' ? 'draft' : 'match'}: ${cameTo(shown[0]).toLowerCase()}`
+    : kind === 'runs' ? `last ${shown.length} drafts` : `last ${shown.length} matches: ${shown.filter((e) => e.won > e.lost).length} won`);
 
 interface Props {
   game: string;
@@ -35,7 +39,7 @@ export function YourRecord({ game, of, level, few = false }: Props) {
   const top = kind === 'runs' && tally ? (tally as RunTally).top.join('–') : null;
   return (
     <span className="t-record" data-few={few || undefined}>
-      {!few && <span>{`last ${kind === 'runs' ? 'draft' : 'match'}${shown.length === 1 ? '' : kind === 'runs' ? 's' : 'es'}`}</span>}
+      {!few && <span>{sum(kind, shown)}</span>}
       <span className="t-record-last" role="img" aria-label={`Your last, the newest at the end: ${shown.map((e) => `${cameTo(e)} on ${LEVEL_WORDS[e.level]}`).join(', ')}`}>
         {shown.map((e) => <i key={e.id} data-level={e.level} title={`${cameTo(e)} on ${LEVEL_WORDS[e.level]}`} style={{ '--won': share(e) } as CSSProperties} />)}
       </span>

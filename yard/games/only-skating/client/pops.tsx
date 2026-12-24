@@ -1,0 +1,149 @@
+// A part of hers at work: as one does something in a fight (the line's `fired` naming a relic) it lights in the run bar
+// and pops up beside Scuff, its picture with its name and what it did, for about a second. So a player learns what the
+// parts do by seeing them do it. What one says is its row's (mechanics/line/parts.ts `did`).
+
+import type { CSSProperties } from "react";
+import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { Delivered } from "../../../packages/shell/src/game.ts";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { game } from "../content/index.ts";
+import type { PartKey } from "../content/keys.ts";
+import { mostKind } from "../mechanics/line/data.ts";
+import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
+import { KIND_WORD, numberWord } from "../mechanics/line/say.ts";
+import type { LineView } from "../mechanics/types.ts";
+import { LINE, LINE_EV } from "../mechanics/types.ts";
+import { ART } from "./shape.tsx";
+
+/** A part that did something: its relic, how much, when on the replay's clock, which row it stands in, and the cue it is of, so that the same part twice pops twice. */
+export type PartPop = { readonly relic: string; readonly n: number; readonly at: number; readonly row: number; readonly k: string };
+
+const POP_MS = 1500;
+/** How many stand at once: a new one takes the place of the oldest. */
+const POPS = 3;
+const POP_H = 44;
+
+/** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. One still up that does it again says the two together, in its own place. */
+export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "replay">, pops: readonly PartPop[]): readonly PartPop[] {
+  const c = d.cue;
+  if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return pops;
+  const relic = c.event.about?.relic;
+  if (relic === undefined) return pops;
+  const still = pops.filter((p) => d.at - p.at < POP_MS);
+  const same = still.find((p) => p.relic === relic);
+  const up = still.filter((p) => p !== same);
+  const last = up.at(-1);
+  const row = same?.row ?? (last === undefined ? 0 : (last.row + 1) % POPS);
+  return [...up, { relic, n: c.event.n + (same?.n ?? 0), at: d.at, row, k: `${d.replay}:${d.seq}` }].slice(-POPS);
+}
+
+const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7) } 12% { opacity: 1; transform: none } 78% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-14px) } }
+@keyframes skate-held { 0% { opacity: 0 } 15% { opacity: 1 } 60% { opacity: 1 } 100% { opacity: 0 } }`;
+
+/** The parts at work over her head, `at` the left end and the top of the lowest; the next stands above it. */
+export function PartPops(props: { readonly pops: readonly PartPop[]; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number } }) {
+  return (
+    <>
+      <style>{FRAMES}</style>
+      {props.pops.map((p) => {
+        const key = partKey(p.relic);
+        const name = props.relics.find((r) => r.relic === p.relic)?.name;
+        if (key === null || name === undefined) return null;
+        const row: CSSProperties = { position: "absolute", left: props.at.x, top: props.at.y - p.row * (POP_H + 6), pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
+        return (
+          <div key={p.k} data-pop={p.relic} style={row}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: POP_H, padding: "0 12px 0 3px", borderRadius: POP_H / 2, background: "var(--chip)", border: "2px solid var(--hot)", color: "var(--on-chip)", whiteSpace: "nowrap" }}>
+              <ThingHeld thing={{ picture: ART.part(p.relic), name, text: "" }} size={POP_H - 8} />
+              <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
+                <span style={{ fontSize: 12 }}>{name}</span>
+                <b style={{ fontSize: 15 }}>{PART_ROWS[key].did(p.n)}</b>
+              </span>
+            </span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** A part in the run bar, ringed as it does something. */
+export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[] }) {
+  const { part, pops } = props;
+  const lit = pops.filter((p) => p.relic === part.relic).at(-1);
+  return (
+    <span style={{ position: "relative", display: "inline-flex" }}>
+      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} />
+      {lit !== undefined && <span key={lit.k} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -3, borderRadius: "50%", border: "3px solid var(--hot)", boxShadow: "0 0 10px 2px var(--hot)", opacity: 0, animation: `skate-held ${POP_MS}ms ease-out`, pointerEvents: "none" }} />}
+    </span>
+  );
+}
+
+/**
+ * A part of hers that rules the page she is on (a reward taken whole, a fix that takes the copies along), said at its top:
+ * its picture and what it does here. Nothing where she does not hold it.
+ */
+export function PartNote(props: { readonly part: PartKey; readonly relics: Observation["run"]["relics"]; readonly says?: string; readonly phone?: boolean }) {
+  const held = props.relics.find((r) => r.relic === (props.part as string));
+  if (held === undefined) return null;
+  const size = props.phone === true ? 28 : 44;
+  return (
+    <div data-part-note={props.part} style={{ display: "inline-flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: held.text }} size={size} />
+      <b style={{ fontSize: props.phone === true ? 13 : 18 }}>{props.says ?? held.text}</b>
+    </div>
+  );
+}
+
+/** What her parts change about fixing: the copies come along, and a Rest is good for more than one card. */
+export function FixNotes(props: { readonly o: Observation; readonly phone?: boolean }) {
+  const { run, screen } = props.o;
+  if (screen.view !== "study") return null;
+  const note = { relics: run.relics, phone: props.phone === true };
+  const atRest = run.map?.stops.find((s) => s.id === run.map?.at)?.kind === "rest";
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
+      <PartNote part="stencil" {...note} />
+      {atRest && <PartNote part="all_nighter" says={screen.back === true ? `Fix ${numberWord(screen.left)} cards.` : `Fix ${numberWord(screen.left)} more.`} {...note} />}
+    </div>
+  );
+}
+
+/** Beside a Bailiff's intent under the Crossed Ledger: whose his hits are now. */
+export function SentMark(props: { readonly line: LineView; readonly foe: number; readonly name: (uid: number) => string; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly size: number }) {
+  const to = props.line.sent.find((x) => x.from === props.foe)?.to;
+  const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
+  if (to === undefined || held === undefined) return null;
+  return (
+    <span data-sent={to} style={{ position: "absolute", left: props.at.x, top: props.at.y - props.size, zIndex: "var(--z-live)" }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `He hits ${props.name(to)}, not you.` }} size={props.size} />
+    </span>
+  );
+}
+
+/** A choice of cards as the rules offer it. */
+type CardChoice = Extract<Extract<Observation["screen"], { view: "reward" }>["choice"], { choice: "card" }>;
+
+/** How many words stand over the cards she is offered (`OfferNotes`): her parts', and that the cards are her own. */
+export const offerNotes = (run: Observation["run"], { all, own }: Pick<CardChoice, "all" | "own">): number =>
+  Number(own === true) + run.relics.filter((r) => (all === true && r.relic === ("shopping_cart" satisfies PartKey as string)) || r.relic === ("dumpster_key" satisfies PartKey as string) || r.relic === ("no_skating_sign" satisfies PartKey as string)).length;
+
+/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other; and, of cards of her own (deals/everything-must-go.ts), that one stays. */
+export function OfferNotes(props: { readonly run: Observation["run"]; readonly choice: CardChoice; readonly phone?: boolean }) {
+  const { run, choice } = props;
+  const all = choice.all === true;
+  if (offerNotes(run, choice) === 0) return null;
+  const note = { relics: run.relics, phone: props.phone === true };
+  const only = mostKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
+      {choice.own === true && (
+        <span data-own-cards="" className="display" style={{ fontSize: props.phone === true ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.2, color: "var(--game-brass, var(--hot))" }}>
+          {choice.options.length === 2 ? "Keep one. The other goes." : `Keep one. The other ${numberWord(choice.options.length - 1)} go.`}
+        </span>
+      )}
+      {all && <PartNote part="shopping_cart" {...note} />}
+      <PartNote part="dumpster_key" {...note} />
+      <PartNote part="no_skating_sign" says={`No tricks here but ${KIND_WORD[only].many}.`} {...note} />
+    </div>
+  );
+}

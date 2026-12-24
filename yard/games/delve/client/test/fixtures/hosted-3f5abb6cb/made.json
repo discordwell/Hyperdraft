@@ -1,0 +1,15 @@
+{
+ "commit": "3f5abb6cb",
+ "hashes": {
+  "default": "e965080e8569b903",
+  "ring-and-a-half": "b0a699f70aa945f5"
+ },
+ "seed": 1,
+ "difficulty": "hard",
+ "bot": {
+  "bot": "t2",
+  "t2": {
+   "beam": 10
+  }
+ }
+}

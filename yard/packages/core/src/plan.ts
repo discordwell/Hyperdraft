@@ -17,34 +17,40 @@
 // plan says so. What cannot be known is named in `unknown`, never guessed:
 // then `total` and `afterBlock` are the part that is known, a floor.
 
-import type { ActionId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
-import type { Mark, PatternDef } from "./content.ts";
+import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
+import type { ActionDef, Mark, PatternDef } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
-import type { EffectCtx, GameState } from "./state.ts";
+import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
-import type { IntentView, TellView } from "./observe.ts";
-import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
+import type { AnswerView, IntentView, SecondView, TellView } from "./observe.ts";
+import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
+import { secondOf } from "./engine/second.ts";
+import type { ActorForecast, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
+import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { payloadsOf } from "./mechanic.ts";
+import { mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
-import { partsOf, zeroed } from "./parts.ts";
+import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
-import { openBeatIndex } from "./query.ts";
+import { hereOf } from "./engine/down.ts";
+import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
 import type { TextCtx } from "./rules.ts";
-import { andList, capitalize, enemyCount } from "./text/grammar.ts";
+import { andList, capitalize, enemyCount, midSentence, orList } from "./text/grammar.ts";
+import { answerSays, secondWhen, wordsOf } from "./text/words.ts";
 import type { Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
+import { caseHere } from "./run/jobs.ts";
 
 /** One step the spend puts symbols or wilds on: how many, and its count after. */
 export type StepLanding = { readonly step: StepKey; readonly optional: boolean; readonly adds: number; readonly after: number };
@@ -71,16 +77,9 @@ export type SpendLanding = {
   readonly lost: SymbolPool;
   /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
   readonly held: SymbolPool;
-  /** False when a card you have not seen, drawn or shuffled at the end of your turn, decides some of it. */
+  /** False when a card you have not seen, drawn or shuffled at the end of your turn, or something a rule keeps from you, decides some of it. */
   readonly certain: boolean;
 };
-
-/** Why part of what ending the turn lands cannot be known to you. Each is drawn as its cause (ui-v2 D7: never a bare "?"). */
-export type PlanUnknown =
-  /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
-  | { readonly why: "hiddenIntents" }
-  /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
-  | { readonly why: "unseenCard" };
 
 /**
  * An enemy the end of your turn brings in, just in (rule 54): the wave it comes with (null for a summon), where its figure waits now
@@ -114,6 +113,11 @@ export type PlanActor = {
 };
 
 export type EndTurnPlan = {
+  /** The health you will have lost when your next turn begins, whatever took it, and each foe as it stands then (`TurnForecast.lost`, `foes`): what a page says an end of turn costs. */
+  readonly lost: number;
+  readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
+  /** The run ends on it (`TurnForecast.falls`). */
+  readonly falls: boolean;
   readonly landing: SpendLanding;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
   readonly closes: boolean;
@@ -122,6 +126,16 @@ export type EndTurnPlan = {
   /** Rule 154: every hit that lands on you, before Block, and what gets past your Block as it stands when each lands; the known part when `unknown` is not empty. */
   readonly total: number;
   readonly afterBlock: number;
+  /** The part of `total` that comes from cards you still hold (engine/held.ts), in hand order. Absent with none. */
+  readonly fromHand?: readonly { readonly card: CardUid; readonly hits: number }[];
+  /**
+   * What the modules' steps before Block took of `total` (ask T3-contract 1; the forecast's `taken`): neither Block's
+   * nor past it, as the beast's bars a thing breaks getting out (A4 r3; beast LN719, the preview shows them). Absent
+   * when none took any.
+   */
+  readonly taken?: number;
+  /** The hits on you as your turn ends, before any enemy comes to act (a module's own: the beast's Third Chair, ramming him as a door shuts), which `total` and `afterBlock` leave out. Absent when there are none. */
+  readonly early?: { readonly total: number; readonly afterBlock: number };
   readonly unknown: readonly PlanUnknown[];
   /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -134,6 +148,11 @@ export type EndTurnPlan = {
    */
   readonly mech?: readonly MechEvent[];
 };
+
+/** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
+export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): { readonly total: number; readonly afterBlock: number } {
+  return { total: p.total + (p.early?.total ?? 0), afterBlock: p.afterBlock + (p.early?.afterBlock ?? 0) };
+}
 
 /**
  * An intent as shown, its numbers read as the actor comes to act (rule 47):
@@ -149,10 +168,47 @@ export type EndTurnPlan = {
 export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
-  const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
-  const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
+  const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
+  const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts) };
+  const second = secondView(now, f);
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }) };
+}
+
+const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
+
+/** The end of an action's words where he has a second move (engine/second.ts): "; hit him and it is Shovel 9 instead". */
+export function insteadOf(game: Game, kase: CaseId | null, pattern: PatternDef, def: ActionDef, who: "scene" | "enemy"): string {
+  if (def.second === undefined) return "";
+  const { when, to, but } = def.second;
+  const step = typeof when === "object" && kase !== null ? orList(caseSteps(caseDef(game.content, kase)).filter((s) => when.reach.includes(s.key)).map((s) => s.name)) : null;
+  return `; ${secondWhen(typeof when === "object" ? "reach" : when, step, butNames(game, but))} and it is ${midSentence(actionText({ game, combat: null }, actionDef(pattern, to), who))} instead`;
+}
+
+/** What this enemy does instead of the move he shows now (engine/second.ts), its numbers as they would land. */
+function secondView(now: EncSim, f: ActorForecast): SecondView | null {
+  const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
+  const e = now.enc.enemies.find((x) => x.uid === uid);
+  const s = e === undefined || f.intent === null ? null : secondOf(now, e);
+  // With a spend staged that he minds, `f.intent` is the second move already.
+  if (e === undefined || s === null || f.intent!.action !== e.intent!.action) return null;
+  const { ctx } = intentAction(f.at, f.actor, { action: s.does.id, hesitate: false });
+  const guards: readonly StepKey[] = typeof s.when === "object" ? s.when.reach : [];
+  const step = openSteps(now.enc.progress).find((x) => guards.includes(x.key))?.def.name ?? null;
+  return {
+    when: typeof s.when === "object" ? "reach" : s.when,
+    step, ...(s.but.length === 0 ? {} : { but: butNames(now.game, s.but)! }),
+    name: s.does.name, text: actionText({ game: f.at.game, combat: { es: f.at, ctx } }, s.does, f.actor.actor), parts: partsOf({ es: f.at, ctx, how: s.does.how ?? null, now }, s.does.effect),
+  };
+}
+
+/** What stops the move this enemy means to make (engine/answer.ts), and whether you hold it. */
+export function answerView(now: EncSim, e: EnemyState): AnswerView | null {
+  const a = answerOf(now, e);
+  if (a === null) return null;
+  const open = answersTo(now, e).length > 0;
+  return "gold" in a ? { symbol: null, gold: a.gold, afford: now.run.gold >= a.gold, cards: answeringCards(now, a), open } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null, cards: answeringCards(now, a), open };
 }
 
 /**
@@ -180,7 +236,7 @@ function waveSlot(origin: string): { readonly wave: number; readonly slot: numbe
 
 /** The actors of a forecast as the screen draws them, and what of them cannot be known. `es` is the state now. */
 export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[] } {
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   const waiting = waitingSlots(
     kase,
     es.enc.waves.map((w) => w.came),
@@ -208,18 +264,13 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     return { uid, arrival, intent: intentView(es, f), acts: false, justIn: true, unknown: f.unknown, hits: 0, pastBlock: 0, statuses: { ...e.statuses } };
   });
   const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
-  const unknown: PlanUnknown[] = [];
-  // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
-  if (board.some((a) => a.unknown && !a.justIn)) unknown.push({ why: "hiddenIntents" });
-  if (fc.drew) unknown.push({ why: "unseenCard" });
-  return { actors: [...board, ...arrivals, scene], unknown };
+  return { actors: [...board, ...arrivals, scene], unknown: fc.unknown };
 }
 
 /** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
-export function comeInText(es: { readonly game: Game }, arrivals: readonly ArrivalView[]): string {
-  const tc: TextCtx = { game: es.game, combat: null };
+export function comeInText(arrivals: readonly ArrivalView[]): string {
   const n = arrivals.reduce((k, a) => k + a.count, 0);
-  return `${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${n === 1 ? "comes" : "come"} in`;
+  return `${andList(arrivals.map((a) => a.said))} ${n === 1 ? "comes" : "come"} in`;
 }
 
 /**
@@ -236,23 +287,23 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
   const arrivals: ArrivalView[] = [];
   for (const { enemy } of slots) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
-    if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
-    else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
+    if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1));
+    else arrivals[at] = arrivalOf(es.game, enemy, arrivals[at]!.count + 1);
   }
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;
-  const standing = (enemy: EnemyId) => es.enc.enemies.filter((e) => e.enemy === enemy).length;
+  const standing = (enemy: EnemyId) => hereOf(es, enemy);
   const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
   const upTo = cuts ? cap : null;
   const tc: TextCtx = { game: es.game, combat: null };
   const capText = upTo === null ? "" : `, up to ${andList(arrivals.map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
-  const text = `${capitalize(comeInText(es, arrivals))}${capText}${onInText(es, wave)}`;
+  const text = `${capitalize(comeInText(arrivals))}${capText}${onInText(es, wave)}`;
   return { wave, arrivals, upTo, onIn: onInParts(es, wave), text, at: waveMark(kase, openBeatIndex(es.enc.progress.beats), wave) };
 }
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseDef(es.game.content, es.enc.caseId).waves[i]?.onIn;
+  const effect = caseHere(es).waves[i]?.onIn;
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }
@@ -299,7 +350,8 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     listen(e, enemyTurn) {
       if (enemyTurn) return;
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
-      if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
+      if (isFoundOut(e)) certain = false;
+      else if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
@@ -323,7 +375,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  return { lost: fc.lost, foes: fc.foes, falls: fc.falls, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */
@@ -376,7 +428,9 @@ function patternView(es: EncSim, actor: IntentActor, pattern: PatternDef): Patte
   const move = (picked: ActionId): PatternMove => {
     const def = actionDef(pattern, effectiveAction(es, actor, picked), es.run.difficulty);
     const ctx = { source, target: null, subject: null, paired: false } as const;
-    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, actor.actor), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
+    // A move still to come shows what it brings if its blow gets through: whether you will stop it is not yet known.
+    const { lands, stopped } = landingAndStopped({ es, ctx, how: def.how ?? null, now: es }, def.effect);
+    return { action: def.id, name: def.name, text: `${actionText({ game, combat: null }, def, actor.actor)}${def.answer === undefined ? "" : ` (${answerSays(def.answer, wordsOf(game))})`}${insteadOf(game, es.enc.caseId, pattern, def, actor.actor)}`, parts: [...lands, ...stopped] };
   };
   const then = pattern.then;
   return { opener: pattern.opener.map(move), then: then.kind === "cycle" ? { kind: "cycle", moves: then.order.map(move) } : { kind: "pick", moves: then.options.map((o) => move(o.action)) } };

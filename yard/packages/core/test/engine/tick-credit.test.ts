@@ -51,5 +51,20 @@ describe("a damage-over-time tick", () => {
     const got = ticks(withCuts(false));
     expect(got.map((e) => [e.by ?? null, -e.delta])).toEqual([[null, 3]]);
   });
-});
 
+  // The stacks' sources were shared by a state and its copies, so a play tried on a copy (a preview, a player's search)
+  // was credited in the fight itself, and a run's recorded hash was not the one its replay gave.
+  it("is credited to no card that was only tried on a copy of the state", () => {
+    const game = withCuts(true);
+    const cutOnce = (s: GameState): GameState => {
+      const r = step(game, s, legalActions(game, s).find((l) => l.action.t === "play")!.action);
+      if (!r.ok) throw new Error("refused");
+      return r.state;
+    };
+    const s = cutOnce(newRun(game, { seed: seed(1), difficulty: "regular" }));
+    const was = JSON.stringify(s);
+    cutOnce(s);
+    cutOnce(cloneState(s));
+    expect(JSON.stringify(s)).toBe(was);
+  });
+});

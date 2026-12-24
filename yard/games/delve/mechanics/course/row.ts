@@ -56,9 +56,10 @@ const blocks = (n: number): string => (n === 1 ? "1 block" : `${n} blocks`);
  * Why the row cannot be worked now, or null (2.2): each card is in the hand and laid once; the row runs left to right,
  * each card after the last block of the one before; each card takes as many touching free blocks as its width, inside
  * the course; no block is taken twice; a card the tuning's `dead` names is not laid (the module leaves it out of the
- * view's hand). The words name the card and what is in its way, blocks counted from 1.
+ * view's hand); where the view keeps edges apart, no two of them touch; and where it takes one card, there is no second. The words name the card and what is in its way, blocks counted from 1.
  */
 export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN): string | null {
+  if (v.one === true && row.length > 1) return `${w.name(row[1]!.uid)} would be a second card, and you can lay only one card a turn`;
   const seen = new Set<number>();
   let after = 0;
   let prev: Laid | null = null;
@@ -84,10 +85,22 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
       const held = w.holds(b, l.uid, fitsBeside(v, row, card));
       return b === l.at ? held : `${w.name(l.uid)} is ${card.width} blocks wide, and ${held}`;
     }
+    if (v.edgesApart === true && prev !== null && l.at === after && isEdge(v, l) && isEdge(v, prev)) return `${w.name(l.uid)} would touch ${w.name(prev.uid)}, and no edge can touch another edge`;
     after = end + 1;
     prev = l;
   }
   return null;
+}
+
+const isEdge = (v: RowView, l: Laid): boolean => v.hand.find((h) => h.uid === l.uid)?.kind === "edge";
+
+/** Whether two edges of a legal row touch where the view keeps them apart (`RowView.edgesApart`): the grown rows leave such rows out. */
+function edgesTouch(v: RowView, row: readonly Laid[]): boolean {
+  if (v.edgesApart !== true) return false;
+  return row.some((l, i) => {
+    const prev = row[i - 1];
+    return prev !== undefined && isEdge(v, l) && isEdge(v, prev) && prev.at + v.hand.find((h) => h.uid === prev.uid)!.width === l.at;
+  });
 }
 
 /** Whether `card` fits with its first block at `at`: touching free blocks, inside the course. */
@@ -103,7 +116,8 @@ export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Sp
   for (const o of row) {
     if (o.uid === card.uid) continue;
     const width = v.hand.find((h) => h.uid === o.uid)?.width ?? 1;
-    for (let b = o.at; b < o.at + width; b++) taken.add(b);
+    const apart = v.edgesApart === true && card.kind === "edge" && isEdge(v, o) ? 1 : 0;
+    for (let b = o.at - apart; b < o.at + width + apart; b++) taken.add(b);
   }
   const out: Span[] = [];
   for (let at = 0; at < v.len; at++) {
@@ -126,7 +140,7 @@ export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Sp
  * no two grown rows differ only in which copy they lay. A row that is not legal grows nothing.
  */
 export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
-  if (rowProblem(v, row) !== null) return [];
+  if (rowProblem(v, row) !== null || (v.one === true && row.length > 0)) return [];
   const last = row.at(-1);
   const from = last === undefined ? 0 : last.at + v.hand.find((h) => h.uid === last.uid)!.width;
   const laid = new Set(row.map((l) => l.uid));
@@ -137,8 +151,10 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
     for (let at = from; at < v.len; at++) {
       const key = `${card.card}:${card.tier}@${at}`;
       if (seen.has(key) || !fits(v, card, at)) continue;
+      const next = [...row, { uid: card.uid, at }];
+      if (edgesTouch(v, next)) continue;
       seen.add(key);
-      out.push([...row, { uid: card.uid, at }]);
+      out.push(next);
     }
   }
   return out;
@@ -153,6 +169,7 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
  * and tier, as `grown`'s rows are.
  */
 export function standPairs(v: RowView): Laid[][] {
+  if (v.one === true) return [];
   const stays = v.hand.filter((h, i) => (h.kind === "stands" || h.kind === "spike") && v.hand.findIndex((x) => x.card === h.card && x.tier === h.tier) === i);
   const out: Laid[][] = [];
   for (const a of stays)
@@ -176,7 +193,7 @@ export function standPairs(v: RowView): Laid[][] {
  * player, Hard, the starter, 61.0% of runs won growing rightward and 88.5% growing by insertion (55 gained, 0 lost).
  */
 export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
-  if (rowProblem(v, row) !== null) return [];
+  if (rowProblem(v, row) !== null || (v.one === true && row.length > 0)) return [];
   const width = (uid: number) => v.hand.find((h) => h.uid === uid)!.width;
   const taken = new Array<boolean>(v.len).fill(false);
   for (const l of row) for (let b = l.at; b < l.at + width(l.uid); b++) taken[b] = true;
@@ -190,6 +207,7 @@ export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
       for (let b = at; b < at + card.width; b++) if (!v.free[b] || taken[b]) open = false;
       if (!open) continue;
       const next = [...row, { uid: card.uid, at }].sort((a, b) => a.at - b.at);
+      if (edgesTouch(v, next)) continue;
       const key = next.map((l) => `${v.hand.find((h) => h.uid === l.uid)!.card}:${v.hand.find((h) => h.uid === l.uid)!.tier}@${l.at}`).join(",");
       if (seen.has(key)) continue;
       seen.add(key);
@@ -217,7 +235,8 @@ export function swapped(v: RowView, row: readonly Laid[]): Laid[][] {
     for (let i = 0; i < j; i++) {
       const [a, b] = [card(row[i]!.uid), card(row[j]!.uid)];
       if (a.width !== b.width || (a.card === b.card && a.tier === b.tier)) continue;
-      out.push(row.map((l, q) => (q === i ? { uid: b.uid, at: l.at } : q === j ? { uid: a.uid, at: l.at } : l)));
+      const next = row.map((l, q) => (q === i ? { uid: b.uid, at: l.at } : q === j ? { uid: a.uid, at: l.at } : l));
+      if (!edgesTouch(v, next)) out.push(next);
     }
   return out;
 }

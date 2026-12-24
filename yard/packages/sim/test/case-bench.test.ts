@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { caseDef } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { FightRow } from "../src/index.ts";
 import { applyOverrides, drawSpread, fightBuild, harvestBoards, makeBot, replayBoards, seedsOf } from "../src/index.ts";
 
@@ -23,7 +23,7 @@ describe("sim:cases", () => {
       }
     }
     expect(boards.length).toBeGreaterThan(9);
-  }, 120_000);
+  });
 
   it("plays each board again on its shuffles, into its own case with its own deck, and plays a shuffle the same way twice", () => {
     const some = boards.slice(0, 5);
@@ -41,7 +41,7 @@ describe("sim:cases", () => {
     }
     expect(replayBoards(noir, spec, some, 3, "regular")).toEqual(once);
     expect(once.some((r) => new Set(r.fights.map((f) => `${f.hpEnd}/${f.turns}`)).size > 1), "the shuffle moves the fight").toBe(true);
-  }, 120_000);
+  });
 
   it("plays a board under changed content: the case changes, the board does not", () => {
     const b = boards.find((x) => x.board !== null)!;
@@ -54,7 +54,7 @@ describe("sim:cases", () => {
     const turns = (fs: readonly FightRow[]) => fs.reduce((a, f) => a + f.turns, 0);
     expect(turns(long!.fights)).toBeGreaterThan(turns(plain!.fights));
     expect(long!.fights.map((f) => f.hpStart)).toEqual(plain!.fights.map((f) => f.hpStart));
-  }, 120_000);
+  });
 
   // tune-fights (2026-12-06): elites and the boss read on their boards too, at the HP they were met with or at a set HP,
   // and under content that chooses another form of the boss (rule 107).
@@ -68,7 +68,7 @@ describe("sim:cases", () => {
     const roofs = applyOverrides(noir, { tuning: [], content: [{ path: ["acts", "0", "boss", "variants"], value: [] }, { path: ["acts", "0", "boss", "fallback"], value: "the_roofs" }] });
     const [r] = replayBoards(roofs, spec, [b], 1, "regular");
     expect(r!.fights.map((f) => f.case)).toEqual(["the_roofs"]);
-  }, 120_000);
+  }, 1_200_000);
 
   it("reads the draw's spread over each board's shuffles", () => {
     const row = (lost: number): FightRow => ({ hpStart: 70, hpEnd: 70 - lost } as FightRow);

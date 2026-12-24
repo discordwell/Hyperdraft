@@ -3,14 +3,14 @@
 // there took slots the machine does not have. A process outside writes the count it read into the lock's folder; one
 // that cannot read it uses that, and with neither it refuses, naming YARD_LOCK_SLOTS.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CORES_FILE, countFastCores } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 let dir = "";
-beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "yard-lock-cores-"))));
+beforeEach(() => void (dir = testDir("yard-lock-cores-")));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const refused = (): number => {

@@ -1,10 +1,10 @@
 ## The plan
 
-Damage from the first turn, and every order makes the next attacker better. You win by turn six or seven of yours; after that the others are bigger. Spend your hand, the Ticker and the Tips fill it.
+Damage from the first turn, and every order makes the next attacker better. You win by turn five or six of yours; after that the others are bigger. Spend your hand, the Ticker and the Tips fill it.
 
 ## What to keep
 
-Lone Wolf, Hummingbird, a cheap Trader beside them, and Overdraft. Which of the others you hold matters little.
+Ticker before all others, then Stock Split, Hot Tip, and a cheap Trader to carry them. Send back Umbrella. Which of the others you hold matters little.
 
 ## Lines
 
@@ -30,8 +30,8 @@ A Hummingbird has 1 Health. Three Debt on it are lost to the first Short Sale, s
 
 ## Against the other decks
 
-- Bull Run: even, and the shortest match there is. An Overdraft in the first three turns helps most.
-- Bear Raid: even. Grizzly is the one you cannot get round: win before he comes, or Bluff him.
-- Old Money: even. Be fast: with an Elephant or a Monopoly on the floor you are late.
-- Vulture Fund: a good match. After Hours on whoever has just struck decides it.
-- The Deep End: a good match. Your own bill costs you more than their attacks, so borrow only for a turn that takes something.
+- Bull Run: a little worse for you, and the shortest match there is. After Hours and Pump and Dump help most, Umbrella least.
+- Bear Raid: a little worse for you. Grizzly and Black Swan are the ones you cannot get round: win before they come, or Bluff them.
+- Old Money: a little better for you. Be fast: with a Crash or an Elephant played you are late.
+- Vulture Fund: even. After Hours and Stock Split are your best cards here.
+- The Deep End: even. Your own bill costs you more than their attacks, so borrow only for a turn that takes something.

@@ -1,0 +1,58 @@
+/* The last page (Ending.tsx): what is on the container. Its steel, its paint and its words are painted (crate.ts). */
+.clk-ending, .clk-end { position: absolute; inset: 0; }
+.clk-end { color: #fff3d8; font: 600 max(14px, calc(var(--s) * 19px)) / 1.18 var(--t-font); }
+.clk-end > *, .clk-end-lies > *, .clk-end-plate, .clk-end-chains > * { position: absolute; }
+.t-table:has(.clk-end) :is(.clk-crane, .clk-plate) { visibility: hidden; } /* the crane has the container now */
+.clk-end-lies { inset: 0; }
+.clk-end-crate h2, .clk-end-crate canvas { display: block; width: 100%; height: 100%; }
+.clk-end-air { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.clk-end-shade { border-radius: 50%; background: radial-gradient(closest-side, rgb(30 24 40 / .75), rgb(30 24 40 / .5) 55%, transparent); }
+.clk-end-lamp { background: linear-gradient(rgb(255 240 196 / .62), rgb(255 238 190 / .16) 70%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); filter: blur(calc(var(--s) * 7px)); pointer-events: none; }
+.clk-end-chains { overflow: hidden; }
+.clk-end-chains > .clk-chain { top: 0; height: 100%; left: calc(50% - var(--off)); }
+.clk-end-chains > .clk-chain + .clk-chain { left: calc(50% + var(--off)); }
+.clk-end-did > * { position: absolute; }
+.clk-end-did > .clk-print { inset: 0; rotate: -4deg; --print: calc(var(--s) * 15px); }
+.clk-end-did > .clk-cast { display: none; }
+
+.clk-end-plate { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(var(--s) * 18px); box-sizing: border-box; padding: 0 calc(var(--s) * 36px) calc(var(--s) * 6px) calc(var(--s) * 40px); }
+.clk-end-why { display: grid; gap: calc(var(--s) * 6px); min-width: 0; }
+.clk-end-why > p { text-wrap: balance; }
+.clk-end-why > p:first-child { font-size: calc(var(--s) * 25px); font-weight: 700; line-height: 1.06; }
+.clk-end-why :is(.t-record, .t-record-guest) { gap: calc(var(--s) * 4px) calc(var(--s) * 12px); font-size: max(14px, calc(var(--s) * 16px)); opacity: .86; }
+.clk-end-ways { display: grid; justify-items: center; gap: calc(var(--s) * 3px); }
+/* The crane's own switch, as at the bench. */
+.clk-end-switch { display: block; padding: calc(var(--s) * 7px); border: 2px solid #4c2f08; border-radius: calc(var(--s) * 15px); background: linear-gradient(#f4c545, #e0a322 50%, #a96c12); box-shadow: inset 0 0 0 2px rgb(255 242 190 / .7), 0 5px 9px rgb(20 12 14 / .5); }
+.clk-end-switch > .t-end-again { min-width: calc(var(--s) * 236px); max-width: calc(var(--s) * 270px); min-height: max(44px, calc(var(--s) * 54px)); border: 2px solid #26312f; border-radius: calc(var(--s) * 11px); background: linear-gradient(#58a07b, #2c7453 55%, #134732); color: #fff6de; font-size: max(17px, calc(var(--s) * 24px)); font-weight: 700; box-shadow: 0 4px 0 #4a3a18; }
+.clk-end-switch > .t-end-again:hover { background: linear-gradient(#69b48d, #358762 55%, #175540); }
+.clk-end-switch > .t-end-again:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a3a18; }
+.clk-end-ways > span + span { display: flex; }
+.clk-end-ways > span + span > button { min-height: max(30px, calc(var(--s) * 34px)); border-radius: 5px; font-size: max(14px, calc(var(--s) * 17px)); }
+.clk-end-ways > span + span > button:hover { background: rgb(255 243 216 / .14); }
+
+/* Dropped: it lies on one corner, and what held it swings from the girder. */
+.clk-end[data-mood=lost] .clk-end-lies { rotate: -2.6deg; transform-origin: 50% 78%; }
+.clk-end[data-mood=lost] .clk-chain { height: 46%; rotate: 4deg; transform-origin: 50% 0; }
+.clk-end[data-mood=lost] .clk-chain + .clk-chain { height: 24%; rotate: -6deg; }
+
+.t-ending:not([data-again]) .clk-end-crate { animation: clk-end-down .52s backwards; }
+.t-ending:not([data-again]) .clk-end-chains > .clk-chain { animation: clk-end-down .52s backwards; }
+.t-ending:not([data-again]) .clk-end-shade { animation: clk-end-near .25s ease-in backwards; }
+.t-ending:not([data-again]) .clk-end-lamp { animation: clk-end-lit .5s .3s backwards; }
+.t-ending:not([data-again]) .clk-end[data-mood=lost] .clk-end-crate { animation-name: clk-end-falls; transform-origin: 6% 100%; }
+.t-ending:not([data-again]) .clk-end[data-mood=lost] .clk-end-chains > .clk-chain { animation: clk-end-swings 1.9s ease-out backwards; }
+@keyframes clk-end-down { 0% { transform: translateY(calc(var(--s) * -640px)); animation-timing-function: cubic-bezier(.4, 0, .9, .7); } 48% { transform: none; animation-timing-function: ease-out; } 62% { transform: translateY(calc(var(--s) * -7px)); animation-timing-function: ease-in; } 78%, 100% { transform: none; } }
+@keyframes clk-end-falls { 0% { transform: translateY(calc(var(--s) * -640px)) rotate(-5deg); animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 48% { transform: rotate(-3.5deg); animation-timing-function: ease-in; } 72% { transform: rotate(1deg); } 100% { transform: none; } }
+@keyframes clk-end-near { from { opacity: 0; scale: .4; } }
+@keyframes clk-end-lit { 0% { opacity: 0; } 18% { opacity: .9; } 30%, 44% { opacity: .2; } 60%, 100% { opacity: 1; } }
+@keyframes clk-end-swings { 0% { transform: rotate(0); } 12% { transform: rotate(17deg); } 30% { transform: rotate(-13deg); } 50% { transform: rotate(9deg); } 70% { transform: rotate(-5deg); } 86% { transform: rotate(2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .t-ending .clk-end * { animation: none !important; } }
+
+.clk-end[data-phone] .clk-end-plate { grid-template-columns: 1fr; gap: 4px; padding: 6px 20px 2px; text-align: center; }
+.clk-end[data-phone] .clk-end-why { justify-items: center; gap: 3px; }
+.clk-end[data-phone] .clk-end-why > p:first-child { font-size: 18px; }
+.clk-end[data-phone] .clk-end-why :is(.t-record, .t-record-guest) { justify-content: center; font-size: 14px; }
+.clk-end[data-phone] .clk-end-ways > span + span { gap: 34px; }
+.clk-end[data-phone] .clk-end-ways > span + span > button { min-height: 44px; font-size: 15px; }
+.clk-end[data-phone] .clk-end-switch { padding: 5px; border-radius: 13px; }
+.clk-end[data-phone] .clk-end-switch > .t-end-again { min-width: 270px; max-width: 300px; font-size: 20px; border-radius: 9px; }

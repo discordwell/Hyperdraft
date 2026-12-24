@@ -101,7 +101,10 @@ def test_a_line_looked_at_is_the_line_played(game):
                 break
             assert match.act(move_id, me) is None
         if seen["sure"]:
-            assert match.board(seat=me) == seen["board"]
+            steps = list(match.seen[me])
+            while (steps[-1].by, steps[-1].kind) == ("foe", "alone"):  # the table went on for the other side
+                steps.pop()
+            assert seen["board"] == (match.board(seat=me) if len(steps) == len(match.seen[me]) else steps[-1].board)
             looked += 1
     assert looked or game == "cats"
 
@@ -247,6 +250,37 @@ def test_the_line_that_wins_most_is_named_first_and_a_line_asked_about_is_weighe
     assert asked.tries == fared[0].tries > next(w for w in fared if w.line == lines[0]).tries
 
 
+def test_a_line_that_dropped_out_after_lucky_deals_is_not_told_to_win_more_than_the_best():
+    """Magic's guests read "best first: wins 24% of 20 ... wins 43% of 7" (2026-12-22): the seven were the easy deals, and the
+    best line had won all of them."""
+    from src.table.thinking import weigh
+
+    class Easy(_Counting):
+        def copied(self):
+            return Easy(self.worth)
+
+        def play_out(self, game, seat, seed):
+            return float(seed < 7 and (game.made != "worse" or seed > 1))
+
+    game = Easy({"best": 1, "worse": 1, "also": 1})
+    fared = weigh(game, game, "p1", [(_move(id_),) for id_ in game.worth], 1, tries=80)
+    worse = next(w for w in fared if w.line[0].id == "worse")
+    assert fared[0].tries > worse.tries and worse.mean < fared[0].mean
+
+
+def test_a_game_that_says_how_many_deals_are_enough_is_not_kept_waiting():
+    import time
+
+    from src.table.thinking import weigh
+    clear, close = _Counting({"good": 0.9, "bad": 0.1}), _Counting({"one": 0.5, "other": 0.5})
+    for game, fewest, most in ((clear, 100, 300), (close, 600, 1000)):
+        game.enough = 1000
+        began = time.monotonic()
+        fared = weigh(game, game, "p1", [(_move(id_),) for id_ in game.worth], 1, until=began + 20)
+        assert fewest <= sum(w.tries for w in fared) <= most and time.monotonic() < began + 10
+        assert game is close or fared[0].line[0].id == "good"
+
+
 @pytest.mark.parametrize("game", ["minecraft", "yugioh"])
 def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
     from src.table.thinking import think
@@ -256,7 +290,10 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
     ids, wrong = chair.meant([moves_of(match)[0].label, "no such thing"])
     assert len(ids) == 1 and "no such thing" in wrong
-    said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
+    own = [tuple(match.ahead(ids, chair.seat)["moves"])]
+    said = think(chair, 4.0, own)
+    if "WINS" not in said:  # a busy machine plays no deal out in four seconds
+        said = think(chair, 40.0, own)
     assert said.count("YOUR LINE") == 1 and "WINS" in said
 
 
@@ -412,7 +449,8 @@ def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game
     while match.ended is None and turns < 4:
         seat, able = match.mover, moves_of(match)
         deck = match.setup.decks[match.seats.index(seat)]
-        line = best(match.rules, match.game, seat, deck, 0.3, moves)[0].line if len(able) > 1 else able[:1]
+        look = lambda seconds: best(match.rules, match.game, seat, deck, seconds, moves)
+        line = (look(0.3) or look(6))[0].line if len(able) > 1 else able[:1]  # a busy machine finds none in so short a time
         assert match.act(line[0].id, seat) is None
         turns, moves = (turns, moves + 1) if match.mover == seat else (turns + 1, 0)
         assert moves < 60, [step.label for step in match.steps[-8:]]

@@ -20,7 +20,7 @@ const game: Game = noir;
 /** What one run showed: board days with two leads due, and Act 2's day 11 as it started (null when the run never reached it). */
 export type LateCaseSeen = {
   readonly twoDue: readonly string[];
-  readonly day11: { readonly midpointPlayed: boolean; readonly caseId: string | null } | null;
+  readonly day11: { readonly midpointPlayed: boolean; readonly caseId: string | null; readonly late: string | undefined } | null;
 };
 
 /** The leads on a board that must be followed today (rules 120, 132), each with a route still playable. */
@@ -49,7 +49,7 @@ function watcher(tag: string): { see: (s: GameState) => void; seen: () => LateCa
       if (run.act === 2 && run.day === 11 && day11 === null) {
         const mid = leadDef(game.content, actDef(game, run).midpoint).target;
         const cases = mid.kind === "case" ? [mid.case] : mid.routes.map((r) => r.case);
-        day11 = { midpointPlayed: cases.some((c) => run.closed.includes(c)), caseId: s.screen.screen === "encounter" ? s.screen.enc.caseId : null };
+        day11 = { midpointPlayed: cases.some((c) => run.closed.includes(c)), caseId: s.screen.screen === "encounter" ? s.screen.enc.caseId : null, late: actDef(game, run).lateCase };
       }
     },
     seen: () => ({ twoDue, day11 }),
@@ -106,9 +106,8 @@ export function lateCaseSuite(title: string, seeds: readonly number[], play: typ
           const reached = runs.flatMap((r) => (r.day11 === null ? [] : [r.day11]));
           if (everyReaches) expect(reached).toHaveLength(seeds.length);
           expect(reached.filter((d) => !d.midpointPlayed)).toEqual([]);
-          const late = actDef(game, { ...newRun(game, { seed: seed(0), difficulty }).run, act: 2 }).lateCase;
-          expect(late).toBeDefined();
-          expect(reached.filter((d) => d.caseId !== late)).toEqual([]);
+          // Each run is dealt its own late case (core run/deal.ts), and that is the one it meets.
+          expect(reached.filter((d) => d.late === undefined || d.caseId !== d.late)).toEqual([]);
         }, timeout);
       }
     }

@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Decision
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
 from src.ai.pokemon.policy import Policy
@@ -24,7 +24,7 @@ KINDS = {"pokemon": "Pokémon", "item": "Item", "supporter": "Supporter", "stadi
          "energy": "Energy"}
 STAGES = ("Basic", "Stage 1", "Stage 2")
 CARDS_MOVED = {"find", "recover", "discard", "draw", "prize", "mulligan"}
-TOLD = {"flip", "damage", "counters", "poison", "burn", "recoil", "heal", "status", "shrug", "well", "ko"}
+TOLD = {"flip", "damage", "counters", "poison", "burn", "recoil", "heal", "status", "shrug", "well", "ko", "nothing"}
 MARKS = {"rest": "Can't attack", "held": "Can't retreat", "dearer": "Attacks and retreat cost 1 more"}
 
 
@@ -32,21 +32,144 @@ def picture(card: Card) -> str:
     return f"pokemon/{card.art}"
 
 
+class Reach(NamedTuple):
+    """What an attack does to one Pokémon of theirs as things stand."""
+    sure: int  # damage, whatever is chosen and however a coin falls
+    most: int  # damage, to whom it does the most
+    front: int  # damage, at most, to the Active
+    counters: int  # and in damage counters, to the Active
+
+
+def reach(g: Game, me: int, m: Mon, a: Attack) -> Reach:
+    foe = g.seats[1 - me]
+    if a.name == "Genome Hacking":  # one of theirs, chosen
+        own = [reach(g, me, m, x) for x in g.face(foe.active).attacks if x.name != a.name]
+        return Reach(0, *(max((x[i] for x in own), default=0) for i in (1, 2, 3)))
+    if a.most is None:
+        return Reach(sure := g.forecast(me, m, a), sure, sure, 10 * a.counters)
+    amount = a.most(g, me, m)
+    front = g.dealt(me, m, foe.active, amount)
+    most = max(g.dealt(me, m, to, amount) for to in foe.mons()) if a.anywhere else front
+    return Reach(g.forecast(me, m, a) if a.flips else 0, most, front, 10 * a.counters)
+
+
 def nothing(g: Game, me: int, m: Mon, a: Attack, target: Mon) -> Optional[str]:
-    """Why an attack that is made to do damage does none to the other Active now, a coin or a choice counted at its best."""
-    amount = a.most(g, me, m) if a.most is not None else g.base(me, m, a)
-    if not (a.damage or a.amount or a.most) or g.dealt(me, m, target, amount) > 0:
+    """Why an attack that is made to do damage does none now."""
+    if not (a.damage or a.amount or a.most) or any(reach(g, me, m, a)):
         return None
-    if amount <= 0:
-        return "Nothing to count yet"
+    if (a.most(g, me, m) if a.most is not None else g.base(me, m, a)) <= 0:
+        return "there is nothing to count yet"
     if g.has(target, "Safeguard") and "ex" in g.face(m).tags:
-        return "Safeguard: no damage from an ex"
+        return "Safeguard lets no damage from a Pokémon ex through"
     return f"{g.face(target).name} resists all of it"
+
+
+def made_of(g: Game, me: int, m: Mon, target: Mon, base: int) -> dict[str, Any]:
+    """How the damage to the other Active came to be: what the attack does by itself, what is added, and Weakness and Resistance.
+    What a Tool adds is asked of the rules, with it and without."""
+    bare, to = m.copied(), g.face(target)
+    bare.tool = None
+    double, much = g.face(m).type == g.weakness(1 - me, to), 1000  # so much that nothing of it is lost to Resistance
+    adds = (g.dealt(me, m, target, much) - g.dealt(me, bare, target, much)) // (C.WEAKNESS if double else 1)
+    boost = g.seats[me].boost if "ex" in to.tags else 0
+    supporter = next((name for c in reversed(g.seats[me].discard) if (name := g.cards[c].name) in ("Black Belt's Training", "Kieran")), "")
+    return {"from": base, "adds": [{"name": name, "n": n} for name, n in ((g.tool(m), adds), (supporter, boost)) if n],
+            "doubled": double, "resisted": C.RESISTANCE if to.resist and to.resist == g.face(m).type else 0}
+
+
+def silencer(g: Game, m: Mon) -> Optional[str]:
+    """Who takes its Ability away."""
+    fronts = [s.active for s in g.seats if s.active is not None and s.active is not m]
+    return next((g.face(x).name for x in fronts if g.has(x, "Initialization") or g.has(x, "Midnight Fluttering")), None)
 
 
 def theirs_to_spread(g: Game, me: int) -> bool:
     """Whether the other side is putting damage counters down one by one: they are seen to fall together."""
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
+
+
+def down(g: Game) -> list[str]:
+    """Who has no HP left while a question is still open that no longer touches them: they are Knocked Out whatever is answered. The
+    rules take them away after the last answer, but there is no need to wait for that to see them fall."""
+    if g.asked is None:
+        return []
+    touched = {*g.asked.options, *(g.asked.data[1] if g.asked.kind == "counter" else ())}
+    return [m.id for s in g.seats for m in s.mons() if g.left(m) == 0 and touched.isdisjoint((m.id, *m.energy))]
+
+
+def must_all_go(a: C.Ask) -> bool:
+    """Whether several are still to be named and there are no more than that: Ultra Ball with two other cards in the hand."""
+    got, pool, low = a.data[:3]
+    return len(pool) <= low - len(got)
+
+
+def lays_down(g: Game, answer: C.Move) -> bool:
+    """Whether it puts a Pokémon on the Bench. That is asked with one kind left too: its Prize cards lie there from then on."""
+    after = g.copied()
+    after.quiet = True
+    C.make(after, answer)
+    return len(after.seats[g.asked.seat].bench) > len(g.seats[g.asked.seat].bench)
+
+
+def all_the_same(g: Game, a: C.Ask, answers: list[C.Move]) -> bool:
+    """Whether the same comes of whoever is chosen here and in what is asked after it by the same card or attack."""
+    first: Optional[set] = None
+    for answer in answers:
+        after = g.copied()
+        after.quiet = True
+        C.make(after, answer)
+        ends = come_to(after, a)
+        if ends is None or first is not None and ends != first:
+            return False
+        first = ends
+    return True
+
+
+def come_to(g: Game, a: C.Ask) -> Optional[set]:
+    """Every table the rest of these questions can end in; None where that is more than a few."""
+    b = g.asked
+    if b is None or (b.seat, b.source) != (a.seat, a.source):
+        return {(as_it_lies(g), b and (b.seat, b.kind, b.source))}
+    if len(b.options) > C.BENCH or b.kind not in ("target", "attach"):
+        return None
+    ends: set = set()
+    for answer in C.moves(g):
+        if b.idle and answer[0] == "stop":
+            continue
+        after = g.copied()
+        after.quiet = True
+        C.make(after, answer)
+        if (more := come_to(after, a)) is None:
+            return None
+        ends |= more
+    return ends
+
+
+def as_it_lies(g: Game) -> tuple:
+    """The table by the names of the cards: what is the same here is the same to whoever sits at it."""
+    def names(cards: Any) -> tuple[str, ...]:
+        return tuple(sorted(g.cards[c].name for c in cards))
+
+    def mon(m: Mon) -> tuple:
+        return (tuple(g.cards[c].name for c in m.cards), names(m.energy), m.tool and g.cards[m.tool].name, m.damage, m.status, m.marks,
+                m.para, m.came, m.grew, m.used)
+
+    return (g.turn, g.phase, g.over, g.stadium, *((
+        s.active and mon(s.active), tuple(sorted(map(mon, s.bench), key=repr)), names(s.hand), names(s.deck), names(s.discard),
+        len(s.prizes)) for s in g.seats))
+
+
+def laid(a: C.Ask) -> Optional[dict[str, Any]]:
+    """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
+    ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
+    page may lay them all out and then answer."""
+    if a.kind == "counter":
+        return {"many": a.data[0], "each": 10, "put": dict(Counter(a.data[1]))}
+    if a.kind == "attach" and a.source == "Infernal Reign":
+        return {"many": a.data[0], "energy": TYPES["R"]}
+    if a.kind == "attach" and a.source == "Electric Generator":
+        return {"many": min(a.data[1], len(a.data[0])), "energy": TYPES["L"]}
+    return None
 
 
 def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
@@ -99,13 +222,14 @@ def printed(card: Card) -> dict[str, Any]:
 class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
     looks = 8  # three coins fall alike one time in four, and a preview would call it sure
+    tells = True
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Miraidon", "Gardevoir"
+        return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS
@@ -124,6 +248,26 @@ class Pokemon(TableGame):
     def library(self, game: Game, seat: str) -> list[str]:
         return [game.cards[c].name for c in game.seats[SEATS.index(seat)].deck]
 
+    @staticmethod
+    def only(g: Game) -> Optional[tuple[str, ...]]:
+        """The answer to a question that has only one, and so is nobody's to give: the last cards when all of them must go, the only
+        kind there is of what one card is looked for, whoever it is where the same comes of each. The rules ask all the same: a bot
+        answers for itself, and the other side must not learn before the first turn what is held."""
+        a = g.asked
+        if a is None:
+            return None
+        answers = C.moves(g)
+        if len(answers) == 1 or a.then is C._pick_more and must_all_go(a):
+            return answers[0]
+        if a.idle and len(a.options) == 1:
+            return None if lays_down(g, answers[0]) else answers[0]
+        whom = a.kind in ("target", "attach") and (a.idle or a.stop is None)
+        return answers[0] if whom and all_the_same(g, a, answers[:len(answers) - (a.stop is not None)]) else None
+
+    def forced(self, game: Game, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        only = self.only(game)
+        return None if only is None else next(m for m in moves if m.id == "|".join(only))
+
     def quiet(self, action: Action) -> bool:
         """One of several still being picked, or a card nobody is shown: what they are picked for is the news."""
         return action.kind == "part"
@@ -131,7 +275,7 @@ class Pokemon(TableGame):
     def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the board after the move does not show by itself: coins, blows, Knock Outs, Prize cards, and the cards
         the other side shows or throws away. Cards moved together are one beat; ``on`` and ``by`` are Pokémon in play."""
-        me, out = SEATS.index(seat), []
+        me, out, fell = SEATS.index(seat), [], down(before)
         spread = before.asked if theirs_to_spread(before, me) else None
         if spread is not None and action.kind == "pick":
             for mid, n in Counter((*spread.data[1], last := action.id.split("|")[1])).items():
@@ -143,16 +287,18 @@ class Pokemon(TableGame):
                 break  # the draw that begins a turn
             if spread is not None and what == "counters":
                 continue  # told together, with the last of them
+            if what == "ko" and b["on"] in fell:
+                continue  # seen when its last HP went
             beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
                 beat["seat"] = "you" if b["seat"] == me else "foe"
             if what == "damage":
                 beat["type"] = TYPES[self._face(before, after, b["by"]).type]
             elif what == "look":
-                if beat.get("seat") != "you" or after.asked is not None and after.asked.look:
+                if beat.get("seat") != "you" or after.asked is not None and after.asked.look and self.only(after) is None:
                     continue  # they lie before you while you choose
                 beat["arts"] = [picture(after.cards[c]) for c in b["private"]]
-                beat["missed"] = not any(x["do"] in ("find", "attach", "draw") for x in after.beats)
+                beat["missed"] = after.asked is None and not any(x["do"] in ("find", "attach", "draw") for x in after.beats)
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
@@ -160,6 +306,8 @@ class Pokemon(TableGame):
                     continue  # one's own hand shows it
                 beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
                          "names": [after.cards[c].name for c in shown or ()]}
+                if before.asked is not None and before.asked.source and what != "draw":
+                    beat["asked_by"] = before.asked.source  # the card or Ability it is thrown away for, or taken with
                 if out and out[-1]["kind"] == what and out[-1]["seat"] == beat["seat"] and what != "mulligan":
                     last = out[-1]
                     out[-1] = {**last, **{k: last[k] + beat[k] for k in ("n", "arts", "names")}}
@@ -167,6 +315,7 @@ class Pokemon(TableGame):
             elif what not in TOLD:
                 continue
             out.append(beat)
+        out += [{"kind": "ko", "on": mid, "seat": "you" if after.owner(mid) == me else "foe"} for mid in down(after) if mid not in fell]
         return self._with_strike(before, after, action, out)
 
     def _with_strike(self, before: Game, after: Game, action: Action, beats: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -232,7 +381,7 @@ class Pokemon(TableGame):
                 "phase": "over" if g.over else g.phase, "second_attack": g.again,
                 "stadium": shown(g.stadium[0], side=who[g.stadium[1]]) if g.stadium else None,
                 "you": you, "foe": foe,
-                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me else None,
+                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me and self.only(g) is None else None,
                 "foe_is_asked": a.prompt if a is not None and a.seat != me and a.where in ("play", "words") else None,
                 "cards": cards}
 
@@ -251,7 +400,20 @@ class Pokemon(TableGame):
             for o in a.options:
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked}
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
+                "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
+
+    @staticmethod
+    def _lasts(g: Game, me: int, option: str) -> bool:
+        """Whether this answer cannot be taken back: something hidden is shown after it, the other side moves, or nobody does."""
+        after, move = g.copied(), ("pick", option)
+        after.quiet = True
+        while move is not None:
+            C.make(after, move)
+            if after.shown >> me & 1 or C.mover(after) != me:
+                return True
+            move = Pokemon.only(after)
+        return False
 
     @staticmethod
     def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:
@@ -268,16 +430,24 @@ class Pokemon(TableGame):
                      "paid": g.can_pay(whose, m, a), "missing": [TYPES[c] for c in g.unpaid(whose, m, a)],
                      "damage": g.base(whose, m, a), "most": a.most(g, whose, m) if a.most is not None else None}
             if front and target is not None:
-                n = g.forecast(whose, m, a)
-                most = g.dealt(whose, m, target, known["most"]) if a.most is not None else n
-                known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - n),
-                          "knocks_out": 0 < g.left(target) <= n,
-                          "weakness": bool(g.weakness(1 - whose, g.face(target)) == card.type and n)}
-                if g.attacks_twice(whose, m):  # both blows, and what they leave together
-                    known |= {"attacks_twice": True, "leaves": max(0, g.left(target) - 2 * n),
-                              "knocks_out": 0 < g.left(target) <= 2 * n}
+                n, most, at_front, counters = reach(g, whose, m, a)
+                all_of_it = (n + (counters if a.counters else 0)) * (2 if g.attacks_twice(whose, m) else 1)  # both blows, and what they leave together
+                chosen = 0 if a.flips else max(at_front, counters)  # who attacks may choose the most of it: no coin is counted on
+                known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - all_of_it),
+                          "knocks_out": 0 < g.left(target) <= max(all_of_it, chosen),
+                          "weakness": bool(most and g.weakness(1 - whose, g.face(target)) == card.type)}
+                if n:
+                    known["made_of"] = made_of(g, whose, m, target, known["damage"])
+                if a.anywhere:
+                    known["anywhere"] = True
+                if counters:
+                    known["counters"] = counters
+                if a.spread and foe.bench and g.stadium_name() != "Battle Cage":
+                    known["bench_counters"] = 10 * a.spread
+                if g.attacks_twice(whose, m):
+                    known["attacks_twice"] = True
                 if why := C.why_still(g, whose, m):
-                    known["cannot"] = why
+                    known["cannot"] = why if whose == g.mover else why.replace("this turn", "next turn")
                 if why := nothing(g, whose, m, a, target):
                     known["nothing"] = why
             return known
@@ -297,6 +467,10 @@ class Pokemon(TableGame):
             "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
             "ability_used": bool(ability and ability.once and m.used == g.turn),
             "ability_silenced": card.ability is not None and ability is None}
+        if m.id in down(g):
+            cards[m.id]["fallen"] = True
+        if cards[m.id]["ability_silenced"]:
+            cards[m.id]["silenced_by"] = silencer(g, m)
         if "confused" in m.status:
             cards[m.id]["hurts_itself_on_tails"] = C.CONFUSION
         for c in (*m.cards[1:], *m.energy, *((m.tool,) if m.tool else ())):  # what lies on it, for who names it: a step, the log
@@ -324,6 +498,9 @@ class Pokemon(TableGame):
         """The dealt match played on for both sides at a glance, a hundredth of a second: 1 if ``seat`` won."""
         end = run_on(game, Policy(), 200)
         return 0.5 if end.winner is None else float(SEATS[end.winner] == seat)
+
+    def buried(self, game: Game) -> list[str]:
+        return [c for s in game.seats for c in (*s.deck, *s.prizes)]
 
     def tell(self, board: dict[str, Any]) -> str:
         """The position in a few lines."""
@@ -373,7 +550,8 @@ class Pokemon(TableGame):
                     lacks = ["any" if x == "Colorless" else value(x) for x in a["missing"]] if isinstance(a["missing"], list) else ["?"]
                     paid = value(a["cannot"]) if a.get("cannot") else "ready" if a["paid"] is True else f"needs {', '.join(lacks)} Energy"
                     twice = ", twice" if a.get("attacks_twice") is True else ""
-                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active{twice}{' (' + value(a['nothing']) + ')' if a.get('nothing') else ''}, {paid}.")
+                    counters = "".join(f" and {value(a[key])} in damage counters{where}" for key, where in (("counters", ""), ("bench_counters", " on the Bench")) if a.get(key))
+                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active{counters}{twice}{' (' + value(a['nothing']) + ')' if a.get('nothing') else ''}, {paid}.")
         if isinstance(board["ask"], dict) and "words" in board["ask"]:
             lines.append(value(board["ask"]["words"]))
         return "\n".join(lines)

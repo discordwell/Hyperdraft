@@ -10,7 +10,7 @@ import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { frameSessions } from "../shared/frames.ts";
 import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { beat } from "../../src/stage/director.ts";
-import { endTurnEmpty, firstEncounter, mount } from "./stage-harness.ts";
+import { endTurnEmpty, firstEncounter, mount, upToASwing } from "./stage-harness.ts";
 
 const isHit = (d: Delivered) => d.cue.t === "event" && d.cue.event.e === "hit";
 const isArrival = (d: Delivered) => d.cue.t === "event" && d.cue.event.e === "arrived";
@@ -18,6 +18,7 @@ const isArrival = (d: Delivered) => d.cue.t === "event" && d.cue.event.e === "ar
 describe("the stage", () => {
   it("plays an enemy's hit as wind-up, strike, impact with hit-stop, and return (S12)", () => {
     const m = firstEncounter();
+    upToASwing(m);
     const slot = m.look(1, m.now())!.x;
     const augieAt = m.look("augie", m.now())!.x;
     endTurnEmpty(m);
@@ -45,14 +46,14 @@ describe("the stage", () => {
     expect(enemy.pose).toBe("attack");
     expect(slot - enemy.x).toBeGreaterThan(60);
     expect(augie.pose).toBe("hurt");
-    expect(augie.flash).toBe(true);
+    // A figure keeps its latest flash alone, so it is read on the turn's last blow.
+    expect(m.look("augie", m.cues.filter((c) => isHit(c.d)).at(-1)!.t + 40)!.flash).toBe(true);
     expect(augieAt - augie.x).toBeGreaterThan(10);
     // Hit-stop: the attacker holds its lunge until the stop ends.
     expect(m.look(1, t + beat.strike + 60)!.x).toBe(enemy.x);
-    // Return: back in its slot, idle, once it has walked home (at most ui-v2's longest walk after the hit's window); Augie
-    // stands where he stood.
-    const end = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "end")!.t;
-    const after = m.look(1, Math.max(end + beat.ret, t + hit!.d.dur + beat.walkMax) + 10)!;
+    // Return: back in its slot, idle, by the end of the enemies' turn; Augie stands where he stood.
+    const end = m.cues.filter((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyTurn" && c.d.cue.edge === "end").at(-1)!.t;
+    const after = m.look(1, end)!;
     expect(after.pose).toBe("idle");
     expect(Math.abs(after.x - slot)).toBeLessThan(1);
     expect(Math.abs(m.look("augie", end + 400)!.x - augieAt)).toBeLessThan(1);
@@ -80,6 +81,7 @@ describe("the stage", () => {
   // Regression (2026-12-03): a skip delivers the rest of the replay as snaps, and the skeleton ignored snaps, so the enemyAct end that resets the pose never ran.
   it("leaves no one mid-move after a skip", () => {
     const m = firstEncounter();
+    upToASwing(m);
     endTurnEmpty(m);
     // Into the Ragpicker's act, past its hit.
     for (let i = 0; i < 200 && !m.cues.some((c) => isHit(c.d)); i++) m.run(16);
@@ -115,6 +117,7 @@ describe("the stage", () => {
 
   it("keeps every cut and drops every move under reduced motion (SPEC §8.1)", () => {
     const m = firstEncounter({ reduced: true });
+    upToASwing(m);
     const slot = m.look(1, m.now())!.x;
     const augieAt = m.look("augie", m.now())!.x;
     endTurnEmpty(m);
@@ -166,6 +169,7 @@ describe("the stage", () => {
       checked++;
       m.run(400);
     }
-    expect(checked).toBeGreaterThan(60);
+    // The rest closed their case, or their hero.
+    expect(checked).toBeGreaterThan(n / 2);
   });
 });

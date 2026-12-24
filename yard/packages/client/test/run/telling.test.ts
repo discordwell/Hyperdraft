@@ -6,12 +6,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
-import { newRun, seed } from "@yard/core";
+import { newRun, nobodyCalls, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { exampleSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { foundBox } from "../../src/run/hub/Close.tsx";
@@ -33,6 +33,7 @@ function boardAfter(told: Told, place: string, leads: readonly LeadId[]) {
   s.run.day = 3;
   s.run.leads = leads.map((lead) => ({ lead, lastDay: 6, soured: false }));
   s.run.offered = [...leads];
+  nobodyCalls(noir, s.run);
   const t = testStore();
   const entry = { key: "takeCard:x", name: "take", t: "takeCard" as const, act: 1 as ActNo, day: 2, caseName: null, lines: [], told, place };
   t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE, journal: [entry] }));
@@ -74,6 +75,26 @@ describe("the close scene", () => {
     // A case's close is walked home from (Close.tsx), with its words and its card.
     expect(toldDayOff(snap.journal)).toBe(false);
     expect(tagsWith(render(store), { "data-day-off": "true" })).toHaveLength(0);
+  });
+
+  // Regression (a player's log, 2026-12-22): a case that offers no card (Down in the Third, Strand at My Door) has no
+  // reward screen, and it ended on "last press, black, tomorrow's office. No slip, no word from him, no picture."
+  it("tells a case that pays no card the same way, with its receipt beside the words", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(new Session(noir, firstTurnState(noir, "down_in_the_third", { oneBlow: true }), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.press(legalOf(store.getSnapshot().obs!, "play").find((l) => l.action.target !== null)!.key);
+    store.timeline.finish();
+    clock.advance(400);
+    const snap = store.getSnapshot();
+    expect(snap.screen).toBe("board");
+    expect(snap.hub.at).toBe("close");
+    const how = noirStory.cases.find((c) => c.case === "down_in_the_third")!;
+    expect([how.cracked[0], how.passed?.[0]]).toContain(snap.told!.scene!.lines[0]);
+    const markup = render(store);
+    expect(tagsWith(markup, { "data-region": "close-slip" })).toHaveLength(1);
+    expect(markup).toContain("CASE CLOSED");
+    expect(tagsWith(markup, { "data-paid-gold": String(snap.receipt!.gold) })).toHaveLength(1);
   });
 
   // BUILD-WORDS W4 (seams.pictures.md): walking the beat closes on a dotted loop out from the office's sign and home; a
@@ -191,7 +212,8 @@ describe("the close in the new words", () => {
 
   it("shows a close with no words as its found thing alone", async () => {
     await paintedCloses();
-    const told = tell(noirStory, { kind: "case", case: "ashworth_study" as never, way: "cracked" }, [], [], 1, 6);
+    const said = tell(noirStory, { kind: "case", case: "ashworth_study" as never, way: "cracked" }, [], [], 1, 6);
+    const told = { ...said, scene: { ...said.scene!, lines: [] } };
     const { store } = boardAfter(told, "bg/case/ashworth_study", []);
     store.goHub({ at: "close" });
     const markup = render(store);

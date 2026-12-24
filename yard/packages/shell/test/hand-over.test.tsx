@@ -1,0 +1,44 @@
+// A game's own mark over a card of the hand (`HandCard.over`): laid on that card alone, told how much of it is in sight
+// beside its neighbour, in place of the slash over the cost, and no press of its own.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import type { CardFace } from "../src/game.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import { layHand } from "../src/ui/hand/lay.ts";
+import { Hand } from "../src/ui/hand/Hand.tsx";
+import type { HandCard } from "../src/ui/hand/plays.ts";
+
+/** The least of a store a hand asks for. */
+const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [] };
+const store = {
+  fx: { subscribe: () => () => {}, flying: () => false },
+  skin: { card: { band: () => "tall" }, fonts: { faces: {} } },
+  game: { words: { keywords: {} }, glyphs: {}, art: {} },
+  subscribe: () => () => {},
+  getSnapshot: () => snap,
+};
+const face = (uid: number) => ({ uid, title: `Card ${uid}`, text: "", kind: "a kind", rarity: "common", art: null, glyph: "star", cost: 1, upgraded: false }) as unknown as CardFace;
+const row = { x: 0, y: 600, w: 700, h: 190 };
+const lay = (n: number) => layHand(n, row.w, { h: 186, w: 156, whole: 140 });
+const drawn = (n: number, over?: HandCard["over"]): string => {
+  const cards: HandCard[] = Array.from({ length: n }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [], ...(i === 0 && over !== undefined ? { over } : {}) }));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: lay(n), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" } })));
+};
+
+it("lays a game's mark over the card it is for, in what is in sight of it, and nothing on a card without one", () => {
+  const told: number[] = [], over = (inSight: number) => (told.push(inSight), createElement("i", { className: "mark" }));
+  const html = drawn(12, over);
+  expect(html.match(/class="mark"/g)).toHaveLength(1);
+  const first = html.slice(html.indexOf('data-hand-card="1"'), html.indexOf('data-hand-card="2"'));
+  expect(first).toContain('class="mark"');
+  // The mark says why it can't be played: the slash is left to the others, and its cost can be read.
+  expect([first.includes("data-cant-play"), html.match(/data-cant-play/g)!.length]).toEqual([false, 11]);
+  expect(html).toMatch(/data-over=""[^>]*pointer-events:none/);
+  expect(told[0]).toBe(lay(12)[0]!.inSight);
+  expect(told[0]).toBeLessThan(lay(12)[0]!.w);
+  drawn(1, over);
+  expect(told.at(-1)).toBe(156);
+  expect(drawn(12)).not.toContain("data-over");
+});

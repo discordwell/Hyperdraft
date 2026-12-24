@@ -24,10 +24,15 @@ async function there(): Promise<string | null> {
   }
 }
 
+/** Whether there is a newer build than this page is of. */
+export async function newer(): Promise<boolean> {
+  const mine = own(), now = mine && await there();
+  return !!now && now !== mine;
+}
+
 /** Load the page again if there is a newer build of it. */
 export async function anewIfOld(): Promise<boolean> {
-  const mine = own(), now = mine && await there();
-  if (!now || now === mine) return false;
+  if (!await newer()) return false;
   location.reload();
   return true;
 }

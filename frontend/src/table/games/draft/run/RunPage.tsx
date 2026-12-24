@@ -1,15 +1,18 @@
 /** One draft from its first pack to its last match. The server's page says where it stands; this shows that part of it. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { DRAFT, doorOf, playOf } from '../../../../routes';
+import { Link, Navigate } from 'react-router-dom';
+import { useTurning } from '../../../../turning';
+import { doorOf, playOf } from '../../../../routes';
+import { useWikiHere, useWikiSoon } from '../../../../wiki/here';
 import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
-import { codeOf } from '../../../memory';
+import { codeOf, endLesson, lessonAt } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
-import { draft, keep, unkeep, whereOf, type Run } from './api';
+import { draft, handed, keep, unkeep, type Run } from './api';
 import { Build } from './Build';
 import { Over } from './Over';
 import { Pick } from './Pick';
+import { Where } from './signs';
 import { Spoils } from './Spoils';
 import './run.css';
 
@@ -21,6 +24,8 @@ export interface PartProps<R extends Run = Run> {
   show: (run: Run) => void;
   /** Where the person's AI has brought the run since, when one plays in their place: what it did here is shown first. */
   coming?: Run | null;
+  /** Ends the tutorial. Not there: this is none, or it has been ended. */
+  onSkip?: () => void;
 }
 
 const LOOK_MS = 2000;
@@ -28,12 +33,19 @@ const LOOK_MS = 2000;
 const stepsOf = (run: Run): number => run.picks.made + (run.phase === 'pick' ? 0 : run.matches.length);
 
 export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
-  const go = useNavigate();
-  const [run, setRun] = useState<Run | null>(null);
+  const go = useTurning(), wiki = useWikiHere();
+  useWikiSoon();
+  const [run, setRun] = useState(() => handed(id));
+  const first = useRef(run);
   const [coming, setComing] = useState<Run | null>(null);
   const [calling, setCalling] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
+  const [taught, setTaught] = useState(() => lessonAt('draft') === id);
+  const onSkip = taught ? () => {
+    endLesson('draft');
+    setTaught(false);
+  } : undefined;
   const show = useCallback((next: Run) => {
     setRun(next);
     setComing(null);
@@ -53,12 +65,16 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   const look = useCallback(() => {
     draft.look(id).then(show, (e) => {
       if (e instanceof TableError && (e.status === 404 || e.status === 410)) {
-        unkeep();
+        unkeep(id);
         setGone(e.message);
       } else setWrong('The server does not answer. Try again.');
     });
   }, [id, show]);
-  useEffect(look, [look]);
+  useEffect(() => {
+    if (first.current) keep(first.current);
+    else look();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look]);
 
   // An AI drafts here and the person watches: look again and again at where it is.
   const shown = useRef(run);
@@ -90,18 +106,18 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
     <>
       <header className="t-strip" data-said={wrong || quiet ? '' : undefined}>
         <Link className="t-strip-name" to={doorOf('draft')}>Draft</Link>
-        <span className="t-strip-turn">{guest?.name && `${guest.name}: `}{run && whereOf(run)}</span>
+        <span className="t-strip-turn">{guest?.name && `${guest.name} `}{run && <Where run={run} />}</span>
         <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (quiet ? quietWords(guest!.name!, !!code) : null)}</span>
         {code && <button type="button" className="t-button t-main" onClick={() => setCalling(true)}>Call it back</button>}
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}
-        <Link className="t-button dr-wiki" to={`${DRAFT}/draft/wiki`} target="_blank">Wiki</Link>
-        <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={onIntro}><BookSign /></button>
+        <button type="button" className="t-button dr-wiki" onClick={onIntro}>How it plays</button>
+        <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>
       </header>
-      {run === null ? <span className="t-waiting dr-waiting" aria-label="Loading" />
-        : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} />
+      {run === null ? <span className="t-waiting dr-waiting" data-arriving="" aria-label="Loading" />
+        : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} onSkip={onSkip} />
           : run.phase === 'spoils' ? <Spoils run={run} does={does} show={show} />
             : run.phase === 'over' ? <Over run={run} />
-              : <Build run={run} does={does} show={show} />}
+              : <Build run={run} does={does} show={show} onSkip={onSkip} />}
       {guest?.name && guest.said && guest.said.at + 1 >= stepsOf(run!) && <Said guest={guest} watch />}
       {calling && code && <CallBack name={guest!.name!} words={drafterWords(code)} onClose={() => setCalling(false)} />}
       {guest && guest.name === null && <Connect words={drafterWords(guest.code!)} onLeave={() => go(doorOf('draft'))} />}

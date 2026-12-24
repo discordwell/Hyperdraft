@@ -2,7 +2,7 @@
 
 Change who stands in front every turn. Helmbeak strikes harder in the turn he arrives, Gryphon Rider and Twinblade hurt the enemy just by arriving, Downy heals everybody. Hit, step back, hit with another: their blows land on whoever is freshest.
 
-Two Helmbeaks taking turns carry the match, and you can win it without a vast one. Twinblade is the best end of it: three on arrival, six more with both blades, and the claws of what she has eaten count twice.
+Two Helmbeaks taking turns carry the match, and you can win it without a vast one. Twinblade is the best end of it: three on arrival, six more with both blades, and the claws of the ghosts she was fed count twice.
 
 ## What to keep
 
@@ -28,6 +28,8 @@ A grown one leaves a light each time it steps back. Go forward with full lights 
 
 Do not feed the front that will step back this turn unless the light finishes a form.
 
-## Against The Red Tent
+Small ones of The Red Tent bite back when they fall. Arrive there with seven health or more.
 
-Sending small ones to arrive costs you candles here: they bite back when they fall. Arrive with seven health or more.
+## Against The Fen King's Court
+
+Your worst match. Mirewyrm puts out half the candles you lose, and it hits harder for every light it holds. What falls feeds it: stand Emberchick in front, who leaves no ghost, and bring Helmbeak or Twinblade only for the blow. Fell the grown one before it is a Mirewyrm.

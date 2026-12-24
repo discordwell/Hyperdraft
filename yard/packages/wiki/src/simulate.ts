@@ -10,10 +10,11 @@
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
-import { KIT_KINDS, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
+import type { Action, ActionId, ActNo, CardId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
+import { KIT_KINDS, bossesOf, caseId, cloneState, compareRiskWrites, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
+import type { Readings } from "./own.ts";
 
 export const SEEDS = 400;
 export const TOLERANCE_POINTS = 5;
@@ -24,14 +25,25 @@ const SIM_HP = 999;
 /**
  * One look at a pattern position: the action it showed, the action the
  * pattern itself gives there before rule 139's swaps (the opener, the cycle,
- * or the engine's pick), and the steps filled at that moment.
+ * or the engine's pick), and the steps filled at that moment. `ruled`: the game's own rule chose it over the pattern's.
  */
-export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string> };
+export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string>; readonly ruled?: true };
 
 /** One enemy's or one Scene's pattern as one fight showed it. */
 export type Track = {
   /** The action first shown at each pattern position. */
   readonly actions: Map<number, ActionId>;
+  /**
+   * The positions where a move the game's own rule chose stood in the pattern's place (core `FoeRules.move`): the order
+   * runs on under it, and the foe's page says the rule beside its order (2026-12-22, Delve!'s Hall Miner with full arms).
+   */
+  readonly ruled?: Set<number>;
+  /**
+   * Each move as it came to be made, for a foe whose own rule puts one in: what the order gave, whether it was made then or
+   * something stood in its place, and whether the foe's sentence held as it came (own.ts `Readings`, "made" for one it had
+   * made in the player's own turn; null: nobody has read that sentence).
+   */
+  readonly acted?: { readonly action: ActionId; readonly base: ActionId | null; readonly made: boolean; readonly holds: ReturnType<Readings[string]> | null }[];
   /** Each change in what a position shows, in order: a swap changes a shown intent at once (rule 139). */
   readonly shown: Sighting[];
   /** The flags set as the fight started, which decide its flag swaps for the whole fight. */
@@ -43,7 +55,7 @@ export type Track = {
 /** Every enemy's tracks, and every case's Scene tracks. */
 export type Tracks = { readonly enemies: Map<EnemyId, Track[]>; readonly scenes: Map<CaseId, Track[]> };
 
-function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
+function arenaCase(enemy: EnemyId, act: ActNo): CaseDef {
   return {
     id: caseId(`wiki_arena_${enemy}`),
     name: "Arena",
@@ -86,11 +98,13 @@ function simGame(game: Game): { game: Game; cases: CaseId[] } {
 
 /** One fight's tracks as they are recorded: each enemy's by uid, and the Scene's. */
 type Fight = {
+  readonly game: Game;
   readonly content: Content;
   readonly enemies: Map<EnemyUid, { readonly enemy: EnemyId; readonly track: Track }>;
   readonly scene: Track;
   readonly flags: ReadonlySet<FlagId>;
   readonly pieces: ReadonlySet<PieceKind>;
+  readonly readings: Readings;
 };
 
 /** The action the pattern gives the position just shown, before any swap: its opener, its cycle, or the engine's last pick (intents.ts nextAction). */
@@ -109,7 +123,7 @@ function filledSteps(enc: EncounterState): ReadonlySet<string> {
 }
 
 /** Records one actor's look: checkClaim matches a swapped action (rule 139) to the claims of the action it replaced. */
-function see(fight: Fight, enc: EncounterState, actor: IntentActor, filled: ReadonlySet<string>): void {
+function see(fight: Fight, state: GameState, enc: EncounterState, actor: IntentActor, filled: ReadonlySet<string>): void {
   const e = actor.actor === "enemy" ? enc.enemies.find((x) => x.uid === actor.uid) : undefined;
   if (actor.actor === "enemy" && e === undefined) return;
   const { cursor, intent } = e ?? enc.scene;
@@ -117,15 +131,21 @@ function see(fight: Fight, enc: EncounterState, actor: IntentActor, filled: Read
   if (intent === null || pattern === null || cursor.taken === 0) return;
   let track = fight.scene;
   if (e !== undefined) {
-    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), shown: [], flags: fight.flags, pieces: fight.pieces } };
+    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), ruled: new Set<number>(), acted: [], shown: [], flags: fight.flags, pieces: fight.pieces } };
     fight.enemies.set(e.uid, live);
     track = live.track;
   }
   const at = cursor.taken - 1;
-  if (!track.actions.has(at)) track.actions.set(at, intent.action);
-  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
+  const base = baseAction(pattern, cursor);
   const last = track.shown[track.shown.length - 1];
-  if (last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size) track.shown.push({ at, action: intent.action, base: baseAction(pattern, cursor), filled });
+  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
+  const fresh = last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size;
+  const ruled = fresh && e !== undefined && base !== null && base !== intent.action && mechFoeMove(encSim({ game: fight.game, state, log: createLog(false) }), e.uid, base) === intent.action;
+  if (!track.actions.has(at)) {
+    track.actions.set(at, intent.action);
+    if (ruled) track.ruled?.add(at);
+  }
+  if (fresh) track.shown.push({ at, action: intent.action, base, filled, ...(ruled ? { ruled } : {}) });
 }
 
 /** Records what every actor shows after a step. */
@@ -133,37 +153,63 @@ function record(fight: Fight, state: GameState): void {
   if (state.screen.screen !== "encounter") return;
   const enc = state.screen.enc;
   const filled = filledSteps(enc);
-  for (const e of enc.enemies) see(fight, enc, { actor: "enemy", uid: e.uid }, filled);
-  see(fight, enc, { actor: "scene" }, filled);
+  for (const e of enc.enemies) see(fight, state, enc, { actor: "enemy", uid: e.uid }, filled);
+  see(fight, state, enc, { actor: "scene" }, filled);
 }
 
 /**
  * Records what each actor does as it acts: on a copy, ends the turn as
  * `action` will, and looks at each intent right before it runs. A step that
  * fills as the turn ends swaps an intent that no look after the step can see,
- * such as the Jungle's opening arrival (rule 139).
+ * such as the Jungle's opening arrival (rule 139). A foe whose own rule puts a move in is read there too, before its
+ * move and after it (`Track.acted`).
  */
 function recordActing(fight: Fight, game: Game, state: GameState, action: Extract<Action, { readonly t: "endTurn" }>): void {
   const es = encSim({ game, state: cloneState(state), log: createLog(false) });
+  const held = new Map<EnemyUid, ReturnType<Readings[string]> | null>();
   endTurnThroughEnemyTurn(es, action.payload, (at, actor, moment) => {
-    if (moment === "runs") see(fight, at.enc, actor, filledSteps(at.enc));
+    if (moment === "runs") see(fight, at.state, at.enc, actor, filledSteps(at.enc));
+    if (actor.actor !== "enemy") return;
+    const { uid } = actor;
+    const track = fight.enemies.get(uid)?.track;
+    const e = at.enc.enemies.find((x) => x.uid === uid);
+    const nameOf = (id: ActionId): string => fight.content.enemies[fight.enemies.get(uid)!.enemy]!.pattern.actions.find((m) => m.id === id)!.name;
+    const says = track === undefined ? undefined : mechFoePuts(game, fight.enemies.get(uid)!.enemy)?.says;
+    if (track?.acted === undefined || says === undefined) return;
+    if (moment === "runs") held.set(uid, fight.readings[says]?.({ enc: at.enc, uid, made: track.acted.filter((a) => a.made || a.holds === "made").map((a) => nameOf(a.action)) }) ?? null);
+    else if (moment !== "comes" && e?.intent != null) track.acted.push({ action: e.intent.action, base: baseAction(fight.content.enemies[e.enemy]!.pattern, e.cursor), made: moment === "ran", holds: held.get(uid) ?? null });
   });
 }
 
 /** Rule 193: the kinds a boss form's variant names as held, the book among them; null for a case no variant reads the kit for. */
 function kitFor(game: Game, id: CaseId): PieceKind[] | null {
   for (const act of game.content.acts) {
-    const v = act.boss.variants.find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
+    const v = bossesOf(act).flatMap((b) => b.variants).find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
     if (v !== undefined) return ["book", ...v.when.flatMap((c) => (c.cond === "piece" && c.held ? [c.kind] : []))];
   }
   return null;
 }
 
-/** Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. */
-export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[]): Tracks {
+/**
+ * Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. `readings`: the
+ * game's own of its foes' sentences (own.ts). `strongDeck`: every fourth fight holds these cards, each upgraded, in place
+ * of the starter deck, so that what only a strong turn brings out of a foe is seen too (own.ts `WikiOwn.strongDeck`).
+ */
+export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[], readings: Readings = {}, strongDeck: readonly CardId[] = []): Tracks {
+  // Thousands of fights of a pack the gates have read: half of their time went to that comparison (2026-12-22).
+  compareRiskWrites(false);
+  try {
+    return simulated(game, seeds, only, readings, strongDeck);
+  } finally {
+    compareRiskWrites(true);
+  }
+}
+
+function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefined, readings: Readings, strongDeck: readonly CardId[]): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
-  const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+  const starter = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+  const strong = strongDeck.map((card) => ({ card, upgraded: true }));
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
   for (const id of only ?? sim.cases) {
@@ -180,9 +226,10 @@ export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId
       // case's piece swaps are seen deciding and not with the kinds at even odds.
       const pieces = new Set<PieceKind>(kitFor(game, id) ?? (s % 4 === 0 ? KIT_KINDS : s % 2 === 0 ? KIT_KINDS.filter(() => odds.chance(0.5)) : []));
       const kit = [...pieces].map((kind) => ({ kind, name: kind }));
-      let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP, ...(kit.length === 0 ? {} : { kit }) }, s);
+      const deck = strong.length > 0 && s % 4 === 1 ? strong : starter;
+      let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP, byFists: s % 9, ...(kit.length === 0 ? {} : { kit }) }, s);
       const started = new Set(flags);
-      const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started, pieces }, flags: started, pieces };
+      const fight: Fight = { game: sim.game, content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started, pieces }, flags: started, pieces, readings };
       record(fight, state);
       for (let i = 0; i < ACTION_CAP; i++) {
         if (state.screen.screen !== "encounter" || state.screen.enc.turn > TURN_CAP) break;
@@ -217,9 +264,11 @@ export type ClaimResult = {
 /**
  * Checks one claim over every track of its enemy or Scene. `swaps` maps an
  * action to the actions a pattern swap (rule 139) can show in its place, so a
- * swapped action counts as the one it replaced.
+ * swapped action counts as the one it replaced. `setByFight` are the moves the
+ * fight itself sets (a hunter of Pelagic with nothing to eat): a turn that shows
+ * one is passed over, for the pattern gave that turn another.
  */
-export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map()): ClaimResult {
+export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), setByFight: readonly ActionId[] = []): ClaimResult {
   const is = (got: ActionId, want: ActionId) => got === want || (swaps.get(want)?.includes(got) ?? false);
   switch (claim.kind) {
     case "opens": {
@@ -228,7 +277,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         claim.actions.forEach((a, i) => {
           const got = t.actions.get(i);
-          if (got === undefined) return;
+          if (got === undefined || setByFight.includes(got)) return;
           seen++;
           if (!is(got, a)) bad++;
         });
@@ -239,7 +288,10 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.after) continue;
+          if (i < claim.after || setByFight.includes(got)) continue;
+          // A move the game's own rule shows stands in the order's place, and the order runs on under it: one the rule
+          // chose of the order's (`Track.ruled`), or one that no order holds (2026-12-22, Delve!'s Crawler over block 1).
+          if (t.ruled?.has(i) === true || !claim.order.some((want) => is(got, want))) continue;
           seen++;
           if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
         }
@@ -250,7 +302,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let hits = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.from || (claim.through !== null && i > claim.through)) continue;
+          if (i < claim.from || (claim.through !== null && i > claim.through) || setByFight.includes(got)) continue;
           seen++;
           if (is(got, claim.action)) hits++;
         }
@@ -271,7 +323,8 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
-          if (s.base === null) continue;
+          // A move the game's own rule shows says nothing of the swap: at Lot Thirty-One they swing once their three bids are made.
+          if (s.base === null || s.ruled === true) continue;
           const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : w.when.swap === "piece" ? t.pieces.has(w.when.kind) : s.filled.has(w.when.step));
           const steps = claim.order.filter((w) => w.when.swap === "stepFilled" && live(w));
           const flagged = claim.order.filter((w) => w.when.swap !== "stepFilled" && live(w));
@@ -304,6 +357,18 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
         }
       const ok = bad === 0 && held > 0 && none > 0;
       return { claim, ok, seen, measured: null, detail: `${bad} of ${seen} looks wrong; it held in ${held} of them` };
+    }
+    case "put": {
+      // Every move the foe came to make: the one its rule puts in, made, exactly where its sentence holds, and its order's
+      // elsewhere (made, or with something of its own in its place: a dog that sits does nothing). One it made in the
+      // player's own turn is not made again in its own. One the fight itself set says nothing of the rule, as it says nothing
+      // of the order: its page says when that one comes instead.
+      const acted = tracks.flatMap((t) => t.acted ?? []).filter((a) => !setByFight.includes(a.action));
+      const seen = acted.length;
+      const held = acted.filter((a) => a.holds === true || a.holds === "made").length;
+      const bad = acted.filter((a) => (a.holds === false ? a.action === claim.action || !is(a.action, a.base ?? a.action) : a.action !== claim.action || a.made === (a.holds === "made"))).length;
+      if (acted.some((a) => a.holds === null)) return { claim, ok: false, seen, measured: null, detail: `the game's wiki has no reading of “${claim.says}”` };
+      return { claim, ok: bad === 0 && held > 0 && held < seen, seen, measured: null, detail: `${bad} of ${seen} moves are not what “${claim.says}” says; it held for ${held} of them` };
     }
     case "neverTwice": {
       let seen = 0;

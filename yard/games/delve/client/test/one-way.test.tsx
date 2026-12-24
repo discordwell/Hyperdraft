@@ -1,19 +1,21 @@
-// A row of the map with one way on, and what a harder fight pays (LN117, 2026-12-11, the maintainer; A1 r2, LN162).
+// A row of the map with one way on, and what a plain fight pays (LN117, 2026-12-11, the maintainer; A1 r2, LN162).
 //
 // (2) A page that offers one way on and nothing else is a page with one choice (WORDS.md rule 8; B5.24-harder-shown).
 // The act's map holds rows of one stop (the cold open, the middle fight, the bunk before the boss), and the run goes
-// straight on to such a row's stop by the map's own rule (core run/days.ts `startDay`), as it goes to an act's boss,
-// unless the forge has a raise to offer, which is a second thing to do. The client takes no step of its own past such
+// straight on to such a row's stop by the map's own rule (core run/days.ts `startDay`), unless the forge has a raise to
+// offer, which is a second thing to do. The act's boss and a bunk that would mend nothing wait for the player's press
+// (ADDENDUM 10 item 7, 2026-12-19; content/map.ts `waits`), and so does the way on after a raise made on the map. The client takes no step of its own past such
 // a page: its step is the pack's. The reward before names the fight in few words (its tags and tooltip say the rest),
 // the fight opens with its name, and the keys replay.
 //
-// (1) A harder fight pays ore beyond what was dug (course/forge.ts `harderPay`): the reward of one says what it paid.
+// (1) A plain fight chosen on the map pays ore beyond what was dug (course/forge.ts `plainPay`, 2026-12-23): the reward
+// of one says what it paid.
 // Its stop on the run page is run-page.test.tsx's.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { gameForRun, legalAction, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, gameForRun, legalAction, step, waitsAt } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -23,12 +25,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
+import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { engine } from "../engine.tsx";
 import { metalInk } from "../bar.tsx";
 import { HARDER } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
+import { atBunk } from "../bunk.tsx";
 import { openingOf, wentStraightOn } from "../slice.tsx";
 import { nextTip, nextWords, paidWords } from "../views.tsx";
 
@@ -61,7 +64,7 @@ function played(seed: number, difficulty: Difficulty): Step[] {
       const r = engine.step(q, key);
       if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
       const to = tough(r.state);
-      steps.push({ key, from: q, to, before: engine.observe(q), after: engine.observe(to) });
+      steps.push({ key, from: q, to, before: steps.at(-1)?.after ?? engine.observe(q), after: engine.observe(to) });
       q = to;
       if (q.inner.screen.screen === "over") break;
     }
@@ -70,7 +73,7 @@ function played(seed: number, difficulty: Difficulty): Step[] {
 }
 
 const RUNS = { regular: played(11, "regular"), hard: played(11, "hard") } as const;
-const straight = (steps: readonly Step[]) => steps.filter((a) => wentStraightOn({ before: a.before, after: a.after, shown: [] }));
+const straight = (steps: readonly Step[]) => steps.filter((a) => wentStraightOn({ before: a.before, after: a.after }));
 const fightOf = (o: DelveObs) => {
   if (o.inner.screen.view !== "encounter") throw new Error(`no fight: ${o.inner.screen.view}`);
   return o.inner.screen.case;
@@ -93,16 +96,46 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
     expect(straight(RUNS.hard).length, "hard").toBeGreaterThan(0);
   });
 
-  it("never shows its run page: every run page a step comes to offers more than one way on, or the forge's raise", () => {
+  // ADDENDUM 10 item 7 (2026-12-19): but for a stop that waits for the player's press (content/map.ts `waits`): the act's
+  // boss, so the map is shown before it with the boss its one stop. A stretch of the map with one way on is fine (LN379).
+  // The bunk holds the run on a page of its own (2026-12-22), so it is no run page here.
+  it("never shows its run page but before a stop that waits: every other run page offers more than one way on, or the forge's raise", () => {
     for (const [difficulty, steps] of Object.entries(RUNS)) {
-      const boards = steps.filter((a) => a.after.inner.screen.view === "board");
+      const boards = steps.filter((a) => a.after.inner.screen.view === "board" && !atBunk(a.after));
       expect(boards.length, difficulty).toBeGreaterThan(0);
+      let bosses = 0;
       for (const a of boards) {
-        const ways = a.after.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel").length;
+        const ways = a.after.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [l.action.action.stop] : []));
         const forge = a.after.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "mech").length;
-        expect(ways > 1 || forge > 0, `${difficulty} act ${a.after.inner.run.act} day ${a.after.inner.run.day}`).toBe(true);
+        const run = a.to.inner.run;
+        const stop = ways.length === 1 ? run.map?.stops.find((x) => x.id === ways[0]) : undefined;
+        const waits = stop !== undefined && waitsAt(gameForRun(game, run), run, stop);
+        if (waits && stop.kind === LAST_STOP) bosses++;
+        if (waits) expect(stop.kind, `${difficulty} act ${run.act} day ${run.day}`).toBe(LAST_STOP);
+        expect(ways.length > 1 || forge > 0 || waits, `${difficulty} act ${run.act} day ${run.day}`).toBe(true);
       }
+      expect(bosses, `${difficulty}: the run page before the act's boss`).toBeGreaterThan(0);
     }
+  });
+
+  // Regression (a player at the hosted copy, 2026-12-22: "The free raise on the map starts the next fight by itself. It
+  // should end on the map."): the map with one way on and a raise Keld owes; the raise is made, and the way on waits.
+  it("ends a raise made on the map on the map, its one way on waiting for the press", () => {
+    const from = RUNS.regular.find((a) => a.from.inner.run.map !== undefined)!.from;
+    const run = from.inner.run;
+    const map = run.map!;
+    // A fight's stop below the act's last with one way on, its reward taken.
+    const at = map.stops.find((x) => x.to.length === 1 && x.row > 0 && game.content.map!.kinds[x.kind]?.does.does === "fight" && map.stops.find((y) => y.id === x.to[0])!.kind !== LAST_STOP)!;
+    const s: DelveState = { ...from, inner: { ...from.inner, run: { ...run, map: { ...map, at: at.id }, day: at.row + 2, mech: { ...run.mech, course: { ore: {}, free: 1 } } }, screen: { screen: "board" } } };
+    const acts = (q: DelveState) => engine.observe(q).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, t: l.action.action.t }] : []));
+    expect(acts(s).filter((l) => l.t === "travel")).toHaveLength(1);
+    const raise = acts(s).find((l) => l.t === "mech")!;
+    const r = engine.step(s, raise.key);
+    if (!r.ok) throw new Error(r.reason);
+    expect(engine.observe(r.state).inner.screen.view).toBe("board");
+    expect(acts(r.state).map((l) => l.t)).toEqual(["travel"]);
+    // The way on is a stop of the page's map, to press.
+    expect(render(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
   });
 
   // A1 r2 (2026-12-12, LN162): the client's own step past a forced day of the lead board went with the board; the step
@@ -128,16 +161,13 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
       const page = render(a.from);
       const line = page.slice(page.indexOf("data-next-fight"), page.indexOf("</span></span>", page.indexOf("data-next-fight")));
       expect(line).toContain(html(`Next: ${name}`));
-      if (isHarder(a.after)) {
-        const pay = harderPay(game, fightOf(a.after).id)!;
-        expect(next.harder).toEqual({ n: pay.n, says: harderPayWords(pay), metal: pay.metal });
-        expect(line).toContain(`>${HARDER}<`);
-      } else {
-        expect(next.harder).toBeUndefined();
-        expect(nextTip(next)).toEqual({ title: name, line: "It starts as soon as you take a card or skip." });
-        expect(line).not.toContain(HARDER);
-        expect(line).not.toContain("data-pay=");
-      }
+      // As its way on the map would: "Harder" by a harder fight, its ore by a plain one the run would have chosen.
+      const pay = plainPay(game, fightOf(a.after).id);
+      expect(next.harder).toBe(isHarder(a.after) ? true : undefined);
+      expect(line.includes(`>${HARDER}<`)).toBe(isHarder(a.after));
+      expect(next.pay).toEqual(pay === null ? undefined : { n: pay.n, says: plainPayWords(pay), metal: pay.metal });
+      expect(line.includes("data-pay=")).toBe(pay !== null);
+      if (!isHarder(a.after) && pay === null) expect(nextTip(next)).toEqual({ title: name, line: "It starts as soon as you take a card or skip." });
     }
   });
 
@@ -146,9 +176,10 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
       const s = { before: a.before, after: a.after, shown: [] };
       expect(openingOf(s)).toEqual({ over: isHarder(a.after) ? "A harder fight" : null, title: fightOf(a.after).name });
     }
-    // A fight gone to from a run page opens with no name: the page's own way.
-    const followed = RUNS.hard.find((a) => a.before.inner.screen.view === "board" && a.after.inner.screen.view === "encounter")!;
-    expect(openingOf({ before: followed.before, after: followed.after, shown: [] })).toBeNull();
+    // A fight gone to from a run page opens as any fight whose stage opens on a line: its name over it, and no word of a
+    // harder fight's (A4: every fight opens on its piece's line).
+    const followed = RUNS.hard.find((a) => a.before.inner.screen.view === "board" && !atBunk(a.before) && a.after.inner.screen.view === "encounter")!;
+    expect(openingOf({ before: followed.before, after: followed.after, shown: [] })).toEqual({ over: null, title: fightOf(followed.after).name });
   });
 
   it("replays by its keys to the same state", () => {
@@ -164,26 +195,27 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
   });
 });
 
-describe("what a harder fight paid, on its reward (LN117 (1))", () => {
-  it("is said after a harder fight and after no other", () => {
+describe("what a plain fight chosen on the map paid, on its reward", () => {
+  it("is said after such a fight and after no other", () => {
     const rewards = [...RUNS.regular, ...RUNS.hard].filter((a) => a.before.inner.screen.view === "encounter" && a.after.inner.screen.view === "reward");
-    const harder = rewards.filter((a) => isHarder(a.before));
-    expect(harder.length).toBeGreaterThan(0);
+    const payOf = (a: Step) => plainPay(game, fightOf(a.before).id);
+    expect(rewards.filter((a) => payOf(a) !== null).length).toBeGreaterThan(0);
+    expect(rewards.filter((a) => isHarder(a.before)).length).toBeGreaterThan(0);
     for (const a of rewards) {
       const page = render(a.to);
-      if (isHarder(a.before)) {
-        const pay = harderPay(game, fightOf(a.before).id)!;
-        expect(a.after.paid).toEqual({ n: pay.n, says: harderPayWords(pay), metal: pay.metal });
-        expect(paidWords(harderPayWords(pay))).toBe(`The harder fight paid ${harderPayWords(pay)} on top of what you dug.`);
+      const pay = payOf(a);
+      if (pay !== null) {
+        expect(a.after.paid).toEqual({ n: pay.n, says: plainPayWords(pay), metal: pay.metal });
+        expect(paidWords(plainPayWords(pay))).toBe(`The fight paid ${plainPayWords(pay)} on top of what you dug.`);
         // T7 r11 fixer, 2026-12-11 (looker-screen 2): the pay is the ore gained, on the line that says the fight was won:
         // its number and its glyph in its metal's ink, no ring and no "Harder".
-        const at = page.indexOf("data-harder-paid");
+        const at = page.indexOf("data-paid");
         const row = page.lastIndexOf('<span class="row"', page.indexOf("data-won"));
         expect(at, "the pay is on the won line").toBeGreaterThan(page.indexOf("data-won"));
         expect(page.indexOf("</h2>", row)).toBeLessThan(at);
         const tag = page.slice(page.lastIndexOf("<span", at), page.indexOf("</span></span>", at));
         expect(tag).toContain(`data-pay="${pay.n}"`);
-        expect(tag).toContain(`aria-label="${html(paidWords(harderPayWords(pay)))}"`);
+        expect(tag).toContain(`aria-label="${html(paidWords(plainPayWords(pay)))}"`);
         expect(tag).toContain(`+${pay.n}`);
         expect(tag).toContain(`--ore-fill:${metalInk(pay.metal)}`);
         expect(tag).not.toContain(HARDER);
@@ -192,7 +224,7 @@ describe("what a harder fight paid, on its reward (LN117 (1))", () => {
         if (page.includes("data-next-fight")) expect(at).toBeLessThan(page.indexOf("data-next-fight"));
       } else {
         expect(a.after.paid ?? null).toBeNull();
-        expect(page).not.toContain("data-harder-paid");
+        expect(page).not.toContain("data-paid");
       }
     }
   });

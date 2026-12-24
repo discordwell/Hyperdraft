@@ -8,7 +8,7 @@
 
 import type { ActionId, CardId, CardUid, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
 import { spendPayload } from "../engine/turn.ts";
-import type { ActNo, Difficulty, FindDef, Rarity, RelicRarity } from "../content.ts";
+import type { ActNo, Difficulty, FindDef, Rarity, RelicRarity, StopKind } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
 import type { EncounterWay } from "../events.ts";
 import type { Sym } from "../symbols.ts";
@@ -61,6 +61,11 @@ export type ExampleSetup = {
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
   /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
   readonly kit?: readonly FindDef[];
+  /**
+   * The enemies the case opens with have been in the room a turn, so they act from turn 1 (Tuning.firstInWait aside):
+   * an example that is about a blow need not wait a turn for it. Absent: as the game starts a fight.
+   */
+  readonly acting?: true;
   /** The act the run is in as the encounter starts (a module keys its run state by `run.act`). Absent: the first. */
   readonly act?: ActNo;
   /** Each module's run state as the encounter starts (`run.mech[id]`), by module. Absent: the module's `run.init`. */
@@ -191,10 +196,18 @@ export type MechCheck =
    * choice. Beast's A1 (2026-12-17): a rule that says what cannot be done is shown by the action refused, which `canPlay`
    * (the card on any target) cannot say.
    */
-  | { readonly check: "can"; readonly do: ExampleAction | MechAction; readonly is: boolean };
+  | { readonly check: "can"; readonly do: ExampleAction | MechAction; readonly is: boolean }
+  /**
+   * The modules' offers the page lists now, by name, in order (observe's `hub`, HubView `name`): on the board, at a stop
+   * of a module's act, or on a reward screen. Last-train's A1: a Pick-up at the cap names the scrip its riders pay, and
+   * The Offer names each card's price.
+   */
+  | { readonly check: "offered"; readonly are: readonly string[] }
+  /** Whether a card of the example's deck is still in the run's deck (The Offer's card gone for the run; a car lost to the hook). */
+  | { readonly check: "inDeck"; readonly card: CardLabel; readonly is: boolean };
 
 /** The module checks, by name: none is a name of `Check`, so a step's check is told by its name. */
-export const MECH_CHECKS: ReadonlySet<MechCheck["check"]> = new Set(["observed", "carried", "events", "forecast", "refused", "tier", "can"]);
+export const MECH_CHECKS: ReadonlySet<MechCheck["check"]> = new Set(["observed", "carried", "events", "forecast", "refused", "tier", "can", "offered", "inDeck"]);
 
 /** Whether a step's check is a module check. */
 export function isMechCheck(c: Check | MechCheck): c is MechCheck {
@@ -211,7 +224,18 @@ export function isMechCheck(c: Check | MechCheck): c is MechCheck {
  */
 export type MechAction =
   | { readonly do: "hub"; readonly id: MechanicId; readonly payload: string }
-  | { readonly do: "choose"; readonly card: CardLabel };
+  | { readonly do: "choose"; readonly card: CardLabel }
+  /**
+   * Last-train's A1 (promises 22 and 24): once the example's fight is over and won, the run stands on the first stop of
+   * `kind` on its act's map (content `MapRules.kinds`), entered as travel enters it (run/map.ts `standOnStop`): a
+   * module's stop takes its one forced offer at once, or lists its offers for a `hub` action to take through `step`.
+   */
+  | { readonly do: "stop"; readonly kind: StopKind }
+  /**
+   * Last-train's A1 (promise 23): the content's row scene `id` (`MapRules.scenes`) plays as the run comes to its row,
+   * its module act (`RowScene.does`) done as it plays (run/map.ts `playSceneAct`). Between fights only.
+   */
+  | { readonly do: "scene"; readonly id: string };
 
 /**
  * `expect` checks the state after the previous action. `afterEnemyTurn` checks
@@ -262,7 +286,7 @@ export type RunStart =
    */
   | { readonly at: "morning"; readonly day: number }
   /** Playing `case` on `day`, as if its lead had just been followed (rule 119); soured if the lead had soured (rule 148). */
-  | { readonly at: "case"; readonly day: number; readonly case: CaseId; readonly soured: boolean };
+  | { readonly at: "case"; readonly day: number; readonly case: CaseId; readonly soured: boolean; /** As ExampleSetup's. */ readonly acting?: true };
 
 /** A lead on the board: the last day it is open (rule 112) and whether it has soured (rule 118). */
 export type BoardLead = { readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean };
@@ -337,7 +361,7 @@ export type RunAction =
   | { readonly do: "skipCard" }
   /** Take the offered boss relic at `at`. */
   | { readonly do: "takeRelic"; readonly at: number }
-  /** Buy the Fence's card at `at`, and call it `label`. */
+  /** Buy the Fence's card at `at` (both shelves in one row, the second's after the first's), and call it `label`. */
   | { readonly do: "buyCard"; readonly at: number; readonly label: CardLabel }
   | { readonly do: "buyRelic"; readonly at: number }
   | { readonly do: "removeCard"; readonly card: CardLabel }

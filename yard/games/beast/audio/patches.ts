@@ -357,6 +357,14 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.08, type: "lowpass", freq: 900, q: 0.8, attack: 0.0008, peak: 0.8 });
     latch(s, 0.14, 0.8);
   }, 2),
+  // The door on more than one thing: the floor booms under it, and the cage's bars ring one after another, shaken.
+  "door.quake": fx(1500, 0, (s) => {
+    thump(s, 0, 56, 0.8);
+    rumble(s, 0.02, 1.1, 62, 40, 0.7);
+    s.burst({ at: 0, dur: 0.4, type: "lowpass", freq: 480, q: 0.8, attack: 0.001, peak: 0.7 });
+    for (let i = 0; i < 6; i++) steel(s, 0.04 + i * s.vary(0.06, 0.1), 230 + i * 45, 0.5 - i * 0.04, 0.42 - i * 0.05);
+    s.grains({ at: 0.15, span: 0.8, count: 26, dur: [0.004, 0.012], freq: [500, 2200], q: 4, db: [-26, -12] });
+  }, 2),
   // He holds the door: the frame groans as he leans on it, and gives.
   "door.held": fx(760, -2, (s) => {
     const o = s.osc("sawtooth", s.vary(95, 0.05), 0, 0.6, 70);
@@ -364,13 +372,19 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0, span: 0.55, count: 30, dur: [0.004, 0.01], freq: [600, 1600], q: 5, db: [-12, -3] });
     thump(s, 0.55, 90, 0.18);
   }, 1),
-  // The cage bursts: the frame gives with a crash, metal shrieks, and things come out.
-  "door.burst": fx(1600, 0, (s) => {
-    s.burst({ at: 0, dur: 0.7, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });
-    thump(s, 0, 70, 0.6);
-    steel(s, 0.01, 180, 1.2, 0.7);
-    growl(s, 0.1, 1.2, 160, 0.8);
-    rumble(s, 0.05, 1.3, 70, 50, 0.6);
+  // The cage bursts: the bars groan as all of them lean on it, the frame gives with a crash as it is drawn to give
+  // (client/skin/foe-bodies.ts `GIVES`, 170 ms in), things come out, and the gate that flew off comes down on the floor.
+  "door.burst": fx(1800, 0, (s) => {
+    const gives = 0.17, lands = gives + 0.54;
+    s.chain(s.osc("sawtooth", s.vary(110, 0.05), 0, gives, 190), s.filter("bandpass", 600, 3, { to: 1300, at: 0, until: gives }), s.swell(0, 0.03, gives - 0.05, 0.02, 0.6));
+    s.grains({ at: 0, span: gives, count: 18, dur: [0.003, 0.008], freq: [700, 2400], q: 5, db: [-16, -5] });
+    s.burst({ at: gives, dur: 0.7, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });
+    thump(s, gives, 70, 0.6);
+    steel(s, gives + 0.01, 180, 1.2, 0.7);
+    growl(s, gives + 0.1, 1.2, 160, 0.8);
+    rumble(s, gives + 0.05, 1.3, 70, 50, 0.6);
+    steel(s, lands, 410, 0.45, 0.55);
+    steel(s, lands + 0.11, 520, 0.25, 0.3);
   }, 1),
   // A Hundred Days: a padlock snaps shut, and its days go on the door in chalk.
   "door.locked": fx(1000, -2, (s) => {
@@ -451,6 +465,11 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   // Spare Key: a ring of keys.
   "keys.jingle": fx(480, -6, (s) => {
     for (let i = 0; i < 9; i++) s.modal(i === 0 ? 0 : s.between(0, 0.35), [{ f: s.between(3000, 6500), decay: s.between(0.05, 0.12), amp: s.between(0.4, 1) }]);
+  }, 1),
+
+  // A key goes on the Doorman's ring: one small clink, and the ring settling under it.
+  "keys.clink": fx(260, -9, (s) => {
+    for (const [at, f, amp] of [[0, 4200, 1], [0.07, 3500, 0.45]] as const) s.modal(at, [{ f: s.vary(f, 0.04), decay: 0.09, amp }, { f: s.vary(f * 1.52, 0.04), decay: 0.05, amp: amp * 0.5 }]);
   }, 1),
 
   // ---- Prize money and dares

@@ -148,7 +148,18 @@ describe("amounts (section 8)", () => {
     expect(of({ base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } })).toBe(9);
     expect(of({ base: 4, per: 4, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })).toBe(12);
     expect(of({ base: 0, per: 1, of: { count: "filledSteps" } })).toBe(1);
+    // The optional step is a step too (a player's log, 2026-12-22: Airtight Case+ dealt 3 with it filled, not 6).
+    es.enc.progress.optional = { def: { key: stepKey("extra"), name: "Extra", goal: { goal: "symbols", count: 1, symbols: ["boot"] }, reward: [] } as never, placed: 1, filled: true };
+    expect(of({ base: 0, per: 1, of: { count: "filledSteps" } })).toBe(2);
     expect(of({ base: 0, per: 5, of: { count: "enemiesNamed", enemy: GOON } })).toBe(10);
+  });
+
+  it("a foe's own stacks, counted by so many at a time: what is left over does not count", () => {
+    const es = makeEs({ enemies: [{ statuses: { grit: 7 } }, { statuses: { grit: 16 } }, {}] });
+    const of = (n: number, every?: number) =>
+      evalAmount(es, { base: 1, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "self" }, ...(every === undefined ? {} : { every }) } }, ctxFrom({ src: "enemy", enemy: enemyUid(n) }));
+    expect([of(1), of(2), of(3)]).toEqual([8, 17, 1]);
+    expect([of(1, 8), of(2, 8), of(3, 8)]).toEqual([1, 3, 1]);
   });
 
   it("rule 70: a count read from a target that is gone counts 0", () => {

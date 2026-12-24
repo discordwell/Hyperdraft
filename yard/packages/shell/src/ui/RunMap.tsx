@@ -15,12 +15,15 @@
 // the game's world, its floor plan or its chart), the stops' glyphs from the game's table by kind, the skin's colours.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
+import { StoreContext } from "../app/context.tsx";
 import type { ActionKey } from "../engine.ts";
 import type { MapFacts, MapShut, MapStopFacts } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
+import type { CompiledTerm } from "../../../wiki/src/registry.ts";
+import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
@@ -40,7 +43,7 @@ export type RunMapProps = {
   readonly glyphs?: Readonly<Record<string, string>>;
   /** A picture of the place under the map (an art key), so the map reads as a thing of the game's world. */
   readonly backdrop?: string;
-  /** The word the stop the player stands on is marked with ("You"). */
+  /** The word the stop the player stands on is marked with ("You"): beside the stop, or on a map drawn across on its upper rim. */
   readonly here?: string;
   /** How much of the skin's ink veils the picture under the map, from 0 (none) to 1; absent, 0.35. */
   readonly veil?: number;
@@ -58,19 +61,32 @@ export type RunMapProps = {
    */
   readonly inks?: Partial<MapInks>;
   /**
+   * The term's page (`t:<id>`) behind a kind in the key whose word names another thing: a last stop named by who waits
+   * there. Absent: the word's own (`useKindTerm`).
+   */
+  readonly keyPages?: Readonly<Record<string, string>>;
+  /**
    * The key of the kinds under the map: the shell's (absent or true), or none (false), each stop still saying its kind
    * in its label and tooltip (ask G2-map-key: a game whose screen list draws its map with no legend).
    */
   readonly legend?: boolean;
   /**
    * Which way the act runs: "up" (absent), its first row at the foot and its boss at the top, as a climb; "down", its
-   * first row at the top, as a dig into the ground (ask G2-map-down).
+   * first row at the top, as a dig into the ground (ask G2-map-down); "across", its first row at the left and its boss
+   * at the right, for an act of more rows than its box is stops tall (a phone held sideways holds four, never twelve).
    */
-  readonly direction?: "up" | "down";
-  /** A game's own marks on a stop, by stop id: drawn under the stop, centred on it (ask A1-map-marks). */
+  readonly direction?: MapDirection;
+  /**
+   * A game's own marks on a stop, by stop id: drawn under the stop, centred on it (ask A1-map-marks); where the stop
+   * under it stands too close for one (a map drawn across, an act of many rows), on the stop's lower right corner, so a
+   * mark never reads as the next stop's.
+   */
   readonly under?: Readonly<Record<string, ReactNode>>;
   readonly style?: CSSProperties;
 };
+
+/** Which way an act runs on its map (`RunMapProps.direction`). */
+export type MapDirection = "up" | "down" | "across";
 
 /** The parts of the map a game may ink its own way (`RunMapProps.inks`). */
 export type MapInks = { readonly taken: string; readonly ahead: string; readonly open: string; readonly shut: string; readonly course: string; readonly stop: string; readonly here: string };
@@ -80,9 +96,10 @@ export const MAP_INKS: MapInks = { taken: "var(--paper)", ahead: "var(--paper)",
 
 /**
  * Each stop's row (its own, else its longest way from a first stop) and place along its row, from 0 to 1 each way: the
- * first row at the foot (`up`, a climb) or at the top (`down`, a dig).
+ * first row at the foot (`up`, a climb), at the top (`down`, a dig) or at the left (`across`: a row's stops stand under
+ * each other, as far apart in every row as the fullest row's do, about the middle).
  */
-export function mapLayout(map: MapFacts, direction: "up" | "down" = "up"): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
+export function mapLayout(map: MapFacts, direction: MapDirection = "up"): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
   const into = new Map<string, string[]>(map.stops.map((s) => [s.id, []]));
   for (const [a, b] of map.paths) into.get(b)?.push(a);
   const row = new Map<string, number>();
@@ -99,8 +116,13 @@ export function mapLayout(map: MapFacts, direction: "up" | "down" = "up"): Reado
   for (const s of map.stops) depth(s.id, new Set());
   const rows = Math.max(0, ...row.values());
   const out = new Map<string, { x: number; y: number; row: number }>();
-  for (let r = 0; r <= rows; r++) {
-    const here = map.stops.filter((s) => row.get(s.id) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
+  const inRow = Array.from({ length: rows + 1 }, (_, r) => map.stops.filter((s) => row.get(s.id) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
+  const widest = Math.max(1, ...inRow.map((x) => x.length));
+  for (const [r, here] of inRow.entries()) {
+    if (direction === "across") {
+      here.forEach((s, i) => out.set(s.id, { x: rows === 0 ? 0.5 : r / rows, y: 0.5 + (i - (here.length - 1) / 2) / widest, row: r }));
+      continue;
+    }
     here.forEach((s, i) => out.set(s.id, { x: (i + 1) / (here.length + 1), y: rows === 0 ? 0.5 : direction === "down" ? r / rows : 1 - r / rows, row: r }));
   }
   return out;
@@ -132,14 +154,17 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
 }
 const NONE: readonly string[] = [];
 
+/** The height a game's own mark under a stop takes (`RunMapProps.under`). */
+const UNDER_H = 22;
+
 /** The key's strip under the map, in design pixels: one line on a wide map, two on a narrow one (a drawer's column). */
 const keyHeight = (w: number): number => (w >= 640 ? 40 : 72);
 
 /**
- * Where the map draws each stop in its box (design px, the centre) and how large, with the key's strip under it: what a
- * game reads to hang its own marks beside a stop without a copy of these sums (ask A1-map-marks).
+ * Where the map draws each stop in its box (design px, the centre) and how large, the room under a stop for a mark of the
+ * game's, and the key's strip under it all: what a game reads to hang its own marks beside a stop without a copy of these sums (ask A1-map-marks).
  */
-export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; at(id: string): { readonly x: number; readonly y: number } } {
+export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; readonly under: number; at(id: string): { readonly x: number; readonly y: number } } {
   const { w, h } = box;
   const at = mapLayout(map, opts.direction);
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
@@ -147,15 +172,19 @@ export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h
   const keyH = opts.legend === false ? 0 : keyHeight(w);
   const mapH = h - keyH;
   // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
-  const stop = Math.max(44, Math.min(60, (mapH / rows) * 0.62, (w / (widest + 1)) * 0.6));
-  const pad = stop * 0.75;
+  const across = opts.direction === "across";
+  const stop = Math.max(44, Math.min(60, ...(across ? [(w / rows) * 0.74, (mapH / widest) * 0.74] : [(mapH / rows) * 0.62, (w / (widest + 1)) * 0.6])));
+  // Across, the act's length is short of room: its ends keep half a stop open now (drawn 1.12 of its size) and a line.
+  const pad = across ? stop * 0.56 + 2 : stop * 0.75;
   return {
     stop,
     keyH,
     mapH,
+    // The room between a mark's place under a stop and the stop a row or a place under it (drawn 1.12 where it is open).
+    under: (across ? mapH / widest : (mapH - 2 * pad) / Math.max(1, rows - 1)) - stop * 0.62 - stop * 0.56,
     at: (id) => {
       const p = at.get(id) ?? { x: 0.5, y: 0.5 };
-      return { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (mapH - 2 * pad) };
+      return { x: pad + p.x * (w - 2 * pad), y: across ? p.y * mapH : pad + p.y * (mapH - 2 * pad) };
     },
   };
 }
@@ -191,6 +220,8 @@ export function RunMap(props: RunMapProps) {
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   const kinds = props.legend === false ? [] : keyKinds(map);
   const unit = stop / 56;
+  const across = props.direction === "across";
+  const cornered = geo.under < UNDER_H;
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>
       {props.backdrop !== undefined && (
@@ -226,7 +257,7 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} hereOver={across} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
@@ -248,8 +279,10 @@ export function RunMap(props: RunMapProps) {
           const node = props.under?.[s.id];
           if (node === undefined) return [];
           const p = px(s.id);
+          // A stop with none over or under it has its whole column: its mark stays under it on a map however short.
+          const alone = map.stops.every((t) => t.id === s.id || Math.abs(px(t.id).x - p.x) > stop);
           return [
-            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", ...(cornered && !alone ? { left: p.x + stop * 0.18, top: p.y + stop * 0.2, display: "flex" } : { left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center" }), pointerEvents: "none" }}>
               {node}
             </div>,
           ];
@@ -257,7 +290,7 @@ export function RunMap(props: RunMapProps) {
       {props.legend !== false && (
         <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 16, rowGap: 4, flexWrap: "wrap" }}>
           {kinds.map((k) => (
-            <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
+            <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} at={props.keyPages?.[k]} />
           ))}
         </div>
       )}
@@ -348,9 +381,27 @@ function ShutMark(props: { readonly road: MapShut; readonly x: number; readonly 
   );
 }
 
-function KeyItem(props: { readonly glyph: string; readonly word: string }): ReactNode {
+/**
+ * The game's term for a kind of stop, by the kind's word: the one it names whole, else the one whose page game.ts
+ * `WikiParts.thingPage` names for it; null where the game has none. `at`: that page, given (`RunMapProps.keyPages`).
+ */
+export function useKindTerm(word: string, at?: string): CompiledTerm | null {
+  const terms = useTerms();
+  const page = useContext(StoreContext)?.game.wiki?.thingPage?.(word) ?? null;
+  if (at !== undefined) return terms?.terms.find((t) => termPage(t.id) === at) ?? null;
+  return termNamed(terms, word) ?? terms?.terms.find((t) => termPage(t.id) === page) ?? null;
+}
+
+/**
+ * A kind of stop in the key: its glyph and its word. Pointed at, or held, it says what such a stop is in the words of
+ * the game's term for it (`useKindTerm`), and a click opens that page. With no such term it is its word alone. Regression
+ * (2026-12-22): a player who pointed at a kind in the key, to learn what the stop holds, was told nothing.
+ */
+function KeyItem(props: { readonly glyph: string; readonly word: string; readonly at: string | undefined }): ReactNode {
+  const term = useKindTerm(props.word, props.at);
+  const tip = useTip({ title: props.word, line: term?.short ?? "" }, { page: term === null ? null : termPage(term.id), focusable: false });
   return (
-    <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
+    <span {...(term === null ? {} : tip)} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
       <Glyph name={props.glyph} size={20} />
       <span>{props.word}</span>
     </span>
@@ -369,6 +420,8 @@ function Stop(props: {
   readonly actionKey: ActionKey | undefined;
   readonly here: boolean;
   readonly hereWord: string;
+  /** The word on the stop's upper rim, in place of beside it: a map drawn across has the row before it there. */
+  readonly hereOver: boolean;
   readonly planned: boolean;
   readonly plot: (id: string) => void;
   readonly glyph: string;
@@ -410,11 +463,15 @@ function Stop(props: {
   const glyph = <Glyph name={props.glyph} size={Math.round(props.size * 0.54)} title={word} />;
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
-  const marker = props.here ? (
+  const marker = !props.here ? null : props.hereOver ? (
+    <span className="display" aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y - size / 2 - 8, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 999, background: "var(--ink)", color: "var(--paper)", border: `1px solid ${props.ink.here}`, fontSize: 11, lineHeight: "14px", whiteSpace: "nowrap", pointerEvents: "none" }}>
+      {props.hereWord}
+    </span>
+  ) : (
     <span className="display small" aria-hidden="true" style={{ position: "absolute", left: leftOf ? props.x - size / 2 - 84 : props.x + size / 2 + 8, width: 76, top: props.y - 10, textAlign: leftOf ? "right" : "left", color: "var(--focus)", pointerEvents: "none" }}>
       {props.hereWord}
     </span>
-  ) : null;
+  );
   if (open)
     return (
       <>

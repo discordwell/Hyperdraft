@@ -12,7 +12,8 @@ open is the half-done effect, which is what the player should see (the two cards
 Costs that give a choice (which creature to sacrifice, which cards to delve) are asked while the spell is cast.
 
 **Priority is asked where it can matter** (``STOPS``): with an item of the other player's on the stack, when they
-attack, after blocks and at their end step, and only of a player who holds something for that moment.
+attack, after blocks and at their end step, and only of a player who holds something for that moment. Who wants to be
+asked whenever it could answer (``wary``) is asked before their attack too.
 
 Players are seats 0 and 1; as targets they are ``"p1"`` and ``"p2"``. Cards are ids (``"c12"``) for the whole game.
 A card that changes zones is a new object to the rules: ``Obj.stamp`` changes, and what aimed at it misses.
@@ -78,11 +79,12 @@ def _ordinary(cls: type) -> type:
 
 @_ordinary
 class Spec:
-    """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both."""
+    """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both.
+    ``players``: True for either of them, "foe" for the opponent alone."""
 
     __slots__ = ("ok", "where", "players", "optional", "label", "good")
 
-    def __init__(self, ok: Optional[Callable] = None, where: str = "bf", players: bool = False, optional: Any = False,
+    def __init__(self, ok: Optional[Callable] = None, where: str = "bf", players: Any = False, optional: Any = False,
                  label: str = "a target", good: bool = False):
         self.ok, self.where, self.players, self.optional = ok, where, players, optional
         self.label, self.good = label, good  # ``good``: one wants it on one's own side
@@ -220,7 +222,7 @@ def card_named(name: str) -> Card:
     return CARDS[name]
 
 
-_ASKERS = frozenset({"choose", "may", "scry", "discard", "sacrifice", "pick", "cast_free", "search_basic", "unless_paid"})
+_ASKERS = frozenset({"choose", "may", "scry", "discard", "sacrifice", "pick", "cast_free", "search_basic", "unless_paid", "back", "blink"})
 
 
 def may_ask(fn: Optional[Callable]) -> bool:
@@ -282,11 +284,12 @@ class Seen:
 
 
 _ITEM = ("id", "kind", "src", "card", "ctl", "do", "specs", "tg", "ev", "x", "kick", "mode", "how", "asks", "label",
-         "seen", "main", "data")
+         "seen", "main", "data", "takes")
 
 
 class Item:
-    """A spell or ability on the stack. Never changed once it is there."""
+    """A spell or ability on the stack. Never changed once it is there. ``takes``: a permanent of its controller's that
+    it will take off the table, who may still use it before that (evoke, Ragavan)."""
 
     __slots__ = _ITEM
     id: Any
@@ -307,6 +310,7 @@ class Item:
     seen: Any
     main: Any
     data: Any
+    takes: Any
 
     def __init__(self, **given: Any):
         for slot in _ITEM:
@@ -344,7 +348,7 @@ _GAME = _PLAIN + _LISTS + _PAIRS + ("obj", "blk", "pool", "known", "vw", "log")
 
 
 class Game:
-    __slots__ = _GAME + ("witness",)
+    __slots__ = _GAME + ("witness", "comes")
     quiet: Optional[int]
     fs: tuple[Any, ...]
     sorted: tuple[Any, ...]
@@ -389,6 +393,7 @@ class Game:
         self.vw: Optional[dict[str, Seen]] = None
         self.log: Optional[list] = []
         self.witness: Optional[Callable] = None     # told of each thing as it happens: (kind, source, facts); never copied
+        self.comes: Optional[Callable] = None       # the bots' alone: what their creatures' triggers are worth (``bot.Comes``)
 
     def become(self, other: "Game") -> None:
         for slot in _GAME:
@@ -410,7 +415,7 @@ def clone(g: Game) -> Game:
     new.blk = {a: b[:] for a, b in g.blk.items()} if g.blk else {}
     new.pool, new.known, new.vw = g.pool, g.known, g.vw
     new.log = None if g.log is None else g.log[:]
-    new.witness = None
+    new.witness, new.comes = None, g.comes
     return new
 
 
@@ -704,7 +709,7 @@ def _due(g: Game, when: str) -> None:
         at, whose, do, data, card, label = entry
         if at == when and (when != "upkeep" or whose == g.active):
             g.pending.append(Item(kind="trigger", card=card, ctl=whose, do=do, specs=(), tg=(), ev={}, data=data,
-                                  asks=may_ask(do), label=label, x=0))
+                                  asks=may_ask(do), label=label, x=0, takes=data if when == "end of combat" else None))
         else:
             keep.append(entry)
     g.delayed = tuple(keep)
@@ -744,13 +749,15 @@ def put_card(g: Game, oid: str, zone: str, *, bottom: bool = False, shown: bool 
     return new
 
 
-def leave(g: Game, oid: str, zone: str, *, bottom: bool = False, why: str = "", batch: Optional[list] = None) -> None:
-    """A permanent leaves the battlefield. ``batch`` is who was there to see it when several leave at once."""
+def leave(g: Game, oid: str, zone: str, *, bottom: bool = False, why: str = "", batch: Optional[list] = None,
+          were: Optional[dict[str, Seen]] = None) -> None:
+    """A permanent leaves the battlefield. ``batch`` is who was there to see it when several leave at once, ``were`` how
+    big they all were then."""
     o = g.obj[oid]
     if o.zone != "bf":
         return
     watching = batch if batch is not None else [g.obj[i] for i in g.bf]
-    v = view(g).get(oid)
+    v = (view(g) if were is None else were).get(oid)
     e = {"o": o, "p": v.p if v else 0, "t": v.t if v else 0, "kw": v.kw if v else frozenset(), "ctl": o.ctl,
          "creature": v is not None, "to": zone, "why": why, "attached": [w for w in watching if w.att == oid]}
     if oid in g.att:
@@ -780,10 +787,9 @@ def leave(g: Game, oid: str, zone: str, *, bottom: bool = False, why: str = "", 
 
 def leave_all(g: Game, oids: list[str], zone: str, why: str = "") -> None:
     """Several permanents leave together: each sees the others go."""
-    view(g)
-    batch = [g.obj[i] for i in g.bf]
+    were, batch = view(g), [g.obj[i] for i in g.bf]
     for oid in oids:
-        leave(g, oid, zone, why=why, batch=batch)
+        leave(g, oid, zone, why=why, batch=batch, were=were)
 
 
 def _undying(c: "Ctx") -> None:
@@ -846,10 +852,10 @@ def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x
     if attacking and g.step in ("attack", "attacked", "blocks", "blocked", "damage"):
         g.att.append(oid)
         g.blk.setdefault(oid, [])
-    emit(g, "enters", {"o": o, "id": oid, "ctl": ctl})
-    if "evoked" in marks:
+    if "evoked" in marks:       # under what it does as it enters, so that comes first
         g.pending.append(Item(kind="trigger", src=oid, card=o.card, ctl=ctl, do=_evoked, specs=(), tg=(), ev={}, x=0,
-                              asks=False, label="Evoke", seen=o))
+                              asks=False, label="Evoke", seen=o, takes=oid))
+    emit(g, "enters", {"o": o, "id": oid, "ctl": ctl})
     return o
 
 
@@ -957,7 +963,7 @@ def destroy(g: Game, oids: Iterable[str], regenerate: bool = True) -> int:
     dying = []
     for oid in oids:
         o = on_bf(g, oid)
-        if o is None or has(g, oid, "indestructible"):
+        if o is None or "indestructible" in o.ekw or has(g, oid, "indestructible"):
             continue
         if o.regen and regenerate:
             o.regen -= 1
@@ -1000,7 +1006,7 @@ def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool 
 def legal_targets(g: Game, spec: Spec, seat: int, src: Optional[Obj], card: Card) -> list[str]:
     out: list[str] = []
     if spec.players:
-        out += [PLAYERS[1 - seat], PLAYERS[seat]]
+        out += [PLAYERS[1 - seat]] if spec.players == "foe" else [PLAYERS[1 - seat], PLAYERS[seat]]
         if spec.ok is None:
             return out
     if spec.where == "bf":
@@ -1128,12 +1134,28 @@ class Ctx:
         return mill(self.g, self.ctl, n)
 
     def scry(self, n: int) -> None:
+        """All of them are seen at once, and one answer settles them: ("scry", who stays, the next draw first, who goes under)."""
         g, seat = self.g, self.ctl
-        top = g.lib[seat][:n]
+        top = tuple(g.lib[seat][:n])
         if not top:
             return
         g.peeks[seat] += 1
         g.known = tuple(k | set(top) if s == seat else k for s, k in enumerate(g.known))
+        begun = self.answers[self.used] if self.used < len(self.answers) else None
+        if len(top) == 1 or isinstance(begun, tuple) and begun[0] in ("top", "bottom"):
+            self._one_by_one(top)
+            return
+        ways: dict[tuple, tuple] = {}
+        for k in range(len(top), -1, -1):
+            for stay in itertools.permutations(top, k):     # two Islands are one and the same
+                ways.setdefault(tuple(alike(g, i) for i in stay), ("scry", stay, tuple(i for i in top if i not in stay)))
+        _, stay, under = self.choose(ways.values(), "Scry")
+        g.lib[seat][:len(top)] = stay
+        g.lib[seat].extend(under)
+
+    def _one_by_one(self, top: tuple) -> None:
+        """One card alone; and two in a match that was at this question before 2026-12-22, when each was asked about by itself."""
+        g, seat = self.g, self.ctl
         keep = []
         for oid in top:
             if self.choose((("top", oid), ("bottom", oid)), "Scry", source=oid)[0] == "top":
@@ -1212,7 +1234,15 @@ class Ctx:
         return self.back(self.exile(ref), ctl)
 
     def enter(self, oid: str, ctl: Optional[int] = None, **how: Any) -> Obj:
-        return enter(self.g, oid, self.ctl if ctl is None else ctl, c=self, **how)
+        """It comes onto the battlefield. An Aura that was not cast goes on a creature its controller chooses, and where
+        there is none it stays where it is."""
+        seat, card = self.ctl if ctl is None else ctl, self.g.obj[oid].card
+        if card.aura is not None and how.get("att") is None:
+            hosts = legal_targets(self.g, card.aura, seat, None, card)
+            how["att"] = self.choose(hosts, f"{card.name} goes on", source=oid, seat=seat)
+            if how["att"] is None:
+                return self.g.obj[oid]
+        return enter(self.g, oid, seat, c=self, **how)
 
     def token(self, name: str, n: int = 1, *, ctl: Optional[int] = None, **how: Any) -> list[str]:
         return [token(self.g, name, self.ctl if ctl is None else ctl, **how) for _ in range(n)]
@@ -1275,7 +1305,7 @@ class Ctx:
 
     def cast_free(self, oid: str) -> None:
         """You may cast this card without paying: which way, or not at all."""
-        ways = [m for m in _casts(self.g, self.ctl, oid, "free", [], kick=False)]
+        ways = _casts(self.g, self.ctl, oid, "free", _purse(self.g, self.ctl))
         way = self.choose(ways + [None], f"Cast {self.g.obj[oid].card.name} free?", kind="choice", source=oid) if ways else None
         if way is not None:
             _announce(self.g, way, self)
@@ -1298,7 +1328,7 @@ def sorcery_time(g: Game, seat: int) -> bool:
     return seat == g.active and g.step in ("main1", "main2") and not g.stack
 
 
-def _casts(g: Game, seat: int, oid: str, how: str, purse: list, kick: bool = True) -> list[tuple]:
+def _casts(g: Game, seat: int, oid: str, how: str, purse: list) -> list[tuple]:
     """Every complete way to cast this card now, mana allowing."""
     o = g.obj[oid]
     card = o.card
@@ -1320,7 +1350,7 @@ def _casts(g: Game, seat: int, oid: str, how: str, purse: list, kick: bool = Tru
     if not xs:
         return []
     kicks = [False]
-    if kick and card.kicker is not None and can_pay(g, seat, cost.plus(card.kicker), purse) and (
+    if card.kicker is not None and can_pay(g, seat, cost.plus(card.kicker), purse) and (
             card.kick_can is None or card.kick_can(g, seat)):
         kicks.append(True)
     out = []
@@ -1547,7 +1577,7 @@ def _announce(g: Game, move: tuple, c: Ctx) -> None:
         card.kick_pay(c)
     if card.pay is not None:
         card.pay(c)
-    main = sorcery_time(g, seat)
+    main = seat == g.active and g.step in ("main1", "main2")
     g.free = tuple(f for f in g.free if f[0] != o.id)
     _drop(g, o)
     new = g.obj[o.id] = Obj(o.id, card, o.owner, "stack", o.stamp + 1)
@@ -1745,15 +1775,27 @@ def _place_trigger(g: Game) -> None:
     it = it.replace(id=new_id(g, "s"))
     g.stack.append(it)
     note(g, "trigger", it.src, it.label)
+    if it.card.makes == "exert" and any(it.tg) and (src := on_bf(g, it.src, it.seen.stamp)) is not None:
+        src.marks |= {"stays tapped"}       # whatever becomes of its target
     tell(g, "trigger", it.src, by=it.ctl, item=it.id, name=it.card.name)
     _aimed(g, it)
 
 
+def being_aimed(g: Game, seat: int) -> Optional[Item]:
+    """The waiting ability of this player's whose targets are being chosen, one after another."""
+    return next((it for it in g.pending if it.ctl == seat and it.specs and len(it.tg) < len(it.specs)), None)
+
+
 def _trigger_target(g: Game, ask: Ask, option: Optional[str]) -> None:
-    k = next(k for k, it in enumerate(g.pending) if it.ctl == ask.seat and it.specs and len(it.tg) < len(it.specs))
-    it = g.pending[k]
+    it = being_aimed(g, ask.seat)
+    assert it is not None
     more = 1 if option is not None else len(it.specs) - len(it.tg)   # "no more" ends an "up to two"
-    g.pending[k] = it.replace(tg=it.tg + (option,) * more)
+    g.pending[g.pending.index(it)] = it.replace(tg=it.tg + (option,) * more)
+
+
+def _takes_mine(g: Game, it: Item) -> bool:
+    """Whether this is about to take a permanent of its own controller's off the table."""
+    return on_bf(g, it.takes, it.seen.stamp if it.seen is not None else None) is not None
 
 
 def _window(g: Game, name: str) -> bool:
@@ -1765,7 +1807,7 @@ def _window(g: Game, name: str) -> bool:
             g.passed |= 1 << seat       # a look ahead: the other side does not answer
             tell(g, "unasked", seat=seat, window=name)
             continue
-        if name == "stack" and g.stack[-1].ctl == seat:
+        if name == "stack" and g.stack[-1].ctl == seat and not _takes_mine(g, g.stack[-1]):
             g.passed |= 1 << seat
             continue
         if worth_asking(g, seat, name):
@@ -1775,7 +1817,7 @@ def _window(g: Game, name: str) -> bool:
     return False
 
 
-STOPS = {"stack": "both", "attack": "foe", "blocks": "both", "end": "foe"}
+STOPS = {"stack": "both", "combat": "foe", "attack": "foe", "blocks": "both", "end": "foe"}
 
 
 def armed(g: Game, seat: int, name: str) -> bool:
@@ -1784,6 +1826,8 @@ def armed(g: Game, seat: int, name: str) -> bool:
 
 
 def worth_asking(g: Game, seat: int, name: str) -> bool:
+    if name == "combat" and seat == g.active:
+        return False
     if g.wary >> seat & 1:
         return bool(priority_moves(g, seat))
     if STOPS[name] == "foe" and seat == g.active:
@@ -1872,6 +1916,8 @@ def can_attack(g: Game, seat: int) -> list[str]:
 def _attack_step(g: Game) -> None:
     if not can_attack(g, g.active):
         _to(g, "to end")
+        return
+    if g.wary >> (1 - g.active) & 1 and _window(g, "combat"):
         return
     g.ask = Ask(g.active, "attack")
 

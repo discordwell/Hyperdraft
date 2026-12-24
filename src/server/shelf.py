@@ -29,6 +29,9 @@ log = logging.getLogger(__name__)
 
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 STYLE = re.compile(r"[A-Za-z0-9_-]+")
+#: The two files of a build's own picture for the front page (scripts/roguelike/picture.py), and sixteen dots of it.
+PICTURE = re.compile(r"assets/shelf-[0-9a-f]{12}(?:-small)?\.webp")
+FAINT = re.compile(r"data:image/webp;base64,[A-Za-z0-9+/]{1,2000}={0,2}")
 ART_FOLDER = re.compile(r"art-runs/[A-Za-z0-9_][A-Za-z0-9_./-]*")
 PAGES = (".html", ".json")
 HASHED = "assets/"
@@ -95,11 +98,23 @@ def _version(root: Path, art_root: Path | None, row: dict) -> Version:
     return Version(row["id"], row["version"], build, art["style"], art_root / art["folder"].removeprefix("art-runs/"))
 
 
+def _listed(row: dict, live: Version) -> dict:
+    """``row`` as the front door gets it: without the versions before, and with its picture only where that names two files of the live build."""
+    said = {k: v for k, v in row.items() if k not in ("was", "picture")}
+    p = row.get("picture")
+    if not isinstance(p, dict) or not isinstance(p.get("faint"), str) or not FAINT.fullmatch(p["faint"]):
+        return said
+    for name in (p.get("src"), p.get("small")):
+        if not isinstance(name, str) or not PICTURE.fullmatch(name) or live.file(name) is None:
+            return said
+    return {**said, "picture": {k: p[k] for k in ("src", "small", "faint")}}
+
+
 def read_listing(root: Path, art_root: Path | None = None) -> Listing:
     rows = json.loads((root / "live.json").read_text())["games"]
     games = {r["id"]: Game(r["id"], _version(root, art_root, r), tuple(_version(root, art_root, w) for w in r.get("was", []))) for r in rows}
     moved = {old: r["id"] for r in rows for old in r.get("formerly") or [] if old not in games}
-    return Listing(games, moved, [{k: v for k, v in r.items() if k != "was"} for r in rows])
+    return Listing(games, moved, [_listed(r, games[r["id"]].live) for r in rows])
 
 
 class Shelf:

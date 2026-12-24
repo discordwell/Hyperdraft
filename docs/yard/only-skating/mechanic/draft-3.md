@@ -1,871 +1,770 @@
-# The line: draft-3 of only-skating's mechanic
+# The line, the gods and the switch: Only Skating's mechanic, draft 3 (T3 round 5)
 
-Stage T3 (mechanic), round 1, seat draft-3, 2026-12-13. A blind draft: it has not seen the other drafts. The game is
-*Only Skating* (`only-skating`). It builds on the story's synthesis (`docs/yard/only-skating/story/synthesis.md`, "the
-story"), the kept style's packet (`docs/yard/only-skating/style/packet-hot-rose.md`, "the packet"), the research
-(`docs/yard/only-skating/research/research.md`) and its engine account (`engine-costs.md`). It changes nothing in any of
-them.
+Stage T3 (mechanic), round 5, draft 3, 2026-12-20. A fresh draft of the whole stage, written blind of the other drafts.
 
-Every number of a card, a foe or a rule here is a draft number, set so the simulation's players spread. No target's
-number is written here: the simulation reads `routes.line`, `bold.spike-proved`, `routes.stress`, `routes.windows`,
-`wait.turns` and `wait.cost` from `yard/harness/targets.ts` at run time. The simulation is in this seat's scratch
-folder (`pnpm yard stage scratch T3 --game only-skating --round r1 --part p0 --seat draft-3` prints it): `sim.py` (the
-rules, the players, every reading), `analyze.py` (LN315's five readings), `example2.py` (section 10's fight), `l62.py`
-(the risk module's guard, 12.3), `runall.sh` (every job under one slot of the yard's worker lock, through `lease.ts`), and the results in `out-dev/`
-(30 fights a cell, 60 runs an arm) and `out-confirm/` (20 and 40).
+It builds on the two attempts at the owner's design (`attempts/`, LN627, LN636). Late note LN636 sets the shape: what both
+attempts share is built once; each attempt's own rules sit behind one switch, `bargain: session | codex`, so both play as
+variants of the slice and one reference player reads them on the same seeds; the six questions of the side by side's
+section 5 stay open. This draft commits to that shape. It writes the shared core in full, names every rule that lives
+behind the switch, and adds to the shared core only what the owner's words ask and neither attempt finished (section 3).
+
+Its throwaway simulation is the first to play both attempts under one roof: one engine, the story's cases, one road, the
+same players and the same seeds (section 17). It reads the six questions and settles none of them.
+
+Inputs: the story (`docs/yard/only-skating/story/synthesis.md`, T2 round 5), the kept look (T6 round 5, code drawn by
+Codex), the research, the two attempts (`attempts/session/`, `attempts/codex/`, `attempts/SIDE-BY-SIDE.md`), the owner's
+three messages of 2026-12-19 and the late notes to LN639. No target's number is written here; targets live in
+`yard/harness/targets.ts`.
 
 ## On one page
 
-- **What is scarce in a turn:** cover. The same energy and cards that put tricks in your line are the ones that keep
-  it standing through the pursuers' turn, and a line you cannot cover has to land now.
-- **The turn.** Draw five, three energy. Every trick you play goes into one open **line**: its number is added to the
-  line's count. When you end the turn you **land** the line on a foe, and everything in it hits at once (what is left
-  after that foe falls carries on to the next), or you **ride on**: the line stays open through their turn. Then the
-  pursuers act. If any hit gets past your Block while the line is riding, that is a **bail**, and the whole line is
-  lost. A **Hold** (from a grab) keeps the line through one such hit.
-- **Spin.** A spin trick winds half turns into the line. A landing deals a quarter more for each half turn, and at four
-  half turns, a **720**, the landing is doubled. A riding line keeps its spin, less one half turn each time it comes
-  through their turn.
-- **The longer you ride, the harder they come.** Every hit on you grows by 2 for each turn the open line has ridden.
-- **The dark gods give first.** At the stash and at every Rest they offer a gift: a card, a heal or a cracked board
-  part. Each gift is a **debt**, a crack in her board. A debt lands when she next bails, as a **Bailiff** who comes in
-  at her next turn, and every debt still owed comes in at the act's boss. A Bailiff beaten pays its debt. **A 720 landed
-  while she owes lets one debt go**, and the gods say the owner's line, as he wrote it: "yeah, consequences are for
-  other people."
-- **Two core mechanics (LN177):** the **line** (riding, landing, bailing, Hold, and what is in it) and **spin**. The
-  sample pool of 33 card kinds puts 13 strict on the line and 6 on spin, 18 on one or both (54.5%).
-- **Five routes (L25), each a scaler that needs its partners:** the **Long Line** (Long Rail reads the grinds in the
-  line and stays in the hand while it rides), the **720** (spin, which doubles a landing at four half turns), the
-  **Quick Line** (Tre Flip reads the flips in the line), the **Dark Line** (Owe It reads the debts you owe) and the
-  **Held Line** (Method Air reads your Hold).
-- **Four growth systems that multiply (L9):** the deck, upgrades at the Rest, board parts, and the gods' gifts. A
-  landing is about tricks a turn × number a trick × turns the line holds × the spin multiplier, and each system raises
-  a different factor.
-- **What the simulation says** (section 14). Random, greedy and searching players spread on every tier. Every route
-  clears the growth line with its partners on the dev seeds; on the confirm seeds the Quick Line falls under it. No
-  scaler clears alone or among random hands. Runs that take the gods' power win more than runs that never do, and a run
-  that takes every gift dies in Act 1 two times in three, to its own Bailiffs at the first boss. Waiting costs health
-  in every plain and hard tier.
+- **What is scarce in a turn:** turns on the board. The same five cards and three energy buy the symbols that make a
+  line pay and the cover that keeps it riding, and every turn it rides costs more than the one before.
+- **The turn.** Draw five, three energy. Every trick goes into one open **line** and puts its **symbols** on the
+  **bar**: spin, flip, Hands, grind. At the turn's end she **lands** the line on a foe, or **rides on**. Riding keeps
+  every trick (LN501). It costs three things, all on the Ride button before she chooses: their hits, a **closing-in
+  hit** of 2, 4, 8, 16 (LN619), and **decay**, one symbol of each kind (LN599).
+- **Four kinds, four jobs (LN604, LN607, LN609, LN610).** Spin is damage. Grind is Block. Hands gives **Grip**, a count
+  beside the bar that takes a hit while she rides (LN600). Flip holds the bar against decay.
+- **Four of a kind is an Ultimate.** Each kind's is its god trick (LN521, LN522): the 720, Last Rail, Dead Hang and
+  Four Under. A landing pays the god trick of its lead kind only (3.1).
+- **Four dark gods, one a kind (LN624):** the Carver (spin), the Scab (grind), the Kick (flip), the Catch (Hands),
+  the story's names. Their offer stands at the stash, every Rest and the pump room: two blessings shown, any number
+  taken within two an act, eight a run (LN317, LN612).
+- **A blessing is a debt.** The feat that lets a debt go grows by act (LN611): an Ultimate or a Hat Trick, then the
+  4x4, then the Emperor's Own Groove. One feat clears one debt, a double two, a triple three (LN615).
+- **The switch.** Six rules come in two versions, one from each attempt: where the Bailiff stands, whether a god
+  wants his own kind, when a blessing works, what it costs, the order at the last park, and whether a long line of
+  one kind hits hard by itself. Section 4 lists every rule behind the switch. Section 5 lists the six questions and what
+  this draft's simulation read on each.
+- **Act 4 (LN613, LN614, LN620 to LN622).** The pump room, then the Last Park with every spot bonus. Velvet stops at 1.
+  Two weak Bailiffs stand on its rails on her account, so a landing always has a foe that is not her (LN633). Hit her
+  again and the Receiver comes out. Free and clear, with the 8x4 landed, she may be skated with instead.
+- **Growth systems that multiply (L9):** the deck, fixes, parts, blessings, and the road (spots by kind). Section 9.
+- **Measured** (section 17; 200 runs a cell, dev and confirm seeds; each arm's own foe shape at one level):
+  - Taking nothing, the searching player wins 55% and 52% of whole runs in the session's arm and 52% and 48% in
+    Codex's.
+  - Taking everything shown is the worst way to play in both: 6% and 8% in the session's arm, 0% and 0% in Codex's
+    (LN324).
+  - The careful judge does not beat taking nothing in either arm (session −5.5 and −10.0 points; Codex 0.0 and 0.0).
+    In both, the judge refuses 79% to 95% of what it could take in Acts 1 and 2, and everything after.
+  - The session's arm's even mix beats its focused deck by 25.5 points on both pools, which LN510 forbids. Codex's
+    decks sit level.
+
+## Changes from the owner's examples (P8; LN264, LN318, LN499, LN569, LN580, LN605, LN608, LN618)
+
+Each owner's example is built first as given. This list heads the changes. Nothing here moves a number on this draft's
+own evidence; where an arm moves one, the move is the attempt's, with the attempt's cause.
+
+| Example | As given | Here | Cause |
+|---|---|---|---|
+| LN605, spin's figures | +0.25 a spin, an extra ×2 at the 720, then +0.5 a spin | **Session arm: as given** (×4 at four). **Codex arm: halved** (an eighth a spin, ×2 at four, a quarter after) | Codex's attack measured the quarters beating Lord 145 times of 192 against 139 for eighths, but the length rule carries the other kinds' damage (`attempts/codex/DESIGN.md`, departures). This is question 6, left open |
+| LN618, spot bonuses | spin a third and two thirds past the 720; 3 Block a grind; each flip one more; each Grip −1 off the closing-in; the Ultimate park | As given in both arms, the spin spot at each arm's own scale (session ×4.67 at a 720; Codex sixths then thirds). The Ultimate bonus (the star) stands at hard fights, bosses and the last park in both | The owner named an "Ultimate Skatepark"; a hard fight pays more (MapRules) |
+| LN608, Block by grinds held | a card that gives Block by the grinds landed | Both pools hold one: *Dig In* (session, 3 Block a grind on the bar), *Crooked Grind* (Codex, 2 a grind) | as given |
+| LN264, the 720's line | "consequences are for other people" | Said each time a debt goes, in lower case, built as given (2026-12-13) | as given |
+| LN499, an upgrade first | whether four of a kind needs an upgrade | No upgrade needed, in both arms | The feats grow by act (LN611), which already makes a later clear harder; an upgrade gate would add a second ladder that does the same job (LN174) |
+| LN569, a later debt asks an unused kind | an Ultimate of a kind not yet used | Not built; LN611's ladder takes its place | LN611 is the owner's later word on the same question |
+| LN318, a gift given unasked | the gods may give without an offer | Not built | LN321 and LN322: the offer stays a choice |
+| LN580, Act 4's redemption | she never lands and tricks all the same | Built as LN621 and LN622: *Skate with her* | as given |
 
 ## 1. What is scarce, in one sentence
 
-What is scarce in a turn is cover: the same energy and cards that put tricks in your line are the ones that keep it
-standing through the pursuers' turn, and a line you cannot cover has to land now.
+What is scarce in a turn is turns on the board: the same five cards and three energy buy the symbols that make a line
+pay and the cover that keeps it riding, and every turn it rides costs more than the one before.
 
-The reference's turn spends energy on a hand against shown intents, and every attack lands as it is played. Here
-nothing lands until the turn's end, and the question every turn asks is how much of the hand goes into the line and how
-much keeps it alive. A skater who covers every hit can carry a line into the next turn and add spin to all of it. A
-skater who cannot cover lands what she has. The research names this game's line as "tricks chained into one line,
-cashed on landing, lost on a bail" (research finding 1). The bail is skating's own gamble, and makers of skating games
-tuned the bail, never the chain (research finding 2, OlliOlli's "core pillar").
+The reference lands every attack as it is played. Here nothing hits until the turn's end, and the question each turn
+asks is whether the line rides once more. A ride makes the line richer (more symbols, a bigger multiplier, nearer a
+feat). It also gets dearer each turn (the closing-in hit doubles, decay takes one of each kind, Grip runs down). No
+yard game's turn is a priced ride of one growing line (section 14).
 
-## 2. The rules, as a player reads them
+## 2. The shared core: the rules as a player reads them
 
 ### 2.1 A turn, in order
 
-1. Your Block goes.
-2. **What she owes, first** (the risk module's turn start). A Bailiff she has been told about comes in. At a boss, one
-   Bailiff comes in for each debt she still owes, one a turn from the first turn.
-3. **The line, next** (the defining module's turn start). A line that came through their turn keeps its count and its
-   tricks, and its spin unwinds one half turn.
-4. You draw 5 (4 while a Bailiff stands: she is winded) and have 3 energy.
-5. You play cards, in any order. A trick adds its number to the line. A card that is not a trick does what it says.
-6. **End the turn:** land the line on a foe, or ride on. With nothing in the line, the turn just ends.
-7. Your hand is discarded, except a Long Rail while the line rides.
-8. The foes act, left to right. Each hit meets the line's step first (2.4), then your Block, then your health.
+1. Her Block goes, unless something keeps it (Last Rail, a part, a blessing).
+2. **The risk module first:** a Bailiff owed comes in (session arm), or nothing (Codex arm). Blessings that act at a
+   turn's start act.
+3. **The line next:** a line that rode keeps its tricks; a line that just landed starts empty (or with Four Under's
+   seed).
+4. She draws 5 and has 3 energy, plus what parts and blessings give.
+5. She plays cards in any order. A trick joins the line: its number adds to the line's total, its symbols go on the
+   bar. A card that is not a trick does what it says.
+6. **The end of the turn is one choice:** Land on a foe, or Ride on. With an empty line, ending the turn is a ride
+   with nothing in it: the closing-in hit still counts it (2.4).
+7. Her hand is discarded.
+8. The foes act, left to right. Then, if she did not land: the closing-in hit, then Grip or a wipe-out, then decay.
 
-### 2.2 The line
+### 2.2 The bar and the four kinds
 
-- **A trick** is a card whose words begin "+N to the line". Its number goes into the line at once. The line shows its
-  count, and beside it what the landing would deal now, with spin (the forecast).
-- **Kinds.** A trick is a flip, a grind, a grab, a spin, or plain. The starter's tricks are plain. A trick of the fight's
-  spot's own kind adds 2 more (rails and ledges for grinds, stairs and gaps for flips, bowls and ramps for spin, floors
-  for grabs: section 11.1).
-- **Landing.** The line hits the foe you name for its count, times its spin (2.3). If that foe falls, what is left goes
-  on to the next foe standing, left to right, each through its own Block. A Rattled foe takes half again from the
-  landing that reaches it first. Then the line is empty and its spin is 0.
-- **Riding.** The line stays open. Its count, its tricks and its spin carry into your next turn, and it has ridden one
-  more turn (the line shows "ridden 2").
-- **Closing in.** While the line rides, every hit on you is 2 more for each turn it has ridden.
-- **Lingering earns nothing (L76).** A line still open when the fight is won is gone. The fight pays the same however
-  long it ran.
+The bar shows the symbols in the line, by kind. Decay takes symbols off the bar. It never takes the line's total.
 
-### 2.3 Spin and the 720
+| Kind | Symbol (LN617) | God (story 3.2) | Job | Its build-up in a line | God trick at four |
+|---|---|---|---|---|---|
+| **Spin** | a circled arrow | the Carver, slaughter | damage | each spin multiplies the landing (the arm's curve) | **the 720**: the arm's jump (×4 session, ×2 Codex) |
+| **Grind** | a rail | the Scab, rot that endures | Block | grind tricks carry Block; readers pay Block a grind held | **Last Rail**: the Block she holds as she lands stays through the foes' next turn and her next turn's start |
+| **Hands** | an open hand | the Catch, schemes | Grip | each Hands symbol gives 1 Grip | **Dead Hang**: while four Hands lead the bar, a ride costs no Grip and the closing-in hit is skipped |
+| **Flip** | a halfpipe | the Kick, excess | holds the bar | each flip saves one symbol from decay (the arm's reading) | **Four Under**: the next line starts with one symbol of each kind this one held |
 
-- A spin trick winds half turns into the line: a 180 is one, a 360 two, a 540 three.
-- **The multiplier.** A landing deals a quarter more for each half turn: 180 is ×1.25, 360 ×1.5, 540 ×1.75. At four half
-  turns or more the landing is doubled again: a 720 is ×4, a 900 ×4.5.
-- **Unwinding.** A riding line keeps its spin, less one half turn each time it comes through their turn. A 360 ridden
-  through one turn is a 180 when the next turn starts.
-- **The 720 and the gods.** A landing of 720 or more while she owes lets her oldest debt go: if its Bailiff stands, he
-  walks off; if he has not come yet, he never does. The gods say the owner's line, once, to the letter and in his lower
-  case: "yeah, consequences are for other people." *(2026-12-13, LN263 and LN264: the 720 is four half turns, and the
-  line is the owner's, built first exactly as given; its numbers may move on evidence only, with a cause in
-  `run/changes.tsv`.)*
+**The hover lines (LN606), built as given for spin:** Spin: "Spin is the best for dealing large damage." Grind: "Grind
+is Block." Hands: "Each Hands trick gives one Grip. Grip lets you take a hit without wiping out." Flip: "Every flip
+saves one symbol when the line decays." A click opens the kind's wiki page (LN496).
 
-### 2.4 The bail
+**Grip** is a number beside the bar, not the Hands symbols on it (LN600). Decay takes Hands symbols, never Grip. While
+she rides, a turn of theirs that takes health spends 1 Grip. How long Grip lasts and what happens with none is the
+arm's (section 4).
 
-- While the line rides, a hit on you that is bigger than the Block you have left is a **bail**: the line is lost, count,
-  tricks, spin and all. You still take the hit.
-- **Hold.** If you have a Hold, the hit takes it instead and the line stays. One Hold, one hit. Hold lasts until used.
-- A bail can happen only during their turn, and only to a line you chose to ride (research Q-house-3). A line you land
-  is never at risk.
-- **A bail with debts open brings a Bailiff:** the gods collect when she falls. He is told at once (the screen says a
-  Bailiff is coming) and comes in at her next turn.
+### 2.3 Landing
 
-### 2.5 Debts and the Bailiffs (the risk module, section 5)
+The line hits one foe for what the arm's score says (section 4). What fells a foe carries on to the right, wrapping
+once. Then the line is empty. The Land button shows the number before she presses it, item by item: the line's
+total, the spin, and (Codex arm) the length rule.
 
-- **Gifts.** At Act 1's stash and at every Rest the gods offer one gift, which she may take or refuse: the wrapped card
-  *Dark Air* (1 energy: +8 to the line, two half turns), a heal to full, or a cracked board part (*Cracked Deck*: each
-  debt you owe adds 1 to every trick; *Velvet Bushings*: 1 more energy every turn for the rest of the act). In a fight,
-  the Owing push a debt on her unless she lands on them, the Oathless give her 2 more cards next turn for one, and the
-  card *Ask Them* takes one for 2 energy and 2 cards.
-- **A debt** is a crack in her board, shown on her plate and on the run bar, from the gift to the moment it lands or is
-  let go.
-- **When it lands.** At her next turn after a bail, and at the act's boss, where every debt still owed comes in, one a
-  turn, from the first turn. If the room would clear first, the next owed Bailiff comes in then (at most three times a
-  fight).
-- **A Bailiff** has 30, 45 or 60 health and hits for 10, 14 or 18 in Acts 1, 2 and 3, both half again for every other
-  debt she owes as he comes in. While a Bailiff stands she draws one card fewer. Beaten, he takes his debt with him.
-- **No debt outlives the run.** The last boss brings every one still owed.
+### 2.4 Riding on, and the closing-in hit
 
-### 2.6 The end of a fight
+- Riding keeps every trick (LN501). Their hits land on her.
+- **They close in:** one more hit at the end of their turn, 2 the first turn, then 4, 8, 16, 32 (LN619, as given). A
+  Hands spot takes 1 off it for each Grip she holds (LN618).
+- **The count is turns since her last landing (this draft's rule).** A turn that ends without a landing is a turn on
+  the board, line or no line, and a wipe-out does not reset the count; only a landing does. The two attempts counted
+  the line's rides, so the session's wipe-out set the count back to 2, and a deck that never landed could sit behind
+  its Block for ever at about 6 health a turn. Counted from the last landing, the same waiter loses 26 on turn 5 and
+  251 on turn 8 (17.7). The searching player never ends a turn without landing or riding a line, so the rule changed
+  none of its runs.
+- **Decay:** after their turn, the bar loses one symbol of each kind it holds (LN599). Flips save symbols, by the arm's
+  reading.
+- **The Ride button** shows, before she chooses, what their turn will take, the closing-in hit, whether she spends
+  Grip or wipes out, and the bar after decay (LN502; the contract's `endTurnPlan` and `forecast`).
 
-- The fight is won when every foe is down, Bailiffs included.
-- A Bailiff standing at no point is a debt still owed: it carries to the next fight.
-- Hold, Stoked and spin end with the fight.
+### 2.5 The god tricks, and the lead rule (LN521, LN522, LN533)
 
-## 3. Every count the fight shows (LN172, LN174)
+Each kind has a god trick at four symbols, and each pays in its own manner (table 2.2). **A landing pays the god trick of
+its lead kind only:** the kind with the most symbols on the bar; a tie goes to grind, then Hands, then flip, then
+spin. The 720's multiplier is spin's curve and always applies at four spins, so a tied Groove pays the 720 and one
+other god trick.
 
-| Count | Where | What raises it | What spends it | What it does | What a player says of it | The decision only it asks |
-|---|---|---|---|---|---|---|
-| **Line** | under her feet, with the landing's forecast beside it | every trick | a landing (it hits); a bail, a polish or a heave (it is lost) | lands on a foe and carries on past him | "Everything I've done is in the air until I land it." | land now, or ride on |
-| **Spin** | beside the line, in degrees, with its × | spin tricks, Wind Up, Bell-Metal Bearings | a landing; unwinds a half turn each ride | a quarter more a half turn; doubled at 720; a 720 lets a debt go | "Every 180 adds a quarter. Land a 720 and it's four times, and the gods let one go." | spend this hand on spin to finish, or keep building |
-| **Ridden** | a small number on the line | riding through their turn | a landing or a bail | their hits are 2 more for each | "The longer I hold it, the harder they hit." | one more turn, or land |
-| **Hold** | a chip on her plate | grabs; Slate Grip Tape | a hit that would bail the line | keeps the line through that hit | "A grab keeps my line when a hit gets through." | ride into a hit Block can't cover |
-| **Debts** | cracks on her plate and on the run bar | the gods' gifts; Ask Them; the Owing; the Oathless | a bail (a Bailiff comes); the boss (they all come); a 720 (one goes) | each is a Bailiff | "Every crack is a Bailiff the next time I fall, and all of them at the boss." | take the gift; ride or land while owing |
-| **Stoked** | a chip on her plate | Pump | the fight's end | every trick adds 1 more | "Every trick's worth one more now." | energy now for later |
-| **Health, Block, energy, coin** | as the shell draws them | as the reference | as the reference | as the reference | | |
-| **Foe: Rattled, Slowed** | chips under the foe | Pressure Flip; Carve | the landing that reaches it; its turn | half again from a landing; its hits a quarter less this turn | | |
-| **Hers: Grabbed, Roped, Winded** | chips on her plate | the Greedyguts; the Attendants; a Bailiff standing | landing on the grabber; her turn's end; the Bailiff beaten | can't ride, lands only on him; grinds add nothing; one card fewer | | |
+Why the lead rule. The session tried five forms of a god trick for the other three kinds and dropped each, because a
+deck of every kind collected all four and beat the focused decks (its section 8.3). With one god trick a landing, a
+Groove pays no more god tricks than a focused line does. Measured (17.4): switching them off moved the session's arm by +1.5
+and +2.5 points and Codex's by −4.5 on dev, which did not hold on confirm (+0.5).
+They did not lift the even mix (session +3.5 and +3.0 with them on, inside noise). They are built because the owner
+asked for them. They are not a balance lever.
 
-**Two counts, two jobs.** The line is a sum and spin a multiplier: the line asks whether to land, spin asks whether
-this hand finishes. Block is an amount that stops health and line alike; Hold stops one hit of any size from bailing
-the line and stops no health. Ridden is the risk inside a fight; debts are the risk across the run. No count pays only
-at one far number: spin pays at every half turn and doubles at the fourth.
+All four Ultimates count for the feats whether or not they lead.
 
-## 4. No safe place to wait, and no fight a person cannot leave (LN180, LN154)
+### 2.6 Spots (LN616, LN617, LN618, LN638)
 
-- **What waiting costs.** The state that stops their threat without ending the fight is a line ridden under full cover.
-  Holding it costs more each turn: every hit grows by 2 for each turn ridden on top of each foe's own growth (1 a time
-  it acts, no count shown and no turn named, L75), spin unwinds, the Attendants polish tricks off it, the Licensed charge
-  for it and the Huntsman hits a big one. Two waiters were read, each for the harness's `wait.turns` turns and then the
-  searching player (section 14.6): one that only covers, and one that builds and rides but never lands. Both lose more
-  health a waited turn than the plain player, by more than `wait.cost`, in the middle fight of every plain and hard tier
-  on both seed pools: 3.6 to 13.0 health a turn. Boss cells read 0 to 6.0 in the middle fight, and 0 where both
-  players mostly lose the fight.
-- **No state undoes her work every turn without an answer she holds.** Grabbed forbids riding, never landing, and ends
-  when she lands on the grabber. Roped lasts one turn and stops grinds only. A polish or a heave takes tricks off a
-  riding line only: a landed line is safe. The Huntsman's net falls only on a riding line of 25 or more: land under it.
-  The Forewarned hide only from a riding line: land, and the next turn shows them. The lord's sand takes 6 from the
-  next landing, 12 at most. A Bailiff can be beaten or let go. No fight of the 1,350 in the players reading timed out (810 dev, 540 confirm).
+Every fight is at a spot. A spot wears its kind's symbol, the same as on the cards. Its shape gives its kind, from the
+story's table (story 6.9), which mends the look's stand-ins that LN638 names:
 
-## 5. The risk module: debts (L62)
-
-- **What it keeps.** Run state: the debts owed. Fight state: the Bailiffs told and not yet in, and the bail count it has
-  last read.
-- **What it reads.** The defining module's public count of bails (the line's `bails`, which never falls) at its turn
-  start, and the defining module's landing event at the turn's end, whose spin it reads (`heard`): a landing of four
-  half turns is a 720.
-- **What it writes.** Its own state; enemies, through core's verbs (`addEnemy` for a Bailiff, `defeatEnemies` as fled
-  for one let go); its own `draw` (one fewer while a Bailiff stands); and the run, between fights, through its `hub`
-  (the gift and the debt).
-- **What it never writes.** Anything of the line: its count, tricks, spin, ridden, Hold or bails. A 720 lets a debt go
-  without touching the line, and a Bailiff's hit reaches the line only through the chassis's hit, meeting the line's
-  step before Block as any foe's does (X4 contract, "its bill lands through chassis paths").
-- **Its relics (B1.4-risk-relics):** *Cracked Deck* (a gift: each debt you owe adds 1 to every trick) raises the
-  upside; *Bailiff's Receipt* (Bailiffs come in at half health) softens the cost.
-- **How it differs from the yard's three earlier risks.** Drunk is a drink now and its cost next turn; the noise is an
-  arrival told by what you dug; the dare is a bet that gives nothing until it is won. The gods give first, collect when
-  she falls or at the boss, and let a debt go for a trick she lands, not a bet she names (research finding 4; binds
-  house-40).
-
-## 6. Growth systems that multiply (L9)
-
-| System | Between fights | What it raises |
+| Shape | Kind | Bonus (LN618) |
 |---|---|---|
-| **The deck** | a card after every fight; the Shop | tricks a turn, and the kinds in the line that scalers read |
-| **Upgrades** | the Rest's other half: fix the board | the number a trick adds (+3), or a scaler's step (+1), or a cover card's Block (+3) |
-| **Board parts** | a hard fight, a boss, a Stash, the Shop | cover (turns a line can hold), spin, Hold, a bail softened, a first trick lifted |
-| **The gods' gifts** | the stash, every Rest | energy (tricks a turn), spin (*Dark Air*), every trick (*Cracked Deck*), health; each a debt |
+| rail, ledges | grind | 3 Block for each grind symbol played |
+| ramp | flip | each flip saves one more symbol |
+| bowl, floor | spin | spin's step is a third (the arm's spot curve) |
+| stairs, gap | Hands | each Grip takes 1 off the closing-in hit |
 
-A landing is about (tricks a turn × number a trick) × turns the line holds × the spin multiplier. The deck raises the
-first factor and the kinds the scalers read, upgrades the second, board parts the third and fourth, and gifts all four
-at a price. A 720 on a line of 21 lands 84; the same line at 180 lands 26.
+- Half the fights or more carry two kinds (LN616). Every boss carries two.
+- **The star (the Ultimate bonus):** at hard fights, bosses and the last park, the second printed symbol of a kind
+  played in a turn adds one more of that kind, once a kind a turn.
+- The last park carries all four kinds and the star (LN616).
+- A rope (the Attendants) shuts the spot's bonus for one turn; the Teeming do not eat the spot here (17.6 reads the
+  parties as built).
 
-## 7. Archetypes and their routes (L25, P1, LN137, B5.24-routes)
+### 2.7 The gods' offer and the feats
 
-### 7.1 The five routes
+- **Where:** the stash, every Rest, and the pump room (Act 4's Rest). The act's god speaks the offer (story 3.2).
+- **What:** two blessings she does not hold, **drawn from all four gods** (LN632: tying an act's offers to its god would
+  silence three of the four answers there).
+- **How many:** any of those shown (LN317), at most two an act, eight a run (LN612). A place left empty when the act
+  ends is gone.
+- **Walk on** stays as built (LN597).
+- **The feats, by act (LN611):**
 
-Each route names its scaler (what grows with a count the game keeps) and what the player arranges to feed it. None
-reaches its height alone or beside any cards: section 14.3 reads each three ways.
+| Act | The feat | Its name on screen |
+|---|---|---|
+| 1 | four of one kind, or three different kinds | an **Ultimate** (spin's is the 720), or a **Hat Trick** |
+| 2 | four of one kind and one each of the other three | the **4x4** |
+| 3 and 4 | four of each kind | the **Emperor's Own Groove** |
+| 4, twice in one line | eight of each | the **8x4** |
 
-| Route | Scaler, and the count it reads | What the player arranges | Its height, once arranged | Its own steep cost (P1) | Decisions late in a run (LN137) |
-|---|---|---|---|---|---|
-| **The Long Line** | *Long Rail*: +3, and 6 more for each grind in the line; stays in the hand while the line rides | grinds (their Block is the cover that lets the line ride), Hold, *Organ-Pipe Trucks* | two or three Long Rails held through a three-turn line of five grinds: +33 each, a landing over 100 | one bail loses three turns of work; their hits grow every turn it rides | land before the Huntsman's net, under the Attendants' polish, before a boss's heave |
-| **The 720** | the spin multiplier: a quarter a half turn, doubled at four | several spin cards, *Wind Up*, *Bell-Metal Bearings*, and *Scout the Spot* to find them in one hand | a 720 every second turn on a line built while riding: ×4 | spin cards are small alone; a riding line unwinds; a spinning line still bails | spin now, or ride one more turn and lose a half turn; which debt a 720 should let go |
-| **The Quick Line** | *Tre Flip*: +3, and 6 more for each flip in the line | many cheap flips, draw, *Flip Session*, Rattle | a hand of flips landed every turn: a Tre Flip after four flips adds 27, twice that under Flip Session | no cover: it lands every turn and takes every hit; the Unbending's Block eats small landings | which foe to Rattle and land on; when to ride one turn past a Block turn |
-| **The Dark Line** | *Owe It*: +3, and 3 more for each debt you owe | gifts and *Ask Them* for debts; spin to let them go | five debts and a Cracked Deck: every trick +5, Owe It +18 | every bail brings a Bailiff, half again for each other debt; the boss brings them all | take one more gift or not; which debt to let go; whether to ride at all while owing |
-| **The Held Line** | *Method Air*: +4, and 4 more for each Hold you have | grabs (*Stalefish*, *Indy*, *Melon*), *Slate Grip Tape* | Method Air at four Hold: +20, and the line rides through anything once | grabs are small tricks; Hold spent on a bail is spent | spend Hold to keep a line, or keep it for Method Air |
+- A debt asks the feat of the act she is in. One feat clears one debt; a line that holds two disjoint feats clears two;
+  three, three (LN615). Once the bar holds one feat and a second debt is due, the bar says "Land 3 more to clear both
+  debts" (LN615); nothing says the rule up front.
+- When a debt goes, the gods say "yeah, consequences are for other people." (LN264). When she lands a feat the act no
+  longer counts, the screen's count says so; the gods' "we've seen that." is left unsaid until the build has the event
+  (story 12).
+- **Free and clear:** eight blessings held and no debt owed. Only a feat clears a debt in both arms. Codex's arm also
+  lets Wheels erase one at the last Rest (its own rule).
+- Blessings names follow LN637: none is named Grip, and the energy blessing of the Carver is not named Speed (Wheels
+  asked the Kick to be fast). In Codex's data its *Speed* becomes *Frenzy*.
 
-The routes multiply each other without a word on a card saying so (LN238): a Long Line is the base a 720 doubles; the
-Held Line lets either ride through a hit Block cannot cover; the Dark Line's gifts hand the 720 its spin (*Dark Air*)
-and its energy (*Velvet Bushings*); *Late Flip* (+5 while the line is spinning) joins the Quick Line to the 720;
-*Everybody Falls* (+10 more if her line has bailed this fight) pays a line that took the risk and lost.
+### 2.8 A Bailiff hits in his god's manner (story 3.3)
 
-### 7.2 What the simulation read
+The story asks that a debt take back what its blessing gave. Each Bailiff wears his god's sign and hits his god's way:
 
-The route reading is section 14.3. With partners, every route clears the growth line on the dev seeds (2.51 to 7.06);
-on the confirm seeds the Quick Line reads 2.35, under it. Alone (the starter and the scaler, up to three copies) none
-reaches 1.7. Among 48 random hands of three from the pool, no scaler clears more than 1 of 48 on dev and 2 of 48 on
-confirm, and no hand clears without a scaler.
+- **the Carver's** hits a quarter harder;
+- **the Scab's** hit meets only half her Block (the rot);
+- **the Kick's** hit, if it takes health while she rides, spills one symbol of the line (a flip saves it first);
+- **the Catch's** hit, if it takes health while she rides, costs one more Grip.
 
-Each finding below is a theory, tested (LN85, LN86).
+It is a flag on the Bailiff's hit that the defining module reads in its own step before Block, so the risk module
+writes nothing of the line (L62; 16.3). Measured in the session's arm: +0.0 and +1.0 points with it off, so it costs the
+player nothing she can see in a run's result. It is in the sinister words and pictures (LN577) more than in the numbers.
+This draft's simulation did not play it inside Codex's Bailiff line.
 
-- **The Quick Line sits at the line** (2.51 dev, 2.35 confirm). Theory: it has no cover, so in the stress fights it
-  lands every turn into each foe's Block and never rides past a Block turn; and three energy caps it at three flips
-  without *Heelflip*. Test: Tre Flip at 7 a flip, or a cheap flip that draws.
-- **The Dark Line reads far above the others** (7.06, 5.86). Theory: its cost is the Bailiffs, and the stress fights
-  hold no boss and give her ten times her health, so the debts never bite there. In whole runs a deck that takes every
-  gift dies in Act 1 two times in three (14.4). Test: read the route in runs, not in the stress fights.
+### 2.9 Act 4: the shared parts (LN613, LN614, LN620, LN621, LN622, LN633)
 
-### 7.3 Board parts (L21, L28, LN139)
+- **The pump room:** a Rest (heal or fix), the last offer of two, and Wheels's word against it (story 7.4). On Regular
+  the seam heals her fully, so the Rest's live choices are the fix and the offer (LN634).
+- **The Last Park:** all four spot kinds and the star.
+- **Velvet** stops at 1 health (LN620). She rides every turn and never lands; her own moves are small hits and offers.
+- **The rails' Bailiffs.** Two stand on her account on every run (story 7.4). Each has 20 health and hits 3, doubling
+  each turn he stands. They give a landing a foe that is not Velvet. The Bailiffs for Scuff's own debts come as the arm
+  says. This settles LN633's reading: the rails' two are Velvet's, and Scuff's own come in beside them.
+- **At 1 health,** a second control stands beside Land when she holds eight blessings, owes for none and the line holds
+  the 8x4: **Skate with her** (LN622). Choosing it is the secret ending. Otherwise **Hit** brings out the Receiver, a
+  normal boss fight in the same encounter (LN620).
+- The order of those steps (one landing for all, or Velvet first) is question 5, behind the switch.
 
-Board parts are made from what the places are made of (section 11.2). Their names are the places'.
+### 2.10 The run around it
 
-| Part | Rarity | Does | Row |
+- **The first pick (LN545, LN551):** at Act 1's home, after the run's first fight, the stash under the rail holds three
+  parts drawn at random. She picks one. The gods' first offer lies beside them, two wrapped blessings, which she may
+  take or leave. The story's paragraph, the screen list's mark and `test/story.test.ts` change with this at T4.
+- **Gold, as in Slay the Spire (LN540, LN541):** 10 to 20 for a fight, 25 to 35 for a hard fight, 95 to 105 for a
+  boss. She starts with 99.
+- **Rewards:** a fight shows 3 cards (common 60, uncommon 33, rare 7 in a hundred). A hard fight shows 3 at 45, 40, 15
+  and one part of two. A boss shows three rares and one part of three. A Stash stop is one part of two.
+- **The shop (LN538):** 7 cards (five at a hard fight's odds and two only sold there), 3 parts, one removal. Commons 50,
+  uncommons 75, rares 150; parts 150, 200 and 260; the removal 75, then 25 more each time, shown only when clicked, with
+  a way back out (LN539).
+- **A Rest** heals 30% of her most health or fixes one card. Between acts she heals the story's share of what she is
+  missing (`SEAM_HEAL`).
+- **A fix changes how a card plays (LN529, LN530):** one more symbol, one less energy, one more draw, a reader that
+  reads for more, or Block that stays. Never a bump of the number alone. Each arm's card file states each fix; a right
+  click shows it (LN528).
+- **Cans** (the story's potions) stand as the pack has them: none until ask `T3-cans` is answered.
+- **Starter:** 5 Ollie, 4 Brace, 1 Boneless: weak plain cards of no kind, so every trick taken is better than what it
+  sits among (LN77).
+
+## 3. What this draft adds to the shared core, and why
+
+| Addition | Owner's words | Neither attempt had it because | Measured |
 |---|---|---|---|
-| *Bell-Metal Bearings* | common | your first spin trick each turn turns a half turn more | spin: makes |
-| *Slate Grip Tape* | common | start each fight with 1 Hold | the line: makes Hold |
-| *Organ-Pipe Trucks* | common | grinds give 2 more Block | the line: cover |
-| *Shrine Nose* | common | your first trick each turn adds 3 more | the line |
-| *Trench Wheels* | uncommon | your first trick each turn adds 2 more while your line is riding | the line: pays riding |
-| *Brass Kicktail* | uncommon | every half turn you spin gives 1 Block | spin: converts |
-| *Patchwork Deck* | uncommon | a landing with four kinds of trick in it deals a quarter more | L28: pays for variety |
-| *Wire Pads* | uncommon | a bail keeps a third of the line | softens the bail |
-| *Bailiff's Receipt* | uncommon | a Bailiff comes in at half health | B1.4: softens the debt |
-| *Plinth Bearings* | rare | a riding line's spin does not unwind | **L21: removes a constraint**, so a spin deck goes all in on long spinning lines |
-| *Cracked Deck* | the gods' | each debt you owe adds 1 to every trick | B1.4: raises the debt's upside |
-| *Velvet Bushings* | the gods' | 1 more energy every turn, for the rest of the act | the gods' energy, for a debt |
+| God tricks for grind, Hands and flip, paid for the lead kind only (2.5) | LN521, LN522, LN533 | the session dropped five forms that paid the mix; Codex named them and gave them nothing | neutral on wins in both arms; did not lift the mix |
+| The closing-in counts turns since the last landing (2.4) | LN180, LN619 ("for being on your board") | both counted the line's rides | no change to the searching player; closes the session's safe wait (17.7) |
+| Spots keyed by the story's shapes (2.6) | LN616, LN617, LN638 | both used stand-in shapes | not a balance change |
+| The star at hard fights, bosses and the park (2.6) | LN618 | the session had it only at the park, Codex on two fights an act by a fixed list | played in both arms |
+| Offers drawn from all four gods, two shown at the stash, each Rest and the pump room (2.7) | LN632, LN317, LN612 | the session offered at Rests only | played in both arms |
+| A Bailiff hits in his god's manner (2.8) | story 3.3, LN577 | the story's want came after both | no measurable cost (session arm) |
+| The rails' two Bailiffs on Velvet's account (2.9) | LN633, LN621 | the story came after both | played in both arms |
+| Spire's gold, one shop, one reward table for both (2.10) | LN538, LN540, LN541 | the two differed (Codex's boss gold 50 to 70) | played in both arms |
+| Hard fights two or three an act (11) | LN552, L23 | the map had one to three | not simulated (fixed road) |
 
-**L28.** The parts push one kind each (*Bearings* spin, *Trucks* grinds, *Grip Tape* grabs), and *Mixtape* (+2 for each
-kind of trick in the line) and *Patchwork Deck* pay for a line of many kinds. **LN139.** *Shrine Nose* lifts every deck's
-first trick and keeps no place, so it is +3 once a turn, small. *Pump* lifts every trick by 1 for the fight, and keeps a
-card's place and a turn's energy. *Cracked Deck* lifts every trick, and is paid for in debts.
+None of these settles a question of section 5. Each is a shared rule a switch would not split.
 
-### 7.4 Buffs and debuffs, each made and read (L27)
+## 4. Behind the switch: each attempt's own rules
 
-| State | On | Made by | Read by |
-|---|---|---|---|
-| Hold | her | Indy, Melon, Stalefish, Slate Grip Tape | a hit that would bail; Method Air |
-| Stoked | her | Pump | every trick's number |
-| Rattled | a foe | Pressure Flip | the landing that reaches it first (half again) |
-| Slowed | a foe | Carve | its hits this turn (a quarter less) |
-| Grabbed | her | the Greedyguts, the Cook | the end-turn menu: land on him only, never ride |
-| Roped | her | the Attendants | grinds add nothing this turn |
-| Winded | her | a Bailiff standing | her draw (one fewer) |
-| Debt | her run | gifts, Ask Them, the Owing, the Oathless | Owe It; Cracked Deck; a bail; the boss; a 720 |
+`bargain` is one tuning value of the defining module, read by both modules (16). Its two values carry these rules, as
+each attempt's third design wrote them (`attempts/session/rules.json`, `attempts/codex/rules.json`).
 
-### 7.5 Deck manipulation twice is better than once (L26)
+| Rule | `session` | `codex` |
+|---|---|---|
+| **The landing** | the line's total × spin (×1.25, ×1.5, ×1.75, then ×4 at four and +0.5 a spin after; the spot a third) × card multipliers | points + points × spin (an eighth, ×2 from four, a quarter after; the spot sixths and thirds) + **the length rule**: the longest kind adds, for each of its symbols, 4 × its length, 6 more if a second kind is there and 28 more for each ride; then card effects |
+| **Flip** | a flip is lost in place of the symbol it saves (spin first, then grind, then Hands); flips decay no other way | each flip held saves one kind every ride, itself included; flips decay like the rest |
+| **Grip and the wipe-out** | Grip is kept all fight; with none, a ride's hurt **loses the line** | Grip lasts until she lands; with none, a wipe-out costs 4 more health and an energy next turn, and **the line is kept** |
+| **The closing-in hit** | meets her Block | goes through Block |
+| **Riding with a pair** | nothing | 5 Block once |
+| **Which feat clears which debt** | the god's own kind leads: an Ultimate of it, or a Hat Trick with it; the 4x4 led by it; the Groove is every god's | any kind, any god |
+| **A blessing works** | when its debt is cleared (asleep until then) | at once, kept for good, paid or not |
+| **Its price** | nothing to take; its Bailiff takes 4 of her most health each fight he leaves unpaid; she may hand a sleeping one back at a Rest | 6 health and 6 most health at taking, and the Rest's heal or fix in Acts 1 to 3; a missed feat pays a toll of 10, 14, 18, 20 once |
+| **The Bailiff** | a foe in her next fight and every fight after until paid: 30, 60, 120, 180 health by act; first hit 4, 6, 8, 16, 35% harder for each blessing held; doubles each turn he stands; knocked out, gone for that fight | a judge before her next fight: one line of her symbol cards, dealt face up, hands of three, up to five, nothing to hit; he hits only on rides, 3, 4, 5 at first and 2, 3, 4 more each ride; one landing settles |
+| **The last park's order** | Velvet (60 health) stands in front of the Bailiffs; one landing must put her at 1 and hold the 8x4 | Velvet (12 health) goes to 1 first; then the last Bailiffs come and the 8x4 is built in their line |
+| **The Receiver** | 9,000 health, hits that grow | 3,880 health, 19, 29, 39, 49 and 9 more through Block |
+| **Its foes' shape by act** | health ×1, ×2.2, ×4.4; hits 70%, 85%, 100% | health ×1.6, ×3.6, ×8.6; hits ×1, ×1.37, ×1.78 |
+| **Its own extras** | giving a blessing back at a Rest | played tricks locked until she lands; a kind picked each act fills the first reward slot; Call cards |
+| **Its pool** | 151 cards and 48 parts written, 76 cards and 26 parts played; twelve blessings | 80 cards and 16 parts; twelve blessings |
 
-*Scout the Spot* (0 energy): look at the top three cards of your draw pile and take the best; if you have scouted
-already this turn, take all three. The 720 needs four half turns in one line, and a riding line unwinds, so a spin deck
-wants its spin cards in one hand: two Scouts in a turn find them where one rarely does. *Long Rail* stays in the hand
-while the line rides, so a rail drawn early waits for the grinds. *Melon* and *Crooked Grind* draw.
+The foes' level is set again in the build for each arm (section 7 of the side by side). This draft's simulation keeps
+each arm's own shape and sets one level per arm (17.1).
 
-### 7.6 Snowballing (L133)
+## 5. The six questions, left open (LN636), and what one roof reads on each
 
-Inside a fight a ridden line snowballs: each turn adds its tricks, and spin multiplies all of them at the landing.
-Across a run the four systems multiply (section 6). The bail, closing in and the unwinding spin are the steep costs of
-the snowball (P1), and none of them is averaged into it.
-
-## 8. Hidden intent and its answer (B5.23-hidden)
-
-One party hides its intent. **The Forewarned** watch a skater who is still: their intents are hidden on a turn her line
-rode into. Her answer is visible and hers to choose: land the turn before, and the next turn shows them. Their plate
-shows a closed eye while it is hidden, and its tooltip says why. The share of Forewarned turns hidden, and how often a
-player lands to see them, are T5's to measure on the pack (B5.23-hidden asks that both be measured).
-
-## 9. The cards
-
-33 card kinds: the starter's 3 and a sample pool of 30, and one card the gods give. Draft numbers. "Line" is the
-number a trick adds; an upgrade adds 3 to it, 3 Block to a cover card, or 1 to a scaler's step.
-
-| Card | Rarity | Energy | Kind | Words | Core |
-|---|---|---|---|---|---|
-| **Ollie** ×5 | starter | 1 | plain | +6 to the line | line (bears) |
-| **Brace** ×4 | starter | 1 | — | 5 Block | |
-| **Boneless** ×1 | starter | 1 | plain | +4 to the line. 4 Block | line (bears) |
-| Kickflip | common | 1 | flip | +7 to the line | line (bears) |
-| Heelflip | common | 0 | flip | +3 to the line | line (bears) |
-| Pressure Flip | common | 1 | flip | +5 to the line. Rattle a foe | line (bears) |
-| Tre Flip | uncommon | 1 | flip | +3 to the line, and 6 more for each flip in it | line: pays |
-| Late Flip | uncommon | 1 | flip | +4 to the line; 5 more if it is spinning | spin: pays |
-| Flip Session | rare | 1 | — | This turn, every flip adds its number twice | line: multiplies |
-| 50-50 | common | 1 | grind | +4 to the line. 4 Block | line (bears) |
-| Boardslide | common | 1 | grind | +3 to the line. 6 Block | line (bears) |
-| Nosegrind | common | 2 | grind | +6 to the line. 8 Block | line (bears) |
-| Long Rail | uncommon | 1 | grind | +3 to the line, and 6 more for each grind in it. Stays in your hand while your line rides | line: pays |
-| Crooked Grind | uncommon | 1 | grind | +4 to the line. If it has ridden, draw 1 | line: pays |
-| Lockdown | uncommon | 1 | — | 11 Block | (cover) |
-| Indy | common | 1 | grab | +4 to the line. 1 Hold | line: makes Hold |
-| Melon | common | 1 | grab | +3 to the line. 1 Hold. Draw 1 | line: makes Hold |
-| Stalefish | uncommon | 1 | grab | +2 to the line. 2 Hold | line: makes Hold |
-| Method Air | uncommon | 2 | grab | +4 to the line, and 4 more for each Hold you have | line: pays |
-| Frontside 180 | common | 1 | spin | +3 to the line. A half turn | spin: makes |
-| Kick Turn | common | 1 | spin | +3 to the line. A half turn. 3 Block | spin: makes |
-| 360 | uncommon | 2 | spin | +4 to the line. Two half turns | spin: makes |
-| Wind Up | uncommon | 0 | — | Your next spin trick this turn turns a half turn more | spin: multiplies |
-| 540 | rare | 2 | spin | +5 to the line. Three half turns | spin: makes |
-| Owe It | uncommon | 1 | plain | +3 to the line, and 3 more for each debt you owe | debts: pays |
-| Ask Them | uncommon | 0 | — | You owe one more debt. Gain 2 energy. Draw 2 | debts: makes |
-| Everybody Falls | rare | 2 | plain | +10 to the line; 10 more if your line has bailed this fight | line: pays |
-| Scout the Spot | common | 0 | — | Look at the top 3 of your draw pile, take the best. If you scouted already this turn, take all 3 | (L26) |
-| Mixtape | uncommon | 1 | plain | +2 to the line, and 2 more for each kind of trick in it | line: pays (L28) |
-| Pump | uncommon | 1 | — | Stoked: every trick adds 1 more, this fight | |
-| Bail Out | common | 0 | — | Take half the line out as Block | line: converts |
-| Drop In | uncommon | 1 | — | Land the line now on a foe, spin and all, and start a new one | line: cashes in |
-| Carve | common | 1 | plain | +4 to the line. Slow a foe | line (bears) |
-| *Dark Air* | the gods' gift | 1 | spin | +8 to the line. Two half turns | spin: makes |
-
-**LN77.** The starter is five plain tricks, four Blocks and one Boneless, which any deck could hold, and has no kind,
-no spin and no Hold, so every card taken outdoes the cards it sits among. A larger deck's cost is lessened by
-*Scout the Spot* (finds the card the turn needs) and by *Long Rail* waiting in the hand. **LN297.** No scaler counts
-what a deck starts with: flips, grinds, Hold, debts, kinds and spin are all things the starter has none of, so a
-scaler pays only for cards the deck went out of its way to take. **LN141.** A grind's Block protects her and lets the
-line ride, and grinds are also what Long Rail counts, so a grind both covers and feeds the rail; *Brass Kicktail* turns
-spin into Block. Both pay twice for one play, and section 18 keeps them under measure.
-
-### 9.1 The core mechanics' shares (LN177)
-
-Counted by section 4 of `docs/yard/research/reference-mechanic-share.md`: strict is makes or pays; wide adds the cards
-that bear it or lean on it. Of 33 card kinds (starter kinds once; the gods' card apart) and 12 parts.
-
-| Mechanic | Strict cards | Wide cards | Parts acting on it (own, makes or pays) | Floors (section 8) |
+| # | The question | Session | Codex | Read here (17), same player, same seeds, settling nothing |
 |---|---|---|---|---|
-| **The line** | 13 (39.4%): Tre Flip, Late Flip, Flip Session, Long Rail, Crooked Grind, Indy, Melon, Stalefish, Method Air, Mixtape, Everybody Falls, Bail Out, Drop In | 27 (81.8%): every trick bears it | 6: Slate Grip Tape (makes), Trench Wheels (pays), Organ-Pipe Trucks, Wire Pads, Shrine Nose, Patchwork Deck | met |
-| **Spin** | 6 (18.2%): Frontside 180, Kick Turn, 360, 540, Wind Up, Late Flip (and *Dark Air*) | 8 (24.2%): with Scout the Spot and Drop In | 4: Bell-Metal Bearings (makes), Plinth Bearings (pays), Brass Kicktail (converts), Velvet Bushings (leans) | met |
-| **Both, a card once** | 18 (54.5%) | 29 (87.9%) | | met (14.7% and 24%) |
-| Debts (the risk module) | 2 (6.1%): Ask Them, Owe It | 3 (9.1%): with Everybody Falls | 3: Cracked Deck, Bailiff's Receipt, Velvet Bushings | not a core mechanic; under the floors if a later stage names it one |
+| 1 | Is the Bailiff a foe in her fights or a judge between them? | foe | judge | As a foe, 68 of 121 and 48 of 108 feats land with no other foe standing: she clears the room and builds the feat in front of him, the shape LN562 names, priced by his doubling hit. As a judge, no feat lands in a fight at all |
+| 2 | Does a god want his own kind? | yes | no | The judging focused deck clears 43% and 39% of its debts by a feat in the session's arm, 95% and 93% in Codex's |
+| 3 | Is a blessing hers when taken or when paid? | paid | taken | Taking everything shown loses 92% to 94% of session runs and every one of 400 Codex runs |
+| 4 | How much is a blessing chosen well worth; does the secret road cost the ordinary win? | | | The judge gains nothing in either arm (session −5.5 and −10.0; Codex 0.0 and 0.0). One at a time: session −24.5 and −19.5, Codex +6.5 and +9.0 |
+| 5 | The 8x4 in the landing that drops Velvet to 1, or after? | one landing | after | Neither arm's planner here redeemed her in 400 runs (17.8) |
+| 6 | Should a long line of grinds, flips or Hands hit hard by itself? | no | yes | Session: decks led by spin win 70% and 65%, by grind 39% and 23%. Codex: the four kinds win 18 to 31 runs of about 50 each |
 
-**Each core mechanic in all its shapes.** The line: makers of different shapes (flat, with Block, with Hold, free,
-with draw), payers (Tre Flip, Long Rail, Method Air, Mixtape, Everybody Falls), a multiplier (Flip Session), a converter
-(Bail Out), a cash-in (Drop In). Spin: makers (one, two, three half turns; with Block; the gods' free-standing two),
-a multiplier (Wind Up, Bearings), a payer (Late Flip), a converter (Kicktail), and its cash-in, the 720, which turns
-spin into a debt let go.
+The two smaller ones (a flip spent or kept; a wipe-out that loses the line or costs health) stay with their arms.
 
-## 10. The example fight
+## 6. Every count the fight shows (LN172, LN174)
 
-Section 10 is the simulation's searching player, seed 2001 (`example2.py`): a deck of the starter, 360, Frontside 180,
-Kick Turn, Wind Up, Long Rail, 50-50, Stalefish and the gods' *Dark Air*, with Slate Grip Tape, owing one debt, at Act 1's
-boss, the Pay Wagon (120 health; it armours, fires its cannon, loads its strongbox with her coin, and calls troopers
-one at a time).
-
-1. **The boss brings what she owes.** She owes one debt, so a Bailiff (30 health, hits 10) comes in with the wagon.
-   With him standing she draws 4. Hand: Ollie, Frontside 180, Ollie, 50-50. The wagon will armour (no hit). She plays
-   50-50 (+4), Ollie (+6), Frontside 180 (+3, a half turn): line 13 at ×1.25. She lands it on the wagon before its
-   armour goes up: 16. Her Hold is 1 from the tape. The Bailiff hits; health 64.
-2. **The 720.** Wagon 104 behind 16 armour; it will fire its cannon. Hand: 360, Boneless, Kick Turn, *Dark Air*. She
-   plays *Dark Air* (+8, two half turns) and 360 (+4, two more): line 12, spin 720, ×4. She lands on the wagon: 48,
-   of which 32 gets past the armour. **The gods let her debt go: "yeah, consequences are for other people."** The
-   Bailiff walks off. The cannon hits; health 53.
-3. Hand: Stalefish, Ollie, Wind Up, Brace, Ollie; the wagon will load its box. Stalefish (+2, 2 Hold), Brace, Ollie:
-   line 8, landed for 8. Health 51.
-4. **Riding.** The wagon will call a trooper (no hit). Hand: Long Rail, Brace ×3, Ollie. She plays Ollie and two
-   Braces and **rides** with 6 in the line. Long Rail stays in her hand.
-5. **Riding through the cannon.** Hand: Long Rail, 360, Ollie, Kick Turn, Ollie, Brace. She plays 360 and Kick Turn:
-   line 13, spin 540, and rides again. The cannon and the trooper both get past her Block, and **both of her Hold keep
-   the line**; the hits, grown 2 each for the ridden turn, take her to 23.
-6. **The second 720.** Her spin unwound to 360. Hand: Long Rail, *Dark Air*, Boneless, Brace, Frontside 180, Brace. She
-   plays *Dark Air*: line 21, spin 720, ×4. She lands on the wagon for 84: it falls with 64, and the 20 left carry on
-   to the trooper and fell him too. Won, with 23 health.
-
-The fight shows the turn's two choices every turn: what goes in the line and what covers it, and whether to land or
-ride. Turn 5 is the trade the game is built on: she paid 28 health to keep a 540 that turned into a 720 the next turn.
-
-## 11. The world around the line
-
-### 11.1 The built things of a fight (the story's section 12)
-
-Every fight is a session at a spot, named and drawn by its spot's shape on the zine's page (the story's 6.1). The
-spot's built things have a place in the mechanic three ways.
-
-- **The spot's own kind.** A trick of the spot's kind adds 2 more: rails and ledges (the shrine's rail, the nave's
-  benches, the stoppered rails of the dome) for grinds; stairs and gaps (the Holy Stair, the flyover's broken end) for
-  flips; bowls and ramps (craters, trench walls, the bell ramp, the Deep End) for spin; floors (black marble, the
-  pool floor) for grabs. A deck built for air goes looking for bowls (L23); the page shows the shape before the stop is
-  chosen (ask `T2-party-mark`).
-- **The spot's optional trick is a count of the line**, done in the fight and paid at once, as the story lists
-  (B5.14-optional-list): *The Holy Stair*, land a line of five tricks; *The Wrights' Shrine*, three grinds in one line;
-  *Wanted*, ride a line through two of their turns; *The Bell Tower*, four tricks in one turn; *The Walking Cathedral*,
-  land 40 or more; *The Nave*, land a line that rode two turns; *The Long Trench*, ride three turns; *The Crater*, land
-  at 360 or more; *The Floating Man*, land at 540 or more; *The Field Kitchen*, one landing fells two foes; *The
-  Flyover*, land 30 or more; *The Plaza*, four grinds in one line; *The Ditch*, ride two turns; *The Stairs of Old*,
-  six tricks in one line.
-- **What foes do to the built things.** The Attendants rope the ledges and rails (Roped: grinds add nothing) and fit
-  stoppers and polish (a riding line loses its last tricks). The Teeming eat the ground (more of them come, one at a
-  time). The organ pipes of the walking cathedral hit three times (many hits test Block). The Pay Wagon's strongbox
-  fills with her coin, and its cannon reads what is in it. The Cook's pot takes a grabbed skater. The pool floor heaves
-  (a riding line loses two tricks) and the lord's sand comes in (the next landing deals 6 less).
-
-### 11.2 What is made from what was found
-
-Board parts take the names of the places they came from, and are made of what those places are made of (the story's
-section 12): the city's brass, slate, iron and bell-metal (*Bell-Metal Bearings*, *Slate Grip Tape*, *Organ-Pipe
-Trucks*, *Brass Kicktail*, *Shrine Nose*); the front's wire, scrap and concrete (*Wire Pads*, *Trench Wheels*, a deck
-patched from four places in *Patchwork Deck*); the dome's silver and velvet rope (*Plinth Bearings*, *Bailiff's
-Receipt*). The gods' parts are cracked: *Cracked Deck*, *Velvet Bushings*. Her board in every picture shows its parts
-and its cracks (the story's 6.6).
-
-### 11.3 The parties, and what each asks of the line (LN259 to LN261, LN269, LN273)
-
-Every party's turn threatens health, Block or the line (LN74, `content.boss-threatens`), and each asks something of the
-line its own way. The want is the story's; the act is this draft's.
-
-| Party | Its want (story) | What it does in a fight | What it asks of the line |
-|---|---|---|---|
-| The Levy | her loot | many weak bodies; a hit that gets past Block takes coin | land big: a landing carries on through them; cover, to keep the coin |
-| The Provosts | an example | the whistle: if her line bails this turn, 8 more | ride only under full cover |
-| The Sisters of the Stair | her back up the stair | penance: hits 1 more for each trick she played last turn | few big tricks over many small |
-| The Wrights | her wheels | seize a trick from her discard pile until that Wright falls; mend each other | fell the one who holds it |
-| The Unbending | her standing still | armour on one turn, a hammer on the next, a turn spent turning | land before the armour, ride over it |
-| The Attendants | her off the exhibit | polish (a riding line loses tricks), rope (no grinds) | land before the polish; another kind on a roped turn |
-| The Greedyguts | to eat her | grab (no riding; land only on him), bite (mends itself) | land on the grabber |
-| The Teeming | the ground under her | many small hits; one more comes in, one at a time | carry a landing through the swarm |
-| The Owing | her as one of them | push a debt on her unless she lands on them | land on the Owing |
-| The Licensed | her loot, licensed | charge 8 coin for every turn her line rides | land each turn, or pay |
-| The Huntsman | the fastest thing left | his net falls (20) on a riding line of 25 or more | stay under his mark, or cover it |
-| The Mummers | her to fall on cue | the cue: a hit that bails a riding line through Block; only Hold saves it | Hold, or land |
-| The Oathless | her signed up | offer a debt for 2 more cards next turn; hit hard | ride a big line past them, or refuse |
-| The Forewarned | her turned back | hidden while her line rides; blind her (a card fewer) | land to see them |
-| The Bailiffs | what she owes | come in for debts; she is winded while one stands | a 720, or beat them |
-
-**The bosses (LN74).** Each threatens from its first turns and ramps; a very strong deck may still fell one on its
-first turn, which is rare and welcome.
-
-- **The Pay Wagon** (Colonel Grimshaw, Act 1): armours (16), fires its cannon (8, then more each round, and 1 more for
-  every 5 coin in the strongbox), loads the strongbox with her coin, calls a trooper, fires again. Its cannon is its
-  threat on health: a boss that took only coin would read idle (the open ask `T1-threat-loot`).
-- **Gristle the Cook** (Act 2): grabs her, then the pot (22 to a grabbed skater, 8 otherwise), the glowing cleaver (10,
-  4 more each time), a bite that mends him 12. Landing on him breaks the grab before the pot.
-- **Lord Alabaster** (Act 3): the floor heaves (9; a riding line loses two tricks), the sand comes in (6 off her next
-  landing), an Attendant comes in, "Off the floor, please" (16). Nothing about the sand is timed: it comes on his turn
-  as any act does.
-
-### 11.4 Between fights: the zine's page (B5.14-office, `MapRules`)
-
-The run's acts are crossed on a double page of the zine with branching roads (the story's 6.1 to 6.3). This draft's
-`MapRules`:
-
-- **Kinds of stop.** *Fight* (`fight`, normal, named: its party and its spot are on the page, L23); *Hard fight*
-  (`fight`, elite, named); *Stash* (`prize`: one board part, and at Act 1's first home the gods' first offer); *Rest*
-  (`either` rest or study: heal a third of her health, or fix the board, one card up; the gods make their offer here,
-  as the risk module's `hub`); *Shop* (`fence`: Wheels's cart, tricks, parts and cans for coin, and a trick taken off
-  her hands); and the boss, the core's `last`.
-- **Rows and widths.** 11 rows before the boss, 2 to 4 stops a row. Story row 1 (the first fight) is the map's row 0;
-  story row 11 (the row of Rests) is row 10.
-- **Spacing.** First row: plain fights only. The row before the boss: Rests only. Never twice in a row along a road:
-  hard fights, Rests, Shops, Stashes. From: Stash row 1, Shop and Rest row 2, hard fights row 3. Counts an act: 2 to 3
-  hard fights, each reached by at least 2 roads; 1 to 2 Shops; 1 to 2 Stashes; at least 2 Rests besides row 10.
-- **Scenes on rows.** Home as the run comes to row 1 (the story's row 1.5), the midpoint at row 5 (row 6), the late
-  scene at row 9 (row 10), each crossed by every road (`scenes`). The six follow-ups are `follows`, dealt as entered.
-- **A harder fight pays more.** A plain fight pays coin and a card. A hard fight pays twice the coin, a card at elite
-  odds and a board part. A boss pays a card leaning rare, a part, and the act's heal.
-- **Services are scarce and the same in every act.** A Rest or a Shop is a stop in place of a fight. The gods' offer
-  stands only where she rests (and at the first stash), so taking it costs a stop too.
-
-## 12. The contract with the engine (DESIGN 6.1, `docs/yard/harness/X4-contract.md`)
-
-### 12.1 `line`, the defining module
-
-| Member | What it is here |
-|---|---|
-| `role`, `secondWay` | defining; false: a fight is won by clearing the room |
-| `writes` | `line`; core's `dealHit` on foes (the landing and its carry), no chassis count |
-| `init` | fight state: count, tricks (number and kind each), spin, ridden, Hold (1 with Slate Grip Tape), Stoked, bails, sand, Grabbed, Roped |
-| `hooks.turnStart` | a line that came through their turn: spin unwinds one half turn (none with Plinth Bearings); Roped ends |
-| `hooks.turnEnd(payload)` | `land:<foe>`: the hit and its carry, the 720 event; `ride`: the line opens, ridden +1, Long Rails kept (see 12.3) |
-| `endTurn` | `menu`: `land:<foe>` for each foe that can be landed on (only the grabber while Grabbed), `ride` (not while Grabbed); `none`: the turn's end with an empty line; `problem`: "You can't ride while he has hold of you"; `name` and `read`: "Land on Trooper 2", "Ride on"; `forecast`: the landing's hit and what carries on; `search.seeds`: the menu, with no `grow` (the payload has no order) |
-| `beforeBlock(hit)` | while the line rides and the hit is bigger than her Block left (or carries the cue flag): Hold −1, or the bail; returns the hit unchanged |
-| `cardOp` | a trick's `{ op: "mech", id: "line", ev: "trick", n }`, with `n` as `{ base, per, of }` where a scaler reads a count; `target` for Pressure Flip, Carve and Drop In; Bail Out, Drop In, Wind Up, Flip Session, Pump |
-| `canPlay` | Drop In and Bail Out need a line |
-| `enemyOp` | polish (`n` tricks off a riding line), rope, grab, cue, whistle, mark (the Huntsman's 25), fee (the Licensed's coin through `gainGold`), heave, sand |
-| `hitWords` | cue: "bails a riding line through Block"; mark: "hits 20 if your riding line is 25 or more" |
-| `intentHidden` | the Forewarned, on a turn the line rode into |
-| `value` | the open line at its landing next turn, with the spin it keeps and what the next hand likely adds; rails held; Hold at 2; Stoked at 3 (section 14.1) |
-| `progress` | the share of the fight's foe health landings have taken; never falls |
-| `cardText`, `scales` | each trick's words; Tre Flip "flips in the line", Long Rail "grinds in the line", Method Air "Hold", Mixtape "kinds of trick in the line", Late Flip "spin in the line", each spin card "the line's count" |
-| `observe`, `narrate`, `tell` | "Lands for 84 (line 21 ×4, a 720)"; "Rides on with 13 in the line, spin 540"; "Bail: the line of 40 is lost" |
-
-### 12.2 `debt`, the risk module
-
-| Member | What it is here |
-|---|---|
-| `role`, `writes` | risk; `debt` only, and enemies through `addEnemy` and `defeatEnemies` |
-| `run` | `init`: no debts; `close`: a Bailiff beaten took his debt; `carried`: "debts: 2" |
-| `hub` | at a Rest and at Act 1's first stash: "Take the wrapped one", priced "a debt", `gives` the card, the heal or the part |
-| `init` | at a boss, every owed debt is queued |
-| `hooks.turnStart` | a bail read since its last look (the line's `bails`) brings one Bailiff; at a boss one a turn while any is queued |
-| `hooks.turnEnd(heard)` | a landing of four half turns while she owes lets the oldest debt go (`defeatEnemies` fled for a standing Bailiff) |
-| `draw` | one fewer while a Bailiff stands |
-| `cleared` | `most` 3: the next told or queued Bailiff comes in as the room would clear |
-| `coming` | Bailiffs told and not yet in |
-| `enemyOp`, `cardOp` | the Owing's share, the Oathless's offer (2 more cards next turn), Ask Them |
-| `value` | each debt at what its Bailiff would cost, negative |
-
-### 12.3 The gate's three parts
-
-1. **The contract fits.** Every piece is a member above. Four pieces need a core change, each S, for T4 to ask:
-   - **Long Rail stays in the hand while the line rides.** No member keeps a card in the hand at the turn's end.
-   - **The gods' offer only at a Rest and the first stash.** `hub.menu` must read the stop the run is on.
-   - **A fight's optional trick filled by a module.** Today's optional step takes only the first game's symbols goal.
-   - **Coin taken as a threat.** This is the open ask `T1-threat-loot`.
-2. **Three or more growth systems (L9).** Four, section 6: the deck, upgrades, board parts, the gods' gifts.
-3. **The risk module writes none of the defining module's state (L62).** Section 5: `debt` reads the line's bail count
-   and its landing event, and writes only its own state, enemies and its draw; every member the engine calls runs under
-   the engine's comparison of `line`'s state, and `writes` names only `debt`. The simulation holds the same guard
-   (`l62.py`): over 40 whole runs that took every gift, 7,108 risk steps (a Bailiff brought in, a debt let go, a room
-   held) ran under a comparison of the line's count, tricks, spin, ridden, Hold, Stoked, bails and marks, and none wrote
-   them.
-
-## 13. What it costs to build (`engine-costs.md` section 3)
-
-| Kind | This draft | Size |
-|---|---|---|
-| K1 the line | a module count grown by each trick's `mech`, cashed at `turnEnd`; `value` prices it open | module S, client S (the line chip and its forecast) |
-| K2 the bail | `beforeBlock` and Hold | module S |
-| K3 spin | a module count, read at 4 in `tuning` with the dated comment | module S, client S (degrees and ×) |
-| K4 debts | run state, `hub`, Bailiffs through `addEnemy`, `cleared` at bosses | module M |
-| K5 the 720 lets one go | the risk module hears the landing's event | module S |
-| K6 fifteen parties | the story's count; content and art | L (the story's choice, section 5.3) |
-| K7 coin taken | `gainGold` with a negative delta from an `enemyOp` | module S, and ask `T1-threat-loot` |
-| K8 grab | Grabbed narrows the end-turn menu | module S |
-| K9 ground | not built as places: the Attendants' polish and rope and the lord's heave and sand are module enemy ops | module S |
-| K10 pursuit | none: the pursuers act on the line, not on a gap | none |
-| K11 sessions | each spot's optional trick as a count of the line | core S (ask), content |
-| K12 the pilot | the payload menu is the foes plus one; the plays are the chassis's tree; the simulation's search met about 40 leaves a turn | read at A2 |
-
-**In all:** two modules of about 1,200 lines between them (the line about 600, debts about 400, the enemy ops about
-200), a client of S to M (the line, spin, Hold and debt chips, the land and ride names, Grabbed and Roped), and four core
-asks of S each (12.3). No large core change.
-
-## 14. The simulation
-
-### 14.1 What it plays
-
-`sim.py`: the rules of section 2, the 33 card kinds and *Dark Air* of section 9, 27 foes in 37 cases (Act 1: 11 plain,
-3 hard, the boss; Act 2: 9, 2, the boss; Act 3: 8, 1, the boss), the 12 parts, three players and whole runs. Whole runs
-walk a fixed road an act (plain, plain, stash, plain, plain, Rest, hard, plain, Shop, plain, Rest, boss) and draft by the
-route drafter, which leans to one kind as a person drafts and passes on a weak offer. It leaves out upgrades in single
-fights, cans, the spot's optional tricks and the map's choices.
-
-**The players.** **Random:** random plays and targets, stopping by chance, a random end of the turn. **Greedy:** one
-play at a time, each scored by its best end of the turn, stopping when nothing helps. **Searching:** a beam of 5 over the
-turn's plays, each node scored by its best end of the turn: the end on a copy, their turn, and the leaf. The leaf prices
-health, foe health at 0.6, the open line at what it would land next turn (with the spin it keeps after unwinding and the
-spin and tricks the next hand likely adds), rails held, Hold, Stoked, debts owed and told, coin, and the next threat. A
-draw in a copy comes from a shuffled copy of the draw pile, so the search sees no hidden card. Hidden intents are read as
-the foe's mean hit.
-
-**It spends its energy and makes the plain plays (LN90, LN315).** On every turn where a landing would win the fight, it
-landed it: 224 of 224 on dev, 152 of 152 on confirm. A turn ended with energy left and a trick it could play, the
-landing not winning, on 3.6% of turns on dev (71 of 1,975) and 3.7% on confirm (47 of 1,273). It plays a set-up before
-what it lifts: Wind Up before a spin trick 7 times and after none (confirm 4 and 0), Pump before a trick 52 times and
-after 5 (30 and 2).
-
-| Act, tier (dev 30, confirm 20 a cell) | Random wins | Greedy wins | Searching wins | Searching: health left (median) | Searching: share of ends that ride |
+| Count | Raises it | Spends it | Does | A player would say | The decision only it asks |
 |---|---|---|---|---|---|
-| 1, plain | 7 / 6 | 30 / 20 | 30 / 20 | 62 / 64 | 8% / 10% |
-| 1, hard | 4 / 4 | 18 / 16 | 25 / 18 | 57.5 / 60 | 4% / 5% |
-| 1, the Pay Wagon | 0 / 0 | 13 / 7 | 23 / 16 | 14 / 25.5 | 11% / 16% |
-| 2, plain | 7 / 4 | 30 / 20 | 30 / 20 | 60.5 / 60 | 10% / 12% |
-| 2, hard | 0 / 0 | 28 / 20 | 30 / 20 | 47 / 52 | 7% / 5% |
-| 2, Gristle the Cook | 0 / 0 | 10 / 9 | 18 / 14 | 7 / 11.5 | 12% / 11% |
-| 3, plain | 2 / 4 | 30 / 16 | 30 / 19 | 43 / 39 | 4% / 3% |
-| 3, hard | 0 / 1 | 25 / 15 | 29 / 20 | 23.5 / 30 | 13% / 13% |
-| 3, Lord Alabaster | 0 / 0 | 8 / 3 | 9 / 5 | 0 / 0 | 22% / 21% |
+| **The line's total** | a trick's number | a landing | the hit's base | "That's what I'll hit for." | how much of the hand goes into the line |
+| **The bar** (four symbol counts) | a trick's symbols | decay; a landing | spin multiplies; four of a kind is an Ultimate; the feats read it | "I've got three spins and a grind." | which kinds to stack |
+| **Grip** | each Hands symbol | a ride's turn that takes health | lets her ride through a hit | "Grip keeps me on the board." | whether the next ride is safe |
+| **The closing-in hit** (2, 4, 8, 16) | each turn since her last landing | a landing resets it | one more hit at their turn's end | "Every turn I stay, they hit harder." | how long to ride |
+| **Debts owed** (cracks in her board, one a debt, in its god's sign) | taking a blessing | a feat | brings its Bailiff | "I owe the Kick." | whether to take the next blessing |
+| **"Land X more"** | appears when a second debt is due and one feat is on the bar | landing | says how many symbols to a double | "Three more and both are paid." | whether to ride once more for the double |
+| **Blessings** (eight places, two an act) | taking one | the act ending (an empty place) | what she holds; free and clear at eight | "Six of eight, all paid." | whether to chase the secret |
+| *Session only:* **the Bailiff's cut** | each fight he leaves unpaid | | 4 of her most health | "He took four more." | whether to hand it back at a Rest |
+| *Codex only:* **the toll** | a missed feat in his line | | 10 to 20 health once | "Miss and I pay twenty." | whether to concede the line |
 
-Decks for an act's fights are the starter drafted to 13, 17 and 21 cards with the act's upgrades and parts. The three
-players spread on every tier: random wins under a third of any cell and no boss; the searching player wins more than the
-greedy one in every boss cell and most hard ones. It rides more the longer the fight: 3% to 12% of turn ends in plain
-fights, 21% to 22% at the lord. It bailed 6 times in 1,975 turns on dev and 3 in 1,273 on confirm, and landed 29 and 21
-720s. No fight of the 1,350 timed out.
+Two counts never do one job. Grip and the Hands symbols differ: decay takes symbols, never Grip, and the feats read
+symbols, never Grip. The closing-in hit and decay differ: one prices a ride in health, the other in what the line can
+still do.
 
-### 14.2 The rules' sizes, by behaviour
+## 7. No safe wait, and no fight she cannot leave (LN180, LN154)
 
-`value` was set by what the player does, not by its win rate (X4b). While the simulation was built, with the open line
-priced only at its count, the searching player rode on none of its turn ends in the Act 2 and Act 3 cells (12 seeds a
-cell). Priced at what it lands next turn, it rides on 3% to 22%, more in long fights and against Block. The share sits between none and all, where the design says riding is
-a choice.
+- **Waiting costs more each turn.** Every turn without a landing doubles the closing-in hit (2.4). Measured on a grind
+  deck that never lands, behind its Block, against a wall of the Unbending: the session's arm loses 0.1, 1.0, 0.8, 4.2,
+  26.1, 51.1, 115.8, 250.8 health on turns 1 to 8; Codex's 6, 13, 12, 20, 43, 68, 132, 263. Without this draft's
+  count, the session's arm lost 0.1 to 5.8 a turn and never more: its wipe-out reset the count. Nothing is earned by
+  waiting: no reward counts turns (L76).
+- **A stall in front of a Bailiff** (session arm): his hit doubles each turn he stands, and each fight he leaves unpaid
+  costs 4 of her most health, so a stall is priced. It happens (section 5, question 1).
+- **Every fight ends.** The foes' hits grow only by their own intents, the closing-in hit grows without end, and a
+  landing always has a target (at the last park, the rails' Bailiffs). No state undoes her work every turn: decay takes
+  one symbol of each kind, and a landing clears the line on purpose. The answer she always holds is to land.
 
-### 14.3 The routes, three ways
+## 8. The parties, and what each changes in her turn (LN259 to LN261, LN269, LN273, LN352)
 
-The harness's shape (`targets.ts`: `routes.stress`, `routes.windows`, `routes.line`, `bold.spike-proved`): Act 1 to 3
-hard fights at `routes.stress` times their health and hers, read to the late window's end, 16 fights an arm; 48 random
-hands of three from the pool, each read on 4 fights. The ratio is the late window's damage a turn against the starter's
-early window (10.46 on dev, 10.33 on confirm). The starter reads 0.87 late against early: it does not grow by itself.
+Each party's want is a move that changes the turn it is met in. Ride share is the share of turn ends she rides against
+them, by the searching player taking nothing (dev; confirm within 0.04). The session's arm rides 0.10 of turn ends on
+average and Codex's 0.19.
 
-| Reading (dev / confirm) | Long Line | 720 | Quick Line | Dark Line | Held Line |
-|---|---|---|---|---|---|
-| Starter and the scaler | 0.75 / 0.64 | 0.96 / 0.77 | 0.83 / 0.90 | 1.04 / 1.05 | 0.81 / 0.83 |
-| Starter and two copies | 0.81 / 0.63 | 1.35 / 0.91 | 0.84 / 0.88 | 1.22 / 1.16 | 0.79 / 0.73 |
-| Starter and three copies | 0.95 / 0.99 | 1.62 / 1.23 | 1.04 / 1.04 | 1.37 / 1.37 | 0.75 / 0.79 |
-| With its partners | **2.61 / 3.58** | **3.26 / 3.47** | **2.51** / 2.35 | **7.06 / 5.86** | **2.71 / 2.69** |
-| Random hands with the scaler that clear | 0 / 2 of 48 | 1 / 1 | 0 / 1 | 0 / 1 | 0 / 1 |
-| Random hands without a scaler that clear | 0 of 48 / 0 | | | | |
-
-Partners: the Long Line two Long Rails with two 50-50s, Boardslide, Nosegrind, Crooked Grind, Stalefish, Trucks and Grip
-Tape; the 720 two 360s with Wind Up, Kick Turn, Frontside 180, two Scouts and Bearings; the Quick Line two Tre Flips with
-two Heelflips, two Kickflips, Pressure Flip, Flip Session and Shrine Nose; the Dark Line two Owe Its with two Ask Thems,
-*Dark Air*, a 360, Kick Turn, Cracked Deck and two debts; the Held Line two Method Airs with Stalefish, Indy, Melon,
-Boardslide and Grip Tape.
-
-Every scaler stays far under the line alone, and among random hands at most 2 of 48 (the high end of the interval is
-under `bold.spike-proved`'s share). Three rules made this so, each found by the reading and kept (section 17): the
-starter holds no spin card, a riding line's spin unwinds, and Long Rail reads grinds, not turns ridden.
-
-### 14.4 LN315's five readings, on the searching player
-
-Whole runs by the searching player, three arms of the gods' offer: **smart** (its own rule: take while it owes fewer
-than one plus half its spin cards, or when under half health), **always**, **never**. Dev 60 runs an arm, confirm 40.
-The same seeds every arm.
-
-**(1) How often a run lands the trick that lets a debt go, and in which act.** Smart: 19 of 60 runs (confirm 10 of 40),
-first in Act 1 in 9 runs and Act 2 in 9, Act 3 in 1 (confirm 5 and 5). 70 debts let go in all (confirm 46), 13 of them
-in Act 1, 28 in Act 2, 29 in Act 3. Always: 26 of 60 runs (12 of 40), nearly all first in Act 1. Never: 5 of 60, the
-debts the Owing and the Oathless pushed on it.
-
-**(2) The share of runs that take the dark gods' power, and what they win against runs that never do.** The smart rule
-took a gift in every run: 60 of 60 (40 of 40). Runs won: smart 13, always 15, never 3 of 60 (confirm 9, 8, 6 of 40). The
-power is worth taking. The debt is worth fearing: the always arm died in Act 1 in 40 of 60 runs (30 of 40), to the
-Bailiffs its Act 1 gifts brought to the Pay Wagon, half again bigger for each other debt; the smart arm died in Act 1 in
-9 (9). The always arm wins about as often as the smart one only because the runs that survive Act 1 have *Dark Air* and
-the energy to land 720s from Act 2 on.
-
-**(3) What a debt costs when it lands, against what the power gave.** The same arms with debts that never land
-(`DEBT=off`): smart wins 20 of 60 (11 of 40), always 49 (34), never 3 (6). So the power is worth +17 runs to the smart
-arm and +46 to the always arm (confirm +5, +28), and the debts cost them 7 and 34 runs (2 and 26). A landed debt's Bailiff
-took 14.8 health on dev (140 Bailiffs) and 16.5 on confirm (94), by his own hits alone, besides the card she was winded
-of and the turns he held the fight open; a heal gift gave 49.9 (48 heals) and 47.6 (37). One debt is cheap; the fifth is
-not.
-
-**(4) Whether any route, once online, turns the rest of the run into a cruise (LN296), or counts what a deck starts
-with (LN297).** Online is a run's first landing of 60 or more: 27 of 60 runs on dev (Act 1: 18, Act 2: 8, Act 3: 1), 14
-of 40 on confirm. After it, a fight cost a median 6.0 health (confirm 4.0) against 4.0 before (5.0); 45% of later fights
-cost 8 or more (38%) and 31% cost nothing (32%); she still rode on 17% of turn ends (18%). No route cruises. Over every run, a boss cost a median 22.5, 34.5
-and 18 health in Acts 1, 2 and 3 on dev (24.5, 49 and 3 on confirm, where few runs reach the lord). No scaler counts
-the starter's cards (section 9).
-
-**(5) How many parties' fights differ in what they ask, not only in numbers.** Each party's fights over the same decks
-(dev 6 decks a case, confirm 4), read for the searching player's answer: its share of ends that ride, its landing's
-size, its bails, the coin lost. Against the median party, 6 of 15 parties' fights ask a different answer on dev (5 on
-confirm): the Levy and the Licensed cost coin; the Mummers draw longer, bigger lines (rides 23%); the Oathless bigger
-landings; the Owing and the Bailiffs a landing every turn (rides 0%); on confirm the Unbending and the Wrights draw more
-riding (25%, 13%). The other parties differ by the health they cost and by what they do, but the searching player's
-answer to them did not change measurably. This is the weakest reading of the five (section 18).
-
-### 14.5 Each rule tried the other way
-
-The players reading (searching player), one rule changed at a time; boss wins, dev of 30 / confirm of 20, and the routes
-where a rule moves them.
-
-| Rule | As built | Changed to | Pay Wagon | Cook | Lord | What it shows |
-|---|---|---|---|---|---|---|
-| (as built) | | | 23 / 16 | 18 / 14 | 9 / 5 | |
-| Riding | allowed | every line lands (`RIDE=off`) | 21 / 14 | 15 / 14 | 0 / 1 | the 720 route falls to 1.73 / 1.98 and the Long Line to 1.18 / 1.12; the lord is not beaten |
-| A riding line's spin | kept, less a half turn | lost: a spinning line must land (`SPIN_RIDE=no`) | 23 / 15 | 16 / 14 | 2 / 1 | the 720 route falls to 1.88 / 2.04 |
-| Spin carried whole | (unwinding) | no unwinding, while it was built | | | | one 360 among random hands with Hold cleared 25% to 33% of hands: spin piled up from the same card drawn again in a long ride |
-| A bail | loses all | keeps a third (`BAIL=third`) | 24 / 15 | 18 / 15 | 9 / 5 | the searching player rarely bails, so it moves little; the whole loss is the gamble a person faces |
-| A landing that fells its foe | carries on | stops (`SPILL=off`) | 20 / 12 | 18 / 13 | 6 / 2 | the many-bodied fights and the bosses' summons cost more |
-| Closing in | 2 a hit a turn ridden | 0 (`RULE_CLOSING=0`) | 23 / 17 | 19 / 14 | 8 / 4 | the fights barely move; the building waiter's cost falls (14.6) |
-
-### 14.6 The safest slow line (LN180)
-
-Two waiters, each for `wait.turns` turns and then the searching player; the reading is the health the waiter ends with
-below the plain player's, per waited turn (0 for a fight lost), `wait.cost` being the line. Middle fight; dev 30 /
-confirm 20 a cell.
-
-| Tier | Covers only: middle (waiter won / plain won) | Builds and rides, never lands | Builds, with no closing in |
+| Party | Want | Its move as the pack builds it (the simulation plays it so) | Rides (session, Codex) |
 |---|---|---|---|
-| 1, plain | 11.4 (17/30) / 7.8 (18/20) | 9.5 (23/30) / 6.4 (17/20) | 6.8 / 3.6 |
-| 1, hard | 5.6 (14/25) / 7.8 (11/18) | 4.4 / 7.5 | 4.6 / 4.3 |
-| 1, the Pay Wagon | 3.4 (4/22) / 6.0 (3/15) | 1.9 (15/23) / 0.9 (9/14) | −0.3 / 0.0 |
-| 2, plain | 10.9 / 12.5 | 10.3 / 13.0 | 10.1 / 9.9 |
-| 2, hard | 10.0 / 11.8 | 9.9 / 11.6 | 7.1 / 10.5 |
-| 2, Gristle the Cook | 0.4 (7/18) / 2.4 (5/14) | 0.0 (15/18) / 1.1 (10/15) | 0.0 / 0.0 |
-| 3, plain | 9.9 / 9.0 | 9.5 / 8.6 | 8.9 / 8.1 |
-| 3, hard | 5.0 / 5.4 | 3.6 / 5.3 | 2.4 / 4.6 |
-| 3, Lord Alabaster | 0.0 (0/9) / 0.0 (0/4) | 0.0 (3/9) / 0.0 (1/4) | 0.0 / 0.0 |
+| The Levy (conscripts) | her loot | a hit that takes health takes coin; the Pay Wagon loads her coin into its cannon | 0.05, 0.14 |
+| The Licensed | a fee | takes coin from a riding line | 0.04, 0.13 |
+| The Provosts | an example | a ride makes the next whistle hit harder | 0.13, 0.03 |
+| The Sisters | penance | hits harder for each trick in a riding line | 0.10, 0.05 |
+| The Wrights | a trick | seize a trick from her discard until they fall; mend each other | 0.14, 0.07 |
+| The Attendants | her off the exhibit | polish a symbol off a riding line; rope shuts the spot for a turn | 0.10, 0.29 |
+| The Unbending | stand still | heavy Block and slow turns | 0.19, 0.08 |
+| The Greedyguts | to eat her | grab (an energy less next turn), bite (heal on a hit) | 0.13, 0.19 |
+| The Teeming | to eat her | many small hits; more come | 0.03, 0.06 |
+| The Bought | to hand her one of their debts | in the pack a debt of theirs; played here as plain hits (T4 rebuilds it on the new debts) | 0.07, 0.13 |
+| The Huntsman | the fastest wheels | a big hit on a long riding line, a small one otherwise | 0.14, 0.31 |
+| The Mummers | her fall on cue | a cue hits double if she rides | 0.10, 0.33 |
+| The Oathless | her signature | in the pack a paper to sign; played here as Act 3's heaviest hits (T4 rebuilds it on the new debts) | 0.21, 0.49 |
+| The Forewarned | to show what comes | they show two moves ahead | 0.11, 0.41 |
+| The Bailiffs (Act 3's) | what is owed | plain hits | 0.02, 0.21 |
 
-Waiting costs more than `wait.cost` in every plain and hard cell, both waiters, both pools; the waiter wins fewer fights
-in every cell. Boss cells read 0 where both players mostly lose (the lord) and the building waiter's Cook cell reads 0.0
-on dev with a mean of 1.1. Closing in is what makes building-and-riding cost at the Pay Wagon: without it the wait there is
-free (−0.3, 0.0).
+Five of fifteen parties move the session's ride share by 0.05 or more from its mean, and 13 and 11 of fifteen move
+Codex's. In the session's arm the foes of Acts 1 to 3 fall in under two turns at its level (17.1), so most parties ask
+little; that is the arm's shape (a soft road and a wall at the end), not the parties'.
 
-### 14.7 What it cannot say
+## 9. Growth systems that multiply (L9), and how each is reached (LN325, LN327)
 
-- Upgrades in single fights, cans, the map's choices and the spots' optional tricks are not played.
-- The drafter drafts by a fixed score toward one kind; a person drafts toward a route.
-- The stress fights hide the Dark Line's cost (no boss, ten times her health).
-- The Oathless's offer gives 2 energy in the simulation; the contract's member is a draw, so the design gives 2 cards.
-- The searching player rarely bails (9 bails in 3,248 turns), so the bail's size is read on what it deters, not on what
-  it costs when it lands.
-- The searching player looks one turn ahead. It is the measure's player, not the game's pilot.
-
-## 15. The copy checks (research section 7; B5.16-own-turn)
-
-**The turn, against the reference and every yard game (B5.16-own-turn).** The reference lands every attack as it is
-played; here nothing lands until the turn's end, and a line can ride through their turn. Her Mark spends cards at the
-turn's end for symbols; here the turn's end lands or rides. The King Below lays cards on a row of blocks and fires them
-left to right; here there are no places and nothing fires in an order. Everybody Back In prices cards in Loud and cages by
-Fright; here cards cost energy and nothing is caged. Mothlight grows cards with the cards played this turn; here no card
-grows with cards played: the scalers read a kind in the line, Hold or debts, and the line carries across turns and is
-lost on a bail. The Last Train's carriages fire by themselves; here nothing fires by itself.
-
-| Game | Its defining thing | This draft's own line |
+| System | What grows | Reached by |
 |---|---|---|
-| Warhammer 40,000 | the empire, its factions, names, art, tagline | nothing of it; every party is a trope in the story's own name and design |
-| Its Chaos | four gods with domains, numbers, colours, marks; daemonhood | the gods are never counted; a debt is a crack and a Bailiff; no marks, no road to daemonhood |
-| Its Orks | fungal brutes who fight for the fight | the Greedyguts grab and bite to eat; nothing fungal |
-| Its Necrons | Egyptian tombs, reclaiming worlds | the Attendants polish and rope; no tomb, no ankh |
-| Trazyn | a collector of the living as hard light | the lord takes ground, and his floor heaves and sand comes in |
-| The Hellions, Harlequins, Kult of Speed | sky-boards, flip-belts, red paint | the board and every trick are skating's |
-| Blood Bowl | a turnover ends the turn on one failed action | a bail happens in their turn, to a line she chose to ride, never mid-turn |
-| Grimdark Future | the tropes in plain words | the story's party names |
-| Astartes | the cold, weighty finish | the style's (T6) |
-| Games Workshop's 1980s look | gothic punk line and wash | the style's (T6) |
-| 2000 AD | grotesque comic satire | the style's (T6) |
-| Chopper | a sky-surfer hunted by Judges | the pursuers want loot, a meal and their ground, never an arrest |
-| Tony Hawk's Pro Skater | a timed session scored by chains, with goals | no clock (L75), no score: the line is damage that lands on a foe; goals are the spots' optional tricks; no names or bail lines |
-| Grab Your Deck | fused tricks, manuals and grinds raise a multiplier, balance pips, stickers | no fused names, pips or stickers; the multiplier is spin alone; the line is broken by the pursuers' hits through Block |
-| Skate Summer | a line on a balance track, left or right | no balance track, no placing |
-| Balatro | chips times mult against a target | there is no target score: the landing hits a foe, and the foes act every turn |
-| Fights in Tight Spaces | combo per hit, lost by moving, End Combo | no grid, no momentum, no End Combo; the line is lost to their hit, not to her move |
-| Neon White | a card is a gun or a move | every trick is one card doing one thing |
-| The Silent's and the Watcher's chains | shivs, cards-played counters; stances | the counts are the line's: flips, grinds, Hold, spin; no stance |
-| Rollerdrome | tricks reload guns | tricks are the damage; no guns |
-| Jet Set Radio | tagging turf | no graffiti goal |
-| Bomb Rush Cyberfunk | REP, crews, escalating police | no REP; each party wants something of her |
-| Skate Story | a demon's deal as the run's frame | the gods' gifts are offers she may refuse, not the frame |
-| OlliOlli World | skate gods who like tricks | the gods sell power that costs later |
-| Hades | Chaos's curse first, blessing after | the gift comes first and the cost after |
-| The Binding of Isaac | power for heart containers | no health price at the gift; the cost is a Bailiff when she falls |
-| Dead Cells | a curse lifted by ten kills | a debt let go by a trick landed, one 720 a debt |
-| Ghost Rider | a stunt rider sells his soul | power by choice and refusable; no soul, no flaming skull |
-| Elric | a soul-fed sword | no sword |
-| Monster Train | Pact Shards make foes stronger | the price is Bailiffs, not stronger foes |
-| Helldivers 2 | managed democracy, stratagems | none |
-| Starship Troopers | newsreels | none |
-| Warcraft's orcs | tusked Horde orcs | the story's own brutes |
-| The Terminator | a chrome hunter | the Attendants are keepers, not hunters |
-| Marvel's Collector | a museum of the living | the lord keeps ground, not people |
-| Alien, the Zerg | biomechanical killers, a swarm | the Teeming eat concrete |
-| Mad Max | a chase of war rigs | no vehicles chase her |
-| Darkest Dungeon's Hag, the Like Like | a foe that takes the hero to eat him | a grab narrows her end of the turn to a landing on the grabber, the game's own rule |
-| Pac-Man | a pellet turns the hunt | the 720 turns a debt, never the hunt |
-| Untitled Goose Game | shooing the intruder | the lord's ground is taken away, not shooed |
-| Dead Space | health on a suit's spine | health on the shell's plate |
-| MÖRK BORG | black and acid yellow pages | the style's |
-| Lorelei and the Laser Eyes | one hot magenta | the style's |
-| Slay the Spire | the fight screen | the shell's |
-| Mothlight | cards that grow with cards played this turn | above |
-| Everybody Back In | a bet met voids a forfeit | the gods give first; the waiver is a trick landed, not a bet named |
-| The King Below | the King off his roof; a row fired in order | the lord's ground goes up on chains; nothing fires in a row |
-| Her Mark | Drunk; the runner's rival meter | the cost is a Bailiff when she falls; the pursuers chase her |
-| The Last Train | a stolen vehicle; carriages that fire | the gods sell and do not hunt; nothing fires by itself |
+| **The deck** | tricks of a kind, bridges, readers | a reward's pick of three; the shop's seven |
+| **Fixes** | a card plays differently (2.10) | a Rest, in place of its heal |
+| **Parts** | a rule changed for the run | the first pick of three; a hard fight or a boss (behind a hard fight); the shop |
+| **Blessings** | a strong standing power, paid for by a debt | the gods' offer of two |
+| **The road** | spots of her kinds (a bonus a fight) and the star | planning a road on the page by the spots' symbols |
 
-## 16. The owner's rows and the lines carried
+They multiply because each feeds a different factor of one landing. A deck's spins feed the spin factor. A part
+changes a factor's rule (Flywheel counts one more spin; Skate Key makes each flip save one more; Bell-Metal Bearings
+turns the first spin trick into two). A blessing raises the turn's inputs (an energy, two cards, Block). A spot raises
+a kind's step. Three spins at a bowl with Flywheel are a 720.
 
-| Row | How this draft meets it |
-|---|---|
-| L13-story, L13-style | Built on the story's synthesis and the kept style's packet, unchanged (header). |
-| L17 | One defining mechanic, the line; the pool (T4, A3) follows it. |
-| L5, L80 | The reference and the research's deckbuilders read for their reasons: a bail tuned and the chain left alone (research finding 2), a big payoff only when rare and hard (finding 3), a price shown before it lands (finding 4). |
-| L9 | Four growth systems that multiply (section 6). |
-| L21 | Plinth Bearings removes the unwinding, so a spin deck goes all in (7.3). |
-| L23 | Each fight's spot and party are on the page; a trick of the spot's kind adds 2 (11.1). |
-| L25 | Five routes (7.1). |
-| L26 | A second Scout in a turn takes all three; Long Rail waits in the hand (7.5). |
-| L27 | Eight states, each made and read (7.4). |
-| L28 | Mixtape and Patchwork Deck pay for many kinds against parts that push one (7.3). |
-| L62 | `debt` writes nothing of the line's (5, 12.3), and the simulation's guard found no write in 7,108 risk steps. |
-| L75 | Nothing counts down and no rule waits on a turn: foes grow each time they act, the lord's sand comes on his turn, debts come at a bail or a boss, and the 720 is a count she builds. |
-| L76 | A fight pays the same however long it runs; an open line at the win is gone (2.2). |
-| L133 | The ridden line and the spin multiplier snowball inside a fight (7.6). |
-| P1 | Each route's payoff keeps a steep cost of its own (7.1); the bail loses all. |
-| P17 | Section 18 ends on what is open; no automation is offered. |
-| B5.14-office | Rest, Shop and Stash are stops in place of a fight, the same every act; the gods' offer stands where she rests (11.4). |
-| B5.16-own-turn | Section 15's first paragraph. |
-| B5.23-hidden | Section 8. |
-| B5.25-kind | Skating's verbs (tricks of kinds, a line, a landing, a bail, spin to the 720, sessions at spots with goals) and a roguelike deckbuilder's (a hand, a deck, energy, rewards, parts as relics, a branching page, a Rest and a Shop). |
-| B1.4-risk-relics | Cracked Deck raises the debt's upside; Bailiff's Receipt softens it (5). |
-| LN74 | Each boss threatens from its first turns and ramps; a first-turn kill is allowed (11.3). |
-| LN75, LN77 | The starter is plain tricks and Blocks; a card taken outdoes them; Scout and the waiting rail lessen a large deck's cost (9). |
-| LN85, LN86 | The Quick Line and the Dark Line are kept as data, each with a theory and a test (7.2); the parties' reading likewise (18). |
-| LN88 | Long Rail holds a place in the hand while it waits, and pays for it only in a riding line of grinds. |
-| LN90 | The searching player lands every winning landing, spends its energy and lays set-ups first (14.1). |
-| LN137 | Each route has decisions early and late (7.1). |
-| LN139 | Shrine Nose keeps no place and is small; Pump keeps a place and a turn's energy; Cracked Deck is paid in debts (7.3). |
-| LN141 | Grinds and Kicktail, kept under measure (9, 18). |
-| LN154 | Every state a foe drives has an answer she holds; no fight timed out (4). |
-| LN172, LN174 | Section 3. |
-| LN177 | Section 9.1. |
-| LN180 | Sections 4 and 14.6. |
-| LN238 | Unstated synergies: the Long Line under a 720, Hold under either, Dark Air and Velvet Bushings for spin, Late Flip with spin, Everybody Falls after a bail (7.1). |
-| LN258 to LN261, LN269, LN273, LN274 | Every party's want is the story's, each a trope in its own name, each acting on the line its own way (11.3). |
-| LN262 | The gods' power is chosen, given first, and always collected later (2.5, 5). |
-| LN263, LN264 | A 720 lets a debt go, with the owner's line, built as given with a dated comment (2.3). |
-| LN296, LN297 | No route cruises; no scaler counts the starter's cards (14.4). |
-| LN315 | The five readings, on a searching player shown first to spend its energy and make the plain plays (14.1, 14.4). |
+### 9.1 Routes (L25, P1, LN137, LN297, LN139, LN141)
 
-## 17. Decisions
+Each kind has a route: its scaler, what the player arranges to feed it, and where it breaks the game a little.
 
-| Decision | Other way | Evidence | To overrule |
+| Route | Scaler (a count the game keeps) | What she arranges | Its height | Its late decision (LN137) |
+|---|---|---|---|---|
+| **The Long Spin** | the spin factor on the bar (session ×4 at four, ×6 at eight; Codex ×2 and the length rule) | spin tricks, Flywheel, bowls and floors, a flip or two to keep spins through a ride | a 720 at a bowl with Flywheel and the Carver's Edge: ×5.3 and more from the first landing | which debt's feat to aim at; whether to ride for the 8x4 |
+| **The Rail** | grinds on the bar, read as Block (*Dig In*, *Crooked Grind*) and turned into damage (*Lean On It*, *Pop Out*) | grind tricks, rails and ledges, Block that stays (Mossy Ledge, Last Rail) | Block that carries turn to turn while the line rides long | when to cash Block into the line; LN141's double pay is watched (9.2) |
+| **The Hang** | Grip held (*Tweak*, *Method*, *Stalefish*) and rides survived (*Hang On*) | Hands tricks, Chalk Bag, stairs and gaps, Dead Hang | a line that rides four turns on Grip and lands with every rider's bonus | when Grip runs short against a doubling closing-in hit |
+| **The Hold** | flips on the bar (*Roll Away*, *The Impossible*) and the symbols they save | flip tricks, Skate Key, ramps, Four Under's seed | a long mixed bar that decays by nothing | which kinds her flips save |
+| **The Bargain** | blessings awake (Cracked Deck, the Dark Gods' Wheels; session) or held (Codex) | blessings of her god, feats to wake them | ×1.8 on every landing at eight awake (session's Wheels) | the eight places, the 8x4 |
+
+- **None reaches its height alone or beside any cards** (17.5). Read three ways (scaler alone, with its partners, among
+  six random cards; damage over six turns against a wall that hits 8):
+  - Session: the spin route reads 133 alone, 396 and 399 with its partners, 198 and 222 among random cards; flip 68,
+    256 and 260, 128 and 124; Hands 131, 265 and 262, 167 and 153. Grind's damage reader reads 68, 116 and 118, 119
+    and 115: as high among random cards as with its partners, so as a damage route grind asks nothing. Its route is
+    Block, which this reading does not count.
+  - Codex: each card reader adds nothing to its partners (Wind Up's partners alone 1,101, with Wind Up 1,104). The
+    scaler is the length rule, which only a focused kind feeds: partners read 947 to 1,921, random cards 453 to 484.
+- **No scaler counts what a deck starts with (LN297).** The starter holds no symbol, and no reader counts plain
+  cards, with two exceptions: Cracked Deck (both arms) and Codex's *Thorns* count every trick, the starter's Ollies
+  included. Their real count is blessings, which a deck goes out of its way for.
+- **Power priced by what holding it costs (LN139).** Parts keep no place; a blessing keeps a place among eight and a
+  debt. Flywheel lifts every spin the deck has; it is a rare part in the session's list.
+
+### 9.2 Buffs and debuffs, variety, deck manipulation twice (L26, L27, L28, LN141)
+
+- Buffs: Block that stays (Last Rail, Mossy Ledge, Overgrowth), Grip, the spin factor, the seed (Four Under), energy and
+  draw from blessings. Debuffs on her: a seized trick (Wrights), an energy less (grab, wipe-out), a shut spot (rope),
+  sand on her landing (the lord), the Bailiff's cut (session). Each has cards that apply or read it.
+- Variety pays: the Hat Trick (Act 1's feat by three kinds), *Mixtape* (each kind in the line), Patchwork Deck, Warm-Up
+  Wheels, the 4x4's one of each.
+- Deck manipulation twice (L26): draw readers that pay more on the second play in a turn are A3's to add; in the
+  sample, the flip draws (*Pop Shove-It*, *Casper*) chain: the second draws into the third. Ask `T3-stack-second-use`
+  is not filed; the check is told until built.
+- LN141, defense into offense: *Lean On It* adds her Block to the line while the Block still covers her. It pays twice
+  and is measured as a scaler at A3.
+
+## 10. The example fight, turn by turn
+
+Act 2, *Long Trench* (a ramp, so flip and spin with the second kind), against a Greedygut and a conscript. She holds a
+Hands deck with a flip and spin splash (Slate Grip Tape), at 58 health, and owes the Catch for one blessing taken at the
+Rest before. The numbers are this draft's simulation's (seeds 1001816 and 1002257).
+
+### 10.1 Session arm: the Bailiff in the fight
+
+The Catch's Bailiff stands beside them (27 health at this level, first hit 6, doubling).
+
+| Turn | Draws | Plays | Bar | Then |
+|---|---|---|---|---|
+| 1 | Grab Rail, Airwalk, Mute, Stalefish, Frontside 180 | all five | spin 1, flip 1, Hands 5, grind 1 | The bar holds the **4x4** led by Hands, the Catch's own. She **lands** on the Bailiff for 38. The debt goes; the blessing wakes; "yeah, consequences are for other people." Their turn takes 4 |
+| 2 | Caballerial, Nose Grab, Chalk Up, Tuck Knee, Boneless | Caballerial, Tuck Knee | spin 2, Hands 1 | lands on the conscript for 23 (two spins at a spin spot, ×1.67); 1 health lost |
+| 3 | Kickflip, Brace, Brace, Ollie, Ollie | Kickflip, Brace, Ollie | flip 1 | The Greedygut shows no hit this turn, so she **rides on**: closing-in 2, all on her Block. Decay is due on spin, grind and Hands; she holds none, so her flip stays |
+| 4 | Heelflip, Tweak, Tail Grab, Ollie, Grab Rail | Heelflip, Tweak, Tail Grab, Ollie | flip 2, Hands 2 | lands for 104 (Tweak reads 13 Grip); the fight is won at 53 health |
+
+### 10.2 Codex arm: the judge before the fight
+
+She paid 6 health and 6 of her most at taking. Before the fight the Catch's Bailiff watches one line of her symbol
+cards, dealt face up, hands of three.
+
+| Hand | Plays | Bar after | Then |
 |---|---|---|---|
-| The line is cashed only by a landing at the turn's end (and Drop In) | each trick hits as played | without banking there is no line, no bail and no ride: the research's first finding | make every trick a hit |
-| The open line is priced at what it lands next turn | at its count | at its count the searching player rode 0% in Acts 2 and 3; priced so, 3% to 22% | `line_worth` in `sim.py` |
-| A riding line keeps its spin, less a half turn each ride | spin kept whole; spin lost (a spinning line must land) | kept whole, one 360 and cover cleared among 25% to 33% of random hands; lost, the 720 route fell to 1.88 / 2.04; unwinding: 3.26 / 3.47, and 1 of 48 random hands | `RULE_UNWIND=0`, or `SPIN_RIDE=no` |
-| A 720 doubles the landing, and a quarter a half turn before it | a curve (1.25, 1.75, 2.5, 3.5) | under the curve three half turns already gave ×2.5, and the 720 was one more step of it; doubled, the 720 is the step that pays (×1.75 to ×4), and with unwinding no random hand but 1 of 48 takes a spin card over the line | `spin_mult` |
-| The starter holds no spin card | one Kick Turn in it | with it, one 360 cleared alone (3.06) | `STARTER` |
-| Long Rail reads grinds in the line and stays in the hand while it rides | reads turns ridden | read so, the searching player rode nine turns and never landed: the rails grew by waiting | `per_grind` and the `stays` tag |
-| Closing in, 2 a hit a turn ridden | 0 | without it, building and riding is free at the Pay Wagon (14.6) | `RULE_CLOSING` |
-| A landing that fells its foe carries on | stops | without it, the bosses cost more (14.5); the Levy's many bodies ask for big landings | `SPILL=off` |
-| A bail loses all | keeps a third | P1: the steep cost stays steep; Wire Pads sells the softer bail | `BAIL=third` |
-| A debt lands at a bail and at the boss, as a Bailiff half again bigger for each other debt | a fixed Bailiff; a debt at the next fight | fixed, taking every gift beat the player's own rule; scaled, the always arm dies in Act 1 two times in three (14.4) | `bring_bailiff` |
-| A standing Bailiff takes a card, not an energy | an energy | the risk module has a `draw` member and no energy member | `start_turn` |
-| The gods' energy gift lasts an act | the run | for the run, one debt bought +1 energy for every fight to the end | `velvet_bushings` |
-| Two spin makers cut from the pool (a free 180, a 180 that draws) | keep them | each is one more spin kind a random hand can hold | their rarity |
-| Bosses at 120, 200 and 240 health | 160 to 360 | so the searching player wins about half of them with drafted act decks | `foe(...)` |
-| No ask filed | file the four core asks | a blind draft; T4 files the asks of the design the synthesis takes | file them |
+| 1 | Tail Hold, Melon, Indy | Hands 3 | rides: the Bailiff hits 4 (all on Block), closing-in 2 through Block; decay takes a Hands |
+| 2 | Stalefish, Japan Air, Nose Hold | Hands 5 | rides: 7 on Block, closing-in 4; decay takes a Hands |
+| 3 | Caballerial, Drop In, Heelflip | spin 2, flip 2, Hands 5 | rides: 10 on Block, closing-in 8; two flips save spin and Hands; flip loses one |
+| 4 | Frontside 180, Seatbelt, Kickflip | spin 3, flip 2, Hands 7 | rides: 13 on Block, closing-in 16 |
+| 5 | Mixtape (Hands and grind) | spin 3, flip 1, Hands 8, grind 1 | the **4x4**: she lands; the debt goes. The line cost her 30 health |
 
-## 18. Open, worst first
+Then the fight, at 28 health: turn 1 lands Nose Hold, Japan Air, Heelflip, Melon and Indy (flip 1, Hands 4) for 120
+on the Greedygut (the length rule: four Hands, a second kind); turn 2 rides on Brace, Kickflip and Brace, taking 2;
+turn 3 lands Frontside 180, Ollie, Stalefish and Ollie for 79. Won at 26.
 
-1. **Runs die** in the simulation: the smart arm wins 13 of 60 dev runs and 9 of 40 confirm, the never arm 3 and 6. The
-   foes' numbers were set against drafted decks with no upgrades in a fight, no cans and a fixed road. A3 and A6 tune
-   them; the shape is what this draft offers, not the number.
-2. **The parties ask too little of the line** (LN315 (5), LN273): 6 of 15 on dev, 5 on confirm, change the searching
-   player's answer measurably. Theory: the player lands nearly every turn whoever the foe is, so a party's act on a
-   riding line (polish, the net, the fee, the whistle) rarely meets one. Test: each party's act on a line it has landed
-   too (the Attendants polish the next line's first trick; the Huntsman marks the biggest landing), read again.
-3. **The Quick Line falls under the line on the confirm seeds** (2.35). Theory and test in 7.2.
-4. **The Lord wins** two fights in three against the searching player (9 of 30, 5 of 20). A3 tunes him with the pool.
-5. **The Dark Line reads far over the others in the stress fights** (7.06, 5.86), where its cost cannot land. Read it
-   in runs at A3.
-6. **Defense into offense (LN141):** grinds' Block covers and feeds Long Rail; Brass Kicktail turns spin into Block.
-   Measure both at A3 as carefully as a scaler.
-7. **Four core asks are unfiled** (12.3): Long Rail kept in the hand, the gods' offer by stop, an optional trick a
-   module fills, and coin as a threat (`T1-threat-loot`, open).
-8. **Debts as a core mechanic** have two cards (Ask Them, Owe It), under LN177's floors if the synthesis names debts a
-   core mechanic; A3 adds three.
-9. **Hidden intent's share** (B5.23-hidden) is not measured here: the Forewarned's hidden turns and how often a player
-   lands to see them, at T5.
+The two arms differ where the side by side says: a foe in the fight against a test before it, a feat that is also
+damage against one that is only a feat, and a debt cleared on the first turn against 30 health spent to clear it.
+
+## 11. Between fights: the page (B5.14-office, `MapRules`)
+
+The page is the story's zine (story 6.1 to 6.3) and `content/map.ts` as built, kept, with one change.
+
+- **Stops:** Fight (a party at a spot, drawn by its face and the spot's symbol), Hard fight (ringed twice: better
+  cards, a part of two, 25 to 35 gold), Stash (a part of two), Rest (heal or fix, and the gods' offer), Shop (Wheels's
+  cart), Boss. Rest, Stash and Shop each cost a fight's place on the road, the same in every act.
+- **Rows:** the story's rows 1, 2 to 5, 7 to 9 and 11 hold stops (nine rows), 2 to 4 stops a row. Row 0 is the act's
+  first fights (one in Act 1, a fork in Acts 2 and 3, `opens: "fork"`). Rows 6 and 10 are scenes every road crosses.
+  The row before the boss is Rests.
+- **Spacing:** hard fights from row 4, Stash, Rest and Shop from row 1, follow-ups from row 2; no service twice in a
+  row; each fight met at most once a road (`once`).
+- **The change: two or three hard fights an act,** each reached two ways (`counts.hard: { least: 2, most: 3, ways: 2 }`),
+  with the two the story offers (*The Kitchen Hands*, *The Unbending, Kept*; LN552) so Act 3 has its second. A
+  harder fight pays more: its gold, its cards and its part.
+- **Act 4 has no page:** the pump room, then the park.
+- **The golden rule:** every road and every stop's kind is on the page from the act's start, and each fight shows its
+  spot's symbols, so a road can be planned by kind: a grind deck goes looking for rails.
+
+## 12. The built things of a fight, and what is made from what was found (story 12)
+
+- **A fight's built things are its spot.** Stairs and handrails are Hands spots; ledges and the organ pipes' rails are
+  grind; the marble floor and the nave are spin; the ramps of the front are flip; the trench walls, crater rims and the
+  flyover's broken end carry their shape's kind; the pool's floor and coping in the dome are spin; the Last Park's stair
+  set, rails, bowl and ramp carry all four. A built thing a foe can change, changes the spot: a rope shuts it for a turn;
+  the pool's floor heaving (the lord) and his sand take from her line.
+- **What is made from what was found:** her board's parts come from the act's materials, named by them: Bell-Metal
+  Bearings and Organ-Pipe Trucks (the city's brass and pipes), Slate Grip Tape (its slate), Brass Kicktail, Shrine
+  Nose (the shrine of hung wheels), Trench Wheels and Wire Pads (the front's wire and mud), Mossy Ledge and Rusted
+  Coping (the dome's stone and iron), Marble Bearings (its marble). Each debt is a crack in her board in its god's sign;
+  each blessing a change on her body (story 3.3).
+
+## 13. Hidden intent (B5.23-hidden)
+
+Nothing is hidden. Every foe's next move shows before she ends her turn, and the Ride button resolves her whole turn's
+end on a copy. The Forewarned show two moves ahead. In Codex's arm the Bailiff's line is dealt face up. A push-your-luck
+ride is still a priced choice a strong player takes (LN502): the searching player rides 14% (session) and 22% (Codex) of
+turn ends with every outcome shown, and never rides into a wipe-out in the session's arm.
+
+## 14. Copy checks (the research's section 7, a line each)
+
+- **Tony Hawk's Pro Skater:** the kind's verbs only; no named tricks of its list, no session clock (L75), no display
+  or bail lines; the chain is played in cards and priced by pursuers.
+- **Grab Your Deck:** no fused trick names, no balance pips, no stickers; the multiplier comes from spin only, never
+  from manuals or grinds.
+- **Skate Summer:** no balance track, no left or right placement, no park map.
+- **Kickflip (the board game):** its patterns of flip, grab and grind buy rerolls and points in a best-turn race. Here a
+  pattern is a debt's feat, read on one line in front of a foe or a judge, under the owner's names (Hat Trick, 4x4,
+  Groove).
+- **Balatro:** a foe acts every turn, the count is symbols on a bar, there is no hand ranking and no joker row.
+- **Fights in Tight Spaces:** no grid, no momentum, no End Combo; the line is lost to nothing but a session wipe-out.
+- **Mothlight:** the line counts symbols of kinds the player orders, never cards played this turn.
+- **The Silent's and the Watcher's chains:** no stances, no Calm or Wrath, no shivs; Grip is a count of its own.
+- **Warhammer 40,000's four gods:** the owner's four domains under the game's own names (the Carver, the Scab, the
+  Kick, the Catch); no numbers, colours, marks or star of theirs; no road of gifts to daemonhood.
+- **Hades's Chaos gate:** the cost comes after the gift. **Codex's arm breaks this line:** its blessing costs 6 health
+  at taking. Open (20).
+- **The Binding of Isaac's devil deals:** no heart price. **Codex's arm breaks this line too:** 6 of her most health at
+  taking is a heart price. The session's cut comes later, from an unpaid debt. Open (20).
+- **Dead Cells's cursed chest:** the debt goes to a trick landed, not a kill count.
+- **Monster Train's pacts:** no shards, no harder world for power; the price is the Bailiff.
+- **OlliOlli World's skate gods:** these sell power that costs later; no utopia.
+- **Blood Bowl's turnover:** no failure ends the turn; the session's wipe-out loses the line, never the turn.
+- **Rollerdrome, Jet Set Radio, Bomb Rush Cyberfunk, Skate Story:** no guns reloaded by tricks, no turf or tags, no deal
+  as the run's frame.
+- **Yard games:** not Everybody Back In's dare (power is given first, and a trick lets the debt go, not a bet met); not
+  Her Mark's Drunk (the cost is the gods', and it lands as a Bailiff); not the King Below's row of works (nothing fires
+  in a row; one line lands at once); not the Last Train's hunter (the gods sell and never chase).
+
+## 15. Engine size, by the research's scale (`research/engine-costs.md`, section 3)
+
+| Piece | Core | Module | Client | Kind |
+|---|---|---|---|---|
+| The bar: four kinds, symbols, the line's total | none | S | S | K1, K3 |
+| Riding, the closing-in hit, decay, Grip | none | S | S (the Ride button reads `endTurnPlan`) | K2 |
+| The feats, doubles, "Land X more" | none | S | S | K5 |
+| The god tricks and the lead rule | none | S | none | K3 |
+| Spots by kind and the star | none | S (reads the case's `mech`) | S | K9 |
+| The gods' offer | none | M (`hub`, `leave`, `worth`) | S | K4 |
+| A cut of her most health (both arms) | S: a verb for most health | | | K4 |
+| *Session:* the Bailiff in her fights | none (`addEnemy` at turn start) | S | none | K4, K5 |
+| *Codex:* the Bailiff's line | M: an encounter before a case, its own deck (her symbol cards) and hand size, the pile face up, a landing with no target | M | M: a new screen | K4, K5 |
+| Act 4: Velvet stops at 1 | S: a foe's floor at 1 | S | S | |
+| *Skate with her* | none (a payload `problem` allows only then) | S | S | |
+| Many parties | none | none | content L (A3, A4) | K6 |
+
+The shared core is S and M. Codex's arm adds one M in core and one M in the client.
+
+## 16. The contract (DESIGN 6.1; `docs/yard/harness/X4-contract.md`)
+
+### 16.1 `line`, the defining module
+
+- **State** (`enc.mech.line`): the line's total, the bar `[spin, flip, hands, grind]`, the line's cards, its rides,
+  turns since the last landing, Grip, the seed (Four Under), flags for the turn (nothing decays, spins keep).
+- **Tuning:** `bargain` (`session` | `codex`), `godTricks` (`lead` | `off`), the closing-in's first hit and growth (2,
+  doubling; built as given with a dated comment for LN619), the spin curves, spot bonuses.
+- **`cardOp`:** a trick's `{ op: "mech", id: "line", ev: "trick", n }` puts its number and symbols; a reader's words
+  come from `cardText`, and `scales` names what it reads ("spin on the bar", "Grip held", "rides").
+- **`endTurn`:** payloads `land:<foe>` and `ride`, plus `skate` at the last park only when `problem` finds the fact true;
+  `forecast` lists what a payload fires; `menu` names each.
+- **`beforeBlock`:** the session's closing-in meets Block; Codex's passes it with a flag (`hitWords`: "goes through
+  your Block"). A Bailiff's god's-manner flag is read here.
+- **`hooks.turnEnd`:** lands or rides; emits `landed { bar, total }`, `feat { kind, n }` and `ultimate { kind }` as
+  public events, each with `about`.
+- **`value`:** an open line at the leaf is worth what it lands for next turn over a fresh line, capped at the foes'
+  health standing, less the closing-in it will meet (the simulation's leaf, 17.1).
+- **`counts`:** the line's total, the bar, Grip, the closing-in hit.
+- **`progress`:** symbols landed this fight over the act's feat, never falling.
+
+### 16.2 `debt`, the risk module
+
+- **Run state** (`run.mech.debt`): blessings `{ id, god, awake }`, debts `{ id, god, act, state }`, places taken by act;
+  `carried`: "owes 2: the Kick, the Catch".
+- **`hub`:** the offer, two shown, `leave` (Walk on), `worth` by the module's weighing; session arm: giving one back.
+  An offer at a map stop (the stash, a Rest, the pump room) waits on ask `T3-hub-at-stop`.
+- **Session arm:** `hooks.turnStart` brings each owed debt's Bailiff in with `addEnemy`; `turnEnd` hears `feat`
+  events and clears a debt whose god's kind leads while his Bailiff stood; `run.close` cuts 4 of her most health for
+  each debt unpaid in a won fight.
+- **Codex arm:** a hub act's `apply` takes the price; the Bailiff's line is an encounter before the next case (core M,
+  ask `T3-judge-line`, open); its settle hears the line's `feat` events.
+- **Blessings that touch the line** (Edge, Again, Afterglow; Echo, Thorns) are read by `line` from the debt module's
+  public state. The risk module never writes them.
+
+### 16.3 The gate's three parts
+
+1. **The contract fits:** both modules use only the members above; the one thing that does not fit today is Codex's
+   Bailiff line (an encounter before a case), filed as an ask. The session's arm fits with nothing new but a verb for
+   most health.
+2. **Three or more growth systems (L9):** five, section 9.
+3. **The risk module writes none of the defining module's state (L62):** every effect on the line is the line's own
+   step: blessings read from public state, a Bailiff's spill read as a hit flag in `beforeBlock`, feats heard as
+   public events. In the session's arm a Bailiff's arrival is a chassis foe; in Codex's the line in his encounter is
+   the defining module's line, and the risk module reads its events.
+
+## 17. The evidence: one simulation, both arms
+
+### 17.1 The frame
+
+- **One engine** plays both arms (scratch `sim.py`): each attempt's own card file, blessings and parts from its
+  `rules.json`; the story's cases and foes (the round 2 simulation's table of the built pack's fights, 37 cases, 15
+  parties); one road of twelve stops an act (plain, plain, stash, plain, plain, Rest, hard, plain, shop, plain, Rest,
+  boss) and Act 4.
+- **Level.** Each arm keeps its own foe shape by act. One factor sets each arm's level so the searching player with a
+  focused deck taking nothing matches its attempt's own published shape: session 0.45 of its health (beats Lord 92%,
+  wins 55%; its own 89% and 54%), Codex 0.62 (beats Lord 64%, wins 52%; its own 63% and 52%); the Receiver at half
+  that again in both. The level is a reading's tuning, not a rule.
+- **Players:** a random player; a greedy player (most damage now, rides only when Block covers all); a searching player
+  (every affordable play of the hand, each ending scored by a one-turn leaf: damage, foes felled, health lost, the
+  kept line's next landing, a debt cleared). Drafters: pure (one kind), focus (one kind and a splash of up to nine
+  symbols), mix (the least-held kind), open (best card). The drafter's eye is each arm's own score: what a card adds to
+  the deck's typical line.
+- **Population (LN315):** the story's cases, dev seeds and confirm seeds from the start, 200 runs a cell, every cell
+  on the same seeds. Kinds are dealt evenly across runs.
+- **Does the searching player play?** It spends 1.01 (session) and 0.94 (Codex) of its energy and plays 3.8 cards a
+  turn; greedy wins 16% to 18% and 1% to 2%; random 0%.
+
+### 17.2 LN315's five readings (dev, then confirm)
+
+1. **How often a run lets a debt go, and in which act.** Session, judge: 44% and 42% of runs clear one; feats land in
+   Act 1 86 and 75 times, Act 2 35 and 33, Act 3 none. Codex, judge: 96% and 94%; Act 1 236 and 226, Act 2 58 and 43,
+   Act 3 none. No Groove was landed for a debt in Act 3 by any judging run in either arm.
+2. **The share that takes power, and what it wins against never.** Session: the judge takes power in 56% and 58% of
+   runs; paired against taking nothing it wins −5.5 [−13.5, +2.5] and −10.0 [−18.1, −1.9] points. Codex: 98% and 96%;
+   0.0 [−9.8, +9.8] and 0.0 [−9.0, +9.0]. Taking one at a time: session −24.5 and −19.5; Codex +6.5 and +9.0
+   [−0.0, +18.0]. A coin toss at each offer: session −41.5 and −40.5; Codex −45.5 and −46.5. Everything: session −49.0
+   and −44.0; Codex −51.5 and −48.5. The power is feared in both arms. In neither is it clearly worth taking.
+3. **What a debt costs when it lands, against what the power gave.** Session, judge: 24.8 and 28.1 of her most health
+   cut a run for 0.82 and 0.78 blessings, of which 43% and 39% were woken. Codex, judge: 18.5 and 17.3 health and most
+   health in price and 0.9 and 1.4 in toll a run for 1.54 and 1.45 blessings, 95% and 93% paid by a feat. In both arms
+   what it gave did not pay what it cost (reading 2).
+4. **Does a route once online make the rest a cruise (LN296)? Does a scaler count the starter (LN297)?** Runs whose
+   judge let a debt go in Act 1 win 68% and 63% (session) where the same seeds taking nothing win 58% and 57%; their
+   later fights cost 2.9 and 2.6 health against 3.2 and 3.2. Codex: 52% and 50%, the same as taking nothing; 4.8 and
+   5.1 health against 6.0 and 6.1. No cruise: the later fights still cost. An Ultimate lands in Act 1 in 85% (session) and
+   98% (Codex) of runs, so an Ultimate is not a mark of a deck that has won. LN297: section 9.1.
+5. **How many parties' fights differ in what they ask.** Ride share moves by 0.05 or more from the mean for 5 of 15
+   parties (session) and 13 and 11 of 15 (Codex), table 8.
+
+### 17.3 Decks: focus and splash (LN510, LN511, LN568, LN576)
+
+| Drafter | Session (dev, confirm) | Codex (dev, confirm) |
+|---|---|---|
+| pure, one kind | 30%, 31% | 54%, 48% |
+| focus, one kind and a splash | 55%, 52% | 52%, 48% |
+| mix, the least-held kind | **80%, 77%** (+25.5, +25.5) | 48%, 44% |
+| open, the best card | 75%, 74% | 54%, 54% |
+
+- **The session's arm fails LN510:** its even mix beats focus and splash by 25.5 points on both pools. Its own
+  attempt lists this first among what it is least sure of. It is the arm's, not the shared core's: the god tricks with
+  the lead rule did not move it (+3.5 and +3.0).
+- **Codex's arm sits level:** no drafter is clear of the others; focus and splash is not shown best.
+- **By lead kind**, taking nothing (runs, won): session spin 80, 56 and 81, 53; flip 48, 26 and 46, 25; Hands 44, 17
+  and 42, 18; grind 28, 11 and 31, 7. Codex spin 50, 31 and 52, 26; flip 50, 26 and 49, 24; Hands 50, 25 and 49, 18;
+  grind 50, 21 and 50, 29. In the session's arm the drafter's own eye pulls decks toward spin (80 of 200 end spin-led
+  though a quarter were dealt each kind): spin is the arm's damage, as question 6 says.
+
+### 17.4 This draft's shared additions, switched off
+
+| Switch off | Session (dev, confirm) | Codex (dev, confirm) |
+|---|---|---|
+| god tricks (`GT=off`), taking nothing | +1.5, +2.5 | −4.5 [−8.0, −1.0], +0.5 |
+| god tricks, judge | −2.0, −6.0 [−10.1, −1.9] | −3.0, −1.0 |
+| god tricks, mix | −3.5, −3.0 | −3.0, −0.5 |
+| the god's manner, judge | +0.0, +1.0 | not played in the line |
+| turns on the board from the last landing (`WAIT=off`) | +0.0, +0.0 | +0.0, +0.0 |
+
+### 17.5 The 540 alone (LN512, LN514)
+
+With the starter and the 540 and no card after it, the session's arm beats Act 2 in 192 and 190 runs of 200 where the
+starter alone beats it in 2 and 3; Codex's in 127 and 123 against 0 and 0. Neither wins a whole run. The 540 carries
+the first two acts by itself in both arms. It is the strongest single card read here, and A3 reads it in the
+census with the pool around it.
+
+### 17.6 Routes three ways
+
+Section 9.1. Grind's damage reader in the session's arm reads as high among random cards as with its partners.
+
+### 17.7 The waiter (LN180)
+
+Section 7.
+
+### 17.8 The secret road
+
+The arm's own planner (session: one at a time early each act; Codex: fill the act's two at its last Rest) with the mix
+drafter: session reaches Act 4 in 126 and 98 runs, holds eight in 19 and 8, redeems 0; Codex reaches Act 4 in 12 and 27,
+holds eight in 1 and 1, redeems 0. The attempts' own planners with prepared decks redeemed 7 of 200 and 66 of 448. This
+draft's players do not find the road. That is a fault of the players, read before any number of the road is trusted
+(LN575, LN626: a placed player at the endgame is T5's).
+
+### 17.9 What the simulation cannot say
+
+- It is not the built game: plain foes with the parties' moves in short form, one fixed road, no map choice, no cans,
+  the session's 75 unplayed cards and 22 unplayed parts left out, Codex's Call cards left out.
+- Its searching player looks one turn ahead; the session's own looked three turns ahead on three redraws, Codex's
+  played each choice out eight times.
+- Its judge is a rule of thumb per arm, not either attempt's chooser.
+- Each arm's level is set to its attempt's own shape; a different level moves every number.
+
+## 18. Carried, dropped, and why (against `run/results/T3/r2/` and the synthesis the trunk holds)
+
+| From the last result | Here | Why |
+|---|---|---|
+| One open line, landed or ridden at the turn's end; nothing hits until it lands | **Carried** | the owner likes the tricks (LN497) |
+| Spin in half turns, the 720 at four | Carried as spin symbols; the 720 is four spins | LN533 |
+| The bail (a hit bigger than Block loses the line) and Hold | **Dropped**; Grip in Hold's place | LN500, LN501, LN507, LN600 |
+| A riding line's spin unwinds a half turn a ride | Replaced by decay of one of each kind | LN599 |
+| "The longer she rides, the harder they come" (+2 a hit a turn) | Replaced by the closing-in hit 2, 4, 8, 16 | LN619 |
+| Five gifts (Speed, Air, Grip, Nerve, Luck), Breath and Winded | **Dropped**; twelve blessings of four gods, by arm | LN564, LN573, LN603, LN624, LN353 |
+| A Bailiff after a bail or at the boss; beaten, he takes the gift | **Dropped**; each arm's Bailiff | LN561, LN566, LN587 |
+| Only a 720 lets a debt go | Dropped for the feats by act | LN498, LN509, LN611 |
+| The weighing player and Walk on | Carried (Walk on stays) | LN597, LN323 |
+| The parties' wants as moves | Carried, read again (table 8) | LN352 |
+| The zine's page, the stops, `opens: "fork"` | Carried, with two or three hard fights an act | LN547, LN552 |
+| Cans | Carried as the pack has them (none until `T3-cans`) | the story keeps them |
+| Ask Them, Owe It, Borrowed Air | Carried only as each arm's pool holds them | LN565, LN585 |
+| The stash's two parts and a wrapped gift | Three parts drawn at random, one taken, the gods' two beside | LN545, LN551 |
+
+## 19. The owner's rows and the lines carried
+
+- **L13-story, L13-style:** the story (T2 round 5) and the kept look (T6 round 5) exist and are read; nothing here
+  changes them. **L17:** the mechanic is made before the content that depends on it.
+- **L5, L80:** the reference read for its reasons: a fight that tests the deck, services as scarce stops, a short last
+  act, a shop worth its stop.
+- **L21, B1.4-risk-relics:** Candle Wax (session: the first ride costs nothing), Wrist Guards, Loophole, Dead Hang lift
+  the ride's constraint; the Dark Gods' Wheels and Cracked Deck reward leaning into blessings.
+- **L25:** five routes (9.1). **L26, L27, L28:** 9.2. **L75:** no timer; no rule fires on an announced turn; the
+  closing-in grows by turns she chose to ride. **L76:** a fight earns nothing by lasting. **L133, P1:** the 720 at ×4
+  (session) and the length rule (Codex) keep their large upside with the ride's own cost.
+- **B5.14-office:** section 11. **B5.25-kind:** a skating game in its verbs (land, ride, tricks, lines, spots), its run
+  (sessions at spots) and its look (T6), and nothing of any skating game's own (14).
+- **LN74:** every boss acts from turn 1 (the Pay Wagon's cannon, the Cook's pot, the lord's heave); the Receiver's hits
+  grow; a first-turn kill stays allowed. **LN75, LN77:** the starter is plain and weak; a small deck may be stronger.
+- **LN85, LN86, LN88, LN90:** findings come with a theory (17): grind's damage reader is filler-level because grind is
+  the Block kind; the session's even mix wins because spin multiplies every kind's numbers.
+- **LN137, LN139, LN141:** 9.1, 9.2. **LN154, LN180:** section 7. **LN172, LN174:** section 6. **LN177:** each core
+  mechanic's share in the sample pools: spin 22% and 24% of the pool (session and Codex, makers and payers), flip 24%
+  and 24%, Hands 26% and 27%, grind 24% and 24%, every one over the 6.7% and five-card floor. Relics: the session's
+  parts meet three a kind; Codex's sixteen do not (20).
+- **LN258 to LN261, LN269, LN273:** the parties stand as the story built them (8).
+- **LN262, LN263, LN264, LN498, LN509, LN521, LN522, LN533:** sections 2.5, 2.7.
+- **LN317, LN319, LN321 to LN325, LN594, LN597:** the offer stays a choice; any number may be taken; Walk on stays;
+  taking everything is the worst way to play (17.2).
+- **LN500 to LN502, LN507, LN599 to LN601, LN604, LN607, LN609, LN610, LN619:** section 2.
+- **LN510, LN511, LN568, LN576:** 17.3: met in neither arm as written here; the session's arm fails LN510.
+- **LN512, LN514:** 17.5. **LN513, LN515, LN598:** each kind has its job, its readers and its god trick.
+- **LN529 to LN532:** 2.10. **LN538, LN540, LN541, LN545, LN551:** 2.10. **LN542, LN544, LN546, LN558, LN581:** each
+  arm's pool (session 151 cards written; Codex 80) is A3's to grow; this draft adds none.
+- **LN559, LN627, LN636:** both attempts kept, built on, unblended, behind one switch.
+- **LN560 to LN567, LN582 to LN587:** each arm answers them its own way (4); the stall shape is read (5, question 1).
+- **LN572, LN574, LN588, LN590:** the 720 lands in most runs' Act 1 and decides no run (17.2, reading 4).
+- **LN573, LN589, LN603, LN623:** neither arm's blessings are level (17.2: the judge's picks are spread), and neither
+  arm's Wheels or Cracked Deck reads as strong in its own attempt; open (20).
+- **LN611 to LN616, LN618, LN620 to LN622, LN624, LN625, LN628, LN632, LN633, LN637:** sections 2.6, 2.7, 2.9.
+- **LN577:** the gods' manner (2.8), the cracks and the changes (story 3.3).
+
+## 20. Done, and open
+
+**Done.** The shared core written once; every rule behind `bargain` named; the six questions left open and read on one
+roof; the god tricks, the closing-in count, the spots, the star, the offer, the god's manner, Act 4's shared parts and
+the run around it added; the contract mapped for both arms with L62 kept; one simulation of both arms on the same
+players and seeds, with LN315's five readings.
+
+**Open, worst first.**
+
+1. **The session's arm fails LN510:** its even mix beats focus and splash by 25.5 points on both pools.
+2. **Neither arm's judge gains from the gods** (session −5.5 and −10.0; Codex 0.0 and 0.0): in this simulation a
+   blessing chosen with care is not worth its debt in either arm. That is "usually a trap" (LN625) with no visible
+   case where it is not, which LN567 says must stay live.
+3. **The 540 carries two acts alone in both arms** (LN512).
+4. **Codex's arm's price at taking sits on two copy lines** (Hades, Isaac).
+5. **No player of this simulation reaches the secret ending in either arm.**
+6. **Codex's Bailiff line needs core** (an encounter before a case): ask `T3-judge-line`. The offer at the stash and the
+   Rests waits on ask `T3-hub-at-stop` in both arms.
+7. **Codex's sixteen parts miss the relic floor of three a kind** (LN177).
+8. **Blessings and parts are not level in either arm** (LN573), and the owner's two named parts do not read strong
+   (LN603). Per-blessing values on one roof are T5's to read.
+9. The god's manner is not played inside Codex's line here.

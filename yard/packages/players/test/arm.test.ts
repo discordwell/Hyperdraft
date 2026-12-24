@@ -8,14 +8,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { applyOverrides, contentHash } from "@yard/core";
 import { game as beast } from "../../../games/beast/content/index.ts";
-import { freshDir } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const BIN = fileURLToPath(new URL("../bin/session.ts", import.meta.url));
 const run = (...args: string[]) => spawnSync("node", [BIN, ...args], { encoding: "utf8" });
 const ok = (...args: string[]) => execFileSync("node", [BIN, ...args], { encoding: "utf8" });
 
 describe("session new --arm", () => {
-  const dir = join(freshDir("yard-arm-"), "run");
+  const dir = join(testDir("yard-arm-"), "run");
 
   it("plays the arm's content, names it in the run's folder, and later commands play the same", () => {
     ok("new", "--dir", dir, "--seed", "3", "--game", "beast", "--arm", "door-price:one-a-bar");

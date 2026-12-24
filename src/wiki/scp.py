@@ -25,7 +25,7 @@ def constants() -> dict[str, object]:
         "THIEVES_ACT": _WORDS[C.ACTIONS[C.THIEVES]], "CELLS": _WORDS[C.CELLS], "DOORS": _WORDS[C.DOORS_EACH], "HEAT": C.MOST_HEAT,
         "GAIN": C.GAIN, "HAND": _WORDS[C.HAND_LIMIT], "START_CARDS": _WORDS[C.START_HAND], "START_MONEY": C.START_MONEY,
         "LIE": _WORDS[C.LIE_BURNS], "ROUNDS": C.MAX_TURNS // 2, "FRONT": FRONT.name, "FRONT_STRENGTH": FRONT.strength, "ONE": 1,
-        "TWO_HEAT": 2, "LIE_TWO": _WORDS[C.LIE_BURNS + 2],
+        "TWO_HEAT": 2, "LIE_TWO": _WORDS[C.LIE_BURNS + 2], "BURNS": C.LIE_BURNS + 1, "NEEDS": 3,
     }
 
 
@@ -39,27 +39,60 @@ MANUAL = (
         "The thieves also lose when a card of theirs must burn and their hand is empty. And the guards lose when round {ROUNDS} is "
         "over and they have not won.",
     ), (
-        ("What do I start with?", "You have {START_CARDS} cards and {START_MONEY} money. The guards go first."),
-        ("What if my deck is empty?", "What you have thrown away is shuffled into a new deck. Nobody loses for that."),
+        ("What do I start with?", "You have {START_CARDS} cards and {START_MONEY} money. The guards go first.",
+         "who starts", "who goes first", "how much money do i start with"),
+        ("What if my deck is empty?", "What you have thrown away is shuffled into a new deck. Nobody loses for that.",
+         "my trash went back into the deck", "run out of cards in the deck"),
+        ("How do I win as the thieves?", "Steal monsters worth {THIEVES_WIN} points. You also win if the guards have not won when round {ROUNDS} is over.",
+         "how do i win as a thief", "how do the thieves win", "thieves goal", "the nine boxes with an open lock", "0/9 with a lock and the empty boxes"),
+        ("How do I win as the guards?", "Lock up monsters worth {GUARDS_WIN} points. You also win when the thieves must burn a card and have none.",
+         "how do the guards win", "guards goal", "the six boxes with a lock"),
+        ("Why did I lose?", "As the thieves: a card of yours had to burn and your hand was empty, or the guards had their {GUARDS_WIN} points. As the guards: the thieves had "
+         "their {THIEVES_WIN}, or round {ROUNDS} was over.",
+         "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out"),
+        ("What happens after the last round?", "When round {ROUNDS} is over and the guards have not won, the thieves win.",
+         "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit"),
+        ("How does a turn go?", "Draw a card, and then spend your actions: {GUARDS_ACT} as the guards, {THIEVES_ACT} as the thieves. The guards lay cards in cells, put doors "
+         "before them, and heat a monster until they can lock it up. The thieves break in. Both can play a card, draw one, or gain {GAIN} money."),
     ), "test_how_a_match_is_won"),
     ("site", "The site", (
         "There are {CELLS} cells and an office. Before each of them is room for {DOORS} doors.",
         "What is in a cell is behind a curtain. It may be a monster, or it may be a lie: any other card. The guards know which. The "
-        "thieves only see how much heat is on it, and how many nights it has been there.",
+        "thieves only see how much heat is on it, and how many rounds it has been there.",
     ), (
-        ("Can the thieves tell a lie from a monster?", "Not by looking at the curtain. A lie can be heated just the same."),
+        ("Can the thieves tell a lie from a monster?", "Not by looking at the curtain. A lie can be heated just the same.",
+         "how do i know if its a trap", "how do i know what is behind the curtain", "is it a trap"),
         ("What is in the office?", "The guards' hand."),
+        ("What are the boxes in the wall with numbers?", "The cells. The guards lay one card in each, monster or lie, and the thieves break into them.",
+         "what is a cell", "the numbered rooms", "the four rooms", "what are the four windows"),
+        ("What is behind the curtain?", "A monster that the thieves can steal, or a lie that burns their cards. Only the guards know which.",
+         "what is in a cell", "what is in the box", "what is under the red curtain"),
     ), "test_what_lies_in_a_cell"),
     ("guards", "The guards' turn", (
         "You draw a card and have {GUARDS_ACT} actions. With one action you lay a card in an empty cell, or put a door before a place, "
         "or play a card, or put {ONE} heat on a laid card, or gain {GAIN} money, or draw a card.",
-        "When a monster has the heat it needs, one more action locks it up. It must have been in its cell since an earlier turn. It "
+        "When a monster has the heat it needs, one more action locks it up, but not in the turn it was laid. It "
         "leaves the cell and you have its points.",
         "A door goes up open and unseen, and costs nothing yet. You pay for it when the thieves stand before it.",
     ), (
-        ("How hot can a card get?", "{HEAT} heat at most."),
+        ("How hot can a card get?", "{HEAT} heat at most.",
+         "most heat"),
         ("Why put heat on a lie?", "Every heat on it burns one card more."),
         ("Can I take a card out of a cell again?", "Only with a card that says so."),
+        ("How do I lock up a monster?", "Put as much heat on it as it needs. From your next turn on one action locks it up, and you have its points.",
+         "lock up my monster", "score a monster", "how do i use the lock", "get points as the guards"),
+        ("Why can't I lock it up?", "It needs its heat first, and it cannot be locked up in the turn it was laid.",
+         "why cant i lock up my monster", "lock up does not work"),
+        ("How do I put heat on a card?", "One action puts {ONE} heat on a laid card. An alarm the thieves walk through and some cards add more.",
+         "make a cell hotter", "add heat", "heat a monster", "raise the fire number"),
+        ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money. The cards you "
+         "can play now are white, the others grey.",
+         "trap card wont play", "my card does nothing", "cant play a monster", "card is grey", "how do i lay a card",
+         "my cards are grey and the number is red", "two of my cards are grey"),
+        ("Why can't I put another door there?", "There is room for {DOORS} before each cell and before the office.",
+         "cant put another door there", "how many doors", "more doors"),
+        ("Why can't I do anything more?", "Your actions for this turn are spent: your lamps are out, or your matches burnt. They are back when your next turn begins. Money alone is not enough.",
+         "i still have money but cant play", "all my matches are burnt", "nothing works any more this turn", "no actions left"),
     ), "test_the_guards_turn"),
     ("thieves", "The thieves' turn", (
         "You draw a card and have {THIEVES_ACT} actions. With one action you break into a place, or play a card, or gain {GAIN} money, "
@@ -68,6 +101,17 @@ MANUAL = (
         "You can break into a cell when there is a card in it, and into the office once a turn.",
     ), (
         ("Can I break into the same cell twice in a turn?", "Yes, as long as there is a card in it and you have actions."),
+        ("How many things can I do in a turn?", "The guards have {GUARDS_ACT} actions, the thieves {THIEVES_ACT}. Playing a card, drawing one, gaining money and breaking in each cost one.",
+         "why do i only get 3 moves", "how many actions do i have", "no more actions", "more actions", "how do i break in more than 3 times a turn"),
+        ("How do I get money?", "One action gives you {GAIN}. Some cards give more.",
+         "get more money", "i have no money", "earn money", "how do i pay",
+         "how do i get more mony"),
+        ("How do I get more cards?", "You draw one at the start of your turn, and one more for each action you spend on it. Some cards draw too.",
+         "how do i draw cards", "running out of cards", "my hand is empty", "draw more cards"),
+        ("Why can't I break into this cell?", "There is no card in it, or you have no action left. The office can be broken into once a turn.",
+         "cell 3 wont let me in", "cant go in the office again", "cannot break in", "office is closed", "break into the office twice"),
+        ("How do I get a crew?", "Play crew from your hand for their price. They stay with you for the whole match.",
+         "get more people in my crew", "who is my crew", "hire somebody", "more thieves"),
     ), "test_the_thieves_turn"),
     ("break-in", "A break-in", (
         "The thieves meet the doors one at a time, from the outside in. Before an open door the guards choose: pay its price and "
@@ -77,10 +121,35 @@ MANUAL = (
         "Nobody walks on through a wall. A shot burns your cards. An alarm puts heat on what is behind it.",
         "After the last door you may still turn back, if you met a closed one on the way. If you met none, the curtain opens at once.",
     ), (
-        ("Is a broken door gone?", "No. It is closed again the next time, unless a card wrecks it."),
+        ("Is a broken door gone?", "No. It is closed again the next time, unless a card wrecks it.",
+         "do i have to break the same door every time", "what happens when a door is broken", "the door is closed again",
+         "i already broke that door last round", "have to pay for the same door again", "the door i broke is back"),
         ("What if the guards cannot pay?", "Then the door stays open and you walk through."),
         ("Can I turn back before an open door?", "No. The guards decide there, and you go on."),
-        ("What does turning back cost?", "Only the action you spent, and what the doors have done to you already."),
+        ("What does turning back cost?", "Only the action you spent, and what the doors have done to you already.",
+         "can i turn back", "can i leave a break-in", "stop a break-in", "go home"),
+        ("How do I get through a door?", "An open one lets you through, unless the guards pay to close it. A closed one is broken by somebody of your crew who breaks that kind. Or you walk"
+         " on and take what it does, but not through a wall.",
+         "how do i open a door", "how do i get past a door", "get past a wall", "how do i break a door", "get through a wall"),
+        ("Why can't I break this door?", "Nobody in your crew breaks that kind, or you lack the money: you pay what their power lacks of the door's strength.",
+         "cannot break the door", "break it is grey", "nobody breaks a wall", "door is too strong", "breaking doors costs too much",
+         "my agent cant open the door with the bricks",
+         "why cant i open the vault door", "cant open this door"),
+        ("What are the signs on my crew?", "The kind of door this one breaks, and their power: bricks for a wall, a crosshair for a shot, a siren for an alarm.",
+         "siren 3 on my guy", "the number on my crew", "bricks on my thief", "crosshair on my guy"),
+        ("What is the question mark on the way to a cell?", "A door that is still open. The thieves learn which one it is when the guards close it.",
+         "a question mark at a door", "question mark before the cell", "unknown door"),
+        ("Why did the door close when I came?", "The guards may pay to close it at the moment you stand before it. From then on it stays closed.",
+         "door was open and then it shut in my face", "the door shut", "who closed the door"),
+        ("Why did my door not close?", "You did not pay for it, or you had too little money when the thieves stood before it.",
+         "door stayed open", "why did the door not close", "they walked through my door", "close a door", "how do i close a door"),
+        ("What does it cost to close a door?", "The price at the door, once. After that it stays closed.",
+         "how much does it cost to close a door", "price of a door"),
+        ("How do I attack?", "As the thieves you break in: drag a match onto a cell with a card in it, or onto the office. That is one action. The guards never attack.",
+         "how do i break in", "how do i steal", "start a break in", "get into a cell"),
+        ("How do I block?", "As the guards you stop thieves with doors. Drag a door before a cell. When they stand before it, you may pay its price, and it closes. The thieves"
+         " are never attacked.",
+         "how do i stop the thieves", "protect my cells", "defend a cell", "keep thieves out"),
     ), "test_a_break_in"),
     ("behind", "Behind the curtain", (
         "A monster is stolen: it leaves the cell, and the thieves have its points.",
@@ -91,12 +160,43 @@ MANUAL = (
         ("How many cards does a lie with {TWO_HEAT} heat burn?", "It burns {LIE_TWO}."),
         ("What if it burns more cards than I have?", "Then you have lost."),
         ("What guards the office?", "{FRONT}, a wall with strength {FRONT_STRENGTH}. It is always closed. The guards can put more doors before it."),
+        ("Why did I lose cards?", "You opened a lie, or walked on through a shot. Those cards are burned: taken from your hand at random.",
+         "why did my cards burn", "opened the curtain and lost my cards", "my cards are gone", "i lost two cards", "where did my cards go",
+         "i broke in and it was a lie and my cards are gone"),
+        ("Why did I get nothing in the office?", "You see one card of the guards' hand there, at random, and steal it only if it is a monster.",
+         "got into the office and got nothing", "office was empty", "nothing happened in the office",
+         "broke into the office and got nothing", "i opened the office and nothing came"),
+        ("Can the thieves steal from my hand?", "Yes, monsters, by breaking into the office. They see one card there at random.",
+         "can they steal cards from my hand", "they stole a monster out of my hand", "protect my hand"),
+        ("Where did the monster go?", "The guards locked it up and have its points, or the thieves stole it.",
+         "monster was behind the curtain and now its gone", "the monster is gone", "the cell is empty now"),
     ), "test_behind_the_curtain"),
     ("end", "The end of a turn", (
         "You may keep {HAND} cards. If you have more, you throw some away. Money stays with you, and actions do not.",
     ), (
         ("Can I keep a break-in for later?", "No. Unused actions are gone."),
+        ("Why must I throw cards away?", "You may keep {HAND} at the end of your turn.",
+         "it wants me to throw cards away", "too many cards", "discard", "hand limit", "how many cards can i hold"),
     ), "test_the_end_of_a_turn"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says there. The number beside it is always what holds now.",
+        "Both sides have {{coin}}money, {{card}}cards, {{deck}}a deck and {{bin}}what they have thrown away. {{bulb}}One action of the guards, "
+        "{{match}}one of the thieves, {{glass}}the rounds that are left.",
+        "In a cell: {{curtain}}a laid card, {{flame:{TWO_HEAT}}}the heat on it, {{flame:{ONE}/{NEEDS}}}how much of what a monster needs is there, "
+        "{{ash:{BURNS}}}how many cards a lie burns, {{moon}}a round it has been there, {{dashed}}it was laid this turn and cannot be locked up yet, {{eye}}the thieves have seen it.",
+        "The points: {{padlock}}monsters locked up, {{opened}}monsters stolen. On a monster {{padlock}}is what it is worth, to either side.",
+        "The doors and their strength: {{brick:{FRONT_STRENGTH}}}a wall, {{target:{NEEDS}}}a shot, {{siren:{TWO_HEAT}}}an alarm. "
+        "{{price:{TWO_HEAT}}}Behind the bar is what closing it costs.",
+        "At a door: {{crowbar}}break it, {{person}}one of the crew, {{arrow}}walk past, {{back}}turn back, {{ajar}}open it or leave it open, {{shut}}close it. "
+        "{{ladder:+{GAIN}}}Money with a ladder is for this break-in only.",
+        "What may be behind the curtain: {{beast}}a monster, {{mask}}a lie, {{nobeast}}anything but a monster. {{life:{TWO_HEAT}}}The thieves' hand, with the cards a lie would burn. "
+        "{{skull}}That is more than they have, and the guards win. {{perhaps}}Only the worst lie would do that.",
+        "On a card a small sign says when, and the sign after it what happens. {{ladder}}When they break in, {{crowbar}}when a door is broken, {{opened}}when a monster is stolen, "
+        "{{mask}}when a lie is opened. {{hands}}Back to the hand, {{swap}}they change places, {{crack}}a door is wrecked, {{site}}the guards themselves. {{crossed}}Crossed out, it does not happen.",
+    ), (
+        ("What is the small number that comes over another?", "What that one will be after the move you are about to make."),
+        ("Why is the coin on a card red?", "You do not have the money for it now."),
+    ), "test_the_signs_as_the_wiki_tells_them"),
 )
 
 _BY_ID = {id: proof for id, _heading, _paragraphs, _questions, proof in MANUAL}
@@ -104,7 +204,7 @@ GLOSSARY = (
     ("Heat", "Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.", "guards"),
     ("Lie", "A laid card that is not a monster. Whoever opens it burns cards.", "behind"),
     ("Burn", "The thieves lose cards from their hand, at random. If they must burn a card and have none, the guards win.", "behind"),
-    ("Lock up", "Take a monster with enough heat out of its cell and score it for the guards. It must have stayed there for a night first.", "guards"),
+    ("Lock up", "Take a monster with enough heat out of its cell and score it for the guards, but not in the turn it was laid.", "guards"),
     ("Wall", "Nobody walks through a closed wall. It must be broken.", "break-in"),
     ("Shot", "Walking on through it burns cards.", "break-in"),
     ("Alarm", "Walking on through it puts heat on what is behind it.", "break-in"),
@@ -132,7 +232,7 @@ def _stats(card: C.Card) -> dict[str, int | str]:
     if card.door:
         return {"Strength": card.strength, **({"Burns" if card.door == C.SHOT else "Heat": card.bite} if card.bite else {})}
     if card.kind == C.CREW:
-        return {"Power": card.power, "Breaks": " and ".join(card.breaks)}
+        return {"Power": card.power, **({"Breaks": " and ".join(card.breaks)} if card.breaks else {})}
     return {}
 
 

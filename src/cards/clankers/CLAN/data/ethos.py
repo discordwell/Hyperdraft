@@ -66,15 +66,23 @@ def _salvo(s, i, target):
     C.strike(s, j, r, 5)
 
 
+def _cascades(ran):
+    return ran
+
+
 def _cascade(s, i, target):
-    n = s.seats[i].programs
+    n = _cascades(s.seats[i].programs)
     for r in list(s.seats[1 - i].floor):
         if not sealed(r):
             C.strike(s, 1 - i, r, n)
 
 
+def _loops(ran):
+    return 3 if ran >= 3 else 1
+
+
 def _loop(s, i, target):
-    C.draw(s, i, 3 if s.seats[i].programs >= 3 else 1)
+    C.draw(s, i, _loops(s.seats[i].programs))
 
 
 def _this_turn(n):
@@ -94,7 +102,7 @@ CARDS = (
     chassis("Subroutine Core", 3, 3, 7, 2, "+2 power this turn each time you run a program.",
             on={"program": _this_turn(2)}),
     chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 2.",
-            on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe")}),
+            on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe", fires=r.id)}),
     chassis("Loop Engine", 4, 3, 8, 2, "", acts=(
         C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price),)),
     chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
@@ -103,7 +111,7 @@ CARDS = (
     # weapons
     weapon("Decoder Spike", 1, 2, 2, "The first program you run each turn: draw a card.",
            on={"program": lambda s, i, r, p, card: C.draw(s, i, 1) if s.seats[i].programs == 1 else None}),
-    weapon("Logic Lance", 2, 4, 1, "Its robot hits the chassis, past every part on it.", needle=True),
+    weapon("Logic Lance", 2, 4, 1, "In a fight its robot hits the chassis, past every part on it.", needle=True),
     weapon("Heuristic Lance", 2, 3, 1, "+1 power for good each time you run a program.",
            on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),
@@ -114,20 +122,20 @@ CARDS = (
            on={"comes_off": lambda s, i, r, p, by: C.draw(s, i, 1)}),
     gadget("Logic Buffer", 2, 0, 4, "The first hit on its robot each turn does nothing.", on={"ignores_first": True}),
     # programs
-    program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop),
+    program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop, number=_loops),
     program("Reroute Power", 1, "A robot of yours is ready, has +2 power, and may attack this turn.", _may_attack,
             my_robots),
     program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, in_reach),
     program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock,
-            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)]),
+            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)], "They have no robot to use it on"),
     program("Garbage Collector", 2, "Take the outermost part of a robot into your hand.", _collect,
-            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts]),
+            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts], "There is no part to take"),
     program("Subroutine Cascade", 3, "Hit every robot of theirs for 1, and for 1 more for each program you ran before it "
-            "this turn.", _cascade),
+            "this turn.", _cascade, number=_cascades),
 )
 
 DECKS = (
-    C.DeckList("ethos", "Ethos", "ETHOS-7", "Programs that set each other off, and a needle past the armour.",
+    C.DeckList("ethos", "Ethos", "ETHOS-7", "Run several programs in one turn: each makes the next one cheaper and your robots stronger. Then attack.",
                "Subroutine Core", (
         *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
         *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",

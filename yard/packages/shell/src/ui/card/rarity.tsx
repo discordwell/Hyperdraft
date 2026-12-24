@@ -6,7 +6,7 @@
 // A game may draw its own mark in the frame's rarity slot (game.ts `CardSlots.rarity`); this is the shell's.
 
 import type { Rarity } from "../../game.ts";
-import { useTip } from "../Tip.tsx";
+import { useCardPart } from "../Words.tsx";
 
 /** The rarities a face marks. */
 export type Marked = "uncommon" | "rare";
@@ -55,16 +55,20 @@ export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; r
 
 /**
  * The printed corner on a face's top right: a right triangle in the rarity's ink, its long side ruled in the frame's
- * ink, its glyph knocked out in the card's ink, cut by the frame's round corner (`radius`).
+ * ink, its glyph knocked out in the card's ink, cut by the frame's round corner (`radius`). `words` false draws the mark
+ * alone, with no words and no press of its own: a press on it is the face's (the phone form, where the corner is 22 px
+ * on a face a finger presses whole). Regression (shell-mend, 2026-12-20; beast-phone's second player and the bench's
+ * `screen.phone-press-size`): on a phone the corner opened its words on a tap with 11 to 14 px of it to press, inside
+ * the card's own press, over a wrapped name on a narrow shop face, and under the hand's band where no finger reached it.
  */
-export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number }) {
+export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly words?: boolean }) {
   const m = marked(props.rarity);
-  const tip = useTip(m === null ? { title: "", line: "" } : RARITY_WORDS[m], { focusable: false });
+  const tip = useCardPart(m === null ? { title: "", line: "" } : RARITY_WORDS[m]);
   if (m === null) return null;
   const L = leg(m, props.w);
   const g = L * 0.42;
   return (
-    <span {...tip} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}>
+    <span {...(props.words === false ? {} : tip)} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, clipPath: "polygon(0 0, 100% 0, 100% 100%)", ...(props.words === false ? { pointerEvents: "none" } : {}) }}>
       <svg width={L} height={L} viewBox={`0 0 ${L} ${L}`} style={{ display: "block" }} aria-hidden="true">
         <path d={`M0 0H${L}V${L}Z`} style={{ fill: `var(--rarity-${m})` }} />
         <path d={`M0 0L${L} ${L}`} style={{ stroke: "var(--card-frame)", strokeWidth: 1.5 }} />

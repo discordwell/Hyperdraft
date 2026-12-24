@@ -9,12 +9,15 @@ const EYE = 78, KNOT = 104; // units from the point to the eye, and to the card
 const LEAN = 34;
 
 export function Needle() {
-  const { board, hold, by, asked, aim, pointer, card } = usePlay<MagicBoard>();
-  const own = useRef<HTMLDivElement>(null);
-  const id = hold && !hold.picked.length && by !== 'tap' && board.you.hand.includes(hold.source ?? '') && [...asked.spots.keys()].some((s) => s.startsWith('thing:')) ? hold.source : null;
+  const { board, hold, by, asked, aim, sent, pointer, card } = usePlay<MagicBoard>();
+  const own = useRef<HTMLDivElement>(null), held = useRef<string | null>(null);
+  const free = hold && !hold.picked.length && by !== 'tap' && board.you.hand.includes(hold.source ?? '') ? hold.source : null;
+  // Let go of, it stays where it was stuck in until the answer is there: the spell goes on from there.
+  const id = sent && free === held.current ? free : [...asked.spots.keys()].some((s) => s.startsWith('thing:')) ? free : null;
+  held.current = id;
   useEffect(() => {
     const box = own.current, home = box?.parentElement;
-    if (!box || !home || id === null) return;
+    if (!box || !home || id === null || sent) return;
     let frame = 0, last = pointer.current.x, turn = 0, speed = 0;
     const swing = () => {
       const { x, y, touch } = pointer.current, r = home.getBoundingClientRect();
@@ -26,16 +29,16 @@ export function Needle() {
     };
     swing();
     return () => cancelAnimationFrame(frame);
-  }, [id, pointer]);
+  }, [id, sent, pointer]);
   if (id === null) return null;
   const thread = `M0 ${EYE - 9}C14 ${EYE + 14} -10 ${KNOT - 14} 0 ${KNOT}`;
   return (
-    <div ref={own} className="ty-needle" data-aimed={aim ? '' : undefined}>
+    <div ref={own} className="ty-needle" data-aimed={aim ? '' : undefined} data-sent={sent ? '' : undefined}>
       <svg viewBox={`-30 0 60 ${KNOT}`} aria-hidden>
         <path d={thread} fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" /><path d={thread} fill="none" stroke="#e8655f" strokeWidth="2.400" strokeLinecap="round" />
         <path d={`M0 0C2.500 ${EYE * 0.3} 4.600 ${EYE * 0.7} 4.200 ${EYE - 6}a4.200 7 0 0 1-8.400 0C-4.600 ${EYE * 0.7}-2.500 ${EYE * 0.3} 0 0z`} fill="#f4efe2" stroke={INK} strokeWidth="1.800" /><ellipse cx="0" cy={EYE - 9} rx="1.500" ry="5" fill={INK} />
       </svg>
-      <div className="ty-hung"><Face id={id} card={card(id)} size="hand" /></div>
+      <div className="ty-hung" data-hangs={id}><Face id={id} card={card(id)} size="hand" /></div>
     </div>
   );
 }

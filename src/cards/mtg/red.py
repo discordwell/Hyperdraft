@@ -4,7 +4,7 @@ from typing import Callable, Optional
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    make_activated_ability, make_as_enters, make_attack_trigger, make_cost_reduction, make_etb_trigger,
+    aimed, make_activated_ability, make_as_enters, make_attack_trigger, make_cost_reduction, make_etb_trigger,
     make_granted_ward, make_keyword_grant, make_pump_self_ability, make_spell_cast_trigger, make_spree_resolve, make_spree_setup,
     make_targeted_etb_trigger, make_warp_setup, may_discard_then, normalize_target, resolving, SpreeMode,
     target_ids, topmost_spell,
@@ -222,7 +222,7 @@ def _exile_if_it_would_die_this_turn(creature_id: str, source_id: str, state: Ga
 
     interceptor = Interceptor(id=new_id(), source=source_id, controller=state.objects[creature_id].controller,
                               priority=InterceptorPriority.TRANSFORM, filter=would_die, handler=exile_instead,
-                              duration='end_of_turn')
+                              duration='end_of_turn', laid_on=creature_id)
     interceptor.timestamp = state.next_timestamp()
     state.interceptors[interceptor.id] = interceptor
 
@@ -341,20 +341,12 @@ HEXING_SQUELCHER.can_be_countered = False  # "This spell can't be countered."
 def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you attack with one or more Lizards, deal 1 damage to target opponent."""
     def lizard_attack_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ATTACK_DECLARED:
-            return False
-        attacker = state.objects.get(event.payload.get('attacker_id'))
-        if not attacker:
-            return False
-        return (attacker.controller == source.controller and
-                'Lizard' in attacker.characteristics.subtypes)
+        """One attack, however many Lizards are in it."""
+        return (event.type == EventType.COMBAT_DECLARED and event.payload.get('attacking_player') == source.controller
+                and any('Lizard' in state.objects[a].characteristics.subtypes for a in event.payload['attackers']))
 
     def damage_effect(event: Event, state: GameState) -> list[Event]:
-        # One trigger for one attack, however many Lizards attack.
-        key = f"hired_claw_attack:{obj.id}"
-        if state.turn_data.get(key) == state.turn_number:
-            return []
-        state.turn_data[key] = state.turn_number
+        state.turn_data[f"hired_claw_attack:{obj.id}"] = state.turn_number  # the bot's combat asks whether it is still to come
         for pid in state.players:
             if pid != obj.controller:
                 return [Event(type=EventType.DAMAGE,
@@ -435,8 +427,8 @@ LIGHTNING_STRIKE = make_instant(
 def nova_hellkite_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """When this creature enters, it deals 1 damage to target creature an
     opponent controls (none: nothing)."""
-    return [make_targeted_etb_trigger(obj, effect='damage', effect_params={'amount': 1},
-                                      target_filter='opponent_creature')]
+    return [aimed(make_targeted_etb_trigger(obj, effect='damage', effect_params={'amount': 1},
+                                            target_filter='opponent_creature'))]
 
 
 NOVA_HELLKITE = make_creature(
@@ -560,8 +552,8 @@ SUNSPINE_LYNX = make_creature(
 
 def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters: discard up to two, then draw that many. Attacks, with seven or
-    more cards in your graveyard: exile one at random; you may play it this
-    turn (a spell; the engine offers no land play from exile)."""
+    more cards in your graveyard (without them nothing goes off, CR 603.4):
+    exile one at random; you may play it this turn."""
     def enters(event: Event, st: GameState) -> list[Event]:
         hand = st.zones.get(f"hand_{obj.controller}")
         cards = [st.objects[oid] for oid in (hand.objects if hand else [])]
@@ -599,7 +591,12 @@ def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Intercep
                       payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE},
                       source=obj.id)]
 
-    return [make_etb_trigger(obj, enters), make_attack_trigger(obj, attacks)]
+    def with_seven(event: Event, st: GameState, me: GameObject) -> bool:
+        grave = st.zones.get(f"graveyard_{me.controller}")
+        return (event.type == EventType.ATTACK_DECLARED and event.payload.get('attacker_id') == me.id
+                and grave is not None and len(grave.objects) >= 7)
+
+    return [make_etb_trigger(obj, enters), make_attack_trigger(obj, attacks, with_seven)]
 
 
 TERSA_LIGHTSHATTER = make_creature(

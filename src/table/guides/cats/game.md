@@ -8,19 +8,19 @@ Two houses, each with a couch, a sunbeam and a bowl. Ten rounds: one side leads 
 
 The bigger number wins, a tie goes to the lead. Sleek cats lead 2 better. Fluffy cats, when they lose, lie down in their owner's house. When a scrappy cat leads, the smaller number wins. Sneaky cats lead unseen.
 
-Five cats to a hand, five more after round 5. Every cat you hold gets played, so the question is only against what.
+Six cats at the start, five more after round 5. You play one a round, so one of the eleven is never played: hold back the one that would do you harm, or the one you have no trick for.
 
 ## Leading
 
-The lead wins two tricks in three, so your lead is where you say what the round is worth. Choose the place as carefully as the cat: whoever names it at random loses 85 matches in 100, whoever always leads the highest number 74.
+The lead wins two tricks in three, so your lead is where you say what the round is worth. Choose the place as carefully as the cat: whoever names it at random loses 87 matches in 100, whoever always leads the highest number 83.
 
-A small scrappy cat is the lead against big cats or a full couch: their couch then works against them. The Alley Phantom and Princess Mayhem the Fourth win three leads in four.
+A small scrappy cat is the lead against big cats or a full couch: their couch then works against them. The Alley Phantom wins six leads in seven, Princess Mayhem the Fourth three in four.
 
 In round 10 a cat on the couch pays nobody, except beside Mittens or The Landlord. If you are ahead, that is a safe place to lead for.
 
 ## Answering
 
-Taking every trick you can loses 76 matches in 100. When both are open to you, give the trick away about four times in ten: when their two cats would hurt your house, when the place is worth little to you, or when the cat that wins is needed later. Win by a little or lose by a lot.
+Taking every trick you can loses 83 matches in 100. When both are open to you, give the trick away about four times in ten: when their two cats would hurt your house, when the place is worth little to you, or when the cat that wins is needed later. Win by a little or lose by a lot.
 
 What you lose works for them, so lose the nuisances (The Yowling Stranger, Hairball, Eclipse) and never Tabitha.
 
@@ -32,8 +32,8 @@ Count both bowls every round. Theirs at its limit: lead for the bowl with a cat 
 
 She turns more matches than any other cat, and four of the six houses have her: when she wins, every cat at that place changes sides first. Lead her for the place where they have two or more cats than you; she wins four leads in five there.
 
-Against her, never keep everything in one place. One-Tooth Eduardo and The Shadow Loaf beat her nine times in ten, The Alley Phantom, The Cat Burglar and Toby more than half the time. The Brigadier loses to her, but then her trade does not happen.
+Against her, never keep everything in one place. One-Tooth Eduardo and The Shadow Loaf beat her nine times in ten, The Alley Phantom, The Cat Burglar, Whispertoes and Toby more than half the time. The Brigadier loses to her, but then her trade does not happen.
 
 ## The last hand
 
-After round 5, what they have left is their fourteen less what you have seen. Keep the cat that answers their biggest one for their last lead, and look at who is sick before you win anything. Whoever leads by 4 points or more before round 10 wins six times in seven.
+After round 5, what they have left is their fourteen less what you have seen. Keep the cat that answers their biggest one for their last lead, and look at who is sick before you win anything. Whoever is 4 points or more ahead before round 10 wins seven times in eight.

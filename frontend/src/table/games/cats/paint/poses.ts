@@ -1,5 +1,5 @@
 /**
- * Ten ways to lie, sit and leap. The origin is on the ground under the cat, up is minus, and a sitting cat is about 100
+ * Eleven ways to lie, sit and leap. The origin is on the ground under the cat, up is minus, and a sitting cat is about 100
  * high (110 with its ears). `body` draws it with a few limbs; the head and the tail are separate sheets, so that they can move.
  */
 import type { Box, Poly } from './tools';
@@ -34,11 +34,31 @@ export interface Pose {
   hang?: number;
   air?: number;
   wide?: number;
+  /** Everything turns round before its eyes. */
+  dizzy?: number;
   body: (B: Limbs) => void;
 }
-export type PoseName = 'sit' | 'loaf' | 'curl' | 'sprawl' | 'belly' | 'stretch' | 'eat' | 'eatfront' | 'dangle' | 'leap';
+export type PoseName = 'sit' | 'loaf' | 'curl' | 'sprawl' | 'belly' | 'stretch' | 'eat' | 'eatfront' | 'dangle' | 'leap' | 'flat';
 
+const across = (p: Poly): Poly => p.map(([x, y]) => [-x, y]);
 export const POSE: Record<PoseName, Pose> = {
+  /** Somebody large sits on it: a rug with four legs. */
+  flat: {
+    box: [-116, -44, 232, 60],
+    head: [0, -12, 0.1, 0.94],
+    shadow: [0, 1, 88, 8],
+    dizzy: 1,
+    tail: { base: [60, -9], pts: [[56, -9], [74, -21], [88, -19], [97, -31]], w: [10, 8], still: 1 },
+    body(B: Limbs) {
+      const far: Poly = [[40, -13], [68, -16], [94, -9]], near: Poly = [[34, -4], [64, 1], [88, 4]];
+      for (const leg of [far, across(far)]) B.leg(leg, [15, 9.5], 0, 1);
+      B.body(
+        [[-62, -5], [-54, -17], [-28, -23], [0, -24], [28, -23], [54, -17], [62, -5], [46, 2], [0, 4], [-46, 2]],
+        { stripes: [-46, -32, -18, 18, 32, 46].map((x) => [[x, -27], [x * 1.05, -14], [x * 1.1, -4]]), swirl: [38, -10, 10], badge: [-36, -10, 8] },
+      );
+      for (const leg of [near, across(near)]) B.leg(leg, [15, 10], 1, 1);
+    },
+  },
   sit: {
     box: [-70, -84, 140, 98],
     head: [0, -73, 0, 1],

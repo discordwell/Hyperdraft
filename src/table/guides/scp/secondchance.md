@@ -21,8 +21,8 @@ Good: the Oracle Mold, Unlicensed Heaven, the Paper Guillotine. The Janitor Who 
 
 - A Report needs an empty cell. Keep one.
 - Losing two monsters in one turn is not part of the plan.
-- Do not wait for a burn-out: one crew in ten.
+- Do not wait for a burn-out: hardly one crew in fifty.
 
 ## Against the crews
 
-The Red Rite is your best match, two wins in three: they steal five monsters and you take two back. The other three are even. The Graves Job gains 3 money with every theft: there a lost monster helps them more than you, so close doors from the first turn. It goes for the office too and finds a monster there about once a match, and so does the Serpent's Hand.
+All four matches are even. Every crew steals five or six monsters here, and you take two back. The Graves Job gains 3 money with every theft: there a lost monster helps them more than you, so close doors from the first turn. It goes for the office too and finds a monster there about once a match, and so does the Serpent's Hand.

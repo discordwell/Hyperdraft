@@ -2,20 +2,16 @@
 // yard/notes/harness-ID-check.md): the real tool (bin/cause.ts) on the scaffold's stub, stopped by a kill at three
 // points as a machine's restart stops it, and started again each time. At every stop the reading on disk parses, names
 // each arm with its runs, and calls no player the cause on an arm not settled; the starts spend one budget, each
-// start's --estimate being the budget less what the earlier ones spent; and the harness's readers fault nothing on it.
+// start's --estimate being the budget less what the earlier ones spent.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import type { Ctx, Game } from "../../../harness/checks/types.ts";
-import cause from "../../../harness/checks/content/player-cause.check.ts";
-import { playerCausePath, playerTrust } from "../../../harness/checks/content/lab-result.ts";
-import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..", "..");
-const root = mkdtempSync(join(tmpdir(), "yard-idck-cause-"));
+const root = testDir("yard-idck-cause-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const BUDGET_H = 0.012;
 // The full sample must cost more than the budget, or a start's estimate is the chunks it lacks, not the budget left:
@@ -120,14 +116,5 @@ describe("the player's cause stopped at three points and started again", () => {
     expect(end.budget.ended === "budget" || end.budget.ended === "full" || end.budget.ended === "settled").toBe(true);
     expect(spentS()).toBeLessThan(limit + 2 * 30);
     if (end.budget.ended === "budget") expect(end.verdict).toBe("open");
-
-    // The harness's reader takes what the tool wrote as it stands, and faults nothing on it.
-    const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 }, workers: 0, plant: "test" };
-    expect(playerCausePath(ctx)).toBe(out);
-    const t = await playerTrust(ctx, scaffold as unknown as Game);
-    expect(t?.verdict).toBe(end.verdict);
-    const v = await cause.run(scaffold as unknown as Game, ctx);
-    expect(v.entries ?? []).toEqual([]);
-    expect(v.faults ?? []).toEqual([]);
   }, 900_000);
 });

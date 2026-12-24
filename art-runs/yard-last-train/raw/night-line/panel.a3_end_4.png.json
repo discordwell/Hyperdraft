@@ -1,0 +1,28 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a3_end_4.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows Clinker, a small soot-black imp with a shovel, the third shows the cab. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nThe inside of the cab of a steam locomotive in the morning, seen side-on: on the left the round firebox door stands open and the fire in it has burned down to a few dim lilac-grey embers. A small round-bellied soot-black imp with a jade-green neckerchief sits on the floor in front of it with his long shovel laid across his knees, looking into it, his shoulders loose for the first time. a brown-and-white dairy cow with a lemon-yellow ear tag stands beside him with her nose near his shoulder. Through the windows a pale blue morning sky and a line of green field; soft white daylight falls across the wooden floor. The iron walls are deep slate blue with pale steel lining stripes. The light is a clear cool morning: soft lemon-white and pale blue, never orange, gold or pink. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.stoker.idle.png",
+   "sha256": "1c149e6a8ae8d7aba47b623e28e216018c5af0901f630fa4dfefcc595427c074"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/panel.home_cab.png",
+   "sha256": "ff32bb3b2af20327b5b25ac7f473d6ff38fe4d4587619125ac5fb0d636eff9ff"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "6bc7a22f838294ade443d530c0c6b023ec301b5f4f4f088a73904bdbf2e07724"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "0073e765b5442e7c2deb921838e52b963126ea7ef07338fda33f7fdc306da86d",
+ "generation_id": "95dfbd78-7eda-4fed-ab5c-fd25b3d7ae8f",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T01-54-15-01a29cf5-4914-7d83-8d7b-518572020ce7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29cf5-4914-7d83-8d7b-518572020ce7/exec-be977517-44e7-4ac3-9b20-54f12dddeaa3.png",
+ "wall_seconds": 179.7,
+ "tool_seconds": 107.5
+}

@@ -3,33 +3,17 @@
 // typecheck. render-sfx.ts renders each patch's variants; `variants` is 3 for
 // the sounds that repeat most and 1 for the stings, which work as motifs.
 //
+// Nine of them are drawn in packages/shell/src/audio/patches.ts, with the strokes they are made of: every game with no
+// sounds of its own plays those nine, and the shell may import nothing from here. A change there is heard here.
+//
 // owner 2026-12-02, BRIEF §5: sound effects are synthesized; no samples are downloaded.
 
 import type { SoundId } from "../../src/audio/cues.ts";
+import type { Patch } from "../../../shell/src/audio/patches.ts";
+import { SHARED_PATCHES, fx, slap, stamp, swish } from "../../../shell/src/audio/patches.ts";
 import type { Synth } from "./synth.ts";
 
-export type Patch = {
-  /** Render length, tail included. */
-  readonly ms: number;
-  readonly variants: 1 | 2 | 3;
-  /** dB under its bus's peak and loudness ceiling (render-sfx.ts), so a pencil sits under a punch. The bus is `busOf(id)`. */
-  readonly level: number;
-  readonly draw: (s: Synth) => void;
-};
-
-const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
-
-/** A paper swish: band-passed noise whose band falls. */
-function swish(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
-  s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.1, attack: dur * 0.22, peak });
-}
-
-/** A paper slap with a low body. */
-function slap(s: Synth, at: number, body: number): void {
-  s.burst({ at, dur: 0.03, type: "lowpass", freq: s.vary(3200, 0.08), q: 0.8, attack: 0.0008 });
-  s.burst({ at, dur: 0.012, type: "highpass", freq: 2500, q: 0.7, attack: 0.0005, peak: 0.5 });
-  s.tone({ type: "sine", freq: s.vary(body, 0.05), to: body * 0.75, at, dur: 0.11, peak: 0.9, attack: 0.002 });
-}
+export type { Patch };
 
 /** A tear: dense grains through a band that falls. */
 function tear(s: Synth, at: number, dur: number, count: number): void {
@@ -61,11 +45,6 @@ function mallet(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   s.burst({ at, dur: 0.008, type: "bandpass", freq: f * 6, q: 1, attack: 0.0005, peak: peak * 0.2 });
 }
 
-/** A stamp: a slap with an 80 Hz sine. */
-function stamp(s: Synth, at: number): void {
-  slap(s, at, 80);
-}
-
 /** Pen pulses: short bands between 700 and 2,200 Hz, with a little nib hiss (`hiss` 0 for a pencil's graphite). */
 function scratch(s: Synth, dur: number, count: number, hi: number, hiss: number): void {
   s.grains({ at: 0, span: dur, count, dur: [0.008, 0.02], freq: [700, hi], q: 6, db: [-6, 0], type: "bandpass" });
@@ -74,12 +53,8 @@ function scratch(s: Synth, dur: number, count: number, hi: number, hiss: number)
 
 export const PATCHES: { readonly [K in SoundId]: Patch } = {
   // Cards
-  "card.draw": fx(140, -4, (s) => swish(s, 0, s.vary(0.1, 0.1), 2600, 740)),
-  "card.play": fx(90, -3, (s) => {
-    s.burst({ at: 0, dur: 0.036, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006 });
-    s.tone({ type: "sine", freq: s.vary(1200, 0.03), at: 0, dur: 0.06, peak: 0.4, attack: 0.001 });
-    s.tone({ type: "sine", freq: 160, to: 110, at: 0, dur: 0.05, peak: 0.35, attack: 0.001 });
-  }),
+  "card.draw": SHARED_PATCHES["card.draw"],
+  "card.play": SHARED_PATCHES["card.play"],
   "card.discard": fx(160, -6, (s) => swish(s, 0, 0.12, 1800, 900, 0.9)),
   "card.gather": fx(200, -5, (s) => {
     swish(s, 0, 0.12, 1800, 900, 0.9);
@@ -107,38 +82,18 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
     s.burst({ at: 0.36, dur: 0.05, type: "lowpass", freq: 1800, attack: 0.002, peak: 0.6 });
   }),
   "card.slap": fx(150, -3, (s) => slap(s, 0, 80)),
-  "card.slide": fx(200, -7, (s) => {
-    s.burst({ at: 0, dur: 0.15, type: "bandpass", freq: s.vary(1200, 0.08), to: 1700, q: 0.7, attack: 0.06 });
-  }),
+  "card.slide": SHARED_PATCHES["card.slide"],
   "card.rip": fx(300, -4, (s) => tear(s, 0, 0.25, 40)),
 
   // Units
-  "hit.attack": fx(180, 0, (s) => {
-    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0006 });
-    s.burst({ at: 0, dur: 0.11, type: "lowpass", freq: 700, q: 0.8, attack: 0.001, peak: 0.6 });
-    s.tone({ type: "sine", freq: s.vary(112, 0.05), to: 54, at: 0, dur: 0.11, attack: 0.001 });
-  }),
+  "hit.attack": SHARED_PATCHES["hit.attack"],
   "hit.other": fx(220, -1, (s) => {
     s.tone({ type: "sine", freq: s.vary(55, 0.05), to: 40, at: 0, dur: 0.144, attack: 0.002 });
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.7 });
     s.grains({ at: 0.005, span: 0.12, count: 9, dur: [0.004, 0.01], freq: [300, 900], q: 1, db: [-14, -6], type: "lowpass" });
   }),
-  "hit.blocked": fx(130, -2, (s) => {
-    s.modal(0, [
-      { f: s.vary(1300, 0.04), decay: 0.07, amp: 0.7 },
-      { f: s.vary(190, 0.04), decay: 0.06, amp: 0.9 },
-      { f: 2730, decay: 0.03, amp: 0.15 },
-    ]);
-    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 2000, q: 1, attack: 0.0005, peak: 0.5 });
-  }),
-  "block.gain": fx(100, -5, (s) => {
-    const f = s.vary(880, 0.03);
-    s.modal(0, [
-      { f, decay: 0.06, amp: 0.8 },
-      { f: f * 2.43, decay: 0.03, amp: 0.3 },
-    ]);
-    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2500, q: 1, attack: 0.0005, peak: 0.4 });
-  }),
+  "hit.blocked": SHARED_PATCHES["hit.blocked"],
+  "block.gain": SHARED_PATCHES["block.gain"],
   "status.grit": fx(110, -5, (s) => {
     // A knuckle crack: a few bright snaps over a small pop.
     for (let i = 0; i < 3; i++) s.burst({ at: i * s.vary(0.018, 0.3), dur: 0.005, type: "bandpass", freq: s.vary(2600, 0.2), q: 1.2, attack: 0.0004, peak: s.vary(0.9, 0.1) });
@@ -158,10 +113,7 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
     lfo.connect(depth).connect(trem.gain);
     s.chain(o, trem, s.swell(0, 0.02, 0.12, 0.06));
   }),
-  "status.bleed": fx(130, -6, (s) => {
-    s.tone({ type: "sine", freq: s.vary(600, 0.05), to: 190, at: 0, dur: 0.09, attack: 0.001 });
-    s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 3000, attack: 0.0004, peak: 0.2 });
-  }),
+  "status.bleed": SHARED_PATCHES["status.bleed"],
   heal: fx(200, -8, (s) => {
     s.tone({ type: "sine", freq: 330, at: 0, dur: 0.11, attack: 0.02, peak: 0.8 });
     s.tone({ type: "sine", freq: 440, at: 0.05, dur: 0.1, attack: 0.02, peak: 0.8 });
@@ -275,10 +227,7 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
   "case.hunch": fx(560, -3, (s) => {
     [220, 277.2, 440, 554.4].forEach((f, i) => s.brushed(f, i * 0.07, 0.24, 0.55));
   }, 1),
-  "case.floor": fx(520, -3, (s) => {
-    s.brushed(146.8, 0, 0.22, 0.7);
-    s.brushed(110, 0.16, 0.3, 0.7);
-  }, 1),
+  "case.floor": SHARED_PATCHES["case.floor"],
   "case.lost": fx(160, -6, (s) => {
     s.tone({ type: "triangle", freq: s.vary(180, 0.03), to: 90, at: 0, dur: 0.11, attack: 0.002 });
   }),
@@ -302,11 +251,7 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
     s.tone({ type: "triangle", freq: 270, at: 0, dur: 0.3, attack: 0.004, peak: 0.8 });
     s.tone({ type: "sine", freq: 135, at: 0, dur: 0.3, attack: 0.004, peak: 0.5 });
   }, 1),
-  "case.closed": fx(620, 0, (s) => {
-    stamp(s, 0);
-    s.brushed(196, 0.02, 0.45, 0.7);
-    s.brushed(293.7, 0.02, 0.45, 0.6);
-  }, 1),
+  "case.closed": SHARED_PATCHES["case.closed"],
   "pen.scratch": fx(150, -9, (s) => scratch(s, 0.11, 8, 2200, 0.05)),
   "pencil.scratch": fx(150, -13, (s) => scratch(s, 0.11, 7, 1600, 0)),
   coins: fx(200, -5, (s) => {

@@ -1,30 +1,57 @@
 /** The three questions the game asks outside a turn: who begins, who comes to the front, which card to take. */
+import { useLayoutEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { MoveButton, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
+import type { Move } from '../../types';
 import { at, usePlan } from './layout';
 import { Slip } from './Slip';
 import type { KinBoard } from './types';
 
-const WORDS: Record<string, string> = { open: 'Who begins in front?', promote: 'Who comes to the front?', take: 'Take one' };
+const WORDS: Record<string, string> = { open: 'Who begins in front?', promote: 'Who comes to the front?' };
 
 export function Asked({ board }: { board: KinBoard }) {
-  const { table, card, hold } = usePlay<KinBoard>();
+  const { table, hold, zone } = usePlay<KinBoard>();
   const plan = usePlan();
-  const [x, y] = plan.half.you.front;
+  if (board.deciding === 'take') return <Taking />;
+  // It gives way to whoever is held or pointed at, who is shown standing there.
   if (!table.yours || !board.deciding || !(board.deciding in WORDS)) return null;
-  const taking = board.deciding === 'take' ? table.moves.filter((m) => m.kind === 'take') : [];
   return (
-    // Whoever is asked for will stand where the question lies.
-    <div className="kin-asks" data-of={board.deciding} data-holding={hold ? '' : undefined} style={board.deciding === 'take' ? undefined : at(plan, [x + (plan.wide ? 40 : 0), y])}>
+    <div className="kin-asks" data-of={board.deciding} data-holding={hold || zone('you.front').length ? '' : undefined} style={at(plan, plan.asks)}>
       <b>{WORDS[board.deciding]}{board.turn_of === 'foe' && board.attack_may_come && <small>They have not attacked yet</small>}</b>
-      {taking.length > 0 && (
-        <div className="kin-spread">
-          {taking.map((m) => (
-            <MoveButton key={m.id} move={m} twice className="kin-take">
-              <span data-look={m.source ?? undefined}><Slip id={m.source!} card={card(m.source!)} size="hand" /></span>
-            </MoveButton>
-          ))}
-        </div>
-      )}
+    </div>
+  );
+}
+
+/** Cards off the deck, one of which you may take. They lie there until it is in your hand and the others go back (`Fx`, `take`). */
+function Taking() {
+  const { table, card, hold, bind, el } = usePlay<KinBoard>();
+  const asked = useRef<readonly Move[]>([]);
+  if (table.yours) asked.current = table.moves.filter((m) => m.kind === 'take' && m.source);
+  const spread = useRef<HTMLDivElement>(null);
+  const n = asked.current.length;
+  useLayoutEffect(() => {
+    const deck = el('zone:you.deck')?.getBoundingClientRect();
+    if (!n || !deck?.width || !spread.current) return;
+    [...spread.current.querySelectorAll<HTMLElement>('[data-look]')].forEach((slot, i) => {
+      say('draw', { after: i * 0.06, gain: -2 });
+      const to = slot.getBoundingClientRect();
+      if (still() || !to.width) return;
+      const from = `translate(${deck.x + deck.width / 2 - to.x - to.width / 2}px, ${deck.y + deck.height / 2 - to.y - to.height / 2}px) scale(${(deck.width / to.width).toFixed(2)})`;
+      slot.firstElementChild?.animate([{ transform: `${from} rotate(-16deg)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'none' }], { duration: 340, delay: i * 60, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' });
+    });
+  }, [n, el]);
+  if (!n) return null;
+  return (
+    <div className="kin-asks" data-of="take" data-holding={hold ? '' : undefined} data-taken={table.yours ? undefined : ''}>
+      <b>Take one</b>
+      <div className="kin-spread" ref={spread}>
+        {asked.current.map((m) => (
+          <MoveButton key={m.id} move={m} twice className="kin-take">
+            <span ref={bind(`thing:${m.source}`)} data-look={m.source!} data-own-way=""><Slip id={m.source!} card={card(m.source!)} size="hand" /></span>
+          </MoveButton>
+        ))}
+      </div>
     </div>
   );
 }

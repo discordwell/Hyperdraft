@@ -3,6 +3,9 @@
  "about": {
   "made": "2026-12-18",
   "by": "pnpm sim:fit",
+  "byHand": {
+   "eliteCost": "2026-12-22: 0, fitted at -10.9919. On the map a Hard room's health already comes off what the rest of the route is scored at, so this charged it twice, and at 70% health or more the player went into 7 to 20% of the Hard rooms open to it (70 to 76% at 0). --run eliteCost=-10.9919 plays the old route."
+  },
   "flags": "game=beast t2 policy=prior hard",
   "labels": "975 decisions from 60 runs of dev[5000..5060) in 2 round(s), two races of 3 to 8 samples an option (rivals 1 paired SE behind stopped, SD floor 12), rollouts {\"chanceSamples\":1} with elite fights at the spec's own T2",
   "census": "40 runs of dev[7000..7040)",
@@ -89,7 +92,7 @@
   "eliteDay": -0.7841,
   "caseHp": 0,
   "eliteDeath": -130,
-  "eliteCost": -10.9919,
+  "eliteCost": 0,
   "restBase": 4.5633,
   "rest": 63.2813,
   "restLow": 0,

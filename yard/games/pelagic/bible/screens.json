@@ -1,0 +1,237 @@
+{
+  "marks": [
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Title and character select",
+      "mark": "changed",
+      "why": "One hero, Maren, and one card pool (L5), so no character to choose. The title, Pelagic, over the shelf's edge with the whale sinking past it; new run, continue, Regular or Hard (the only step up, no ladder of levels), and the run's seed."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Neow (run start)",
+      "mark": "changed",
+      "why": "After the first fight, at the old den where the gang stops (synthesis 6.4): one of three things its last owner left, and one of the three costs a little health. No giver of blessings; what the three are is the mechanic's."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Map",
+      "mark": "changed",
+      "why": "The slope, seen side-on and going down, one page a depth (synthesis 6.1). Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind seen before choosing, by its mark and a key of plain words (Fight, Hard fight, Unknown, Treasure, Shop, Rest, Boss); the boss drawn big at the foot of the page; it opens from any screen. Changed: it runs down, not up; a fight's mark shows its family (L23); the way taken is a trail of lights, the ways shut go dark because the gang only goes down; the whale's shape lies below the foot of every page. Drawing on the map is T7's to keep or drop."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Top bar (every screen)",
+      "mark": "changed",
+      "why": "Health, catch (the run's gold), keepsakes (its relics), the depth; the gang (the deck) and the page open from it; every keepsake's text opens by touch, never only by resting a pointer (LN2009). No potions: the engine has none, and the story asks for none. No level of difficulty beyond Hard, and no keys."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat",
+      "mark": "changed",
+      "why": "Maren's side and the hunt's facing: her sources and her floor of six followers, the hunter and its kin, the food between them, the hand along the bottom, every pile opened by touch. The player says who strikes, who eats and who holds back; which kin guard, and who guards Maren, follows from the floor and is shown before the turn ends. The hunter's plate says its turns to come. None of the reference's intent glyphs. End turn; no timer (L75)."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Card reward",
+      "mark": "changed",
+      "why": "Pick one of three or pass, and inspect a card large, as the reference. Changed: the offer leans to the colours the gang already holds and to what the gang is becoming, by weights the tuning owns, and never to those alone, so a second colour stays open (LN2008, LN2031). No relic that changes the reward."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat rewards",
+      "mark": "changed",
+      "why": "Catch, a keepsake and a card reward, each taken or left. No potion and no keys."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Rest site",
+      "mark": "changed",
+      "why": "A den in the slope: rest, or practise, which improves one card, shown beside its improved form before it is chosen. The reference's relic actions and its key are absent."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Merchant",
+      "mark": "changed",
+      "why": "The cleaners, a rock where shrimp clean visiting fish and trade (synthesis 6.2): followers and tricks, keepsakes, and one service, a card cleaned out of the deck or, once cards can stay at home, a card practised; all for catch; enter, look and leave. One line from a shrimp as it opens. No potions."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Event (? room)",
+      "mark": "changed",
+      "why": "An Unknown: a picture, a line or two, and two or three ways, each saying its cost and its gain (synthesis 6.2, 7.5). Changed by the owner's rule (LN2015): drawn at random from the act's pool, never four ways and never one (a way the player cannot take is not dealt, and two always can), no way that does nothing, and none simply hands over a card: a card comes only for a card given up or at the cleaners' price."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Treasure",
+      "mark": "changed",
+      "why": "An old octopus den's hoard: one of three keepsakes, one of them better and costing a little health, or none. No chest."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Boss relic choice",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Deck view",
+      "mark": "changed",
+      "why": "The gang screen: every follower and trick, with the sources she has. Her plain sources follow the deck by themselves, and one line says how many of each colour. Where cards can stay at home, one touch sends a card home or brings it back. Inspect and sort as the reference."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Death and victory",
+      "mark": "changed",
+      "why": "The loss is one picture with no words and the run's summary (synthesis 8.5); the win is the ending's three pictures and the summary. A score breakdown and unlocks only if T3 keeps a score."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Run history and compendium",
+      "mark": "changed",
+      "why": "The compendium is the wiki inside the game: every card, keepsake and keyword, each mechanic with a page of its own (LN2010, LN2011), built by another coordinator's kit from Pelagic's rule terms (LN2032, LN2039). Run history is absent: a run's record is its summary, and no owner row asks for replays."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "First launch: the tutorial",
+      "mark": "changed",
+      "why": "The intro's three pictures, then the first fight, whose foes are few and plain. Every keyword opens its popout and its wiki page by touch (LN2011). No guide character and no tutorial games; a small tutorial inside the wiki is the wiki stage's (LN2012)."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Color Challenge, starter decks and practice",
+      "mark": "absent",
+      "why": "One starter deck, the gang from the shelf (LN2004), and one card pool (L5). A run is the practice."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Home",
+      "mark": "absent",
+      "why": "The title screen goes straight into a run: no tabs, quests, news or store."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play blade: events and queues",
+      "mark": "absent",
+      "why": "One mode, the run."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Events: entry, record and prizes",
+      "mark": "changed",
+      "why": "The run is the event: no entry fee, it ends at the ending or the loss, and its prizes are the rewards on the way down."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Profile",
+      "mark": "absent",
+      "why": "One player and no account: no ranks, avatars, pets, emotes or sleeves."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Decks: the deck list",
+      "mark": "absent",
+      "why": "One deck, the gang, made new each run."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Collection and crafting",
+      "mark": "absent",
+      "why": "No crafting: every card comes from the starter, the rewards and the cleaners. Where cards can stay at home, the gang screen shows the ones left there."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Deck builder",
+      "mark": "changed",
+      "why": "The gang screen between fights: no collection browser. How many sources of which colours is the deck's own doing, said in one line; the player sets none."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Mulligan: the opening hand",
+      "mark": "changed",
+      "why": "No mulligan: the first six cards always hold two or three sources, and the rules say so."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: battlefield, hand and zones",
+      "mark": "changed",
+      "why": "Both sides facing; each side's sources and followers in play; the hand along the bottom; the deck, the spent pile and what each holds reached by touch (LN2009). No avatar frame, no companion and no set's playing field: the depth's own water is the ground. Keyword marks on followers are Pelagic's own."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: phase ladder and stops",
+      "mark": "changed",
+      "why": "No phases: she plays, then ends the turn, and what that brings happens one thing at a time. No stops to set."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: pass button, priority and Full Control",
+      "mark": "changed",
+      "why": "One control ends the turn. Nothing is answered at instant speed; no priority passes and no Full Control."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: the stack and targeting",
+      "mark": "changed",
+      "why": "Targets are chosen by touch, with a line drawn from the card to its target. No stack: each thing is finished before the next begins."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: attack and block",
+      "mark": "changed",
+      "why": "The player says who strikes and who eats, by touch and never by a drag alone (LN2009). Guards choose themselves by one rule for both sides, shown before the turn ends."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: paying mana",
+      "mark": "changed",
+      "why": "Sources give their mana as they are laid and as each turn starts and a card is paid by itself: no source is tapped by hand. Mana not spent is gone."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Play screen: timer, the rope and timeouts",
+      "mark": "absent",
+      "why": "No timer: nothing counts down and no rule fires on an announced turn (L75)."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Game end",
+      "mark": "changed",
+      "why": "A fight ends in its rewards. Giving up a fight gives up the run, and asks twice. No daily wins and no best-of-three."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Draft pick",
+      "mark": "changed",
+      "why": "The card reward is the draft: one of three after a fight, leaning to the colours the gang holds by a stated weight and never to none (LN2008, LN2031). No packs and no other drafters."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Limited deck building",
+      "mark": "changed",
+      "why": "Her sources follow the deck. A smallest deck, ten, twelve and fourteen cards by act, and what fills a short one is the cards she has at home."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Store and packs",
+      "mark": "absent",
+      "why": "No store and no money: the cleaners are the run's shop, paid in catch."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Mastery and achievements",
+      "mark": "absent",
+      "why": "No mastery track, orbs or achievements."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Options: gameplay settings",
+      "mark": "changed",
+      "why": "Sources chosen for the player, combat damage assigned by itself, and a warning before a likely mistake, each a setting. Keyword reminders are the keyword popouts (LN2011). No account settings."
+    },
+    {
+      "table": "docs/yard/pelagic/research/parity.json",
+      "screen": "Direct Challenge",
+      "mark": "absent",
+      "why": "One player."
+    }
+  ]
+}

@@ -1,18 +1,18 @@
 ## The plan
 
-Melt what you burned into armour, steel and fire.
+Melt cards you have burned to gain Armor and deal damage: as much as the card costs.
 
 Early, burn what is dear. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
 
 In the middle, hold the table with hurt: Ring of the Hammer damages everything by 1, which grows Red Mask and opens Finishing Cut. With Forge Maiden in play each melt lets you burn one card more: the stone is replaced at once. Anvil Brute melts a stone and hits a minion for its price at once. Plate Up after a melt burns the top card of your deck: the stone is replaced and the fire stays full. Smelt turns a stone into Armor and a card. Shield Rush spends all your Armor as damage, on a minion or on the hero.
 
-Late, end it: you win two in three of the matches that end in the eighth or ninth turn, and half of the longer ones. Count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Smelt on The Old River and then Shield Rush is 10 or more for 2 mana, with what Armor you had on top. Ember Blade has +1 Attack for each stone you have melted.
+Late, end it: you win six in ten of the matches that end before your tenth turn, and fewer than four in ten of the longer ones. Count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Smelt on The Old River and then Shield Rush is 10 or more for 2 mana, with what Armor you had on top. Ember Blade has +1 Attack for each stone you have melted.
 
 ## What to keep
 
-Ashborn Falconer (14 more matches won in 100), then Molten Steel and Red Mask. Put Smelt and Ember Blade back: both want melted stones first.
+Red Sky Dragon and Ashborn Falconer (6 and 5 more matches won in 100).
 
-Burn something dear first, The Old River or Red Sky Dragon.
+Burn something dear first: Red Sky Dragon or The Old River.
 
 ## Lines
 

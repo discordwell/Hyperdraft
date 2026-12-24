@@ -1,2 +1,16 @@
-{ "rounds": 10, "hand": 5, "couch": 1, "sunbeam": 2, "bowl": 3, "holds": 4, "sick": -1, "leads": 2,
-  "kinds": { "sleek": "Leads: 2 better", "fluffy": "Loses: goes home", "scrappy": "Leads: smaller wins", "sneaky": "Leads unseen" } }
+{ "rounds": 10, "hand": 6, "couch": 1, "sunbeam": 2, "bowl": 3, "holds": 4, "sick": -1, "leads": 2,
+  "words": {
+    "Lead": "Play the first cat of a round, and say for which place.",
+    "Answer": "Play the second cat of a round. The place is already known.",
+    "Trick": "The two cats of a round. The winner takes both home.",
+    "Couch": "Each cat on it makes your cats 1 better. No points.",
+    "Sunbeam": "2 points for each cat in it.",
+    "Bowl": "3 points for each cat, up to four cats. With more, all are sick.",
+    "Sick": "Too many ate at the bowl. Each costs 1 point until there are few enough.",
+    "Better": "Its number is that much bigger in a trick.",
+    "Sleek": "2 better when it leads.",
+    "Fluffy": "Too heavy to take: stays with its owner when it loses.",
+    "Scrappy": "When it leads, the smaller number wins.",
+    "Sneaky": "Leads under a blanket: nobody sees it until it is answered.",
+    "Runs off": "Leaves the house, and is gone for this match."
+  } }

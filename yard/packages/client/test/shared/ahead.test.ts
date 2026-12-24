@@ -1,0 +1,185 @@
+// What the page fetches before it is asked for (assets/ahead.ts, assets/next.ts), and what a fight no longer fetches at
+// all. Regression (the owner's line, 2026-12-22: "stood empty for 15 seconds"): the first press asked for 136 sounds,
+// three pieces of music and forty paintings nobody was looking at, all ahead of the place itself.
+
+import { noir } from "@yard/content-noir";
+import { describe, expect, it, vi } from "vitest";
+import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
+import type { Errand } from "../../src/shared/assets/ahead.ts";
+import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
+import type { Here } from "../../src/shared/assets/next.ts";
+import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
+import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
+import { loadBody } from "../../src/stage/body.ts";
+import { hasBody } from "../../src/stage/made.ts";
+import { GEO, realArt } from "../stage/art-geometry.ts";
+
+// The build writes the list of bodies into the page (scripts/made-bodies.ts); here Augie has two.
+vi.hoisted(() => Object.assign(globalThis, { __BODIES__: ["char.augie.boot", "char.augie.idle"] }));
+
+/** Errands that end when told to, and the order they were started in. */
+function errands() {
+  const started: string[] = [];
+  const ends = new Map<string, () => void>();
+  const make = (...names: string[]): Errand[] => names.map((name) => ({ name, go: () => { started.push(name); return new Promise<void>((r) => ends.set(name, r)); } }));
+  const end = async (...names: string[]) => { for (const n of names) ends.get(n)!(); await new Promise((r) => setTimeout(r, 0)); };
+  return { started, make, end };
+}
+
+describe("the page's errands", () => {
+  it("fetches a few at a time: the next scene, one take of each sound, what is further off, then the other takes", async () => {
+    const e = errands();
+    const a = new Ahead(() => false);
+    let came = () => {};
+    void a.hold(new Promise<void>((r) => { came = r; }));
+    a.want(e.make("place", "face"), e.make("map"));
+    a.wantSounds(e.make("hit.0", "step.0"), e.make("hit.1"));
+    came();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(e.started).toEqual(["place", "face", "hit.0"]);
+    expect(e.started).toHaveLength(AT_ONCE);
+    await e.end("place", "face", "hit.0");
+    expect(e.started.slice(3)).toEqual(["step.0", "map", "hit.1"]);
+  });
+
+  it("starts nothing while the page's own pictures are on their way, and never asks twice", async () => {
+    const e = errands();
+    const a = new Ahead(() => false);
+    let came = () => {};
+    void a.hold(new Promise<void>((r) => { came = r; }));
+    a.want(e.make("map"), []);
+    expect(e.started).toEqual([]);
+    came();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(e.started).toEqual(["map"]);
+    await e.end("map");
+    a.want(e.make("map"), []);
+    expect(e.started).toEqual(["map"]);
+  });
+
+  it("holds the music until the scene it plays under is here", async () => {
+    const e = errands();
+    const a = new Ahead(() => false);
+    a.want(e.make("place"), e.make("map"));
+    let plays = false;
+    void a.settled().then(() => { plays = true; });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(plays).toBe(false);
+    await e.end("place");
+    expect(plays).toBe(true);
+  });
+});
+
+describe("what comes next", () => {
+  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
+  const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
+
+  it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
+    await painted();
+    const next = nextFrom(noir, title);
+    const near = filesOf(next.near, 1);
+    expect(near[0]).toContain("bg.case.somebodys_been_in_her_room");
+    expect(near).toContain("bodies/char.augie.idle.bin");
+    expect(near.filter((f) => f.includes("char.augie.boot"))).toEqual([]);
+    expect(near.findIndex((f) => f.includes("person.landlady_word"))).toBeLessThan(near.findIndex((f) => f.includes("card.")));
+    // Nobody who is not in the picture yet: 135 KB of a man of the third wave's stood before the first scene.
+    for (const f of near) expect(f).not.toMatch(/mugger|person\.landlady\./);
+    for (const c of new Set(noir.content.starterDeck)) expect(near.some((f) => f.includes(`card.${c}.`)), c).toBe(true);
+    expect(filesOf(next.far, 1).some((f) => f.includes("map.harrow"))).toBe(true);
+  });
+
+  it("on the board: each lead's picture, and the place behind it", async () => {
+    await painted();
+    const lead = Object.values(noir.content.leads).find((l) => l.act === 1 && l.target.kind === "case")!;
+    const place = noir.content.cases[lead.target.kind === "case" ? lead.target.case : lead.target.routes[0].case]!.place.plate;
+    const next = nextFrom(noir, { ...title, screen: "board", leads: [lead.id] });
+    expect(next.near).toContain(place);
+    expect(next.soon).toContain(place);
+  });
+
+  // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
+  it("on the board: whoever stands in a lead's fight before any more sounds, the lead he is reading about first", async () => {
+    await painted();
+    const [a, b] = Object.values(noir.content.leads).filter((l) => l.act === 1 && l.target.kind === "case");
+    const place = (l: typeof a) => noir.content.cases[l!.target.kind === "case" ? l!.target.case : l!.target.routes[0].case]!.place.plate;
+    const next = nextFrom(noir, { ...title, screen: "board", leads: [a!.id, b!.id], reading: b!.id });
+    expect(next.soon).toContain("bodies/char.augie.idle.bin");
+    expect(next.soon[0]).toBe(place(b));
+    const e = errands();
+    const line = new Ahead(() => false);
+    line.wantSounds(e.make("hit.0"), []);
+    line.want(e.make("map"), e.make("shop"), e.make("body.1", "body.2"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(e.started).toEqual(["map", "body.1", "body.2"]);
+    await e.end("map", "body.1", "body.2");
+    expect(e.started.slice(3)).toEqual(["hit.0", "shop"]);
+  });
+});
+
+describe("someone with no painting", () => {
+  // Regression (the owner's line, 2026-12-22): three men of Act 3 had none yet, and every page fetched the drawings in
+  // code before its first scene.
+  it("has the drawings fetched for him, and nobody painted does", async () => {
+    await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.filter((r) => !r.file.startsWith("char.mr_pope.")).map((r) => [r.file, `${r.file}.webp`])), standins: {} }), async () => null);
+    const asked: string[] = [];
+    vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
+    try {
+      expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
+      await loadPose("mugger", "idle", 3);
+      expect(asked).toEqual(["art/B/char.mugger.idle.webp"]);
+      expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
+      await loadPose("mr_pope", "idle", 3);
+      expect(asked[1]).toMatch(/^data:image\/svg/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("a fighter in the 3D fight", () => {
+  it("asks for the body he stands in first, for the ones he strikes in once the scene stands, and for none nobody made", async () => {
+    const asked: string[] = [];
+    const turn = () => new Promise((r) => setTimeout(r, 0));
+    vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
+    vi.stubGlobal("fetch", async (url: string) => { asked.push(url); return new Response(null, { status: 404 }); });
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(hasBody("mugger")).toBe(false);
+      expect(await loadBody("char.mugger.hurt", { x: 0, y: 0 })).toBeNull();
+      expect(asked).toEqual([]);
+      let hand = () => {};
+      void ahead.hold(new Promise<void>((r) => { hand = r; }));
+      ahead.want([], []);
+      const blow = loadBody("char.augie.boot", { x: 0, y: 0 });
+      void loadBody("char.augie.idle", { x: 0, y: 0 });
+      await turn();
+      expect(asked).toContain("bodies/char.augie.idle.bin");
+      expect(asked.filter((f) => f.includes("boot"))).toEqual([]);
+      hand();
+      await blow;
+      expect(asked).toContain("bodies/char.augie.boot.bin");
+    } finally {
+      said.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("stands by the measures the build took of his paintings, the same the stage takes, and asks for none of them", async () => {
+    await realArt(noir.content);
+    let same = 0;
+    for (const [id, c] of Object.entries(GEO.characters))
+      for (const [pose, m] of Object.entries(c.poses)) {
+        const art = poseShape(id, pose, 1);
+        // One repainted since the test's measures were taken (art-geometry.json) is another picture.
+        if (art === null || art.width !== m.width || art.height !== m.height) continue;
+        same++;
+        for (const k of ["top", "bottom", "left", "right", "feetX"] as const) expect(Math.abs(art[k] - m[k]), `${id} ${pose} ${k}`).toBeLessThan(0.02 * m.width);
+      }
+    expect(same).toBeGreaterThan(100);
+    // No picture can load here: a view that asked for one would answer with its loads.
+    expect(new ActorView().load("mugger", "minion", 1, "measures")).toEqual([]);
+    expect(posesOf("mugger", "minion")).toContain("idle");
+  });
+});

@@ -1,13 +1,20 @@
-import type { Step } from '../../types';
+import type { Step, Who } from '../../types';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
-import { Face } from './Face';
+import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
+import { Ending, paintAhead } from './Ending';
+import { Face, Rows } from './Face';
+import { foresee } from './foresee';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
+import { allDown } from './Smash';
+import lesson from './lesson.json';
 import SAID from './said.json';
-import { shopOf, type Clankers, type Robot } from './types';
+import { shopOf, type Card, type Clankers, type Robot } from './types';
 import './clankers.css';
+import './lesson.css';
+import './read.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
 
@@ -40,48 +47,88 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
+/** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
+function ahead(board: Clankers, who: Who): string | undefined {
+  const seen = foresee(board, null), on = seen.if[who];
+  return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
+}
+
+/** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, and that a photograph on the wall is of a program that was run. */
+function nowOf(card: Card, id: string, board: Clankers): string | undefined {
+  if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
+  if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
+  if (card.parts && board.attack) {
+    const { body, power } = foresee(board, null);
+    if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id));
+  }
+  if (card.kind !== 'program') return undefined;
+  for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
+    const { programs_run: run } = board[who];
+    if (run.includes(id)) return [run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`, againOf(card)].filter(Boolean).join(' ');
+  }
+  return undefined;
+}
+
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
-  line: 'Build robots, gun by gun. What you weld on last is shot off first.',
+  line: 'Build robots out of parts and attack with them. Whoever brings the other workshop to 0 wins.',
   theme: {
     '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
-    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
+    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-turn': '#ffc928', '--t-turn-foe': '#e8431c', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
     '--t-font': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
     '--t-display': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
+  drifts: 'swings', // on its chain
   Board,
   Face,
   Picture: DoorHall,
   DeckFace,
+  Ending,
   terms: SAID.terms,
-  about: (card) => ({
-    text: card.text,
+  plain: ['Drone'], // what one is stands in one line on each; the rest comes when the word is touched
+  signs: drawn,
+  uses,
+  about: (card, id, board) => ({
+    ...signed(card),
+    now: card.kind === 'core' ? ahead(board, id === board.you.core ? 'you' : 'foe') : nowOf(card, id, board),
+    terms: card.side && card.ready === false && !card.sent ? ['exhausted'] : undefined, // its blade is grey
+    made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
-  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : 'What you weld on last is hit first'),
   calmDeck: true,
   intro: [
-    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
+    { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
+    { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
   ],
+  lesson,
   tell,
   beat,
-  emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
-  banner: (board) => (board.phase === 'mulligan' ? null : board.phase === 'blocks' ? 'They attack' : 'Your turn'),
-  turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
+  banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
+  turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
-  cause: (over, _last, _page, whose) => {
-    const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
-    return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
+  cause: (over, last, _page, whose) => {
+    const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
+    const did = last.board?.did_most;
+    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
+  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more. With nobody left there it is the workshop itself that has to lie first (2026-12-24).
+  ends: (steps) => {
+    paintAhead(steps);
+    const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
+    return n ? Math.max(700, allDown(n) + 260) : 1200;
+  },
+  heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,
+  saysGone: (step) => step.kind === 'climb', // it is a part now
 });

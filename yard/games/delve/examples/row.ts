@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -11,7 +11,7 @@
 // at random has each move it makes stated.
 
 import type { ActionId, DeckEntry, ExampleSetup, ModuleExample } from "../../../packages/core/src/index.ts";
-import { actionId } from "../../../packages/core/src/index.ts";
+import { actionId, caseId } from "../../../packages/core/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -52,7 +52,7 @@ const events = (...are: string[]) => ({ check: "events" as const, id: COURSE, ar
 const refused = (payload: string, is: string | null) => ({ check: "refused" as const, payload, is });
 
 const WOLF = { howl: moveOf("wolf", 3) };
-const STONE = { grind: moveOf("stone", 2), settle: moveOf("stone", 3) };
+const BREATH = moveOf("thaw", 1);
 
 export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.work-order -----------------------------------------------------------------------------------------
@@ -103,34 +103,33 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.next ------------------------------------------------------------------------------------------------
   {
     id: "next-empty",
-    title: "Read the Grain lifts every card to its right, and the Chisel's lift does nothing with no card in the next block",
+    title: "Read the Grain lifts the second card to its right and not the first, and the Chisel's lift does nothing with no card in the next block",
     teaches: [],
     setup: fight(4, [card("Grain", "grain"), card("PickA", "pick"), card("Chisel", "chisel")], { enemies: { Bear: 1 } }),
     script: [
       work("{Grain}@0,{PickA}@1,{Chisel}@2"),
-      { expect: [events("fired:1@0/Grain", "fired:2@1/PickA", "fired:2@2/Chisel", "nothing:1@2/Chisel"), { check: "enemyHp", enemy: "Bear", is: 31 }] },
+      { expect: [events("fired:1@0/Grain", "fired:1@1/PickA", "fired:2@2/Chisel", "nothing:1@2/Chisel"), { check: "enemyHp", enemy: "Bear", is: 34 }] },
       work("{PickA}@0,{Grain}@3"),
-      { expect: [events("fired:1@0/PickA", "fired:1@3/Grain", "alone:0@3/Grain"), { check: "enemyHp", enemy: "Bear", is: 26 }] },
+      { expect: [events("fired:1@0/PickA", "fired:1@3/Grain", "alone:0@3/Grain"), { check: "enemyHp", enemy: "Bear", is: 29 }] },
     ],
   },
 
   // ---- course.tier (stacks) ----------------------------------------------------------------------------------------
   {
     id: "tier-stacks",
-    title: "One roots-metal Pick gains a tier and the other gains two, past roots-metal, and in the next Work both fire at their own tier",
+    title: "One roots-metal Pick gains no tier and the other gains three, past roots-metal, and in the next Work both fire at their own tier",
     teaches: [],
-    // A Mender at the Wall: the Mender is the only foe, so every hit lands on it.
-    setup: fight(16, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Mender: 1 } }),
+    // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
+    setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
     script: [
-      // Read the Grain lifts PickA, the Chisel and PickB; the Chisel lifts PickB once more. 36, 8 and 48: past roots-metal
-      // each tier adds 12, as the step into it did (promise 4: the second gained tier adds no less than the first).
+      // Read the Grain lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
+      // roots-metal each tier adds 12, as the step into it did (promise 4: a later gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
-      { expect: [events("fired:1@0/Grain", "fired:5@1/PickA", "fired:2@2/Chisel", "fired:6@3/PickB"), { check: "enemyHp", enemy: "Mender", is: 158 }] },
+      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 54 }] },
       work("{PickA}@0,{PickB}@1"),
       {
         expect: [
           events("fired:4@0/PickA", "fired:4@1/PickB"),
-          { check: "enemyHp", enemy: "Mender", is: 110 },
           { check: "tier", card: "PickA", is: 4 },
           { check: "tier", card: "PickB", is: 4 },
         ],
@@ -171,52 +170,74 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0,{Lamp}@1,{BraceA}@2"),
       {
         expect: [
-          events("fired:1@0/PickA", "fired:1@1/Lamp", "built:1@1/Lamp", "fired:1@2/BraceA", "beside:1@1/Lamp"),
+          events("fired:1@0/PickA", "fired:1@1/Lamp", "built:1@1/Lamp", "fired:1@2/BraceA", "beside:1@1/Lamp", "sign:1@3", "sign:1@3"),
           seen("beside.0.name", "Lampstone"),
           seen("blocks.1.stands", null),
           seen("blocks.1.free", true),
           seen("foes.1.lit", true),
-          { check: "intent", actor: "DiggerB", is: "Two Blows 6x2" },
+          { check: "intent", actor: "DiggerB", is: "Two Blows 8x2" },
         ],
       },
       work("{PickA}@0,{PickB}@1,{BraceA}@2"),
-      { expect: [events("fired:1@-1/Lamp", "fired:1@0/PickA", "fired:1@1/PickB", "fired:1@2/BraceA"), seen("beside.0.name", "Lampstone")] },
+      { expect: [events("fired:1@-1/Lamp", "fired:1@0/PickA", "fired:1@1/PickB", "fired:1@2/BraceA", "sign:1@3", "sign:1@3"), seen("beside.0.name", "Lampstone")] },
     ],
   },
 
   // ---- course.full ------------------------------------------------------------------------------------------------
   {
     id: "full-course",
-    title: "With every block taken or frozen, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
+    title: "With a thing on every block, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
     teaches: [],
-    // Walking Rocks: the Risen Stone's Frost Grind leaves rime on the rightmost free block.
-    setup: fight(2, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("PickA", "pick"), card("BraceA", "brace")], {
-      shuffles: [["WallA", "WallB", "Cairn", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
+    // The Ice Cave: Guard and four things stand between the Thaw's Breaths and Wren.
+    setup: fight(6, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("WallC", "wall", 2), card("PickA", "pick"), card("BraceA", "brace")], {
+      shuffles: [["WallA", "WallB", "Cairn", "WallC", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
       picks: [
-        { actor: "Stone", turn: 1, action: STONE.grind },
-        { actor: "Stone", turn: 2, action: STONE.settle },
+        { actor: "Thaw", turn: 1, action: BREATH },
+        { actor: "Thaw", turn: 2, action: BREATH },
       ],
-      enemies: { Stone: 1 },
+      enemies: { Thaw: 1 },
     }),
     script: [
-      work("{WallA}@0,{WallB}@1,{Cairn}@2"),
-      {
-        expect: [
-          seen("blocks.3.rime", true),
-          seen("blocks.0.free", true),
-          refused("{PickA}@3", "block 4 is frozen"),
-          refused("{PickA}@0", null),
-        ],
-      },
+      work("{WallA}@0,{WallB}@1,{Cairn}@2,{WallC}@3"),
+      { expect: [seen("blocks.0.free", true), seen("blocks.3.free", true), refused("{PickA}@0", null)] },
       work("{PickA}@0"),
       {
         expect: [
-          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "alone:0@2/Cairn"),
+          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "fired:3@3/WallC", "mended:12@3/WallC", "walled:12@3/WallC"),
           seen("blocks.0.stands", null),
           // The wall went to the discard pile, so the next shuffle deals it.
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },
         ],
       },
+    ],
+  },
+
+  // ---- course.frozen (2026-12-22) ---------------------------------------------------------------------------------
+  {
+    id: "frozen",
+    title: "The Thaw freezes the two blocks that struck it, and leaves the wall's; next turn a card goes on the one left open, and the ice is gone after",
+    teaches: [],
+    setup: fight(6, [card("WallA", "wall"), card("PickA", "pick"), card("PickB", "pick"), card("BraceA", "brace"), card("BraceB", "brace")], {
+      picks: [
+        { actor: "Thaw", turn: 1, action: BREATH },
+        { actor: "Thaw", turn: 2, action: BREATH },
+      ],
+      enemies: { Thaw: 1 },
+    }),
+    script: [
+      work("{WallA}@0,{PickA}@1,{PickB}@2,{BraceA}@3"),
+      {
+        expect: [
+          events("fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/PickA", "fired:1@2/PickB", "fired:1@3/BraceA", "sign:1@1", "sign:1@2", "walled:6@0/WallA"),
+          seen("blocks.0.rime", false),
+          seen("blocks.1.rime", true),
+          seen("blocks.2.rime", true),
+          refused("{BraceB}@1", "block 2 is frozen"),
+          refused("{BraceB}@3", null),
+        ],
+      },
+      work("{BraceB}@3"),
+      { expect: [seen("blocks.1.rime", false), seen("blocks.2.rime", false), seen("blocks.1.free", true)] },
     ],
   },
 
@@ -248,23 +269,25 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(4, [card("Fold", "fold"), card("PickA", "pick")], { enemies: { Bear: 1 } }),
     script: [
-      work("{Fold}@0,{PickA}@1"),
+      // The Pick is laid apart from the Fold, so it gives it nothing.
+      work("{Fold}@0,{PickA}@2"),
       {
         expect: [
-          events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@1/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
+          events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@2/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.name", "Raise the Fold"),
           seen("blocks.0.stands.flat", true),
           seen("blocks.0.free", false),
-          { check: "hp", is: 63 },
+          // The Fold rings as it is built, so the Bear strikes twice.
+          { check: "hp", is: 46 },
         ],
       },
-      // It stands again with 5; the Swipe's first 9 lays it flat once more, and its second passes it whole.
-      work("{PickA}@1"),
+      // It stands again with 5; the first blow of 17 lays it flat once more, and the second passes it whole.
+      work("{PickA}@2"),
       {
         expect: [
-          events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@1/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
+          events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@2/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.flat", true),
-          { check: "hp", is: 50 },
+          { check: "hp", is: 17 },
         ],
       },
     ],
@@ -275,26 +298,22 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Mason: Spear (a reach of 14, twice), Call the Watch, Stand (Rise 3), Break (a batter of 31). The Watch he calls
-    // strikes for 14, then thrusts.
-    setup: fight(14, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Mason: 1, Watch: 2 } }),
+    // The Lamp-thief: Slip In (a blow of 8), then Snatch (a reach of 8, once for each of the three lights in his sack) and Cosh (a batter of 22).
+    setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // Guard 6 meets the first reach; both reaches pass the walls, which keep 10 each.
+      // The blow of 8 as he slips in: Guard 6, then 2 on WallB, the nearer the foes.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 48 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
-      // The Mason calls the Watch; the walls mend to 15.
+      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
+      // The walls mend to 15 and 13. The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls.
       work("{BraceA}@2"),
-      { expect: [{ check: "enemies", are: ["Mason", "Watch"] }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 15)] },
-      // The walls mend to 20. The Watch's 14: Guard 6, then 8 on the nearer wall, WallB.
-      work("{BraceA}@2"),
-      { expect: [events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:8@1/WallB"), { check: "hp", is: 48 }, seen("blocks.0.stands.health", 20), seen("blocks.1.stands.health", 12)] },
-      // The Break of 34 (Rise 3): Guard 6, then 28 battering WallB's 17 and WallA's 25 down at twice the strike, and 6 on
-      // Wren; the Watch's reach lands 16.
-      work("{BraceA}@2"),
+      { expect: [{ check: "hp", is: 52 }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 13)] },
+      // The walls mend to 20 and 18. The Cosh of 22, and no Guard: it batters WallB's 18 down at twice the strike (9 of
+      // it) and WallA's 20 (10 of it), and 3 land on Wren.
+      work(""),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:17@1/WallB", "broke:1@1/WallB", "walled:25@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 26 },
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:18@1/WallB", "broke:1@1/WallB", "walled:20@0/WallA", "broke:1@0/WallA"),
+          { check: "hp", is: 49 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
@@ -314,21 +333,22 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       { expect: [events("fired:1@0/BraceA", "fired:1@3/PickA", "dug:2@3/PickA"), seen("dug", 2), seen("seam.ore", 2), { check: "enemyHp", enemy: "Bear", is: 47 }] },
       // A roots-metal Mattock hits 50.
       work("{Mattock}@0"),
-      { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore.2", is: 2 }] },
+      // The 2 dug, and the 3 a Fight chosen on the map pays (rule course.plain-pay).
+      { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore.2", is: 5 }] },
     ],
   },
   {
     id: "face-too-soft",
-    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain it digs",
+    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
-    // The Shell-Beast: it closes up on its first turn and strikes nothing.
-    setup: fight(9, [card("PickA", "pick"), card("Grain", "grain")], { enemies: { Shell: 1 } }),
+    // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
+    setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
     script: [
       { expect: [seen("blocks.4.face", true), seen("seam.metal", 3), seen("seam.ore", 6)] },
       work("{PickA}@4"),
-      { expect: [events("fired:1@4/PickA"), seen("dug", 0), seen("seam.ore", 6), { check: "enemyHp", enemy: "Shell", is: 95 }] },
-      work("{Grain}@3,{PickA}@4"),
-      { expect: [events("fired:1@3/Grain", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 95 }] },
+      { expect: [events("fired:1@4/PickA"), seen("dug", 0), seen("seam.ore", 6), { check: "enemyHp", enemy: "Shell", is: 79 }] },
+      work("{Grain}@2,{BraceA}@3,{PickA}@4"),
+      { expect: [events("fired:1@2/Grain", "fired:1@3/BraceA", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 79 }] },
     ],
   },
 
@@ -437,10 +457,10 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "first-hand-shuffle",
-    title: "Temper opens the first hand of a deck with more worked edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
+    title: "Temper opens the first hand of a deck with more edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
     teaches: [],
-    // Two bluesilver Keld's Heirlooms are worked edges, which Temper counts (A3 r2: under the bar "card" a card works an
-    // edge and no metal does); one drystone wall is what the Fold counts.
+    // Two bluesilver Keld's Heirlooms, a Pick and the Mattock are edges, which Temper counts (A4 r2, LN456: every edge
+    // counts, whatever its metal); one drystone wall is what the Fold counts.
     setup: fight(
       4,
       [card("PickA", "heirloom", 2), card("PickB", "heirloom", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],
@@ -492,6 +512,67 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           { check: "hand", is: ["PickA", "BraceA"] },
         ],
       },
+    ],
+  },
+
+  // ---- course.hand-stays, course.hand-fires, course.sand (2026-12-22) -----------------------------------------------
+  {
+    id: "hand-stays",
+    title: "Set Aside keeps the first two cards left in the hand: next turn they are there beside the whole draw of six, each a tier higher",
+    teaches: [],
+    // The Great Tor: Slam 22 into Guard 5, then Gather.
+    setup: fight(7, [card("Aside", "aside"), card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), ...(["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"] as const).map((l) => card(l, "brace"))], {
+      shuffles: [["Aside", "BraceA", "PickA", "BraceB", "PickB", "BraceC", "PickC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"]],
+      enemies: { Tor: 1 },
+    }),
+    script: [
+      { expect: [{ check: "hand", is: ["Aside", "BraceA", "PickA", "BraceB", "PickB", "BraceC"] }] },
+      work("{Aside}@0,{BraceA}@1"),
+      {
+        expect: [
+          events("fired:1@0/Aside", "fired:1@1/BraceA", "acted:1@0/Aside", "stayed:2", "kept:1/PickA", "kept:1/BraceB"),
+          { check: "hand", is: ["PickA", "BraceB", "PickC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"] },
+        ],
+      },
+      work("{PickA}@0,{PickC}@1"),
+      { expect: [events("fired:2@0/PickA", "snapped:6", "fired:1@1/PickC", "snapped:6")] },
+    ],
+  },
+  {
+    id: "hand-fires",
+    title: "With one light lit Bright as Day fires the widest attack left in the hand, once the card on the last block has fired; the Tor snaps at the Chisel laid, and not at it",
+    teaches: [],
+    setup: fight(7, [card("Lamp", "lamp"), card("Noon", "noon"), card("Chisel", "chisel"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Lamp}@0,{Noon}@1,{Chisel}@2,{BraceA}@3"),
+      { expect: [events("fired:1@0/Lamp", "built:1@0/Lamp", "fired:1@1/Noon", "fired:1@2/Chisel", "snapped:6", "fired:2@3/BraceA", "acted:1@1/Noon", "fired:1@-2/Mattock", "beside:1@0/Lamp")] },
+    ],
+  },
+  {
+    id: "sand",
+    title: "Sand the Blocks sands its own block and the two left empty: next turn a Mattock over those two gains 2 tiers once, and a Pick where the Brace lay none",
+    teaches: [],
+    setup: fight(7, [card("Salt", "salt"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Salt}@0,{BraceA}@1"),
+      { expect: [events("fired:1@0/Salt", "fired:1@1/BraceA", "sanded:3"), seen("blocks.0.sand", 2), seen("blocks.2.sand", 2), seen("blocks.3.sand", 2)] },
+      work("{PickA}@1,{Mattock}@2"),
+      { expect: [events("fired:1@1/PickA", "snapped:6", "fired:3@2/Mattock", "dug:4@2/Mattock")] },
+    ],
+  },
+
+  // ---- course.stone (2026-12-22) ------------------------------------------------------------------------------------
+  {
+    id: "stone",
+    title: "The Hod-carrier drops a stone on every block left empty: next turn a Mattock breaks two and digs, and a Brace breaks one and does not fire",
+    teaches: [],
+    setup: { ...fight(9, [card("PickA", "pick"), card("BraceA", "brace"), card("Mattock", "mattock", 2)], { enemies: { Watch: 1, Hod: 2 } }), case: caseId("delve_a2_scaffold") },
+    script: [
+      work("{PickA}@0"),
+      { expect: [seen("blocks.1.stone", true), seen("blocks.4.stone", true)] },
+      work("{BraceA}@1,{Mattock}@3"),
+      // The Mattock digs in the Stair Watch's lamplight and draws his spear of 8.
+      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:8/Mattock", "sign:1@2", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
     ],
   },
 

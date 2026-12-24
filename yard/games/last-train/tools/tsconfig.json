@@ -1,0 +1,6 @@
+{
+  "//": "Last-train's tools that drive the built game (first-fight.ts), typechecked as its art tables are.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "lib": ["es2023", "dom", "dom.iterable"] },
+  "include": ["*.ts"]
+}

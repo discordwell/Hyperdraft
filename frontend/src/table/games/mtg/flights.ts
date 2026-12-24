@@ -1,0 +1,159 @@
+/** A card on its way over the cloth, in one piece from where it was last seen: a land to the blossom it opens as, a creature to
+ *  where it is woven, a spell at whom it is aimed at. */
+import { copyOf } from '../../kit/motion';
+import { INK } from './cloth/dye';
+import type { Bit } from '../../magic/bits';
+
+/** A strip of cloth taken off the page as it was, and where it was, upright. */
+export interface Laid {
+  strip: HTMLElement;
+  rect: DOMRect;
+}
+
+export const upright = (el: HTMLElement): DOMRect => {
+  const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  return new DOMRect(r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h);
+};
+export function stripOf(face: HTMLElement, by: string): HTMLElement {
+  const strip = document.createElement('span');
+  strip.className = 'ty-item';
+  strip.dataset.by = by;
+  strip.dataset.next = '';
+  const copy = copyOf(face);
+  for (const picture of copy.querySelectorAll<HTMLElement>('canvas')) picture.style.width = picture.style.height = '100%'; // the strip may be larger than it lay there
+  strip.append(copy);
+  return strip;
+}
+/** Where a card is in this moment: held up to be read, let go of over the table, or lying in the hand. To be asked before the page is drawn anew. */
+export function lifted(id: string, lies: HTMLElement | null, by: string): Laid | null {
+  const own = CSS.escape(id), find = (at: string) => document.querySelector<HTMLElement>(at);
+  const card = find(`.t-announce-card[data-card="${own}"] .t-announce-face`) ?? find(`.t-held[data-card="${own}"]:not([hidden]) .t-held-card`) ?? find(`[data-hangs="${own}"]`) ?? lies, face = card?.querySelector<HTMLElement>('.ty-face');
+  return card && face && card.offsetWidth ? { strip: stripOf(face, by), rect: upright(card) } : null;
+}
+/** Lays the strip over the cloth, where it was. */
+export function laysOn({ strip, rect }: Laid, on: HTMLElement, home: DOMRect): void {
+  Object.assign(strip.style, { left: `${rect.left - home.left}px`, top: `${rect.top - home.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  on.append(strip);
+}
+
+const PARTS = 12;
+interface Way {
+  dx: number;
+  dy: number;
+  /** Pixels over the straight line. */
+  high: number;
+}
+/** It leaves at once and goes faster and faster. */
+const gone = (t: number) => t ** 1.7;
+const at = ({ dx, dy, high }: Way, t: number): [number, number] => { const e = gone(t); return [dx * e, dy * e - high * 4 * e * (1 - e)]; };
+
+export const FOLDS = 300;
+/** A land folds up on its way to its tree, and is a bud when it gets there. */
+export function folds(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect): Way {
+  const { strip, rect } = laid, dx = to.left + to.width / 2 - rect.left - rect.width / 2, dy = to.top + to.height / 2 - rect.top - rect.height / 2, way = { dx, dy, high: Math.min(130, Math.hypot(dx, dy) * 0.2) }, small = to.width / rect.width, lean = dx < 0 ? -1 : 1;
+  laysOn(laid, on, home);
+  strip.animate(Array.from({ length: PARTS + 1 }, (_, i): Keyframe => {
+    const t = i / PARTS, [x, y] = at(way, t);
+    return { transform: `translate(${x}px, ${y}px) rotate(${lean * 200 * t ** 2.2}deg) scale(${1 + (small - 1) * t ** 0.8})`, opacity: t === 1 ? 0 : 1 };
+  }), { duration: FOLDS, fill: 'forwards' }).onfinish = () => strip.remove();
+  return way;
+}
+/** The thread it draws behind it, from where it was. */
+export const sewn = (x: number, y: number, way: Way, ms: number, colour: string, wide = 5): Bit => ({
+  after: 0, lives: ms + 160,
+  draw(c, t) {
+    const head = Math.min(1, t / ms), tail = Math.max(0, (t - 130) / ms);
+    if (tail >= head) return;
+    c.beginPath();
+    for (let i = 0; i <= PARTS; i++) {
+      const q = tail + (head - tail) * (i / PARTS), [dx, dy] = at(way, q);
+      c.lineTo(x + dx, y + dy + Math.sin(q * 26) * 5 * (1 - i / PARTS));
+    }
+    for (const [ink, w] of [[INK, wide + 3], [colour, wide]] as const) {
+      c.strokeStyle = ink;
+      c.lineWidth = w;
+      c.stroke();
+    }
+  },
+});
+
+/** When a spell that happens draws back, is there, and is felt; in ms after its step begins to be shown (`GameModule.lands`). */
+export const SPELL = { wind: 110, lands: 250, felt: 310 };
+
+/** The card of a spell draws back, goes at whom it is aimed at, is held there for a moment, and is spent: on its pile, or gone.
+ *  `rest`: the copy of it that the frame has just begun to take away. */
+export function flings(rest: HTMLElement, to: { x: number; y: number }, pile: DOMRect | undefined, late: number): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), dx = to.x - r.left - r.width / 2, dy = to.y - r.top - r.height / 2, far = Math.hypot(dx, dy), near = far < 90, { wind, lands, felt } = SPELL, all = felt + 330;
+  const back = Math.min(34, far * 0.12), ux = far ? dx / far : 0, uy = far ? dy / far : 0, lean = Math.max(-10, Math.min(10, ux * 14)), k = near ? 0.82 : Math.max(0.4, Math.min(0.62, 100 / r.width));
+  const pose = (ms: number, x: number, y: number, grow: number, turn: number, more: Keyframe = {}): Keyframe => ({ offset: ms / all, transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${grow})`, opacity: 1, ...more });
+  const away = pile && { x: pile.left + pile.width / 2 - r.left - r.width / 2, y: pile.top + pile.height / 2 - r.top - r.height / 2 };
+  // Where it was let go of over whom it is aimed at, it is lifted and driven in.
+  const drawn = near ? pose(wind, 0, -34, 1.16, -5, { easing: 'cubic-bezier(.6,0,1,.6)' }) : pose(wind, -ux * back, -uy * back, 1.07, -lean * 0.7, { easing: 'cubic-bezier(.6,0,1,.6)' });
+  rest.dataset.flung = '';
+  rest.animate([
+    pose(0, 0, 0, 1, 0, { easing: 'cubic-bezier(.2,.7,.3,1)' }), drawn,
+    pose(lands, dx, dy, k, lean, { easing: 'linear' }), pose(felt, dx + ux * 3, dy + uy * 3 + (near ? 3 : 0), k * 0.97, lean, { easing: 'cubic-bezier(.4,0,.5,1)' }),
+    away ? pose(all, away.x, away.y, pile!.width / r.width, 0, { opacity: 0.5 }) : pose(all, dx, dy, k * 0.7, lean * 2, { opacity: 0 }),
+  ], { duration: all, delay: -late, fill: 'forwards' }).onfinish = () => rest.remove();
+}
+
+/** When a card that is pulled out of your hand is with the one who takes it, and until when it is held there to be known, ms. */
+export const PULL = { lifts: 150, there: 400, held: 880, over: 1080 };
+/** It is pulled up out of the hand to whoever takes it, is seen there, and is gone into them. */
+export function pulls(rest: HTMLElement, to: DOMRect): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), { lifts, there, held, over } = PULL, by = to.left + to.width / 2 < window.innerWidth / 2 ? 1 : -1; // beside its taker, on the side with room
+  const dx = to.left + to.width / 2 + by * (to.width + r.width) * 0.42 - r.left - r.width / 2, dy = Math.max(r.height * 0.56 + 40, to.top + to.height * 0.62) - r.top - r.height / 2;
+  const pose = (ms: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform, opacity: 1, ...more });
+  rest.dataset.flung = '';
+  rest.style.zIndex = '45';
+  rest.animate([
+    pose(0, 'none', { easing: 'cubic-bezier(.2,.7,.3,1)' }), pose(lifts, `translate(${dx * 0.03}px, ${-r.height * 0.3}px) rotate(${by * 3}deg) scale(1.04)`, { easing: 'cubic-bezier(.6,0,.2,1)' }),
+    pose(there, `translate(${dx}px, ${dy}px) rotate(${by * -4}deg)`, { easing: 'linear' }), pose(held, `translate(${dx}px, ${dy - 5}px) rotate(${by * -3}deg)`, { easing: 'cubic-bezier(.6,0,1,.6)' }),
+    pose(over, `translate(${to.left + to.width / 2 - r.left - r.width / 2}px, ${to.top + to.height / 2 - r.top - r.height / 2}px) scale(.12)`, { opacity: 0.4 }),
+  ], { duration: over, fill: 'forwards' }).onfinish = () => rest.remove();
+}
+
+/** How long one that is sent home is on its way, ms. */
+export const HOME = 480;
+/** It is plucked off the cloth and gone into the hand it belongs to, where a card more lies from then on. `after`: nothing before that. */
+export function goesHome(rest: HTMLElement, card: HTMLElement, after: number): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), to = card.getBoundingClientRect(), small = to.width / r.width, plucked = 0.24, way = { dx: to.left + to.width / 2 - r.left - r.width / 2, dy: to.top + to.height / 2 - r.top - r.height / 2, high: 26 };
+  rest.style.zIndex = '45';
+  rest.animate([
+    { transform: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' },
+    ...Array.from({ length: PARTS + 1 }, (_, i): Keyframe => {
+      const t = i / PARTS, [x, y] = at(way, t);
+      return { offset: plucked + (1 - plucked) * t, transform: `translate(${x}px, ${y - 16 * (1 - t)}px) rotate(${(way.dx < 0 ? -1 : 1) * (4 + 10 * t)}deg) scale(${1.07 + (small - 1.07) * t ** 1.3})` };
+    }),
+  ], { duration: HOME, delay: after, fill: 'forwards' }).onfinish = () => rest.remove();
+  card.animate([{ opacity: 0, offset: 0 }, { opacity: 0, translate: '0 18%', offset: 0.99 }, { opacity: 1, translate: '0 18%', offset: 1 }], { duration: after + HOME }).onfinish = () => card.animate([{ translate: '0 18%' }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' });
+}
+
+/** What a spell counters is cut in two where it lies, and its halves fall apart. */
+export function cuts(rest: HTMLElement, after: number): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const other = copyOf(rest);
+  rest.after(other);
+  for (const [half, side] of [[rest, -1], [other, 1]] as const) {
+    half.style.clipPath = side < 0 ? 'polygon(-20% -20%, 74% -20%, 26% 120%, -20% 120%)' : 'polygon(74% -20%, 120% -20%, 120% 120%, 26% 120%)';
+    half.animate([
+      { transform: 'none', opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: `translate(${side * 22}px, ${side * 4}px) rotate(${side * 5}deg)`, opacity: 1, offset: 0.3, easing: 'cubic-bezier(.5,0,1,.7)' },
+      { transform: `translate(${side * 58}px, 170px) rotate(${side * 24}deg)`, opacity: 0 },
+    ], { duration: 620, delay: Math.max(0, after), fill: 'forwards' }).onfinish = () => half.remove();
+  }
+}

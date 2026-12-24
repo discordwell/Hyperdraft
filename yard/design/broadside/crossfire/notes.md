@@ -1,0 +1,35 @@
+# crossfire: decisions, one a line
+- Bend of the heart: orders sit IN THE HULL (hull-relative strings like 'FFL'), so shoving or turning a foe before it moves changes where it goes and what it rakes. That is the difference from Into the Breach (positions fixed, then shoved).
+- Hexes, pointy top, 11 by 7, six headings: fills 1728x934 and 844x390 alike.
+- One rule for every hull, yours and theirs: bow takes half, stern takes double, sides take it whole.
+- You act first, at where they are NOW; then you coast if you did not sail; then all foes move; then all foes fire in order. Dead foes do not fire.
+- Always: one sail a turn (1-2 ahead, one turn of 60 degrees anywhere in it: 12 ends). Not sailing = coasting one ahead. Any card can be burned for one point of turn.
+- Ram: hulls that meet both take 4 by side; the rammed one is pushed one on. Same rule for foes, rocks, rim.
+- Lanes stop at the first thing. Rings, wedges, blasts hit everything in them.
+- Builds: Strings (move them), Guns (turn yourself, both sides), Prow (bow shield that stays, ram).
+- Every legal action has an anchor point on the board; the page snaps a dragged card or ship to the nearest anchor. One UI for everything.
+- Page: three.js 0.180 from the yard's node_modules, bundled by rolldown into one file.
+- First bench: with a free 12-end sail, 90% of turns had a hole in the net and the best player lost under 1 health: dodging was free and complete. Weight was missing.
+- So: STEPS. A step is one hex ahead or one point of turn. Two steps a turn are free; each step more costs 1 power, from the same purse as the guns. If you never went ahead you coast one. The drag itself shows the price. Burning cards is gone (a second way to do the same thing).
+- HOT GUNS: a gun that hits no ship does 2 more next turn, until it hits something; then it is cold. One clause: it is the stall clause, it makes dodging a debt, and it loads the guns you point at their friends. Bench: foes' share of the harm done to foes went from 35% to 69% with the starter deck. Kept.
+- Exact forecast + free steps = there is nearly always a hole (80-90% of turns), however well the net is laid. So one kind of foe must not be dodged: the TRACKER, whose line follows your ship. Only facing, a shield, or a body in the way answers it.
+- One free step a turn (STEPS=1) against two: measured both; see the bench notes below.
+- STEPS=1 chosen: safe sail exists in 45% of turns instead of 65%, shields and the bow get used, fights feel like knife edges ("end now: 40 to 0" with a way out to 40 to 40). Foes' guns raised to 8-9, their hulls lowered: more lethal both ways, and quicker, because crossfire uses their guns.
+- THE LAST ONE STRIKES HER FLAG: the fight is won when one foe is left and none is coming (not the Dreadnought). The tail (chasing one Lobber for three turns) was the dullest part of every fight, and Strings has nothing to work with when one is left.
+- Page: three layers: a 2D canvas for the board (every point projected through the 3D camera, so lines stay sharp), WebGL ships over it, a 2D canvas for sparks and numbers. HTML for cards and buttons.
+- A preview is not a picture beside the board: the board itself leans to what would be (ships slide to where the act would put them) and leans back if you let go. Solid ship = where it is after what you hold; flat painted silhouette = where it ends.
+- Colour belongs to the foe: its fire has its hue, so which shot is whose is seen.
+- RESUMED 02:52: page first (page.js, build.mjs), then difficulty (stillness, best loses nothing), then test.mjs, hands, RULES.md.
+- STILLNESS mended by cause: foes spread their fire over everywhere you could be, so the hex you coast to was hardly dearer than another. Now they LEAD you: the hex you are heading for is worth 3 more to every one of them, however many cover it. Still, hard, starter: 75% won to 13%. Readable: "they shoot where you are going".
+- Best lost nothing because one Tracker was the only gun that cannot be dodged: a second comes on turn 3 (instead of Bull and Dart; fewer ships to read). Hulls +30%, guns +2. Best, hard, starter: loses 5 of 40.
+- Bull and Tender live in the boss fight.
+- LAST STRETCH: test.mjs; whole fights on the page (3 desk, 1 phone); fewer marks when the ship is held; the boss must threaten; Strings standing still; RULES.md.
+- Turn one is fair by construction: start() lays the board again until steering alone gets out unhurt. Foes start nearer (4 hexes), so turn one has something to shoot.
+- ABEAM: Strings won standing still because its cards reached all round while foes came to it. Now everything you aim at a ship (guns, winches, cables) bears only ABEAM: on either side, within 3. One word, one rule, all builds; a Strings ship must turn to work. Long glass lengthens it for all.
+- BOSS did not threaten because it was one hull with one gun a turn, and two of its three turns hit nobody (torpedoes away, or lining up). Now it fires a SALVO each turn: sides and a line that follows you; sides and torpedoes; great gun and the line.
+- What let Strings win standing still, second cause: FLARE. From any place, for 1, on turn one, it made five foes shoot each other for 45 to 76. It is the card to laugh at, so its size stays; it now costs 2 and is thrown abeam, so where you lie decides what it can do.
+- Boss: turret in every salvo (12), sides 12, great gun 20, hull 70, a Tracker joins on turn 5. Best now loses 2.5 to 9 there.
+- Marks when the ship is held: the reach is one quiet outline; arrows only for what is free or 1 power, and every heading in the hex under the hand (at most 15). The abeam zone shows for every card that needs it.
+- FLARE again: thrown anywhere it moved all the orders away and you never had to; without it Strings standing still won 0 of 14. Now it is lit where you ARE, for 1, and you must leave. Best loses 4.5 instead of 3.5; never steering wins 31% (was 88%).
+- First fight was 3.3 turns and lost 0.5: a Bell comes on turn 3. Now 5.0 and 2.5.
+- Played by drag on the page: first, hard, boss at the desk, hard at the phone, then four more whole fights by script (forecast = outcome each turn), and all 32 cards once. Mended: tooltip that stayed after a badge, badges rebuilt at every refresh, a ship grabbed while still gliding, play-out slow on a slow machine, long names and texts on cards.

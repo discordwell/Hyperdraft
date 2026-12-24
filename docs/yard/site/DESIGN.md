@@ -119,8 +119,10 @@ made for any other reason would publish each game's unfinished trunk head.
    `docs/yard` at it, `pnpm install`, and run that commit's own `pnpm -s shelf:build --game <id> --out <out>/<id>/build` with
    `VITE_YARD_COMMIT` set (fixes D1). `shelf:build` is new and lives in the yard workspace, so a game's build steps
    travel with the game. It refuses a manifest with no client, and writes the page, `save-format.json`, the wiki, the
-   audio, the cover and `entry.json`.
-2. The music check as today (`yard-beds-built.mjs`).
+   audio, the cover and `entry.json`. The audio is every track the game's table names (`games/<id>/audio/table.ts`),
+   made before the client from downloads kept once in `YARD_AUDIO_CACHE`. A track that cannot be made is said on lines
+   that start with `!!`, and the build goes on (2026-12-22: two games were hosted silent and the build said nothing).
+2. The first game's own client has its music checked as today (`yard-beds-built.mjs`).
 3. A build is kept by its pin and settings, so only a moved pin is built.
 
 `build-runlog.sh <ref> <out>` bundles the runlog service (section 4) from `<ref>`'s `yard/tools/play-server/hosted.ts`
@@ -300,6 +302,24 @@ can send a well-formed chunk and only the replay checks one.
 
 Out: text to stdout and `runs.txt`; `runs.json` (every table with counts, and what was refused); `runs.html`, one
 static page of the tables and two bar charts with no outside scripts. Default `<first --from>/report/`, outside git.
+
+### One run at a time: `pnpm yard read-runs`
+
+`yard runs` reads everyone as numbers; `harness/cmd/read-runs.ts` reads each run a person played, soon after it is
+logged, whether or not they say so. It watches the fetched folder. A run that ended, or whose log has been still for ten
+minutes, gets a page: how it ended and where, health by fight, what was offered, taken and passed, rests and hard fights,
+a card held and looked at and never played, a choice still open where the run was left, the longest pauses. The
+strongest player and the player with habits then play from the same start on the same build, and their runs are set beside
+it (`--beside none` leaves them out). The pages go to `~/.yard/run-pages` or `--out`, never into a checkout. The command's
+own head lists its flags.
+
+A header names any build it likes, so a run is copied and run only on a build `builds.jsonl` names; where there is no
+such list, only on a commit on a branch of this repository or its origin. A run that could not be read and a test player
+that did not play are tried again after an hour, then two, then four. A card held and looked at and not played is said to
+stand out only while no other run read of that game has played it.
+
+It reads only what is on this machine: `fetch-runs.sh` (below) has to run on a schedule where the site's host can be
+reached, into the folder the watch reads.
 
 ## 6. Fetching
 

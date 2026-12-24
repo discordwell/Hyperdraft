@@ -14,10 +14,22 @@ export class Fig {
       const q = pose[p.name] || {}, r = q.r || [0, 0, 0], t = q.t || [0, 0, 0], up = p.parent ? done.get(p.parent) : base;
       const J = mat.all(up, mat.move((p.pivot[0] + t[0]) / U, (p.pivot[1] + t[1]) / U, (p.pivot[2] + t[2]) / U), mat.rz(r[2] * D), mat.ry(r[1] * D), mat.rx(r[0] * D));
       done.set(p, J);
-      if (p.vox && !q.hide) out.push({ vox: p.vox, M: mat.mul(J, mat.move(p.off[0] / U, p.off[1] / U, p.off[2] / U)), tint: o.tint, flash: o.flash, fade: o.fade });
+      if (p.vox && !q.hide) out.push({ vox: p.vox, M: mat.mul(J, mat.move(p.off[0] / U, p.off[1] / U, p.off[2] / U)), tint: o.tint, flash: o.flash, fade: o.fade, lifted: o.lifted, rim: o.rim });
     }
     return out;
   }
+}
+const lights = new WeakMap();
+/** What burns in a model's face (EYE), an eye to the left and one to the right: where, in cells, how large, and its colour. */
+export function lightsOf(vox) {
+  let out = lights.get(vox);
+  if (out) return out;
+  const all = [], { w, h, d, c } = vox;
+  for (let y = 0, i = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++, i++) if (c[i] >>> 24 === EYE) all.push([x + .5, y + .5, z + .5, c[i] & 0xffffff]);
+  const mean = (list, k) => list.reduce((s, q) => s + q[k], 0) / list.length, mid = mean(all, 0), wide = all.length > 1 && Math.max(...all.map((q) => q[0])) - Math.min(...all.map((q) => q[0])) > 1;
+  out = (wide ? [all.filter((q) => q[0] < mid), all.filter((q) => q[0] >= mid)] : [all]).filter((l) => l.length).map((l) => ({ at: [0, 1, 2].map((k) => mean(l, k)), n: l.length, hex: l[l.length >> 1][3] }));
+  lights.set(vox, out);
+  return out;
 }
 export const FIGS = {}; export const figure = (name, make) => { Object.defineProperty(FIGS, name, { configurable: true, enumerable: true, get() { const f = make(); Object.defineProperty(FIGS, name, { value: f }); return f; } }); };
 export const bx = (w, h, d, col, m, j) => new Vox(w, h, d).box(0, 0, 0, w, h, d, col, m, j);
@@ -133,7 +145,7 @@ figure('Spider', () => {
 // ── how it stands tells what it can do ──
 const turned = (a, b) => ({ r: [0, 1, 2].map((i) => (a?.r?.[i] || 0) + (b?.r?.[i] || 0)), t: [0, 1, 2].map((i) => (a?.t?.[i] || 0) + (b?.t?.[i] || 0)) });
 export function poseOf(f, how, t = 0) {
-  const s = f.size || {}, b = Math.sin(t * 2.2) * .5, P = {};
+  const s = f.size || {}, b = Math.sin(t * 2.2) * .5, P = {}, rests = how === 'sit' || how === 'cheer';
   if (f.kind === 'human') {
     if (how === 'sit') Object.assign(P, { root: { t: [0, -(s.lh - s.ld / 2 - .3), 0] }, legL: { r: [-88, 14, 0] }, legR: { r: [-88, -14, 0] }, body: { r: [-6, 0, 0] }, head: { r: [16, -14, 13] }, armL: { r: [-26, 0, 0] }, armR: { r: [-30, 0, 0] }, right: { r: [84, 0, 0] }, left: { r: [40, 0, 0] } });
     else if (how === 'guard') Object.assign(P, { legL: { r: [14, 0, 0] }, legR: { r: [-14, 0, 0] }, body: { r: [4, 0, 0] }, armL: { r: [-46, 0, 0] }, armR: { r: [-58 + b, 0, 0] }, right: { r: [36, 0, 0] }, left: { r: [46, 0, 0] }, head: { r: [-3, 0, 0] } });
@@ -141,17 +153,20 @@ export function poseOf(f, how, t = 0) {
     else if (how === 'strike') Object.assign(P, { legL: { r: [32, 0, 0] }, legR: { r: [-36, 0, 0] }, body: { r: [20, -20, 0] }, armL: { r: [30, 0, 0] }, armR: { r: [-78, 0, 0] }, right: { r: [62, 0, 0] }, head: { r: [-14, 14, 0] } });
     else if (how === 'walk') Object.assign(P, { legL: { r: [28 * Math.sin(t * 9), 0, 0] }, legR: { r: [-28 * Math.sin(t * 9), 0, 0] }, armL: { r: [-24 * Math.sin(t * 9), 0, 0] }, armR: { r: [-30, 0, 0] }, right: { r: [30, 0, 0] } });
     else if (how === 'work') Object.assign(P, { legL: { r: [10, 0, 0] }, legR: { r: [-16, 0, 0] }, body: { r: [16, 0, 0] }, armL: { r: [-64, 0, 0] }, armR: { r: [-112, 0, 0] }, right: { r: [44, 0, 0] } });
+    else if (how === 'roar') Object.assign(P, { legL: { r: [12, 0, -10] }, legR: { r: [-12, 0, 10] }, body: { r: [-12, 0, 0] }, armL: { r: [-34, 0, -74] }, armR: { r: [-34, 0, 74] }, right: { r: [40, 0, 0] }, head: { r: [-22, 0, 0] } });
+    else if (how === 'cheer') Object.assign(P, { legL: { r: [6, 0, -9] }, legR: { r: [-6, 0, 9] }, body: { r: [-5, 0, 0] }, armL: { r: [-22 + b, 0, -38] }, armR: { r: [-172 - b * 3, 0, -26] }, right: { r: [160, 0, 0] }, head: { r: [-9, 0, 0] } }); // what it has in its hand points at the sky
     else Object.assign(P, { armL: { r: [4, 0, -4] }, armR: { r: [-24, 0, 4] }, right: { r: [44, 0, 0] }, head: { r: [b, 0, 0] } });
-    if (f.name.startsWith('Zombie') && how !== 'sit') { P.armL = { r: [-84, 0, 0] }; P.armR = { r: [-78, 0, 0] }; }
+    if (f.name.startsWith('Zombie') && !rests) { P.armL = { r: [-84, 0, 0] }; P.armR = { r: [-78, 0, 0] }; }
     if (f.name === 'Skeleton Archer' && how !== 'sit') { P.armL = { r: [-88, 0, 0] }; P.left = { r: [88, 0, 0] }; P.armR = { r: [-80, -34, 0] }; }
     if (f.name === 'Pillager Patrol' && how !== 'sit') { P.armR = { r: [-82, 0, 0] }; P.right = { r: [82, 0, 0] }; P.armL = { r: [-70, 30, 0] }; }
     if (f.name === 'Pillager Patrol' && how === 'sit') P.right = { r: [38, 0, 0] };
     if (f.name === 'Village Guard' && how !== 'sit') { P.armR = { r: [-30, 0, 0] }; P.right = { r: [30, 0, 0] }; P.armL = { r: [-60, 0, 0] }; P.left = { r: [60, 0, 0] }; }
-    if (f.name === 'Iron Golem') { delete P.right; if (how !== 'sit') { P.armL = { r: [-10, 0, -3] }; P.armR = { r: [-16, 0, 3] }; } }
-    if (f.name === 'Enderman' && how !== 'sit') { P.armL = { r: [-6, 0, 0] }; P.armR = { r: [-10, 0, 0] }; }
+    if (f.name === 'Iron Golem') { delete P.right; if (!rests) { P.armL = { r: [-10, 0, -3] }; P.armR = { r: [-16, 0, 3] }; } }
+    if (f.name === 'Enderman' && !rests) { P.armL = { r: [-6, 0, 0] }; P.armR = { r: [-10, 0, 0] }; }
   } else if (f.kind === 'beast') {
     const h = f.legs[1];
     if (how === 'sit') Object.assign(P, { root: { t: [0, -h + 1, 0] }, legFL: { r: [-86, 10, 0], t: [0, -.4, 1] }, legFR: { r: [-86, -10, 0], t: [0, -.4, 1] }, legBL: { r: [-80, 24, 0] }, legBR: { r: [-80, -24, 0] }, head: { r: [16, 8, 6], t: [0, -2.4, 0] }, tail: { r: [20, 30, 0] } });
+    else if (how === 'roar' || how === 'cheer') Object.assign(P, { root: { r: [-16, 0, 0] }, legFL: { r: [-34, 0, 0] }, legFR: { r: [-18, 0, 0] }, legBL: { r: [16, 0, 0] }, legBR: { r: [16, 0, 0] }, head: { r: [-20, 0, 0] }, tail: { r: [-40, 0, 0] } });
     else if (how === 'strike') Object.assign(P, { root: { r: [-10, 0, 0] }, legFL: { r: [-40, 0, 0] }, legFR: { r: [-30, 0, 0] }, legBL: { r: [30, 0, 0] }, legBR: { r: [24, 0, 0] }, head: { r: [14, 0, 0] } });
     else Object.assign(P, { legFL: { r: [-10, 0, 0] }, legFR: { r: [8, 0, 0] }, legBL: { r: [10, 0, 0] }, legBR: { r: [-8, 0, 0] }, head: { r: [b, 0, 0] }, tail: { r: [-24, 0, 0] } });
   } else if (f.kind === 'snow') { P.armR = { r: [0, -30, how === 'sit' ? -34 : 8] }; P.armL = { r: [0, 30, how === 'sit' ? 34 : -8] }; if (how === 'sit') { P.head = { r: [20, 0, 6] }; P.body = { r: [0, 0, 0] }; } } else if (f.kind === 'creep') {

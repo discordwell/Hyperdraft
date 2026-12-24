@@ -35,5 +35,6 @@ for (const s of seeds) {
   const v = plantVerdict(report, plants.answers(s));
   if (!v.pass) failed++;
   console.log(`plant ${s}: ${v.pass ? "PASS" : "FAIL"}; found ${v.found.join(", ") || "none"}; missed ${v.missed.join(", ") || "none"}; decoys flagged ${v.decoysFlagged.join(", ") || "none"}; also flagged ${v.other.join(", ") || "nothing"}; ${(report.cost.threadSeconds / 60).toFixed(1)} thread-minutes, ${report.cost.fights} fights`);
+  for (const d of v.decoyReadings) console.log(`  decoy ${d.decoy} (${d.card}) ${d.reading} ${d.value.toFixed(1)} against the median ${d.median.toFixed(1)}: ${d.below ? "below" : "not below"}`);
 }
 process.exit(failed === 0 ? 0 : 1);

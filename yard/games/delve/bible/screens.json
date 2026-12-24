@@ -10,7 +10,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Neow (run start)",
       "mark": "changed",
-      "why": "On the first morning Keld has pulled three things out from under her cottage, and the player takes one. It comes after the first night's fight, not before it. No blessing-giver."
+      "why": "On the first morning Keld has pulled three pairs of things out from under her cottage, a road's big card and one that feeds it, and the player takes a pair. It comes before the first fight. No blessing-giver."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -58,7 +58,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Event (? room)",
       "mark": "changed",
-      "why": "Caves, finds and people in the ground: the pool pieces of section 7, each with a way in, a way out and an optional step that pays."
+      "why": "An event stop on each act's map opens one event drawn from a pool (A4 r3, LN469): finds and people in the ground, each with two or three choices that cost health, gold, ore or a card, or are gambles whose words name the odds, and a way to walk on."
     },
     {
       "table": "yard/harness/reference/parity.json",

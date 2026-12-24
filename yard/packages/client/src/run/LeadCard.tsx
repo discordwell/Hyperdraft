@@ -14,8 +14,9 @@
 // hint symbol hints at what it needs (never a lineup).
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
-import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
+import { joinedLine } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
@@ -25,13 +26,16 @@ import { Art } from "../shared/ui/Art.tsx";
 import { SetWords } from "./SetWords.tsx";
 import { SET_WORDS, leadWords } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact } from "./parts.tsx";
+import { Fact, JobStamp, PayCoin } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { CAST } from "../assets/cast.ts";
 import { PieceMark } from "../shared/ui/Piece.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { useForm } from "../shared/layout/phone.ts";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -39,11 +43,12 @@ export type LeadCardProps = {
   readonly content: Content;
   /** This lead must be followed today (rules 120, 132): its card is ringed. */
   readonly must: boolean;
-  /**
-   * Whether the card may carry its FOLLOW: false on a day whose one way on the office's door takes (hub/way-on.ts). A
-   * card carries a FOLLOW only where following it is legal now, never one that cannot be pressed (Her Mark 4c, item 4).
-   */
+  /** Whether the card carries its FOLLOW where following it is legal now; a lead heard of before the board has it carries none. */
   readonly follow: boolean;
+  /** Why it cannot be followed today, on a day that must follow another one. */
+  readonly shut?: string | null;
+  /** What picks it as the next to come, where a case let you hear of it before the board does (Reward.tsx). */
+  readonly pick?: string | null;
   readonly arrived: boolean;
   readonly lifting: boolean;
   readonly onFollow: () => void;
@@ -119,12 +124,45 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
 export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
-  const tip = useTip(props.tip);
+  const tip = useTip({ ...props.tip, page: "t:lead" });
+  // On a phone the row of dots is pressed as a tap's size (DESIGN 1.1; verify r1: 9 px tall).
+  const pad = useTapPad(true);
   return (
-    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: Math.max(1, props.left) }, (_, i) => (
         <span key={i} className="day-pip" />
       ))}
+      {pad.node}
+    </span>
+  );
+}
+
+/**
+ * How long a lead stays open, on its card, its pin's tag and its door's: a pip a day. One that does not go cold but has to
+ * be followed by a day (rules 120 and 132) says the day, since nothing else can be done on it. Regression (a player's
+ * log, 2026-12-22): a day of study before such a day cost a lead, "and nothing on the way said so".
+ */
+export function OpenDays(props: { readonly lead: LeadView; readonly day: number; readonly tip?: { readonly title: string; readonly line: string } }) {
+  const { lead: l, tip } = props;
+  const left = l.lastDay - props.day + 1;
+  if (l.goesCold.cold === "never") return <ByDay left={left} last={l.lastDay} tip={tip ?? null} />;
+  if (tip !== undefined) return <DayPips left={left} tip={tip} />;
+  return (
+    <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
+      {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
+        <span key={i} className="day-pip" />
+      ))}
+    </span>
+  );
+}
+
+function ByDay(props: { readonly left: number; readonly last: number; readonly tip: { readonly title: string; readonly line: string } | null }) {
+  const tip = useTip({ ...(props.tip ?? { title: "", line: "" }), page: "t:lead" });
+  const pad = useTapPad(true);
+  return (
+    <span className="by-day" data-lead-days={props.left} data-by-day={props.last} data-last={props.left <= 1 ? "true" : undefined} {...(props.tip === null ? {} : { ...tip, style: pad.style })}>
+      {props.left <= 1 ? "TODAY" : `BY DAY ${props.last}`}
+      {props.tip !== null && pad.node}
     </span>
   );
 }
@@ -147,61 +185,194 @@ export function takeLine(slots: readonly OfferSlot[]): string {
   return `When the case closes, you pick one of ${slots.length} cards: ${list}.`;
 }
 
-/** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
-function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
+/** One way a case pays: the coin and its gold, a card, a relic, a take, and what else comes with it in words. */
+function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
+  const p = props.pay;
+  const size = props.phone ? 17 : 20;
+  const nothing = p.says !== undefined && p.gold === 0 && !p.card && !p.relic && p.owes === undefined && p.gives === undefined;
+  const words = [...(p.upFront === true ? ["as you take it"] : []), ...(p.owes === undefined ? [] : [`${p.owes} owes you`]), ...(p.gives ?? []).map((g, i) => (i === 0 && p.gold > 0 && p.owes === undefined ? `and ${g}` : g))];
+  return (
+    <span className="pay-gets">
+      <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} />
+      {p.card && <Fact size={size} sym="gift" {...(p.picks === undefined ? {} : { n: p.picks })} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
+      {p.relic && <Fact size={size} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
+      {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
+          gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
+          the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
+      {p.takes.map((take, k) => (
+        <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
+          <Fact size={size} sym="gift" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
+          {/* On a phone the rare corner is drawn only: its pad would lie over the pay's own, whose words say the rares. */}
+          <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={props.phone} />
+        </span>
+      ))}
+      {(nothing || words.length > 0) && <span className="pay-way">{nothing ? "nothing" : words.join(", ")}</span>}
+    </span>
+  );
+}
+
+/** One way a line: how it comes about on the left, what it pays on the right. */
+function WayLine(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
+  return (
+    <span className="pay">
+      {props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
+      <PayMarks {...props} />
+    </span>
+  );
+}
+
+/** How many ways of being paid a card has room for: past it the best and, on a desk, the worst stand, and the rest under the pointer. */
+const WAYS_SHOWN = { desk: 4, phone: 2 } as const;
+
+/**
+ * What it pays, a line for each way its case can end. Regression (2026-12-23): seven ways of Mrs. Toth's Furniture ran
+ * over the card's own words on a desk and off its foot on a phone.
+ */
+function Pays(props: { readonly lead: LeadView; readonly phone: boolean }) {
+  const l = props.lead;
+  const line = (p: LeadPay, i: number) => <WayLine key={i} pay={p} elite={l.redPencil} phone={props.phone} />;
+  const shown = WAYS_SHOWN[props.phone ? "phone" : "desk"];
+  const more = l.pays.length > shown ? l.pays.length - (props.phone ? 1 : 2) : 0;
+  const tip = useTip({ title: l.title, line: "", page: "t:lead", width: 380, extra: { key: `ways-${l.lead}`, node: <span className="lead-pays" data-ways="true">{l.pays.map(line)}</span> } });
+  const pad = useTapPad(true);
+  return (
+    <span className="lead-pays" data-pays={l.reward} data-ways={l.pays.length > 1 ? "true" : undefined}>
+      {more === 0 ? (
+        l.pays.map((p, i) => (
+          <Fragment key={i}>
+            {i > 0 && p.says === undefined && <span className="pay-or" aria-hidden="true" />}
+            {line(p, i)}
+          </Fragment>
+        ))
+      ) : (
+        <>
+          {line(l.pays[0]!, 0)}
+          <span {...tip} className="pay-more" data-more-ways={more} style={pad.style}>
+            {more} more ways
+            {pad.node}
+          </span>
+          {!props.phone && line(l.pays.at(-1)!, l.pays.length)}
+        </>
+      )}
+    </span>
+  );
+}
+
+/** What it asks for most and how long it waits: at the head of the facts on a desk, beside FOLLOW on a phone. */
+function When(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
   const left = l.lastDay - props.day + 1;
-  const c = l.goesCold;
   const daysTip =
-    c.cold === "never"
+    l.goesCold.cold === "never"
       ? { title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.` }
       : left <= 1
         ? { title: "Last day", line: "Today is the last day it is open." }
         : { title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.` };
   return (
-    <div className="lead-facts" data-region="lead-facts">
+    <>
       {l.routes.length === 0 &&
         l.hints.map((h, i) => (
           <span key={i} className="hint-disc">
             <Fact sym={h} tip={{ title: `Hint: ${h}`, line: "The symbol its case asks for most." }} data={{ hint: h }} />
           </span>
         ))}
-      <DayPips left={left} tip={daysTip} />
-      <span className="lead-pays" data-pays={l.reward}>
-        {l.pays.map((p, i) => (
-          <span key={i} className="pay">
-            {i > 0 && <span className="pay-or" aria-hidden="true" />}
-            <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "" }} data={{ "pay-gold": p.gold }} />
-            {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
-            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
-            {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
-                gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
-                the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
-            {p.takes.map((take, k) => (
-              <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-                <Fact sym="gift" tip={{ title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
-                <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
-              </span>
-            ))}
-          </span>
-        ))}
-      </span>
-      {/* The piece its case would give if it closed today (rule 190; Her Mark 4c, K4), beside the pay, its name under the pointer. */}
-      {l.find !== undefined && (
-        <span className="lead-find" data-lead-find={l.find.kind}>
-          <PieceMark piece={l.find} size={24} act={props.act} />
-        </span>
-      )}
-      <span style={{ flex: 1 }} />
-      {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
-      {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
-      {l.soured && <Fact sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
+      <OpenDays lead={l} day={props.day} tip={daysTip} />
+    </>
+  );
+}
+
+/** What it leads to beside its pay, and what becomes of it if it is left: marks, each with its words as a tooltip. */
+function Fate(props: { readonly lead: LeadView; readonly phone: boolean }) {
+  const l = props.lead;
+  const size = props.phone ? 15 : 20;
+  const c = l.goesCold;
+  return (
+    <span className="lead-fate">
+      {l.sameCase.length > 0 && <Fact size={size} sym="link" tip={{ page: "t:lead", title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
+      {l.pushedOutNext && <Fact size={size} sym="flee" tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
+      {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
-      {l.tip === true && <Fact sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
-      {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} data={{ cold: "vanishes" }} />}
-      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` }} data={{ cold: "sours" }} />}
+      {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
+      {c.cold === "vanishes" && <Fact size={size} sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} data={{ cold: "vanishes" }} />}
+      {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
-        <Fact sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
+        <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
+      )}
+    </span>
+  );
+}
+
+/** The piece its case would give if it closed today (rule 190; Her Mark 4c, K4), beside the pay, its name under the pointer. */
+function Find(props: { readonly lead: LeadView; readonly act: number }) {
+  const find = props.lead.find;
+  return find === undefined ? null : (
+    <span className="lead-find" data-lead-find={find.kind}>
+      <PieceMark piece={find} size={24} act={props.act} />
+    </span>
+  );
+}
+
+/** The lead's facts as symbols (screen R4), each with its words as a tooltip. On a phone all but its pay stand beside FOLLOW. */
+function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number; readonly phone: boolean }) {
+  const l = props.lead;
+  return (
+    <div className="lead-facts" data-region="lead-facts">
+      {!props.phone && <When lead={l} day={props.day} />}
+      <Pays lead={l} phone={props.phone} />
+      {!(props.phone && l.pays.length > 1) && <Find lead={l} act={props.act} />}
+      {!props.phone && <Fate lead={l} phone={false} />}
+    </div>
+  );
+}
+
+/**
+ * What whoever brought it says, as many whole lines as the card has room for and one at least; the rest under the pointer
+ * or a finger. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing
+ * showed that it did.
+ */
+function Speech(props: { readonly says: string; readonly by: string | undefined; readonly onCut: (cut: boolean) => void }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const { says, by, onCut } = props;
+  useLayoutEffect(() => {
+    const el = box.current;
+    const text = el?.firstElementChild as HTMLElement | null | undefined;
+    if (el === null || text === null || text === undefined) return;
+    const fit = () => {
+      text.style.webkitLineClamp = "none";
+      const line = Number.parseFloat(getComputedStyle(text).lineHeight);
+      const cut = text.scrollHeight > el.clientHeight + 2;
+      if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / line))}`;
+      onCut(cut);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined" || el.parentElement === null) return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement);
+    void document.fonts?.ready.then(fit);
+    return () => ro.disconnect();
+  }, [says, onCut]);
+  return (
+    <span ref={box} className="lead-hook typed" data-hook="true" data-said-by={by}>
+      <span>{says}</span>
+    </span>
+  );
+}
+
+/** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
+function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; readonly phone: boolean }) {
+  const { people, blow, who } = props.ready;
+  const size = props.phone ? 15 : 20;
+  return (
+    <div className="lead-ready" data-region="lead-ready">
+      {!props.phone && <span>Today</span>}
+      <Fact size={size} sym="hat" n={people} tip={{ page: "t:elite", title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
+      <Fact size={size} sym="fist" n={blow} tip={{ page: "t:elite", title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
+      <Fact size={size} sym="heart" n={who.health} tone="hot" tip={{ page: "t:elite", title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
+      {who.tomorrow !== who.health && (
+        <>
+          <span aria-hidden={props.phone}>{props.phone ? "→" : "Tomorrow"}</span>
+          <Fact size={size} sym="heart" n={who.tomorrow} tone="hot" tip={{ page: "t:elite", title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
+        </>
       )}
     </div>
   );
@@ -209,15 +380,21 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 
 /** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
 function NewPin() {
-  const tip = useTip({ title: "New today", line: "" }, { focusable: false });
-  return <span {...tip} className="lead-pin" role="img" aria-label="New today" />;
+  const tip = useTip({ title: "New today", line: "", page: "t:lead" }, { focusable: false });
+  // Positioned by its class already, so only the pad is added on a phone (a 16 px pin pressed as a tap's size).
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className="lead-pin" role="img" aria-label="New today">
+      {pad.node}
+    </span>
+  );
 }
 
 /** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */
 function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
   const other = props.other;
-  const tip = useTip({ title: props.name, line: props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.` });
+  const tip = useTip({ page: "t:split-lead", title: props.name, line: props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.` });
   return (
     <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
@@ -237,6 +414,7 @@ function calendarFlags(content: Content, act: number): ReadonlySet<FlagId> {
  * sentences after the lead's text; the card has no back now (BUILD-WORDS W5).
  */
 function Marks(props: { readonly content: Content; readonly obs: Observation; readonly lead: LeadId }) {
+  const phone = useForm() === "phone";
   const def = props.content.leads[props.lead];
   const set = new Set(props.obs.run.flags);
   const shown = (def?.reads ?? []).filter((f) => set.has(f));
@@ -245,7 +423,7 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
   return (
     <span className="lead-marks" data-region="lead-marks">
       {shown.map((f) => (
-        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={18} tip={{ title: "", line: props.obs.run.flagMeanings[f] ?? f }} data={{ mark: f }} />
+        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
       ))}
     </span>
   );
@@ -273,7 +451,7 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
   return (
     <span className="lead-corner-at" data-thing={bust ? undefined : "true"}>
       <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true" style={size === undefined ? undefined : { aspectRatio: `${size[0]} / ${size[1]}` }}>
-        <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
+        <Portrait art={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
         {/* A thing's words, as painted blank and set in code (Sal's card, W11): a card, not a blank paper. */}
         {words !== null && <SetWords picture={words} fit="fill" />}
       </span>
@@ -303,6 +481,13 @@ export function LeadCard(props: LeadCardProps) {
   const cases = def === undefined ? [] : leadCases(def);
   const words = useCardWords(l.lead, act);
   const split = l.routes.length > 0;
+  const phone = useForm() === "phone";
+  const says = words.says.join(" ");
+  // Where the kind of lead shows in the ways it pays, a phone's card leaves its own line to the tip.
+  const kind = l.job?.says ?? "";
+  const kindInTip = phone && l.pays.length > 1;
+  const [cut, setCut] = useState(false);
+  const whole = useTip({ title: l.title, line: kindInTip && kind !== "" ? `${says} ${kind}` : says, story: true, page: "t:lead" }, { focusable: cut });
   // Its FOLLOW, or one under each route, where following it is legal now (none on a forced day's other leads).
   const go = !props.follow
     ? []
@@ -312,7 +497,8 @@ export function LeadCard(props: LeadCardProps) {
   // A lead's own painted card where one exists (W13's `lead/<x>`), else its case's place.
   const own = leadPictures[l.lead];
   const picture = !split && own !== undefined && isReal(own) ? own : null;
-  const corner = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
+  // A person's drawn portrait still says who speaks; a thing that is not painted is a blank shape and says nothing.
+  const corner = words.corner !== null && catalogRow(words.corner) !== null && (words.corner.startsWith("bust/") || isReal(words.corner)) ? words.corner : null;
   return (
     <article
       className="lead"
@@ -320,12 +506,13 @@ export function LeadCard(props: LeadCardProps) {
       data-arrived={props.arrived ? "true" : undefined}
       data-lifting={props.lifting ? "true" : undefined}
       data-must={props.must ? "true" : undefined}
+      data-pick={props.pick !== undefined ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
       style={props.style}
     >
       {props.arrived && <NewPin />}
       <div className="lead-body on-paper" data-soured={l.soured ? "true" : undefined}>
-        <div className="lead-face" data-silent={words.says.length === 0 ? "true" : undefined}>
+        <div className="lead-face" data-silent={says === "" ? "true" : undefined} {...(cut ? whole : {})}>
           <span className="lead-pics" data-split={split ? "true" : undefined}>
             {picture !== null ? (
               <span className="lead-pic" data-lead-picture={picture}>
@@ -340,29 +527,50 @@ export function LeadCard(props: LeadCardProps) {
             )}
             {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
+            {l.job !== undefined && <JobStamp job={l.job} />}
           </span>
           <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
             {l.title}
           </span>
-          {words.says.length > 0 && (
-            <span className="lead-hook typed" data-hook="true" data-said-by={words.corner ?? undefined}>
-              {words.says.join(" ")}
+          {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
+        </div>
+        {kind !== "" && !kindInTip && <span className="lead-job">{kind}</span>}
+        {l.joined !== undefined && <span className="lead-job" data-joined="true">{joinedLine(l.joined)}</span>}
+        {l.ready !== undefined && <Ready ready={l.ready} phone={phone} />}
+        <Facts lead={l} day={obs.run.day} act={act} phone={phone} />
+        <div className="lead-foot">
+          {phone && (
+            <span className="lead-when">
+              <When lead={l} day={obs.run.day} />
+              <Fate lead={l} phone />
+              {l.pays.length > 1 && <Find lead={l} act={act} />}
             </span>
           )}
-        </div>
-        <Facts lead={l} day={obs.run.day} act={act} />
-        {go.length > 0 && (
-          <div className="lead-go" data-split={split ? "true" : undefined}>
-            {!split ? (
-              <ActionButton actionKey={go[0]!.key} moveOn="follow" onPressed={props.onFollow}>
-                FOLLOW
+          {props.pick !== undefined && (
+            <div className="lead-go">
+              <ActionButton actionKey={props.pick} moveOn="take">
+                THIS ONE
               </ActionButton>
-            ) : (
-              go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
-            )}
-          </div>
-        )}
+            </div>
+          )}
+          {go.length === 0 && props.shut != null && (
+            <div className="lead-go lead-shut" data-shut="true">
+              {props.shut}
+            </div>
+          )}
+          {go.length > 0 && (
+            <div className="lead-go" data-split={split ? "true" : undefined}>
+              {!split ? (
+                <ActionButton actionKey={go[0]!.key} moveOn="follow" onPressed={props.onFollow}>
+                  FOLLOW
+                </ActionButton>
+              ) : (
+                go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );

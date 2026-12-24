@@ -1,5 +1,5 @@
-// `--skill <name>` reads one table (cli.ts SKILLS), so a new calibration of the
-// newcomer changes one line and every sim command follows.
+// `--skill <name>` reads one table (cli.ts SKILLS), so a change to a skill
+// changes one line and every sim command follows.
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -17,31 +17,26 @@ describe("--skill", () => {
     }
   });
 
-  it("names the newcomer's flags: T2 with the fitted dial, the rush at the named enemy, and the run policy and spread fitted to the players", () => {
-    expect(parseFlags(["--skill", "newcomer"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 7, salt: 17 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 17 } });
-    expect(parseFlags(["--skill", "careless"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 14, salt: 17 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 17 } });
-    expect(parseFlags(["--skill", "mid"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 10, salt: 17 } });
+  it("names each skill's flags", () => {
     // A boss's fight by C3 (the check of Her Mark 5, 2026-12-12: the one-turn leaf missed Mayor Hale's turn 2).
     expect(parseFlags(["--skill", "expert"]).spec).toEqual({ bot: "t2", bossC3: { width: 4, rollouts: 6, horizon: 4 } });
     expect(parseFlags(["--skill", "greedy"]).spec).toEqual({ bot: "greedy" });
   });
 
   it("lets a later flag change one part of the skill and keeps the rest", () => {
-    const f = spelled("--skill newcomer --fallible 6 --archetype boot --tuning draw=6 --salt 3");
-    expect(f.spec).toEqual({ bot: "t2", archetype: "boot", fallible: { epsilon: 6, salt: 3 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 3 } });
+    const f = spelled("--skill expert --boss-c3 2,3,4 --archetype boot --tuning draw=6");
+    expect(f.spec).toEqual({ bot: "t2", archetype: "boot", bossC3: { width: 2, rollouts: 3, horizon: 4 } });
     expect(f.overrides.tuning).toEqual([{ path: ["draw"], value: 6 }]);
     // A flag before the skill is the skill's to change.
-    expect(spelled("--fallible 6 --skill mid").spec.fallible?.epsilon).toBe(10);
+    expect(spelled("--boss-c3 2,3,4 --skill expert").spec.bossC3).toEqual({ width: 4, rollouts: 6, horizon: 4 });
   });
 
   it("says which skill ran", () => {
-    expect(describeSpec(parseFlags(["--skill", "newcomer"]))).toBe("newcomer: t2 fallible=7 run-temp=4 eval.defeatTarget=0.6 policy=newcomer");
-    expect(describeSpec(parseFlags(["--skill", "newcomer", "--salt", "5"]))).toBe("newcomer: t2 fallible=7 run-temp=4 salt=5 eval.defeatTarget=0.6 policy=newcomer");
     expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2 boss-c3=4,6,4");
   });
 
-  it("refuses a skill the table does not hold", () => {
-    expect(() => parseFlags(["--skill", "novice"])).toThrow(/expert, mid, newcomer, careless, greedy/);
+  it("refuses a skill the table does not hold, and names those it does", () => {
+    expect(() => parseFlags(["--skill", "novice"])).toThrow(/one of expert, greedy$/);
   });
 });
 

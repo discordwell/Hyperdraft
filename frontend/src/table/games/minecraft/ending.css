@@ -1,0 +1,56 @@
+/* The last page (Ending.tsx): blocks over the land and an oak sign in front of it, as the lesson's (lesson.css). */
+.mc-ending, .mc-end { position: absolute; inset: 0; }
+.mc-end { color: #2b1a0c; font: 400 21px/1.1 Blockhand, monospace; }
+.mc-end > * { position: absolute; left: 50%; translate: -50% 0; }
+/* The land has the page to itself: what was for playing goes. */
+.t-table:has(.mc-end) :is(.mc-foot, .mc-foe, .mc-clock, .mc[data-phone] .mc-life) { opacity: 0; transition: opacity .25s; }
+.mc-end-words { color: #fffaf0; font: 400 96px/1 Blockhand, monospace; text-shadow: 5px 5px 0 #231a33; filter: drop-shadow(0 7px 0 rgb(35 26 51 / .3)); }
+.mc-end-words > canvas { display: block; width: 100%; height: 100%; }
+.mc-end-torch { position: absolute; bottom: calc(100% - 5px); left: 6px; width: 10px; height: 26px; background: linear-gradient(#fff3b0 0 5px, #ffb63a 5px 10px, #6e4a28 10px); box-shadow: 0 0 0 3px #231a33; }
+.mc-end-torch + .mc-end-torch { left: auto; right: 6px; }
+.mc-end-torch::before { content: ''; position: absolute; left: 50%; top: 6px; width: 300px; height: 300px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 196 92 / .5), rgb(255 170 60 / .16) 45%, transparent); pointer-events: none; }
+.mc-end[data-time=day] .mc-end-torch::before { opacity: .45; }
+
+.mc-end-foot { bottom: calc(var(--h) * 3); display: flex; align-items: flex-end; gap: 48px; }
+/* Here comes to stand who has won: the world's own figure (`Stage.front`). They come from their own side. */
+.mc-end-spot { flex: none; width: 250px; height: calc(var(--h) * 34); margin: 0 0 calc(var(--h) * 2) -246px; }
+.mc-end[data-mood=lost] .mc-end-foot { flex-direction: row-reverse; }
+.mc-end[data-mood=lost] .mc-end-spot { margin: 0 -246px calc(var(--h) * 2) 0; }
+.mc-end-sign { position: relative; display: grid; justify-items: center; gap: 9px; width: 580px; padding-bottom: 8px; }
+/* Two posts, and every line has a board of its own: no seam runs through writing. */
+.mc-end-sign::before { content: ''; position: absolute; inset: -14px 96px calc(var(--h) * -4); border: solid #7a5330; border-width: 0 20px; box-shadow: 0 0 0 3px #231a33, inset 0 0 0 0 #231a33; border-image: linear-gradient(90deg, #96683e 0 5px, #7a5330 5px 15px, #5c3d22 15px 20px, transparent 20px calc(100% - 20px), #96683e calc(100% - 20px) calc(100% - 15px), #7a5330 calc(100% - 15px) calc(100% - 5px), #5c3d22 calc(100% - 5px)) 0 20; box-shadow: none; filter: drop-shadow(3px 0 0 #231a33) drop-shadow(-3px 0 0 #231a33); }
+.mc-end-sign > * { position: relative; }
+.mc-end .mc-end-board { box-sizing: border-box; min-width: 400px; max-width: 100%; padding: 9px 20px 12px; text-align: center; text-wrap: balance; box-shadow: inset 0 4px 0 #dcb57c, inset 0 -5px 0 #8a6138, inset 4px 0 0 #cda26a, inset -4px 0 0 #a87a49, 0 0 0 3px #231a33; background: #c1935a; }
+.mc-end .mc-end-board:first-child { font-size: 27px; padding: 11px 24px 14px; }
+.mc-end .mc-end-board:nth-child(2) { font-size: 19px; }
+.mc-end .mc-end-board:empty { display: none; } /* a match nobody won is in no record */
+.mc-end-board .t-record { gap: 4px 12px; font-size: 16px; justify-content: center; }
+.mc-end-sign > .t-end-again { min-width: 400px; min-height: 64px; padding: 4px 26px 8px; background: #f7c52c; color: #3b2410; font-size: 28px; box-shadow: inset 0 4px 0 #ffe98a, inset 0 -7px 0 #c98a14, 0 0 0 3px #231a33; }
+.mc-end-sign > .t-end-again:hover { background: #ffd64a; }
+.mc-end-sign > .t-end-again:active { translate: 0 3px; }
+.mc-end-sign > .t-end-again:focus-visible { outline: 3px solid #fffaf0; outline-offset: 3px; }
+.mc-end-ways { display: flex; gap: 12px; }
+.mc-end-ways > button { min-height: 40px; padding: 2px 16px 5px; background: #d8cfc0; color: #3a2d4c; font-size: 17px; box-shadow: inset 0 3px 0 #f3ecdc, inset 0 -4px 0 #a79d8e, 0 0 0 3px #231a33; }
+.mc-end-ways > button:hover { background: #e8e0d2; }
+
+.t-ending:not([data-again]) .mc-end-sign { animation: mc-end-set .34s .36s backwards; }
+.t-ending:not([data-again]) .mc-end-torch { animation: mc-end-lit .12s .5s step-end backwards; }
+@keyframes mc-end-set { 0% { transform: translateY(calc(var(--h) * 40)); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 62% { transform: translateY(-10px); animation-timing-function: ease-in; } 100% { transform: none; } }
+@keyframes mc-end-lit { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .t-ending .mc-end * { animation: none !important; } }
+
+.mc-end[data-phone] { font-size: 16px; }
+.mc-end[data-phone] .mc-end-words { font-size: 48px; }
+.mc-end[data-phone] .mc-end-torch { width: 7px; height: 18px; }
+.mc-end[data-phone] .mc-end-foot { left: 0; right: 0; translate: none; bottom: 14px; justify-content: center; }
+.mc-end[data-phone]::before { content: ''; position: absolute; inset: auto 0 0; height: 17%; background: linear-gradient(transparent, #000 48%); } /* where the hand lay there is no land */
+.mc-end[data-phone] .mc-end-spot { position: absolute; left: 26px; bottom: calc(100% + 26px); width: 160px; height: 150px; margin: 0; }
+.mc-end[data-phone][data-mood=lost] .mc-end-spot { left: auto; right: 26px; margin: 0; }
+.mc-end[data-phone] .mc-end-sign { width: calc(100% - 34px); max-width: 356px; gap: 8px; }
+.mc-end[data-phone] .mc-end-sign::before { inset: -12px 34px -30px; }
+.mc-end[data-phone] .mc-end-board { min-width: 0; width: 100%; padding: 6px 8px 9px; }
+.mc-end[data-phone] .mc-end-board:first-child { font-size: 18px; padding: 8px 8px 11px; }
+.mc-end[data-phone] .mc-end-board:nth-child(2) { font-size: 16px; }
+.mc-end[data-phone] .mc-end-board .t-record { gap: 3px 8px; font-size: 14px; }
+.mc-end[data-phone] .mc-end-sign > .t-end-again { width: 100%; min-width: 0; min-height: 56px; font-size: 24px; }
+.mc-end[data-phone] .mc-end-ways > button { min-height: 44px; font-size: 17px; }

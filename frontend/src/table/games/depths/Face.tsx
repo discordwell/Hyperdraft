@@ -1,15 +1,9 @@
 /** A card: its painting, square and whole, with its price at the head and what the boat is worth at its side. */
 import { Painting, pic } from '../../kit';
 import type { FaceProps } from '../../module';
-import { DEPTHS, DEPTH_NAMES, type Card } from './board';
-import { Plate, Price } from './signs';
-
-/** Which depths it can go to: five marks, the ones it reaches filled. */
-export const Reach = ({ top = 0, floor = 4 }: { top?: number; floor?: number }) => (
-  <span className="dp-reach" aria-label={top === floor ? `${DEPTH_NAMES[top]} only` : `${DEPTH_NAMES[top]} to ${DEPTH_NAMES[floor]}`}>
-    {DEPTHS.map((d) => <i key={d} data-on={d >= top && d <= floor ? '' : undefined} />)}
-  </span>
-);
+import type { Card } from './board-state';
+import { hullOf, hullUrl } from './scene/hulls';
+import { Chart, Plate, Price, Reach } from './signs';
 
 const LARGE = 300;
 const asked = new Set<string>();
@@ -20,6 +14,13 @@ export function fetchPaintings(cards: Record<string, Card>): void {
     asked.add(art);
     new Image().srcset = `${pic(art, LARGE)} 1x, ${pic(art, LARGE * 2)} 2x`;
   }
+}
+
+/** The boat itself, as it will swim in the sea, large on its painting: in the hand it is known by its shape. A long slim one reaches out of the picture by the stern. */
+function Swims({ card }: { card: Card }) {
+  const hull = hullOf(card), high = hull.h / hull.w;
+  const wide = high > 0.8 ? 0.8 / high : Math.min(1.36, Math.max(1.02, 0.42 / high));
+  return <span className="dp-face-boat"><img src={hullUrl(hull)} alt="" draggable={false} data-slim={wide > 1.1 ? '' : undefined} style={{ width: `${100 * wide}%`, left: `${(1 - wide) * (wide > 1 ? 62 : 50)}%` }} /></span>;
 }
 
 export function Face({ card, size }: FaceProps<Card>) {
@@ -36,7 +37,10 @@ export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large';
   return (
     <div className="dp-face" data-size={size} data-kind={card.kind}>
+      {/* What stands there until the painting has come: a boat has its hull, which the page fetched at the start. */}
+      {size !== 'tiny' && <span className="dp-face-behind">{floats ? <img src={hullUrl(hullOf(card))} alt="" /> : <Chart />}</span>}
       <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
+      {size === 'hand' && floats && <Swims card={card} />}
       {!card.flagship && <span className="dp-face-price"><Price of={price} /></span>}
       {floats && (
         <span className="dp-face-worth">

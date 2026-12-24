@@ -5,7 +5,7 @@
 // screen's. And a thing the run holds, as a small picture in the run bar that says its name and what it does when
 // pointed at.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../app/box.ts";
 import type { ActionKey } from "../engine.ts";
 import { PHONE, pressRoom } from "../theme/css.ts";
@@ -20,7 +20,12 @@ export type Thing = {
   readonly name: string;
   /** What it does, in the game's rules words. */
   readonly text: string;
+  /** Its wiki page (`r:<trophy>`); absent, read from its picture's `relic/<id>`; null, none (the kit's GRAMMAR.md). */
+  readonly page?: string | null;
 };
+
+/** A thing's wiki page: the one it names, else `r:<id>` for its picture `relic/<id>`. */
+export const thingPage = (t: Thing): string | null => (t.page !== undefined ? t.page : t.picture.startsWith("relic/") ? `r:${t.picture.slice("relic/".length)}` : null);
 
 /** Words for a screen reader and the page's own text, never drawn. */
 const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
@@ -37,10 +42,12 @@ const PHONE_OFFER_PICTURE = 88;
 
 /**
  * A thing offered: its picture, name and what it does, the button that takes it (`actionKey`; null: it cannot be taken
- * now). `take`: what pointing at it says it does when pressed, in the game's words.
+ * now). `take`: what pointing at it says it does when pressed, in the game's words. `picture`: its picture's side on a
+ * desk, where the page has room for a larger one than half its width. `words`: what it does as the game draws it, in
+ * place of `thing.text` (a thing that names a card can show that card under the hand); it stands in the same letters.
  */
-export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties }) {
-  const tip = useTip(props.take);
+export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: ActionKey | null; readonly width: number; readonly take: { readonly title: string; readonly line: string }; readonly moveOn?: string; readonly style?: CSSProperties; readonly picture?: number; readonly words?: ReactNode; readonly under?: ReactNode }) {
+  const tip = useTip(props.take, { page: thingPage(props.thing) });
   const phone = useForm() === "phone";
   // On a phone, held landscape, the page is short: the picture stands at the left of the words, not over them.
   if (phone) {
@@ -57,14 +64,15 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
               <span style={UNSEEN}>: </span>
             </span>
             <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-              <RulesText text={props.thing.text} size={14} tips={true} />
+              {props.words ?? <RulesText text={props.thing.text} size={14} tips={true} />}
             </span>
+            {props.under}
           </span>
         </ActionButton>
       </div>
     );
   }
-  const pic = Math.round(Math.min(160, props.width * 0.5));
+  const pic = Math.round(props.picture ?? Math.min(160, props.width * 0.5));
   return (
     <div data-offer={props.thing.picture} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, display: "flex", ...props.style }}>
       <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 18px", minHeight: 0, textTransform: "none", whiteSpace: "normal" }}>
@@ -79,8 +87,9 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
         </span>
         {/* The game's keywords marked with their meaning a hover away, as on a card (ask beast T7-trophy-keywords). */}
         <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.35, textAlign: "center" }}>
-          <RulesText text={props.thing.text} size={16} tips={true} />
+          {props.words ?? <RulesText text={props.thing.text} size={16} tips={true} />}
         </span>
+        {props.under}
       </ActionButton>
     </div>
   );
@@ -88,7 +97,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
 
 /** A thing the run holds, in the run bar: its picture, saying its name and what it does when pointed at. */
 export function ThingHeld(props: { readonly thing: Thing; readonly size?: number }) {
-  const tip = useTip({ title: props.thing.name, line: props.thing.text });
+  const tip = useTip({ title: props.thing.name, line: props.thing.text }, { page: thingPage(props.thing) });
   const size = props.size ?? 24;
   const look: CSSProperties = { display: "inline-block", width: size, height: size, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" };
   // On a phone it is tapped for its words: a tap's room round the picture, which is drawn as on desk, where it stood.

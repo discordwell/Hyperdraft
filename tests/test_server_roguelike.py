@@ -114,6 +114,45 @@ def test_serves_exactly_the_live_games_and_the_list(tmp_path):
 
 # The site was deployed 12 times on 2026-12-21, mostly to publish one roguelike: each took minutes, answered 502 for a
 # moment and ended every card match in progress. A publish is a file the server reads again.
+SRC, SMALL, FAINT = "assets/shelf-0123456789ab.webp", "assets/shelf-0123456789ab-small.webp", "data:image/webp;base64,AAAA"
+
+
+def test_the_list_names_the_picture_a_build_brought(tmp_path):
+    """The front page's pictures were a day older than the games (2026-12-23)."""
+    shelf = tmp_path / "shelf"
+    picture = {"src": SRC, "small": SMALL, "faint": FAINT}
+    put(shelf, "beast", {SRC: b"large", SMALL: b"small", "picture.json": json.dumps({**picture, "lent": True})})
+    put(shelf, "delve")
+    client = _app(shelf)
+    beast, delve = client.get("/roguelike/games.json").json()["games"]
+    assert beast["picture"] == picture
+    assert "picture" not in delve
+    got = client.get(f"/roguelike/beast/{beast['picture']['src']}")
+    assert got.content == b"large" and "max-age=31536000" in got.headers["cache-control"]
+
+
+@pytest.mark.parametrize("wrong", [
+    {"src": "../../../live.json"},
+    {"src": "assets/../../version.json"},
+    {"small": "/etc/passwd"},
+    {"src": "https://example.invalid/assets/shelf-0123456789ab.webp"},
+    {"src": f"{SRC}\n"},
+    {"src": "assets/shelf-ffffffffffff.webp"},  # not in the build
+    {"src": "index.html"},
+    {"small": None},
+    {"faint": "url(javascript:alert(1))"},
+    {"faint": f"{FAINT}); background: url(https://example.invalid/x"},
+])
+def test_a_picture_is_named_only_where_it_is_the_builds_own(tmp_path, wrong):
+    shelf = tmp_path / "shelf"
+    put(shelf, "beast", {SRC: b"large", SMALL: b"small"})
+    live = json.loads((shelf / "live.json").read_text())
+    live["games"][0]["picture"] = {"src": SRC, "small": SMALL, "faint": FAINT, **wrong}
+    (shelf / "live.json").write_text(json.dumps(live))
+    row = _app(shelf).get("/roguelike/games.json").json()["games"][0]
+    assert row["id"] == "beast" and "picture" not in row
+
+
 def test_a_publish_is_served_with_no_restart(tmp_path):
     first = put(tmp_path, "beast", {"index.html": "page one", "wiki/index.html": "wiki one"})
     client = _app(tmp_path)

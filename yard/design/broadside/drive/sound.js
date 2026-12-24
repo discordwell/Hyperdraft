@@ -1,0 +1,20 @@
+// sound.js: horns, metal and road, made on the spot
+let ac, master, on = true
+const A = () => { if (!ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = 0.5; const z = ac.createDynamicsCompressor(); master.connect(z); z.connect(ac.destination) } if (ac.state === 'suspended') ac.resume(); return ac }
+const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + d * 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + a + d) }
+function horn(t, f, d, v, pair = 1.26) { for (const [k, q] of [[1, 1], [pair, 0.8], [2.01, 0.25]]) { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f * k; l.type = 'lowpass'; l.frequency.setValueAtTime(f * 3, t); l.frequency.linearRampToValueAtTime(f * 7, t + 0.05); l.Q.value = 2; o.connect(l); l.connect(g); g.connect(master); env(g, t, 0.012, v * q, d); o.start(t); o.stop(t + d + 0.1) } }
+let nb; const noise = (t, d, f, v, type = 'lowpass', q = 0.7) => { if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1 } const s = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; l.type = type; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(Math.max(40, f * 0.3), t + d); l.Q.value = q; s.connect(l); l.connect(g); g.connect(master); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.start(t); s.stop(t + d) }
+const blip = (t, f, d, v, type = 'triangle', to = f) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(g); g.connect(master); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.start(t); o.stop(t + d) }
+const PITCH = { me: 233, skiff: 392, brig: 294, needle: 523, sower: 262, ram: 131, head: 98, link: 117 }
+export const mute = (b) => { on = !b }
+export function sound(k, x) {
+  if (!on || !A()) return; const t = ac.currentTime
+  if (k === 'honk') { const n = Math.min(5, x.n || 3), f = PITCH[x.r.kind] ?? 220; for (let i = 0; i < n; i++) horn(t + i * 0.075, f * (1 + i * 0.012), 0.26 + (i === n - 1 ? 0.14 : 0), 0.055 * x.power); noise(t, 0.3, 300, 0.12) }
+  else if (k === 'hit') { noise(t, 0.35, 1400, 0.3); blip(t, 170, 0.3, 0.35, 'sine', 50); blip(t, 900 + Math.random() * 300, 0.16, 0.05, 'square', 500) }
+  else if (k === 'hurt') { noise(t, 0.5, 900, 0.45); blip(t, 110, 0.5, 0.5, 'sine', 38) } else if (k === 'clang') { blip(t, 640, 0.5, 0.18, 'triangle', 610); blip(t, 1010, 0.3, 0.1, 'triangle', 980) }
+  else if (k === 'crash') { noise(t, 0.8, 2200, 0.5 * (x || 1)); blip(t, 90, 0.6, 0.6, 'sine', 30); for (let i = 0; i < 4; i++) blip(t + 0.05 + i * 0.07, 500 + Math.random() * 900, 0.2, 0.07, 'square', 300) }
+  else if (k === 'die') { noise(t, 1.2, 700, 0.4); horn(t + 0.1, 196, 0.9, 0.05, 1.06); blip(t, 300, 1.1, 0.12, 'sawtooth', 60) } else if (k === 'scrape') noise(t, 0.7, 3600, 0.16, 'bandpass', 3)
+  else if (k === 'drive') { noise(t, 0.7 + x * 0.14, 240, 0.35); blip(t, 62, 0.8 + x * 0.12, 0.22, 'sawtooth', 96) } else if (k === 'drop') blip(t, 500, 0.12, 0.15, 'triangle', 180)
+  else if (k === 'tick') blip(t, 1500, 0.025, 0.05, 'square') ; else if (k === 'pick') blip(t, 520, 0.07, 0.12, 'triangle', 760); else if (k === 'load') { blip(t, 300, 0.09, 0.25, 'triangle', 160); noise(t, 0.07, 2000, 0.15) } else if (k === 'wheel') blip(t, 360, 0.12, 0.14, 'triangle', 520); else if (k === 'no') blip(t, 160, 0.14, 0.2, 'square', 120)
+  else if (k === 'won') [0, 0.13, 0.26, 0.4].forEach((d, i) => horn(t + d, [262, 330, 392, 523][i], i === 3 ? 0.7 : 0.14, 0.06)); else if (k === 'lost') { horn(t, 233, 0.4, 0.06); horn(t + 0.45, 185, 1, 0.06) }
+}

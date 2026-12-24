@@ -1,0 +1,164 @@
+"""The numbers that stand on SCP's table (`src/table/games/scp.py`), each next to the move that shows whether it is true."""
+from __future__ import annotations
+
+import random
+import re
+
+import pytest
+
+from src.ai.scp.port import HAND, SEATS, Game, card_id
+from src.cards.scp.site import CREWS, SITES
+from src.engine import scp_core as C
+from src.engine.scp_core import GUARDS, MONSTER, ORDER, THIEVES
+from src.table.games.scp import GAME, across
+from tests.ai.scp.test_rules import hold, is_door, laid, pass_turn, site
+
+
+def seen(s, seat="guards"):
+    return GAME.board(Game(s), seat)
+
+
+def in_play(s, side: int, name: str) -> int:
+    """A card called ``name`` put on ``side``'s table, out of nowhere."""
+    s.cards = (*s.cards, next(c for c in C.BOOK.values() if c.name == name))  # a tuple: the compiled rules take nothing else
+    s.table[side].append(len(s.cards) - 1)
+    return len(s.cards) - 1
+
+
+# The hand said 2 on a door that Warden Vela Cross closed for nothing (2026-12-23).
+@pytest.mark.parametrize("deck", [d.key for d in SITES])
+def test_a_door_in_the_hand_says_what_closing_it_will_take(deck):
+    s = site(deck)
+    door = hold(s, GUARDS, is_door("wall"))
+    s.money[GUARDS] = 20
+    told = seen(s)["cards"][f"k{door}"]
+    laid(s, hold(s, GUARDS, lambda card: card.kind != MONSTER and not card.door), 3, 0, door)
+    s.do(("run", 3))
+    assert s.to_move() == (GUARDS, "close")
+    s.do(("close",))
+    assert 20 - s.money[GUARDS] == told["cost"]
+    assert (told["cost"] != told["printed"]) == bool(told["cost_by"]) and set(told["cost_by"]) <= {s.cards[s.table[GUARDS][0]].name}
+
+
+# A lie at no heat burned nothing at all, and nothing on the table said why (The Crowded Safehouse, 2026-12-23).
+def test_a_lie_says_what_it_takes_and_who_changed_that():
+    for name, by in (("The Crowded Safehouse", {"cards": -1}), ("The Hostile Benefactor", {"pays": C.BAIL})):
+        for heat in (0, 2):
+            s = site()
+            in_play(s, THIEVES, name)
+            laid(s, hold(s, GUARDS, lambda card: card.kind == ORDER), 2, heat)
+            s.money[THIEVES] = 3
+            cell = seen(s, "thieves")["cells"][1]
+            assert cell["lies_by"] == [{"name": name, **by}]
+            before, money = len(s.hand[THIEVES]), s.money[THIEVES]
+            s.do(("run", 2))
+            took = {"burns": before - len(s.hand[THIEVES]), "money": money - s.money[THIEVES]}
+            assert took in [{k: x[k] for k in took} for x in cell["lies"]]
+
+
+def test_a_card_that_cannot_be_played_says_first_what_one_can_mend():
+    s = site()
+    dear = hold(s, GUARDS, lambda card: card.kind == ORDER and card.cost > 0)
+    why = lambda: next(a.disabled_reason for a in HAND.legal(Game(s), HAND.decision(Game(s))) if a.id == f"no:{dear}")  # noqa: E731
+    s.acts, s.money[GUARDS] = 0, 0
+    assert why() == f"This costs {s.cards[dear].cost}, and you have 0"  # it said "No actions left"
+    s.money[GUARDS] = 20
+    assert why() == "No actions left"
+
+
+# "Break in past one door" went back without a word when it was let go on that door (2026-12-24).
+def test_a_card_that_goes_to_a_place_goes_there_or_says_why_not():
+    """In matches of random moves: every cell and the office takes such a card or tells its reason, and never both."""
+    speak, said = {"blackout", "sideways", "fire", "lockdown", "oracle", "photograph", "press", "coldtrail", "drill", "relocation"}, set()
+    for seed in range(60):
+        pair, rng = [(g.key, t.key) for g in SITES for t in CREWS][seed % 9], random.Random(seed)
+        game = Game(site(*pair, seed))
+        for _ in range(150):
+            s = game.site
+            if s.to_move() is None:
+                break
+            d, side = HAND.decision(game), s.to_move()[0]
+            found = HAND.legal(game, d)
+            can = [m for m in found if not m.disabled_reason]
+            if s.to_move()[1] == "main":
+                for c in s.hand[side]:
+                    card, mine = s.cards[c], [m for m in found if m.source == f"k{c}"]
+                    if not (card.key in speak or card.kind in ("monster", "trap")) or all(m.disabled_reason for m in mine):
+                        continue
+                    whole = any(m.id == f"no:{c}" for m in mine)  # it can be laid and not paid for: that is said wherever it is let go
+                    for p, cell in enumerate(s.cells):
+                        there = [m for m in mine if m.kind != "door" and (m.placement == f"cell/{p}" or {card_id(s, x, side) for x in cell.doors} & set(m.targets))]
+                        can_there, whys = any(not m.disabled_reason for m in there), {m.disabled_reason for m in there if m.disabled_reason and not m.targets}
+                        assert whole or len(whys) == 1 - can_there, (card.name, p, [m.id for m in there])
+                        said |= {(card.key, why) for why in whys}
+            assert HAND.apply(game, rng.choice(can)).ok
+    dealt = {card.key for d in SITES + CREWS for card in d.cards}
+    assert {key for key, _why in said} >= speak & dealt, said
+
+
+def test_past_a_door_is_a_move_on_that_door():
+    s = site()
+    door = hold(s, GUARDS, is_door("wall"))
+    laid(s, hold(s, GUARDS, lambda card: card.kind == MONSTER), 2, 0, door)
+    s.cards = (*s.cards, next(c for c in C.BOOK.values() if c.key == "sideways"))
+    s.hand[THIEVES].append(len(s.cards) - 1)
+    s.money[THIEVES] = 9
+    game = Game(s)
+    past = [m for m in HAND.legal(game, HAND.decision(game)) if m.source == f"k{len(s.cards) - 1}" and not m.disabled_reason]
+    doors = [cell["doors"][0] for cell in (GAME.board(game, "thieves")["office"], GAME.board(game, "thieves")["cells"][1])]
+    assert [(m.targets, m.placement) for m in past] == [((d,), None) for d in doors]
+
+
+# Archive Sprint takes two of five cards, and the page said "Choose one", twice (2026-12-24).
+@pytest.mark.parametrize("key, gone, takes", [("sprint", 0, 2), ("shepherd", 3, 2), ("shepherd", 1, 1)])
+def test_a_question_says_how_many_cards_it_takes(key, gone, takes):
+    s = site()
+    pass_turn(s)
+    s.cards = (*s.cards, next(c for c in C.BOOK.values() if c.key == key))
+    s.hand[THIEVES].append(len(s.cards) - 1)
+    s.money[THIEVES] = 9
+    for _ in range(gone):
+        s.gone[THIEVES].append(s.deck[THIEVES].pop())
+    s.do(("play", len(s.cards) - 1))
+    left = []
+    while s.asks:
+        assert seen(s, "guards")["question"]["left"] is None
+        left.append(seen(s, "thieves")["question"]["left"])
+        s.do(s.moves()[-1])
+    assert left == list(range(takes, 0, -1))
+
+
+# The Mirror That Interviews You lay in the guards' office, and the thieves read "It has gone back to your hand once" (2026-12-24).
+def test_every_card_speaks_to_the_side_that_reads_it():
+    """Of a card of the other side nothing says "you", and whoever is told to do something is named."""
+    said = [(c, text) for c in C.BOOK.values() for text in (c.text, c.on.get("spent", "")) if text]
+    for card, text in said:
+        turned = across(text, card.side)
+        meant = "the guards" if card.side == GUARDS else "the thieves"
+        if speaks := re.search(r"\byours?\b|\byou\b", text, re.I) or orders(text):
+            assert meant in turned.lower() and not re.search(r"\byours?\b|\byou\b", turned, re.I) and not orders(turned), (speaks, turned)
+        else:
+            assert turned == "", (text, turned)
+    book = {(card.key, text): across(text, card.side) for card, text in said}
+    assert book["mirror", C.BOOK["mirror"].on["spent"]] == "It has gone back to the guards' hand once. The next time it is found, it is stolen."
+    assert book["vale", C.BOOK["vale"].text] == "When the thieves open a lie, the guards gain 2 money. When they only look at one, the guards draw a card."
+    assert book["press", C.BOOK["press"].text] == "The thieves point at a laid card. The guards show it to the thieves, or pay them 4 money."
+
+
+def orders(text: str) -> list[str]:
+    """The sentences and halves of sentences that tell somebody to do something and name nobody: they begin with a bare verb."""
+    does = {w for c in C.BOOK.values() for w in re.findall(r"(?:^|\. )([A-Z]\w+)", c.text)} & {
+        "Break", "Burn", "Close", "Draw", "Gain", "Look", "Point", "Put", "Show", "Take", "Throw", "Wreck"}
+    return re.findall(rf"(?:^|[.:,] )((?:{'|'.join(does)})\b[^.]*)", text, re.I)
+
+
+def test_the_board_sends_the_other_reading_only_with_cards_of_the_other_side():
+    s = site()
+    for side, seat in ((GUARDS, "guards"), (THIEVES, "thieves")):
+        laid(s, hold(s, GUARDS, lambda card: card.kind == MONSTER), side + 1, 1)
+        s.seen |= {s.cells[side + 1].card}
+        board = seen(s, seat)
+        known = [c for c in board["cards"].values() if not c.get("hidden")] + [{**m, "side": "guards"} for m in board["unseen"]["monsters"]]
+        assert any("across" in c for c in known if c["side"] != seat)
+        for c in known:
+            assert c.get("across", "") == (across(c["text"], SEATS.index(c["side"])) if c["side"] != seat else "")

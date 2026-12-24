@@ -1,6 +1,6 @@
 /** A painting woven: tones in steps with a weaver's long teeth, wool in place of paint, a dark thread round the figure. And
  *  the same figure picked out of the cloth again: bare warp, and its own threads hanging. */
-import { CREAM, GOLD, INK, dice, type Dice } from './dye';
+import { CREAM, GOLD, INK, dice, mix, type Dice } from './dye';
 
 /** How to weave a painting: what of it is the figure, and how its colours are helped. */
 export interface Cut {
@@ -88,12 +88,33 @@ export interface Woven {
   on: OffscreenCanvas;
   off: OffscreenCanvas;
 }
-/** What a sheet has round its figure, in pixels, for the dark thread and the light one outside it; and under it, for the threads that hang. */
-export const PAD = 8;
+/** What a sheet has round its figure, in pixels, for the cloth it is sewn on; and under it, for the threads that hang. */
+export const PAD = 26;
+/** So far the threads round a figure reach. */
+const EDGE = 8;
 export const HANG = 52;
 
+/** The light cloth a figure is sewn on, a little larger than itself, with a running stitch along its edge: whatever colour the
+ *  figure has, one sees its shape on any ground. */
+function patch(shape: Path2D, w: number, h: number, k: number, cloth: string): OffscreenCanvas {
+  const sheet = new OffscreenCanvas(w, h), c = sheet.getContext('2d')!, round = (colour: string, out: number, dash: number[] = []) => {
+    c.strokeStyle = colour;
+    c.lineWidth = out * 2 * k;
+    c.setLineDash(dash);
+    c.stroke(shape);
+  };
+  c.lineJoin = 'round';
+  round(INK, 10);
+  round(cloth, 9);
+  round(mix(cloth, INK, 0.55), 6.6, [5 * k, 4 * k]);
+  round(cloth, 5.4);
+  c.fillStyle = cloth;
+  c.fill(shape);
+  return sheet;
+}
+
 /** The figure of a painting, `tall` units high at `k` pixels a unit. */
-export function figure(painting: ImageBitmap, cut: Cut, k: number, seed: number): Woven {
+export function figure(painting: ImageBitmap, cut: Cut, k: number, seed: number, cloth: string): Woven {
   const r = dice(seed), whole = SHEET_W / painting.width;
   if (!cut.d || !cut.box) return roundel(painting, cut, k, seed);
   const [bx, by, bw, bh] = cut.box, s = (cut.tall * k) / bh, w = Math.ceil(bw * s) + PAD * 2, h = Math.ceil(cut.tall * k) + PAD * 2;
@@ -115,7 +136,13 @@ export function figure(painting: ImageBitmap, cut: Cut, k: number, seed: number)
   }
   o.drawImage(body, 0, 0);
   fray(o, body, { left: PAD - bx * s, right: PAD + (SHEET_W - bx) * s, top: PAD - by * s, bottom: PAD + (painting.height * whole - by) * s }, k, r);
-  return { on, off: unpicked(on, r) };
+  const off = unpicked(on, r), under = patch(shape, w, h, k, cloth);
+  for (const sheet of [on, off]) {
+    const u = sheet.getContext('2d')!;
+    u.globalCompositeOperation = 'destination-over';
+    u.drawImage(under, 0, 0);
+  }
+  return { on, off };
 }
 
 /** Where the painting ends before the figure does, the weaving was never finished: its last rows end unevenly and their
@@ -124,7 +151,7 @@ function fray(c: OffscreenCanvasRenderingContext2D, body: OffscreenCanvas, ends:
   const { width: w, height: h } = body, at = body.getContext('2d')!.getImageData(0, 0, w, h).data, whole = new OffscreenCanvas(w, h);
   whole.getContext('2d')!.drawImage(body, 0, 0);
   const woven = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && at[(Math.floor(y) * w + Math.floor(x)) * 4 + 3] > 128;
-  const row = Math.max(2, Math.round(1.6 * k)), thread = Math.max(1, Math.round(0.9 * k)), pad = PAD;
+  const row = Math.max(2, Math.round(1.6 * k)), thread = Math.max(1, Math.round(0.9 * k)), pad = EDGE;
   for (const [side, end] of Object.entries(ends)) {
     const across = side === 'left' || side === 'right', inward = side === 'left' || side === 'top' ? 1 : -1;
     const long = across ? h : w;

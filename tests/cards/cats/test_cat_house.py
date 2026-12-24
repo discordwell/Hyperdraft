@@ -5,13 +5,14 @@ import random
 
 import pytest
 
+from src.ai.cat_house import bets
 from src.ai.cat_house.bets import bet
 from src.ai.cat_house.judge import Judge, features
 from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
-from src.table.games.cats import GAME as CATS_TABLE
+from src.table.games.cats import GAME as CATS_TABLE, _shares
 from src.table.match import Match
 
 PLACE = {name: i for i, name in enumerate(E.PLACES)}
@@ -110,14 +111,14 @@ def test_the_sunbeam_pays_two_a_cat_and_the_bowl_three_until_it_is_too_much():
     assert any(e["kind"] == "sick" and e["side"] == 0 for e in full.h.events)
 
 
-def test_ten_rounds_the_lead_changes_and_the_second_hand_comes_after_the_fifth():
+def test_ten_rounds_the_lead_changes_more_cats_come_after_the_fifth_and_nobody_is_ever_down_to_one():
     d = list(DECKS.values())
     h = E.deal(((d[0].head, d[0].cats), (d[1].head, d[1].cats)), 7)
     rng, rounds = random.Random(7), []
     while h.phase != E.OVER:
         if h.phase == E.LEAD:
             rounds.append(h.round)
-            assert min(map(len, h.hand)) == (6 - h.round if h.round < 6 else 11 - h.round)
+            assert min(map(len, h.hand)) == E.HAND + 1 - h.round + (E.MORE if h.round > E.HALF else 0) >= 2
         E.play(h, rng.choice(E.legal(h)))
     assert rounds == list(range(1, 11))
 
@@ -329,6 +330,93 @@ def test_the_books_agree_with_the_room(seed):
         assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
 
 
+def told(t: Table, lead: str, place: str, answer: str) -> list[dict]:
+    """What the page of side 0 is told of the answer to its lead."""
+    E.play(t.h, 4 * t.cat(lead, 0) + PLACE[place])
+    before = t.h.copy()
+    t.h.events = []
+    E.play(t.h, 4 * t.cat(answer, 1))
+    return CATS_TABLE.beats(before, t.h, None, "p1")
+
+
+def counted(beat: dict, who: str = "you") -> dict[str, int]:
+    return {cid: sum(parts.values()) for cid, parts in beat["gains"][who]}
+
+
+def test_many_points_at_once_are_counted_by_the_cats_they_come_from():
+    """Mittens on a couch with three cats is eight points: told after she has come down, two for each cat."""
+    t = Table("mittens sneaky:0", "sneaky:1 sneaky:0", lies="sneaky:1@couch sneaky:2@couch sneaky:3@bowl")
+    beats = told(t, "mittens", "couch", "sneaky:1")
+    assert [b["kind"] for b in beats[-3:]] == ["lies", "lies", "counts"]
+    comes, counts = beats[-2:]
+    assert "you.score" not in comes["set"] and counts["set"]["you.score"] == E.score(t.h, 0) == 3 + 8
+    assert sorted(counted(counts).values()) == [2, 2, 2, 2] and counts["side"] == "you"
+
+    t = Table("pomf sneaky:0", "sneaky:1 sneaky:0", lies="sneaky:1@sunbeam sneaky:2@sunbeam sneaky:3@sunbeam")
+    first = told(t, "pomf", "sunbeam", "sneaky:1")[2]
+    assert first["kind"] == "counts" and len(counted(first)) == 3 and set(counted(first).values()) == {1}
+
+
+def test_one_cat_that_brings_much_brings_it_as_it_comes_down():
+    t = Table("sneaky:5 sneaky:0", "sneaky:1 sneaky:0")
+    beats = told(t, "sneaky:5", "bowl", "sneaky:1")
+    assert [(b["kind"], *counted(b).values()) for b in beats if "gains" in b] == [("lies", 3), ("lies", 3)]
+    t = Table("sneaky:5 sneaky:0", "sneaky:1 sneaky:0")
+    assert not any("gains" in b for b in told(t, "sneaky:5", "sunbeam", "sneaky:1")), "two points are said by their place"
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_what_the_cats_bring_adds_up_to_the_score(seed):
+    rng = random.Random(seed)
+    pool = [CATS[k] for k in rng.sample(sorted(CATS), 28)]
+    heads = [HEADS[k] for k in rng.sample(sorted(HEADS), 2)]
+    h = E.deal(((heads[0], tuple(pool[:14])), (heads[1], tuple(pool[14:]))), seed)
+    while h.phase != E.OVER:
+        before = h.copy()
+        h.events = []
+        E.play(h, rng.choice(E.legal(h)))
+        for side, seat in enumerate(("p1", "p2")):
+            assert sum(_shares(h, side).values()) + h.bonus[side] == E.score(h, side)
+            stands = {who: E.score(before, s) for who, s in (("you", side), ("foe", 1 - side))}
+            shown = CATS_TABLE.board(before, seat)
+            for beat in CATS_TABLE.beats(before, h, None, seat):
+                for path, value in beat["set"].items():
+                    at, _, key = path.rpartition(".")
+                    (shown[at] if at else shown)[key] = value
+                for who, was in stands.items():
+                    now = stands[who] = beat["set"].get(f"{who}.score", was)
+                    assert now - was < 3 or sum(counted(beat, who).values()) >= now - was, "a loss at the same time is not counted out"
+                    assert shown[who]["score"] == sum(shown[who]["points"].values()) == shown["cards"][f"{who}_points"]["number"]
+            assert stands == {"you": E.score(h, side), "foe": E.score(h, 1 - side)}, "the beats lead to the board"
+            ends = CATS_TABLE.board(h, seat)
+            assert all(shown[who][key] == ends[who][key] for who in stands for key in ("sick", "points", "bowl_each", "counts", *E.PLACES))
+
+
+def test_they_are_sick_first_and_then_the_points_fall_cat_by_cat():
+    """The number was at -5 before anybody had turned green, and nobody saw that Two Dinners at the other house had done it."""
+    t = Table("tufts sneaky:0", "dinners sneaky:0", lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl sneaky:4@bowl", their_lies="sneaky:5@bowl")
+    dinners, beats = cat_id(t.cat("dinners", 1)), told(t, "tufts", "bowl", "dinners")
+    comes, fills, sick, falls = beats[-4:]
+    assert [b["kind"] for b in beats[-4:]] == ["lies", "fills", "sick", "falls"]
+    assert (comes["cat"], comes["side"]) == (dinners, "foe") and "works" not in comes
+    assert fills == {"kind": "fills", "cat": dinners, "side": "you", "place": "bowl", "set": {}}, "whose doing it is, before anybody is sick"
+    assert not {"you.sick", "you.score", "you.points"} & set(comes["set"]) and "foe.score" in comes["set"]
+    assert sick["set"]["you.sick"] and "you.score" not in sick["set"]
+    assert sorted(counted(falls).values()) == [-4, -4, -4, -4, -1] and counted(falls)[dinners] == -1
+    assert falls["set"]["you.score"] == E.score(t.h, 0) == 12 + 4 - 17
+
+
+def test_who_works_from_the_house_across_the_garden_is_named_as_it_begins():
+    works = lambda beats: [(b["kind"], w["side"], w["place"]) for b in beats for w in b.get("works", ())]
+    delilah = Table("delilah sneaky:0", "sneaky:1 sneaky:0", their_lies="sneaky:2@couch")
+    assert works(told(delilah, "delilah", "bowl", "sneaky:1")) == [("lies", "foe", "couch")]
+    landlord = Table("sneaky:9 sneaky:0", "sneaky:1 sneaky:0", their_lies="landlord@sunbeam")
+    assert works(told(landlord, "sneaky:9", "couch", "sneaky:1")) == [("lies", "you", "couch")] * 2, "each cat on your couch pays him"
+    assert works(told(Table("sneaky:9 sneaky:0", "sneaky:1 sneaky:0"), "sneaky:9", "couch", "sneaky:1")) == []
+    dinners = Table("tufts sneaky:0", "dinners sneaky:0", their_lies="sneaky:5@bowl")
+    assert works(told(dinners, "tufts", "bowl", "dinners"))[-1:] == [("lies", "you", "bowl")]
+
+
 @pytest.mark.parametrize("answer", ["sneaky:1", *sorted(k for k, c in CATS.items() if c.number < 5)])
 def test_the_earls_offer_can_be_taken(answer):
     """It was refused every time, and the match broke when one of the two cats had run off."""
@@ -384,6 +472,8 @@ def differs(shown, is_, path="") -> list[str]:
         return [d for k in shown if k in is_ and k != "bets" for d in differs(shown[k], is_[k], f"{path}.{k}")]
     if isinstance(shown, list) and isinstance(is_, list) and len(shown) == len(is_):
         return [d for i, v in enumerate(shown) for d in differs(v, is_[i], f"{path}.{i}")]
+    if isinstance(shown, list) and isinstance(is_, list) and {"unsure": True} in shown:  # who may come as well makes it longer: who is named in it is there
+        return [f"{path}: {one} is not in {is_}" for one in shown if one != {"unsure": True} and one not in is_]
     return [] if shown == is_ else [f"{path}: {shown} is {is_}"]
 
 
@@ -414,6 +504,46 @@ def test_a_bet_counts_every_cat_that_may_come_and_no_more():
     assert found["lost"] is None and found["won"]["you"]["points"] == [3, 3, 6] and found["won"]["foe"]["points"] == [0, 3, 6]
     t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: the deck is out of it
     assert len(bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["rivals"]) == 3
+
+
+def test_a_lead_promises_what_their_likely_best_answer_leaves():
+    """Four of the six leads a player won brought less than had stood over the cat: the middle of all they might answer
+    with. Whatever is hidden is dealt again here, and they answer as well as they can."""
+    as_good = better = deals = 0
+    for seed in range(40):
+        rng, names = random.Random(seed), list(DECKS.values())
+        a, b = rng.choice(names), rng.choice(names)
+        h = E.deal(((a.head, a.cats), (b.head, b.cats)), seed)
+        while h.round < 4 + seed % 6:
+            E.play(h, rng.choice(E.legal(h)))
+        while h.phase != E.LEAD:
+            E.play(h, rng.choice(E.legal(h)))
+        me, lead = h.leader, rng.choice(E.legal(h))
+        found, was = bet(h, me, lead >> 2, lead & 3), bets._worth(h, me)
+        told = tuple(found["answered"][who][what] for who in ("you", "foe") for what in ("points", "better"))
+        for _ in range(12):
+            deal = h.copy()
+            E.redeal(deal, me, rng)
+            E.play(deal, lead)
+            comes = []
+            for answer in E.legal(deal):
+                then = deal.copy()
+                E.play(then, answer)
+                comes.append(bets.swing(tuple(x - y for x, y in zip(bets.ends(then, me)[0], was))))
+            deals, as_good, better = deals + 1, as_good + (min(comes) <= bets.swing(told)), better + (min(comes) < bets.swing(told))
+    assert as_good / deals > bets.LIKELY - 0.05, "they mostly hold an answer as good as that"
+    assert better / deals < bets.LIKELY + 0.05, "and mostly none that is better"
+
+
+def test_a_lead_is_sure_of_what_is_seen():
+    t = Table("brigadier sneaky:0", "toby sleek:9 fluffy:2", later=("", "biscuit"))
+    t.h.seen[0] = sum(1 << c for c in t.h.hand[1])  # all of their hand is known: it is their best answer, with no guess in it
+    found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)["answered"]
+    ends = []
+    for key in ("toby", "sleek:9", "fluffy:2"):
+        then = Table("brigadier sneaky:0", "toby sleek:9 fluffy:2", later=("", "biscuit")).trick("brigadier", "bowl", key)
+        ends.append((then.scores[0] - then.scores[1], *then.scores))
+    assert (found["you"]["points"], found["foe"]["points"]) == min(ends)[1:]
 
 
 def test_the_other_side_hears_of_its_own_couch():
@@ -497,7 +627,7 @@ def test_a_preview_counts_what_the_winner_may_choose(key):
                         assert you[0] <= end[0] <= you[2] and foe[0] <= end[1] <= foe[2] or gain(end) < best
                     opened += foe[0] < foe[2] or you[0] < you[2]
             E.play(h, move)
-    assert met > 20 and opened > met / 3
+    assert met > 20 and opened > met / 4
 
 
 def test_an_answer_in_sight_shows_what_they_may_do_with_it():

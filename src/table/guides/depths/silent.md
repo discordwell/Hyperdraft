@@ -26,12 +26,12 @@ The light ends the hiding. A den in a Cold Layer is the only water that stays da
 
 ## Against Carrier
 
-Your hardest match: they light the sea and lose nothing to distance. Recon Drone finds a dark boat at the Surface or Periscope every turn: stay at Mid or lower, or leave a Rubber Decoy up there for it. Their aircraft cannot guard, only their ships can. Each Jammer Boat takes 1 power from every aircraft, all of what a plain Drone has: launch it early and keep it alive; they always see that it is one.
+They light the sea and lose nothing to distance. Recon Drone finds a dark boat at the Surface or Periscope every turn: stay at Mid or lower, or leave a Rubber Decoy up there for it. Their aircraft cannot guard, only their ships can. Each Jammer Boat takes 1 power from every aircraft, all of what a plain Drone has: launch it early and keep it alive; they always see that it is one.
 
 ## Against Wolfpack
 
-They want you all at one depth in one turn. Keep two loaded boats that lose little beside the Flagship. If you stand after round 5 you win two in three.
+They want you all at one depth in one turn. Keep two loaded boats that lose little beside the Flagship. If you stand after round 5 you win three in five. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
 
 ## Against Deep Strike
 
-Look for the doctrine's damage, not for boats: 1 for each dive, every turn, that no guard stops. Do not sit and wait; Black Sea Doctrine must be faster. Do not lay the whole den at one depth, or one Charge Pattern takes 3 from each.
+Look for the doctrine's damage, not for boats: 1 for each dive, every turn, that no guard stops. Do not sit and wait; Black Sea Doctrine must be faster. Do not lay the whole den at one depth, or one Charge Pattern takes 4 from each, and they have three.

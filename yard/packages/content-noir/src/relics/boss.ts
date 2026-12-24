@@ -1,4 +1,5 @@
-// Bible part 4 section 8.5: the 10 boss relics, in the section's table order.
+// Bible part 4 section 8.5: the 12 boss relics (10, and two the doubled pool
+// added), in the section's table order.
 // Gin Mill and Desk Sergeant's Ledger are part 1 section 6.3's samples; Gin
 // Mill's Drunk 5 is part 4's.
 
@@ -58,5 +59,14 @@ export const bossRelics: readonly RelicDef[] = [
       triggers: [{ on: "encounterStart", when: null, effect: [fill(2)] }],
       statics: [{ mod: "economy", field: "healAfterCase", set: 0 }],
     },
+  },
+  // The doubled pool (2026-12-19).
+  {
+    id: relicId("old_badge"), name: "Old Badge", rarity: "boss",
+    passives: { triggers: [], statics: [{ mod: "scryBonus", n: 2 }, { mod: "drawPerTurn", delta: -1 }] },
+  },
+  {
+    id: relicId("revolver"), name: "Revolver", rarity: "boss",
+    passives: { triggers: [], statics: [{ mod: "symbolIsWild", symbol: "boot" }, { mod: "hunchThreshold", n: 6 }] },
   },
 ];

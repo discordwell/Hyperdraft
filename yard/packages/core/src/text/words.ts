@@ -6,6 +6,8 @@
 // The case track's and the risk resource's own words (steps, symbols, the spend, Drunk) are their mechanic's, and move
 // with it behind the mechanic contract (X4).
 
+import type { Answer, CaseTier, PassPay } from "../content.ts";
+import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
 export type Words = {
@@ -21,6 +23,8 @@ export type Words = {
   readonly fightWon: string;
   /** The log's line as one is won by fighting through, the second way's other end (rule 181). */
   readonly fightPassed: string;
+  /** A fight that ended and pays nothing (`getOut`, or a rival who got there first). */
+  readonly fightUnpaid?: string;
   /** Winning one by clearing the room, as a verb and after "the fight is": "win", "won" (X4c; the first game: "pass", "passed"). */
   readonly pass: string;
   readonly passed: string;
@@ -37,6 +41,8 @@ export type Words = {
   /** Each day off as a screen names it, and as its action is typed. */
   readonly dayOffName: Readonly<Record<DayOff, string>>;
   readonly dayOffAction: Readonly<Record<DayOff, string>>;
+  /** Making a card better, as it is typed, and what a card made better is: absent, "upgrade" and "Upgraded". Pelagic's are "practise" and "Practised". */
+  readonly upgrade?: { readonly act: string; readonly done: string };
   /** Leaving the upgrade day off early, and leaving the shop. */
   readonly finishUpgrades: string;
   readonly leaveShop: string;
@@ -51,6 +57,8 @@ export type Words = {
    * states every other word need not state it.
    */
   readonly eliteLead?: string;
+  /** What a sort of fight is called before the word for a fight, where a relic is for that sort alone (content `RelicDef.against`): "hard", for "your next hard case". */
+  readonly sorts?: Readonly<Partial<Record<CaseTier, string>>>;
   /**
    * A defining module's share of a hit when it comes after Block, as the narration names it ("taken by your walls"): the
    * hit then reads "N into Block, M <this>". Absent: the module's share comes before Block, "M taken before Block, N into
@@ -58,6 +66,12 @@ export type Words = {
    * first (T5 r2 looker-rules F5).
    */
   readonly takenAfterBlock?: string;
+  /**
+   * A defining module's share of a hit when it comes before Block, as the narration names it ("into the bars"): the hit
+   * then reads "M <this>, N into Block". Absent: "M taken before Block". The beast's bars take a hit's first points from
+   * a thing breaking out (A4 r3; beast LN704, LN719). A game states this or `takenAfterBlock`, not both.
+   */
+  readonly takenBeforeBlock?: string;
   /**
    * The player's Block as the screens name it (rule 72): absent, "Block", the first game's word; delve says "Guard", as
    * its cards do (T5 r3, LN32 (3): "Block" and "Guard" were two words for one number on one screen).
@@ -156,6 +170,12 @@ export type Words = {
    * what reached health, as before.
    */
   readonly hitOnce?: true;
+  /**
+   * What a fight is called in rules text, a noun: "2 cards Exhausted this fight", "At the start of each fight, draw 2
+   * cards.". A game that gives it also has a trigger held to one turn said as a person says it, "At the start of turn 3",
+   * and turn 1 as the start of the fight. Absent: "encounter", and "At the start of your turn, if it is turn 3".
+   */
+  readonly encounter?: string;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**
@@ -164,6 +184,8 @@ export type Words = {
    * word of what leaves.
    */
   readonly exhaust?: string;
+  /** The discard pile's name, before its count and where it is shuffled: absent, "Discard". Pelagic's says "Spent pile". */
+  readonly discardPile?: string;
   /**
    * The piles line's word for the cards a module says stand on its board (`Mechanic.standing`), before their count:
    * absent, "Standing" (the second game's course). The fourth game's cars say "In cars": its goal line counts the foes
@@ -231,6 +253,11 @@ export type Words = {
    * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
    */
   readonly hardJunk?: string;
+  /**
+   * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
+   * first game's, whose players know the word Junk.
+   */
+  readonly unplayed?: string;
   /**
    * The noun the narration's "loses N" and "N off its" sentences say a thing loses, where the health word is a label
    * ("nerve left 0/14" and "loses 5 nerve"; ask beast T7-health-forms: "loses 5 nerve left to Surprise!"). Absent:
@@ -307,6 +334,17 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
+/** What you spend or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
+export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
+  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
+
+/** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
+export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
+  "does" in a && a.does !== undefined ? `${answerThing(a, w)}: ${a.does.name.toLowerCase()}` : `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
+
+/** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "spend on His coat pocket". */
+export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null, but?: string): string => (when === "hit" ? "hit him" : when === "anyHit" ? `hit anybody${but === undefined ? "" : ` but ${but}`}` : `spend on ${step ?? "what he guards"}`);
+
 /**
  * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money
  * first ("0 prize money, a trophy and a card"), and a stop that pays no money says none in any money word ("a trophy
@@ -320,8 +358,18 @@ export function payWithoutZero(says: string, gold: number): string {
   return says.slice(at + (says.startsWith(", ", at) ? 2 : 5));
 }
 
+/**
+ * What passing a card pays (rewards.ts `passPay`) in the game's words: "2 health and 5 gold". A part that pays nothing
+ * now is not said.
+ */
+export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
+  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`${pay.gold} ${moneyWord(w)}`] : [])].join(" and ");
+
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
+
+/** What the game calls a fight, mid-sentence (Words.encounter). */
+export const encounterWord = (w: Words): string => w.encounter ?? "encounter";
 
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";

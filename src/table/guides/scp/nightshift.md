@@ -1,8 +1,8 @@
 ## The plan
 
-Small monsters in the cells. Each break-in puts 1 heat on every other laid card, so they cannot come for one without warming the rest. Lock up and finish before they have their crew: about eight rounds against Graves and the Wreckers, ten against the others.
+Small monsters in the cells. Each break-in puts 1 heat on every other laid card, so they cannot come for one without warming the rest. Lock up and finish before they have their crew: a match is eight or nine rounds, ten against the Serpent's Hand.
 
-Two or three cards lying is enough. With all four cells full you win one match in five: what you cannot lock up they carry out.
+Two or three cards lying is enough. With all four cells full you win one match in three: what you cannot lock up they carry out.
 
 ## First cards
 
@@ -26,4 +26,4 @@ Good: the Oracle Mold, the Recursive Hallway, the Night Desk. A lone Paperclip C
 
 ## Against the crews
 
-The Wrecking Crew is your best match, six wins in ten: four in ten burn out. The Red Rite and the Graves Job are the hardest, four wins in ten: they steal four or five monsters a match, so lock up the first one you can.
+All four matches are even. The Graves Job steals five or six monsters a match, so lock up the first one you can. The Serpent's Hand burns out in four matches of ten, the Wrecking Crew in one of four.

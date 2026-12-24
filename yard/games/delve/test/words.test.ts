@@ -11,7 +11,9 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { words } from "../content/words.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { cardText } from "../mechanics/course/words.ts";
 import { FORKS_FILE } from "../players/forks.ts";
 import { edit, fightOf, fixture, foeAt, inHand, work } from "./helpers/course-fixture.ts";
 
@@ -77,7 +79,7 @@ describe("the fight's screen, in delve's words", () => {
 
 describe("the first choice", () => {
   it("LN122: the run's own first choice has its own title line, never a fight's reward's", () => {
-    expect(pack.words?.opening).toBe("Choose a starting card");
+    expect(pack.words?.opening).toBe("Choose a pair of starting cards");
   });
 });
 
@@ -92,5 +94,23 @@ describe("ask T7-variant-titles: a variant's title is what a player would say, n
 
   it("break: the old titles, 'As decided' and 'Ring and a half', are caught", () => {
     expect(["As decided", "Ring and a half"].map((t) => arms.has(asName(t)))).toEqual([true, true]);
+  });
+});
+
+// Regression (2026-12-22): core began to hand a module's `cardText` where the card is read, in the place delve's reads the
+// card's own metal, and a fight that showed a card with a number for each metal (Waymark, any lifter) stopped with an error.
+describe("a card in the hand", () => {
+  it("says its own words, every card of the pack at stone and at bluesilver", () => {
+    for (const tier of [1, 2]) {
+      const keys = (Object.keys(KINDS) as KindKey[]).filter((k) => KINDS[k].course.kind !== undefined);
+      for (let i = 0; i < keys.length; i += 5) {
+        const deck = keys.slice(i, i + 5).map((k) => ({ card: kindId(k), upgraded: tier > 0, tier }));
+        const s = encounterState(pack, { caseId: fightId(1), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
+        const at = observe(pack, s).screen;
+        if (at.view !== "encounter") throw new Error("no fight");
+        expect(at.hand.length).toBeGreaterThan(0);
+        for (const c of at.hand) expect([c.card, c.text]).toEqual([c.card, cardText(pack, pack.content.cards[c.card]!, tier)]);
+      }
+    }
   });
 });

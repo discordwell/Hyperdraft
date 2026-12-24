@@ -17,15 +17,18 @@ export function bellMove({ yours, moves, page, steps, step, lookingBack }: Pick<
 
 export function endWord(move: Move, board: FinanceBoard): string {
   if (move.kind === 'fight') return 'Attack';
-  if (move.kind === 'done') return Object.keys(board.attack?.blocks ?? {}).length ? 'Let it come' : 'No block';
+  if (move.kind === 'done') {
+    const n = Object.keys(board.attack?.blocks ?? {}).length;
+    return n > 1 ? `Block with ${n}` : n ? 'Block' : 'Let it come';
+  }
   if (move.kind === 'keep') return board.swapping.length ? `Swap ${board.swapping.length}` : 'Keep all';
   return 'End turn';
 }
 
 const VERBS: [RegExp, string][] = [
   [/^Play /, 'plays '], [/^Put /, 'puts '], [/^Lay /, 'lays '], [/^Lays /, 'lays '], [/^Borrow /, 'borrows '], [/^Repay /, 'repays '], [/^Use /, 'uses '], [/^Line up /, 'lines up '],
-  [/^Call /, 'calls '], [/^Attack with /, 'attacks with '], [/^Block nothing/, 'blocks nothing'], [/^Block /, 'blocks '], [/^Takes? /, 'takes '],
-  [/^Let the blocks stand/, 'lets the blocks stand'], [/^End the turn and pay (\d+) Capital.*/, 'ends the turn for $1 Capital'], [/^End the turn/, 'ends the turn'],
+  [/^Call /, 'calls '], [/^Attack with /, 'attacks with '], [/^Block /, 'blocks '], [/^Takes? /, 'takes '],
+  [/^Let it come/, 'lets it come'], [/^End the turn and pay (\d+) Capital.*/, 'ends the turn for $1 Capital'], [/^End the turn/, 'ends the turn'],
   [/^Keep this hand/, 'keeps the hand'], [/^Keep /, 'keeps '], [/^Swap (\d+) and begin/, 'swaps $1'], [/^Swap /, 'swaps '], [/^Looks /, 'looks '],
 ];
 export function tell(step: Step): string {

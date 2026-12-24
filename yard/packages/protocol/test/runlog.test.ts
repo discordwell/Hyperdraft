@@ -27,6 +27,7 @@ import {
 } from "../src/index.ts";
 import type { Rand } from "./truth/helpers.ts";
 import { rand, randomAction } from "./truth/helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const COMMIT = "abc1234";
 
@@ -370,7 +371,7 @@ describe("the text game writes the same format", () => {
     const { mkdtempSync, readFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const { join } = await import("node:path");
-    const file = join(mkdtempSync(join(tmpdir(), "yard-play-runlog-")), "run.jsonl");
+    const file = join(testDir("yard-play-runlog-"), "run.jsonl");
     const bin = new URL("../bin/play.ts", import.meta.url).pathname;
     execFileSync("node", [bin, "--seed", "3", "--runlog", file, "--who", "tester"], { input: "1\n1\n1\nquit\n", encoding: "utf8" });
     const log = parseRunLog(readFileSync(file, "utf8"));

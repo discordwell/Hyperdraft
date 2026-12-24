@@ -1,25 +1,17 @@
 // The picture behind the fight, by the key the game's stage scene names: a picture from the art table (its stand-in
 // until the game has one), drawn to cover the stage, or a drawing made in code for the stage's size (a ground of
 // blocks, a room dug out), drawn again when the stage's size changes so it scales with the screen (4:3 shows more
-// ground). Both the WebGL stage and the no-WebGL fallback draw it from `backdropSource`, so they draw the same thing.
+// ground). Both the WebGL stage and the no-WebGL fallback draw it from `backdropSource` (place.ts), so they draw the same
+// thing.
 
 import type { Texture } from "pixi.js";
 import { Texture as PixiTexture } from "pixi.js";
-import type { ArtTable, Rect, Size, StageTable } from "../game.ts";
-import { raster, svgUrl } from "./actors.ts";
+import type { Rect, Size } from "../game.ts";
+import { raster, svgUrl } from "./drawing.ts";
+import type { BackdropSource } from "./place.ts";
 import type { ShadeStops } from "./shade.ts";
 import { shadeAt } from "./shade.ts";
 import { pixiColor } from "./effects.ts";
-
-/** What a backdrop key draws at a size: a picture's address, or a drawing's markup made for that size. */
-export type BackdropSource = { readonly kind: "picture"; readonly url: string } | { readonly kind: "drawn"; readonly svg: string };
-
-export function backdropSource(table: Pick<StageTable, "backdrop">, art: ArtTable, key: string, size: Size): BackdropSource {
-  const b = table.backdrop(key);
-  if ("drawn" in b) return { kind: "drawn", svg: b.drawn(size) };
-  const url = art.picture(b.picture);
-  return url === null ? { kind: "drawn", svg: art.standIn(b.picture)(size) } : { kind: "picture", url };
-}
 
 /** The cache's key for a source: a picture by its address, a drawing by its markup (a drawing is its size's own). */
 export function sourceKey(s: BackdropSource): string {
@@ -76,14 +68,15 @@ export class Backdrops {
 /**
  * Where a backdrop of `size` is drawn on a stage `w` by `h`: a drawing fills it (it was made for it); a picture covers
  * it at its own shape, centred across and standing on the stage's bottom, so the ground stays under the figures when
- * the stage's shape changes.
+ * the stage's shape changes; or with the row `holds` (a share of its height, `StageTable.backdrop`) on the stage's same
+ * row.
  */
-export function coverRect(size: Size, stage: Size, drawn: boolean): Rect {
+export function coverRect(size: Size, stage: Size, drawn: boolean, holds = 1): Rect {
   if (drawn) return { x: 0, y: 0, w: stage.w, h: stage.h };
   const k = Math.max(stage.w / Math.max(1, size.w), stage.h / Math.max(1, size.h));
   const w = size.w * k;
   const h = size.h * k;
-  return { x: (stage.w - w) / 2, y: stage.h - h, w, h };
+  return { x: (stage.w - w) / 2, y: (stage.h - h) * holds, w, h };
 }
 
 const shades = new Map<string, Texture>();

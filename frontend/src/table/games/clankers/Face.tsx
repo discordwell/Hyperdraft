@@ -2,6 +2,7 @@
 import { usePlay } from '../../kit';
 import type { FaceProps } from '../../module';
 import { cutOf } from './art';
+import { Does } from './does';
 import { Cutout, Duo, Machine, Tags } from './Machine';
 import { Sign } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
@@ -40,33 +41,44 @@ export function Sheet({ card, size, paid }: { card: Card; size: string; paid?: n
   );
 }
 
-/** A robot with parts: as it stands, and under it what a hit takes off, first things first. */
-function Layers({ robot }: { id: string; robot: Robot }) {
-  const { board, card: find } = usePlay<Clankers>();
-  const parts = robot.parts.flatMap((id) => {
-    const card = board.cards[id] ?? find(id);
+function partsOf(robot: Robot, board: Clankers, find: (id: string) => unknown) {
+  return robot.parts.flatMap((id) => {
+    const card = board.cards[id] ?? (find(id) as Card | undefined);
     return card ? [{ id, card }] : [];
   });
-  const { w, h } = fit(robot, 70, parts.length > 3 ? 48 : 58);
-  const rows = [...[...parts].reverse().map(({ id, card }) => ({ id, name: card.name, power: card.power, body: card.body, full: card.full_body })),
-    { id: 'chassis', name: robot.name, power: robot.chassis_power, body: robot.chassis_body, full: robot.chassis_full_body }];
+}
+
+/** What a hit takes off a robot, first things first. */
+export function Rows({ robot }: { robot: Robot }) {
+  const { board, card: find } = usePlay<Clankers>();
+  const rows = [...partsOf(robot, board, find).reverse().map(({ id, card }) => ({ id, does: <Does card={card} ready={robot.ready} />, name: card.name, power: card.power, body: card.body, full: card.full_body })),
+    { id: 'chassis', does: <Does card={robot} />, name: robot.name, power: robot.chassis_power, body: robot.chassis_body, full: robot.chassis_full_body }];
+  return (
+    <ol className="clk-layers">
+      {rows.map((r, i) => (
+        <li key={r.id} data-first={i === 0 ? '' : undefined}>
+          <span>{r.does}{r.name}</span>
+          <Sign kind="blade" n={r.power ?? 0} />
+          <Sign kind="nut" n={r.body ?? 0} />
+          <small>{r.full !== undefined && r.full !== r.body ? `of ${r.full}` : ''}</small>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A robot with parts, as it stands; what it is made of is told under it. */
+function Layers({ robot }: { id: string; robot: Robot }) {
+  const { board, card: find } = usePlay<Clankers>();
+  const parts = partsOf(robot, board, find), { w, h } = fit(robot, 70, parts.length > 3 ? 48 : 58), way = robot.side === 'you' ? -1 : 1;
   return (
     <div className="clk-sheet" data-size="large" data-kind="robot">
       <div className="clk-sheet-in">
         <span className="clk-stands" style={{ width: `${w}cqw`, height: `${h}cqw`, marginLeft: `${-w / 2}cqw`, bottom: 'auto', top: `${(parts.length > 3 ? 64 : 76) - h}cqw` }}>
-          <Machine robot={robot} parts={parts} w={w} h={h} way={robot.side === 'you' ? -1 : 1} unit="cqw" />
-          <Tags robot={robot} parts={parts} w={w} h={h} way={robot.side === 'you' ? -1 : 1} unit="cqw" tag={3.6} />
+          <Machine robot={robot} parts={parts} w={w} h={h} way={way} unit="cqw" />
+          <Tags robot={robot} parts={parts} w={w} h={h} way={way} unit="cqw" tag={3.6} />
         </span>
-        <ol className="clk-layers">
-          {rows.map((r, i) => (
-            <li key={r.id} data-first={i === 0 ? '' : undefined}>
-              <span>{r.name}</span>
-              <Sign kind="blade" n={r.power ?? 0} />
-              <Sign kind="nut" n={r.body ?? 0} />
-              <small>{r.full !== undefined && r.full !== r.body ? `of ${r.full}` : ''}</small>
-            </li>
-          ))}
-        </ol>
+        <Rows robot={robot} />
       </div>
     </div>
   );

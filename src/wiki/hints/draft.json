@@ -1,0 +1,188 @@
+{
+ "play": [
+  "Four of you open a pack each, take two cards and hand the rest on, until all packs are empty. After three packs each you have 42 cards. You build a deck from them and play each of the other three once.",
+  "In the first pack, take the strongest cards of any colour. By its end lean to two colours, and stay in them from the middle of the second pack. Your deck is 23 of your cards and 17 free lands. Aim for 14 creatures or more, about five cards that kill a creature, at least six cards for two mana or less, and at most five that cost five or more.",
+  "You begin with 20 life and seven cards. On your turn you draw a card, lay one land, and cast cards: each land pays one mana of its colour a turn. You may attack once, and cast more afterwards. Cast most creatures after the attack, so that your opponent chooses blockers without knowing about them.",
+  "Creatures that came this turn cannot attack. Your opponent chooses which of their creatures block yours. Creatures that fight damage each other by their power, and damage as high as its toughness kills a creature. An attacker nobody blocks takes its power from their life.",
+  "The hard part is the attack, because a creature that attacked cannot block on their next turn. Count the turns each side needs to bring the other to zero life. If you are faster, attack. If they are, stay at home and block.",
+  "A match ends when one side has no life left, mostly after seven or eight turns each. If you win one of the first two, you take a card from the deck you beat, and it starts your next match in your hand."
+ ],
+ "ways": [
+  {
+   "name": "Take the best cards",
+   "lines": [
+    "Take cards that kill a creature or bring a second one when they arrive, such as [Ravenous Chupacabra] and [Blade Splicer]. Each one puts you a card ahead."
+   ],
+   "cards": [
+    "Ravenous Chupacabra",
+    "Blade Splicer"
+   ]
+  },
+  {
+   "name": "Be faster than they are",
+   "lines": [
+    "Draft cheap creatures, best in red and white (All out), such as [Kari Zev, Skyship Raider] and [Adanto Vanguard]. Add a few cards that make all of them stronger, such as [Heroic Reinforcements]. Win by about the sixth turn, before expensive cards count."
+   ],
+   "cards": [
+    "Kari Zev, Skyship Raider",
+    "Adanto Vanguard",
+    "Heroic Reinforcements"
+   ]
+  },
+  {
+   "name": "Use an arrival twice",
+   "lines": [
+    "In white and blue (Blink), take creatures that do something when they arrive, such as [Wall of Omens]. Then add [Soulherder] or [Restoration Angel], which make them arrive again and so give you more for nothing. Win with flying creatures."
+   ],
+   "cards": [
+    "Wall of Omens",
+    "Soulherder",
+    "Restoration Angel"
+   ]
+  },
+  {
+   "name": "Survive, then be larger",
+   "lines": [
+    "In black and green (Graveyard), draft cards that kill creatures, cheap blockers, and a few strong expensive creatures such as [Thragtusk] and [Grave Titan]. Block early and let creatures kill each other, for this deck mostly loses short matches. Later, your creatures are larger than theirs."
+   ],
+   "cards": [
+    "Thragtusk",
+    "Grave Titan"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Still taking cards of four colours in the second pack. Stay in two. A plain card in your colours is worth more than a strong one you have no land for.",
+  "Filling the deck with expensive creatures. Take more creatures for two mana. One on the table by your second turn helps a lot.",
+  "Taking a big creature over a cheap spell that kills one. Take [Doom Blade] before most of them. For two mana it destroys any creature that is not black. Only a few big ones, such as [Glorybringer], are worth as much.",
+  "Taking a weak card because it fits the plan of your colours. Let the plan decide only between two equally good cards.",
+  "Taking a two-colour card first when a one-colour card is as good. The one-colour card fits more decks. The first pack comes back after four picks, often still with its two-colour cards, except the strongest.",
+  "Leaving out lands to fit in more spells. Keep 17, or you will often hold cards you cannot pay for.",
+  "Taking the largest creature from the deck you beat. Take a strong card for one to three mana in your colours. You hold it from the start and can use it early.",
+  "Keeping a first hand with five lands and nothing to play early. Look for three or four lands and something to play by the third turn. Two lands will do with several cheap cards. A new hand costs you one card.",
+  "Killing the first small creature you see. Save the spell for a large flying creature, or one that does something every turn. A small one is worth it if it keeps growing or cannot be blocked.",
+  "Attacking with everything without looking at their next turn. Add up what could hit you while your attackers are tapped, and leave enough blockers at home."
+ ],
+ "helps": {
+  "WU": "White and blue. Kill [Soulherder] at once, because it repeats another creature's arrival every turn. Attack early, for long matches suit them.",
+  "WB": "White and black. Attack early, and kill what profits from gained life, such as [Archangel of Thune]. [Gray Merchant of Asphodel] takes 2 life, and 1 more for each black mana sign in the costs of their other cards on the table. Keep your life above that.",
+  "WR": "Red and white. Block and let creatures kill each other whenever you can, and keep an extra blocker for the turn in which all of theirs grow. Slow hands mostly lose.",
+  "WG": "Green and white. Kill their first creatures before the counters lie on them. Waiting loses: [Abzan Falconer] lets creatures with counters fly, and [Overrun] makes all of them huge for a turn.",
+  "UB": "Blue and black. An attacker you do not block may be swapped for a ninja, so block the small ones and kill those that cannot be blocked. Hands without early plays mostly lose.",
+  "UR": "Blue and red. Kill the creatures that get stronger with each spell while their lands are tapped, so that no spell can save them. Keep a card that can kill [Glorybringer].",
+  "UG": "Green and blue. Kill their one-mana creatures before larger ones make them grow. [Sower of Temptation] takes your best creature: kill her and you get it back.",
+  "BR": "Black and red. Kill [Mayhem Devil] and [Blood Artist] first: one deals damage for everything sacrificed, the other takes life for every creature that dies. [Zealous Conscripts] attacks you with your own best creature. Keep your life above its power plus three, and higher if they have other attackers.",
+  "BG": "Black and green. They start slowly, so attack early. Keep your best answer for [Grave Titan]. It is black, so [Doom Blade] cannot destroy it.",
+  "RG": "Red and green. From the third turn on they often play one large creature a turn. Kill the largest, and block one attacker with two creatures when their lands are tapped and no spell can save it."
+ },
+ "asks": [
+  {
+   "ask": "Which card should I take first?",
+   "answer": "The strongest of any colour: a spell that kills a creature, such as [Doom Blade], or a creature that does something at once, such as [Ravenous Chupacabra]. Settle on two colours by the end of the first pack.",
+   "also": [
+    "what should i pick first",
+    "which card should i take",
+    "what makes a card good",
+    "how to get better cards",
+    "best cards",
+    "should i take rare cards",
+    "which two cards"
+   ]
+  },
+  {
+   "ask": "What is a removal spell?",
+   "answer": "A card that kills a creature or takes it off the table, such as [Doom Blade] or [Lightning Bolt]. About five of them make a good deck.",
+   "also": [
+    "what is removal",
+    "kill spells",
+    "how many removal spells"
+   ]
+  },
+  {
+   "ask": "How many creatures should I have?",
+   "answer": "At least 14 of your 23 cards.",
+   "also": [
+    "how many creatures do i need",
+    "need more creatures",
+    "too few creatures"
+   ]
+  },
+  {
+   "ask": "Too many expensive cards?",
+   "answer": "At most five that cost five or more, and at least six that cost one or two.",
+   "also": [
+    "too many expensive cards",
+    "what should my cards cost",
+    "mana curve",
+    "cheap or expensive cards"
+   ]
+  },
+  {
+   "ask": "What if I have the wrong colours?",
+   "answer": "Play the two colours of which you have the most good cards, and leave the others out, however strong they are.",
+   "also": [
+    "what if i have the wrong colors",
+    "never have the right color",
+    "my cards have too many colours",
+    "change colours in the draft"
+   ]
+  },
+  {
+   "ask": "Which card should I take from the deck I beat?",
+   "answer": "One in your colours that you can cast early, because it is in your first hand from now on.",
+   "also": [
+    "which card should i take from the loser",
+    "which card do i take after a win",
+    "choose the prize"
+   ]
+  },
+  {
+   "ask": "Should I block or take the damage?",
+   "answer": "Block when your creature lives, or when theirs is worth more. While your life is high, take a small hit.",
+   "also": [
+    "should i block or take the damage",
+    "when should i block",
+    "block or not"
+   ]
+  },
+  {
+   "ask": "When should I attack?",
+   "answer": "When they have no good block, or when you are faster. What attacks cannot block on their next turn, so first add up what they could deal to you then.",
+   "also": [
+    "when should i attack and when stay home",
+    "should i attack or keep my creature to block",
+    "attack or defend",
+    "is it good to attack"
+   ]
+  },
+  {
+   "ask": "How do I beat a big creature?",
+   "answer": "With a spell that kills it, with two blockers together, or with a blocker and a damage spell in the same turn. Damage does not stay on it after the turn.",
+   "also": [
+    "kill a big creature",
+    "their creature is too big",
+    "how do i kill a large creature",
+    "against a huge attacker"
+   ]
+  },
+  {
+   "ask": "I have too few lands. What now?",
+   "answer": "Cast what is cheap and block with it until lands come. Keep 17 lands in the deck, and send back a first hand with one land.",
+   "also": [
+    "i have no lands",
+    "stuck with 2 lands",
+    "i draw no lands",
+    "no mana"
+   ]
+  },
+  {
+   "ask": "I only draw lands. What now?",
+   "answer": "Block, and keep a spell for what hurts you most, until better cards come.",
+   "also": [
+    "i only draw lands",
+    "too many lands",
+    "nothing but lands"
+   ]
+  }
+ ]
+}

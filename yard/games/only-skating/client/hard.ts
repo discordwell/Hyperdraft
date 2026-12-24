@@ -1,8 +1,7 @@
 // What the hard setting does, said from the pack on the new-run page's HARD (game.ts `GameWords.hard`; ask
 // T7-hard-healing). Each part is read off what the engine does on Hard: core puts the pack's junk card in the starter
 // (run/new-run.ts), and a fight or a heal changes only where the pack's Hard numbers say so (run/difficulty.ts,
-// engine/intents.ts). The client template said "Harder fights." from the healing alone, which is untrue of this pack:
-// its Hard changes no fight, heals less between acts, and puts the Pebble in the deck.
+// engine/intents.ts). Regular's line says the other side of the same numbers, for a player choosing her first run.
 
 import type { Content } from "../../../packages/core/src/index.ts";
 
@@ -20,6 +19,15 @@ function fightsChange(c: HardPack): boolean {
 function healsLess(c: HardPack): { readonly afterFights: boolean; readonly betweenActs: boolean } {
   const e = c.economy;
   return { afterFights: e.healAfterCase.hard < e.healAfterCase.regular, betweenActs: e.bossHealMissing.hard < e.bossHealMissing.regular };
+}
+
+/** REGULAR's tooltip: how its foes are beside Hard's, or null where they are the same. */
+export function regularLine(c: HardPack): string | null {
+  const foes = Object.values(c.enemies);
+  const falls = foes.some((e) => e.hardBaseHp !== undefined && e.hp < e.hardBaseHp);
+  const hits = foes.some((e) => e.pattern.actions.some((a) => a.hardEffect !== undefined));
+  const both = [...(hits ? ["hit softer"] : []), ...(falls ? ["fall sooner"] : [])];
+  return both.length === 0 ? null : `Foes ${both.join(" and ")} than on Hard. Start here.`;
 }
 
 /** HARD's tooltip: what Hard changes, in the order a run meets it. */

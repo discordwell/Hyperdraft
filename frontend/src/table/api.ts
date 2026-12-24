@@ -1,4 +1,5 @@
 import { doorOf, playOf } from '../routes';
+import { bring } from './ahead';
 import { keepCode } from './memory';
 import type { Board, GameOnTable, OpenMatch, Page, Preview } from './types';
 
@@ -31,11 +32,11 @@ async function ask<T>(path: string, body?: unknown, signal?: AbortSignal, wait =
 
 export const table = {
   games: () => ask<{ games: GameOnTable[] }>('/games').then((r) => r.games),
-  open: (match: OpenMatch) => ask<Page>('', match).then(keepCode),
+  open: (match: OpenMatch) => ask<Page>('', match).then(keepCode).then(bring),
   /** Deals the same match again, decks, level and options as they were, and says where it is played: a draft deals the
    * matches of its run itself. */
   again: (id: string) => ask<Page | { game: string; run: string }>(`/${id}/again`, {})
-    .then((dealt) => ('id' in dealt ? playOf(keepCode(dealt).id) : `${doorOf(dealt.game)}/run/${dealt.run}`)),
+    .then((dealt) => ('id' in dealt ? playOf(bring(keepCode(dealt)).id) : `${doorOf(dealt.game)}/run/${dealt.run}`)),
   /** The steps after `since`; with `wait`, the server holds the request that many seconds until there is one. */
   look: <B extends Board>(id: string, since: number, wait = 0, signal?: AbortSignal) =>
     ask<Page<B>>(`/${id}?since=${since}&wait=${wait}`, undefined, signal, wait),

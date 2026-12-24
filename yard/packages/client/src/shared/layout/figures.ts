@@ -7,7 +7,8 @@
 import type { CaseId, Content, EnemyId } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
 import { artManifest, personEntry } from "../assets/resolve.ts";
-import { artIdOf } from "../assets/catalog.ts";
+import { artIdOf, keepsPose, standsAsHimself } from "../assets/catalog.ts";
+import { looks } from "../../assets/acts/index.ts";
 import { DRAWN_AS_ENEMY } from "../../assets/cast.ts";
 import { STAGE } from "./encounter.ts";
 
@@ -18,12 +19,18 @@ import { STAGE } from "./encounter.ts";
  */
 const SWARM = 0.25;
 
+/** Those an act says the height of (assets/acts/look.ts `tall`): a dog in nobody's painting, a man in a barber's chair. */
+const TALL: Readonly<Record<string, number>> = Object.assign({}, ...looks.map((l) => l.tall ?? {}));
+
 /**
  * A figure's idle height as a share of the detective's: the manifest's when the finals have one, else a rat is small and
  * everyone else stands as tall as the detective (the maintainer's ruling, 2026-12-03: "An enemy stands as tall as the
  * detective unless the story makes it small (a rat) or big").
  */
 function heightShare(id: string, role: string): number {
+  // The manifest says how tall he stands, which is not how tall he is in his chair.
+  const own = standsAsHimself(id) && !keepsPose(id) ? undefined : TALL[id];
+  if (own !== undefined) return own;
   const h = artManifest()?.characters[artIdOf(id)]?.height;
   if (h !== undefined) return h / (STAGE.feet - STAGE.head);
   return role === "swarm" ? SWARM : 1;

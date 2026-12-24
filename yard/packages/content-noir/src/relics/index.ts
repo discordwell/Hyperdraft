@@ -1,4 +1,4 @@
-// The 56 relics of bible part 4 section 8, by job.
+// The 79 relics of bible part 4 section 8, by job.
 
 import type { RelicDef } from "@yard/core";
 import { archetypeRelics } from "./archetype.ts";

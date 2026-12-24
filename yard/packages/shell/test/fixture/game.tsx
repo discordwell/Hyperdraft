@@ -166,7 +166,7 @@ function beatsOf(e: TinyEvent): readonly Beat[] {
     case "guard":
       return [{ beat: "guard", who: e.who, amount: e.amount }];
     case "played":
-      return [{ beat: "pose", who: "hero", pose: "attack" }];
+      return [{ beat: "pose", who: "hero", pose: "attack", at: ["foe"] }];
     case "drew":
       return [{ beat: "card", uid: e.uid, from: "pile", to: "hand" }];
     case "arrive":
@@ -272,6 +272,7 @@ export const tiny: GameClient<TinyShape> = defineGame<TinyShape>({
     reach: ["hand"],
     pending: () => null,
   },
+  runSaid: (o) => ({ where: `in fight ${o.fights + 1}`, by: o.result === null ? null : { name: "The foe", foe: "foe" } }),
   audio: null,
   hooks: null,
 });

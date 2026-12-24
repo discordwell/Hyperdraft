@@ -216,7 +216,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0.27, 220, 0.06, 0.6);
   }),
   // Blocks freeze: a crackle of rime and a cold glint.
-  "course.rimed": fx(440, -5, (s) => {
+  "course.frost": fx(440, -5, (s) => {
     s.grains({ at: 0, span: 0.35, count: 45, dur: [0.002, 0.006], freq: [3500, 9000], q: 4, db: [-14, -2], accel: 0.8 });
     glow(s, 0, 2400, 0.3, 0.3);
   }),

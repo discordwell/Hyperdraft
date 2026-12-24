@@ -4,17 +4,18 @@
 // League's servants carry light; the house's things are shadow with one lit window. "Grows" is the maintainer's ruling
 // 17: "an ordinary enemy left alive gets worse with time".
 
-import type { ActionDef, EnemyDef, PatternDef, StepGrowth } from "@yard/core";
+import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
-import { LETTER_BURNED, LETTER_FOUND } from "../flags.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
+import { HESITATES, action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, summon, throughBlock } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
 export const USHER = enemyId("usher");
 export const CHORISTER = enemyId("chorister");
 export const HOLLOW_MAN = enemyId("hollow_man");
+export const CART_PASSENGER = enemyId("cart_passenger");
 export const GUEST_FROM_BELOW = enemyId("guest_from_below");
 export const PALE_CRAWLER = enemyId("pale_crawler");
 /** Story v2 C10 (the split's ruling 12): the Alderman's Reflection, out of the glass when his meter fills. */
@@ -23,11 +24,18 @@ export const ASHWORTHS_REFLECTION = enemyId("ashworths_reflection");
 export const ASHWORTH = enemyId("ashworth");
 /** Story v2 C9 (the split's ruling 11): the Ashworths' butler, Act 1's man in the study, drawn on `char.butler`. */
 export const GRAVES = enemyId("graves");
+/** Who you let them take in The Client Wants to Go (fights/client.ts), as he is at the last case. */
+export const LUND_MASKED = enemyId("caspar_lund_masked");
+/** Big Sal, as he comes back when you told the man with the lamp where to find him (callers.ts). */
+export const SAL_MASKED = enemyId("big_sal_masked");
 export const VAIL = enemyId("vail");
 export const PENHALLOW = enemyId("penhallow");
 
-/** Rule 142: the Usher's Hush, "its case's step asks 1 more, once". */
-const HUSHED: StepGrowth = { grow: 1 };
+/**
+ * Act 3's own rule (docs/yard/four-dollars/fights.md, rules 5 and 6): the people Ashworth has at the glass get up again,
+ * half as strong, so clearing a room buys two turns and the case's steps end it.
+ */
+export const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5000 };
 
 // First pass (acts-build, 2026-12-06): Act 3's regulars at about 0.85 of section 2.1's HP and hits. The expert reached
 // Act 3 in 63 of 100 runs and died before its boss in 27 of the 38 that did; Act 3's ordinary cases cost it 16 to 20 HP.
@@ -42,48 +50,60 @@ const HUSHED: StepGrowth = { grow: 1 };
 // 58% of Hard runs, its Act 3 elites cost it 5.4 HP (the elite band 14 to 21) and its Act 3 fights no more than Act 2's:
 // power meets power (BRIEF 5.10). The Lamplighter's palm stays 5 and its lamp's 6 (at 6, The New Lamp's opening reads 25
 // for a starter deck, over Act 3's ordinary band: lint 8).
-const brassPole = action("brass_pole", "Brass Pole", [attack(11)], "club");
-/** Rule 145 (run-whole.md R7): the first Chalked Palm an encounter adds stays the act, any later one leaves with the encounter. */
-const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(5), { op: "addJunk", card: CHALKED_PALM, to: "discard" }], "fist");
+// Since nobody swings on turn 1 (Tuning.firstInWait) a fight has one turn of blows fewer, so every regular's hits are a
+// quarter harder again, and the elites', whose fights are long, as they were.
+const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
+/**
+ * The chalk on your hand is a dead card for the rest of the act (rule 145: one a case), so it can be refused: Block the
+ * blow and the palm stays clean (the owner, 2026-12-22: "It would be nice to be able to avoid taking them if we desire").
+ * The blow is big enough that stopping it takes a good part of a hand: at 9 a careful player stopped it for little, and
+ * Every Death in Harrow cost 12 HP on Hard where it had cost 15; at 12, here and in the Recorder's book, it costs 15.
+ */
+const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
-const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(6)] }], "flame");
+const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
-export const HYMNAL = action("hymnal", "Hymnal", [attack(11)], "club");
+export const HYMNAL = action("hymnal", "Hymnal", [attack(14)], "club");
 const stands = action("stands", "Just Stands There", []);
-const showYouOut = action("show_you_out", "Show You Out", [attack(11), apply("grit", 1, self)], "club");
+const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("grit", 1, self)], "club");
 
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
-  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, pattern: cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), triggers: [] },
+  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), triggers: [] },
   // Never attacks; keeps the room staffed: kill a Lamplighter and he rings for another. Up to 1 Lamplighter, was 2
   // (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand").
   {
-    id: MASKED_GUEST, name: "Masked Guest", acts: [3], role: "support", hp: 38,
+    id: MASKED_GUEST, name: "Masked Guest", acts: [3], role: "support", hp: 38, getsUp: GETS_UP,
     pattern: cycle([], [action("ring_for_the_staff", "Ring for the Staff", [summon(LAMPLIGHTER, 1, 1)]), action("shield", "Shield", [{ op: "gainBlock", amount: 12, target: { sel: "leftOfSelf" } }])]),
     triggers: [],
   },
-  // Grows: 1 Grit a swing. He swings first, so a case that opens with him hits on turn 1; Hush is always his second action.
+  // Grows: 1 Grit a swing. He swings first, so a case that opens with him hits on turn 1; Hush is always his second action,
+  // and the hardest he hits.
   {
-    id: USHER, name: "Usher", acts: [3], role: "bruiser", hp: 46,
-    pattern: cycle([showYouOut, action("hush", "Hush", [{ op: "rewriteStep", step: { step: "own" }, to: HUSHED }])], [showYouOut]),
+    id: USHER, name: "Usher", acts: [3], role: "bruiser", hp: 46, getsUp: GETS_UP,
+    pattern: cycle([showYouOut, action("hush", "Hush", [attack(21)], "club")], [showYouOut]),
     triggers: [],
   },
   // Grows: every enemy +1 Grit every other turn (act3-staged.md section 2.1: 40 HP, Hymnal 9; the committed sample was 34 and 6).
-  { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 48, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
+  { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 48, getsUp: GETS_UP, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
   // Grows: nothing. He waits, and the people around him grow. He leaves when named (the Man in the Rain's step).
-  { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 96, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(15)], "reach"), stands]), triggers: [] },
+  { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 96, getsUp: GETS_UP, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(19)], "reach"), stands]), triggers: [] },
+  // He was paid for. He got off again.
+  { id: CART_PASSENGER, name: "Passenger", acts: [3], role: "minion", hp: 30, getsUp: GETS_UP, pattern: cycle([], [action("wants_to_go_home", "Wants to Go Home", [attack(9)], "reach")]), triggers: [] },
   // A Tenant. Grows: +2 Grit a strike. Rule 140: when any step fills, it goes back into the dark.
   {
-    id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 31,
-    pattern: cycle([], [action("strikes", "Strikes", [attack(9), apply("grit", 2, self)], "reach")]),
+    id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,
+    pattern: cycle([], [action("strikes", "Strikes", [attack(11), apply("grit", 2, self)], "reach")]),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
+  { id: LUND_MASKED, name: "Caspar Lund", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("so_sorry_about_this", "So Sorry About This", [attack(12)], "club")]), triggers: [] },
+  { id: SAL_MASKED, name: "Big Sal", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("nothing_personal_sloane", "Nothing Personal, Sloane", [attack(12)], "fist")]), triggers: [] },
   // Grows: Bleeding on you.
   {
     id: PALE_CRAWLER, name: "Pale Crawler", acts: [3], role: "bruiser", hp: 50,
     // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 1 Bleeding a Bite (section 2.1 said 2): two
     // Crawlers opening the Spur killed 4 of 5.
-    pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(15), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Sinks into the Coal", [gainBlock(15)])]),
+    pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(19), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Sinks into the Coal", [gainBlock(15)])]),
     triggers: [],
   },
   // Counted with the boss (act3-staged.md section 2.2): his meter stands him up out of the glass. Story v2 C10: Hale's
@@ -100,6 +120,8 @@ const crescendo = action("crescendo", "Crescendo", [attack(8, 3)], "club");
 export const DOWNBEAT = action("downbeat", "Downbeat", [apply("grit", 1, allEnemies)]);
 export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("grit", 2, self)]);
 /** Story v2 C9: Graves's knife, twice in his cycle. */
+const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
+const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
 
 export const act3Elites: readonly EnemyDef[] = [
@@ -107,23 +129,24 @@ export const act3Elites: readonly EnemyDef[] = [
   // Door, once in every four. run-whole.md R4 (2026-12-06): letter_found makes him hesitate (his master's letter in your
   // hand), letter_burned lets him open on Grit (the papers burned, nothing left to hide); the two never both hold.
   {
-    id: GRAVES, name: "Graves", acts: [3], role: "elite", hp: 100,
-    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)])], [
-      { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: action("hesitate", "Hesitate", []) },
+    id: GRAVES, name: "Graves", acts: [3], role: "elite", hp: 100, getsUp: GETS_UP,
+    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, ringForHelp], [
+      onceFilled("break_it", ringForHelp),
+      { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: HESITATES },
       { when: { swap: "flag", flag: LETTER_BURNED }, from: aLongLook, to: action("nothing_to_hide", "Stand Firm", [apply("grit", 2, self)]) },
     ]),
     triggers: [],
   },
   // Grows: Downbeat, once in every four. The Choir's Break the hymn swaps it for Downbeat, Alone (run-whole.md R10).
   {
-    id: VAIL, name: "Honoria Vail", acts: [3], role: "elite", hp: 120,
+    id: VAIL, name: "Honoria Vail", acts: [3], role: "elite", hp: 120, getsUp: GETS_UP,
     pattern: cycle([], [crescendo, DOWNBEAT, crescendo, action("rest", "Rest", [])], [{ when: { swap: "stepFilled", step: stepKey("break_the_hymn") }, from: DOWNBEAT, to: DOWNBEAT_ALONE }]),
     triggers: [],
   },
-  // Grows: every other action. His book puts a dead card on top of your next draw.
+  // Grows: every other action. His book puts a dead card on top of your next draw, if it gets through your Block.
   {
-    id: PENHALLOW, name: "The County Recorder", acts: [3], role: "elite", hp: 144,
-    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), action("enter_it_in_the_book", "Enter It in the Book", [{ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }, apply("grit", 1, self)])]),
+    id: PENHALLOW, name: "The County Recorder", acts: [3], role: "elite", hp: 144, getsUp: GETS_UP,
+    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), enterIt], [onceFilled("the_signature", enterIt)]),
     triggers: [],
   },
 ];

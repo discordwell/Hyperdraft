@@ -21,10 +21,14 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechChoicePick, mechHabitWorth, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { clocked } from "./clock.ts";
 import type { EvalWeights, LeafContext } from "./eval.ts";
-import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
+import { canMake, listsMoves, sameMove, turnMoves } from "./moves.ts";
+import type { Ahead } from "./next-turn.ts";
+import { quickTake, searchWide } from "./wide-search.ts";
 
 export type T2Params = {
   /** Nodes kept per depth. */
@@ -73,6 +77,11 @@ export type T2Params = {
    * worst took 624 s, every leaf growing its end-of-turn payloads round after round.
    */
   readonly maxSteps?: number;
+  /**
+   * The player's best few lines played one turn on before one is chosen (next-turn.ts). Read by the player at its own
+   * decisions (bots.ts), never inside a search. Absent: the search's best line is played.
+   */
+  readonly ahead?: Ahead | undefined;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
@@ -109,19 +118,19 @@ function unseenAverage(es: EncSim): number {
  * of it, with the gap up to a full hand valued at the unseen pile's average
  * card, as cards after the window are unseen.
  */
-export function scryObjective(es: EncSim, window: readonly CardUid[], unseen = unseenAverage(es)): number {
-  return windowValue(es, window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseen;
+export function scryObjective(es: EncSim, window: readonly CardUid[], unseen = unseenAverage(es), read = windowReader(es)): number {
+  return read(window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseen;
 }
 
 /** `card` at its best place in `window` (the earliest wins a tie), or left out (discarded) when leaving it out is better than every place. */
-function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid, unseen = unseenAverage(es)): CardUid[] {
+function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid, unseen: number, read: ReturnType<typeof windowReader>): CardUid[] {
   let best: { w: CardUid[]; v: number } | null = null;
   for (let i = 0; i <= window.length; i++) {
     const w = [...window.slice(0, i), card, ...window.slice(i)];
-    const v = scryObjective(es, w, unseen);
+    const v = scryObjective(es, w, unseen, read);
     if (best === null || v > best.v + 1e-9) best = { w, v };
   }
-  return best !== null && best.v + 1e-9 >= scryObjective(es, window, unseen) ? best.w : [...window];
+  return best !== null && best.v + 1e-9 >= scryObjective(es, window, unseen, read) ? best.w : [...window];
 }
 
 /**
@@ -139,13 +148,14 @@ export function scryChoice(es: EncSim): Action {
   let w = [...es.enc.piles.window];
   // The unseen pile does not change while the window is chosen: its average is read once.
   const unseen = unseenAverage(es);
-  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card, unseen);
-  let v = scryObjective(es, w, unseen);
+  const read = windowReader(es);
+  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card, unseen, read);
+  let v = scryObjective(es, w, unseen, read);
   for (let pass = 0; pass < 2 * shown.length; pass++) {
     let moved = false;
     for (const card of shown) {
-      const next = bestPlace(es, w.filter((u) => u !== card), card, unseen);
-      const nv = scryObjective(es, next, unseen);
+      const next = bestPlace(es, w.filter((u) => u !== card), card, unseen, read);
+      const nv = scryObjective(es, next, unseen, read);
       if (nv > v + 1e-9) {
         w = next;
         v = nv;
@@ -179,17 +189,22 @@ export function scryExact(es: EncSim): Action {
   if (all === null) return scryChoice(es);
   let best: { w: CardUid[]; v: number } | null = null;
   const unseen = unseenAverage(es);
+  const read = windowReader(es);
   for (const w of all) {
-    const v = scryObjective(es, w, unseen);
+    const v = scryObjective(es, w, unseen, read);
     if (best === null || v > best.v + 1e-9) best = { w, v };
   }
   return { t: "scryPlace", window: best!.w };
 }
 
-/** V12 and V13, one card at a time: put the best card on top; Exhaust Junk, then cards worth less than nothing. */
+/** V12 and V13, one card at a time: put the best card on top; Exhaust Junk, then cards worth less than nothing. A module's choice is answered as the module says. */
 export function handChoice(es: EncSim): Action {
   const pending = es.enc.pending;
   if (pending === null || pending.choice.choice === "scryPlace") throw new Error("handChoice: no hand choice pending");
+  if (pending.choice.choice === "exhaustFromHand" && pending.choice.by !== undefined) {
+    const card = mechChoicePick(es, pending.choice.by);
+    return card === null ? { t: "doneChoosing" } : { t: "chooseCard", card };
+  }
   const options = handChoiceOptions(es.enc);
   const scored = options
     .filter((a): a is Extract<Action, { t: "chooseCard" }> => a.t === "chooseCard")
@@ -205,15 +220,52 @@ export function handChoice(es: EncSim): Action {
 }
 
 /** The answer to a pending choice; `exactScry` answers a scry by trying every answer (scryExact) instead of scryChoice. */
-export function pendingChoice(es: EncSim, exactScry = false): Action {
+export function pendingChoice(es: EncSim, exactScry = false, counter: SearchCounter = { steps: 0 }): Action {
+  if (takesOne(es)) return listsMoves(es.game) ? quickTake(es, counter) : takeChoice(es, TAKE_QUICK, { steps: 0 }).action;
   if (es.enc.pending?.choice.choice === "scryPlace") return exactScry ? scryExact(es) : scryChoice(es);
   return handChoice(es);
+}
+
+/** Whether the pending scry takes one card into the hand (core Choice `take`; Pelagic's draw `pick`, 2026-12-21). */
+export const takesOne = (es: EncSim): boolean => es.enc.pending?.choice.choice === "scryPlace" && es.enc.pending.choice.take === 1;
+
+/** The search a take-one answer is read with where no searching bot answers it itself (inside a search, a rollout, C3): G1's. */
+const TAKE_QUICK: T2Params = { ...T2_DEFAULTS, maxNodes: 1, beam: 1, chanceSamples: 0, chanceBeam: 1, chanceNodes: 1 };
+
+/**
+ * A scry that takes one card into the hand (core Choice `take`): each card shown is taken in a copy and the turn after
+ * it searched with `params`; the card whose best plan is worth most is taken, the first shown of equals. The window
+ * objective of the other scries prices a card by its face, which says nothing of a game whose faces are its module's
+ * (Pelagic's are one operation each), so a card is priced by the turn it makes. Returns the answer, and the copy and
+ * the search of the card taken, so a bot can play the plan it found, and each card's value in the order shown.
+ */
+export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter): { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly values: readonly number[] } {
+  let best: { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly value: number } | null = null;
+  const values: number[] = [];
+  const shown = scryShown(es.enc);
+  // A search over a module's own moves spends all it may (wide-search.ts), so each card has an equal share of the steps.
+  const share = listsMoves(es.game) && counter.cap !== undefined ? Math.max(1, Math.floor((counter.cap - counter.steps) / shown.length)) : null;
+  for (const card of shown) {
+    const action: Action = { t: "scryPlace", window: [card] };
+    const child = simOf(es.game, es.state);
+    applyInPlace(child, action);
+    counter.steps++;
+    resolvePending(child, counter);
+    const own: SearchCounter = share === null ? counter : { steps: 0, cap: share };
+    const result = child.enc.outcome === null && child.enc.pending === null ? searchTurn(es.game, child.state, params, own) : null;
+    if (own !== counter) counter.steps += own.steps;
+    const value = result === null ? evaluate(child, params.weights, NO_CONTEXT) : result.plans[0]!.value;
+    values.push(value);
+    if (best === null || value > best.value + 1e-9) best = { action, state: child.state, result, value };
+  }
+  if (best === null) throw new Error("takeChoice: no scry is pending");
+  return { ...best, values };
 }
 
 /** Answers every pending choice with the policies above. */
 export function resolvePending(es: EncSim, counter: SearchCounter): void {
   for (let guard = 0; es.enc.pending !== null && es.enc.outcome === null && guard < 64; guard++) {
-    applyInPlace(es, pendingChoice(es));
+    applyInPlace(es, pendingChoice(es, false, counter));
     counter.steps++;
   }
 }
@@ -288,7 +340,8 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   };
   const stop = (): boolean => spent(counter);
   const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
-  if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  // A turn that cannot end yet (Pelagic's stones wait for their colours): worth less than anything that goes on.
+  if (ranked === null) return { value: 10 * w.loss, payload: payloadsOf(game).none(es), kind: "unended" };
   let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
   // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
@@ -314,6 +367,32 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   const leafLoses = (leaf: LeafRead): boolean => leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0);
   const shortBy = probes && leafLoses(scored.get(best.payload)!) ? short(best.payload) : 0;
   return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
+}
+
+/**
+ * The `k` best ends of the turn from a player-phase sample, best first: the payload search the leaf runs (at `beam`),
+ * each payload valued at the leaf one enemy turn on. C3 takes them as its candidates where a turn is one end and no play
+ * (encounter-search.ts): there the turn search returns one plan, so C3 had one candidate and played as T2. `size`: how
+ * often the end was grown to reach it, 0 for one the module offers as it is.
+ */
+export function topPayloads(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, k: number, beam = T2_DEFAULTS.beam): (ScoredPayload & { readonly size: number })[] {
+  const es = simIn(game, state);
+  const scored = new Map<string, ScoredPayload & { readonly size: number }>();
+  const { search } = payloadsOf(game);
+  let size = 0;
+  const { grow } = search;
+  const sized = grow === undefined ? search : { ...search, grow: (at: EncSim, payload: string) => { size = (scored.get(payload)?.size ?? 0) + 1; return grow(at, payload); } };
+  growUnderBeam(es, sized, false, beam, (payload) => {
+    const known = scored.get(payload);
+    if (known !== undefined) return known.value;
+    const sim = simOf(game, state);
+    endTurnThroughEnemyTurn(sim, payload);
+    counter.steps++;
+    const v = evaluate(sim, w, NO_CONTEXT);
+    scored.set(payload, { payload, value: v, size });
+    return v;
+  }, undefined, () => spent(counter));
+  return [...scored.values()].sort((a, b) => b.value - a.value).slice(0, k);
 }
 
 /** What the payload search reads of a payload's leaf (`leafValue`): its outcome, Wren's health, and the foes as the kill probe ranks them. */
@@ -474,6 +553,24 @@ function greedyTurn(game: Game, state: GameState, params: T2Params, counter: Sea
 export type HabitTurns = { readonly all: number; readonly symbols: number };
 
 /**
+ * The most turns past the next that a Habit with a gate at the turn's start is tried in before it is worth nothing. A
+ * Bruiser deck gains Grit every turn, so from none to Hard-Boiled's 5 takes about two.
+ */
+const GATE_TURNS = 2;
+
+/**
+ * Whether the Habit `uid` acts as a turn starts only behind a gate (Hard-Boiled: "if you have 5 or more Grit"). That
+ * gate reads what earlier turns built, and a sample's next turn starts from the root with nothing played, so a gate shut
+ * there may open a turn or two later.
+ */
+function gatedAtTurnStart(game: Game, state: GameState, uid: CardUid): boolean {
+  const def = defOf(game, state.run, uid);
+  if (def.type !== "habit") return false;
+  const face = cardOf(state.run, uid).tier > 0 ? def.upgraded : def.base;
+  return face.passives.triggers.some((t) => t.on === "turnStart" && t.when !== null);
+}
+
+/**
  * What the Habit `uid` in hand is worth in play over `turns`: on
  * `habitSamples` re-drawn samples of the root, the turn ends here with
  * nothing played or spent and the Habit out of the deck; the next turn is
@@ -484,8 +581,18 @@ export type HabitTurns = { readonly all: number; readonly symbols: number };
  * energy for Old Partner's Fill) is paid only on those turns too: on the
  * others a player does not pay it. A sample where either turn ends the fight
  * counts as nothing: a Habit has no turns left to work in.
+ *
+ * A Habit gated as the turn starts (gatedAtTurnStart) that changes nothing in
+ * the next turn is tried in the turn after that, up to GATE_TURNS more, and
+ * counts over the turns left from the first one it works in. Read on the next
+ * turn alone, Hard-Boiled below 5 Grit was worth nothing even beside Bad
+ * Temper in play, and was spent for its wild in every fight. Tried later,
+ * beside Bad Temper in play it is played in 7 of 12 Act 1 elite cases (1
+ * before); an ordinary case closes before its Fill pays, and there it is
+ * still spent (2026-12-20).
  */
 export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: HabitTurns, params: T2Params, counter: SearchCounter): number {
+  const later = gatedAtTurnStart(game, root, uid) ? GATE_TURNS : 0;
   let total = 0;
   for (let k = 1; k <= params.habitSamples; k++) {
     const without = determinize(game, root, mix(root.run.seed, uid, k));
@@ -504,13 +611,25 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
       counter.steps++;
       if (s.enc.outcome === null) greedyTurn(game, state, params, counter);
     };
-    turn(withIt, wes);
-    turn(without, es);
-    if (wes.enc.outcome !== null || es.enc.outcome !== null) continue;
-    const onCase = caseValue(wes, params.weights) - caseValue(es, params.weights);
-    const rest = evaluate(wes, params.weights) - evaluate(es, params.weights) - onCase;
+    let onset = 0;
+    let onCase = 0;
+    let rest = 0;
+    let ended = false;
+    for (;;) {
+      turn(withIt, wes);
+      turn(without, es);
+      if (wes.enc.outcome !== null || es.enc.outcome !== null) {
+        ended = true;
+        break;
+      }
+      onCase = caseValue(wes, params.weights) - caseValue(es, params.weights);
+      rest = evaluate(wes, params.weights) - evaluate(es, params.weights) - onCase;
+      if (onCase !== 0 || rest !== 0 || onset >= later || onset + 1 >= turns.all) break;
+      onset++;
+    }
+    if (ended) continue;
     const bought = onCase > 0 && rest < 0;
-    total += (bought ? onCase + rest : onCase) * turns.symbols + (bought ? 0 : rest) * turns.all;
+    total += (bought ? onCase + rest : onCase) * Math.max(0, turns.symbols - onset) + (bought ? 0 : rest) * Math.max(0, turns.all - onset);
   }
   return params.habitSamples <= 0 ? 0 : total / params.habitSamples;
 }
@@ -528,11 +647,15 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
   const habits = es.enc.piles.hand.filter((h) => defOf(game, es.run, h.uid).type === "habit");
   if (habits.length === 0) return { ...NO_CONTEXT, dues };
   const left = caseTurnsLeft(es, paceOf(es, params.weights));
-  const all = Math.max(0, left.turns - 1);
+  const all = Math.max(0, Math.max(left.turns, mechTurnsLeft(es)) - 1);
   const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
   const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
   const values = new Map<CardUid, number>();
-  for (const h of habits) values.set(h.uid, all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter));
+  for (const h of habits) {
+    const tried = all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter);
+    const own = mechHabitWorth(es, h.uid);
+    values.set(h.uid, own > 0 ? Math.max(tried, own) : tried);
+  }
   return { habits: values, dues };
 }
 
@@ -546,8 +669,24 @@ function killCanWin(es: EncSim): boolean {
   if (enc.enemies.length === 0 || staysAtZero(es.game)) return false;
   const open = openBeatIndex(enc.progress.beats);
   const left = enc.progress.beats.flatMap((b, i) => b.steps.filter((s) => !s.filled).map((s) => ({ s, i })));
-  if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal === "defeat"))) return true;
-  return enc.tier === "normal" && enc.waves.every((w) => w.came > 0);
+  if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal !== "symbols"))) return true;
+  // Of steps any one of which is enough, one blow may do it.
+  if (open === enc.progress.beats.length - 1 && enc.progress.beats[open]?.any === true && enc.progress.beats[open].steps.some((s) => s.def.goals.some((g) => g.goal !== "symbols"))) return true;
+  return enc.tier === "normal" && es.game.content.cases[enc.caseId]?.shut !== true && enc.waves.every((w) => w.came > 0);
+}
+
+/**
+ * The health and Block to get through before a kill ends the encounter (killCanWin): for each step left, the weakest foe
+ * whose defeat fills it, or the whole room where clearing it passes the case, whichever is less. Infinity where no kill can.
+ */
+export function leftToKill(es: EncSim): number {
+  if (!killCanWin(es)) return Infinity;
+  const { enemies, progress, tier } = es.enc;
+  const stands = (e: (typeof enemies)[number]): number => e.hp + e.block;
+  const steps = progress.beats.flatMap((b) => b.steps.filter((s) => !s.filled));
+  const named = steps.length === 0 ? Infinity : steps.reduce((sum, s) => sum + Math.min(...s.def.goals.flatMap((g) => (g.goal === "defeat" ? enemies.filter((e) => (typeof g.enemy === "object" ? e.cast === g.enemy.cast : e.enemy === g.enemy)).map(stands) : []))), 0);
+  const room = tier === "normal" ? enemies.reduce((sum, e) => sum + stands(e), 0) : Infinity;
+  return Math.min(named, room);
 }
 
 /**
@@ -565,7 +704,7 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
     if (expanded >= cap) return null;
     expanded++;
     const es = simIn(game, state);
-    for (const play of playActionsOf(es)) {
+    for (const play of turnMoves(es)) {
       const child = cloneState(state);
       const ces = simIn(game, child);
       const mark = chanceMark(ces);
@@ -604,11 +743,12 @@ function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
  * searches use it, so they never recurse). `ctx` is the root's LeafContext,
- * which a continuation search inherits; a root search builds its own.
+ * which a continuation search inherits; a root search builds its own, with the fight's clock (clock.ts).
  */
 export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx?: LeafContext): SearchResult {
   const w = params.weights;
-  const leafCtx = ctx ?? rootContext(game, root, params, counter);
+  const leafCtx = ctx ?? clocked(rootContext(game, root, params, counter), simIn(game, root));
+  if (listsMoves(game)) return searchWide(game, root, params, counter, leafCtx);
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
@@ -628,7 +768,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
       }
       expanded++;
       const es = simIn(game, node.state);
-      for (const play of playActionsOf(es)) {
+      for (const play of turnMoves(es)) {
         if (spent(counter)) {
           capHit = true;
           break;
@@ -729,7 +869,7 @@ function polish(game: Game, root: GameState, best: Plan, params: T2Params, count
   const restOn = (sample: GameState, prefix: readonly Action[]): { value: number; plays: Action[]; end: string | null } | null => {
     const es = simOf(game, sample);
     for (const play of prefix) {
-      if (!playActionsOf(es).some((a) => a.t === "play" && play.t === "play" && a.card === play.card && a.target === play.target)) return null;
+      if (!canMake(es, play)) return null;
       applyInPlace(es, play);
       counter.steps++;
       resolvePending(es, counter);
@@ -777,7 +917,7 @@ function polish(game: Game, root: GameState, best: Plan, params: T2Params, count
 
 /** Whether two lines are the same plays in the same order. */
 function sameLine(a: readonly Action[], b: readonly Action[]): boolean {
-  return a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+  return a.length === b.length && a.every((x, i) => sameMove(x, b[i]!));
 }
 
 /** The place of the first play of `plays` that meets hidden information on `root`, or null when none does. */
@@ -801,9 +941,7 @@ function polishLine(game: Game, root: GameState, best: Plan, params: T2Params, c
     const done: Action[] = [];
     for (const play of plays) {
       if (spent(counter)) return null;
-      if (play.t !== "play") return null;
-      const legal = playActionsOf(es).some((a) => a.t === "play" && a.card === play.card && a.target === play.target);
-      if (!legal) return null;
+      if (!canMake(es, play)) return null;
       const mark = chanceMark(es);
       applyInPlace(es, play);
       counter.steps++;

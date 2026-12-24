@@ -117,8 +117,9 @@ The wiki is generated from content and is a required deliverable.
 - **Manual:** `pnpm wiki:manual` writes the manual, one Markdown file built
   from the same data as the site, which the site also shows as a page. It is
   what a first-time player, or a model newcomer, reads before playing: the
-  rules in plain words, then every card, relic and Act 1 enemy, and a
-  glossary. It holds no case walkthroughs and nothing from Acts 2 and 3.
+  rules in plain words, then every card (its name, type, cost and symbols;
+  its text and upgrade are on the card and its page), relic and Act 1 enemy,
+  and a glossary. It holds no case walkthroughs and nothing from Acts 2 and 3.
 
 ## 4. The evals
 

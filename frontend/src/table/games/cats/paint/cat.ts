@@ -243,9 +243,11 @@ export interface Mien {
   /** Which way it looks: -1 left, 1 right. */
   look?: number;
   sick?: boolean;
+  /** It glares at somebody. */
+  cross?: boolean;
 }
 export function paintHead(L: Leaf, s: Drawn, o: Mien = {}) {
-  const { eyes = 'open', ears = 'up', look = 0, sick = false } = o,
+  const { eyes = 'open', ears = 'up', look = 0, sick = false, cross = false } = o,
     R = rng(s.id + 'head'),
     g = L.g,
     [amp, per] = edge(s),
@@ -430,7 +432,7 @@ export function paintHead(L: Leaf, s: Drawn, o: Mien = {}) {
     const ex = 10 * S + look * 1.6,
       closed = eyes === 'shut' || ((s.wink || s.wear === 'patch') && S > 0),
       happy = eyes === 'happy',
-      wide = eyes === 'wide' || (eyes === 'open' && !!s.startled);
+      wide = eyes === 'wide' || (eyes === 'open' && !!s.startled && !cross);
     g.lineCap = 'round';
     const lidCol = dark
         ? '#0f0e18'
@@ -476,13 +478,13 @@ export function paintHead(L: Leaf, s: Drawn, o: Mien = {}) {
     }
     let up = 8.6,
       lo = 7,
-      tilt = s.slit || s.angry ? 2.6 : 1.2;
-    const lid = eyes === 'half' ? 0.55 : wide ? 0 : s.lid || (s.slit ? 0.2 : 0);
+      tilt = cross ? 5 : s.slit || s.angry ? 2.6 : 1.2;
+    const lid = eyes === 'half' ? 0.55 : wide ? 0 : cross ? 0.24 : s.lid || (s.slit ? 0.2 : 0);
     if (wide) {
       up = 10.2;
       lo = 9;
     }
-    if (s.angry && !wide) tilt = 4;
+    if (s.angry && !wide && !cross) tilt = 4;
     const a = [ex - 6.3 * S, 1.6 + tilt * 0.5],
       b = [ex + 6.6 * S, -tilt],
       eye = new Path2D();
@@ -603,8 +605,8 @@ export function paintHead(L: Leaf, s: Drawn, o: Mien = {}) {
   wear(L, s, R);
 }
 
-/** How it feels, which is all the choice there is: ears up, ears back (it loses), or sick. */
-export type Mood = 'up' | 'back' | 'sick';
+/** How it feels, which is all the choice there is: ears up, ears back (it loses), ears back and a glare (there is somebody to fight), or sick. */
+export type Mood = 'up' | 'back' | 'cross' | 'sick';
 
 export interface Painted {
   /** What the body and the tail show, in the cat's own units; the head shows `HEADBOX` around `head`. */
@@ -636,7 +638,7 @@ export function frameOf(key: string, name: PoseName, mood: Mood = 'up'): Frame {
     tail: { x: P.tail.base[0] * (P.hang ? 1 : w), y: P.tail.base[1], front: !!P.tail.front, still: !!P.tail.still },
     tag: P.tag ? [P.tag[0] * w, P.tag[1] * h] : null,
     shadow: P.shadow ? [P.shadow[0] * w, P.shadow[1], P.shadow[2] * w, P.shadow[3]] : null,
-    blinks: mood !== 'sick' && !P.sleep && !P.down && !P.happy,
+    blinks: mood !== 'sick' && !P.sleep && !P.down && !P.happy && !P.dizzy,
     size: s.size ?? 1,
     pose: P,
   };
@@ -654,7 +656,7 @@ export function paintCat(key: string, name: PoseName, px: number, mood: Mood = '
     return L.c;
   };
   const sick = mood === 'sick', ears = mood === 'up' ? 'up' : 'back';
-  const open = face({ eyes: sick ? 'dizzy' : P.wide ? 'wide' : P.half ? 'half' : P.happy ? 'happy' : P.sleep || P.down ? 'shut' : 'open', ears, sick });
-  const shut = P.sleep || sick || P.down || P.happy ? open : face({ eyes: 'shut', ears });
+  const open = face({ eyes: sick || P.dizzy ? 'dizzy' : P.wide ? 'wide' : P.half ? 'half' : P.happy ? 'happy' : P.sleep || P.down ? 'shut' : 'open', ears, sick, cross: mood === 'cross' });
+  const shut = P.sleep || sick || P.dizzy || P.down || P.happy ? open : face({ eyes: 'shut', ears });
   return { box, body: body.c, tail: tail.c, open, shut };
 }

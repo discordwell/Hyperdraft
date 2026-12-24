@@ -2,7 +2,7 @@
 
 Two workshops of 40. You win when theirs is at nothing. Each turn: 2 compute at first, one more every turn; your hand is filled to six; then build, weld, run programs in any order and attack once.
 
-A robot is a chassis with parts welded over it. It rests the turn it is built; a part works at once. A hit goes from the outside in: last welded, first lost, chassis last. Damage stays. What is left of a hit goes on into the workshop, blocked or not.
+A robot is a chassis with parts welded over it. It rests the turn it is built; a part works at once. A hit goes from the outside in: last welded, first lost, chassis last. Damage stays. What is left of an attack goes on into the workshop, blocked or not.
 
 What comes off any robot falls into one yard. On your turn you may weld any part from it for 1 compute, whoever lost it.
 
@@ -10,7 +10,7 @@ Robots that attack are exhausted and cannot block in the other side's turn. Each
 
 ## The first hand
 
-You may put cards back once and draw as many. Do it without mercy: put back what costs 5 or more and most second copies, keep the few cards your deck page names. Most matches are over after four to eight turns of your own, so a dear card in the first hand is a card you do not have.
+You may put cards back once and draw as many. Do it without mercy: put back what costs 5 or more and most second copies, keep the few cards your deck page names. A hand that looks playable is the trap: keeping all of it cost twenty matches of a hundred against putting the poor cards back. Most matches are over after four to eight turns of your own, so a dear card in the first hand is a card you do not have.
 
 ## The turns that decide it
 

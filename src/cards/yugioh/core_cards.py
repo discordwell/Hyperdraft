@@ -283,14 +283,20 @@ monster("Sangan", 26202165, 3, "DARK", "Fiend", 1000, 600,
             d, me, cid, "take", by_name(d, monsters_in(d, d.deck[me], small)), "from_deck", me)})
 
 
-def _serpent_returns(d: Duel, me: int, cid: str) -> None:
+def _serpent_asks(d: Duel, me: int, cid: str) -> None:
     if cid in d.grave[me]:
+        Y.choose(d, me, cid, "take back", ["yes"], "serpent_returns", me, cid, may=True)
+
+
+@step
+def serpent_returns(d: Duel, me: int, cid: str, yes: Optional[str]) -> None:
+    if yes is not None and cid in d.grave[me]:
         d.grave[me].remove(cid)
         Y.to_hand(d, me, cid)
 
 
 monster("Sinister Serpent", 8131171, 1, "WATER", "Reptile", 300, 250,
-        "At the start of your turn it returns from your graveyard to your hand.", on={"start_in_grave": _serpent_returns})
+        "At the start of your turn you may take it back from your graveyard to your hand.", on={"start_in_grave": _serpent_asks})
 
 
 def _reaper_hurt(d: Duel, me: int, cid: str, direct: bool) -> None:
@@ -877,8 +883,8 @@ def from_hand_atk(d: Duel, me: int, pick: Optional[str]) -> None:
 
 
 monster("Marauding Captain", 2460565, 3, "EARTH", "Warrior", 1200, 400,
-        "When you Normal Summon it, summon a level 4 or lower monster from your hand. They cannot attack your other "
-        "Warriors.", on={"normal": _captain},
+        "When you Normal Summon it, summon a level 4 or lower monster from your hand. Your other Warriors cannot be "
+        "attacked.", on={"normal": _captain},
         guard=lambda d, seat, me, m: m.id != me.id and m.pos != SET and m.card.race == "Warrior")
 
 
@@ -1062,7 +1068,8 @@ def _falls_with(d: Duel, seat: int, b: Back) -> None:
 
 
 spell("Premature Burial", 70828912, "equip", "Pay 800: summon 1 monster from your graveyard in attack. If this card "
-      "goes, so does the monster.", pay=lambda d, me: 800, picks=_own_dead, do=_raise_held, gone=_falls_with)
+      "goes, so does the monster.", pay=lambda d, me: 800, picks=_own_dead, do=_raise_held, gone=_falls_with,
+      held="It brought back {it}: if this card goes, so does the monster.")
 
 
 def _steal(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1085,6 +1092,7 @@ def _steal_over(d: Duel, seat: int, b: Back) -> None:
 spell("Snatch Steal", 45986603, "equip", "Take 1 of their face-up monsters while this card stays. They gain 1000 at "
       "the start of each of their turns.", picks=lambda d, me, cid: one_of([m.id for m in d.up(1 - me)]) if d.room(me)
       else [], do=_steal, gone=_steal_over,
+      held="It holds {it}: when this card goes, the monster goes back. They gain 1000 at the start of each of their turns.",
       on={"their_start": lambda d, me, cid: Y.heal(d, 1 - me, 1000, cid)})
 
 
@@ -1258,16 +1266,27 @@ spell("Wave-Motion Cannon", 38992735, "continuous", "It charges at the start of 
       used=_cannon_fires)
 
 
-def _peace_pays(d: Duel, me: int, cid: str) -> None:
-    if d.lp[me] > 100:
-        d.lp[me] -= 100
-        d.say("pay", me, 100, cid)
+PEACE = 100
+
+
+def _peace_asks(d: Duel, me: int, cid: str) -> None:
+    if d.lp[me] > PEACE:
+        Y.choose(d, me, cid, f"pay {PEACE}", ["yes"], "peace_paid", me, cid, may=True)
     else:
         Y.destroy(d, [cid])
 
 
-spell("Messenger of Peace", 44656491, "continuous", "Monsters with 1500 ATK or more cannot attack. It costs you 100 at "
-      "the start of your turn.", lock=lambda d, side, seat, m: Y.attack_of(d, m) >= 1500, on={"start": _peace_pays})
+@step
+def peace_paid(d: Duel, me: int, cid: str, yes: Optional[str]) -> None:
+    if yes is None:
+        Y.destroy(d, [cid])
+    else:
+        d.lp[me] -= PEACE
+        d.say("pay", me, PEACE, cid)
+
+
+spell("Messenger of Peace", 44656491, "continuous", "Monsters with 1500 ATK or more cannot attack. At the start of your "
+      f"turn pay {PEACE} or it is destroyed.", lock=lambda d, side, seat, m: Y.attack_of(d, m) >= 1500, on={"start": _peace_asks})
 
 
 def _kneel_all(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1454,7 +1473,7 @@ trap("Ring of Destruction", 83555666, "normal", "Destroy 1 face-up monster. Both
 
 trap("Call of the Haunted", 97077563, "continuous", "Summon 1 monster from your graveyard in attack. If this card goes, "
      "so does the monster, and the other way round.", answers="attack end", picks=_own_dead, do=_raise_held,
-     gone=_falls_with)
+     gone=_falls_with, held="It brought back {it}: if one of the two goes, so does the other.")
 
 
 def _solemn_picks(d: Duel, me: int, cid: str) -> list[tuple]:
@@ -1564,6 +1583,7 @@ def _wheel_off(d: Duel, seat: int, b: Back) -> None:
 
 trap(WHEEL, 54704216, "continuous", "Bind 1 of their monsters: it can neither attack nor change how it stands, and costs "
      "them 500 at the start of each of your turns.", answers="attack end", own_turn=False, do=_wheel, gone=_wheel_off,
+     held="It binds {it}, which can neither attack nor change how it stands, and costs them 500 at the start of each of your turns.",
      picks=lambda d, me, cid: one_of([m.id for m in d.up(1 - me)]),
      lock=lambda d, side, seat, m: any(b.on == m.id and b.card.name == WHEEL for b in d.backs(side)),
      on={"start": lambda d, me, cid: Y.hurt(d, 1 - me, 500, cid) if d.spell(cid) and d.spell(cid).on else None})

@@ -62,6 +62,6 @@ describe("the steps that face left", () => {
     expect([...painted].sort()).toEqual(["book", "boot", "force", "lens", "lips", "look"]);
     const left = Object.values(noir.content.cases).flatMap((c) => c.beats.flatMap((b) => b.steps.filter((s) => s.faces === "left").map((s) => `${c.id} ${s.key} ${s.pose}`)));
     expect(left.length).toBeGreaterThan(8);
-    for (const s of left) expect(painted.has(s.split(" ")[2]!), s).toBe(true);
+    expect(left.filter((s) => !painted.has(s.split(" ")[2]!))).toEqual([]);
   });
 });

@@ -6,8 +6,9 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { Intro } from "../src/game.ts";
 import { introFacts } from "../src/game.ts";
-import { IntroPanel } from "../src/app/Intro.tsx";
+import { IntroPanel, introLayout, linesRoom } from "../src/app/Intro.tsx";
 import { INTRO_OPEN } from "../src/app/store.ts";
+import { boxFor } from "../src/layout/screens.ts";
 import { introScreenOf } from "../src/page.ts";
 import { tiny } from "./fixture/game.tsx";
 import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
@@ -109,7 +110,7 @@ describe("an introduction of screens", () => {
   });
 
   it("says in the page's facts every screen, the one drawn, and whether its picture is a stand-in", () => {
-    const none = { picture: () => null };
+    const none = { picture: () => null, standIn: () => () => "<svg/>" };
     expect(introFacts(screens, 1, none)).toEqual({
       who: "the courier",
       doing: "carrying the letter to the last town",
@@ -121,10 +122,57 @@ describe("an introduction of screens", () => {
       at: 1,
       standIn: true,
     });
-    expect(introFacts(screens, 1, { picture: (k) => (k === "panel/town" ? "town.webp" : null) }).standIn).toBe(false);
+    expect(introFacts(screens, 1, { ...none, picture: (k) => (k === "panel/town" ? "town.webp" : null) }).standIn).toBe(false);
+    // Drawn on its own painting, it is the game's picture; with another painting in it, a stand-in still.
+    const over = (file: string) => introFacts(screens, 1, { ...none, standIn: () => () => `<svg><image href="/assets/${file}"/></svg>` }).standIn;
+    expect([over("panel.town-B1x9_q2Z.webp"), over("char.eel.idle-B1x9_q2Z.webp")]).toEqual([false, true]);
     // One page of words says what it always said.
     expect(introFacts({ lines: ["x"], who: "w", doing: "d" }, 0, none)).toEqual({ who: "w", doing: "d" });
     expect([[], ["intro"], ["intro", "intro-screen:3"], ["intro-screen:0"]].map(introScreenOf)).toEqual([0, 0, 2, 0]);
+  });
+});
+
+// Regression (2026-12-22, seen on the live build at the owner's window, 1728 by 934): the first picture he ever saw ran up
+// under the run's bar, a third of the page stood empty under its one line, and a painting wider than the frame lost its
+// sides. A picture stands whole between the bar and its words, as large as that room gives.
+describe("where an introduction's picture stands", () => {
+  const barred: Intro = { ...screens, screens: [{ ...screens.screens![0], aspect: 1672 / 856 }, screens.screens![1]!, screens.screens![2]!], bar: 36, phoneBar: 48 };
+  const phoneAt = (w: number, h: number) => {
+    const b = boxFor({ w, h }, "phone", true);
+    if (!b.ok) throw new Error(`no phone box at ${w} by ${h}`);
+    return b.box;
+  };
+  const px = (tag: string, k: string): number => Number(new RegExp(`(?:^|[;"])${k}:([\\d.]+)px`).exec(tag)?.[1]);
+  const drawn = (at: number, w: number, h: number) => {
+    const box = h < 500 ? phoneAt(w, h) : boxAt(w, h);
+    const page = render(testStore({ game: { ...tiny, words: { ...tiny.words, intro: barred } } }).store, createElement(IntroPanel, { intro: barred, at, box, level: "off", onGo: () => {}, onSkip: () => {} }));
+    return { box, intro: tagsWith(page, { "data-region": "intro" })[0]!, picture: tagsWith(page, { "data-region": "intro-picture" })[0]! };
+  };
+  const shapes = [1672 / 856, 1672 / 941, 1672 / 941];
+
+  it("is whole, under the bar and over its words, at his window and on a phone", () => {
+    for (const [w, h] of [[1728, 934], [844, 390], [1024, 768]] as const)
+      for (const at of [0, 1, 2]) {
+        const { box, intro, picture } = drawn(at, w, h);
+        const phone = box.form === "phone";
+        const [pw, ph] = [px(picture, "width"), px(picture, "height")];
+        const top = px(intro, "padding-top");
+        expect(top).toBeGreaterThan(phone ? 48 : 36);
+        // On the desk its lines and the controls stand under it; on a phone the lines stand beside it.
+        const under = phone ? 44 : linesRoom(barred.screens![at]!) + 64;
+        expect(top + ph + under, `${w} by ${h}, screen ${at + 1}`).toBeLessThanOrEqual(box.size.h);
+        expect(pw).toBeLessThanOrEqual(box.size.w - 2 * px(intro, "padding"));
+        expect(Math.abs(pw / ph - shapes[at]!), "the painting's own shape").toBeLessThan(0.02);
+      }
+  });
+
+  it("is as large as its own words leave, and the controls stand still from screen to screen", () => {
+    const size = boxAt(1728, 934).size;
+    const at = [0, 1, 2].map((n) => introLayout(barred, n, size));
+    // It fills the room one way or the other: down to its words, or from margin to margin.
+    for (const [n, l] of at.entries()) expect(Math.min(size.h - (l.top + l.picture.h + 14 + linesRoom(barred.screens![n]!) + 64 + 28), size.w - 56 - l.picture.w)).toBeLessThan(2);
+    expect(at[0]!.picture.h).toBeGreaterThan(at[2]!.picture.h);
+    expect(new Set(at.map((l) => l.across)).size).toBe(1);
   });
 });
 

@@ -137,10 +137,10 @@ test(`with the keyboard last used: at most ${MAX_AT_REST} words at rest on every
  * Every pending choice's screen (screen look 2, defect 3, 2026-12-04): Snoop's scry on the cellar's first turn read 47
  * to 54 words at rest, its two instruction lines untagged as prompts, and no counted encounter had opened a choice, so
  * nothing held a choice's screen to the count. Each choice the rules have is opened here: the scry, a card put on top
- * of the draw pile (Tip-Off), and cards Exhausted from the hand (Process of Elimination).
+ * of the draw pile (Stack the Deck), and cards Exhausted from the hand (Process of Elimination).
  */
 const CHOICES: readonly { readonly name: string; readonly fixture: unknown; readonly play?: string; readonly choice: string }[] = [
   { name: "Snoop's scry, the cellar's first turn", fixture: { reference: "v2-cellar-open" }, play: "Snoop", choice: "scryPlace" },
-  { name: "Tip-Off: put two on top of the draw pile", fixture: { example: "client-topdeck", at: "end" }, choice: "topdeck" },
+  { name: "Stack the Deck: put two on top of the draw pile", fixture: { example: "client-topdeck", at: "end" }, choice: "topdeck" },
   { name: "Process of Elimination: Exhaust up to two", fixture: { example: "client-exhaust", at: "end" }, choice: "exhaustFromHand" },
 ];

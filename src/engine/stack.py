@@ -8,14 +8,16 @@ wait to resolve. Players can respond to items on the stack.
 from dataclasses import dataclass, field
 from typing import Callable, Literal, Optional, Any
 from enum import Enum, auto
+import functools
 import inspect
 
 from . import faults
+from .abilities import move_on
 from .types import (
     GameState, GameObject, ZoneType, CardType, Color,
-    Event, EventType, new_id
+    Event, EventType, PendingChoice, new_id
 )
-from .targeting import Target, TargetRequirement, TargetingSystem
+from .targeting import legal_target_ids, Target, TargetRequirement, TargetingSystem
 from .mana import ManaCost
 
 
@@ -193,6 +195,9 @@ class TriggeredStackItem:
     can_be_countered: bool = True
     can_be_copied: bool = True
     is_copy: bool = False
+    # Whether the effect only asks for targets and acts on them (``Interceptor.aims``), and those chosen, once it is on the stack.
+    aims: bool = False
+    aimed_at: Optional[list[str]] = None
     # Optional bag of metadata for downstream consumers (test harnesses,
     # logs, future MOC ordering work).
     additional_data: dict = field(default_factory=dict)
@@ -221,6 +226,9 @@ def process_pending_triggers(state: GameState, stack_manager: 'StackManager') ->
     player's triggers, current order is preserved (each player would
     technically choose their own order — we keep registration order as a
     deterministic default for tests).
+
+    One that aims (``TriggeredStackItem.aims``) has its targets chosen first (CR 603.3d), and with nothing to target it
+    is gone. While its controller chooses, the ones after it go on waiting.
 
     Returns the number of triggers put on the stack.
     """
@@ -253,12 +261,58 @@ def process_pending_triggers(state: GameState, stack_manager: 'StackManager') ->
         if pid not in apnap_order:
             apnap_order.append(pid)
 
-    pushed = 0
-    for pid in apnap_order:
-        for trig in by_player.get(pid, []):
-            stack_manager.push_triggered_ability(trig)
-            pushed += 1
-    return pushed
+    waiting = [trig for pid in apnap_order for trig in by_player.get(pid, [])]
+    held = len(stack_manager.items)
+    while waiting:
+        if not waiting[0].aims:
+            stack_manager.push_triggered_ability(waiting.pop(0))
+            continue
+        if state.pending_choice is None:
+            _choose_targets(state, stack_manager, waiting.pop(0))
+        if state.pending_choice is not None:
+            break
+    state.pending_triggers = waiting + state.pending_triggers
+    return len(stack_manager.items) - held
+
+
+def _picked(option: Any) -> str:
+    return str(option["id"] if isinstance(option, dict) else option)
+
+
+def _asks(state: GameState, trig: TriggeredStackItem) -> Optional[PendingChoice]:
+    """The choice of targets the effect of an ability that aims opens now, unanswered; None where nothing can be a target."""
+    from .pipeline.handlers.targeting import _handle_target_required
+
+    before, state.pending_choice, state.aiming = state.pending_choice, None, True
+    try:
+        for event in faults.effect(state, trig.source_id, "ability", trig.effect_fn, trig.trigger_event, state) or []:
+            if event.type is EventType.TARGET_REQUIRED:
+                _handle_target_required(event, state)
+        return state.pending_choice
+    finally:
+        state.pending_choice, state.aiming = before, False
+
+
+def _choose_targets(state: GameState, stack_manager: 'StackManager', trig: TriggeredStackItem) -> None:
+    """``trig``'s controller chooses its targets, and it goes on the stack with them. A bot has chosen when this returns."""
+    from .pending_choice_helpers import resolve_pending_choice_inline
+
+    choice = _asks(state, trig)
+    if choice is None:
+        return
+    choice.callback_data = {**choice.callback_data, 'handler': functools.partial(_aimed, trig, stack_manager)}
+    state.pending_choice = choice
+    for event in resolve_pending_choice_inline(state)[0]:
+        state._game.emit(event)
+
+
+def _aimed(trig: TriggeredStackItem, stack_manager: 'StackManager', choice: PendingChoice, selected: list,
+           state: GameState) -> list[Event]:
+    trig.id = f"{trig.source_id}-{state.next_timestamp()}"  # TARGET_CHOSEN names it in the event log: no random id there
+    trig.aimed_at = [_picked(picked) for picked in selected]
+    trig.chosen_targets = [[Target(id=target, is_player=target in state.players) for target in trig.aimed_at]]
+    stack_manager.push_triggered_ability(trig)
+    return build_target_chosen_events(trig.id, trig.controller, trig.chosen_targets)
 
 
 @dataclass
@@ -447,8 +501,11 @@ class StackManager:
 
             targets_for_resolve = all_legal_targets
         else:
-            # No formal requirements - use chosen_targets directly
-            # (Common for text-parsed spells)
+            # A card's spell carries no requirements: they are its card's (``CardDefinition.target_requirements``).
+            spell = self.state.objects.get(item.card_id) if item.type == StackItemType.SPELL and not item.is_copy else None
+            if (spell is not None and spell.card_def is not None and spell.card_def.target_requirements and not spell.state.cast_half
+                    and any(item.chosen_targets or ()) and not legal_target_ids(self.state, spell, item.chosen_targets)):
+                return self._counter_item(item, reason='no_legal_targets')
             targets_for_resolve = item.chosen_targets
 
         # Resolve the spell/ability
@@ -571,6 +628,11 @@ class StackManager:
         target (e.g. moved zones, was countered), the trigger fizzles
         silently (CR 608.2b).
         """
+        if item.aimed_at is not None:
+            events = self._act_on_targets(item)
+            self._emit_event(StackEvent('resolve', item, result=events))
+            return events
+
         # Validate any chosen targets against current state.
         if item.target_requirements:
             still_legal = []
@@ -607,6 +669,15 @@ class StackManager:
         self._emit_event(StackEvent('resolve', item, result=events))
         return events
 
+    def _act_on_targets(self, item: 'TriggeredStackItem') -> list[Event]:
+        """The effect on those of its targets that it could still be aimed at (CR 608.2b)."""
+        choice = _asks(self.state, item)
+        legal = {_picked(option) for option in choice.options} if choice else set()
+        still = [target for target in item.aimed_at if target in legal]
+        if not still:
+            return []
+        return faults.effect(self.state, item.source_id, "ability", choice.callback_data['handler'], choice, still, self.state) or []
+
     def _handle_spell_resolution(self, item: StackItem) -> list[Event]:
         """
         Handle what happens to a spell after it resolves.
@@ -614,7 +685,7 @@ class StackManager:
         events = []
         card = self.state.objects.get(item.card_id)
 
-        if not card:
+        if not card or 'half' in item.additional_data and card.zone != ZoneType.STACK:  # its own words have put it elsewhere
             return events
 
         card_types = card.characteristics.types
@@ -675,6 +746,8 @@ class StackManager:
         if stack_zone:
             stack_zone.objects.append(card_id)
 
+        if self.state.game_mode == "mtg" and card.zone != ZoneType.STACK:
+            move_on(card)
         card.zone = ZoneType.STACK
         card.entered_zone_at = self.state.timestamp
 

@@ -252,6 +252,7 @@ export class Timeline {
   private rate = 1;
   private skips = 0;
   private running = false;
+  private stopped = false;
   private current: Replay | null = null;
   private id = 0;
   private readonly listeners = new Set<(d: Delivered) => void>();
@@ -274,7 +275,7 @@ export class Timeline {
   }
 
   busy(): boolean {
-    return this.running;
+    return this.running && !this.stopped;
   }
 
   kind(): ReplayKind | null {
@@ -312,14 +313,14 @@ export class Timeline {
 
   /** Snaps to a view with no replay: a load, an undo, a new session. */
   reset(view: View): void {
-    if (this.running) this.finish();
+    this.end();
     this.presented = view;
     this.lastFoldOk = true;
   }
 
   /** Starts a replay from the presented View. A replay still running jumps to its end first. */
   play(replay: Replay): void {
-    if (this.running) this.finish();
+    this.end();
     this.id++;
     this.current = replay;
     const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step, replay.dash, replay.holds, this.statuses);
@@ -333,25 +334,12 @@ export class Timeline {
     this.lastNow = this.clock.now();
     if (this.total === 0) {
       this.deliverUntil(Number.POSITIVE_INFINITY, this.speed === "instant");
-      this.settle();
+      if (!this.stopped) this.settle();
       return;
     }
     this.deliverUntil(0, false);
     const id = this.id;
     this.clock.loop(() => this.frame(id));
-  }
-
-  /**
-   * Plays `head`, the first part of `replay`'s events, at once, and returns `rest` as a replay of its own that ends where
-   * `replay` ends, to play later: a fight that starts behind rule 186's seam is seen starting once the seam ends (the 4d
-   * look, finding 2: the Ball's start, Head Start serving the papers, had played under the cutscenes).
-   */
-  foldHead(replay: Replay, head: readonly EventBlock[], rest: readonly EventBlock[]): Replay {
-    if (this.running) this.finish();
-    const laid = layoutReplay(this.presented, head, [], "instant", [], undefined, undefined, undefined, undefined, this.statuses);
-    this.play({ ...replay, events: head, expected: laid.cues.at(-1)?.view ?? this.presented });
-    this.finish();
-    return { events: rest, expected: replay.expected, kind: replay.kind };
   }
 
   /** A press during a replay: the first plays the rest at 4 times speed, the second jumps to the end (SPEC §6.10). */
@@ -362,19 +350,48 @@ export class Timeline {
     else this.finish();
   }
 
-  /** Jumps the running replay to its end: the rest folds at once, as snaps. */
+  /** Jumps the running replay to its end, or to where it stops: the rest folds at once, as snaps. */
   finish(): void {
     if (!this.running) return;
     this.deliverUntil(Number.POSITIVE_INFINITY, true);
-    this.settle();
+    if (!this.stopped) this.settle();
+  }
+
+  /** Jumps the running replay to its end, through wherever it stops. */
+  end(): void {
+    while (this.running) {
+      this.stopped = false;
+      this.finish();
+    }
+  }
+
+  /** Stops the running replay after the cue being told, until `goOn`: the page is the player's meanwhile, and nothing is busy. */
+  stop(): void {
+    if (this.running) this.stopped = true;
+  }
+
+  /** A stopped replay plays on from there. */
+  goOn(): void {
+    if (!this.running || !this.stopped) return;
+    this.stopped = false;
+    this.rate = 1;
+    this.skips = 0;
+    if (this.total === 0) {
+      this.finish();
+      return;
+    }
+    this.lastNow = this.clock.now();
+    const id = this.id;
+    this.clock.loop(() => this.frame(id));
   }
 
   private frame(id: number): boolean {
-    if (!this.running || id !== this.id) return false;
+    if (!this.running || this.stopped || id !== this.id) return false;
     const now = this.clock.now();
     this.t += (now - this.lastNow) * this.rate;
     this.lastNow = now;
     this.deliverUntil(this.t, false);
+    if (this.stopped) return false;
     if (this.t >= this.total) {
       this.settle();
       return false;
@@ -383,7 +400,7 @@ export class Timeline {
   }
 
   private deliverUntil(t: number, snap: boolean): void {
-    while (this.next < this.cues.length && this.cues[this.next]!.at <= t) {
+    while (!this.stopped && this.next < this.cues.length && this.cues[this.next]!.at <= t) {
       const c = this.cues[this.next]!;
       this.next++;
       this.presented = c.view;

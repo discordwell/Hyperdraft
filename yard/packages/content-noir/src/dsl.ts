@@ -1,16 +1,18 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
-import { actionId, stepKey } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import { SYMBOLS, THROUGH_BLOCK, actionId, stepKey } from "@yard/core";
+import type { CaseRoom, CaseRules } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
 export const self = { sel: "self" } as const;
 export const player = { sel: "player" } as const;
 
-export function face(cost: number, effect: Effect, keywords: readonly Keyword[] = []): CardFace {
-  return { cost, keywords, effect };
+/** `held`: what it does if it is still in your hand as your turn ends. */
+export function face(cost: number, effect: Effect, keywords: readonly Keyword[] = [], held?: Effect): CardFace {
+  return { cost, keywords, effect, ...(held === undefined ? {} : { held }) };
 }
 
 export function damage(amount: Amount, opts: { times?: Amount; target?: DamageOp["target"] } = {}): Op {
@@ -25,18 +27,38 @@ export const block = (amount: Amount): Op => ({ op: "block", amount });
 export const draw = (n: Amount): Op => ({ op: "draw", n });
 export const scry = (n: Amount): Op => ({ op: "scry", n });
 export const gainEnergy = (n: Amount): Op => ({ op: "gainEnergy", n });
+/** A card of yours puts n on the page you owe on (content RivalDef `page`). */
+export const book = (n: number): Op => ({ op: "mech", id: "case", ev: "owe", n });
 export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
+
+/** "If the target is about to attack, ..." */
+export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then, else: otherwise });
+/** "If the target is not about to attack, ..." */
+export const ifQuiet = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: otherwise });
+/** `base`, plus `n` for each enemy about to attack. */
+export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
+
+/** More than a hand holds: "Exhaust any number", "draw until your hand is full". */
+export const ANY_NUMBER = 10;
+
+/** A face that shows more at its foot than the card does. */
+export const shows = <F extends CardFace>(symbols: Symbols, on: F): F => ({ ...on, symbols });
 
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
 // Enemy and Scene operations (section 8).
 export const attack = (amount: Amount, times: number | Amount = 1): Op => ({ op: "attack", amount, times });
+/** What a move does as well if its blow gets through your Block: stop the blow and it does not come. */
+export const throughBlock = (...then: Op[]): Op => ({ op: "if", cond: THROUGH_BLOCK, then, else: [] });
 export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, target: self });
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });
 export const fleeAll = (enemy: EnemyId): Op => ({ op: "flee", target: { sel: "named", enemy } });
+/** What he was about to do this turn, he does not. */
+export const heHesitates = (enemy: EnemyId): Op => ({ op: "changeIntent", target: { sel: "named", enemy }, to: "hesitate" });
+export const exposes = (enemy: EnemyId, stacks: number): Op => apply("exposed", stacks, { sel: "named", enemy });
 /** The one enemy shown under a fixed cast name flees (rule 146): Stanley Kowalczyk, talked out, walks; the other Pickpockets stay. */
 export const fleeCast = (enemy: EnemyId, cast: string): Op => ({ op: "flee", target: { sel: "named", enemy, cast } });
 /** Rules 138 and 176: a step's on-fill effect brings the next wave in now (nothing when none is left). */
@@ -45,12 +67,18 @@ export function rewrite(key: string, to: StepDef): Op {
   return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
 }
 
+/** The symbols a step takes, in rule 1's order however they are given. */
 export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
-  return { goal: "symbols", accepts, count };
+  return { goal: "symbols", accepts: accepts.sort((a, b) => SYMBOLS.indexOf(a) - SYMBOLS.indexOf(b)), count };
 }
 
 export function defeat(enemy: DefeatTarget): DefeatGoal {
   return { goal: "defeat", enemy };
+}
+
+/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted. */
+export function deed(says: string, mark: string, what: Deed, count = 1): DeedGoal {
+  return { goal: "deed", deed: what, count, says, mark };
 }
 
 /** A step a Rewrite puts in place (rule 44). */
@@ -72,7 +100,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -88,6 +116,8 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     // Rules 141 and 193 (Her Mark 4c): a start from a group of flags or a kit piece, and the piece the step is worked with.
     ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
     ...(extra.piece === undefined ? {} : { piece: extra.piece }),
+    ...(extra.payroll === undefined ? {} : { payroll: extra.payroll }),
+    ...(extra.life === undefined ? {} : { life: extra.life }),
   };
 }
 
@@ -96,9 +126,25 @@ export function ownPlate(id: CaseId): Place {
   return { plate: `bg/case/${id}`, mirror: false, ways: [] };
 }
 
+/**
+ * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `gold` makes money
+ * a symbol there, and `rule` names the room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ */
+export function says(line: string, short: string, room: Omit<CaseRoom, "says"> = {}): MechData {
+  return { case: { says: { line, short }, ...room } };
+}
+
+/** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
+export const saysOnHard = (room: CaseRules, hard: CaseRules): MechData => ({ case: { ...room, hard } });
+
 /** Rule 183: steps open together, in one beat. */
 export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
   return { steps: [first, ...rest] };
+}
+
+/** Steps open side by side, any one of which is enough: the first filled goes through and the others are not needed. */
+export function anyOf(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
+  return { any: true, steps: [first, ...rest] };
 }
 
 /** Rule 183: steps that go one after another, each in a beat of its own. */
@@ -115,6 +161,24 @@ export function always(id: string, name: string, effect: Effect, how?: HowDone):
 export function action(id: string, name: string, effect: Effect, how?: HowDone): ActionDef {
   return how === undefined ? { id: actionId(id), name, effect } : { id: actionId(id), name, effect, how };
 }
+
+/** A move whose numbers its fight's line gives: on Hard this is what it does (and `saysOnHard` has the line for it). Any other move's hits are the level's (level.ts). */
+export const onHard = (effect: Effect, a: ActionDef): ActionDef => ({ ...a, hardEffect: effect });
+
+/** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
+export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });
+
+/** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
+export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
+
+/** A move that turns at a hit on anybody, but for one on these. */
+export const butNot = (but: NonEmpty<EnemyId>, a: ActionDef): ActionDef => ({ ...a, second: { ...a.second!, but } });
+
+/** A pattern that does its first action until the room's rule, or the action's own second move, picks another of these for him (PatternDef `ruled`). */
+export const untilRuled = (first: ActionDef, ...others: readonly ActionDef[]): PatternDef => ({ actions: [first, ...others], opener: [], then: { kind: "cycle", order: [first.id] }, swaps: [], ruled: true });
+
+/** A pattern with actions beside its own: the second moves of those it has. */
+export const also = (p: PatternDef, ...more: readonly ActionDef[]): PatternDef => ({ ...p, actions: [...p.actions, ...more] });
 
 /** Every action a pattern names, each once, in first-use order. */
 function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {
@@ -134,6 +198,12 @@ type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; read
 function swapsOf(swaps: readonly Swap[]): PatternSwap[] {
   return swaps.map((s) => ({ when: s.when, from: s.from.id, to: s.to.id }));
 }
+
+/** Nothing: what is left of a move that a step has put a stop to. */
+export const HESITATES = action("hesitate", "Hesitate", []);
+
+/** Once this step has filled he does `to` where he would have done `from`: nothing, unless it is said. */
+export const onceFilled = (step: string, from: ActionDef, to: ActionDef = HESITATES): Swap => ({ when: { swap: "stepFilled", step: stepKey(step) }, from, to });
 
 /** Rule 48: an opener done once in order, then a cycle repeated. */
 export function cycle(opener: readonly ActionDef[], order: NonEmpty<ActionDef>, swaps: readonly Swap[] = []): PatternDef {
@@ -163,7 +233,7 @@ export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly 
  * Rule 184: where its figures wait in the picture (null: out of sight), and the way in it comes by (null: the right
  * edge); the mechanical conversion (A4) waits out of sight and comes in at the edge.
  */
-export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via"> = {}): WaveDef {
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via" | "onItsTurn"> = {}): WaveDef {
   return { enemies, turn, ...(upTo === undefined ? {} : { upTo }), ...staging };
 }
 

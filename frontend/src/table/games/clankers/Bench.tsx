@@ -3,19 +3,21 @@ import type { CSSProperties } from 'react';
 import { Controls, Hand, MoveButton, usePlay } from '../../kit';
 import { isUnsure } from '../../types';
 import { cutOf, hangOf } from './art';
-import { Crate, Photo } from './Floor';
+import { Photo } from './Floor';
 import type { Hall } from './layout';
-import { Cutout, Duo } from './Machine';
-import { Digits, Sign } from './signs';
+import SAID from './said.json';
+import { Cutout, Duo, useStands } from './Machine';
+import { Crate, Digits, Price, Sign, says } from './signs';
 import { isPart, type Card, type Clankers } from './types';
 
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 
 export function Item({ id, card, i, box }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number } }) {
-  const { standing, table } = usePlay();
+  const { table, preview, board } = usePlay<Clankers>(), stands = useStands(id);
   if (!card) return null;
-  const cut = cutOf(card), can = !table.yours || standing(id) !== 'no';
+  const cut = cutOf(card), can = !table.yours || stands !== 'no';
   const cost = card.cost ?? card.printed_cost;
+  const poor = !can && cost > board.you.compute; // red; grey is what does not go now for another reason
   const most = isPart(card) ? [0.96 * Math.min(1, hangOf(card).size ?? 1), 0.86] : [0.98, 0.94];
   const k = cut ? Math.min((box.w * most[0]) / cut.w, (box.h * most[1]) / cut.h) : 0;
   const shape: CSSProperties = cut ? { width: cut.w * k, height: cut.h * k } : {};
@@ -27,7 +29,7 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
           <Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} />
         </span>
       ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} /></span>}
-      <Sign kind="dial" n={cost} off={!can} className="clk-price" />
+      <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} />
       <span className="clk-duo"><Duo card={card} /></span>
     </span>
   );
@@ -35,9 +37,10 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
 
 /** Your compute: what is left of this turn's, and how much the next turn brings. */
 export function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
-  const { preview } = usePlay();
-  const { you } = board, { s, phone } = hall;
-  const now = you.compute, then = preview?.change('you.compute')?.to, next = typeof then === 'number' ? then : now;
+  const { preview, table } = usePlay<Clankers>();
+  const { you } = board, { s, phone } = hall, mine = table.coming?.by === 'you' && table.beats.length ? table.coming : null;
+  const now = mine && mine.board.active === 'you' ? Math.min(you.compute, mine.board.you.compute) : you.compute, // what your own card costs is paid as you let it go, not when all it does has been seen
+     then = preview?.change('you.compute')?.to, next = typeof then === 'number' ? then : now;
   const yours = board.active === 'you' && board.phase !== 'mulligan', coming = isUnsure(you.compute_next_turn) ? '?' : you.compute_next_turn;
   const arc = (i: number) => {
     const a0 = ((130 + i * 28) * Math.PI) / 180, a1 = ((130 + i * 28 + 23) * Math.PI) / 180, p = (a: number, r: number) => `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`;
@@ -45,7 +48,7 @@ export function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
   };
   const changes = then !== undefined && next !== now;
   return (
-    <div className="clk-gauge" style={{ fontSize: (phone ? 27 : 54) * s }} title={`${now} compute left. Next turn: ${coming}`} role="img" aria-label={`${now} compute left, ${coming} next turn`}>
+    <div className="clk-gauge" style={{ fontSize: (phone ? 27 : 54) * s }} {...says(`${now} compute left, ${coming} next turn`, SAID.compute.you)}>
       <svg viewBox="-1.15 -1.15 2.3 2.3">
         <circle r="1.1" fill="url(#clk-brass)" stroke="#3e2a0a" strokeWidth=".04" /><circle r=".92" fill={yours ? 'url(#clk-glass)' : 'url(#clk-glass-off)'} />
         {Array.from({ length: 10 }, (_, i) => <path key={i} d={arc(i)} fill={yours && i < Math.min(now, next) ? '#2c7453' : yours && i < now ? '#fffaf0' : '#cfc6ac'} stroke={yours && i >= next && i < now ? '#cf3f1f' : 'none'} strokeWidth=".05" />)}
@@ -66,7 +69,7 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
     <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px` } as CSSProperties}>
       <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} />}</Hand>
       <Gauge board={board} hall={hall} />
-      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: (phone ? 11 : 16) * s }} title={`${board.you.library} cards left in your deck`}><Crate n={board.you.library} /></span>
+      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} /></span>
       <Controls className="clk-box-of-buttons">{all && <MoveButton move={all} className="clk-all">Send all</MoveButton>}</Controls>
     </div>
   );

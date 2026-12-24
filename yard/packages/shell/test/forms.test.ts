@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../src/game.ts";
 import type { Form, Size } from "../src/layout/screens.ts";
-import { FORMS, MIN_SCALE, NARROW, WIDE, between, boxFor, boxOf, smallestFor } from "../src/layout/screens.ts";
+import { FORMS, MIN_SCALE, NARROW, WIDE, WIDEST, between, boxFor, boxOf, smallestFor } from "../src/layout/screens.ts";
 
 /** `boxFor` as it stood on yard-kit before the phone form (3e81700a0), copied whole: the desk box's reference. */
 function frozenBoxFor(viewport: Size): { readonly ok: true; readonly box: Omit<DesignBox, "form"> } | { readonly ok: false; readonly reason: "landscape" } {
@@ -43,7 +43,8 @@ describe("the desk form", () => {
       const was = frozenBoxFor(v);
       for (const now of [boxFor(v), boxFor(v, "desk"), boxOf(v, ["desk"]), boxOf(v, [])]) {
         if (!was.ok) {
-          expect(now, `${v.w}x${v.h}`).toEqual(was);
+          // No box where there was none. Which ask `boxOf` gives is its own (below): a turn only where turning fits.
+          expect(now.ok, `${v.w}x${v.h}`).toBe(false);
           continue;
         }
         expect(now.ok, `${v.w}x${v.h}`).toBe(true);
@@ -57,10 +58,48 @@ describe("the desk form", () => {
       }
     }
     expect(compared).toBeGreaterThan(1500);
+    for (const v of grid()) if (!frozenBoxFor(v).ok) expect(boxFor(v), `${v.w}x${v.h}`).toEqual({ ok: false, reason: "landscape" });
   });
 
   it("keeps the desk's constants as its range", () => {
     expect(FORMS.desk).toEqual({ narrow: NARROW, wide: WIDE, minScale: MIN_SCALE });
+  });
+});
+
+// Regression (the owner's window, 2026-12-22): at 1728 by 934 a plain band 117 px wide stood at each side of every page of
+// both games he plays. A game that asks (game.ts `GameClient.fillsWindow`) gets a box as wide as the window.
+describe("the box of a game that fills the window", () => {
+  const boxAt = (w: number, h: number, fills: boolean) => {
+    const r = boxOf({ w, h }, ["desk", "phone"], undefined, fills);
+    if (!r.ok) throw new Error(`no box at ${w}x${h}`);
+    return r.box;
+  };
+
+  it("is as wide as the window, at the height and scale the box always had", () => {
+    for (const [w, h, wide, high] of [[1728, 934, 1665, 900], [1920, 1080, 1600, 900], [1280, 720, 1365, 768], [1500, 850, 1500, 850], [2560, 1440, 1600, 900]] as const) {
+      const b = boxAt(w, h, true);
+      expect([Math.round(b.size.w), b.size.h], `${w}x${h}`).toEqual([wide, high]);
+      expect(b.scale).toBe(boxAt(w, h, false).scale);
+      expect(b.offset.x).toBeCloseTo(0, 6);
+      expect(b.size.w * b.scale).toBeCloseTo(w, 6);
+    }
+  });
+
+  it("stops at its widest, in the middle of a wider window", () => {
+    const b = boxAt(2400, 900, true);
+    expect(b.size).toEqual({ w: WIDEST, h: 900 });
+    expect(b.offset).toEqual({ x: 300, y: 0 });
+  });
+
+  it("is today's box to the bit in a window no wider than its shape, and on a phone", () => {
+    for (const v of grid()) {
+      const was = boxOf(v, ["desk", "phone"]);
+      const now = boxOf(v, ["desk", "phone"], undefined, true);
+      if (was.ok && was.box.form === "desk" && was.box.offset.x > 0) continue;
+      expect(now, `${v.w}x${v.h}`).toStrictEqual(was);
+    }
+    expect(boxAt(1440, 900, true)).toStrictEqual(boxAt(1440, 900, false));
+    expect(boxAt(844, 390, true)).toStrictEqual(boxAt(844, 390, false));
   });
 });
 
@@ -121,8 +160,25 @@ describe("the box a game gets", () => {
   });
 
   it("never gives a game the phone box it did not ask for", () => {
-    expect(boxOf({ w: 844, h: 390 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
-    expect(boxOf({ w: 390, h: 844 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
+    expect(boxOf({ w: 844, h: 390 }, ["desk"]).ok).toBe(false);
+    expect(boxOf({ w: 390, h: 844 }, ["desk"]).ok).toBe(false);
+  });
+
+  // Regression (the YARD kit, 2026-12-20): the hosted King Below, a desk-only build, told a phone already held on its
+  // side (844 by 390, 932 by 430) to "turn the device to landscape".
+  it("never asks a window already on its side to turn, nor one that would not fit turned", () => {
+    for (const forms of [["desk"], ["desk", "phone"]] as const) {
+      for (const [w, h] of [[844, 390], [932, 430], [800, 360], [600, 250], [500, 300]] as const) {
+        const r = boxOf({ w, h }, forms);
+        if (!r.ok) expect(r.reason, `${forms.join("+")} at ${w}x${h}`).toBe("small");
+      }
+    }
+    // Held upright, a desk-only game's phone fits neither way: no turn is asked for that would lead to a second ask.
+    expect(boxOf({ w: 390, h: 844 }, ["desk"])).toEqual({ ok: false, reason: "small" });
+    expect(boxOf({ w: 430, h: 932 }, ["desk"])).toEqual({ ok: false, reason: "small" });
+    // Held upright and fitting turned: the desk's ask as it always was.
+    expect(boxOf({ w: 500, h: 900 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
+    expect(boxOf({ w: 900, h: 500 }, ["desk"]).ok).toBe(true);
   });
 
   it("asks a phone-form game held upright to turn, and one too small either way says so", () => {
@@ -145,6 +201,24 @@ describe("the box a game gets", () => {
     if (!top.ok) throw new Error("refused");
     expect(top.box.offset.y).toBeGreaterThanOrEqual(10);
     expect(top.box.offset.y + top.box.size.h * top.box.scale).toBeLessThanOrEqual(900 + 1e-9);
+  });
+
+  it("says how far the window goes past the box to a phone game that bleeds, and to no other", () => {
+    const insets = { top: 0, right: 47, bottom: 21, left: 47 };
+    const now = (w: number, h: number, i?: typeof insets) => {
+      const r = boxOf({ w, h }, BOTH, i, false, true);
+      return r.ok ? r.box : null;
+    };
+    expect(now(844, 390, insets)?.bleed).toEqual(insets);
+    expect(now(844, 390)?.bleed).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+    // Drawn smaller than it is laid out, in the box's own px: the box and what lies past it are the window whole.
+    const se = now(667, 375)!;
+    expect((se.size.h + se.bleed!.top! + se.bleed!.bottom!) * se.scale).toBeCloseTo(375, 6);
+    expect(se.bleed!.top).toBeGreaterThan(10);
+    expect(now(1440, 900)?.bleed).toBeUndefined();
+    const { bleed: _, ...rest } = now(844, 390, insets)!;
+    const plain = boxOf({ w: 844, h: 390 }, BOTH, insets);
+    expect(plain).toEqual({ ok: true, box: rest });
   });
 
   it("names as the smallest window the desk's for a desk game and the phone's for a phone game", () => {

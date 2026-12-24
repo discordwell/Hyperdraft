@@ -15,7 +15,13 @@ END = Move("end")
 NEVER = 1000000
 NONE = -99
 BLANK = Card("?", "blank", 99, 99)
+EACH = 500  # so many positions are laid out at most for each one that is looked into: in a match it is 4 to 70, once 196
+OFTEN = 256  # after so many of them it looks at the clock
 SHOWS_IT = ("Periscope Sweep", "Sea Scout", "Star Shell", "Dawn Sortie")  # may find the Flagship
+
+
+class Spent(Exception):
+    """The positions or the time ran out in the middle of a move: what was not proved by then is not proved."""
 
 
 class Win:
@@ -26,27 +32,38 @@ class Win:
         self.me, self.turn, self.open, self.short = sea.active, sea.turn, open_, short
         self.deck = {held.id for held in sea.sides[self.me].library}  # what it draws from here on is a blank
         self.left = 0  # positions it may still look into
+        self.room = 0  # positions it may still lay out: one move may lead to hundreds, where many dark shapes lie together
         self.late: Callable[[], bool] = lambda: False
         self.shapes: dict[str, Card] = {}  # the blank that stands for each dark shape
         self.missing: dict[int, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
 
     def found(self, sea: Sea, nodes: int, late: Callable[[], bool]) -> bool:
         """Whether a line that surely wins was found in ``nodes`` positions."""
-        self.left, self.late = nodes, late
+        self.left, self.room, self.late = nodes, nodes * EACH, late
         root = self._as_seen(sea)
         at = place(root)
         self.missing[at] = self._guess(root, 0)
-        while self.missing[at][0] > 0 and self.missing[at][1] > 0 and self._goes_on():
-            self._search(root, at, 0, NEVER, NEVER)
+        try:
+            while self.missing[at][0] > 0 and self.missing[at][1] > 0 and self._goes_on():
+                self._search(root, at, 0, NEVER, NEVER)
+        except Spent:
+            self.left = 0
         return self.missing[at][0] == 0
 
     def move(self, sea: Sea) -> Optional[Move]:
         """The next move of the line that was found, whatever the other side has answered; None where none was."""
+        self.room, self.late = NEVER, lambda: False
         root = self._as_seen(sea)
         return self._proved(root) if self.missing.get(place(root), (1, 1))[0] == 0 else None
 
     def _goes_on(self) -> bool:
         return self.left > 0 and not (self.left % 16 == 0 and self.late())
+
+    def _laid(self, n: int) -> None:
+        """Counts positions laid out, so that no move and no answer can lead to more than there is room and time for."""
+        before, self.room = self.room, self.room - n
+        if self.room < 0 or self.room // OFTEN != before // OFTEN and self.late():
+            raise Spent
 
     # -------------------------------------------------------------- what is not known
     def _as_seen(self, sea: Sea) -> Sea:
@@ -61,7 +78,7 @@ class Win:
         pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
         self.shapes = {}
         for b in shapes:
-            guards = any([_can_guard(c) for c in pool if may_be(c, b)])
+            guards = any([can_guard(c) for c in pool if may_be(c, b)])
             self.shapes[b.id] = Card(f"?{b.card.torpedoes}/{b.card.sonar}", BOAT if guards else MINE, b.card.torpedoes, b.card.sonar,
                                      hull=99, top=b.depth, floor=b.depth)
         for b in shapes:
@@ -75,7 +92,7 @@ class Win:
         others = [b for b in sea.boats.values() if b.id != id_ and b.card is self.shapes.get(b.id)]
         found, met = [], set()
         for i, card in enumerate(pool):
-            if card.name in met or not may_be(card, shape) or guards and not _can_guard(card):
+            if card.name in met or not may_be(card, shape) or guards and not can_guard(card):
                 continue
             met.add(card.name)
             left = pool[:i] + pool[i + 1:]
@@ -85,6 +102,7 @@ class Win:
             is_now(world.boats[id_], card, sea.turn)
             _hold(world, 1 - self.me, left)
             found.append(world)
+        self._laid(len(found))
         return found
 
     def _covered(self, sea: Sea) -> Sea:
@@ -114,12 +132,16 @@ class Win:
     def _outcomes(self, sea: Sea, move: Move) -> list[Sea]:
         """Every position that the move may lead to, for what the shapes may be and what the other side may answer."""
         worlds = [_after(sea, move)]
+        self._laid(1)
         if self.shapes:
             met = self._met(sea, worlds[0])
             if met:
                 guessed = [sea]
                 for id_ in met:
                     guessed = [w for s in guessed for w in self._guesses(s, id_)]
+                    if len(met) > 1:  # two shapes that look alike are this card and that one, or that one and this: it is the same
+                        guessed = list({(place(w), tuple([_likeness(w, t) for t in move.targets])): w for w in guessed}.values())
+                self._laid(len(guessed))
                 worlds = [_after(w, move) for w in guessed]
         ends = []
         while worlds:
@@ -130,7 +152,9 @@ class Win:
             for answer in moves(world):
                 boat = world.boats.get(answer.source)
                 unsure = boat is not None and boat.card is self.shapes.get(boat.id)
-                worlds += [_after(w, answer) for w in (self._guesses(world, answer.source, True) if unsure else [world])]
+                answered = [_after(w, answer) for w in (self._guesses(world, answer.source, True) if unsure else [world])]
+                self._laid(len(answered))
+                worlds += answered
         return ends
 
     # -------------------------------------------------------------- the search
@@ -201,12 +225,13 @@ class Win:
                          min(losses - alive + 1, others + 1))
 
     def _proved(self, sea: Sea) -> Optional[Move]:
-        """The move of the proof; of several a shot at the Flagship."""
-        if _after(sea, END).winner == self.me:
-            return END
+        """The move of the proof; of several a shot at the Flagship, and the turn's end only where no one move wins now."""
         at_it = (FLAG_IDS[1 - self.me],)
         listed = [move for move in different(sea, moves(sea)) if move.kind != "end"]
-        for move in sorted(listed, key=lambda m: m.kind != "fire" or m.targets != at_it):
+        listed.sort(key=lambda m: m.kind != "fire" or m.targets != at_it)
+        if _after(sea, END).winner == self.me:
+            return next((move for move in listed if all([after.winner == self.me for after in self._outcomes(sea, move)])), END)
+        for move in listed:
             if all([after.winner == self.me or self.missing.get(place(after), (1, 1))[0] == 0 for after in self._outcomes(sea, move)]):
                 return move
         return None
@@ -237,6 +262,13 @@ def may_be(card: Card, shape: Boat) -> bool:
         return False
     return ((card.torpedoes, card.sonar) == (shape.card.torpedoes, shape.card.sonar) and card.top <= shape.depth <= card.floor
             and not card.shows and card.hull > shape.damage and (shape.loaded or "silent" in card.keys))
+
+
+def could_be(sea: Sea, shape: Boat) -> list[Card]:
+    """Every card that the dark ``shape`` may be: those of its side that the other one has not seen, and that fit."""
+    side = sea.sides[shape.side]
+    pool = [h.card for h in side.library + side.hand] + [b.card for b in shapes_of(sea, shape.side)]
+    return list({card.name: card for card in pool if may_be(card, shape)}.values())
 
 
 def shapes_of(sea: Sea, side: int) -> list[Boat]:
@@ -288,7 +320,8 @@ def _hold(sea: Sea, side: int, cards: list[Card]) -> None:
     sea.sides[side].library, sea.sides[side].hand = [Held(f"?{i}", card) for i, card in enumerate(cards)], []
 
 
-def _can_guard(card: Card) -> bool:
+def can_guard(card: Card) -> bool:
+    """Whether a boat of this card may take a torpedo meant for another, as long as it is loaded."""
     return card.kind == BOAT and "aircraft" not in card.keys
 
 
@@ -386,7 +419,7 @@ def most(sea: Sea) -> int:
     if not seen:
         total += 2 * ours.count("Hunter-Killer")
     if flag.depth > SURFACE:
-        total += 3 * hand.count("Charge Pattern")
+        total += 4 * hand.count("Charge Pattern")
     if "Implosion" in hand:
         total += max([b.left for b in boats if not b.is_flag and b.card.floor == CRUSH] + [c.hull for c in cards if c.floor == CRUSH] + [0])
     return total

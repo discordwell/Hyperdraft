@@ -1,0 +1,2 @@
+# Built by board/build.mjs: after a merge, build them again.
+*/index.html -diff -merge

@@ -11,5 +11,6 @@
   "Quick": "Can also be played in the battle, or set face-down as an answer.",
   "Equip": "Lies in your small row and works on one monster. When that monster goes, so does this.",
   "Continuous": "Stays on the field, and works for as long as it does.",
+  "Frozen": "It can neither attack nor change how it stands.",
   "Counter": "A trap that undoes what is just being played or summoned."
 }

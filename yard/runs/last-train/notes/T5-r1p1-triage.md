@@ -1,7 +1,0 @@
-# T5 r1p1 triage notes
-
-- 2026-12-14T06:35:07Z started. Lane: yard-trunk-lanes/last-train/gameplay. Late notes read (LN209..LN371, 47 rows). T5-placed: LN287, LN288, LN289.
-- 2026-12-14T06:49:25Z Read six player reports, forks.json, the 27 arm results, lab readings, T4 verifier and fixer. Verified in code: carHit gives Daisy none (foes.ts); pickUp has no caller but the forks runner (record.ts PICK_UPS grants 4); prior run policy skips every card reward in a pack run (dev 1000003: 14 skips; train stayed 3 flatcars all three acts); afterDraw hears thirdDraw on a "hand" chain so Drag never silences Dining Car; no forecastWork export; hook intent hides Strength; port emit names cards without tier; act seams bare (gate content.act-seams fails). Lab readings stale against lane head (engine b62696754e3c9632, players 5fc5713296f98b05; census read 7f69becc6646372e/084a08389a675746): did not run the lab checks (census remake ~5.7 h).
-- Wrote test/probes-t5.test.ts: 15 tests, all failing for their finding's reason.
-- Late notes re-read: 47 rows, unchanged.
-- 2026-12-14T06:54:18Z Ran the six checks that read no lab file: content.act-seams fails (gate), counts-explained fails (band); the rest pass. Filed asks T5-cause-run-policy and T5-census-partners (harness). Settled 11 forks, left dining-car open (variant past-hand). Wrote the report results/T5/r1/p1/triage.md. Late notes re-read: 47 rows, unchanged.

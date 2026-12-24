@@ -6,7 +6,7 @@
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
 import type { Bot, Decision, GameRef, Plan, PublicModel } from "@yard/sim";
-import { applyInPlace, botOptions, determinize, mix, planActions, publicModel, resolvePending, searchTurn, simOf } from "@yard/sim";
+import { applyInPlace, botOptions, determinize, mix, nothingDone, planActions, publicModel, resolvePending, searchTurn, simOf } from "@yard/sim";
 import { actionKey, legalAction, observe, payloadsOf, step } from "@yard/core";
 import { gameAndBot } from "./jobs.ts";
 import { fightSeed, fightStart, fightValue, playOut } from "./lab.ts";
@@ -81,7 +81,7 @@ class PlanBot implements Bot {
 
 function signature(game: Game, state: GameState, plan: Plan): string[] {
   const card = (uid: number): string => (state.run.deck as Record<number, { card: string } | undefined>)[uid]?.card ?? `#${uid}`;
-  const plays = plan.plays.flatMap((a) => (a.t === "play" ? [`play ${card(a.card as number)}`] : []));
+  const plays = plan.plays.flatMap((a) => (a.t === "play" ? [`play ${card(a.card as number)}${a.how === undefined ? "" : ` ${a.how}`}`] : a.t === "mech" ? [`act ${a.payload}`] : []));
   const spends = plan.end === null ? [] : payloadsOf(game).cards(plan.end).map((u) => `spend ${card(u as number)}`);
   return [...plays, ...spends].sort();
 }
@@ -107,7 +107,7 @@ export async function regretJob(job: RegretJob): Promise<RegretRow[]> {
   bot.reset();
   for (let i = 0; i < 4000 && state.screen.screen === "encounter"; i++) {
     const enc = state.screen.enc;
-    if (enc.pending === null && enc.turnState.played === 0 && starts[enc.turn] === undefined) starts[enc.turn] = state;
+    if (enc.pending === null && nothingDone(enc) && starts[enc.turn] === undefined) starts[enc.turn] = state;
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
     const r = step(game, state, legalAction(game, state, key)!.action, { events: false });

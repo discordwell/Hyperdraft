@@ -3,8 +3,8 @@
 A duel's move (verb, card, picks) is an ``Action`` whose id is ``verb:card:pick+pick``, ``source`` the card, ``targets``
 the cards it picks, ``placement`` where a card of the hand is put, or a monster goes that aims at no card: at the other
 player ("foe"), or over into defence or attack ("turn"). ``PORT`` words a move as both sides may read it ("Sets a
-card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds the cards that can do nothing
-now with the reason.
+card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds with the reason the cards that can do nothing
+now, and the attack of a monster that can do something else.
 """
 from __future__ import annotations
 
@@ -29,9 +29,15 @@ class DuelGame:
     duel: Duel
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+    # In a look ahead, while its seat may still put a card on its own chain: how it stands when it does not. No field, for a
+    # match on the disk has none.
+    settled = None
 
     def copied(self) -> "DuelGame":
-        return DuelGame(self.duel.copy(), [dict(p) for p in self.plays], self._core_world_seat)
+        new = DuelGame(self.duel.copy(), [dict(p) for p in self.plays], self._core_world_seat)
+        if self.settled is not None:
+            new.settled = self.settled.copy()
+        return new
 
 
 def move_id(move: Move) -> str:
@@ -122,6 +128,10 @@ class _Words:
             return f"Guess {self.name(cid)}: it answers {GUESS_WORDS[picks[0]]}"
         if verb == "pick":
             what = d.ask.about[1]
+            if what.startswith("pay "):
+                return f"{what.capitalize()} for {d.name[cid]}" if picks else f"Let {d.name[cid]} go"
+            if what == "take back":
+                return f"Take {d.name[cid]} back to hand" if picks else f"Leave {d.name[cid]} in the graveyard"
             if not picks:
                 return NONE_WORDS.get(what) or f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
             if what == "banish both":
@@ -158,7 +168,7 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
-MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF)
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF, "yes")
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:
@@ -269,6 +279,11 @@ class DuelPort:
             if duel.flag("no_summon", ask.seat):  # those that may only be set
                 out += [Action(f"no:{c}:summon", f"Summon {duel.name[c]}", "no", source=c, placement=ATK, disabled_reason=SHEEP_ONLY)
                         for c in duel.hand[ask.seat] if c in busy and duel.card(c).kind == MONSTER]
+            # Those that can do something and not attack: drawn at the other side, they say why.
+            out += [Action(f"no:{m.id}:attack{f'+{t}' if t else ''}", f"Attack with {duel.name[m.id]}", "no", source=m.id, targets=(t,) if t else (),
+                           placement=None if t else "foe", disabled_reason=why)
+                    for m in duel.mons(ask.seat) if m.id in busy and m.pos == ATK and (why := Y.why_no_attack(duel, m)) is not None
+                    for t in ("", *(x.id for x in duel.mons(1 - ask.seat)))]
         return out
 
     def apply(self, game: DuelGame, a: Action) -> Result:

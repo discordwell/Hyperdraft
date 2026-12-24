@@ -26,6 +26,13 @@ export function movesMade(): number {
   return moves;
 }
 
+/** Fight states the digest read through the move, so a test can tell the plant moved every one of them. */
+let fightStates = 0;
+
+export function fightStatesRead(): number {
+  return fightStates;
+}
+
 /** The state as the refactored build would hold it. */
 export function moveDrunk(s: GameState): Moved {
   const m = structuredClone(s) as unknown as Json;
@@ -73,7 +80,11 @@ function read(m: Moved): GameState {
 export const MOVED: Contract<Moved> = {
   newRun: (game, runSeed, difficulty) => moveDrunk(CORE.newRun(game, runSeed, difficulty)),
   encounter: (game, setup, runSeed) => moveDrunk(CORE.encounter(game, setup, runSeed)),
-  observe: (game, m) => CORE.observe(game, read(m)),
+  observe: (game, m) => {
+    const obs = CORE.observe(game, read(m));
+    if (obs.screen.view === "encounter") fightStates++;
+    return obs;
+  },
   legalAction: (game, m, key) => CORE.legalAction(game, read(m), key),
   step: (game, m, action) => {
     const r = CORE.step(game, read(m), action);

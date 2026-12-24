@@ -1,0 +1,115 @@
+// The one thing each driver does, on a road with nothing else on it.
+
+import { expect, test } from "vitest";
+import { fight } from "../content/index.ts";
+import type { Ev, Fight } from "../fight/index.ts";
+import { act, type At, harm, road } from "./road.ts";
+
+test("a driver that is shoved takes its course along", () => {
+  const s = road([{ kind: "paper", x: 2, y: 1.8, h: 180, plan: { len: 4, turn: -40 } }]);
+  const path = (events: readonly Ev[]) => events.find((e) => e.t === "sail" && e.id === "f0")!.path!;
+  const [plain, shoved] = [path(act(s, "end").events), path(act(s, "load:c0:starboard", "end").events)];
+  expect(shoved[1]! - plain[1]!).toBeGreaterThan(1);
+  expect(shoved.at(-2)! - shoved[1]!).toBeCloseTo(plain.at(-2)! - plain[1]!, 1);
+});
+
+test("a tailgater ends at you whichever way you go, and the sooner you brake the more it hurts itself", () => {
+  const s = road([{ kind: "tailgater", x: -3, y: 0, len: 6 }]);
+  const ends = ["sail:4:0", "sail:4:70", "sail:4:-70"].map((key) => act(s, key, "end"));
+  for (const { events } of ends) expect(events.some((e) => e.t === "hurt" && e.by === "f0")).toBe(true);
+  const near = act({ ...s, foes: s.foes.map((f) => ({ ...f, x: 1, y: 3 })) }, "sail:4:0", "end");
+  expect(harm(near.events, "f0", "crash")).toBeGreaterThan(harm(ends[0]!.events, "f0", "crash"));
+});
+
+test("a Sunday driver takes the honks meant for what is behind it, yours and theirs", () => {
+  const s = road([{ kind: "sunday", x: 2, y: 1.8, h: 180, plan: { len: 2, turn: 0 } }, { kind: "milk", x: 2, y: 3.9, h: 0 }]);
+  const { events } = act(s, "load:c1:starboard", "end");
+  expect(events.some((e) => e.t === "hit" && e.to === "f1" && e.by === "me")).toBe(false);
+  expect(harm(events, "f0", "c1")).toBeGreaterThan(0);
+  const shot = road([{ kind: "courier", x: 5, y: 5, h: -90, plan: { len: 0, turn: 0 } }]);
+  const wall = { ...shot, foes: [...shot.foes, { ...s.foes[0]!, id: "f1", x: 5, y: 2.4, plan: { len: 0, turn: 0 } }] };
+  expect(act(shot, "end").state.hp).toBeLessThan(70);
+  expect(act(wall, "end").events.some((e) => e.t === "hurt" && e.by === "f0")).toBe(false);
+});
+
+test("a camper hits what is near it when it is parked, and nothing while it drives", () => {
+  const s = road([{ kind: "camper", x: 5, y: 2, open: 0, plan: { len: 0, turn: 0 } }]);
+  expect(act(s, "end").state.hp).toBe(70);
+  expect(act({ ...s, foes: s.foes.map((f) => ({ ...f, open: 1 as const })) }, "end").state.hp).toBeLessThan(70);
+});
+
+test("a paper boy throws from the left, then from the right", () => {
+  // It comes the other way, with you on its left, two turns running.
+  const by = { x: 7, y: -2.6, h: 180, plan: { len: 4, turn: 0 } };
+  const first = road([{ kind: "paper", ...by, mute: 2 }, { kind: "sunday", x: -9, y: 0, plan: { len: 0, turn: 0 } }]);
+  const one = act(first, "end").state;
+  expect(one.hp).toBeLessThan(70);
+  const two = { ...one, hp: 70, me: first.me, plan: first.plan, foes: one.foes.map((f) => (f.kind === "paper" ? { ...f, ...by } : f)) };
+  expect(act(two, "end").state.hp).toBe(70);
+});
+
+test("what a rig tows is left behind when the cab is wrecked, and the fight is won", () => {
+  const s = road([{ kind: "rig", x: 2, y: 2, h: 90, hp: 1 }, { kind: "load", x: 2, y: 4.2, h: 90 }, { kind: "load", x: 2, y: 6, h: 90 }]);
+  expect(fight.over(act(s, "end").state)).toBe("won");
+});
+
+test("a driver that aims at where your drive ends is hit double, and no other", () => {
+  const at: At = { kind: "courier", x: 2, y: 2.4, h: 0, plan: { len: 0, turn: 0 } };
+  const near = road([{ ...at, h: -35 }]);
+  const off = road([{ ...at, h: 90 }]);
+  expect([...fight.aims(near)]).toEqual(["f0"]);
+  expect([...fight.aims(off)]).toEqual([]);
+  expect(harm(act(near, "end").events, "f0", "small")).toBe(2 * harm(act(off, "end").events, "f0", "small"));
+});
+
+test("the examiner's item pays when it is done, once, and not after its last turn", () => {
+  const far = road([{ kind: "milk", x: -9, y: -3, plan: { len: 0, turn: 0 } }, { kind: "paper", x: 2, y: -1.4, h: 90, open: 0, plan: { len: 0, turn: 0 } }]);
+  const item = { x: 5, y: 0, h: 0, last: 1, pay: [{ v: "gold", n: 20 }], worth: 7, done: "open" } as const;
+  const asks = {
+    spot: { ...item, kind: "spot" }, cones: { ...item, kind: "cones", x: 4.5 }, line: { ...item, kind: "line", x: 5.6 },
+    pass: { ...item, kind: "pass", who: "f1", driver: "paper", side: "port" },
+  } as const;
+  const gold = (s: Fight): number => s.earned.reduce((n, u) => n + (u.v === "gold" ? (u["n"] as number) : 0), 0);
+  for (const [kind, it] of Object.entries(asks)) {
+    const on = act({ ...far, item: it }, "sail:5:0", "end").state;
+    expect([kind, on.item.done, gold(on)]).toEqual([kind, "yes", 20]);
+    expect(gold(act({ ...on, me: far.me }, "end").state), kind).toBe(20);
+    // Turned hard away from all of them.
+    const off = act({ ...far, item: it, foes: far.foes.map((f) => (f.id === "f1" ? { ...f, y: -5 } : f)) }, "sail:5:65", "end").state;
+    expect([kind, off.item.done, gold(off)]).toEqual([kind, "no", 0]);
+  }
+  // Over the line is not at it.
+  expect(act({ ...far, item: { ...asks.line, x: 4.6 } }, "sail:5:0", "end").state.item.done).toBe("no");
+});
+
+test("a shove that cannot go on is a crash, harder the more was left, and goes on into the next", () => {
+  const still = { h: 90, open: 0 as const, plan: { len: 0, turn: 0 } };
+  const row = (gap: number): Fight => road([{ kind: "milk", x: 2, y: 1.6, ...still }, { kind: "milk", x: 2, y: 3.1 + gap, ...still }, { kind: "milk", x: 2, y: 4.6 + gap, ...still }], ["blast", "pile", "heavy"]);
+  const crash = (s: Fight, ...keys: string[]): number[] => { const { events } = act(s, ...keys, "end"); return ["f0", "f1", "f2"].map((id) => harm(events, id, "crash")); };
+  const near = crash(row(0), "load:c0:starboard");
+  const apart = crash(row(1.2), "load:c0:starboard");
+  expect(near[0]).toBeGreaterThan(apart[0]!);
+  expect(apart[0]).toBeGreaterThan(0);
+  // The one in the middle is hit and then hits: the shove goes through the whole row.
+  expect(near[1]).toBeGreaterThan(near[0]!);
+  expect(near[2]).toBeGreaterThan(0);
+  expect(crash(row(0), "load:c0:starboard", "load:c2:port")[0]).toBeGreaterThan(near[0]!);
+  // What is too heavy to move stays where it is, and is hurt.
+  const rig = act(road([{ kind: "rig", x: 2, y: 2, ...still }]), "load:c0:starboard", "end");
+  expect(harm(rig.events, "f0", "crash")).toBeGreaterThan(0);
+  expect(rig.events.some((e) => e.t === "push")).toBe(false);
+});
+
+test("a crash throws her back: with her nose at the bus some course still moves her, and who aims at her aims at where she lands", () => {
+  const stands = { open: 0 as const, plan: { len: 0, turn: 0 } };
+  const nose = road([{ kind: "bus", x: 1, y: -2.1, h: 90, ...stands }, { kind: "trailer", x: 1, y: 0, h: 90, ...stands }, { kind: "trailer", x: 1, y: 2.1, h: 90, ...stands }]);
+  const moved = [-70, -35, 0, 35, 70].map((turn) => act(nose, `sail:4:${turn}`, "end").state.me);
+  expect(Math.max(...moved.map((me) => Math.hypot(me.x, me.y)))).toBeGreaterThan(1.5);
+
+  const wall = road([{ kind: "sunday", x: 4, y: 0, ...stands }, { kind: "camper", x: 0, y: -3.5, plan: stands.plan, open: 1 }]);
+  const into = act(wall, "sail:7:0").state;
+  const { x, y } = fight.forecast(into).me;
+  expect(x).toBeLessThan(1.5);
+  expect(fight.landing(into)).toMatchObject({ x, y });
+  expect([...fight.aims(into)]).toContain("f1");
+});

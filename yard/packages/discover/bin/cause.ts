@@ -6,9 +6,9 @@
 // player, each turn it searched read again by a search several times as wide, the arm played again by that wider player,
 // and, where the player wins few runs, by the same player taking the first card of every reward, paired by seed.
 //
-// Breadth first on a budget, as the census is (harness unit ID, item 3; src/breadth.ts): every arm gets `--first N` runs
+// Breadth first on a budget (harness unit ID, item 3; src/breadth.ts): every arm gets `--first N` runs
 // (LIMITS `measure.first-pass`), then the arms not settled are widened pass by pass up to the full sample (`--runs`)
-// until the budget (`--budget H` thread-hours, LIMITS `measure.budget`'s third value; `--no-budget` lifts it) is spent.
+// until the budget (`--budget H` thread-hours, LIMITS `measure.budget`'s second value; `--no-budget` lifts it) is spent.
 // The reading is written whole after every pass and every two minutes inside one, each arm with the runs it rests on;
 // chunks are kept in the cache folder (default beside FILE) under the code their runs load and the content, and what a
 // start spent beside them (budget.json), so a stop and a new start spend one budget. A reading not settled on its runs
@@ -66,8 +66,8 @@ const first = firstRuns(argv);
 
 const game = await loadGame(flags.game);
 const hash = contentHash(game.content);
-// A chunk rests on the code its runs load, read as a run reads it, and on the content it plays (as the census's, IB).
-const salt = chunkSalt("cause", YARD, flags.game, null, [flags.spec, widerSpec(flags.spec, limits.width)], game);
+// A chunk rests on the code its runs load, read as a run reads it, and on the content it plays (harness unit IB).
+const salt = chunkSalt("cause", YARD, flags.game, [flags.spec, widerSpec(flags.spec, limits.width)], game);
 const pool = new Pool(estimating ? 0 : flags.workers, own.has("--no-cache") ? null : new DiskCache(cacheDir), salt, estimating ? null : { file: progressPath(own.get("--progress"), out), tool: "sim:cause", game: flags.gameId });
 pool.jobContent = (kind) => (kind === "cause" ? hash : "");
 const asked = { difficulty: flags.difficulty, spec: flags.spec, overrides: flags.overrides, seeds: { pool: flags.pool, from: flags.from, runs: flags.runs }, per, first, limits, headline };
@@ -90,7 +90,7 @@ const write = (m: CauseMeasured): void => {
   mkdirSync(dirname(out), { recursive: true });
   // The content it was read on, so a check sets aside a reading of a game that has changed since (lab-result.ts).
   writeWhole(out, `${JSON.stringify({ ...m, contentHash: hash, making: wholeRuns("sim:cause", own.has("--full")) }, null, 1)}\n`);
-  // A job chunk's summary (harness/jobs/T5.job.ts causeChunk): the verdict and its two numbers.
+  // `--summary`: the verdict and its two numbers, for a script that runs many.
   if (summary !== undefined) writeWhole(summary, `${JSON.stringify({ tool: "sim:cause", file: out, verdict: m.verdict, turnsBeaten: m.turns.share, headline: { name: m.headline.name, diff: m.headline.diff, lo: m.headline.lo, hi: m.headline.hi }, sample: m.sample, budget: m.budget })}\n`);
 };
 const budget = limit === null ? null : new MeasureBudget(own.has("--no-cache") ? null : budgetFile, key, limit);

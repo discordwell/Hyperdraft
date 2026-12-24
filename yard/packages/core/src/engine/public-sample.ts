@@ -10,21 +10,24 @@
 // made (rule 56), and a pick of an action that never does anything (a Scene's
 // Quiet), which the screen shows as no intent. An action that would do
 // nothing now is shown, with its numbers 0 (rule 155), so its pick is known.
-// Everything else in GameState is on the screen.
+// Everything else in GameState is on the screen; so is what would stop a hidden move (engine/answer.ts), and a sample's
+// pick is one that the same thing stops.
 
 import type { Game } from "../rules.ts";
-import type { EncSim } from "../rules.ts";
-import type { GameState, PatternCursor, ShownIntent } from "../state.ts";
+import type { EncSim, EventLog } from "../rules.ts";
+import type { CardInstance, GameState, PatternCursor, ShownIntent } from "../state.ts";
 import type { PatternDef } from "../content.ts";
-import type { ActionId, Brand, EnemyUid, Seed } from "../ids.ts";
+import type { ActionId, Brand, CardUid, EnemyUid, Seed } from "../ids.ts";
 import { seed } from "../ids.ts";
 import type { EventBlock, GameEvent, LogEntry } from "../events.ts";
 import type { Observation } from "../observe.ts";
 import type { View } from "../view.ts";
 import { projectView } from "../view.ts";
+import type { MechanicId } from "../mechanic.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { hash32, shuffled } from "../rng.ts";
+import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
@@ -36,6 +39,16 @@ import { forecastTurn } from "./forecast.ts";
  * numbers): a public one, so a draw or a shuffle there reads nothing hidden.
  */
 export const SCREEN_SEED: Seed = seed(0);
+
+/** The `ev` of the module event that says a rule came to something the player finds out only by doing it. */
+const FOUND_OUT = "foundOut";
+
+/** For a rule on a copy played `ahead`: what happens here depends on something the player does not know yet, so the screen says so. */
+export function foundOutLater(es: { readonly log: EventLog }, by: MechanicId): void {
+  es.log.emit({ e: "mech", by, ev: FOUND_OUT, n: 0 });
+}
+
+export const isFoundOut = (e: GameEvent): boolean => e.e === "mech" && e.ev === FOUND_OUT;
 
 /** How many draws a sample makes for an intent the screen shows as nothing, looking for one that shows nothing too. */
 const NOTHING_TRIES = 16;
@@ -62,20 +75,23 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
     const plain = !intentHidden(es, e.uid) && !e.intent.hesitate;
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
     // A plain intent that is not shown never does anything: its redraw must show nothing too.
-    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, plain);
+    const asks = JSON.stringify(answerOf(es, e));
+    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || forecastTurn(es).enemies.get(e.uid)?.shown !== true) && JSON.stringify(answerOf(es, e)) === asks);
   }
   // The Scene's intent is never hidden and never Hesitates (rule 49), so only an action that never does anything hides it.
   const pattern = caseDef(game.content, enc.caseId).scene.pattern;
-  if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, true);
+  if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, () => !forecastTurn(es).scene.shown);
   return s;
 }
 
 /**
  * Rolls the actor's shown intent again: its cursor steps back over the pick
- * and the pattern picks anew. With `nothing`, it tries other draws until the
- * new intent also shows as nothing on the sample's screen (rule 155).
+ * and the pattern picks anew, trying other draws until the sample's screen shows
+ * what the player's does (`same`): nothing (rule 155), or the same answer to a hidden move. A pattern
+ * with no such draw is not where the intent came from: a room rule gave it, and
+ * it stays.
  */
-function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, nothing: boolean): void {
+function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, same: () => boolean): void {
   if (cursor.taken === 0) return;
   const set = (intent: ShownIntent) => {
     if (actor.actor === "scene") es.enc.scene.intent = intent;
@@ -85,15 +101,16 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
     }
   };
   const hesitate = actor.actor === "enemy" && es.enc.enemies.find((x) => x.uid === actor.uid)?.intent?.hesitate === true;
+  const was = { ...cursor }, given = actor.actor === "scene" ? es.enc.scene.intent : es.enc.enemies.find((x) => x.uid === actor.uid)?.intent;
   const before = { taken: cursor.taken - 1, lastPick: cursor.prevPick, prevPick: cursor.prevPick };
   for (let k = 0; k < NOTHING_TRIES; k++) {
     Object.assign(cursor, before);
     const at: EncSim = k === 0 ? es : { ...es, run: { ...es.run, seed: seed(hash32(es.run.seed, rngKeys.sampleIntent(), k)) } };
     set({ action: effectiveAction(es, actor, nextAction(at, actor, pattern, cursor, es.enc.turn)), hesitate });
-    if (!nothing) return;
-    const f = actor.actor === "scene" ? forecastTurn(es).scene : forecastTurn(es).enemies.get(actor.uid);
-    if (f === undefined || !f.shown) return;
+    if (same()) return;
   }
+  Object.assign(cursor, was);
+  if (given !== undefined && given !== null) set(given);
 }
 
 // ---------------------------------------------------------------------------
@@ -180,11 +197,63 @@ export function playerView(state: GameState): View {
  * The hidden parts of a state's piles and rolls, drawn again in place from
  * `sampleSeed`: the seed itself, the forced rolls, and the unseen pile's order
  * (a seeded shuffle of its uids in ascending order, so the true order cannot
- * leak through). The screen's forecast plays on such a copy too.
+ * leak through). The screen's forecast plays on such a copy too, drawn from SCREEN_SEED; that one is marked `ahead`, so a
+ * rule that keeps something from the player leaves it unanswered there instead of guessing.
  */
 export function redrawPiles(s: GameState, sampleSeed: Seed): void {
-  s.run = { ...s.run, seed: sampleSeed, forced: {} };
+  s.run = { ...s.run, seed: sampleSeed, forced: {}, ...(sampleSeed === SCREEN_SEED ? { ahead: true } : {}) };
   if (s.screen.screen !== "encounter") return;
   const piles = s.screen.enc.piles;
   piles.unseen = shuffled(sampleSeed, rngKeys.sampleUnseen(), [...piles.unseen].sort((a, b) => a - b));
+}
+
+/** What makes two cards nobody has seen alike, for `redrawOtherwise`: by default the card and its tier. */
+export type UnseenKind = (card: CardInstance) => string;
+const byCard: UnseenKind = (c) => `${c.card} ${c.tier}`;
+
+/** The kinds of card among those nobody has seen, in an order that says nothing of how they lie. A pile that is empty is dealt again from the spent one. */
+function kindsUnseen(s: GameState, kind: UnseenKind): readonly (readonly CardUid[])[] {
+  if (s.screen.screen !== "encounter") return [];
+  const { unseen, discard } = s.screen.enc.piles;
+  const of = new Map<string, CardUid[]>();
+  for (const uid of [...(unseen.length > 0 ? unseen : discard)].sort((a, b) => a - b)) {
+    const k = kind(s.run.deck[uid]!);
+    of.set(k, [...(of.get(k) ?? []), uid]);
+  }
+  return [...of].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, uids]) => uids);
+}
+
+/** How many ways `redrawOtherwise` can deal the unseen cards: with each kind of them on top once, and never fewer than three. */
+export const waysUnseen = (s: GameState, kind: UnseenKind = byCard): number => Math.max(3, kindsUnseen(s, kind).length);
+
+/**
+ * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie: the `way`th kind of them on top, then one
+ * of each kind after it in turn. What comes the same in every way does not hang on a card nobody has seen, so it may be
+ * told; what a seeded shuffle or two have in common may only be likely.
+ */
+export function redrawOtherwise(s: GameState, way: number, kind: UnseenKind = byCard): void {
+  const kinds = kindsUnseen(s, kind);
+  redrawPiles(s, seed(way + 1));
+  if (s.screen.screen !== "encounter" || s.screen.enc.piles.unseen.length === 0) return;
+  const out: CardUid[] = [];
+  for (let k = 0; out.length < s.screen.enc.piles.unseen.length; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
+  // With one kind alone the cards themselves take turns on top.
+  s.screen.enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % out.length), ...out.slice(0, way % out.length)];
+}
+
+/** What several ways it could go have in common, in order: what is sure of them all. */
+export function inCommon(ways: readonly (readonly string[])[]): readonly string[] {
+  return ways.reduce((a, b) => {
+    const n = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) n[i]![j] = a[i] === b[j] ? n[i + 1]![j + 1]! + 1 : Math.max(n[i + 1]![j]!, n[i]![j + 1]!);
+    const out: string[] = [];
+    for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+      if (a[i] === b[j]) {
+        out.push(a[i++]!);
+        j++;
+      } else if (n[i + 1]![j]! >= n[i]![j + 1]!) i++;
+      else j++;
+    }
+    return out;
+  });
 }

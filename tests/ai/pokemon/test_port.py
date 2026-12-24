@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import json
 import random
+from collections import Counter
 
 import pytest
 
-from src.ai.core.fork import fork_for_seat
+from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import registry
+from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import HAND, PORT, SEATS
+from src.ai.pokemon.think import options
+from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import DECKS
 from src.engine import pokemon_core as C
 from src.table.game import Setup
-from src.table.games.pokemon import GAME
+from src.table.games.pokemon import GAME, down
 from src.table.match import UNSURE, Match
 from tests.cards.pokemon.test_printed_cards import attack, position
 
@@ -125,10 +129,24 @@ def test_damage_counters_of_one_attack_are_told_as_one_step():
     assert told
     for board, step in told:
         many, each = step.label.removeprefix("Puts ").split(" damage counters: ")
-        assert int(many) == 6 == sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        laid = sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        assert int(many) == laid and (laid == 6 or match.ended or any(b["kind"] == "ko" for b in step.beats))
         fell = [b for b in step.beats if b["kind"] == "counters"]
-        assert sum(b["n"] for b in fell) == 60
+        assert sum(b["n"] for b in fell) == 10 * laid
         assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
+
+
+def test_the_counter_that_ends_the_question_early_is_told_like_the_last_of_six():
+    """Else a bot that wins with its second counter has put nobody knows what where."""
+    g = position([("Dragapult ex", "RP")], ["Iron Hands ex", ("Pidgey", "", 40), "Ralts"], prizes=(1, 6))
+    attack(g, "Phantom Dive")
+    pidgey, ralts = [m.id for m in g.seats[1].bench]
+    kinds = lambda: {a.id: a.kind for a in PORT.legal(g, PORT.decision(g))}
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 6, "each": 10, "put": {}}
+    assert set(kinds().values()) == {"part"}
+    C.make(g, ("pick", pidgey))
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 5, "each": 10, "put": {pidgey: 1}}
+    assert kinds() == {f"pick|{pidgey}": "pick", f"pick|{ralts}": "part"}
 
 
 def plate(g: C.Game, seat: int, name: str) -> dict:
@@ -191,6 +209,69 @@ def test_an_attack_that_does_nothing_says_why():
     assert "nothing" not in plate(position([("Miraidon ex", "LLL")], ["Munkidori"]), 0, "Photon Blaster")
 
 
+TOOLS = [None, *(c.name for c in CARDS.values() if c.kind == C.TOOL)]
+STADIUMS = [None, *(c.name for c in CARDS.values() if c.kind == C.STADIUM)]
+POKEMON = [c for c in CARDS.values() if c.kind == C.POKEMON]
+
+
+@pytest.mark.parametrize("attacker", [c for c in POKEMON if c.attacks], ids=lambda c: c.name)
+def test_what_a_plate_says_is_what_the_attack_does(attacker):
+    """Ghost Eye said nothing where it does 70, and Cruel Arrow 0 where it had the Bench to go for (2026-12-23)."""
+    rng, made = random.Random(attacker.name), 0
+    for target in POKEMON:
+        hurt = lambda c: 10 * rng.randrange(0, c.hp // 10)
+        g = position([(attacker.name, "RRWWLLPPDDGG", hurt(attacker), rng.choice(TOOLS)), "Ralts", ("Raikou", "", 40)],
+                     [(target.name, rng.choice(["", "R", "DD", "PPP"]), hurt(target), rng.choice(TOOLS)), *rng.choice([(), ("Pidgey", ("Dreepy", "", 30))])],
+                     stadium=rng.choice(STADIUMS))
+        for i, a in enumerate(g.attacks(g.seats[0].active)):
+            if ("attack", str(i)) not in C.moves(g):
+                continue
+            says, h, front = plate(g, 0, a.name), g.copied(), g.seats[1].active.id
+            hp, damage, counters, on_bench, fell = g.left(g.seats[1].active), 0, 0, 0, False
+            for n in range(20):
+                before, action = h.copied(), PORT.named(h, f"attack|{i}") if h.asked is None else rng.choice(PORT.legal(h, PORT.decision(h)))
+                PORT.apply(h, action)
+                for b in GAME.beats(before, h, action, SEATS[0]):
+                    damage += b["n"] if b["kind"] == "damage" and b["on"] == front else 0
+                    counters += b["n"] if b["kind"] == "counters" and b["on"] == front else 0
+                    on_bench += b["n"] if b["kind"] == "counters" and b["on"] != front else 0
+                    fell |= b["kind"] == "ko" and b["on"] == front
+                if h.over or h.mover != 0 or h.asked is not None and h.asked.seat != 0 or h.asked is None and n >= (1 if says.get("attacks_twice") else 0):
+                    break
+            where = f"{a.name} at {target.name}"
+            made += 1
+            times = 1 + ("attacks_twice" in says and not (fell and damage == says["now"]))
+            assert times * says["now"] <= damage <= times * says["now_most"], where
+            if a.name != "Genome Hacking":  # what it copies is chosen first
+                assert counters == says.get("counters", 0), where
+                assert on_bench <= says.get("bench_counters", 0), where
+            if says["now"] + says.get("counters", 0) >= says["now_most"]:  # nothing is left to a choice or a coin
+                assert says["knocks_out"] == fell, where
+            else:
+                assert fell <= (says["now_most"] >= hp), where
+                assert says["knocks_out"] <= (says["now_most"] + says.get("counters", 0) >= hp), where
+            if "made_of" in says:
+                m = says["made_of"]
+                assert (m["from"] + sum(x["n"] for x in m["adds"])) * (2 if m["doubled"] else 1) - m["resisted"] == says["now"], where
+            assert (says["now_most"] == 0 and "counters" not in says and bool(a.damage or a.amount or a.most)) == ("nothing" in says), where
+    assert made
+
+
+def test_a_plate_of_a_pokemon_that_puts_counters_says_how_many_and_who_falls():
+    g = position([("Mimikyu", "PP")], [("Grookey", "", 0), "Ralts"])
+    a = plate(g, 0, "Ghost Eye")
+    assert (a["now"], a["counters"], a["leaves"], a["knocks_out"]) == (0, 70, 0, True) and "nothing" not in a
+    a = plate(position([("Dragapult ex", "RP")], ["Iron Hands ex", "Ralts"]), 0, "Phantom Dive")
+    assert (a["now"], a["bench_counters"]) == (200, 60) and "counters" not in a
+    assert "bench_counters" not in plate(position([("Dragapult ex", "RP")], ["Iron Hands ex"]), 0, "Phantom Dive")
+
+
+def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
+    arrow = lambda *theirs: plate(position([("Fezandipiti ex", "DDD")], theirs), 0, "Cruel Arrow")
+    assert arrow("Mimikyu", "Ralts")["now_most"] == 100 and "nothing" not in arrow("Mimikyu", "Ralts")
+    assert arrow("Mimikyu")["nothing"].startswith("Safeguard")
+
+
 def test_who_is_sent_in_goes_to_the_active_spot():
     g = position(["Dreepy", "Ralts", "Pidgey"], ["Raikou"])
     g.leave(0, g.seats[0].active)
@@ -228,3 +309,178 @@ def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatc
 
     card = C.Card(id="x", name="X", kind=C.ITEM, aims=broken, ability=C.Ability("Y", aims=broken))
     assert card.aims(None, 0) == [] and card.ability.aims(None, 0) == []
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
+    """One click is the whole answer where it can be taken back (2026-12-24), so the page has to know beforehand where it can."""
+    rng, held = random.Random(seed), {True: 0, False: 0}
+    for deck in sorted(DECKS):
+        match = Match("m", Setup("pokemon", (deck, "Dragapult"), 0, "regular", rng.getrandbits(20)))
+        match.bots["p2"].decide = lambda g, d, port: rng.choice(port.legal(g, d))
+        while not match.ended and len(match.moves) < 250:
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            ask, moves = match.board()["ask"], [m for m in match.legal() if not m.disabled_reason]
+            move = rng.choice([m for m in moves if m.kind != "end"] or moves)
+            match.act(move.id)
+            if ask is not None and move.id.startswith("pick|"):
+                lasts = move.id.split("|")[1] in ask["final"]
+                held[lasts] += 1
+                assert (match.undo_refusal is not None) == lasts, move
+    assert min(held.values()) > 5, held
+
+
+def test_only_the_first_look_through_the_deck_shows_something_new():
+    """From then on a seat knows its Prize cards, so what it discards for a second search can be taken back."""
+    deck = ["Dreepy", "Fire Energy", "Iono"]
+    g = position(["Dreepy"], ["Raikou"], hand=["Nest Ball", "Buddy-Buddy Poffin"], deck=deck)
+    ball, poffin = g.seats[0].hand
+    chance = lambda card: {a.id.split("|")[1]: a.chance for a in HAND.legal(g, HAND.decision(g)) if a.kind == "play"}[card]
+    assert chance(ball) and chance(poffin)
+    C.make(g, ("play", ball))
+    while g.asked is not None:
+        C.make(g, C.moves(g)[0])
+    assert g.seats[0].looked and not chance(poffin)
+
+
+def test_before_the_first_turn_only_what_has_two_answers_is_asked():
+    """The only Basic goes forward and the match begins by themselves, each a step of its own; the rest is the person's."""
+    held = {"asked": 0, "alone": 0}
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Dragapult", "Charizard"), 0, "regular", seed))
+        while match.board()["turn"] == 0 and not match.ended:
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            moves = [m for m in match.legal() if not m.disabled_reason]
+            assert match.board()["ask"] is not None and len(moves) > 1, (seed, moves)
+            held["asked"] += 1
+            match.act(moves[0].id)
+        mine = [s.label for s in match.steps if s.by == "you" and s.label != "Go first"]
+        assert mine[0].startswith("Start with") and mine[-1] == "Ready", (seed, mine)
+        held["alone"] += len(mine)
+        again = Match.replay("m", match.setup, match.moves)
+        assert again.board() == match.board() and [s.label for s in again.steps] == [s.label for s in match.steps]
+    assert held["asked"] and held["alone"] > held["asked"], held
+
+
+def alone(g: C.Game) -> list[str]:
+    """What the table answers by itself from here, in the words the person reads."""
+    said = []
+    while (only := GAME.only(g)) is not None:
+        said.append(next(m.label for m in PORT.legal(g, PORT.decision(g)) if m.id == "|".join(only)))
+        C.make(g, only)
+    return said
+
+
+def test_whoever_is_the_only_one_is_taken():
+    """A critic's two (24 December 2026): Technical Machine takes two and there are two, Secret Box finds one kind of Stadium."""
+    two = position([("Mimikyu", "P", 0, "Technical Machine: Evolution"), "Ralts", "Charmander"], ["Miraidon ex"],
+                   deck=["Kirlia", "Charmeleon", "Fire Energy", "Fire Energy"])
+    attack(two, "Evolution")
+    assert alone(two) == ["Evolve Ralts (Bench 1)", "Evolve Charmander (Bench 2)"]
+    assert [two.face(m).name for m in two.seats[0].bench] == ["Kirlia", "Charmeleon"] and two.asked is None
+
+    box = position(["Mimikyu"], ["Miraidon ex"], hand=["Secret Box", "Ultra Ball", "Iono", "Rare Candy"],
+                   deck=["Nest Ball", "Switch", "Rescue Board", "Iono", "Arven", "Artazon"])
+    C.make(box, ("play", box.seats[0].hand[0]))
+    assert alone(box) and not box.seats[0].hand and box.asked.prompt == "Secret Box: take an Item"  # there are two of these
+    C.make(box, ("pick", box.asked.options[0]))
+    assert alone(box) == ["Take Rescue Board"] and box.asked.prompt == "Secret Box: take a Supporter"
+    C.make(box, ("pick", box.asked.options[0]))
+    assert alone(box) == ["Take Artazon"] and box.asked is None and len(box.seats[0].hand) == 4
+
+
+def test_what_is_worth_a_thought_is_asked():
+    """Three can evolve and two may; the one kind of Basic left is worth two Prize cards on the Bench; how many is up to who plays."""
+    three = position([("Mimikyu", "P", 0, "Technical Machine: Evolution"), "Ralts", "Ralts", "Charmander"], ["Miraidon ex"],
+                     deck=["Kirlia", "Kirlia", "Charmeleon"])
+    attack(three, "Evolution")
+    nest = position(["Mimikyu"], ["Miraidon ex"], hand=["Nest Ball"], deck=["Fezandipiti ex", "Iono"])
+    C.make(nest, ("play", nest.seats[0].hand[0]))
+    vessel = position(["Charmander"], ["Miraidon ex"], hand=["Earthen Vessel", "Iono"], deck=["Fire Energy", "Iono"])
+    C.make(vessel, ("play", vessel.seats[0].hand[0]))
+    for g, options_ in (three, 3), (nest, 1), (vessel, 1):
+        assert alone(g) == [] and len(g.asked.options) == options_ and g.asked.stop
+
+
+def ends(g: C.Game, source: str, left: list[int]) -> set[str]:
+    """How the table can lie once all of one card's questions are answered; ``left`` is how many answers are followed."""
+    def names(cards):
+        return sorted(g.cards[c].name for c in cards)
+
+    def mon(m):
+        return names(m.cards), names(m.energy), m.tool and g.cards[m.tool].name, m.damage, m.status, m.marks
+
+    if g.asked is None or g.asked.source != source:
+        return {repr((g.turn, g.phase, g.over, g.asked and g.asked.kind, [
+            (s.active and mon(s.active), sorted(map(mon, s.bench), key=repr), names(s.hand), names(s.deck), names(s.discard)) for s in g.seats]))}
+    out = set()
+    for move in C.moves(g):
+        left[0] -= 1
+        if left[0] < 0:
+            raise OverflowError
+        C.make(after := g.copied(), move)
+        out |= ends(after, source, left)
+    return out
+
+
+def test_no_question_is_asked_whose_every_answer_leads_to_the_same_table():
+    policy, seen = Policy(), Counter()
+    for seed in range(30):
+        g = registry.build_match(seed, *random.Random(seed).sample(list(DECKS), 2), lambda s: None, lambda s: None).game
+        while (seat := C.mover(g)) is not None and g.turn < 60:
+            listed = options(g)
+            if (a := g.asked) is not None and a.source:
+                only, first = GAME.only(g), None
+                seen["alone" if only else "asked"] += 1
+                try:
+                    for move in C.moves(g) if only is None else ():
+                        C.make(after := g.copied(), move)
+                        led = ends(after, a.source, [60])
+                        if first is not None and led != first:
+                            break
+                        first = led
+                    else:
+                        assert only, (seed, a.prompt, a.options)
+                except OverflowError:
+                    pass
+            C.make(g, listed[0] if len(listed) == 1 else policy.best(g, seat, listed))
+    assert seen["alone"] > 20 and seen["asked"] > 200, seen
+
+
+def test_who_is_seen_to_fall_at_a_question_is_knocked_out_whatever_is_answered():
+    """A Pokémon with nothing left goes down before the counters of the same attack are put (2026-12-24), so nothing still open may save it."""
+    rng, policy, fell = random.Random(5), Policy(), Counter()
+    for one in sorted(DECKS):
+        for other in sorted(DECKS):
+            g = registry.build_match(rng.getrandbits(30), one, other, lambda s: None, lambda s: None).game
+            while not g.over and g.turn < 40:
+                for mid in down(g):
+                    fell[g.asked.source or g.asked.prompt.split(":")[0]] += 1
+                    for _ in range(4):
+                        world = g.copied()
+                        while not world.over and world.asked is not None and world.mon(mid) is not None:
+                            C.make(world, rng.choice(C.moves(world)))
+                        assert world.over or world.mon(mid) is None, (g.asked, mid)
+                moves = options(g)
+                C.make(g, moves[0] if len(moves) == 1 else policy.best(g, C.mover(g), moves) if rng.random() < 0.85 else rng.choice(moves))
+    assert fell["Moonlight Shuriken"] and fell["Volt Cyclone"] and fell.total() > 50, fell
+
+
+@pytest.mark.parametrize("seat", (0, 1))
+def test_a_knock_out_is_told_once_and_before_the_counters_that_go_with_it(seat):
+    g = position([("Dragapult ex", "RP")], [("Charizard ex", "RR", 150), ("Charmander", "R"), "Duskull"])
+    front, told = g.seats[1].active.id, []
+    for _ in range(9):
+        move = next(m for m in PORT.legal(g, PORT.decision(g)) if g.asked is not None or m.label.startswith("Phantom Dive"))
+        before = fork(g)
+        assert PORT.apply(g, move).ok
+        told.append([b["kind"] for b in GAME.beats(before, g, move, SEATS[seat]) if b["kind"] in ("damage", "ko", "prize")])
+        board = GAME.board(g, SEATS[seat])
+        assert board["cards"].get(front, {}).get("fallen", False) == (g.mon(front) is not None)
+        if g.asked is None or g.asked.kind != "counter":
+            break
+    assert told == [["damage", "ko"], *[[]] * 5, ["prize"]]

@@ -3,7 +3,9 @@
 // the pilot plans with, not a filter laid over a plan made without it.
 
 import type { CardDef, CardFace, EnemyDef, Game, PatternDef } from "@yard/core";
-import type { Mask, MaskMode, Shape } from "./types.ts";
+import { observe } from "@yard/core";
+import { fightStart } from "./lab.ts";
+import type { Mask, MaskMode, Shape, Slot } from "./types.ts";
 
 /** A cost no turn's energy reaches. */
 const OUT_OF_REACH = 99;
@@ -91,10 +93,29 @@ function harderPattern<P extends PatternDef | null>(pattern: P, k: number): P {
 export const REFILLS = 30;
 
 /**
+ * The foes the defining module's `fellToWin` names as each case's fight opens, by enemy id: the only foes stress raises
+ * in a game that states `measures.stress: "named"` (ask T3-stress-hunter: its lesser foes must still die in a fight).
+ */
+function namedFoes(game: Game): Set<string> {
+  const named = new Set<string>();
+  const deck = game.content.starterDeck.map((c): Slot => [c, false]);
+  for (const c of Object.values(game.content.cases).filter((c) => c.enemies.length > 0))
+    for (const difficulty of ["regular", "hard"] as const) {
+      const s = fightStart(game, { deck, relics: [] }, { case: c.id, difficulty, hp: game.content.economy.maxHp }, 1);
+      const o = observe(game, s).screen;
+      const fell = o.view === "encounter" ? (o.fellToWin ?? []) : [];
+      if (s.screen.screen === "encounter") for (const e of s.screen.enc.enemies) if (fell.includes(e.uid)) named.add(e.enemy);
+    }
+  if (named.size === 0) throw new Error(`${game.content.name} states measures.stress "named", but its fellToWin names no foe as any case's fight opens`);
+  return named;
+}
+
+/**
  * The game as `shape` changes it. Masks on one card stack. Stress makes a fight last: every foe's health times `stress`;
  * but a game whose foes are not defeated by damage (they stay at 0 until its module takes them) keeps each foe's own
  * health, and each case's room is filled again with its own foes as it is cleared, `REFILLS` times, so what the module
- * does with a foe at 0 happens inside the windows the routes measure reads.
+ * does with a foe at 0 happens inside the windows the routes measure reads. A game whose lesser foes must die in a fight
+ * (`measures.stress: "named"`) raises only the foes its `fellToWin` names.
  */
 export function shaped(game: Game, shape: Shape): Game {
   if (shape.masks.length === 0 && shape.stress === 1 && (shape.hits ?? 1) === 1) return game;
@@ -109,8 +130,9 @@ export function shaped(game: Game, shape: Shape): Game {
   const hits = shape.hits ?? 1;
   const refill = shape.stress > 1 && game.rules.mechanics.defining.atZero === "stays";
   if (shape.stress !== 1 || hits !== 1) {
+    const named = !refill && shape.stress !== 1 && game.rules.mechanics.defining.measures?.stress === "named" ? namedFoes(game) : null;
     enemies = Object.fromEntries(
-      Object.entries(game.content.enemies as Record<string, EnemyDef>).map(([id, e]) => [id, { ...e, hp: refill ? e.hp : Math.ceil(e.hp * shape.stress), pattern: hits === 1 ? e.pattern : harderPattern(e.pattern, hits) }]),
+      Object.entries(game.content.enemies as Record<string, EnemyDef>).map(([id, e]) => [id, { ...e, hp: refill || (named !== null && !named.has(id)) ? e.hp : Math.ceil(e.hp * shape.stress), pattern: hits === 1 ? e.pattern : harderPattern(e.pattern, hits) }]),
     ) as typeof enemies;
   }
   if (refill)

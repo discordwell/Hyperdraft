@@ -1,14 +1,13 @@
 // R4's property (story v2 BUILD R4; Her Mark stage 4, wave c): rules 189 to 192 leave every kit at the last boss holding
 // the book and 2 or 3 other pieces, and the boss is the Ashworth House for exactly those kinds (rule 193; the split's
 // contract: `the_ashworth_house_<kinds>`, the kinds in rule 1's order). Over dev seeds, on Regular and Hard, with the
-// expert's run choices, mid's, the deferrer's (deferrer.ts: each lead the rules force on its last day) and the
+// expert's run choices, the deferrer's (deferrer.ts: each lead the rules force on its last day) and the
 // every-elite policy's (every-elite.ts: each elite lead the day it can). It prints the kits' counts by kind, by size and
 // how many the boss topped up, for the tuning wave (story v2 BUILD section 5, question 9).
 //
 // Two drivers, as R2's property has. `won`: every fight is won the moment it starts, every other choice the policy's,
-// so every seed reaches the last boss and the kit meets every roll of Act 3's leads and elites (mid's run choices are
-// the expert's, so `won` plays the expert, the deferrer and every-elite). `fought`: each bot's own fights (the expert's
-// T2; mid's, the same with a fight dial of 10), on fewer seeds, since a run of them costs seconds and many end early.
+// so every seed reaches the last boss and the kit meets every roll of Act 3's leads and elites. `fought`: each bot's own
+// fights, on fewer seeds, since a run of them costs seconds and many end early.
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -17,8 +16,10 @@ import { KIT_KINDS, cloneState, createLog, encSim, finishEndedEncounters, newRun
 import { DeferrerBot, EveryEliteBot, RUN_POLICY, SKILLS, deferredChoice, eliteChoice, makeBot, newStats, parseFlags, playMeasuredRun, runChoice, seedsOf, splitFlags } from "../src/index.ts";
 
 const game: Game = noir;
+/** The bosses a run can be dealt in place of an act's own. */
+const otherBosses = new Set<string>(noir.content.acts.flatMap((a) => (a.others?.bosses ?? []).flatMap((b) => [b.fallback, ...b.variants.map((v) => v.case)])));
 
-export type KitPolicy = "expert" | "mid" | "deferrer" | "every-elite";
+export type KitPolicy = "expert" | "deferrer" | "every-elite";
 
 /** The kit as the last boss case started: its pieces, and the case played. Null for a run that never got there. */
 export type KitSeen = { readonly tag: string; readonly kit: readonly KitPiece[]; readonly boss: string } | null;
@@ -36,7 +37,7 @@ function watcher(tag: string): { see: (s: GameState) => void; seen: () => KitSee
   };
 }
 
-/** The policy's run choice on a screen that is not a fight; mid's run choices are the expert's. */
+/** The policy's run choice on a screen that is not a fight. */
 function chooser(policy: KitPolicy): (obs: Observation) => ActionKey {
   const own = (obs: Observation): ActionKey | null => (policy === "deferrer" ? deferredChoice(game, obs) : policy === "every-elite" ? eliteChoice(obs) : null);
   return (obs) => own(obs) ?? runChoice(game, obs, RUN_POLICY)[0]!.legal.key;
@@ -67,11 +68,11 @@ export function wonRun(sd: number, difficulty: Difficulty, policy: KitPolicy): K
   return w.seen();
 }
 
-/** A run of the bot's own fights: the expert's or mid's, the deferrer and every-elite over the expert. */
+/** A run of the bot's own fights: the expert's, the deferrer and every-elite over the expert. */
 export function foughtRun(sd: number, difficulty: Difficulty, policy: KitPolicy): KitSeen {
   const w = watcher(`fought ${policy} ${difficulty} ${sd}`);
   const expert = makeBot(game, parseFlags(splitFlags(SKILLS.expert.flags)).spec);
-  const bot = policy === "mid" ? makeBot(game, parseFlags(splitFlags(SKILLS.mid.flags)).spec) : policy === "deferrer" ? new DeferrerBot(game, expert) : policy === "every-elite" ? new EveryEliteBot(expert) : expert;
+  const bot = policy === "deferrer" ? new DeferrerBot(game, expert) : policy === "every-elite" ? new EveryEliteBot(expert) : expert;
   playMeasuredRun(game, sd, bot, newStats(), { difficulty, cap: 20_000, tier0: "off", onStep: (s) => w.see(s.after) });
   return w.seen();
 }
@@ -100,15 +101,19 @@ export function kitSuite(title: string, seeds: readonly number[], play: typeof w
   describe(title, () => {
     for (const difficulty of ["regular", "hard"] as const) {
       for (const policy of policies) {
-        it(`${difficulty}, ${policy}: every kit at the last boss holds the book and 2 or 3 other pieces, and the boss is the house for its kinds`, () => {
+        it(`${difficulty}, ${policy}: every kit at the last boss holds the book, and at the house 2 or 3 other pieces, the house for exactly their kinds`, () => {
           const runs = seeds.map((sd) => play(sd, difficulty, policy));
           const reached = runs.filter((r): r is NonNullable<KitSeen> => r !== null);
           if (everyReaches) expect(reached).toHaveLength(seeds.length);
           expect(reached.filter((r) => !r.kit.some((p) => p.kind === "book")).map((r) => r.tag)).toEqual([]);
-          expect(reached.filter((r) => kindsOf(r.kit).length < 2 || kindsOf(r.kit).length > 3).map((r) => `${r.tag}: ${kindsOf(r.kit).join(", ")}`)).toEqual([]);
+          // A run may be dealt another of the act's bosses in the house's place (content ActDef.others), and no such boss tops a
+          // thin kit up (rule 192: only a boss with a top-up does).
+          const house = reached.filter((r) => !otherBosses.has(r.boss));
+          expect(house.length).toBeGreaterThan(0);
+          expect(house.filter((r) => kindsOf(r.kit).length < 2 || kindsOf(r.kit).length > 3).map((r) => `${r.tag}: ${kindsOf(r.kit).join(", ")}`)).toEqual([]);
           // One piece of each kind (rule 189), and the form for exactly those kinds (rule 193).
           expect(reached.filter((r) => r.kit.length !== new Set(r.kit.map((p) => p.kind)).size).map((r) => r.tag)).toEqual([]);
-          expect(reached.filter((r) => r.boss !== `the_ashworth_house_${kindsOf(r.kit).join("_")}`).map((r) => `${r.tag}: ${r.boss}`)).toEqual([]);
+          expect(house.filter((r) => r.boss !== `the_ashworth_house_${kindsOf(r.kit).join("_")}`).map((r) => `${r.tag}: ${r.boss}`)).toEqual([]);
           console.log(`R4 kits, ${title}, ${difficulty}, ${policy}: ${JSON.stringify(kitCounts(reached))}`);
         }, timeout);
       }

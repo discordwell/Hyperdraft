@@ -18,7 +18,7 @@ export function Connect({ words, onLeave }: { words: string; onLeave: () => void
   const address = guestAddress();
   return (
     <div className="t-shade t-guest-shade">
-      <section className="t-sheet t-guest" role="dialog" aria-label="Connect your AI">
+      <section className="t-sheet t-guest t-stuff t-large" role="dialog" aria-label="Connect your AI">
         <h2>Bring your AI to the table</h2>
         <div className="t-guest-apps" role="radiogroup" aria-label="Which app it runs in">
           {(Object.keys(APPS) as App[]).map((a) => (
@@ -54,7 +54,7 @@ export const backWords = (name: string): string => `Call ${name === 'An AI' ? 'y
 /** The message again, for an AI that has stopped or whose chat is gone. */
 export function CallBack({ name, words, onClose }: { name: string; words: string; onClose: () => void }) {
   return (
-    <Sheet title={backWords(name)} onClose={onClose} className="t-guest">
+    <Sheet title={backWords(name)} onClose={onClose} className="t-guest" opened="call">
       <p>Send it this in its chat, or in a new one. It goes on where it stood.</p>
       <Copied text={words} what="message" main />
     </Sheet>

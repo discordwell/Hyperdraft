@@ -118,6 +118,23 @@ def test_checks_every_game_the_server_lists_and_the_run_log_round_trip(tmp_path)
     assert "OK ask route: an oversized question answered 413" in r.stdout
 
 
+# A page that shows its still first picture names its script in a preload link and starts it later: on 23 December 2026 the
+# check called five whole games broken, and every deploy of the site failed on it.
+def test_a_page_that_starts_its_script_after_its_first_picture_is_whole(tmp_path):
+    _build(tmp_path, "alpha", {"index.html": '<!doctype html><title>alpha</title><link rel="modulepreload" crossorigin data-early-script href="./assets/index-a.js"><link rel="modulepreload" crossorigin href="./assets/later.js">', "assets/index-a.js": "1"})
+    _build(tmp_path, "beta", {"index.html": '<!doctype html><title>beta</title><link rel="modulepreload" crossorigin href="./assets/later.js">', "assets/later.js": "1"})
+    store = _Store()
+    server, base = _serve(tmp_path, store.url)
+    try:
+        r = _check(base)
+    finally:
+        server.should_exit = True
+        store.server.shutdown()
+    assert "OK alpha: page and scripts served" in r.stdout, r.stdout
+    assert "FAIL beta: /roguelike/beta/ is not the game's page" in r.stdout
+    assert r.returncode == 1
+
+
 def test_fails_when_a_listed_game_is_not_served(tmp_path):
     _build(tmp_path, "alpha")
     _build(tmp_path, "beta")

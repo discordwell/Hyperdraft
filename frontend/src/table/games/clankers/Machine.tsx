@@ -1,7 +1,8 @@
 /** A robot as it is built: its painting cut out, and every part another painting bolted on in the order it was welded. */
-import { Fragment, memo, useId, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, memo, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
+import { Does, doesWide } from './does';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 import { Sign, SMALL_HEX, SMALL_SAW } from './signs';
 
@@ -46,8 +47,8 @@ export function Cutout({ card, className = '', style, flip, turn, shade }: {
 }) {
   const cut = cutOf(card);
   const transform = `${turn ? `rotate(${turn.toFixed(1)}deg) ` : ''}${flip ? 'scaleX(-1)' : ''}` || undefined;
-  if (!cut) return <span className={`clk-photo ${className}`} style={{ ...style, transform }}><img src={pic(card.art, 512)} alt="" draggable={false} /></span>;
-  return <img className={`clk-cut ${className}`} src={shade ? cut.shade : cut.src} alt="" draggable={false} style={{ ...style, transform }} />;
+  if (!cut) return <span className={`clk-photo ${className}`} style={{ ...style, transform }}><img decoding="sync" src={pic(card.art, 512)} alt="" draggable={false} /></span>;
+  return <img decoding="sync" className={`clk-cut ${className}`} src={shade ? cut.shade : cut.src} alt="" draggable={false} style={{ ...style, transform }} />;
 }
 
 /** Where blows have gone in, and how large, in hundredths of its width and height. */
@@ -83,17 +84,17 @@ export const Worn = memo(function Worn({ card, level, flip, turn }: { card: Pick
 /** A hole for each third of its body that is gone. */
 const wounds = (left: unknown, whole: unknown): number => (typeof left === 'number' && typeof whole === 'number' && left > 0 && left < whole ? Math.min(3, Math.ceil((1 - left / whole) * 3)) : 0);
 
-/** The boxes the numbers on the parts take, pushed apart where they would lie on each other. */
-function apart(at: { x: number; y: number; wide: number }[], r: number, w: number): { x: number; y: number }[] {
-  const out = at.map(({ x, y }) => ({ x, y }));
+/** The boxes the numbers on the parts take, pushed apart where they would lie on each other; none of them above `top` or below `low`. */
+function apart(at: { x: number; y: number; wide: number }[], r: number, w: number, top: number, low: number): { x: number; y: number }[] {
+  const within = (y: number) => Math.max(top, Math.min(low, y)), out = at.map(({ x, y }) => ({ x, y: within(y) }));
   for (let turn = 0; turn < 12; turn++) {
     for (let i = 0; i < out.length; i++) {
       for (let j = i + 1; j < out.length; j++) {
         const dx = out[j].x - out[i].x, dy = out[j].y - out[i].y, need = ((at[i].wide + at[j].wide) / 2) * r;
         if (Math.abs(dx) >= need || Math.abs(dy) >= 2.5 * r) continue;
         const push = (2.5 * r - Math.abs(dy)) / 2 + 0.1, down = dy > 0 || (dy === 0 && i < j) ? 1 : -1;
-        out[i].y -= push * down;
-        out[j].y += push * down;
+        out[i].y = within(out[i].y - push * down);
+        out[j].y = within(out[j].y + push * down);
       }
     }
   }
@@ -148,30 +149,31 @@ function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
   );
 }
 
-/** The two numbers of each part, on the part. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost }: MachineProps) {
+/** What each part does and its two numbers, on the part. */
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity }: MachineProps & { /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
-  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: card.power && card.body !== undefined ? 4.9 : 2.6 }));
-  const at = apart(pairs, tag, w);
+  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card) }));
+  const at = apart(pairs, tag, w, under > 0 ? Math.min(h * 0.66, under + tag * 1.2) : -Infinity, over - tag * 1.34);
   return (
     <>
       {all.map(({ id, card }, i) => (
-        <span key={id} className="clk-duo" style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
-          <Duo card={card} gone={lost?.has(id)} />
+        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
+          <Duo card={card} gone={lost?.has(id)} ready={(robot as Robot).ready} />
         </span>
       ))}
     </>
   );
 }
 
-/** Power and body of one card, side by side. A part that brings no power shows only its body. */
-export function Duo({ card, gone }: { card: Card; gone?: boolean }) {
+/** What a part does (`does.tsx`), and power and body of one card, side by side. A part that brings no power shows only its body. */
+export function Duo({ card, gone, ready }: { card: Card; gone?: boolean; /** The robot it is on. */ ready?: boolean }) {
   if (card.body === undefined) return null;
   return (
     <>
+      <Does card={card} ready={ready} />
       {(!!card.power || !isPart(card)) && <Sign kind="blade" n={card.power} />}
-      <Sign kind="nut" n={card.body} next={gone ? 0 : undefined} gone={gone} className="clk-plain" />
+      <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} />
     </>
   );
 }
@@ -202,15 +204,21 @@ export function Pips({ robot, parts, lost, extra }: { robot: Robot; parts: reado
 export const partsOf = (board: Clankers, robot: Card): { id: string; card: Card }[] =>
   (robot.parts ?? []).flatMap((id) => (board.cards[id] ? [{ id, card: board.cards[id] }] : []));
 
-export function Chains({ spots }: { spots: { x: number; top: number; bottom: number }[] }): ReactNode {
-  return spots.map(({ x, top, bottom }, i) => <i key={i} className="clk-chain" style={{ left: x, top, height: Math.max(0, bottom - top) }} />);
+/** Whether something lying there could be used now, whatever else is in the hand meanwhile (`standing` speaks of what is held). While a move is on its way it is as it was. */
+export function useStands(id: string): 'use' | 'no' | null {
+  const { table } = usePlay(), last = useRef<'use' | 'no' | null>(null), own = table.moves.filter((m) => m.source === id);
+  if (table.moves.length || !table.yours) last.current = !own.length ? null : own.some((m) => m.why_not === null) ? 'use' : 'no';
+  return last.current;
 }
 
-/** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. */
-export function usePart(): MachineProps['part'] {
-  const { bind, standing } = usePlay();
-  return (id, box, inside) => {
-    const now = standing(id);
-    return now === null || now === 'no' ? <span {...box} ref={bind(`thing:${id}`)} data-look={id}>{inside}</span> : <Thing {...box} id={id}>{inside}</Thing>;
-  };
+/** Whether something can be done with a part now, by itself. */
+export function useHandled(): (id: string) => boolean {
+  const { standing } = usePlay();
+  return (id) => !/^(no)?$/.test(standing(id) ?? '');
+}
+
+/** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. `fights`: its robot is out of its place, and the frame does not move the part after it. */
+export function usePart(fights: boolean): MachineProps['part'] {
+  const { bind } = usePlay(), handled = useHandled(), own = fights ? '' : undefined;
+  return (id, box, inside) => (handled(id) ? <Thing {...box} id={id} data-own-way={own}>{inside}</Thing> : <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-own-way={own}>{inside}</span>);
 }

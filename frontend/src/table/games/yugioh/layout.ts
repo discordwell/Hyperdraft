@@ -39,6 +39,8 @@ export const beside = (row: readonly (string | null)[], id: string) => {
 
 export interface Court {
   phone: boolean;
+  /** A phone on its side: laid out like a desk, and touched with a finger. */
+  short: boolean;
   W: number;
   H: number;
   /** Pixels in a unit, in the middle of the court. */
@@ -90,7 +92,7 @@ function desk(W: number, H: number): Court {
     return { x: xAt(cx + (x - 864) * s, z), y: 0, z, w, h: 0, d };
   };
   return {
-    phone: false, W, H, s, project, zAt, xAt,
+    phone: false, short: H < 440, W, H, s, project, zAt, xAt,
     floor: { name: 'court', ...floorAt('court', cx, cy, s) },
     monster: (side, slot, _row, stands, atk) => ({ x: col(slot), y: 0, z: ROW[side], w: stands === 'atk' ? 186 : 220, d: stands === 'atk' ? 198 : 152, h: height(stands, atk) }),
     back: (side, slot, _row, live) => ({ x: col(slot), y: live ? -6 : 0, z: BACK[side], w: 150, d: 106, h: live ? 12 : 22 }),
@@ -134,7 +136,7 @@ function phone(W: number, H: number): Court {
     return { x: xAt(px, z), y: 0, z, w: w / s, h: 0, d: d / s };
   };
   return {
-    phone: true, W, H, s, project, zAt, xAt,
+    phone: true, short: false, W, H, s, project, zAt, xAt,
     floor: { name: 'court-phone', ...floorAt('court-phone', W / 2, cy, s) },
     monster: (side, slot, row, stands, atk) => {
       const { z, d } = ROW[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z), low = stands !== 'atk', h = height(stands, atk);
@@ -157,7 +159,7 @@ function phone(W: number, H: number): Court {
     deck: { foe: box(252 * u, 8 * u, 38 * u, 46 * u), you: box(140 * u, y6 + 8 * u, 38 * u, 46 * u) },
     grave: { foe: box(300 * u, 8 * u, 38 * u, 46 * u), you: box(186 * u, y6 + 8 * u, 38 * u, 46 * u) },
     gone: { foe: box(347 * u, 14 * u, 32 * u, 38 * u), you: box(232 * u, y6 + 14 * u, 0, 0) },
-    hand: box(6, y6 + line + 4, W - 12, H - y6 - line - 4), card: [card, card * 1.32],
+    hand: box(12, y6 + line + 4, W - 24, H - y6 - line - 4), card: [card, card * 1.32],
     theirs: box(136 * u, 10 * u, 106 * u, 40 * u),
     controls: box(232 * u, y6 + 4 * u, 154 * u, line - 8 * u),
   };
@@ -252,8 +254,18 @@ export function solid(court: Court, b: Block): Solid {
   };
 }
 
-/** A hollow in the floor: its bed, and the bank the sun does not reach. */
-export function hollow(court: Court, b: Block): { bed: string; bank: string } {
-  const rim = flat(court, b), [, , c, d] = rim, lip = 9 * court.s;
-  return { bed: path(rim), bank: path([d, c, [c[0], c[1] - lip], [d[0], d[1] - lip]]) };
+/** A hollow in the floor, its edge worn: its bed, the bank that keeps the sun off it, and the edge the sun falls on. */
+export function hollow(court: Court, b: Block): { bed: string; bank: string; lit: string } {
+  const rim = flat(court, b), { s } = court, deep = 8 * s;
+  let n = Math.abs(Math.round(b.x * 7 + b.z * 13)) + 11;
+  const worn = () => ((n = (n * 16807) % 2147483647) / 2147483647 - 0.5) * 5 * s;
+  const [far, right, near, left] = rim.map((p, i) => {
+    const q = rim[(i + 1) % 4], [x, y] = [q[0] - p[0], q[1] - p[1]], long = Math.hypot(x, y) || 1, corner = Math.min(0.25, (11 * s) / long);
+    return [corner, 0.28, 0.46, 0.71, 1 - corner].map((t, k): Point => {
+      const off = k % 4 ? worn() / long : 0;
+      return [p[0] + x * t - y * off, p[1] + y * t + x * off];
+    });
+  });
+  const shore = [...near, ...left], inner = shore.map(([x, y], i): Point => (i < near.length ? [x + (i === near.length - 1 ? deep : 0), y - deep] : [x + deep * 0.8, y])).reverse();
+  return { bed: path([...far, ...right, ...near, ...left]), bank: path([...shore, ...inner]), lit: path([...far, ...right]).slice(0, -1) };
 }

@@ -9,6 +9,8 @@ export interface Card {
   house: string | null;
   cost?: number;
   text?: string;
+  /** On a card of theirs: its words turned to you, where they name a side (`kit/sides.ts`). */
+  across?: string;
   keywords?: string[];
   /** The name of its drawing in `art/`. */
   draw: string;
@@ -22,6 +24,10 @@ export interface Card {
   debt?: number;
   can_borrow?: number;
   can_repay?: number;
+  /** The part of its Debt that cannot be paid back yet. */
+  debt_taken_this_turn?: number;
+  /** Made by a card, and nowhere once it leaves the floor. */
+  token?: boolean;
   due_if_it_dies?: number;
   printed_attack?: number;
   printed_health?: number;
@@ -38,6 +44,14 @@ export interface Card {
   [key: string]: unknown;
 }
 
+/** A part of what a side loses, by what takes it; less than 0: it gains that. */
+export interface Took {
+  why: 'attack' | 'rate' | 'due' | 'dry' | 'cards';
+  n: number;
+  /** Which of them, and how much each: all of these take, or all of them give. */
+  cards?: { name: string; n: number }[];
+}
+
 /** A side's Capital and what its next bill does to it: the rules play that on, with everything that happens until then. */
 export interface Purse {
   capital: number;
@@ -45,6 +59,9 @@ export interface Purse {
   rate: number;
   bill: number;
   capital_after_bill: number;
+  /** What it loses until its bill is paid, and in the attack that is lined up or being blocked. */
+  bill_takes: Took[];
+  fight_takes: Took[];
 }
 
 export interface Side extends Purse {
@@ -70,6 +87,9 @@ export interface Day {
   /** What each side pays that day for all its Debt. */
   your_bill: number | null;
   their_bill: number | null;
+  /** By then its bills have taken all it has. */
+  you_out?: boolean;
+  they_out?: boolean;
 }
 
 /** The board that a preview lets the street show already. Not at the end of the turn: what is asked there is today's bill,
@@ -86,7 +106,8 @@ export function telling(board: FinanceBoard, preview: { move: Move; board?: unkn
   const purse = (of: 'now' | 'after', who: Who): Purse => {
     const seen = [of === 'after' ? end?.[who] : undefined, then?.[who], board[who]];
     const read = (key: keyof Purse) => seen.map((side) => num(side?.[key])).find((n) => n !== null) ?? 0;
-    return { capital: read('capital'), debt: read('debt'), rate: read('rate'), bill: read('bill'), capital_after_bill: read('capital_after_bill') };
+    const parts = (key: 'bill_takes' | 'fight_takes') => seen.map((side) => side?.[key]).find((p): p is Took[] => Array.isArray(p)) ?? [];
+    return { capital: read('capital'), debt: read('debt'), rate: read('rate'), bill: read('bill'), capital_after_bill: read('capital_after_bill'), bill_takes: parts('bill_takes'), fight_takes: parts('fight_takes') };
   };
   const tape = [end?.tape, then?.tape, board.tape].find((t): t is Day[] => Array.isArray(t)) ?? [];
   return { now: { you: purse('now', 'you'), foe: purse('now', 'foe') }, after: { you: purse('after', 'you'), foe: purse('after', 'foe') }, tape };

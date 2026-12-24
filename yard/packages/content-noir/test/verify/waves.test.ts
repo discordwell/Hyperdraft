@@ -4,9 +4,9 @@
 // enemies show up.").
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EnemySlot, Op } from "@yard/core";
-import { endTurnPlan, observe, progressSteps, spendAction, spendPayload } from "@yard/core";
-import { BITER, DUMMY, POST, act, attackCard, caseOf, end, enc, flatEvents, gameWith, play, start, sym, symbolsGoal } from "./helpers.ts";
+import type { CaseDef, EnemyDef, EnemySlot, Op, RelicDef } from "@yard/core";
+import { endTurnPlan, observe, progressSteps, relicId, spendAction, spendPayload } from "@yard/core";
+import { BITER, DUMMY, POST, act, attackCard, caseOf, edit, end, enc, flatEvents, gameWith, play, start, sym, symbolsGoal } from "./helpers.ts";
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const CALL: Op = { op: "call" };
@@ -20,6 +20,12 @@ const cases: CaseDef[] = [
     enemies: [POST],
     steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never, onFill: [CALL] }, { key: "b", goals: [symbolsGoal(1, "lips")] as never, onFill: [CALL] }, { key: "z", goals: [symbolsGoal(9, "boot")] as never }],
     waves: [{ enemies: [slot(BITER)], turn: null }],
+  }),
+  // A step that calls wave after wave until three stand (CallOp `upTo`), with more waiting than that brings.
+  caseOf("w_fill_the_car", {
+    enemies: [POST],
+    steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never, onFill: [{ op: "call", upTo: 3 }] }, { key: "b", goals: [symbolsGoal(1, "lips")] as never, onFill: [{ op: "call", upTo: 3 }] }, { key: "z", goals: [symbolsGoal(9, "boot")] as never }],
+    waves: [{ enemies: [slot(BITER)], turn: null }, { enemies: [slot(DUMMY)], turn: null }, { enemies: [slot(BITER)], turn: null }],
   }),
   // A wave capped at 2 Dummies (rule 55), and the wave after it.
   caseOf("w_cap", {
@@ -54,8 +60,12 @@ const cases: CaseDef[] = [
   // A Biter as the last wave, brought early by a cleared room (rule 180), in an ordinary case and in a boss's, where it comes again (rule 182).
   caseOf("w_clear_biter", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: [4, 5] }] }),
   { ...caseOf("w_boss_biter", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: null }] }), tier: "boss" },
+  // One lips step, and a Post that comes in when the Dummy's room is cleared.
+  caseOf("w_fill_on_kill", { enemies: [DUMMY], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }], waves: [{ enemies: [slot(POST)], turn: 9 }] }),
 ];
-const g = gameWith({ cases, cards: [kill, lips, none] });
+/** Gold Tooth's trigger: "Whenever an enemy is defeated or flees on your turn, Fill 1." */
+const FILL_ON_KILL: RelicDef = { id: relicId("w_fill_on_kill"), name: "w_fill_on_kill", rarity: "rare", passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [{ op: "fill", n: 1 }] }], statics: [] } };
+const g = gameWith({ cases, cards: [kill, lips, none], relics: [FILL_ON_KILL] });
 
 type Loose = { e: string; [k: string]: unknown };
 const waveIns = (events: readonly Loose[]) => events.flatMap((e) => (e.e === "waveIn" ? [`${String(e["wave"])}:${String(e["why"])}`] : []));
@@ -75,6 +85,20 @@ describe("rule 138: a step's on-fill effect calls the next wave", () => {
     expect(progressSteps(enc(second.state).progress)[1]!.filled).toBe(true);
     expect(waveIns(flatEvents(second.events))).toEqual([]);
     expect(enc(second.state).enemies.map((e) => e.enemy)).toEqual([POST, BITER]);
+  });
+});
+
+describe("a call that fills the room", () => {
+  it("brings those waiting until its number stand, says who, and brings no one into a full room", () => {
+    let s = start(g, { case: "w_fill_the_car", deck: ["v_lips", "v_lips", "v_none", "v_none", "v_none"] });
+    const lipsIn = () => enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "v_lips")!.uid;
+    const first = act(g, s, spendAction([lipsIn()]));
+    s = first.state;
+    expect(waveIns(flatEvents(first.events))).toEqual(["0:called", "1:called"]);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST, BITER, DUMMY]);
+    const second = act(g, s, spendAction([lipsIn()]));
+    expect(waveIns(flatEvents(second.events))).toEqual([]);
+    expect(enc(second.state).waves.map((w) => w.came)).toEqual([1, 1, 0]);
   });
 });
 
@@ -123,6 +147,62 @@ describe("rule 182: a boss's last wave comes when his room is cleared, and again
     expect(waveIns(events)).toEqual(["0:cleared", "0:again", "0:again"]);
     expect(enc(s).enemies.map((e) => [e.uid, e.enemy])).toEqual([[4, DUMMY]]);
     expect(enc(s).outcome).toBe(null);
+  });
+});
+
+// Regression (2026-12-20): the room's preview took every enemy off and read the case, and never ran the kill's own
+// triggers, so beside Gold Tooth the Usher alone showed "2 Faceless Guests come in" where the kill's Fill brought 10
+// and Ashworth again (protocol truth/clear).
+describe("rules 180 to 182, the preview: what a clear brings counts what the kill's triggers do", () => {
+  it("a relic's Fill on the last kill fills the step, so the screen says the case is cracked, and the kill cracks it", () => {
+    const s = start(g, { case: "w_fill_on_kill", deck: Array<string>(10).fill("v_kill"), relics: ["w_fill_on_kill"] });
+    const v = observe(g, s).screen;
+    expect(v.view === "encounter" && v.ifCleared).toMatchObject({ then: "cracked", text: "the case is cracked" });
+    const r = act(g, s, { t: "play", card: 1 as never, target: 1 as never });
+    expect(r.state.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked", turns: 1 });
+  });
+
+  it("without the relic the Post comes in, and the screen said so", () => {
+    const s = start(g, { case: "w_fill_on_kill", deck: Array<string>(10).fill("v_kill") });
+    const v = observe(g, s).screen;
+    expect(v.view === "encounter" && v.ifCleared).toMatchObject({ then: "next", text: "1 Post comes in" });
+    const after = play(g, s, 1, 1);
+    expect(enc(after).enemies.map((e) => e.enemy)).toEqual([POST]);
+  });
+});
+
+// The doubled pool's review (2026-12-20): the preview took every enemy off at once and then ran the kills' triggers, so
+// each standing enemy's kill hit the wave: beside Mop the Floor, two standing and a wave of one 8 HP enemy read "the case
+// is closed", and a real clear left that enemy at 3.
+describe("rules 180 to 182, the preview: each enemy falls in turn, so only the last kill's triggers meet the wave", () => {
+  const EIGHT = "w_eight" as EnemyDef["id"];
+  const wait = { id: "wait" as never, name: "Wait", effect: [] as Op[] };
+  const eight: EnemyDef = { id: EIGHT, name: "Eight", acts: [1], role: "test", hp: 8, pattern: { actions: [wait], opener: [], then: { kind: "cycle", order: [wait.id] }, swaps: [] }, triggers: [] };
+  /** Mop the Floor's trigger: "Whenever an enemy is defeated, deal 5 damage to all enemies." */
+  const MOP: RelicDef = { id: relicId("w_mop"), name: "w_mop", rarity: "rare", passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [{ op: "damage", amount: 5, times: 1, target: { sel: "allEnemies" } }] }], statics: [] } };
+  const two = caseOf("w_two_then_eight", { enemies: [POST, POST], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(EIGHT)], turn: 9 }] });
+  const game = gameWith({ cases: [two], enemies: [eight], cards: [kill], relics: [MOP] });
+  const begin = (relics: string[]) => edit(start(game, { case: "w_two_then_eight", deck: Array<string>(10).fill("v_kill"), relics }), (c) => {
+    enc(c).enemies[0]!.hp = 6;
+    enc(c).enemies[1]!.hp = 12;
+  });
+
+  it("beside Mop the Floor the screen says the Eight comes in, and a real clear leaves it standing at 3", () => {
+    const s = begin(["w_mop"]);
+    const v = observe(game, s).screen;
+    expect(v.view === "encounter" && v.ifCleared).toMatchObject({ then: "next", text: "1 Eight comes in" });
+    // The first falls, and its 5 leaves the second at 7; the second's fall brings the Eight, and its 5 meets it.
+    const cleared = play(game, play(game, s, 1, 1), 2, 2);
+    expect(enc(cleared).enemies.map((e) => [e.enemy, e.hp])).toEqual([[EIGHT, 3]]);
+    expect(enc(cleared).outcome).toBe(null);
+  });
+
+  it("without it the Eight comes in whole, and the screen said so", () => {
+    const s = begin([]);
+    const v = observe(game, s).screen;
+    expect(v.view === "encounter" && v.ifCleared).toMatchObject({ then: "next", text: "1 Eight comes in" });
+    const cleared = play(game, play(game, s, 1, 1), 2, 2);
+    expect(enc(cleared).enemies.map((e) => [e.enemy, e.hp])).toEqual([[EIGHT, 8]]);
   });
 });
 

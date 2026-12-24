@@ -7,50 +7,65 @@
 // (S16: `fall`, `bites`, `guards`) are read where a wall fires and where a foe's hit meets it (work.ts, index.ts).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
+import { LIFT } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
+/** The small numbers, D: 2 at stone. */
+const d = (n: number) => ({ m: 0, plus: 0, d: n });
 
 export const MASON_KINDS = {
-  // T3 rounds 5 and 6 (LN71): it counts the drystone walls standing, from the second, and grows by nothing. The mason's
-  // road's scaler. Its numbers stay until its decks are measured (LN140).
+  // The mason's road's scaler: it counts the other walls standing, from the second, and grows by nothing. 2026-12-22: the
+  // hand lifts the walls, a card laid next to one at a time, so a course of walls with nothing laid hits for nothing and
+  // the price of the walls' blows is the blocks kept free between them.
   fold: {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
-  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front" }] } },
+  // The road's payoff with no Fold (2026-12-22: each wall thrown hits for the health of them all,
+  // where one hit dealt their sum): three walls of 15 are three hits of 45, and nothing stands after it. A raise has the
+  // last wall hit once more. Its own M first, so it is a card with no wall to throw.
+  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "topple", who: "front", again: LIFT }] } },
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
+  // 2026-12-22: and the wall a strike is laid beside, for its health: of 44 runs of wall decks none of the 20 with no Fold
+  // won, since a deck's strikes knew nothing of its walls. It gives back at most two for each health it gains, so what
+  // makes it hit hard is the health heaped on it (Staggered Stones, Raise a Course), and it stands lower for the foes.
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1), mend: s(1), fall: "flat" } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
   },
-  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`).
+  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`). It strikes as the
+  // Turf Wall does (2026-12-22), so a strike between the two takes from both.
   hurdle: {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
-  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for one mend
+  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for what a card gives it
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler).
   rampart: {
     name: "Rampart", width: 1, type: "skill", rarity: "rare",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(3), mend: s(1), guards: true } },
   },
-  // Not a wall: it stands and, at every Work, each wall standing to its right gains 2M (S17). The draft's M is doubled
-  // (P-mason, 2026-12-12): its block is one a wall could hold, and under the Fold a wall more lifts every wall by its
-  // count, so Buttress starts strong and the census tunes it down (results/A3/r1/p1/author-5-p-mason.md, decisions).
-  buttress: { name: "Buttress", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "mendWalls", at: "right", size: s(2) }] } },
-  // Not a wall: the answer to a foe that batters (S19). A wall to its right takes a battering hit as a plain one.
-  gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "unbatter", at: "right" }] } },
-  // A wall from the discard pile stands on the next block, as if laid there (S20): a wall that broke, or one Topple
-  // threw down, comes back.
-  rebuild: { name: "Rebuild", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "rebuild", kind: "wall", at: "next" }] } },
+  // Not a wall: each hit a wall to its right takes hits that foe back (2026-12-22; it gave those walls health), so a deck
+  // of walls hurts what strikes it, with no Fold.
+  buttress: { name: "Buttress", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "hitBack", at: "right", size: s(2) }] } },
+  // Not a wall: the answer to a foe that batters or reaches (S19). Its walls take a battering hit as a plain one and meet
+  // a hit that reaches past walls, and gain a little at every Work, so it does something where no foe does either.
+  gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "mendWalls", at: "right", size: d(1) }, { op: "unbatter", at: "right" }] } },
+  // Not a wall: while it stands a wall or a Cairn that falls comes back to the hand, higher for the fight (2026-12-22; it
+  // was a move that stood one wall again), so Topple and Landslide are thrown to be thrown again.
+  rebuild: { name: "Rebuild", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "rebuild", n: [1, 1, 2, 3, 4] }] } },
   // Every wall standing gains 2M at the card's own tier (S17). The decided draft read each wall's own mend ("own", M at
-  // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled as Buttress's
-  // is, for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions).
-  raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
-  // Guard equal to the health of the wall nearest the foes (S18; LN141).
-  behindwall: { name: "Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "guardFrom", what: "frontWall" }] } },
-  // Every wall to its right fires once more this Work (S21), at one noise (S42).
-  staggered: { name: "Staggered Stones", width: 2, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "refire", at: "right", kind: "wall" }, { op: "noise", n: 1 }] } },
+  // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled
+  // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions). A common since 2026-12-22: it is
+  // what a Turf Wall's hits are paid from, and 6 of 39 wall decks with no Fold held it or Staggered Stones.
+  raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
+  // The mason's blow at common (S18; 2026-12-22: it was Behind the Wall and gave Guard for the wall's health): the walls
+  // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
+  // and a Raise a Course or Staggered Stones before it, and it climbs.
+  behindwall: { name: "Rob the Walls", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "robWalls", who: "front", size: s(1) }] } },
+  // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
+  // right again): the order the walls stand in is the sum, and Raise the Fold hits for all of it.
+  staggered: { name: "Staggered Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },
   // Blinded 1 on every foe for each wall standing (S2, family `status`).
-  penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }] } },
+  penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }, { op: "status", who: "every", status: "blinded", stacks: [0, 0, 1, 2, 3] }] } },
 } as const satisfies Record<string, Kind>;

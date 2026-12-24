@@ -33,8 +33,9 @@ export type Preview = {
 export function revealOf(e: GameEvent): Reveal | null {
   switch (e.e) {
     case "cardMoved":
-      if (e.from === "unseen") return "draw";
+      // A scry reveals its cards from the unseen pile too (core scry.ts), so it is told by where they go first.
       if (e.to === "revealed") return "scry";
+      if (e.from === "unseen") return "draw";
       return null;
     case "shuffled":
       return "shuffle";

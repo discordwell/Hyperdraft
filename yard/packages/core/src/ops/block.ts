@@ -11,7 +11,7 @@ import { blockWord, wordsOf } from "../text/words.ts";
 export const block: OpModule<"block"> = {
   execute(op, ctx, es) {
     const n = evalAmount(es, op.amount, ctx);
-    if (n > 0) addBlock(es, { unit: "player" }, n);
+    if (n > 0) addBlock(es, { unit: "player" }, n, ctx.source);
   },
   text(op, tc) {
     return words("gain", quantity(tc, op.amount, () => blockWord(wordsOf(tc.game))));

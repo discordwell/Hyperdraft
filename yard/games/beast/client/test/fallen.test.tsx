@@ -13,7 +13,7 @@ import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { FALLEN_ROLES, LIKED_MOST, fallenIn } from "../../art/fallen.ts";
 import { figureReach } from "../art.tsx";
 import type { Floor } from "../fallen.tsx";
-import { FallenSpots, ROWS_UP, SEEN_LEAST, fallenCarried, fallenFigures, fallenPlaces, fallenShares, viewerLine } from "../fallen.tsx";
+import { FallenSpots, ROWS_UP, SEEN_LEAST, fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares, viewerLine } from "../fallen.tsx";
 import type { Fallen } from "../shape.tsx";
 import { ART, fallenFigure } from "../shape.tsx";
 
@@ -106,7 +106,38 @@ const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y 
 const covered = (b: Rect, standing: readonly Rect[]) => standing.reduce((a, r) => a + Math.max(0, Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x)) * Math.max(0, Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y)), 0) / (b.w * b.h);
 const upOf = (b: Rect) => (GROUND - b.y - b.h) / TALL;
 
-describe("the bodies on the floor (fallen.tsx)", () => {
+describe("the desk's column of the fallen (fallen.tsx)", () => {
+  it("lays each at the row's far end on the front of the floor, one behind another, each showing at least half of itself", () => {
+    const placed = fallenLaid([person(1, 0.1), person(2, 0.5), person(3, 0.9)], FLOOR, { right: 1400, w: 180 });
+    expect(placed.map((p) => p.figure)).toEqual([1, 2, 3].map(fallenFigure));
+    const boxes = placed.map((p) => p.box);
+    for (const b of boxes) expect([b.x >= 1400 - 180, b.x + b.w <= 1400]).toEqual([true, true]);
+    // The last at his feet's line, drawn over the ones behind it.
+    expect(upOf(boxes[2]!)).toBeCloseTo(0.02, 2);
+    boxes.forEach((b, i) => expect(covered(b, boxes.slice(i + 1).slice(0, 1))).toBeLessThanOrEqual(1 - SEEN_LEAST));
+  });
+
+  // Three moths gave the bodies 15% of their size (the coordinator, 2026-12-22).
+  it("takes what the things leave, and where that is too little hardly any of their room, the bodies' legs behind the last of them", () => {
+    const lines = 3 * 172;
+    // A row with all its things want and room over: a body at its longest.
+    expect(fallenColumn(TALL, 1200, lines, 800)).toBeCloseTo(0.55 * TALL + 12, 5);
+    const full = fallenColumn(TALL, 800, lines, 800);
+    expect(full).toBeGreaterThan(0);
+    expect(full).toBeLessThanOrEqual(0.08 * 800);
+    const laid = fallenLaid([person(1, 0.2), person(2, 0.5), person(3, 0.8)], FLOOR, { right: 1400, w: full });
+    expect(laid).toHaveLength(3);
+    for (const { box: b } of laid) {
+      expect(b.x + b.w).toBeLessThanOrEqual(1400);
+      expect(b.x + b.w / 2).toBeGreaterThanOrEqual(1400 - full - 1);
+    }
+    // Too short: no column, and the things keep their whole room.
+    expect(fallenColumn(TALL, 550, lines, 800)).toBe(0);
+    expect(fallenLaid([person(1, 0.5)], FLOOR, { right: 1400, w: 0 })).toEqual([]);
+  });
+});
+
+describe("the bodies on a phone's floor (fallen.tsx)", () => {
   it("lays each inside the stage, behind the fighters' line, on no other body, out of the open cage and clear of what stands where the floor has room", () => {
     const fallen = [person(1, 0.06), person(2, 0.5), person(3, 0.94)];
     const placed = fallenPlaces(fallen, FLOOR);

@@ -1,5 +1,7 @@
 export interface Sky {
   name: string; sunDir: number[]; sunCol: number[]; skyUp: number[]; skySide: number[]; ground: number[]; haze: number[]; hazeAmt: number; dark: number; gain: number;
+  /** The light on the edges of who stands in the dark, as it is seen, and how much of it. */
+  rim: number[]; rimAmt: number;
   bands: number[]; ridge: number[]; cloud: number[]; disc: number[]; star: number;
 }
 export const SKY: Record<'morning' | 'day' | 'dusk' | 'night' | 'blood' | 'fog' | 'fognight', Sky>;

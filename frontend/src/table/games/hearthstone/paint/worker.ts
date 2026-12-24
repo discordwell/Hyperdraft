@@ -5,6 +5,7 @@ import outlines from '../glass/outlines.json';
 import { cracks, disc, frost } from './over';
 import { blind, leaded, lifted, type Edge, type Outline, type Shape } from './pane';
 import { carve, field, kiln, trough, type Opening } from './room';
+import { plain, words, type Mood } from './words';
 
 export type Job =
   | { what: 'pane'; art: string; shape: Shape; edge: Edge; w: number; h: number }
@@ -15,7 +16,9 @@ export type Job =
   | { what: 'field'; w: number; h: number; k: number; whose: 'you' | 'foe'; rise: number; quarry: number }
   | { what: 'trough'; w: number; h: number; k: number; whose: 'you' | 'foe'; beds: [number, number][]; bed: [number, number] }
   | { what: 'kiln'; w: number; h: number; k: number }
-  | { what: 'disc'; w: number };
+  | { what: 'disc'; w: number }
+  | { what: 'words'; text: string; mood: Mood; w: number; h: number; k: number }
+  | { what: 'plain'; of: 'pane' | 'bar'; mood: Mood; w: number; h: number; k: number; at?: number[] };
 
 export interface Baked {
   on: ImageBitmap;
@@ -72,6 +75,8 @@ async function paint(job: Job): Promise<Glass | { on: Sheet }> {
     case 'trough': return trough(job.w, job.h, job.k, job.beds, job.bed, job.whose);
     case 'kiln': return kiln(job.w, job.h, job.k);
     case 'disc': return disc(job.w);
+    case 'words': return words(job.text, job.mood, job.w, job.h, job.k);
+    case 'plain': return plain(job.of, job.mood, job.w, job.h, job.k, job.at);
     case 'room': {
       const { k } = job, wall = carve(Math.ceil(job.w * k), Math.ceil(job.h * k), job.openings.map((o) => (
         { ...o, x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k, rise: (o.rise ?? 0) * k }

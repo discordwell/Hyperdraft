@@ -1,0 +1,25 @@
+{
+  "seed": 2576,
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Each turn you have three matches, so play {card}, who can break a door.", "do": { "kind": "play", "card": "Agent No-Name" } },
+    { "say": "Carry a match to a cell to break in, though its card may be a lie.", "do": { "kind": "run", "at": ["cell/1", "cell/2", "cell/3", "cell/4"], "came": "steal" },
+      "or": [{ "came": "steal" }, { "came": "steal", "by": "foe" }],
+      "else": [
+        { "say": "The door is closed, so let {card} break it, for money.", "do": { "kind": "break" } },
+        { "say": "Open the cell, for a monster to steal or a lie.", "do": { "kind": "open" }, "if": { "run.office": false } },
+        { "say": "The guards’ hand lies here, so look at a card of it.", "do": { "kind": "open" } },
+        { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
+      ] },
+    { "say": "Break in again, because 9 points win the match.", "do": { "kind": "run", "at": ["cell/1", "cell/2", "cell/3", "cell/4"], "came": "lie" },
+      "or": [{ "came": "lie" }, { "came": "lie", "by": "foe" }],
+      "else": [
+        { "say": "The door is closed, so let {card} break it, for money.", "do": { "kind": "break" } },
+        { "say": "Open the cell, for a monster to steal or a lie.", "do": { "kind": "open" }, "if": { "run.office": false } },
+        { "say": "The guards’ hand lies here, so look at a card of it.", "do": { "kind": "open" } },
+        { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
+      ] },
+    { "say": "That was a lie, which burned your cards, so draw one, because without cards you lose.", "do": { "kind": "draw" }, "or": [{ "kind": "end_turn" }],
+      "else": [{ "say": "That was a lie, which burned your cards, so end your turn and then draw.", "do": { "kind": "end_turn" } }] }
+  ]
+}

@@ -1,19 +1,21 @@
 
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardUid, createLog, dealsOf, encounterKey, gameForRun, legalAction, newRun, observe, rngKeys, seed, startEncounter, stateUnder, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { flameOf } from "../mechanics/wick.ts";
+import { cardKey } from "../content/cards.ts";
 import type { Shape } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
-import { HERO, enemyId } from "./table.tsx";
+import { HERO, enemyId, marksOf } from "./table.tsx";
 
 const SCENE_TAG = "scene";
 
-function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
+function heldChip(p: PartView, stopped: boolean): { readonly glyph: string; readonly n: number | null; readonly times: number } {
   switch (p.part) {
     case "hit":
       return { glyph: "hit", n: p.perHit, times: p.hits };
@@ -23,35 +25,48 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: p.status, n: p.stacks, times: 1 };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+      return { glyph: "arrive", n: p.arrivals.reduce((n, a) => n + a.count, 0), times: 1 };
     case "flees":
       return { glyph: "flee", n: null, times: 1 };
     case "heal":
       return { glyph: "act", n: p.amount, times: 1 };
     case "mend":
       return { glyph: "health", n: p.amount, times: 1 };
+    case "junk":
+      return { glyph: "junk", n: stopped ? 0 : 1, times: 1 };
+    case "mech":
+      return { glyph: p.ev === "steal" ? "foe-thief" : "foe-asleep", n: null, times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }
 }
 
 export const facts: FactsTable<Shape> = {
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  // His wins in a row (2026-12-22): 8 words on the title, 14 on the new-run page with what a new run gives up, and 18 on
+  // an ending with what beat Pip and the ways to another run.
+  budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   paid: (field, log) => {
     if (field !== "energy") return undefined;
     for (const cue of cuesOf(log)) {
-      if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+      if (cue.t !== "event") continue;
+      if (cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+      // What a card's words spend is no part of its cost.
+      if (cue.event.e === "mech" && cue.event.ev === "spent") return 0;
     }
     return 0;
   },
   truth: (o) => {
-    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
+    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.owned.length, lantern: flameOf(o.lantern.lit) };
     const behind = behindCount(game, o);
     if (behind !== null) t["left-behind"] = behind;
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
     if (o.screen.view === "encounter") {
       const e = o.screen;
-      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.unseenCount, discard: e.discard.length });
+      Object.assign(t, {
+        [valueField.block(HERO)]: e.block, energy: e.energy,
+        draw: e.unseenCount + e.window.length, discard: e.discard.length, exhausted: e.exhausted.length,
+        "next-turn": e.nextTurn.length,
+      });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
     }
@@ -63,6 +78,8 @@ export const facts: FactsTable<Shape> = {
     const standing = new Set<number>((e.standing ?? []) as readonly number[]);
     const at: Record<string, string> = {};
     for (const c of e.hand) at[`card:${c.uid}`] = "hand";
+    for (const c of e.window) at[`card:${c.uid}`] = "draw";
+    for (const c of e.habits) at[`card:${c.uid}`] = "habits";
     for (const c of e.discard) at[`card:${c.uid}`] = "discard";
     for (const c of e.exhausted) at[`card:${c.uid}`] = standing.has(c.uid as number) ? "board" : "exhausted";
     return at;
@@ -76,8 +93,11 @@ export const facts: FactsTable<Shape> = {
       { figure: HERO, statuses: held(e.statuses), intent: null },
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
-        statuses: held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+        statuses: { ...held(x.statuses), ...Object.fromEntries(marksOf(o, x.uid as unknown as number).flatMap((k) => (k.n === null || k.n === 0 ? [] : [[`foe-${k.id}`, k.n]]))) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : {
+          unread: false,
+          chips: x.intent.hesitate ? [{ glyph: "hesitate", n: null, times: 1 }] : x.intent.parts.map(p => heldChip(p, x.intent!.nothing !== null)),
+        },
       })),
     ];
   },
@@ -146,6 +166,48 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
   return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
 }
 
+/** Both choices a play can stop for, a line set for next turn, the wick alight and a foe's move lost, each by real cards. */
+function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
+  const coldOpen = g.content.acts[0].coldOpens[0]!;
+  const shuffle = rngKeys.shuffle(encounterKey(coldOpen, null), 1);
+  const play = (s: GameState, key: string) => {
+    const entry = legalAction(g, s, key);
+    const result = entry && after(g, s, entry.action);
+    if (!result) throw new Error(`Mothlight frame could not take ${key}`);
+    return result;
+  };
+  /** The first fight, drawing `cards` in this order, with no lantern to change the count. */
+  const fightWith = (cards: readonly string[]) => {
+    const state = play(newRun(g, {
+      seed: seed(1), difficulty: "hard",
+      deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
+      forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
+    }), "leaveRelic");
+    startEncounter({ game: g, state, log: createLog(false) }, { caseId: coldOpen, soured: false, street: null });
+    return state;
+  };
+  const fight = fightWith(["anchor", "dusk", "kiln", "soundings", "soot", "fold", "shellback", "beam", "wake", "dust"]);
+  const choose = play(fight, "play:3");
+  push("fight-choice", choose);
+  push("fight-exhausted", play(play(choose, "chooseCard:5"), "doneChoosing"));
+  const top = play(fight, "play:4");
+  push("fight-topdeck", top);
+  push("fight-draw", play(top, "chooseCard:6"));
+  push("fight-effects", play(play(fight, "play:1"), "play:2"));
+  push("fight-wick", ["play:1", "endTurn:", "play:6", "play:7"].reduce(play, fightWith(["anchor", "soot", "soot", "soot", "soot", "third", "dust", "soot", "soot", "soot"])));
+  push("fight-hesitate", play(fightWith(["hush", "fold", "beam", "wake", "dust", "soot"]), "play:1:e1"));
+}
+
+/** A cove as someone hurt comes to it, with gold for its bed and without. The walk below meets one only where its cards lead it. */
+function coveFrames(g: Game, push: (id: string, s: GameState) => void) {
+  const s = after(g, newRun(g, { seed: seed(1), difficulty: "hard" }), { t: "leaveRelic" })!;
+  const map = s.run.map!;
+  const cove = map.stops.find((x) => x.kind === "cove")!;
+  for (const [id, gold] of [["cove", 200], ["cove-poor", 20]] as const) {
+    push(id, { ...s, run: { ...s.run, hp: 30, gold, day: cove.row + 1, map: { ...map, at: cove.id, taken: [cove.id] } } });
+  }
+}
+
 function scripted(variant: string | null = null): readonly FrameRecord[] {
   const g = under(variant);
   const out: FrameRecord[] = [
@@ -185,21 +247,22 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         seen.add(id);
         push(id, s);
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
-        if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
         if (enemies === 1) push("fight-hand-15", withHand(s, 15));
         if (enemies === 2) {
           push("fight-statuses", withEncounter(s, (enc) => {
             enc.player.statuses = { ...enc.player.statuses, grit: 2 };
             enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, exposed: 2 + k, bleeding: k === 0 ? 3 : 0, shaken: k === 1 ? 1 : 0 }));
           }));
-          push("fight-choice", withEncounter(s, (enc) => void (enc.pending = { choice: { choice: "exhaustFromHand", remaining: 1 }, stack: [] })));
         }
       } else if (!seen.has("fight-played") && o.screen.hand.length < 5) {
         seen.add("fight-played");
         push("fight-played", s);
       }
     } else if (v === "board" && o.run.map !== undefined) {
-      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      const chart = `run-map-${o.run.act}-${o.run.day}`;
+      // A stop that asks something first, and a cove, are pages of their day too.
+      const pages = out.filter((f) => f.id === chart || f.id.startsWith(`${chart}+`)).length;
+      push(pages === 0 ? chart : `${chart}+${pages}`, s);
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
@@ -231,6 +294,21 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  // The deals (skin/deals.tsx) as a player who has won on Hard meets them: on the new-run page, over a run won with none, in a
+  // fight under one, and on the last page of a run lost with one.
+  const [deal] = dealsOf(game);
+  if (deal !== undefined) {
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const over = (result: "won" | "lost", tuning: string | null): GameState => ({ ...stateUnder(game, s, tuning, "hard"), screen: { ...(s.screen as Extract<GameState["screen"], { screen: "over" }>), result } });
+    if (s.screen.screen === "over") {
+      push("ending-won-deals", over("won", null), [DEALS_TAG]);
+      push("ending-lost-deal", over("lost", deal.tuning));
+    }
+    const first = out.find((f) => f.id === "fight")?.save;
+    if (first !== undefined && first !== null) push("fight-deal", stateUnder(game, first as GameState, deal.tuning, "hard"));
+  }
+  coveFrames(g, push);
+  choiceFrames(g, push);
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {
     const at = atEncounter(variant, c);

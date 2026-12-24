@@ -6,12 +6,13 @@ Break in from the first turn on. You burn 15 to 35 cards a match, more than any 
 
 ## First cards
 
-Good: the Red-String Office, the Anomalous Embassy, the Debt Chapel. The Volunteer King can wait.
+Good: the Borrowed Lock, the Volunteer Bell, the Debt Chapel. The Broken Curfew is for later.
 
 ## Lines
 
 - The Last Shepherd takes back two of what burned.
-- The Red-String Office draws 2 for every lie you open: with it a cold lie leaves you richer.
+- Rook Team Helix is 3 stronger against every door after the first. Walk through the outer door for 2 cards and let Helix break the inner one: so you get into a cell with two closed doors.
+- The Counterfeit Oracle goes to the hottest cell: a lie burns nothing and pays its heat. You have three.
 - The Hostile Benefactor lets a lie take your money first, 2 for each card. Play it when you have more money than cards.
 - The Debt Chapel pays 1 money for each burned card. Play it before the first burn.
 - The Volunteer King takes a shot for the others and is gone. He costs nothing.
@@ -21,10 +22,10 @@ Good: the Red-String Office, the Anomalous Embassy, the Debt Chapel. The Volunte
 ## Traps
 
 - Walking through a door burns two cards at random before the lie burns more. Count both.
-- One door a turn. A cell with two closed doors needs a breaker or the Borrowed Lock as well.
+- One door a turn. A cell with two closed doors needs Helix or the Borrowed Lock as well.
 
 ## Against the sites
 
-The Black Files are your best match, two wins in three, and the Night Shift is good too: what they burn pays you. The Long Corridor is even: go for the cell with one door.
+All four matches are even. Against the Long Corridor go for the cell with the fewest doors. What the Files burn pays you, but four crews in ten burn out there: count your hand before the third break-in of a turn.
 
-The Second Chance is your hardest match, one win in three. They take two monsters back. What a Report brings back lies face up behind the doors they can still pay for: take it again before the next lock-up, and keep the Borrowed Lock for that turn.
+The Second Chance takes two monsters back. What a Report brings back lies face up behind the doors they can still pay for: take it again before the next lock-up, and keep the Borrowed Lock for that turn.

@@ -1,4 +1,5 @@
-// When the first-time teaching shows: the pencil notes (Margin.tsx) and the first fight's showing (encounter/Demo.tsx).
+// When the first-time teaching shows: the pencil notes (Margin.tsx), the first fight's showing (encounter/Demo.tsx) and
+// the showings of a Hunch and of the window (encounter/Lessons.tsx).
 
 import type { Snapshot } from "../../shared/app/store.ts";
 
@@ -17,4 +18,17 @@ export const DEMO = "first-fight";
  */
 export function demoOwed(s: Snapshot): boolean {
   return s.mode === "run" && !s.profile.taught.includes(DEMO) && !s.profile.taught.includes("step");
+}
+
+/** What the profile keeps once it has seen what a Hunch is, and what the window is. */
+export const HUNCH_SHOWN = "hunch-shown";
+export const WINDOW_SHOWN = "window-shown";
+
+/** The notes that say in a sentence what a showing showed (Margin.tsx), each by the id its showing keeps. */
+const SAID: Readonly<Record<string, string>> = { [HUNCH_SHOWN]: "hunch", [WINDOW_SHOWN]: "window" };
+
+/** Whether a later showing is still owed: the first fight's notes and any other showing's are done with, so one thing is taught at a time. */
+export function lessonOwed(s: Snapshot, id: string): boolean {
+  const { taught } = s.profile;
+  return s.mode === "run" && !demoOwed(s) && taught.includes("spend") && !taught.includes(id) && Object.entries(SAID).every(([shown, said]) => taught.includes(shown) === taught.includes(said));
 }

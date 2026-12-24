@@ -1,8 +1,7 @@
 // The local play server (BRIEF 5.13): it serves the built client and appends what POST /runlog sends, once per line,
 // so a resent chunk changes nothing and the file reads back as the run.
 
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game, NamedTuning } from "../../../packages/core/src/index.ts";
@@ -13,10 +12,11 @@ import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../pac
 import { MAX_BODY } from "../handler.ts";
 import { banner, copyGameOf, gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
 import { moduleGraph } from "../../../harness/run/modules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
-const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
-writeFileSync(join(site, "index.html"), "<!doctype html><title>Her Mark</title>");
+const site = testDir("yard-play-site-");
+const logs = testDir("yard-play-logs-");
+writeFileSync(join(site, "index.html"), "<!doctype html><title>Harrow, 1931</title>");
 let server: Awaited<ReturnType<typeof startPlayServer>>;
 
 beforeAll(async () => {
@@ -50,7 +50,7 @@ describe("the play server", () => {
   it("serves the built client", async () => {
     const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("Her Mark");
+    expect(await r.text()).toContain("Harrow, 1931");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
   });
 
@@ -96,7 +96,7 @@ describe("the play server", () => {
 
   // Regression (the X5 check, 2026-12-08): the page listed the first game's variants for any build it served.
   it("lists the variants of the game it serves: a shell game's by its pack, one with none as itself", async () => {
-    const stubDir = join(mkdtempSync(join(tmpdir(), "yard-play-stub-")), "shell", "dist", "stub");
+    const stubDir = join(testDir("yard-play-stub-"), "shell", "dist", "stub");
     mkdirSync(stubDir, { recursive: true });
     writeFileSync(join(stubDir, "index.html"), "<!doctype html><title>Stub</title>");
     expect(gameOfDir(stubDir)).toBe("stub");
@@ -132,7 +132,7 @@ describe("the play server", () => {
     const g = moduleGraph(root, ["yard/tools/play-server/serve.ts"]);
     expect([...g.files].filter((f) => /packages\/shell\/(node|src)\/|games\/[^/]+\/client\/|packages\/client\//.test(f))).toEqual([]);
     expect(g.outside).toEqual([]);
-    const copy = mkdtempSync(join(tmpdir(), "yard-play-stop-copy-"));
+    const copy = testDir("yard-play-stop-copy-");
     // What a copy's folder says is read before anything of the game it is: its client is never loaded to learn it.
     writeFileSync(join(copy, "index.html"), "<!doctype html><title>Stub, played</title>");
     writeFileSync(join(copy, "save-format.json"), `${JSON.stringify({ game: "stub" })}\n`);
@@ -151,14 +151,15 @@ describe("the play server", () => {
   // Regression (HL, 2026-12-10): a shell build copied to a folder of any other name was served as the first game, and
   // the banner said "opens Her Mark". The game is the one the build names beside its page (save-format.json).
   it("serves a copied shell build as the game its build names, and its banner says so", async () => {
-    const copy = mkdtempSync(join(tmpdir(), "yard-play-copy-"));
+    const copy = testDir("yard-play-copy-");
     writeFileSync(join(copy, "index.html"), "<!doctype html><title></title>");
     writeFileSync(join(copy, "save-format.json"), `${JSON.stringify({ key: "yard.stub.save", storage: "yard.stub.", v: 2, game: "stub", schema: 1, contentHash: "", variants: {} })}\n`);
     expect(gameOfDir(copy)).toBe("stub");
     const stub = await playGameOf(gameOfDir(copy));
     expect(banner(stub, "http://127.0.0.1:1/", copy, logs)).toMatch(/^play server: http:\/\/127\.0\.0\.1:1\/ (opens Stub|lists Stub: )/);
-    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Her Mark, /);
-    const elsewhere = mkdtempSync(join(tmpdir(), "yard-play-other-"));
+    // The first game's title is its game.json's: "Harrow, 1931" since 2026-12-20 (it was "Her Mark").
+    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Harrow, 1931, /);
+    const elsewhere = testDir("yard-play-other-");
     writeFileSync(join(elsewhere, "save-format.json"), `${JSON.stringify({ game: "no-such-game" })}\n`);
     expect(() => gameOfDir(elsewhere)).toThrow(/names game 'no-such-game', which is not in this checkout/);
   }, 60_000);

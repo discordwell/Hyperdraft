@@ -1,126 +1,136 @@
-// The line's data on content and its check (unit line-turn; promises 5 and 19). Each promise's example is a function of
-// the game it reads, so a break runs the same example on a planted copy and sees it fail.
+// The line's data on content, its check, and the line's state made and emptied (T4 unit line-bar; synthesis 6.3, 9.1;
+// promise 18's starter half). The checks run on the fixture (test/helpers/fixture.ts), whose cards, foes and fights
+// carry the line's data as the pack's will.
 
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardDef, Content, Game, Json, Mechanic } from "../../../packages/core/src/index.ts";
-import { caseId, enemyId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CaseDef, Content, Game, Json } from "../../../packages/core/src/index.ts";
+import { caseId } from "../../../packages/core/src/index.ts";
 import { plan } from "../bible/plan.ts";
-import { STARTER, card } from "../content/keys.ts";
-import { CARD_DEFS, KINDS } from "../mechanics/line/cards.ts";
-import { caseLineOf, cardLineOf, foeLineOf, lineCheck } from "../mechanics/line/data.ts";
-import { line } from "../mechanics/line/index.ts";
-import type { CardLine } from "../mechanics/types.ts";
-import { LINE } from "../mechanics/types.ts";
-import { failsAsExample, fixture, FOE, FX, withContent, withLine } from "./helpers/fixture.ts";
+import { caseLineOf, cardLineOf, foeLineOf, isPlain, lineCheck, symbolsAt } from "../mechanics/line/data.ts";
+import { freshLine } from "../mechanics/line/state.ts";
+import type { CardLine, CaseLine } from "../mechanics/types.ts";
+import { KINDS, LINE, barOf, barSize, emptyBar } from "../mechanics/types.ts";
+import { STARTER } from "../content/keys.ts";
+import { read } from "./helpers/fight.ts";
+import { FOE, FX, failsAsExample, fixture, lineState, plantFight, withContent, withTuning } from "./helpers/fixture.ts";
 
-/** A card's definition in the game. */
-const defIn = (game: Game, key: string): CardDef => game.content.cards[card(key as never)]!;
+const defIn = (game: Game, key: string): ActionCardDef => game.content.cards[key as never]! as ActionCardDef;
 
-/** The game with one card's line data changed (the face kept as it is). */
-function withCardLine(key: string, change: (d: CardLine) => CardLine, game: Game = fixture): Game {
-  const def = defIn(game, key) as ActionCardDef;
-  const data = def.mech![LINE] as unknown as CardLine;
-  const planted: ActionCardDef = { ...def, mech: { ...def.mech, [LINE]: change(data) as unknown as Json } };
-  return withContent((c: Content) => ({ ...c, cards: { ...c.cards, [def.id]: planted } }), game);
+/** The game with one card changed: its line data, or the whole definition. */
+function withCard(key: string, change: (d: ActionCardDef) => ActionCardDef, game: Game = fixture): Game {
+  const def = defIn(game, key);
+  return withContent((c: Content) => ({ ...c, cards: { ...c.cards, [def.id]: change(def) } }), game);
+}
+const withCardLine = (key: string, change: (d: CardLine) => unknown, game: Game = fixture): Game =>
+  withCard(key, (def) => ({ ...def, mech: { ...def.mech, [LINE]: change(def.mech![LINE] as unknown as CardLine) as Json } }), game);
+
+/** The game with one case's line data changed. */
+function withCaseLine(key: string, change: (d: CaseLine) => unknown, game: Game = fixture): Game {
+  const id = caseId(key);
+  const k = game.content.cases[id]!;
+  const planted: CaseDef = { ...k, mech: { [LINE]: change(k.mech![LINE] as unknown as CaseLine) as Json } };
+  return withContent((c: Content) => ({ ...c, cases: { ...c.cases, [id]: planted } }), game);
 }
 
 const codes = (game: Game): string[] => lineCheck(game).map((f) => f.code);
 
-/** Promise 5: no reader is of the kind it counts, and no reader counts what a starter card raises. */
-function promise5(game: Game): void {
-  expect(codes(game).filter((c) => c === "line.reader-own-kind" || c === "line.reads-starter")).toEqual([]);
-  const own: Record<string, string | null> = { grinds: "grind", flips: "flip", held: "grab", spinning: "spin", bails: null, gifts: null };
-  for (const def of Object.values(game.content.cards)) {
-    if (def === undefined) continue;
-    const d = cardLineOf(game, def);
-    if (d?.reader === undefined) continue;
-    if (d.reader.count === "kinds") expect(d.kind, `${def.name} reads kinds of trick and must be plain`).toBeNull();
-    else expect(d.kind === null || d.kind !== own[d.reader.count], `${def.name} is a ${d.kind} and reads ${d.reader.count}`).toBe(true);
-  }
-}
-
-/** Promise 19: the starter holds no kind, no spin and no Hold, and the check finds none there. */
-function promise19(game: Game): void {
-  expect(codes(game).filter((c) => c.startsWith("line.starter-"))).toEqual([]);
+/** Promise 18, the starter's half (LN661): the starter holds one weak trick of each kind, one symbol each, and the check finds nothing more. */
+function promise18Starter(game: Game): void {
+  expect(codes(game)).not.toContain("line.starter-prints");
+  const ofKind = barOf({});
   for (const id of game.content.starterDeck) {
     const d = cardLineOf(game, game.content.cards[id]!);
-    if (d === null) continue;
-    expect([d.kind, d.half ?? 0, d.hold ?? 0], game.content.cards[id]!.name).toEqual([null, 0, 0]);
+    if (d === null || isPlain(d, 0)) continue;
+    const print = symbolsAt(d, 0);
+    expect(barSize(print), `${game.content.cards[id]!.name} prints one symbol`).toBe(1);
+    for (const k of KINDS) ofKind[k] += print[k];
   }
+  expect(ofKind).toEqual(barOf({ spin: 1, grind: 1, hands: 1, flip: 1 }));
 }
 
 describe("the line's data", () => {
-  it("reads each card's, foe's and fight's line data", () => {
-    expect(cardLineOf(fixture, defIn(fixture, "pop_out"))).toMatchObject({ key: "pop_out", trick: true, kind: null, adds: [3, 6], reader: { count: "grinds", per: [6, 7] } });
+  it("reads each card's, foe's and fight's line data; a card the chassis words alone carries none", () => {
+    expect(cardLineOf(fixture, defIn(fixture, "kick_turn"))).toEqual({ key: "kick_turn", kind: "spin", points: [7, 7], symbols: [{ spin: 1 }, { spin: 2 }] });
+    expect(cardLineOf(fixture, defIn(fixture, "dig_in"))?.reader).toEqual({ count: "otherGrinds", pays: "block", per: [3, 3] });
     expect(cardLineOf(fixture, defIn(fixture, "brace"))).toBeNull();
-    expect(foeLineOf(fixture, FOE.boss)).toEqual({ party: "conscripts", role: "boss" });
-    expect(caseLineOf(fixture, caseId(FX.rail))).toEqual({ spot: "rail" });
+    expect(foeLineOf(fixture, FOE.velvet)).toEqual({ party: "collectors", role: "velvet" });
+    expect(caseLineOf(fixture, caseId(FX.park))).toEqual({ spot: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: "always", park: true });
   });
 
-  it("finds nothing wrong with the probe pack's cards on the fixture", () => {
+  it("what a card prints at each tier, and whether it is plain there: Boneless is plain and fixed prints a Hands", () => {
+    const boneless = cardLineOf(fixture, defIn(fixture, "boneless"))!;
+    expect([isPlain(boneless, 0), isPlain(boneless, 1)]).toEqual([true, false]);
+    expect(symbolsAt(boneless, 1)).toEqual(barOf({ hands: 1 }));
+    expect(symbolsAt(cardLineOf(fixture, defIn(fixture, "smith"))!, 0)).toEqual(barOf({ spin: 1, grind: 1 }));
+  });
+
+  it("finds nothing wrong with the fixture", () => {
     expect(lineCheck(fixture)).toEqual([]);
+  });
+
+  it("names data that does not parse, a face that disagrees with its data, a word the line does not know", () => {
+    expect(codes(withCardLine("kickflip", (d) => ({ ...d, kind: "jump" })))).toContain("line.card-data");
+    expect(codes(withCardLine("kickflip", (d) => ({ ...d, kind: "spin" }))), "filed under a kind it does not print").toContain("line.card-data");
+    expect(codes(withCardLine("kickflip", (d) => ({ ...d, symbols: [{ flip: 1 }] }))), "one tier only").toContain("line.card-data");
+    expect(codes(withCardLine("carve", (d) => ({ ...d, reader: { count: "ollies", pays: "points", per: [1, 1] } })))).toContain("line.card-data");
+    expect(codes(withCardLine("kickflip", (d) => ({ ...d, points: [10, 9] }))), "the face adds 9").toContain("line.card-face");
+    expect(codes(withCardLine("kickflip", (d) => ({ ...d, acts: ["windUp"] }))), "an act the face does not say").toContain("line.card-face");
+    expect(codes(withCard("kickflip", (d) => ({ ...d, base: { ...d.base, effect: [...d.base.effect, { op: "mech", id: LINE, ev: "bail", n: 1 }] } })))).toContain("line.card-face");
+    expect(codes(withCard("brace", (d) => ({ ...d, base: { ...d.base, effect: [{ op: "mech", id: LINE, ev: "trick", n: 0 }] } }))), "says something to the line with no data").toContain("line.card-data");
+  });
+
+  it("names a fight with no spot, one whose first kind is not its shape's, and a Last Park that does not wear every kind", () => {
+    expect(codes(withCaseLine(FX.ramp, () => undefined))).toContain("line.case-data");
+    expect(codes(withCaseLine(FX.ramp, (d) => ({ ...d, kinds: ["spin"] })))).toContain("line.case-shape");
+    expect(codes(withCaseLine(FX.park, (d) => ({ ...d, kinds: ["spin", "grind"] })))).toContain("line.park-kinds");
+    expect(codes(withCaseLine(FX.ramp, (d) => ({ ...d, kinds: ["flip", "flip"] }))), "a kind twice").toContain("line.case-data");
+  });
+
+  it("promise 18 (LN661): the starter holds one weak trick of each kind", () => {
+    promise18Starter(fixture);
+  });
+
+  it("break: an Ollie that prints a spin (a second spin in the starter), caught by promise 18", () => {
+    const planted = withCard("ollie", (d) => ({ ...d, type: "attack", mech: { [LINE]: { ...(d.mech![LINE] as unknown as CardLine), kind: "spin", symbols: [{ spin: 1 }, { spin: 1 }] } as unknown as Json } }));
+    failsAsExample(() => promise18Starter(planted));
   });
 
   /** The gate's mechanic.contract on a game: its faults, none when it passes. */
   const contract = async (game: Game): Promise<readonly { readonly code: string }[]> => {
-    const check = (await import("../../../harness/checks/mechanic/contract.check.ts")).default;
+    const check = (await import("../../../packages/lint/src/mechanic/contract.ts")).default;
     const v = await check.run(game, { gameId: "only-skating", plan, root: fileURLToPath(new URL("../../..", import.meta.url)), stamp: {} as never, workers: 1, plant: null });
     return v.state === "pass" ? [] : ((v as { readonly faults?: readonly { readonly code: string }[] }).faults ?? [{ code: v.state }]);
   };
 
-  it("passes the gate's mechanic.contract on the fixture: the members' types, both checks, every card's words and the probe's walks", async () => {
+  it("the fixture passes the gate's mechanic.contract: both modules' members, both checks, every card's words and the probe's walks", async () => {
     expect(await contract(fixture)).toEqual([]);
   });
+});
 
-  it("break: an end of the turn that does least which the line refuses with a line open, caught by mechanic.contract", async () => {
-    const refused: Mechanic = { ...(line as unknown as Mechanic), endTurn: { ...line.endTurn!, none: () => "" } };
-    expect((await contract(withLine(refused))).map((f) => f.code)).toContain("mechanic.read");
+describe("the line's state", () => {
+  it("opens empty at the case's spot, the closing-in count at 0", () => {
+    const s = lineState(fixture, plantFight(FX.ramp, STARTER));
+    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0]);
+    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true });
+    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true });
   });
 
-  it("names a card whose data does not parse, a face that disagrees with it, a foe's unknown word, a fight with no spot", () => {
-    const broken = withCardLine("ollie", (d) => ({ ...d, kind: "swim" as never }));
-    expect(lineCheck(broken).map((f) => [f.code, f.path])).toContainEqual(["line.card-data", `cards.${card("ollie")}`]);
-    const face = withCardLine("kickflip", (d) => ({ ...d, adds: [9, 12] }));
-    expect(lineCheck(face).find((f) => f.code === "line.card-face")?.message).toMatch(/adds 7 to the line, its line data 9/);
-    const word = withContent((c) => {
-      const e = c.enemies[FOE.plain]!;
-      const swing = e.pattern.actions[0];
-      return { ...c, enemies: { ...c.enemies, [FOE.plain]: { ...e, pattern: { ...e.pattern, actions: [{ ...swing, effect: [{ op: "mech", id: LINE, ev: "moonwalk", n: 1 }] }] } } } };
-    });
-    expect(lineCheck(word).map((f) => f.code)).toContain("line.foe-op");
-    const spotless = withContent((c) => ({ ...c, cases: { ...c.cases, [caseId(FX.rail)]: { ...c.cases[caseId(FX.rail)]!, mech: {} } } }));
-    expect(lineCheck(spotless).map((f) => [f.code, f.path])).toContainEqual(["line.case-data", `cases.${caseId(FX.rail)}`]);
-    const partyless = withContent((c) => ({ ...c, enemies: { ...c.enemies, [enemyId("fx_plain")]: { ...c.enemies[enemyId("fx_plain")]!, mech: { [LINE]: { party: "pirates" } } } } }));
-    expect(lineCheck(partyless).map((f) => f.code)).toContain("line.foe-data");
+  it("a fight whose case carries no line data is a floor of spin", () => {
+    const bare = withCaseLine(FX.ramp, () => undefined);
+    expect(lineState(bare, plantFight(FX.ramp, STARTER, {}, bare)).spot).toMatchObject({ shape: "floor", kinds: ["spin"] });
   });
 
-  it("promise 5: a reader is never of the kind it counts, and no card counts a card the starter holds", () => {
-    promise5(fixture);
-    // Every scaler of 13.7 is a reader here, each plain.
-    const readers = CARD_DEFS.filter((d) => cardLineOf(fixture, d)?.reader !== undefined).map((d) => d.id);
-    expect(readers.sort()).toEqual(["everybody_falls", "hang_on", "late_flip", "mixtape", "owe_it", "pop_out", "roll_away"].map((k) => card(k as never)).sort());
-  });
-
-  it("break: Pop Out made a grind, caught by promise 5 (lineCheck)", () => {
-    const planted = withCardLine("pop_out", (d) => ({ ...d, kind: "grind" }));
-    expect(lineCheck(planted).map((f) => f.code)).toContain("line.reader-own-kind");
-    failsAsExample(() => promise5(planted));
-  });
-
-  it("break: a Mixtape of a kind, which would read itself alone, caught by promise 5", () => {
-    failsAsExample(() => promise5(withCardLine("mixtape", (d) => ({ ...d, kind: "flip" }))));
-  });
-
-  it("promise 19: the starter holds no kind, no spin and no Hold", () => {
-    promise19(fixture);
-    expect([...new Set(STARTER)].map((k) => KINDS[k].trick?.kind ?? null)).toEqual([null, null, null]);
-  });
-
-  it("break: a Kick Turn dealt in the starter, caught by promise 19 and by promise 5 (Late Flip would count it)", () => {
-    const planted = withContent((c) => ({ ...c, starterDeck: [...c.starterDeck, card("kick_turn")] }));
-    expect(lineCheck(planted).map((f) => f.code)).toEqual(expect.arrayContaining(["line.starter-kind", "line.starter-spin", "line.reads-starter"]));
-    failsAsExample(() => promise19(planted));
-    failsAsExample(() => promise5(planted));
+  it("is emptied after a landing: cards, points, bar, Wind Ups, paid rides, held, sand and the mark; the count back to 0; Grip stays", () => {
+    const empty = (game: Game) => {
+      const st = plantFight(FX.ramp, STARTER, {}, game);
+      const s = lineState(game, st);
+      Object.assign(s, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 9, plain: false, put: barOf({ flip: 1 }) }], trickPoints: 9, plainPoints: 6, bar: barOf({ flip: 1 }), windUps: 1, ridden: 2, closing: 3, held: 6, sand: 4, marked: true, grip: 2, keepBlock: true, riding: "deadHang" });
+      freshLine(read(game, st), s);
+      return s;
+    };
+    const s = empty(fixture);
+    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.windUps, s.ridden, s.closing, s.held, s.sand, s.marked, s.riding]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0, 0, 0, false, null]);
+    expect([s.grip, s.keepBlock], "Grip lasts the fight; Scab Over's kept Block stands").toEqual([2, true]);
   });
 });
