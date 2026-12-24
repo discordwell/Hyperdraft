@@ -1,9 +1,10 @@
-# Pelagic: the new cards and mana, 24 December 2026 (8b10f7706, the build that is out), read by 00:32 UTC
+# Pelagic: Carmine with three ways, 24 December 2026 (the live build b6504c031), read by 04:35 UTC
 
-- **A strong human should win a bit under half the runs on Hard.** Our strongest test player won 9 of 20, so 26 to 66 in 100. On the same starts it won 14 on the build before (00042733b).
-- **A player with a person's habits wins about one run in three:** 6 of 20, so 15 to 52 in 100; 12 before.
-- **Act 1 asks something now.** A hard hunt there takes 14 health, where it took next to nothing, and Broadbill takes 21.
-- **Carmine, at the end, is the hardest thing in the game.** He takes 47 health from the strongest player and ended 6 of the 15 runs that came to him.
-- **Nearly every second turn leaves one way to spend the mana, or none:** 591 of 1,207 turns from turn 3 on.
-- **What to change first:** a small step off Carmine. Then a step on for two of Act 3's hard hunts, which take less than those of Act 1: Four Ribbons and The One That Hasn't Eaten take 7 health each.
-- How: 40 whole runs on Hard from the same 20 starts, 20 by each of two test players that see only what a player sees. Regular was not played.
+- **A strong human should win a bit more than half the runs on Hard.** Our strongest test player won 12 of 20, on the same starts 9 before (8b10f7706).
+- **Somebody who plays by habit wins nearly as often:** 9 of 20, 6 before. So good play earns little over habit here.
+- **Carmine's three ways ask different things.** Before the same 16 decks the Pack takes 44 health and ends 4, the Ink 27 and ends 4, the Whale 35 and ends 6. Six decks lose to one or two of his ways and beat the rest, and two lose to all three.
+- **The Bull Sea Lion is the hard boss of Act 1.** He takes 28 health where Broadbill takes 17 and Gloves 4. None of the three ends a run of the strongest player.
+- **Mother Holdfast in Act 2 stops the player of habit and not the strong one.** She ended 3 of its 11 meetings and none of the strongest's 11, from whom she takes 6 health.
+- **The hard hunts of Act 3 are not all hard.** One Breath takes 29 health and Long Legs 22; Four Ribbons still takes 6.
+- **What to change first:** Gloves, who asks nothing of half the decks that meet him. Then Four Ribbons.
+- How: Hard only. Twenty whole runs by each of two test players on 5d53afa95, which differs from the live build only in what the Whale is fed; then every boss of Act 1 and every way of Carmine before the same decks, the Whale as it is live. Both players see only what a player sees.
