@@ -209,7 +209,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home (one that `stays` is there).
   for (const b of struck) {
-    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: blowPause(b.on) });
+    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: b.on.home ?? tm.dur, pause: blowPause(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;

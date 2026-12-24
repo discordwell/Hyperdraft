@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
-import { RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { OPENS_ONLY, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { usePixels } from "../card.tsx";
@@ -207,7 +207,7 @@ export function Frame(props: FrameProps) {
           {unsaved && <span className="small" style={{ alignSelf: "center", marginTop: 6, flex: "0 1 auto", minWidth: 110, fontSize: phone ? 11 : 15, lineHeight: 1.1, color: "var(--paper)" }}>Not saving: this browser blocked storage.</span>}
           {props.found !== null && <span style={{ alignSelf: "center", display: "inline-flex", marginTop: 6 }}>{props.found}</span>}
         </div>
-        <button type="button" {...deck} data-control={CONTROL.deck} aria-label={`Deck, ${n} cards`} onClick={props.openDeck} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: packW, height: tall, cursor: "pointer" }}>
+        <button type="button" {...deck} {...OPENS_ONLY} data-control={CONTROL.deck} aria-label={`Deck, ${n} cards`} onClick={props.openDeck} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: packW, height: tall, cursor: "pointer" }}>
           <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
             <Cells of={pack(`${cells(packW)}:${cells(tall)}:${n}`)} cell={cell} />
           </span>

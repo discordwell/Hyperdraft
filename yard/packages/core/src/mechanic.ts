@@ -77,8 +77,11 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  */
 export type WordHit = { readonly n: number; readonly now: boolean };
 
-/** A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's. */
-export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[] };
+/**
+ * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
+ * `counting`: its hits are counted up as the player plays, so the intent says what each would be while there are none yet.
+ */
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */

@@ -291,6 +291,20 @@ describe("the store", () => {
     expect(store.send({ kind: "continue" })).toBe("no save to continue");
   });
 
+  // What the stage goes by, so that a fight's figures do not walk in a second time (StageProps.stands).
+  it("knows a run taken up from one just begun, until something is done in it", () => {
+    const { store, clock } = testStore({ storage: memoryStore() });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    expect(store.takenUp()).toBe(false);
+    expect(store.press("end")).toBeNull();
+    clock.advance(INERT_MS + 1);
+    store.send({ kind: "title" });
+    expect(store.send({ kind: "continue" })).toBeNull();
+    expect(store.takenUp()).toBe(true);
+    expect(store.press("end")).toBeNull();
+    expect(store.takenUp()).toBe(false);
+  });
+
   // Ask T7-title-pages (the second game's slice, 2026-12-09): after a lost run, the title offered CONTINUE, which opened
   // the loss page again, whose only control went back to the title. A run that has ended is not offered; its profile is.
   it("offers no CONTINUE for a run that has ended, and keeps its profile for the next", () => {

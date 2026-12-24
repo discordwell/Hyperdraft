@@ -4,7 +4,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { drawOf } from "../bin/which-game.ts";
+import { drawOf, smallOf } from "../bin/which-game.ts";
 import { checkLinks } from "../src/checks.ts";
 import type { Draw } from "../src/pictures.ts";
 import { WIKI_DIR, fillPictures, finalsIn } from "../src/pictures.ts";
@@ -78,5 +78,18 @@ describe("pictures a game draws in code", () => {
     expect(from(address)("card/x", { w: 4, h: 3 })).toBe(own);
     expect(from(null)("card/x", { w: 4, h: 3 })).toBe("<svg/>");
     expect(() => from("/assets/x.webp")("card/x", { w: 4, h: 3 })).toThrow(/shows a picture for card\/x/);
+  });
+
+  // 2026-12-23: the wiki showed Delve!'s 120 cards by their faces' 37 signs, while the game showed a picture on each.
+  it("are the cards' own pictures where a client draws them in cells, and the sign of a card's face where it has none", () => {
+    const wiki = { cardFace: () => ({ art: null, glyph: "pick" }), cardPicture: (id: string, w: number, h: number) => (id === "drawn" ? { w, h, pixels: new Array<string>(w * h).fill("#aa3311") } : null) };
+    const client = { art: { picture: () => null, standIn: () => () => "<svg/>" }, wiki }, own = drawOf({ id: "a-game" }, "a test", client, { pick: { svg: "<path/>", title: "Hits" } });
+    const files = new Map([["cards/x.html", '<img data-art="card/drawn" alt=""><img data-art="card/new" alt="">'], ["plan.html", '<span class="pic pic-plan"><img data-art="card/drawn" alt=""></span><span class="pic pic-plan"><img data-art="card/new" alt=""></span>']]);
+    fillPictures(files, new Map(), own, {}, smallOf(client));
+    expect(files.get("art/card.drawn.svg")).toMatch(/^<svg [^>]*width="480" height="288" viewBox="0 0 105 63"><image [^>]*href="data:image\/png;base64,/);
+    expect(files.get("art/card.new.svg")).toContain("<path/>");
+    // A list shows the small ones: the page a run is planned from has every card on it.
+    expect([...files.get("plan.html")!.matchAll(/src="([^"]*)"/g)].map((m) => m[1])).toEqual(["art/card.drawn.small.svg", "art/card.new.svg"]);
+    expect(files.get("art/card.drawn.small.svg")).toContain('viewBox="0 0 64 48"');
   });
 });

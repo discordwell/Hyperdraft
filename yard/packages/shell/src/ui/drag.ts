@@ -218,6 +218,8 @@ export class DragStore {
   private back: DragBack | null = null;
   private backs = 0;
   private laid: DragState | null = null;
+  /** How far over where the pointer holds it the card is drawn (DragLayer.tsx `foot`). */
+  private hung = 0;
   private readonly listeners = new Set<() => void>();
   /** How large the page draws the held card where it is held, handed in by the layer that draws it (DragLayer): a card that leaves from there leaves at that size. */
   sizeAt: ((held: DragState) => HeldSize | null) | null = null;
@@ -232,7 +234,7 @@ export class DragStore {
   /** Where a held card is drawn. */
   private drawn(s: DragState): Rect {
     const d = drawnAt(s, this.sizeAt?.(s) ?? null);
-    return { x: d.x - d.grab.x, y: d.y - d.grab.y, w: d.w, h: d.h };
+    return { x: d.x - d.grab.x, y: d.y - d.grab.y - this.hung, w: d.w, h: d.h };
   }
 
   getBack = (): DragBack | null => this.back;
@@ -246,6 +248,11 @@ export class DragStore {
     const s = this.laid ?? (this.state?.carried === true ? this.state : null);
     return s?.uid === uid ? this.drawn(s) : null;
   };
+
+  /** Told by what draws it. */
+  hangs(over: number): void {
+    this.hung = over;
+  }
 
   /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
   drop(held: DragState, ask: () => DropResult): DropResult {

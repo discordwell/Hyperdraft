@@ -72,6 +72,29 @@ export function hasLanded(url: string): void {
 /** Says a picture asked for did not come: one that was here before is here no more. */
 export function hasGone(url: string): void {
   landed.delete(url);
+  kept.delete(url);
+}
+
+/** The pictures the page drew last, the newest last. */
+const kept = new Map<string, HTMLImageElement>();
+/** How many of them: a hand, a reward and a deck, some 5 MB in all. */
+const KEPT = 64;
+
+/**
+ * Keeps a picture the page draws, a file's or one made in the page (a blob), in the browser's memory after no page shows
+ * it. Regression (filmed, 2026-12-23): seconds after a hand was last seen the browser had let its pictures go, and the
+ * next hand stood without them for some frames while they were read again.
+ */
+export function keep(url: string): void {
+  if (typeof Image === "undefined" || url.startsWith("data:")) return;
+  let img = kept.get(url);
+  if (img === undefined) {
+    img = new Image();
+    img.src = url;
+  }
+  kept.delete(url);
+  kept.set(url, img);
+  if (kept.size > KEPT) kept.delete(kept.keys().next().value!);
 }
 
 /** The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. */
@@ -146,4 +169,5 @@ export function forgetComing(): void {
   stills = {};
   landed.clear();
   asked.clear();
+  kept.clear();
 }

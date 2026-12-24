@@ -128,7 +128,8 @@ export function wayWords(stop: MapFacts["stops"][number], word: string, who?: st
   const says = stop.says ?? "";
   if (who !== undefined) return { title: who, line: says === "" ? `${word}.` : `${word}: ${says}.` };
   const pays = payMarked(stop) ? stopPays(stop).map((p) => p.says).join(" and ") : "";
-  const more = pays !== "" ? `Win it for ${pays} on top of what you dig.` : (stop.name ?? "");
+  // What its kind's words have named is not named again.
+  const more = pays === "" ? (stop.name ?? "") : says.includes(pays) ? "That ore is on top of what you dig." : `Win it for ${pays} on top of what you dig.`;
   return { title: word, line: [says === "" ? "" : `${says[0]!.toUpperCase()}${says.slice(1).replace(/\.$/, "")}.`, more].filter((x) => x !== "").join(" ") };
 }
 

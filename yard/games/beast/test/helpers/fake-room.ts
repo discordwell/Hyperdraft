@@ -257,12 +257,6 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.hand = 0;
       return n;
     },
-    useUpTop: (n: number) => {
-      const got = Math.max(0, Math.min(n, hero.pile));
-      hero.pile -= got;
-      hero.used += got;
-      return got;
-    },
     // He answers at once: as many as he may.
     askHand: (_ev, n: number) => {
       hero.hand -= Math.min(n, hero.hand);

@@ -177,6 +177,12 @@ export class Session<G extends GameShape> {
     return this.legal().some((l) => l.key === key);
   }
 
+  /** Whether UNDO could take this action back, were it taken now (`Engine.undoable`): read on a copy, nothing is taken. */
+  takesBack(key: string): boolean {
+    const r = this.engine.step(this.state, key as ActionKey);
+    return r.ok && this.engine.undoable(r.action, r.log);
+  }
+
   /** One press, one action (§3.2 rule 2): the key is read again against the state by the engine. */
   act(key: string): Accepted<G> | Refusal {
     const r = this.engine.step(this.state, key as ActionKey);

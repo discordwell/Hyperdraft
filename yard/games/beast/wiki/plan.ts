@@ -28,7 +28,7 @@ const between = ({ least, most }: Pick<Count, "least" | "most">): string => (lea
 /** The kinds of stop the map shows as Unknown. */
 const UNKNOWN_KINDS = new Set(Object.entries(map!.kinds).flatMap(([kind, k]) => (k.hidden === true ? [kind] : [])));
 
-const CELLS = `Each cell you shut pays prize money by the heads in it: ${[1, 2, 3, 4, 5].map((n) => `${cellOf(n)} for ${numberWord(n)}`).join(", ")}. A Special Guest counts as more than one.`;
+const CELLS = `Each cell you shut pays prize money by how many are in it: ${[1, 2, 3, 4, 5].map((n) => `${cellOf(n)} for ${numberWord(n)}`).join(", ")}. A thing that counts as 2 is paid for as 2.`;
 
 /** What the sum of a way leaves out, which was read as the most it pays (a run planned from the page, 2026-12-23: 53 to 63 said, 171 and 300 earned). */
 const PAID_BY_CELL = "what the cells you shut pay";

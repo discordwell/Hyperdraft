@@ -207,7 +207,7 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(markup).not.toContain("data-paid");
   });
 
-  // Regression (a first-time player, 2026-12-22): Mixed Bag taken on the reward page counted the cells again, "3x3x2 +
+  // Regression (a first-time player, 2026-12-22): a trophy taken on the reward page counted the cells again, "3x3x2 +
   // Hard fight 7 = +25" beside a purse that had gained 16. Every trophy, taken after the fight is paid.
   it("as the fight paid it, whatever trophy he takes on that very page", () => {
     const won = wonIn("eyes", 1, (es) => {
@@ -218,7 +218,7 @@ describe("the reward page's sum is what the purse gained", () => {
       const state = cloneState(won);
       state.run.relics.push(id as (typeof state.run.relics)[number]);
       const paid = engine.observe(state).paid!;
-      return paidAll(paid) === gained(won) && !paid.mixed ? [] : [`${id}: ${paidAll(paid)} said, ${gained(won)} gained`];
+      return paidAll(paid) === gained(won) ? [] : [`${id}: ${paidAll(paid)} said, ${gained(won)} gained`];
     });
     expect(wrong).toEqual([]);
   });
@@ -229,8 +229,7 @@ describe("the reward page's sum is what the purse gained", () => {
     ["its cells and its own pay", [], false],
     ["a dare won", [], true],
     ["the Donation Box", ["donation_box"], false],
-    ["Mixed Bag", ["mixed_bag"], false],
-    ["all of them", ["donation_box", "mixed_bag"], true],
+    ["both of them", ["donation_box"], true],
   ] as const)("in every room, with %s", (_, trophies, dare) => {
     const wrong = (Object.keys(game.content.cases) as CaseId[]).flatMap((id) => {
       const won = wonIn(id.replace(/^beast_/, ""), 1, (es) => {

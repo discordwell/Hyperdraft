@@ -709,6 +709,8 @@ export class Director {
    * already: a fight's start on the page. Off for a stage under test that places a scene to measure it.
    */
   enters = false;
+  /** Those of the first scene who stood in the picture before it: a stage built anew for another place has them stand there, and not walk in. */
+  there: readonly FigureId[] = [];
   /** The figures that have come into their places and stood there since (`present`), each with the place it stands in. */
   private readonly standing = new Map<FigureId, number>();
   /**
@@ -909,7 +911,7 @@ export class Director {
           this.getUp(r, arrival.t);
         } else if (arrival.by !== undefined) this.comeBy(r, x, arrival.t, arrival.by);
         else this.walkIn(r, x, arrival.t, arrival.from, arrival.out);
-      } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped) {
+      } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped && !this.there.includes(f.id)) {
         // A fight's start: each fighter walks in from its own side, never standing there before the first frame.
         this.walkIn(r, x, t, f.faces === "right" ? "left" : "right");
       } else if (this.placedOnce && !this.reduced && !this.snapped) {
@@ -1308,7 +1310,7 @@ export class Director {
         }
         return;
       case "hit":
-        this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held);
+        this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), b.home ?? dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held);
         return;
       case "pace":
         if (b.nears !== undefined) this.near(t + b.nears);

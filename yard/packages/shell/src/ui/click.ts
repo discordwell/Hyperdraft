@@ -53,6 +53,23 @@ export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "cl
   on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY }));
 }
 
+/**
+ * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
+ * click after a touch held that long and some send none: where none has come once the lift has been heard, this one is it,
+ * and one that comes later presses nothing more.
+ */
+export function pressAtLift(el: Element, at: { readonly clientX: number; readonly clientY: number }, on: EventTarget = window): void {
+  let came = false;
+  const heard = () => void (came = true);
+  on.addEventListener("click", heard, { capture: true });
+  setTimeout(() => {
+    on.removeEventListener("click", heard, { capture: true });
+    if (came || !el.isConnected) return;
+    clickFor(el, at);
+    swallowReleaseClick(on);
+  }, 0);
+}
+
 const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX ?? 0, y: (e as Partial<MouseEvent>).clientY ?? 0, at: e.timeStamp });
 
 /** The last click on the page, whatever it landed on: what opens over the page asks which press opened it. */

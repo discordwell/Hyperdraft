@@ -141,6 +141,9 @@ export default defineGame<Shape>({
   engine,
   skin: { skins: [dressed], pick: () => dressed },
   art,
+  // Every picture of it is drawn in code, so there is none to fetch. Left to look for one, the shell had each foe drawn in
+  // every pose, at the title and again after every press (2026-12-23: a quarter of a second of the title standing still).
+  nextPictures: () => [],
   glyphs,
   views,
   slice,

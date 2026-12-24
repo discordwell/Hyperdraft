@@ -126,15 +126,19 @@ function wallTip(m: DealMark, open: boolean, dress: DealDress): TipWords {
   return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? (dress.told?.(m) ?? `You have won with it ${times(m.won)}.`) : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
 }
 
-/** One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. */
+/**
+ * One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. On a phone
+ * it takes a finger on the air round it too, a tap's size in all, and looks and lies as it did (as asked, 2026-12-23).
+ */
 function WallMark(props: { readonly mark: DealMark; readonly open: boolean; readonly size: number; readonly wall: () => HTMLElement | null }) {
   const dress = useDress();
   const { Mark } = dress;
   const m = props.mark;
   const words = wallTip(m, props.open, dress);
   const tip = useTip(words, { anchor: props.wall });
+  const air = useForm() === "phone" ? Math.max(0, (PHONE.tap - props.size) / 2) : 0;
   return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", width: props.size, height: props.size }}>
+    <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", boxSizing: "content-box", width: props.size, height: props.size, ...(air === 0 ? {} : { padding: air, margin: -air }) }}>
       <Mark mark={m} size={props.size} />
     </span>
   );
