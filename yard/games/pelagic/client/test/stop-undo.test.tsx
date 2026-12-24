@@ -92,7 +92,8 @@ describe("what she chose at a stop", () => {
       undo(store);
       expect(store.obs()).toEqual(o);
     }
-    expect(undoOn(store, DESK)).toBeUndefined();
+    // Dimmed, and held it leads forward again.
+    expect(undoOn(store, DESK)).toContain('aria-haspopup="menu"');
     press(store, buy);
     press(store, "leaveFence");
     press(store, keys(store).find((k) => k.startsWith("travel:"))!);
@@ -131,7 +132,7 @@ describe("what she chose at a stop", () => {
 });
 
 describe("UNDO between two hunts", () => {
-  it("stands where a hunt has it, on the stop's page and on the map after it, while there is something to take back", () => {
+  it("stands where a hunt has it, on the stop's page and on the map after it, once something was done there", () => {
     for (const box of [DESK, PHONE]) {
       const store = storeOf(come(STOP.rest));
       expect(undoOn(store, box)).toBeUndefined();
@@ -142,7 +143,7 @@ describe("UNDO between two hunts", () => {
       expect([n("width"), n("height")].every((x) => x >= (box.form === "phone" ? 44 : 46))).toBe(true);
       if (box.form === "desk") expect(n("top")).toBe(layoutOf(box).undo.y);
       undo(store);
-      expect(undoOn(store, box)).toBeUndefined();
+      expect(undoOn(store, box)).toContain('aria-haspopup="menu"');
     }
   });
 

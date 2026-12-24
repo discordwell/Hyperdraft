@@ -50,7 +50,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
   if (depth > 0 && shuts !== undefined) return shuts;
   if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. ${road ? "All you chose here can be taken back until you go on to the next stop." : "Anything that drew or showed a card stays."}`;
   if (kept !== null && kept !== "turn") return `${KEPT_WORDS[kept].line} What you do after it can be taken back.`;
-  return "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
+  return road ? "Nothing to take back." : "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
 }
 
 /** The two steps that lead furthest back on Regular. Their own names say every order she gave, and a stop she has not been at yet. */
@@ -205,8 +205,8 @@ function Owned(): null {
 }
 
 /**
- * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back, and right
- * after a boss, dimmed, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
+ * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back; dimmed once all of it
+ * is, since held it still leads forward again; and dimmed right after a boss, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
  */
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
   const o = pageObs(m), store = useStore();

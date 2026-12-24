@@ -7,6 +7,11 @@ import { isRefused, parseAct } from "../mechanics/how.ts";
 import { FALL } from "../mechanics/types.ts";
 import type { OrderChoice } from "./shape.tsx";
 
+/** Those of hers with no card, whose name on the page is what they are, and several of them. */
+export const NO_NAME: ReadonlyMap<string, string> = new Map([["Fry", "fry"], ["Pup", "pups"], ["Ghost", "ghosts"], ["Kin", "kin"]]);
+/** A follower's name as it stands in a sentence: "Whisk", "a ghost". */
+export const inWords = (name: string): string => (NO_NAME.has(name) ? `a ${name.toLowerCase()}` : name);
+
 const same = (what: string): Pick<Did, "did" | "done"> => ({ did: what, done: what });
 
 /** What a follower was told, in one word for each order. `strike`: the one it guards against, "" for several that are not named; `at`: the part of the hunter's it strikes. */
