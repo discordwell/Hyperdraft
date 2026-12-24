@@ -2651,6 +2651,19 @@ test("while Sentence lies on her, the hands that are on it are behind it and not
   } finally { painted = rests = whole = false; }
 });
 
+// "Burns it for 15" stood on the number of a block that had come loose, on a phone (2026-12-24).
+test("what floats loose lies under what the city says and beside her, on a phone too", async () => {
+  painted = rests = whole = true;
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const s = board({ hand: ["palm"], foes: ["sentence"], turn: 4, city: 9, lights: 9, things: [1, 2, 3, 4].map(() => ({ kind: "wreck", n: 30, of: "sentence" })) }), stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; crate(id: string): number }; await lies(stage, s);
+      expect(written.some((q) => q.s.startsWith("Burns it for"))).toBe(true); expect(written.filter((q) => q.s === "30").length).toBe(4); expect(clashes(), `${w}`).toEqual([]);
+      const says = written.filter((q) => q.s.startsWith("Burns it for")); for (const q of s.things) { const p = seen.p(q.id), r = 0.5 * seen.crate(q.id); for (const word of says) expect(p.y - 0.8 * r, `${w} ${q.id}`).toBeGreaterThan(word.y + word.h); if (phone) expect(p.x - r).toBeGreaterThan(660); }
+      stage.dispose();
+    }
+  } finally { painted = rests = whole = false; }
+});
+
 // The feet of her arms are drawn behind her, outside the board: they stood there alone in full light while she and her hands went dark (2026-12-24).
 test("as she dies the feet of her arms go dark with her hands", async () => {
   const stage = up(1728, 934, false, false), feet = { style: {} as Record<string, string> }; await lies(stage, board({ hand: ["palm"], foes: ["picket"] }));
