@@ -370,3 +370,5 @@
 00:42 ADDENDUM-229 one wiki for all games; hints welcome. Content for Pelagic to wiki (how to play, ways to win, ten mistakes, one line a hunter, one line a card).
 00:57 LINK 61 c31d395d43 named. Walk 0 faults; by mouse the map, a hunt's first two turns, ?trial, Glim. Index 36 KB packed again. Suite runs on w1.
 00:57 ADDENDUM-230 (Pelagic is on the public site from tonight; a run somebody began must go on in the next build: engine.tsx migrateSave + saved.test) and 231 (deck, map, wiki, menu in one corner on every page of a run; map over the page, key M; yardkit puts it in the shell, we look that ours has it).
+01:11 LINK 62 2ced1ab143 named: YOU WIN's price, the order of a turn, RULES' words, trunk joined. Suite of 61: client half 0 363/0 so far.
+01:24 ADDENDUM-234 (yardkit: the corner top right, deck, map, wiki, menu; views.corner, calls, full) given to offer; its first form dbc619f546 lands at once.
