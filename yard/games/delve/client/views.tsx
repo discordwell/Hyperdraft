@@ -34,7 +34,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DealInBar, DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, OFFERS, pixelsOf } from "./card.tsx";
@@ -1121,7 +1121,9 @@ function Ending(props: Props) {
     );
   // How it ended stands on one line, beside what the sky has to its right.
   const from = measure === null ? size.w * 0.1 : clearOf(measure), gap = phone ? 16 : 44, dealt = won && !(offer && phone) && store.deal() !== null;
-  const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 210 : 320) : 0);
+  // Regression (a phone's pages looked through, 2026-12-24): a wager's name beside them left these words 6 px at 667 by 331.
+  // On a phone its mark stands alone, as in the run's bar: a held finger says its name, and so does the way on.
+  const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 44 : 320) : 0);
   const large = Math.min(phone ? (laid ? 19 : 26) : laid ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
   // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
   // and on a desk his last runs beside it.
@@ -1135,7 +1137,7 @@ function Ending(props: Props) {
         </div>
       </div>
       <BestWork o={o} size={phone ? 30 : 44} />
-      {dealt && <RunDeal />}
+      {dealt && (phone ? <DealInBar deal={store.deal()!} /> : <RunDeal />)}
     </div>
   );
   // The King's next wagers, after a win on Hard.
