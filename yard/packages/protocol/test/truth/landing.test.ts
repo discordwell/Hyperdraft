@@ -93,7 +93,7 @@ describe("a staged spend lands where the engine says", () => {
     expect(checked).toBeGreaterThan(2000);
     expect(uncertain).toBeLessThan(checked);
     expect(bad.slice(0, 10)).toEqual([]);
-  }, 120_000);
+  });
 
   it("is null for an end of turn that is not legal", () => {
     const s = start(noir, { case: "wine_cellar", deck: ["jab", "duck", "rough_up", "snoop", "shot_of_rye"] });

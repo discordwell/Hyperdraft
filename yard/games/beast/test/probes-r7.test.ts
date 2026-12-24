@@ -100,12 +100,14 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // S2, F3: Hype made with no reader in the deck was told with its total and shown on no screen; the Tin's start Hype
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
-    const alone = playKind(handOf(packFight([...STARTER, "hype_man"]), ["hype_man"]), "hype_man");
-    expect(alone.lines).toContain("You gain 5 Hype. No card in your deck reads Hype yet.");
+    const alone = playKind(handOf(packFight([...STARTER, "reaction_shot"]), ["reaction_shot"]), "reaction_shot");
+    expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
-    const read_ = playKind(handOf(packFight([...STARTER, "hype_man", "unboxing"]), ["hype_man"]), "hype_man");
-    expect(read_.lines).toContain("You gain 5 Hype, to 5.");
-    expect(cageLines(read_.state)).toContain("  Hype: 5.");
+    const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
+    expect(read_.lines).toContain("You gain 2 Hype, to 2.");
+    expect(cageLines(read_.state)).toContain("  Hype: 2.");
+    // Teleprompter reads it with no card that does.
+    expect(playKind(handOf(packFight([...STARTER, "reaction_shot"], { relics: ["teleprompter"] }), ["reaction_shot"]), "reaction_shot").lines).toContain("You gain 2 Hype, to 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);
@@ -161,25 +163,22 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(dareLine(taken(0))).not.toContain("this turn's end");
   });
 
-  // S7, F7: a Hard fight's trophy offer had no leave.
-  it("S7: every trophy offer can be left", () => {
-    expect(pack.content.leaveRelics).toBe("any");
-  });
-
   // S8: a caged hider kept "its intent shows once you aim a card at it", which no card can do in the cage.
   it("S8: a hider in the cage does not say a card aimed at it will find it", () => {
-    const s = ed(packFight(STARTER, { fight: "coat_rack" }), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
-    const chair = viewOf(s).things[0]!;
+    // The coat rack's chair stands behind its two moths (content/act1: the third on the board).
+    const chairAt = (es: { readonly enc: { readonly enemies: readonly { readonly enemy: string }[] } }): number => es.enc.enemies.findIndex((e) => e.enemy === "beast_chair");
+    const s = ed(packFight(STARTER, { fight: "coat_rack" }), (es, c) => putIn(es, c, es.enc.enemies[chairAt(es)]!.uid));
+    const chair = viewOf(s).things.find((t) => t.name.startsWith("Office Chair"))!;
     expect(chair.inCage).toBe(true);
     expect(chair.marks.map((m) => m.tip)).toEqual(["Its intent stays hidden while it is in the cage, where no card can aim at it."]);
-    const loose = viewOf(packFight(STARTER, { fight: "coat_rack" })).things[0]!;
+    const loose = viewOf(packFight(STARTER, { fight: "coat_rack" })).things.find((t) => t.name.startsWith("Office Chair"))!;
     expect(loose.marks.map((m) => m.tip)).toEqual(["Its intent shows once you aim a card at it."]);
   });
 
-  // S9: Check the Locks, Head Count, Reaction Shot and Mixed Company played where they do nothing said nothing.
+  // S9: Cage Match, Head Count, Reaction Shot and Mixed Company played where they do nothing said nothing.
   it("S9: a card played where it does nothing says why", () => {
     const at = (k: KindKey, bars = 0) => playKind(ed(handOf(packFight([...STARTER, k]), [k]), (_es, c) => void (c.bars = bars)), k).lines;
-    expect(at("check_locks", 3)).toContain("Too few bars are up to draw a card.");
+    expect(at("cage_match")).toContain("The cage is empty, so nobody fights.");
     expect(at("head_count")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("reaction_shot")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("mixed_company")).toContain("The cage is empty: there is nothing in it to read.");

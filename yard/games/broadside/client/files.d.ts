@@ -1,0 +1,8 @@
+// What the build gives a module that TypeScript does not know of: a file's address, and the mode it is built in.
+declare module "*.woff2" {
+  const url: string;
+  export default url;
+}
+interface ImportMeta {
+  readonly env: { readonly DEV: boolean; readonly PROD: boolean; readonly MODE: string };
+}

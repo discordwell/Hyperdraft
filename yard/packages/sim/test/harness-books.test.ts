@@ -1,13 +1,13 @@
 // What the measured-run harness books must be what the run did: one row per
 // fight, each lead counted once per run, the A/B HP read when the last fight
 // ends, and a relic credited only for fights it was held in. Each test plays
-// real noir runs through playMeasuredRun and checks the books against the
+// runs of the first game, as frozen in fixtures/, and checks the books against the
 // events `step` returned. Review findings R10, R23/R39, R26/R40, R27.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, Game, GameEvent, LogEntry, Observation } from "@yard/core";
-import { legalAction, observe } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import type { EventBlock, Game, GameEvent, GameState, LogEntry, Observation, RelicId } from "@yard/core";
+import { legalAction, newRun, observe, seed } from "@yard/core";
+import { noir } from "./fixtures/first-game.ts";
 import type { Bot, Decision, Policy, PublicModel, RunRow, StepSeen } from "../src/index.ts";
 import { BOT_DEFAULTS, SearchBot, hpAfterFight, newStats, playMeasuredRun, playRun, rand, runDecision, summarise } from "../src/index.ts";
 
@@ -182,23 +182,20 @@ describe("the relic table", () => {
   // the order the offer was rolled in. Relics that score alike still must not
   // go by the order listed.
   it("R27: the run policy takes the same boss relic whatever order the offer lists them in", () => {
-    // The first of these seeds whose run reaches a boss relic choice (which seed does moves with the run policy's table).
-    let obs: Observation | null = null;
-    for (let sd = 1_000_003; sd < 1_000_013 && obs === null; sd++) {
-      const at = playOne(sd, greedy()).steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic" && observe(noir, s.before).screen.view === "reward")?.before;
-      const o = at === undefined ? null : observe(noir, at);
-      if (o !== null && o.screen.view === "reward" && o.screen.choice.choice === "bossRelic") obs = o;
+    const start = newRun(noir, { seed: seed(1_000_003), difficulty: "regular" });
+    const bosses = (Object.values(noir.content.relics) as readonly { readonly id: RelicId; readonly rarity: string }[]).filter((r) => r.rarity === "boss").map((r) => r.id);
+    expect(bosses.length).toBeGreaterThan(3);
+    const picked = (options: readonly RelicId[]) => {
+      const at: GameState = { ...start, screen: { screen: "reward", queue: [{ choice: "bossRelic", options }], later: [], followUps: [], bossClosed: false } };
+      const obs = observe(noir, at);
+      const action = obs.legal.find((l) => l.key === runDecision(noir, obs, BOT_DEFAULTS, 0).key)!.action;
+      return action.t === "takeRelic" ? action.relic : null;
+    };
+    for (const i of bosses.keys()) {
+      const three = [0, 1, 2].map((k) => bosses[(i + k) % bosses.length]!);
+      const first = picked(three);
+      expect(three).toContain(first);
+      expect(picked([...three].reverse()), three.join(", ")).toBe(first);
     }
-    if (obs === null || obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
-    const picked = (o: Observation) => {
-      const legal = o.legal.find((l) => l.key === runDecision(noir, o, BOT_DEFAULTS, 0).key)!;
-      return legal.action.t === "takeRelic" ? legal.action.relic : null;
-    };
-    const reversed: Observation = {
-      ...obs,
-      screen: { ...obs.screen, choice: { ...obs.screen.choice, options: [...obs.screen.choice.options].reverse() } },
-      legal: [...obs.legal].reverse(),
-    };
-    expect(picked(reversed)).toBe(picked(obs));
   });
 });

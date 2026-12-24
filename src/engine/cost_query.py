@@ -43,6 +43,7 @@ Out of scope for this module:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Optional
 
 from . import faults
@@ -94,19 +95,7 @@ def _apply_reduction(cost: ManaCost, reduction: int) -> ManaCost:
     new_generic = max(0, cost.generic - int(reduction))
     if new_generic == cost.generic:
         return cost
-    return ManaCost(
-        white=cost.white,
-        blue=cost.blue,
-        black=cost.black,
-        red=cost.red,
-        green=cost.green,
-        colorless=cost.colorless,
-        generic=new_generic,
-        snow=cost.snow,
-        x_count=cost.x_count,
-        hybrid=list(cost.hybrid),
-        phyrexian=list(cost.phyrexian),
-    )
+    return replace(cost, generic=new_generic, hybrid=list(cost.hybrid), phyrexian=list(cost.phyrexian))
 
 
 def get_effective_mana_cost(

@@ -27,9 +27,17 @@ export interface Layout {
   row: Two<Row>;
   /** The same while a fight fills the middle. */
   aside: Two<Row>;
-  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; short: [number, number, number] };
+  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number];
+    /** What changes when two ranks stand behind it: the banners are shorter. */
+    deep?: { foot: number; foe: number; you: number; tall: number } };
+  /** Where there is room beside the banners nobody is smaller in a fight than out of it: from the flag to the piles; how far an attacker steps forward,
+   *  and the foot of its banner while the attack is laid out; how tall one may be whom nobody blocks, and the largest scale of both. */
+  wide?: { x0: number; x1: number; steps: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number };
+  /** Before the first turn: how wide a card is and the whole hand may be, how far its foot (on a phone the lower row's) stands from the table's lower edge,
+   *  the middle of the sentence over it, and the head of the answers. `aside`: on a low phone the lower row begins right of your flag, which stays whole. */
+  first: { card: number; wide: number; foot: number; says: number; answers: number; aside: boolean };
 }
 export interface Row {
   x0: number;
@@ -37,10 +45,17 @@ export interface Row {
   y: number;
   rise: number;
   k: number;
+  /** While there is room for it they stand as large as this, but no higher than so many units. */
+  few?: number;
+  tall?: number;
+  /** From, to, when there are more than find room. */
+  crowd?: [number, number];
+  /** Of two ranks, how tall one behind may be. */
+  back?: number;
 }
 
 function desk(w: number, h: number): Layout {
-  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2;
+  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2, says = 300 + (H - 754) * 0.42 + 17;
   return {
     phone: false, W, H, u,
     hem: { foe: { y: 276, hang: 24, ripple: [3, 40] }, you: { y: H - 420, hang: -36, ripple: [3, 33] } },
@@ -49,11 +64,13 @@ function desk(w: number, h: number): Layout {
     life: { foe: { x: 22, y: 12, s: 1 }, you: { x: 22, y: H - 436, s: 1 } },
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
-    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1 } },
-    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 138, rise: 0, k: 0.5 } },
-    lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, short: [290, 520, 474] },
+    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348, back: 158 } },
+    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
+    lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
+    wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 4, card: 152, low: 128 },
+    first: { card: 206, wide: 1250, foot: H - says - 321, says, answers: says + 351, aside: false },
   };
 }
 
@@ -67,15 +84,43 @@ function phone(w: number, h: number): Layout {
     life: { foe: { x: 2, y: 0, s: 0.47 }, you: { x: 2, y: H - 244, s: 0.47 } },
     piles: { foe: { y: 44, w: 24 }, you: { y: H - 234, w: 24 } },
     backs: { x: 352, y: 0, w: 22 },
-    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k } },
-    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k }, you: { x0: 6, x1: 384, y: at(552), rise: 0, k: 0.36 * k } },
-    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, short: [at(256), at(384), at(362)] },
+    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k, few: 0.72 * k, tall: 150 * f, back: 82 * f }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k, few: 0.78 * k, tall: 150 * f } },
+    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k, crowd: [6, 384] }, you: { x0: 6, x1: 384, y: at(546), rise: 78 * f, k: 0.36 * k, back: 80 * f } },
+    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0 },
+    first: { card: 90, wide: 390, foot: H - at(246) - 307, says: at(246) + 34, answers: H - 122, aside: at(246) + 307 > H - 236 },
   };
 }
 
 export const layout = (w: number, h: number): Layout => (w < 700 ? phone(w, h) : desk(w, h));
+
+/** What a card that is held up lies over, in units. */
+export interface Over { left: number; right: number; top: number; foot: number }
+/** The table while they hold up a card: a row that has somebody under it goes to the right, as far as it has to; on a phone, where the card lies
+ *  across their row, that comes down before yours. `heads`: how each row stands without it. */
+export function under(l: Layout, over: Over, heads: Two<{ left: number; top: number }>): Layout {
+  if (l.phone) {
+    const { foe } = l.row, down = over.top > foe.y ? 0 /* across your hand */ : Math.max(0, Math.min(over.foot + 4 - heads.foe.top, heads.you.top - 40 - foe.y));
+    return down ? { ...l, row: { ...l.row, foe: { ...foe, y: foe.y + down } } } : l;
+  }
+  const beside = (row: Row, who: Who): Row => {
+    const right = heads[who].top < over.foot ? Math.max(0, over.right + 10 - heads[who].left) : 0;
+    return right ? { ...row, x0: row.x0 + right, x1: Math.min(l.W - 90, row.x1 + right), ...(row.crowd && { crowd: [Math.max(row.crowd[0], over.right), row.crowd[1]] as [number, number] }) } : row;
+  };
+  const each = (rows: Two<Row>): Two<Row> => ({ foe: beside(rows.foe, 'foe'), you: beside(rows.you, 'you') });
+  return { ...l, row: each(l.row), aside: each(l.aside), lane: { ...l.lane, from: Math.max(l.lane.from, over.right + 10) }, wide: l.wide && { ...l.wide, x0: Math.max(l.wide.x0, over.right) } };
+}
+
+/** What somebody takes up who stands there, with their numbers, in units; `counts`: how bad it is to lie over them. */
+export interface Taken { x0: number; x1: number; y0: number; y1: number; counts: number }
+/** In a fight on a phone, `full` or while it is laid out: a spell that waits for your answer lies over as little as may be, on the banners or under them. */
+export function amid(l: Layout, full: boolean, taken: Taken[]): Foot & { k: number } {
+  const k = 0.5, w = 80 * k, h = 109 * k, [foot, stand, on] = full ? [l.lane.foot, l.lane.you, l.lane.you - 40] : [l.lane.short[1], l.lane.short[2], l.stack.y], low = Math.max(foot + 4, stand + 38) + h;
+  const hides = ({ x, y }: Foot) => taken.reduce((sum, t) => sum + Math.max(0, Math.min(x + w, t.x1) - Math.max(x - w, t.x0)) * Math.max(0, Math.min(y + h, t.y1) - Math.max(y - h, t.y0)) * t.counts, 0);
+  const all = [...[318, 195, 72].map((x) => ({ x, y: on })), ...[318, 195].map((x) => ({ x, y: low }))]; // your flag is at the left under them
+  return { ...all.reduce((best, at) => (hides(at) < hides(best) - 1 ? at : best)), k };
+}
 
 // ------------------------------------------------------------------------------------------------ who stands where
 
@@ -85,46 +130,151 @@ export interface Body {
   /** Its picture at full size. */
   w: number;
   h: number;
-  /** What its numbers and signs need, at least. */
+  /** How far over its foot it flies, however large it is; `h` counts it in. */
+  air?: number;
+  /** What its numbers and signs need, at least; and the numbers alone, where they stand so close that the signs go under them. */
   tag: number;
-}
+  bare: number;
+  }
 export interface Spot extends Foot {
   k: number;
   z: number;
   /** How wide its name may be. */
   room?: number;
+  /** The signs are under its numbers and not beside them. */
+  bare?: boolean;
+  /** One of a crowd: others stand before it and behind it, and it is touched where it is seen. */
+  close?: boolean;
+  /** Of a pile, who stands in front. */
+  lead?: string;
 }
 
-const SQUEEZE = 0.87; // figures may overlap a little: their edges are never full
-const BEHIND = 17;
+/** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
+const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
+/** In a pile, how far the next one looks out behind the one in front. */
+const leaf = (n: number) => Math.min(17, 85 / Math.max(1, n - 1));
+const HEM = 8; // the cloth round a head
+
+/** What each of a pile takes, the one in front last. */
+const spread = (b: Body, spot: Spot): [string, Spot][] => b.ids.map((id, n) => {
+  const back = b.ids.length - 1 - n;
+  return [id, { ...spot, x: spot.x + (n - (b.ids.length - 1) / 2) * leaf(b.ids.length), y: spot.y - back * 5 * (leaf(b.ids.length) / 17), z: spot.z - back * 0.1, ...(b.ids.length > 1 && { lead: b.ids[b.ids.length - 1] }) }];
+});
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
-export function line(list: Body[], { x0, x1, y, k: most }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
-  const room = x1 - x0, own = (b: Body, k: number) => Math.max(b.w * SQUEEZE * k + (b.ids.length - 1) * BEHIND, b.tag);
-  const wide = (k: number) => list.reduce((sum, b) => sum + own(b, k), 0);
-  let k = most;
-  while (k > most * 0.34 && wide(k) > room) k -= 0.02;
-  const full = wide(k), fit = Math.min(1, room / Math.max(1, full)), spots: [string, Spot][] = [];
+export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
+  let k = Math.max(few, most), close = APART;
+  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - HEM) / (b.h - (b.air ?? 0))); // its head stays on the board
+  const all = (of: 'tag' | 'bare') => list.reduce((sum, b) => sum + b[of], 0), bare = all('tag') > room, says = bare ? Math.min(1, room / all('bare')) : 1; // what is written makes nobody smaller
+  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * leaf(b.ids.length), bare ? b.bare * says : b.tag);
+  const wide = () => list.reduce((sum, b) => sum + own(b), 0);
+  while (k > most * 0.34 && wide() > room) {
+    if (k <= most && close > SQUEEZE) close -= 0.02;
+    else k -= 0.02;
+  }
+  const full = wide(), fit = Math.min(1, room / Math.max(1, full)), spots: [string, Spot][] = [];
   let x = (x0 + x1) / 2 - (full * fit) / 2;
   list.forEach((b, i) => {
-    const w = own(b, k) * fit;
-    b.ids.forEach((id, n) => {
-      const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: Math.min(k, y / b.h) /* its head stays on the board */, z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room }]);
-    });
+    const w = own(b) * fit;
+    spots.push(...spread(b, { x: x + w / 2, y: y + (i % 2 ? step : 0), k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0), room: list.length > 1 ? w : room, bare }));
     x += w;
   });
   return { k: k * fit, spots };
 }
 
-/** One rank while they are large in it; two when that leaves them larger. */
+/** Whether they stand in two ranks: one rank while they are large in it. */
+const deep = (list: Body[], row: Row, one: number): boolean => list.length > 3 && row.rise > 0 && one <= row.k * 0.72;
+export const inTwo = (list: Body[], row: Row): boolean => deep(list, row, line(list, row, 10, 0).k);
+
+/** One of a crowd: `far` in the rank behind, so far from the next one of its rank. The heads of those in front end where the numbers of those behind stand. */
+function inRank(b: Body, x: number, far: boolean, row: Row, gap: number): Spot {
+  const y = row.y - (far ? row.rise : 0), air = b.air ?? 0, tall = far ? Math.min(row.back ?? row.rise * 1.4, y - HEM) : row.rise * 1.28;
+  return { x, y, k: Math.min(row.k, (tall - air) / (b.h - air), (gap * (far ? 1.16 : 1)) / b.w), z: far ? 8 : 16, room: gap, close: true };
+}
+const edgeOf = ({ x0, x1 }: Row) => (x1 - x0 > 500 ? 70 : 32);
+/** Whose signs go under their numbers, so that nothing written lies on what is written beside it: of a rank with so much between two the widest first, and on a phone all of it. */
+function crammed(rank: Body[], gap: number): ReadonlySet<Body> {
+  const bare = new Set<Body>(), wide = (b: Body | undefined) => (!b ? 0 : bare.has(b) ? b.bare : b.tag);
+  for (const b of [...rank].sort((a, o) => o.tag - a.tag)) {
+    const i = rank.indexOf(b), beside = Math.max(wide(rank[i - 1]), wide(rank[i + 1]));
+    if (b.tag > b.bare && beside && (b.tag + beside) / 2 > gap - 4) bare.add(b);
+  }
+  return bare.size && gap < 90 ? new Set(rank) : bare;
+}
+
+/** A crowd stands as for a photograph, so that all of everybody is seen: whoever flies, and then the tallest, behind and over the others, each between two of
+ *  those in front. One place at the right is free for whoever comes. (Twelve of a side are eight kinds at most, and alike ones as one would be larger; but
+ *  one of them that is tapped or struck would have to step out of it, and everybody would move.) */
+function crowd(list: Body[], row: Row): [string, Spot][] {
+  const up = (b: Body) => (b.air ? 1000 : 0) + b.h, behind = new Set([...list].sort((a, b) => up(b) - up(a) || list.indexOf(a) - list.indexOf(b)).slice(0, Math.floor(list.length / 2)));
+  const edge = edgeOf(row), step = (row.x1 - row.x0 - 2 * edge) / list.length, seen = { near: 0, far: 0 }, bare = [true, false].map((far) => crammed(list.filter((b) => behind.has(b) === far), 2 * step));
+  return list.flatMap((b) => {
+    const far = behind.has(b), nth = far ? 2 * seen.far++ + 1 : 2 * seen.near++;
+    return spread(b, { ...inRank(b, row.x0 + edge + nth * step, far, row, 2 * step), bare: bare[far ? 0 : 1].has(b) });
+  });
+}
+
+/** One rank, or two when they would be small in one. */
 export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
-  const one = line(list, row, 10, step);
-  if (list.length < 4 || !row.rise || one.k > row.k * 0.72) return one.spots;
-  const tall = [...list].sort((a, b) => b.h - a.h || list.indexOf(a) - list.indexOf(b)), half = Math.floor(list.length / 2), back = new Set(tall.slice(0, half));
-  const far = line(list.filter((b) => back.has(b)), { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74 }, 8, 0);
-  const near = line(list.filter((b) => !back.has(b)), { ...row, k: row.k * 0.78 }, 16, 0);
-  return [...far.spots, ...near.spots];
+  let one = line(list, row, 10, step);
+  if (row.crowd && (one.k < row.k || one.spots[0]?.[1].bare)) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
+  return deep(list, row, one.k) ? crowd(list, row) : one.spots;
+}
+
+/** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, before two larger ones a little
+ *  smaller, or behind them; what is least in the way, and nothing written ever lies on what is written. Null: there is none. */
+export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: Row): Spot | null {
+  const isFar = (s: Spot) => row.rise > 0 && s.y < row.y - row.rise / 2, crowded = stood.some(([, s]) => s.close), gap = Math.max(0, ...stood.map(([, s]) => (s.close && s.room) || 0)) || (row.x1 - row.x0) / 5;
+  const air = b.air ?? 0, k0 = Math.max(...stood.map(([, s]) => s.k)), end = Math.max(...stood.map(([o, s]) => s.x + (o.w * s.k) / 2)), numbers = (o: Body, s: Spot) => (s.bare ? o.bare : o.tag);
+  let best: { cost: number; spot: Spot } | null = null;
+  for (const far of row.rise > 0 ? [false, true] : [false]) {
+    const same = stood.filter(([, s]) => isFar(s) === far), other = stood.filter(([, s]) => isFar(s) !== far);
+    const full: Spot = far || crowded ? inRank(b, 0, far, row, gap) : { x: 0, y: row.y, k: Math.min(k0, Math.max(Math.min(k0, row.k), (row.tall ?? row.y) / b.h), (row.y - air - HEM) / (b.h - air)), z: 16 };
+    for (const part of far ? [1, 0.8] : [1, 0.9, 0.8, 0.7, 0.6]) for (const bare of b.bare < b.tag ? [false, true] : [false]) {
+      const k = full.k * part, w = b.w * k, own = bare ? b.bare : b.tag, half = Math.max(own, w * 0.86) / 2;
+      for (let x = row.x0 + half; x <= row.x1 - half + 1; x += 6) {
+        let cost = (1 - part) * 1.2 + (bare ? 0.2 : 0) + (crowded ? (far !== !!b.air ? 0.15 : 0) : Math.abs(x - w / 2 - end) * 0.0004 + (far ? 0.5 : 0)), room = 2 * Math.min(x - row.x0, row.x1 - x) + own;
+        const over = (o: Body, s: Spot) => Math.max(0, ((w + o.w * s.k) / 2) * 0.92 - Math.abs(x - s.x)) / Math.min(w, o.w * s.k);
+        for (const [o, s] of same) {
+          const d = Math.abs(x - s.x), by = over(o, s);
+          if (d < (own + numbers(o, s)) / 2 + 2 || by > 0.8) { cost = Infinity; break; }
+          cost += by;
+          room = Math.min(room, d);
+        }
+        // Of whoever is behind, what the heads before it hide; and its numbers lie on nobody's face.
+        for (const [o, s] of other) cost += Math.max(0, 56 - Math.abs(x - s.x)) * 0.004 + (over(o, s) * Math.max(0, far ? (o.h * s.k - row.rise) / (b.h * k) : (b.h * k - row.rise) / (o.h * s.k)));
+        if (cost < (best?.cost ?? Infinity)) best = { cost, spot: { ...full, x, k, bare, room: Math.max(own, room), z: full.z + 1 - part, ...((far || part < 1) && { close: true }) } };
+      }
+    }
+  }
+  return best && best.spot;
+}
+
+/** Everybody where they stood as the turn began, and whoever has come since where there was room for one more; all are drawn up anew without `was`, or where
+ *  there is no room. Who has gone is still in it: taken back, they stand there again. */
+export function drawnUp(list: Body[], row: Row, step: number, was: ReadonlyMap<string, Spot> | null): ReadonlyMap<string, Spot> {
+  const anew = () => new Map(rows(list, row, step)), stood: [Body, Spot][] = [], come: Body[] = [], led = new Set<string>();
+  if (!was) return anew();
+  for (const b of list) {
+    const front = b.ids[b.ids.length - 1], had = [...b.ids].reverse().flatMap((id) => was.get(id) ?? [])[0], lead = had?.lead, spot = (lead && was.get(lead)) || had;
+    const other = !!lead && (led.has(lead) || (!b.ids.includes(lead) && list.some((o) => o.ids.includes(lead)))); // of a pile that has come apart the one in front stays there
+    if (spot && !other && !stood.some(([, s]) => Math.abs(s.x - spot.x) < 20 && Math.abs(s.y - spot.y) < 10)) stood.push([b, { ...spot, lead: undefined, x: spot.x - ((b.ids.length - 1) / 2) * leaf(b.ids.length) }]);
+    else come.push(b);
+    if (!other) led.add(lead ?? front);
+  }
+  if (!stood.length) return anew();
+  for (const b of come) {
+    const spot = joins(b, stood, row);
+    if (!spot) return anew();
+    stood.push([b, spot]);
+  }
+  const close = stood.some(([, s]) => s.close);
+  return new Map([...was, ...stood.flatMap(([b, spot]) => spread(b, close ? { ...spot, close } : spot))]);
+}
+/** The same places in a row that lies elsewhere for a moment. */
+export function shifted(spot: Spot, from: Row, to: Row): Spot {
+  const wide = (to.x1 - to.x0) / (from.x1 - from.x0);
+  return from === to ? spot : { ...spot, x: to.x0 + (spot.x - from.x0) * wide, y: spot.y + to.y - from.y, k: spot.k * Math.min(1, wide) };
 }
 
 /** The banners of a fight, one for each attacker, given how many block it: with several it is wider. */
@@ -137,6 +287,31 @@ export function banners(l: Layout, blockers: number[]): { x: number; w: number }
     x += w;
     return { x: at, w: w - (l.phone ? 6 : Math.min(26, w * 0.14)) };
   });
+}
+
+const GAP = 26;
+/** The same where there is room: each as wide as who fights on it needs. */
+export function abreast(l: Layout, wants: number[]): { x: number; w: number }[] {
+  const all = wants.reduce((sum, w) => sum + w + GAP, 0), fit = Math.min(1, (l.lane.to - l.lane.from) / Math.max(1, all));
+  let x = (l.lane.from + l.lane.to) / 2 - (all * fit) / 2;
+  return wants.map((want) => {
+    const w = (want + GAP) * fit, at = x + w / 2;
+    x += w;
+    return { x: at, w: w - GAP * fit };
+  });
+}
+
+/** Those who stay out of a fight stand where they stood, to the left and to the right of its banners (`from` to `to`); null where that would make them
+ *  smaller than `least`. */
+export function outside(list: Body[], row: Row, { x0, x1 }: { x0: number; x1: number }, from: number, to: number, least: number): [string, Spot][] | null {
+  let best: { k: number; even: number; spots: [string, Spot][] } | null = null;
+  for (let n = 0; n <= list.length; n++) {
+    const parts = [[list.slice(0, n), x0, from], [list.slice(n), to, x1]] as const;
+    if (parts.some(([some, a, b]) => some.length > 0 && b - a < 120)) continue;
+    const placed = parts.map(([some, a, b]) => line([...some], { ...row, x0: a, x1: b }, 10, 0)), k = Math.min(...placed.map((p, i) => (parts[i][0].length ? p.k : Infinity))), even = -Math.abs(list.length - 2 * n);
+    if (!best || k > best.k + 0.02 || (k > best.k - 0.02 && even > best.even)) best = { k, even, spots: placed.flatMap((p) => p.spots) };
+  }
+  return best && best.k >= least ? best.spots : null;
 }
 
 /** Blossoms on a crown: a round heap. */

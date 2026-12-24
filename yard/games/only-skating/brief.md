@@ -4,7 +4,7 @@ Started by `pnpm yard new` on 2026-12-13, from the owner's sentence:
 
 > In the grim darkness of the far future there is only Skating: the Imperial Guard wants your booty, the Orks want to eat you, Trazyn wants you off his lawn, and you can choose the power of Chaos, which never ends well, unless you can do a 720.
 
-Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/only-skating/`: its `STATUS.md` says where it stands, and `pnpm yard advance --game only-skating` moves it.
+Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/only-skating/`: its `STATUS.md` says where it stands.
 
 ## This folder
 

@@ -4,9 +4,9 @@ import re
 
 from src.cards.card_factories import make_artifact_creature, make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    create_target_choice, exile_cards_named, is_door_unlocked, legal_target_ids, make_cost_reduction,
+    create_target_choice, exile_cards_named, is_door_unlocked, left_battlefield, legal_target_ids, make_cost_reduction,
     make_etb_trigger, make_room_setup, make_spree_resolve, make_spree_setup, make_upkeep_trigger, mana_value,
-    resolving, SpreeMode, target_ids, topmost_spell,
+    open_library_search, resolving, SpreeMode, target_ids, topmost_spell,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
@@ -14,7 +14,7 @@ from src.engine import (
 )
 from src.engine.activated import register_activated_ability
 from src.engine.pending_choice_helpers import create_choice_and_resolve
-from src.engine.queries import is_creature
+from src.engine.queries import get_subtypes, is_creature
 from src.engine.spell_resolve import _flatten_targets
 from src.engine.targeting import creature_filter, target_creature, target_player, TargetFilter, TargetRequirement
 from .shared import caster_and_spell, on_battlefield
@@ -131,6 +131,7 @@ def deepcavern_bat_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         # Store reference to exiled card for return trigger
         exiled_card_ref['id'] = card_id
         exiled_card_ref['owner'] = card.owner
+        obj.state.exiled_with_source = [card_id]
 
         # Exile the card
         return [Event(
@@ -157,6 +158,8 @@ def deepcavern_bat_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             return []
 
         hand = state.zones[hand_key]
+        state._game.emit(Event(type=EventType.LOOK_AT_HAND, payload={'player': obj.controller, 'target': target_opponent},
+                               source=obj.id))
         valid_choices = []
 
         for card_id in hand.objects:
@@ -164,7 +167,8 @@ def deepcavern_bat_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             if card and CardType.LAND not in card.characteristics.types:
                 valid_choices.append(card_id)
 
-        if not valid_choices:
+        # Gone before this resolves: the hand is seen, and no card is exiled "until it leaves" (CR 603.6e).
+        if not valid_choices or obj.zone != ZoneType.BATTLEFIELD:
             return []
 
         # Create choice for the controller to pick a nonland card to exile (may = min 0)
@@ -186,13 +190,7 @@ def deepcavern_bat_setup(obj: GameObject, state: GameState) -> list[Interceptor]
 
     def leaves_battlefield_filter(event: Event, state: GameState, source_obj: GameObject) -> bool:
         """Trigger when Deep-Cavern Bat leaves the battlefield."""
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('object_id') != source_obj.id:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        return True
+        return left_battlefield(event, state, source_obj)
 
     def leaves_battlefield_effect(event: Event, state: GameState) -> list[Event]:
         """Return the exiled card to its owner's hand."""
@@ -350,6 +348,7 @@ def duress_resolve(targets, state: GameState) -> list[Event]:
         return []
     hand = state.zones.get(f"hand_{opponent}")
     cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    state._game.emit(Event(type=EventType.LOOK_AT_HAND, payload={'player': caster, 'target': opponent}, source=spell.id))
     valid = [c for c in cards if not ({CardType.CREATURE, CardType.LAND} & c.characteristics.types)]
     if not valid:
         return []  # the hand is revealed and holds nothing to take
@@ -422,17 +421,11 @@ HARVESTER_OF_MISERY.setup_in_hand = harvester_of_misery_in_hand
 
 
 def _insatiable_avarice_tutor(spell, state: GameState, targets) -> list[Event]:
-    """Mode 0: search your library for a card; shuffle, put on top."""
-    if not spell:
+    """Mode 0: search your library for a card; shuffle, put on top. "A card" is found whenever there is one (CR 701.23d)."""
+    if not spell or not state.zones[f"library_{spell.controller}"].objects:
         return []
-    return [Event(
-        type=EventType.SEARCH_LIBRARY,
-        payload={
-            'player': spell.controller,
-            'destination': 'library_top',
-        },
-        source=spell.id,
-    )]
+    return open_library_search(state, spell.controller, spell.id, min_count=1, optional=False, destination="library_top",
+                               prompt="Insatiable Avarice: search your library for a card, shuffle, then put it on top")
 
 
 def _insatiable_avarice_draw_loss(spell, state: GameState, targets) -> list[Event]:
@@ -560,10 +553,8 @@ OUTLAW_TYPES = {"Assassin", "Mercenary", "Pirate", "Rogue", "Warlock"}
 
 
 def _non_outlaw_creature_filter(obj: GameObject, state: GameState) -> bool:
-    """Custom filter: creature that's not an outlaw type."""
-    if CardType.CREATURE not in obj.characteristics.types:
-        return False
-    return not (obj.characteristics.subtypes or set()) & OUTLAW_TYPES
+    """Custom filter: creature that's not an outlaw type, as it is now: an animated land may be shot, unless it is every type."""
+    return not get_subtypes(obj, state) & OUTLAW_TYPES
 
 
 SHOOT_THE_SHERIFF = make_instant(
@@ -667,7 +658,7 @@ def unholy_annex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             controls_demon = any(
                 gobj.zone == ZoneType.BATTLEFIELD
                 and gobj.controller == o.controller
-                and 'Demon' in gobj.characteristics.subtypes
+                and 'Demon' in get_subtypes(gobj, state)
                 for gobj in state.objects.values()
             )
             if controls_demon:

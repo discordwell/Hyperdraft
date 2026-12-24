@@ -1,0 +1,181 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Link, MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { needs, turnsBehind, turnTo, useCovered, useTurningLinks } from './turning';
+
+vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
+
+let bring: () => void;
+let asked = 0;
+needs(/^\/slow\/(\w+)$/, () => new Promise<void>((then) => {
+  asked += 1;
+  bring = then;
+}));
+needs(/^\/broken$/, () => Promise.reject(new Error('gone')));
+
+const later = (ms = 30) => act(() => new Promise<void>((then) => setTimeout(then, ms)));
+const Told = ({ page }: { page: string }) => <p>{`${page}: ${useCovered() ? 'behind it' : 'seen'}`}</p>;
+const doc = document as unknown as { startViewTransition?: unknown };
+
+beforeEach(() => {
+  asked = 0;
+  history.replaceState(null, '', '/here');
+});
+afterEach(() => {
+  cleanup();
+  document.body.innerHTML = '';
+  delete doc.startViewTransition;
+});
+
+describe('from page to page', () => {
+  it('stays on this page until what the next one needs is here', async () => {
+    const go = vi.fn();
+    void turnTo('/slow/one', go);
+    await later();
+    expect(go).not.toHaveBeenCalled();
+    bring();
+    await later();
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not take along who has gone elsewhere in the meantime', async () => {
+    const go = vi.fn(), other = vi.fn();
+    void turnTo('/slow/two', go);
+    void turnTo('/quick', other);
+    await later();
+    bring();
+    await later();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('goes even when what it needs cannot be fetched: the page itself says so', async () => {
+    const go = vi.fn();
+    await turnTo('/broken', go);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the old page over the new one until that has arrived', async () => {
+    const skip = vi.fn();
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: skip };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    const board = document.createElement('div');
+    board.setAttribute('data-arriving', '');
+    render(<Told page="door" />);
+    void turnTo('/quick', () => {
+      document.body.append(board);
+      render(<Told page="match" />); // it began to deal and to tell behind the door (2026-12-23)
+    });
+    await later(300);
+    expect(board.isConnected).toBe(true);
+    expect(skip).not.toHaveBeenCalled();
+    expect(screen.getByText('match: behind it')).toBeInTheDocument();
+    expect(screen.getByText('door: seen')).toBeInTheDocument(); // the deck was taken off the table before the picture of it was made: "Play Ada" on an empty cloth (2026-12-24)
+    board.removeAttribute('data-arriving');
+    await later(100);
+    expect(skip).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('match: seen')).toBeInTheDocument();
+  });
+
+  // Nine Fires' door opened as a dark wall with three buttons, and its windows came up to a second later (2026-12-24).
+  it('does not open onto what a worker still paints for it, and leaves the pressed box marked until then', async () => {
+    let ready: Promise<void> | null = null, opened = false;
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      expect(box).toHaveAttribute('data-going'); // so it is in the picture of the old page
+      ready = update().then(() => { opened = true; });
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    const box = document.createElement('a'), door = document.createElement('div');
+    door.setAttribute('data-arriving', 'unseen');
+    void turnTo('/quick', () => document.body.append(door), box);
+    await later(300);
+    expect([door.isConnected, opened]).toEqual([true, false]);
+    door.removeAttribute('data-arriving');
+    await later(100);
+    expect(opened).toBe(true);
+    expect(box).not.toHaveAttribute('data-going');
+  });
+
+  // A `lazy` picture is fetched when the page is next drawn, and the covered page is not: every way to a wiki stood still for the 0.7 s a picture may take (2026-12-24).
+  it('fetches the pictures in sight at once, also those that would wait to be drawn', async () => {
+    const how: string[] = [];
+    const page = document.createElement('div'), img = Object.assign(new Image(), { src: '/pic/bolt.jpg', loading: 'lazy', decode: async () => void how.push(img.loading) });
+    img.getBoundingClientRect = () => new DOMRect(0, 0, 50, 50);
+    page.append(img);
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    void turnTo('/quick', () => document.body.append(page));
+    await later(300);
+    expect(how[0]).toBe('eager');
+  });
+
+  // The picture was let go when the shelf had faded, halfway on its way to the door, and jumped there (2026-12-23).
+  it('lets a picture of the shelf open all the way into its door', async () => {
+    const skip = vi.fn();
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: skip };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    let open = () => {};
+    const had = document.getAnimations;
+    document.getAnimations = () => [{ effect: { pseudoElement: '::view-transition-group(page-picture)' }, finished: new Promise<void>((then) => { open = then; }) }] as never;
+    void turnTo('/quick', () => {});
+    await later(500);
+    expect(skip).not.toHaveBeenCalled();
+    open();
+    await later(20);
+    expect(skip).toHaveBeenCalledTimes(1);
+    document.getAnimations = had;
+  });
+
+  it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {
+    const pictured = vi.fn(), board = document.createElement('div'), go = vi.fn(() => {
+      document.body.append(board);
+      render(<Told page="match" />);
+    });
+    doc.startViewTransition = pictured;
+    board.setAttribute('data-arriving', '');
+    let shut = () => {};
+    turnsBehind(new Promise<void>((then) => { shut = then; }));
+    void turnTo('/quick', go);
+    await later(100);
+    expect(go).not.toHaveBeenCalled();
+    shut();
+    await later(20);
+    expect(go).toHaveBeenCalledTimes(1);
+    await later(1700); // a slow machine is given longer than behind the picture of a page: a curtain opened on a blank table (2026-12-24)
+    expect(screen.getByText('match: behind it')).toBeInTheDocument();
+    board.removeAttribute('data-arriving');
+    await later(60);
+    expect(screen.getByText('match: seen')).toBeInTheDocument();
+    expect(pictured).not.toHaveBeenCalled();
+    turnsBehind(null);
+  });
+
+  it('fetches where a link leads as soon as it is pointed at, once, and leaves a new tab to the browser', async () => {
+    const Page = () => {
+      useTurningLinks();
+      return <Link to="/slow/three">There</Link>;
+    };
+    render(<MemoryRouter><Page /></MemoryRouter>);
+    const link = screen.getByText('There');
+    fireEvent.pointerOver(link);
+    fireEvent.pointerDown(link);
+    expect(asked).toBe(1);
+    // A plain press is ours, one with a key held is the browser's (jsdom would go there: it is stopped behind us).
+    const stop = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener('click', stop);
+    expect(fireEvent.click(link, { metaKey: true })).toBe(false);
+    expect(stop.mock.calls[0]![0].defaultPrevented).toBe(true);
+    bring();
+    await later();
+  });
+});

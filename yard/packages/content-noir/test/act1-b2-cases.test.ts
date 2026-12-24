@@ -9,9 +9,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EncounterView, GameState } from "@yard/core";
-import { observe, spendAction } from "@yard/core";
-import { noir } from "../src/index.ts";
-import { act, edit, enc, end, flatEvents, gameWith, play, start } from "./verify/helpers.ts";
+import { observe, progressSteps, spendAction } from "@yard/core";
+import { act, edit, enc, end, flatEvents, gameWith, play, start, noir } from "./verify/helpers.ts";
 
 const screen = (s: GameState, game = noir): EncounterView => {
   const o = observe(game, s);
@@ -41,7 +40,7 @@ function fell(s: GameState): GameState {
 describe("Night Court (encounter v2 6.6)", () => {
   const court = (deck: string[], coin = false) => start(noir, { case: "night_court", deck, coins: [{ wave: 0, later: coin }] });
 
-  it("the desk sergeant's line is said before turn 1, June sits behind the rail out of the fight, and the Nightbird and a Pickpocket are on the floor", () => {
+  it("the desk sergeant's line is said before turn 1, June sits behind the rail out of the fight, and the Nightbird and a Pickpocket are there", () => {
     const s = court(["jab", ...ducks(9)]);
     const v = screen(s);
     expect(v.turn).toBe(1);
@@ -49,7 +48,8 @@ describe("Night Court (encounter v2 6.6)", () => {
     // The desk sergeant at the left, the one who says it (the words build's screen look, 2026-12-09).
     expect(people(s)).toEqual([["The desk sergeant", 0.05], ["June Lacey", 0.34]]);
     expect(onBoard(s)).toEqual(["nightbird", "pickpocket"]);
-    expect(targets(s)).toEqual(uids(s));
+    // The Nightbird is out of reach until June has told her story.
+    expect(targets(s)).toEqual(uids(s).slice(1));
     expect(augie(s)).toMatchObject({ at: 0.26, pose: "lips" });
   });
 
@@ -62,14 +62,6 @@ describe("Night Court (encounter v2 6.6)", () => {
     expect(open(s)).toEqual(["Out before the lawyer"]);
     expect(people(s)).toEqual([]);
     expect(augie(s)).toMatchObject({ at: 0.24, pose: "boot" });
-  });
-
-  it("the lawyer's men, the last wave, are told the turn before they come in on their coin's turn", () => {
-    let s = court(ducks(20));
-    for (let t = 1; t < 3; t++) s = end(noir, s, []);
-    expect(screen(s).scene.tell).toMatchObject({ text: "1 Mugger and 1 Pickpocket come in" });
-    s = end(noir, s, []);
-    expect(onBoard(s)).toEqual(expect.arrayContaining(["the lawyer's man", "pickpocket"]));
   });
 });
 
@@ -111,7 +103,7 @@ describe("The Jungle Under the Viaduct (encounter v2 6.6, the midpoint's set pie
     expect(onBoard(s)).toEqual(["jungle_buzzard", "the road kid"]);
     expect(targets(s)).toEqual(uids(s));
     // The kid jostles on enemy turn 1 (lint 16); the Buzzard swigs and passes you the bottle.
-    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 5"]);
+    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 6"]);
   });
 
   it("talking in sends both off, which clears the room: the first yard bull comes through the arch at once, and the bedroll and the way out open together", () => {
@@ -207,31 +199,12 @@ describe("The Ashworth Study (encounter v2 6.6)", () => {
     expect(screen(s).stage.line).toBeNull();
     expect(people(s)).toEqual([]);
     expect(onBoard(s)).toEqual(["butler", "the footman"]);
-    expect(beats(s)).toEqual([["open", ["Search the study: 4 of lens or key"]], ["locked", ["The locked cabinet: 2 of key"]]]);
-  });
-
-  it("the Butler turns the lamps down on his second action, shown a turn ahead, and the search asks for lens alone, keeping what was found", () => {
-    let s = studyOf(["snoop", ...ducks(14)]);
-    s = end(noir, s, [1]);
-    expect(screen(s).enemies[0]!.intent?.text).toBe('Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens');
-    s = end(noir, s, []);
-    expect(beats(s)[0]).toEqual(["open", ["Search the study: 4 of lens"]]);
-    expect(screen(s).beats[0]!.steps[0]!).toMatchObject({ goals: [{ accepts: ["lens"], count: 4 }], placed: 1 });
-  });
-
-  it("put the Butler down on turn 1 and the lamps stay lit and the letter unburned", () => {
-    let s = studyOf(["haymaker", "jab", ...ducks(13)]);
-    s = play(noir, s, 1, 1);
-    s = play(noir, s, 2, 1);
-    expect(onBoard(s)).toEqual(["the footman"]);
-    s = end(noir, end(noir, s, []), []);
-    expect(beats(s)[0]).toEqual(["open", ["Search the study: 4 of lens or key"]]);
-    expect(screen(s).meter?.filled).toBe(0);
+    expect(beats(s)).toEqual([["open", ["Search the study: 5 of lens or key"]], ["locked", ["The locked cabinet: 3 of key"]]]);
   });
 
   it("the cabinet is reached by the reverse shot: the bookcase comes to Augie's side", () => {
-    // Cross-Reference [lens, key, book] and Gumshoe [lens, key]: the search's 4 in one spend.
-    const s = end(noir, studyOf(["cross_reference", "gumshoe", ...ducks(13)]), [1, 2]);
+    // Cross-Reference [lens, key, book] and Gumshoe [lens, key]: the last 4 of the search's 5 in one spend.
+    const s = end(noir, edit(studyOf(["cross_reference", "gumshoe", ...ducks(13)]), (c) => void (progressSteps(enc(c).progress)[0]!.placed = 1)), [1, 2]);
     expect(open(s)).toEqual(["The locked cabinet"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/ashworth_study", mirror: true });
     expect(augie(s)).toMatchObject({ at: 0.14, pose: "key" });
@@ -244,38 +217,28 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
   it("the brakeman's line is a voice; the gate bull and a Ragpicker are at the tower, and the mark is read by matchlight at its leg", () => {
     const s = yards(ducks(10));
     expect(screen(s).stage.line).toMatchObject({ name: "The brakeman", says: "Buy me another and maybe I'll remember." });
-    expect(onBoard(s)).toEqual(["the gate bull", "ragpicker"]);
+    expect(onBoard(s)).toEqual(["the gate bull", "ragpicker", "the yard man"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/chalk_on_the_water_tower", mirror: false });
     // Standing at the chalk on the tower's left leg, turned to it (screen A4, 2026-12-05).
     expect(augie(s)).toMatchObject({ at: 0.36, pose: "look", faces: "left" });
     // The Ragpicker hooks on enemy turn 1 while the bull lanterns up (lint 16).
-    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 6"]);
+    expect(screen(s).enemies.slice(0, 2).map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 8"]);
   });
 
   it("the fence is through the gate bull or over it: the bull put down before its beat opens fills it as the beat opens (rules 35, 37), on the reverse shot", () => {
-    // Cross-Reference [lens, key, book] and Case File [lens, book]: the mark's 4 of lens or book in one spend.
+    // Cross-Reference [lens, key, book] and Case File [lens, book]: the last 4 of the mark's 5 in one spend.
     let s = yards(["jab", "cross_reference", "case_file", ...ducks(12)]);
-    const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; });
+    const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; progressSteps(enc(c).progress)[0]!.placed = 1; });
     s = play(noir, low, 1, enc(low).enemies[0]!.uid);
-    expect(onBoard(s)).toEqual(["ragpicker"]);
+    expect(onBoard(s)).toEqual(["ragpicker", "the yard man"]);
     const r = act(noir, s, spendAction([2 as never, 3 as never]));
     expect(flatEvents(r.events).filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["the_mark_by_matchlight", "over_the_fence"]);
     expect(r.state.screen.screen).not.toBe("encounter");
   });
-
-  it("the mark read, the camera turns round to the fence; the bulls turning out are told at the yard office, then at the edge once the picture has turned", () => {
-    let s = yards(ducks(20));
-    for (let t = 1; t < 3; t++) s = end(noir, s, []);
-    expect(screen(s).scene.tell).toMatchObject({ text: "1 Yard Bull and 1 Mugger come in", at: { x: 0.8, lift: 0.4 } });
-    const read = end(noir, yards(["cross_reference", "case_file", ...ducks(13)]), [1, 2]);
-    expect(open(read)).toEqual(["Over the fence"]);
-    expect(screen(read).stage.place).toMatchObject({ mirror: true });
-    expect(augie(read)).toMatchObject({ at: 0.3, pose: "force" });
-  });
 });
 
 describe("The Packard on Pier Nine (encounter v2 6.6)", () => {
-  it("the padlock is outside, at the door in the pier wall; when it gives, the picture changes to the warehouse with the rats inside", () => {
+  it("the padlock is outside, at the door in the pier wall; when it gives, the picture changes to the warehouse and its driver comes back", () => {
     let s = start(noir, { case: "the_gray_homburg", deck: ["duck", "gumshoe", ...ducks(13)] });
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/narrows", mirror: true });
     expect(augie(s)).toMatchObject({ at: 0.36, pose: "key" });
@@ -285,40 +248,19 @@ describe("The Packard on Pier Nine (encounter v2 6.6)", () => {
     expect(open(s)).toEqual(["The crates"]);
     // Crouched at the crates stacked at his left (screen A4, 2026-12-05).
     expect(augie(s)).toMatchObject({ at: 0.16, pose: "lens", faces: "left" });
-    expect(onBoard(s).every((e) => e === "sewer_rat")).toBe(true);
-  });
-
-  it("the crates, then the bill of lading in the crate with the mirrors; the Packard's driver comes back in by the warehouse door", () => {
-    let s = start(noir, { case: "the_gray_homburg", deck: ["duck", "gumshoe", ...ducks(23)], coins: [{ wave: 1, later: false }] });
-    expect(beats(s).map((b) => b[1])).toEqual([["The new padlock: 2 of key"], ["The crates: 3 of lens or book"], ["The shipping papers: 2 of book"]]);
-    s = end(noir, s, [1, 2]);
-    for (let t = 2; t < 3; t++) s = end(noir, s, []);
-    expect(screen(s).scene.tell).toMatchObject({ text: "1 Mugger comes in", at: 0.87 });
-    s = end(noir, s, []);
-    expect(onBoard(s)).toContain("the Packard's driver");
+    expect(onBoard(s)).toEqual(["sewer_rat", "sewer_rat", "the lookout", "the Packard's driver"]);
   });
 });
 
 describe("No Name on the Tag (encounter v2 6.6)", () => {
   // The words table cuts Doc's line (2026-12-09): his card already shows he is helping.
-  it("opens with no line; the morgue is mirrored so the slab with the coat is on Augie's side; a picker is at the coat", () => {
+  it("opens with no line; the morgue is mirrored so the slab with the coat is on Augie's side; two pickers are at the coat", () => {
     const s = start(noir, { case: "a_clean_pair_of_hands", deck: ducks(10) });
     expect(screen(s).stage.line).toBeNull();
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/a_clean_pair_of_hands", mirror: true });
-    expect(onBoard(s)).toEqual(["ragpicker"]);
-    expect(beats(s)).toEqual([["open", ["The coat lining: 2 of lens"]], ["locked", ["Who he was: 4 of lips or book"]]]);
-    expect(augie(s)).toMatchObject({ at: 0.3, pose: "lens" });
-  });
-
-  it("the second picker comes in by the coal hatch on turn 2, told there; the last two come by it together", () => {
-    let s = start(noir, { case: "a_clean_pair_of_hands", deck: ducks(20), coins: [{ wave: 1, later: false }] });
-    expect(screen(s).scene.tell).toMatchObject({ text: "1 Ragpicker comes in", at: { x: 0.93, lift: 0.05 } });
-    s = end(noir, s, []);
     expect(onBoard(s)).toEqual(["ragpicker", "ragpicker"]);
-    s = end(noir, s, []);
-    expect(screen(s).scene.tell).toMatchObject({ text: "2 Ragpickers come in" });
-    s = end(noir, s, []);
-    expect(onBoard(s)).toEqual(["ragpicker", "ragpicker", "ragpicker", "ragpicker"]);
+    expect(beats(s)).toEqual([["open", ["The coat lining: 2 of lens"]], ["locked", ["Who he was: 5 of lips or book"]]]);
+    expect(augie(s)).toMatchObject({ at: 0.3, pose: "lens" });
   });
 });
 

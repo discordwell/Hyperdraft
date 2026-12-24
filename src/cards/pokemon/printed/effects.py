@@ -147,11 +147,11 @@ def under_counters(g: Game, me: int) -> list[str]:
     return ids([s.active] if g.stadium_name() == "Battle Cage" else s.mons())
 
 
-def spread(n: int) -> Callable:
-    """Put ``n`` damage counters on the other seat's Bench in any way."""
-    def after(g: Game, me: int) -> None:
-        _spread(g, me, None, n)
-    return after
+def dive(g: Game, me: int, a: Attack) -> None:
+    """It does its damage, and puts damage counters on the other seat's Bench in any way. It is over once the rest could change
+    nothing: what falls is looked at after the attack all the same."""
+    strike(g, me, a)
+    _spread(g, me, None, a.spread)
 
 
 def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ...] = ()) -> None:
@@ -161,13 +161,13 @@ def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ..
         g.hurt(g.mon(pick), 10)
         left, put = left - 1, tuple(sorted((*put, pick)))
         floor = next(i for i, m in enumerate(bench) if m.id == pick)
-    if left > 0 and bench and g.stadium_name() != "Battle Cage":
+    if left > 0 and g.stadium_name() != "Battle Cage" and not g.spent(me):
         g.ask(me, "counter", f"Put {left} more damage counter{'s' if left > 1 else ''} on their Bench", ids(bench),
               _spread, left, put, label="1 damage counter on {}", floor=floor)
 
 
 def ghost_eye(g: Game, me: int, a: Attack) -> None:
-    g.hurt(foe(g, me).active, 70)
+    g.hurt(foe(g, me).active, 10 * a.counters)
 
 
 def volt_cyclone(g: Game, me: int) -> None:
@@ -223,7 +223,8 @@ def thunder_wave(g: Game, me: int, a: Attack) -> None:
 
 def call_duskulls(g: Game, me: int, a: Attack) -> None:
     fallen = [c for c in g.seats[me].discard if g.cards[c].name == "Duskull"]
-    g.picks(me, "recover", "Put Duskull on your Bench", fallen, 0, min(3, g.room(me)), _duskulls, where="discard")
+    g.picks(me, "recover", "Put Duskull on your Bench", fallen, 0, min(3, g.room(me)), _duskulls, where="discard",
+            label="Put {} on the Bench")
 
 
 def _duskulls(g: Game, me: int, got: tuple) -> None:
@@ -252,10 +253,10 @@ def _hail(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> Non
     if not options:
         g.hit(me, 60 * thrown)
         return
-    target = foe(g, me).active
-    g.ask(me, "energy", f"Hail Blade: {60 * thrown} damage so far", options, _hailed, thrown, floor, where="energy",
-          stop=f"Strike for {g.dealt(me, g.seats[me].active, target, 60 * thrown)}", label="Discard {}: 60 more",
-          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade")
+    now, then, most = (g.dealt(me, g.seats[me].active, foe(g, me).active, 60 * n) for n in (thrown, thrown + 1, thrown + hail_most(g, me, mons[0]) // 60))
+    g.ask(me, "energy", f"Hail Blade does {now} damage now. Each Water Energy you discard adds {then - now}", options, _hailed, thrown, floor,
+          where="energy", stop=f"Strike for {now}", label=f"Discard {{}}: {then - now} more",
+          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade", comes_to=(now, most))
 
 
 def _hailed(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> None:
@@ -376,6 +377,8 @@ def _whirled(g: Game, me: int, got: tuple, target: str) -> None:
 def evolution(g: Game, me: int, a: Attack) -> None:
     """Technical Machine: Evolution, for up to two Pokémon of the Bench."""
     g.look_through(me, lambda card: False)
+    if not any([_grows_to(g, me, m) for m in g.seats[me].bench]):
+        g.beat("nothing", seat=me, where="deck", name="Evolution")
     _evolve_next(g, me, (), 2)
 
 
@@ -387,8 +390,8 @@ def _grows_to(g: Game, me: int, m: Mon) -> list[str]:
 def _evolve_next(g: Game, me: int, done: tuple, left: int) -> None:
     can = [m.id for m in g.seats[me].bench if m.id not in done and _grows_to(g, me, m)] if left else []
     if can:
-        g.ask(me, "target", "Evolution: which Pokémon evolves?", can, _evolve_who, done, left, stop="No more",
-              label="Evolve {}", source="Evolution")
+        g.ask(me, "target", "Evolution: which Pokémon evolves?", can, _evolve_who, done, left, stop="No more" if done else "None",
+              label="Evolve {}", source="Evolution", idle=True)
     else:
         g.shuffle_deck(me)
 
@@ -412,9 +415,9 @@ attack("Charizard ex", "Burning Darkness", amount=lambda g, me, m: 180 + 30 * g.
 attack("Pidgeot ex", "Blustery Wind", run=then_do(may_discard_stadium))
 attack("Duskull", "Come and Get You", run=call_duskulls)
 attack("Dusknoir", "Shadow Bind", run=then_do(lambda g, me: g.put_mark(foe(g, me).active, "held", g.turn + 1)))
-attack("Fezandipiti ex", "Cruel Arrow", run=strike_one(lambda g, me, m: 100), most=lambda g, me, m: 100)
+attack("Fezandipiti ex", "Cruel Arrow", run=strike_one(lambda g, me, m: 100), most=lambda g, me, m: 100, anywhere=True)
 attack("Chien-Pao ex", "Hail Blade", run=hail_blade, most=hail_most)
-attack("Radiant Greninja", "Moonlight Shuriken", run=shuriken, most=lambda g, me, m: 90)
+attack("Radiant Greninja", "Moonlight Shuriken", run=shuriken, most=lambda g, me, m: 90, anywhere=True)
 attack("Iron Bundle", "Refrigerated Stream", run=then_do(freeze_evolved))
 attack("Mew ex", "Genome Hacking", run=hack, most=hack_most)
 attack("Miraidon ex", "Photon Blaster", run=then_do(rest))
@@ -426,19 +429,19 @@ attack("Raikou", "Electro Fall", amount=lambda g, me, m: 30 + 90 * (
 attack("Gardevoir ex", "Miracle Force", run=then_do(cure_self))
 attack("Drifloon", "Balloon Blast", amount=lambda g, me, m: 30 * counters_on(m))
 attack("Scream Tail", "Roaring Scream", run=strike_one(lambda g, me, m: 20 * counters_on(m)),
-       most=lambda g, me, m: 20 * counters_on(m))
+       most=lambda g, me, m: 20 * counters_on(m), anywhere=True)
 attack("Munkidori", "Mind Bend", run=then_do(lambda g, me: g.afflict(foe(g, me).active, "confused")))
-attack("Flutter Mane", "Hex Hurl", run=then_do(spread(2)))
+attack("Flutter Mane", "Hex Hurl", run=dive, spread=2)
 attack("Lillie's Clefairy ex", "Full Moon Rondo", amount=lambda g, me, m: 20 + 20 * (
     len(g.seats[me].bench) + len(g.seats[1 - me].bench)))
-attack("Mimikyu", "Ghost Eye", run=ghost_eye)
+attack("Mimikyu", "Ghost Eye", run=ghost_eye, counters=7)
 attack("Chi-Yu", "Scorching Earth", run=then_do(scorch))
 attack("Zapdos", "Thunder Wave", run=thunder_wave)
 attack("Zapdos", "Thunderbolt", run=then_do(shed_everything))
 attack("Iron Thorns ex", "Volt Cyclone", run=then_do(volt_cyclone))
-attack("Dragapult ex", "Phantom Dive", run=then_do(spread(6)))
+attack("Dragapult ex", "Phantom Dive", run=dive, spread=6)
 attack("Bloodmoon Ursaluna ex", "Blood Moon", run=then_do(rest))
-attack("Applin", "Tumbling Attack", run=shoot, amount=lambda g, me, m: 10, most=lambda g, me, m: 30)
+attack("Applin", "Tumbling Attack", run=shoot, amount=lambda g, me, m: 10, most=lambda g, me, m: 30, flips=True)
 attack("Dipplin", "Do the Wave", amount=lambda g, me, m: 20 * len(g.seats[me].bench))
 attack("Rillaboom", "Drum Beating", run=then_do(drum))
 attack("Rillaboom", "Wood Hammer", run=then_do(recoil(50)))
@@ -454,6 +457,8 @@ def ability(name: str, **what: Any) -> None:
 
 def infernal_reign(g: Game, me: int, mid: str) -> None:
     fires = g.look_through(me, lambda card: card.name == "Fire Energy")
+    if not fires:
+        g.beat("nothing", seat=me, where="deck", name="Infernal Reign")
     _reign(g, me, None, min(3, len(fires)), 0)
 
 
@@ -564,14 +569,18 @@ def brain_can(g: Game, me: int, m: Mon) -> Optional[str]:
     return None if any(x.damage for x in g.seats[me].mons()) else "None of yours has damage"
 
 
+def brain_gives(g: Game, me: int) -> dict[str, int]:
+    """From whom Adrena-Brain may take damage counters, and how many at most."""
+    return {m.id: min(3, counters_on(m)) for m in g.seats[me].mons() if m.damage}
+
+
 def adrena_brain(g: Game, me: int, mid: str, target: str) -> None:
-    hurt = [x.id for x in g.seats[me].mons() if x.damage]
-    g.ask(me, "target", "Adrena-Brain: take damage counters from", hurt, _brain_from, target, label="Take from {}",
+    g.ask(me, "target", "Adrena-Brain: take damage counters from", brain_gives(g, me), _brain_from, target, label="Take from {}",
           source="Adrena-Brain")
 
 
 def _brain_from(g: Game, me: int, pick: str, target: str) -> None:
-    most = min(3, counters_on(g.mon(pick)))
+    most = brain_gives(g, me)[pick]
     g.ask(me, "count", "Adrena-Brain: how many?", tuple(str(n) for n in range(most, 0, -1)), _brain_move, pick, target,
           where="words", words=tuple(f"Move {n} damage counter{'s' if n > 1 else ''}" for n in range(most, 0, -1)),
           source="Adrena-Brain")
@@ -618,7 +627,7 @@ for _name, _damage in (("Dusclops", 50), ("Dusknoir", 130)):  # one name, two si
 ability("Flip the Script", use=lambda g, me, mid, t: g.draw(me, 3), can=fell_last_turn, shared=True, chance=True)
 ability("Shivery Chill", use=shivery_chill, chance=True, can=lambda g, me, m: (
     needs_deck(g, me) if m is g.seats[me].active else "Only while it is Active"))
-ability("Super Cold", once=False, aims=lambda g, me, m: ids(g.seats[me].mons()),
+ability("Super Cold", once=False, takes=lambda g, me: _water_in_hand(g, me), aims=lambda g, me, m: ids(g.seats[me].mons()),
         can=lambda g, me, m: None if _water_in_hand(g, me) else "No Water Energy in your hand",
         use=lambda g, me, mid, target: g.attach(me, _water_in_hand(g, me), g.seats[me].hand, g.mon(target)))
 ability("Concealed Cards", use=concealed_cards, chance=True, can=lambda g, me, m: (

@@ -19,6 +19,8 @@
 # before anything is built, with a message that says so (the site2 check, 2026-12-08: unlimited, it hung for good and
 # printed nothing).
 #
+# It clears the images this site's earlier deploys left before it builds, and ends with the room left on the disk (room.sh).
+#
 # Settings (environment): COMPOSE_BUILD_TIMEOUT (seconds, default 1800), COMPOSE_UP_TIMEOUT (default 300),
 # COMPOSE_PS_TIMEOUT (default 30), DOCKER_BUILD_FRESH=1 (build with --pull), COMPOSE_SERVICE (the site's service,
 # default hyperdraft), COMPOSE_SITE (where the site answers on this machine, default http://127.0.0.1:8030).
@@ -92,6 +94,14 @@ fi
 PULL=()
 [ "${DOCKER_BUILD_FRESH:-0}" = "1" ] && PULL=(--pull)
 
+# A deploy takes the names from the images of the one before it, and those stay on the disk without a name. This site's
+# own, known by the project compose writes on what it builds, go before the next build; no other project's are touched,
+# and none that a container runs (2026-12-24: the host had under 2 GB left, and the last check of a deploy failed on it).
+PROJECT=hyperdraft
+for ((i = 0; i < ${#ARGS[@]} - 1; i++)); do [ "${ARGS[i]}" = -p ] && PROJECT="${ARGS[i + 1]}"; done
+echo "  Clearing the images earlier deploys of ${PROJECT} left behind..."
+{ limit 120 "${DOCKER}" image prune -f --filter "label=com.docker.compose.project=${PROJECT}" 2>/dev/null || true; } | tail -1 | sed 's/^/  /'
+
 echo "  Building the images (at most ${BUILD_TIMEOUT} s)..."
 status=0
 limit "${BUILD_TIMEOUT}" "${DOCKER}" compose "${ARGS[@]}" build "${PULL[@]+"${PULL[@]}"}" || status=$?
@@ -118,3 +128,4 @@ if [ "${status}" -ne 0 ]; then
   exit 1
 fi
 report "${BEFORE}"
+bash scripts/deploy/room.sh || true

@@ -1,0 +1,26 @@
+{
+  "seed": 58,
+  "decks": { "you": "raider", "foe": "builder" },
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Drag yourself to the forest, to dig there for wood.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },
+    { "say": "Monsters need a dark place, so put {card} in the cave.",
+      "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" },
+      "else": [{ "say": "Dig {you.tonight.where}, so that you can pay for {you.tonight.card}.", "do": { "kind": "mine", "at": "you.tonight.dig" } }] },
+    { "say": "Attack with {card}, because their Bed is gone and they fall at 0 health.", "do": { "kind": "strike" }, "if": { "foe.bed": null },
+      "else": [
+        { "say": "Attack with {card}, because they fall at 0 health, though their Bed saves them once.", "do": { "kind": "strike" } },
+        { "say": "You can still pay for {card}, so put it in the cave.",
+          "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" } },
+        { "say": "New monsters act next turn, so end this one when you like.", "do": { "kind": "end_turn" }, "if": { "lanes.2.you.mobs.length": 1 } }
+      ] },
+    { "say": "Monsters come at night, so light your base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" }, "or": [{ "kind": "craft", "card": "Torch" }], "if": { "clock.now": "day" },
+      "else": [{ "say": "It is dark now, so light your own base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" } },
+        { "say": "A Torch is made of wood, so dig in the forest.", "do": { "kind": "mine", "at": "ground0" } }] },
+    { "say": "It is night, so put {card} right into their base.", "do": { "kind": "play", "at": "foe*" }, "if": { "clock.now": "night" },
+      "else": [
+        { "say": "Dig {you.tonight.where}, so that you can pay for {you.tonight.card}.", "do": { "kind": "mine", "at": "you.tonight.dig" } },
+        { "say": "You can pay for {you.tonight.card} at night, so end your turn when you like.", "do": { "kind": "end_turn" }, "if": { "clock.now": "day", "you.tonight.paid": true } }
+      ] }
+  ]
+}

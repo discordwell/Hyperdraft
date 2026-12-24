@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -36,10 +37,14 @@ def test_the_hearth_as_the_wiki_tells_it():
     assert s.mana == 3, "a stone gives its mana at once"
     was = CARDS["old_river"].cost
     assert g.cost(me, s.hearth[0].card) == was, "not cheaper before the next turn"
+    hold(game, me, "ember_mountain")
+    assert not [m for m in g.legal() if m.kind in ("burn", "take")], "one card a turn, in or out"
     g.do(END), g.do(END)
     assert g.cost(me, s.hearth[0].card) == was - CARDS["old_river"].mellow and s.mana == FIRE + 2
     s.mana -= 1  # some of it is spent
+    ahead = g.mana_next(me)
     g.do(Move("take", old))
+    assert g.mana_next(me) == ahead - 1, "and 1 mana less from then on (`signsOf`)"
     assert s.mana == FIRE + 1, "nothing is lost of what the hearth still gives"
     assert g.cost(me, next(c for c in s.hand if c.id == old)) == was - CARDS["old_river"].mellow
     for _ in range(12):
@@ -56,6 +61,8 @@ def test_the_hearth_as_the_wiki_tells_it():
     assert len(s.hearth) == HEARTH_MAX and s.grave[-1].id == moon
     assert g.sides[foe].life == LIFE - 2, "its Ember happens all the same"
     assert not s.tended
+    hold(game, me, *["old_river"] * HAND_MAX)
+    assert refused(game, f"take:{s.hearth[0].card.id}") == "Your hand is full"
 
 
 def test_what_burned_cards_do_as_the_wiki_tells_it():
@@ -140,6 +147,11 @@ def test_playing_cards_as_the_wiki_tells_it():
         assert ids(game.core.sides[me].board) == [card], f"{key} comes with nothing to aim at"
     game, me, foe = table("Mage", "Mage")
     g = game.core
+    [dear] = hold(game, me, "red_sky_dragon")
+    assert refused(game, f"play:{dear}").startswith("Costs ")
+    rich(game, me)
+    g.do(Move("power", g.sides[me].power_id, g.sides[foe].hero_id))
+    assert g.power_refusal(me) == "Once a turn"
     rich(game, me)
     [spark, more] = hold(game, me, "moon_spark", "sky_dancer")
     assert refused(game, f"play:{spark}") == "Nothing to use it on"
@@ -171,6 +183,10 @@ def test_fighting_as_the_wiki_tells_it():
         g.do(Move("attack", g.sides[me].hero_id, theirs))
     g.heal(mine, 99), g.heal(g.sides[me].hero_id, 99)
     assert g.minion(mine)[1].hp == hp and g.sides[me].life == LIFE
+    g.hit(mine, 1)
+    g.do(END), g.do(END)
+    assert g.minion(mine)[1].hp == hp - 1, "damage stays"
+    g.heal(mine, 1)
     g.sides[foe].hero_atk = 5
     g.minion(mine)[1].swings = 0
     g.sides[foe].board.clear()
@@ -272,6 +288,23 @@ def test_the_start_as_the_wiki_tells_it():
         mana.append(g.sides[g.active].mana)
         g.do(END)
     assert mana == [FIRE, FIRE + LATE_FIRE, FIRE, FIRE]
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); and
+    the numbers of a sign are those of the rules."""
+    told = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    drawn = re.findall(r"^  (\w+): (?:gem|on|takes|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
+    assert sorted(re.findall(r"\{(\w+)", told)) == sorted([*drawn, *["mana"] * 3, *["attack"] * 2])
+    assert not {name.capitalize() for name in drawn} & {g.term + end for g in wiki.build().glossary for end in ("", "s", "es")}, "it would be marked as a word"
+    # What a spell that counts comes to, and the number that is not the printed one.
+    game, me, foe = table("Warrior", "Hunter")
+    [wall] = hold(game, me, "iron_wall")
+    stand(game, foe, "trapper"), stand(game, foe, "trapper")
+    s = game.core.sides[me]
+    s.hand[0] = s.hand[0]._replace(less=1)
+    card = GAME.board(game, "p1")["cards"][str(wall)]
+    assert (card["now"], card["cost"], card["printed_cost"]) == (6, 1, 2)
 
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():

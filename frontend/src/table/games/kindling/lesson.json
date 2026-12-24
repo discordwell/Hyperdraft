@@ -1,0 +1,22 @@
+{
+  "seed": 79,
+  "decks": { "you": "dawn", "foe": "tent" },
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Only creatures in front fight, so choose who goes there.", "do": { "kind": "open" } },
+    { "say": "Feed {you.front} a card, and the card's light stays in its cup.",
+      "do": { "kind": "feed", "card": "Dawn Glass", "at": "you.front" }, "or": [{ "kind": "feed", "at": "you.front" }] },
+    { "say": "Its cups are full, so put {card} in its shadow.", "do": { "kind": "grow" },
+      "else": [
+        { "say": "Its cups are not full yet, so feed {you.front} another card.", "do": { "kind": "feed", "at": "you.front" }, "if": { "you.lacks": 1 } },
+        { "say": "First put another one in front.", "do": { "kind": "lay", "at": "front" } }
+      ] },
+    { "say": "Attack, because whatever falls puts out candles on its side, and a side without candles loses.", "do": { "kind": "attack" }, "if": { "you.can_lay": false },
+      "else": [{ "say": "Lay your creatures on the bench, because attacking ends your turn.", "do": { "kind": "lay" } }] },
+    { "say": "What fell left a ghost, so feed it to one of yours.", "do": { "kind": "feed", "card": ["you.ghosts", "foe.ghosts"] },
+      "else": [
+        { "say": "First put another one in front.", "do": { "kind": "lay", "at": "front" } },
+        { "say": "Attack again, because what falls leaves a ghost.", "do": { "kind": "attack" } }
+      ] }
+  ]
+}

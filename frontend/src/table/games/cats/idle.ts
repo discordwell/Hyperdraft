@@ -1,6 +1,8 @@
 /**
  * Cats sit still, and now and then one of them stirs: its tail, its head, a slow blink. One at a time, wherever it is.
- * It is how cats are, and it keeps the page quiet: what moves in two corners at once has the whole room drawn again.
+ * It is how cats are, and it keeps the page quiet: what moves in two corners at once has the whole room drawn again. While
+ * somebody is carried, jumps or fights, nobody else stirs: a slow machine has all its pictures for that. Nor while the last
+ * points are counted: everybody holds their breath.
  */
 import { useEffect, type RefObject } from 'react';
 
@@ -12,9 +14,9 @@ export function useStirring(room: RefObject<HTMLElement>): void {
     const next = () => {
       last?.removeAttribute('data-stirs');
       const all = [...(room.current?.querySelectorAll('[data-may-stir]') ?? [])].filter((e) => e !== last);
-      last = document.hidden ? null : all[Math.floor(Math.random() * all.length)] ?? null;
+      last = document.hidden || document.querySelector('.t-held, .cats-thing:is([data-bout], [data-air]), .cats-tally:not([data-act=falls])') ? null : all[Math.floor(Math.random() * all.length)] ?? null;
       last?.setAttribute('data-stirs', '');
-      timer = setTimeout(next, STIRS + 250);
+      timer = setTimeout(next, last ? STIRS + 300 + 1300 * Math.random() : 900);
     };
     timer = setTimeout(next, 900);
     return () => clearTimeout(timer);

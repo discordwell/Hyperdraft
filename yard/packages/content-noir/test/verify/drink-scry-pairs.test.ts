@@ -55,8 +55,8 @@ describe("rules 80-84: Drink", () => {
     expect(drunk(s)).toBe(0);
   });
   // 2026-12-03: rule 84 is retired; the bill (rules 165-172) costs the next turn, never this turn's spends.
-  it("rule 84 retired: spend limit 2 at Drunk 2, 3 and 4; Grease Palm adds 1 at Drunk 4", () => {
-    const s = start(g, { case: "d_post", deck: deck("grease_palm", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot") });
+  it("rule 84 retired: spend limit 2 at Drunk 2, 3 and 4; Fast Talk adds 1 at Drunk 4", () => {
+    const s = start(g, { case: "d_post", deck: deck("fast_talk", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot") });
     expect([2, 3, 4].map((d) => maxSpend(setDrunk(s, d)))).toEqual([2, 2, 2]);
     expect(maxSpend(play(g, setDrunk(s, 4), 1))).toBe(3);
   });

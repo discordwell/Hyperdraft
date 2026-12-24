@@ -7,7 +7,7 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/unclaimed.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { renderFrame, unclaimedOn } from "../../../../harness/checks/page/sweep.tsx";
+import { renderFrame, unclaimedOn } from "../../../../packages/shell/node/sweep.tsx";
 import client from "../index.tsx";
 
 const coldOpen = () => {

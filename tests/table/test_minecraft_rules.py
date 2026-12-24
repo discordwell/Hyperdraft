@@ -194,6 +194,13 @@ def test_light_as_the_wiki_tells_it():
     C.apply(w, ("strike", mine.id, "torch"))
     assert not w.torch[FOREST]
 
+    w = world("Lost Soul", "Ratman")
+    w.torch[HILLS] = w.torch[CAVE] = True
+    stand(w, FOE, "Zombie", "lane2")
+    assert not comes_to(w, "h1") and comes_to(w, "h0") == {"lane0", "lane1", "lane2"}
+    C.apply(w, ("play", "h0", "lane2"))
+    assert w.torch == [False, True, False] and comes_to(w, "h1") == {"lane2"}
+
 
 def test_the_base_as_the_wiki_tells_it():
     w = world("Creeper")
@@ -246,7 +253,7 @@ def test_the_bed_as_the_wiki_tells_it():
     assert rest.sq == 7 and rest.hp == C.card("Bed").hp
     w.names["armor"] = "Diamond Armor"
     C.wear(w, FOE, "armor")
-    C.hurt(w, FOE, HEALTH + 9, straight=True)
+    C.hurt(w, FOE, HEALTH + 9)
     C.apply(w, ("mine", FOREST))
     assert w.over is None and w.seats[FOE].hp == HEALTH and C.bed(w, FOE) is None and C.armor(w, FOE) == 0
     both = w.copy()
@@ -296,8 +303,10 @@ def test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day():
     """There is a sun and a moon on the screen: "each evening" was read as once a nightfall."""
     hour = re.compile(r"\b(morning|evening|noon|dawn|dusk|daybreak|nightfall|sunrise|sunset|day|night)s?\b", re.I)
     assert not {c.name: c.text for c in C.CARDS.values() if (c.turn_begins or c.turn_ends) and hour.search(c.text)}
-    # what the cards call daybreak and nightfall has no second name anywhere a player or an AI reads
-    told = {c.name: c.text for c in C.CARDS.values()} | {"the wiki": wiki.build().model_dump_json()}
+    # what the cards call daybreak and nightfall has no second name anywhere a player or an AI reads; `also` is what one may type to find it
+    def read(x):
+        return " ".join(read(v) for k, v in x.items() if k != "also") if isinstance(x, dict) else " ".join(map(read, x)) if isinstance(x, list) else str(x)
+    told = {c.name: c.text for c in C.CARDS.values()} | {"the wiki": read(wiki.build().model_dump())}
     told |= {page.name: page.read_text() for page in (GUIDES / "minecraft").glob("*.md")}
     assert not [name for name, text in told.items() if re.search(r"\b(morning|evening)s?\b", text, re.I)]
 
@@ -337,12 +346,42 @@ def test_the_keywords_do_what_they_say():
     turn_to(w, night=False)
     assert burnt.id not in w.pieces and safe.id in w.pieces
 
+    # Tired, Frozen, Graveyard
+    w = world("Strip Mine")
+    golem, held = stand(w, ME, "Snow Golem", "lane0"), stand(w, FOE, "Ravager", "lane0")
+    held.hp = held.top = 9
+    C.apply(w, ("strike", golem.id, held.id))
+    assert golem.tired and held.tired and not steps(w, golem) and not aims(w, golem)
+    C.apply(w, END)
+    assert held.tired and not aims(w, held)  # through its own next turn
+    C.apply(w, END)
+    assert held.tired and not golem.tired
+    C.apply(w, END)
+    assert not held.tired
+    turn_to(w, night=C.night(w), seat=ME)
+    C.apply(w, ("play", "h0", None))
+    C.destroy(w, golem)
+    assert w.seats[ME].grave == ["h0", golem.id]
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table can draw is told: `signs.tsx` draws them all (World.test.tsx holds it to that), the wiki names each once."""
+    says = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    told, drawn = re.findall(r"\{(\w+)\}", says), re.findall(r"^  (\w+): \(\) =>", client_source("games/minecraft/signs.tsx"), re.M)
+    assert sorted(told) == sorted(drawn) and set(C.MATERIALS) <= set(told)
+    can = {name for key, (name, _) in KEYWORDS.items() if key != "bed"}
+    assert can == set(re.findall(r"\{\w+\}(\w+)", says)) & can == {k for keys in wiki.signs().values() for k in keys}, "each keyword beside its sign"
+    w = world()
+    assert C.sleepless(w, ME) is None
+    stand(w, FOE, "Sleep-Stealer", "foe4")
+    assert C.sleepless(w, ME) is not None
+
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
     words = json.loads(client_source("games/minecraft/words.json"))
-    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "signs": wiki.signs(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art

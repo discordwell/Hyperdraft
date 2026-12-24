@@ -1,16 +1,21 @@
-/** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+/** `/draft/<game>`: a game's door. The even first match is picked already, or the decks played last, so one press plays. */
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
-import { DRAFT, playOf } from '../routes';
+import { DRAFT, playOf, wikiOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
+import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { keepPicked, lastPicked, leftMatches } from './memory';
+import { dealLesson } from './lesson-steps';
+import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
-import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
+import { levelFor } from './record';
+import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
+import { BookSign } from './kit/icons';
+import { Ways } from './Ways';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
 const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
@@ -18,10 +23,10 @@ const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
 export default function DoorPage() {
   const { game: id = '' } = useParams();
   const loaded = useGameModule(id);
-  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(null);
+  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(gamesHere);
   useEffect(() => {
     let live = true;
-    server.games().then((all) => live && setGames(all), () => live && setGames('failed'));
+    server.games().then((all) => live && setGames(all), () => live && setGames((had) => had ?? 'failed'));
     return () => {
       live = false;
     };
@@ -42,14 +47,13 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'hard' };
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: levelFor(game.id) };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
-  const [level, setLevel] = useState<Level>(was.level);
-  const [asked] = useSearchParams(); // the shelf's "Hook it up" comes with ?guest=foe
-  const [guest, setGuest] = useState<Who | null>(asked.get('guest') === 'foe' ? 'foe' : null);
-  const { busy, failed, open } = useOpening();
+  const [asked] = useSearchParams(), hookUp = asked.get('guest') === 'foe'; // from the shelf's "Hook it up"
+  const [watch, setWatch] = useState(false);
+  const { busy, failed, come, open } = useOpening();
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
   const sideOf = (deck: string) => decks.get(deck)?.side ?? null;
@@ -63,64 +67,57 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       if (across) setOther(across);
     }
   };
-  const play = () => {
+  const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id));
+  const { lesson, learn: begin = lesson && (() => dealLesson(game.id, lesson)) } = game;
+  const learn = begin && (() => open('lesson', begin));
+  const play = (level: Level, guest?: Who) => {
     keepPicked(game.id, { you, foe, level });
-    open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
-  };
-  const choose = (next: Level) => { // the way in on top and the ready decks below ask for one and the same
-    setLevel(next);
-    keepPicked(game.id, { you, foe, level: next });
+    open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
   };
   const { Picture, DoorTop } = game;
-  const [ready, setReady] = useState(!DoorTop || guest !== null);
-  const seats = useRef<HTMLElement>(null);
-  useEffect(() => { // the ready decks open under the game's own way in
-    if (DoorTop && ready) seats.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [DoorTop, ready]);
-  const goOn = left && (
-    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, turn {left.turn}</span></Link>
+  const [ready, setReady] = useState(!DoorTop || hookUp);
+  /** The ready decks lie where the game's own way in was, which steps aside, and the other way round: the page is where it was. */
+  const page = useRef<HTMLElement>(null), swaps = (on: boolean) => { setReady(on); page.current?.closest('.t-table')?.scrollTo?.({ top: 0, behavior: 'smooth' }); };
+  const goOn = left && !(left.run && game.keepsRun?.(left.run)) && (
+    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
   );
   return (
-    <main className="t-door">
+    <main className="t-door" ref={page}>
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
-      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link to={`${DRAFT}/${game.id}/wiki`}>Wiki</Link>}</nav>
+      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
-        {game.credit && <small className="t-credit">{game.credit}</small>}
-        <div className="t-door-record"><YourRecord game={game.id} level={level} /><GuestRecord game={game.id} /></div>
+        <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop level={level} onLevel={choose} />
-          <div className="t-door-ready">
-            <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
-            {!ready && goOn}
-          </div>
+          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} busy={busy !== null} back={ready ? () => swaps(false) : undefined} />
+          {!ready && <div className="t-door-ready">
+            <button type="button" className="t-button" onClick={() => swaps(true)}>Play a deck that is ready</button>
+            {goOn}
+          </div>}
+          {!ready && failed && <p role="alert">{NOT_OPENED}</p>}
         </div>
       )}
-      {ready && <><section className="t-door-seats" ref={seats}>
-        <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
+      {ready && <><section className="t-door-seats">
+        <Seat title={watch ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
         <span className="t-door-v" aria-hidden>v</span>
         <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
       </section>
       <footer className="t-door-foot">
         {goOn}
-        <div className="t-level" role="radiogroup" aria-label="How well it plays">
-          {served.levels.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { choose(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
-          ))}
-          <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
+        <div className="t-door-ai">
+          <button type="button" className={`t-button ${hookUp ? 't-main' : ''}`} title="Play against Claude or another AI, on your own account" disabled={busy !== null} onClick={() => play(was.level, 'foe')}>Your own AI</button>
+          <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        {guest !== 'foe' && (
-          <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
-        )}
-        <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
+        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
+      {game.credit && <small className="t-credit">{game.credit}</small>}
     </main>
   );
 }
@@ -128,8 +125,20 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
 function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
 }) {
-  const deck = decks.find((d) => d.id === chosen);
-  const row = useRef<HTMLDivElement>(null);
+  const deck = decks.find((d) => d.id === chosen), { DeckStands } = game;
+  const row = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<Deck | null>(null);
+  /** What is in a deck is seen while a mouse is on it, and after a tap on the large one until the next tap. */
+  const shows = (d: Deck | undefined) => (DeckStands && d ? {
+    onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(d),
+    onPointerLeave: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(null),
+  } : {});
+  useEffect(() => {
+    if (!DeckStands) return;
+    const tap = (e: globalThis.PointerEvent) => e.pointerType !== 'mouse' && setShown((was) => (!was && face.current?.contains(e.target as Node) ? deck ?? null : null));
+    window.addEventListener('pointerup', tap);
+    return () => window.removeEventListener('pointerup', tap);
+  }, [DeckStands, deck]);
   useEffect(() => { // on a phone the decks lie in one row that slides: the chosen one is in sight
     const at = row.current?.querySelector<HTMLElement>('[aria-checked=true]');
     if (at) row.current!.scrollLeft = at.offsetLeft - (row.current!.clientWidth - at.offsetWidth) / 2;
@@ -137,12 +146,12 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   return (
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
-        <div className="t-seat-face">{deck && <DeckPicture deck={deck} game={game} width={420} />}</div>
+        <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
         <div className="t-seat-words"><small>{title}</small><strong>{deck?.name}</strong>{deck?.line && <p>{deck.line}</p>}</div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
-          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => onPick(d.id)}>
+          <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => { setShown(null); onPick(d.id); }} {...shows(d)}>
             <DeckPicture deck={d} game={game} width={160} />
             {yours && <WonWith game={game.id} deck={d.id} />}
             <span>{d.name}</span>

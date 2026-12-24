@@ -19,7 +19,7 @@ import { createServer } from "node:http";
 import { appendFile, mkdir, readFile, readdir, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { RunLogHeader, RunLogLine } from "../../packages/protocol/src/index.ts";
+import type { RunLogAction, RunLogFooter, RunLogHeader, RunLogLine } from "../../packages/protocol/src/index.ts";
 import { ID_PATTERN, RUNLOG_FORMAT, parseChunk } from "../../packages/protocol/src/index.ts";
 import { MAX_BODY, isRunlogPath, makeRunlogStore, readBody } from "./handler.ts";
 
@@ -103,6 +103,9 @@ export function sourceOf(forwardedFor: string | undefined): string {
   return parts[parts.length - 1] ?? "-";
 }
 
+/** The keys of a line as the protocol names them, each one: a key new to the protocol and missing here is a type error, since the service would refuse every run that holds it. */
+const keysOf = <T>(all: Readonly<Record<keyof T, 1>>): readonly string[] => Object.keys(all);
+
 /**
  * The keys a browser's header holds, by where they sit, and nothing else (the site check, 2026-12-08: a hand-made
  * header carrying `email`, `ip` and `userAgent` was stored as sent). Both clients' recorders write only these
@@ -111,7 +114,7 @@ export function sourceOf(forwardedFor: string | undefined): string {
  * they come, its values only plain or lists of plain values.
  */
 export const HEADER_KEYS: Readonly<Record<"head" | "build" | "setup" | "who" | "client", readonly string[]>> = {
-  head: ["t", "format", "game", "build", "setup", "runId", "playerId", "startedAt", "who", "start", "source", "client"],
+  head: keysOf<Omit<RunLogHeader, "variant">>({ t: 1, format: 1, game: 1, build: 1, setup: 1, runId: 1, playerId: 1, startedAt: 1, who: 1, start: 1, source: 1, client: 1, free: 1 }),
   build: ["commit", "contentHash", "schema", "tuning"],
   setup: ["seed", "difficulty", "coldOpen", "tuning", "profile"],
   who: ["kind"],
@@ -124,8 +127,8 @@ export const HEADER_KEYS: Readonly<Record<"head" | "build" | "setup" | "who" | "
  * game's own and is taken whole.
  */
 export const LINE_KEYS: Readonly<Record<"act" | "end", readonly string[]>> = {
-  act: ["t", "n", "key", "ms", "wait", "undo", "look", "hash"],
-  end: ["t", "n", "hash", "endedAt", "summary", "undo", "look", "ms"],
+  act: keysOf<RunLogAction>({ t: 1, n: 1, key: 1, ms: 1, wait: 1, undo: 1, look: 1, hash: 1, back: 1 }),
+  end: keysOf<RunLogFooter>({ t: 1, n: 1, hash: 1, endedAt: 1, summary: 1, undo: 1, look: 1, ms: 1, back: 1 }),
 };
 
 /** A value with no keys of its own: a string, a number, true or false, or null. */

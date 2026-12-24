@@ -1,5 +1,4 @@
 /** What the server's table says (`src/server/routes/table.py`). One shape, `Page`, answers every request. */
-import type { Sound } from './sound';
 
 export type Who = 'you' | 'foe';
 
@@ -8,6 +7,18 @@ export interface Unsure {
   unsure: true;
 }
 export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
+/** The one that stands in every forecast the page is given: drawn as text it reads "?", in a board that never thought of it too. A plain
+ * `{unsure: true}` drawn so made React drop the whole page, twice on one day (the draft's Jadelight Ranger, Pokemon's "Ready"; 2026-12-24). */
+const UNSURE = Object.defineProperties({ unsure: true as const }, {
+  [Symbol.iterator]: { value: function* () { yield '?'; } }, // React draws what it can walk through
+  toString: { value: () => '?' },
+}) satisfies Unsure;
+/** A forecast fresh from the server, with that one in every place where something hidden decides. */
+export function drawable<T>(told: T): T {
+  if (isUnsure(told)) return UNSURE as T;
+  if (typeof told === 'object' && told !== null) for (const [key, value] of Object.entries(told)) if (typeof value === 'object') (told as Record<string, unknown>)[key] = drawable(value);
+  return told;
+}
 
 /** Every game's board has the two sides and its cards by id; the rest is the game's own (`src/table/games/<id>.py`). */
 export interface Board {
@@ -53,6 +64,10 @@ export type Beat = {
   set?: Record<string, unknown>;
   /** A card held up with its words while this beat lasts. The source of a beat of kind `trap`, `spring` or `secret` is, by itself. */
   shows?: string;
+  /** The card it shows is only seen, not read: it takes the time of `lasts`, whatever its words are. */
+  glance?: boolean;
+  /** What the played card is for where that is none of the things: a key of `el`. Held up, it goes on toward there. */
+  toward?: string;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
   /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */
@@ -63,14 +78,14 @@ export type Beat = {
    * Default: made of the names and numbers above. Null: the step's own line has said it. */
   says?: string | null;
   by?: Who;
-  /** Which of the nine sounds it makes; null for none. Default: what its numbers say (`heard.ts`). */
-  sound?: Sound | null;
+  /** The voice it is heard with (`audio/types.ts`); null for none. Default: what its numbers say (`heard.ts`). */
+  sound?: string | null;
 } & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {
   n: number;
   by: Who | null;
-  /** The move's kind, or the table's own: `deal`, `undo`, `fault`, `over`. */
+  /** The move's kind, `alone` for one that nobody chose, or the table's own: `deal`, `undo`, `fault`, `over`. */
   kind: string;
   label: string;
   source: string | null;
@@ -87,6 +102,8 @@ export interface Deck {
   line?: string;
   art?: string | null;
   side?: string | null;
+  /** The pictures of the five cards that make it, its face in the middle. */
+  makes?: string[];
 }
 
 export type Level = 'regular' | 'hard';
@@ -158,5 +175,7 @@ export interface OpenMatch {
   level?: Level;
   /** The side an AI from outside plays; with `you`, the page watches it. */
   guest?: Who;
+  /** The deal; without one, chance. A lesson is given in a deal of its own. */
+  seed?: number;
   options?: Record<string, unknown>;
 }

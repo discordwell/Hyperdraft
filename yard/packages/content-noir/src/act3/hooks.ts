@@ -4,7 +4,7 @@
 import type { LeadId } from "@yard/core";
 import type { ArtKey } from "../city/types.ts";
 import type { Speaker } from "../story/types.ts";
-import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_MIDPOINT } from "./leads.ts";
+import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_7, A3_MIDPOINT } from "./leads.ts";
 
 const street = (id: string): LeadId => id as LeadId;
 
@@ -18,6 +18,7 @@ export const act3LeadHooks: Readonly<Record<LeadId, string>> = {
   [A3_4]: "I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?",
   [A3_5]: "The paper says the League's choir has forty voices, but I count forty-one in the picture.",
   [A3_6]: "Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six.",
+  [A3_7]: "The League's giving a ball for the late mayor, and Ashworth's making the speech. Come and hand him his papers.",
   [street("street_shell_game_act3")]: "Some of my swells came in tonight with chalk on their palms. They lost at a shell game on the Athenaeum steps.",
   [street("street_coal_cellar_act3")]: "The rats are all coming up out of my coal chute at once. Will you come down and look?",
   [street("street_truck_off_the_pier_act3")]: "A laundry truck went off Pier Nine before dawn with the driver still in it. He isn't mine yet.",
@@ -42,6 +43,7 @@ export const act3LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [A3_4]: "bust/sorkin",
   [A3_5]: "bust/cobbler",
   [A3_6]: "bust/doc",
+  [A3_7]: "bust/dot",
   [street("street_shell_game_act3")]: "bust/rosa",
   [street("street_coal_cellar_act3")]: "bust/super",
   [street("street_truck_off_the_pier_act3")]: "bust/doc",
@@ -52,7 +54,7 @@ export const act3LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [street("street_last_car_act3")]: "bust/motorman",
 };
 
-/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `leadPictures`). */
+/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `act1LeadPictures`). */
 export const act3LeadPictures: Readonly<Record<LeadId, ArtKey>> = {
   [A3_5]: "lead/athenaeum_choir",
 };

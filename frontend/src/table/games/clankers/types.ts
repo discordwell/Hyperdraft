@@ -15,6 +15,8 @@ export interface Card {
   name: string;
   kind: Kind;
   text: string;
+  /** With a card of theirs: its words turned to who reads them (`kit/sides.ts`). */
+  across?: string;
   art: string;
   printed_cost: number;
   mounts?: number;
@@ -24,6 +26,8 @@ export interface Card {
   cost?: number;
   cost_alone?: number;
   cost_on?: Record<string, number>;
+  /** What makes it cost more or less than is printed on it: the card, whose it is and by how much. */
+  cost_by?: [name: string, whose: Who, n: number][];
   /** The card the last move played: what it cost then. */
   paid?: number;
   power?: number;
@@ -56,6 +60,14 @@ export interface Card {
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;
+  /** Of a program that has been run, while somebody can run it once more: what that costs. */
+  cost_again?: number;
+  /** Of a program: how large what it does is by now, where that grows with those run before it. */
+  number_now?: number;
+  /** Of a program that changes a whole side, and is no trifle: the whole hall stirs (`whole.ts`). */
+  for_all?: boolean;
+  /** Of a machine that runs dry: how many attacks it still lasts. */
+  water?: number;
   [key: string]: unknown;
 }
 
@@ -75,6 +87,8 @@ export interface Side {
   id: string;
   core: string;
   workshop: number;
+  /** So far below nothing it went (a move that ends the match, foreseen); 0 for one that stands. */
+  workshop_below?: number;
   workshop_when_whole: number;
   turns_begun: number;
   compute: number;
@@ -86,8 +100,10 @@ export interface Side {
   machines: string[];
   programs_run: string[];
   this_turn: { built: number; welded: number; programs: number } | null;
-  /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn. */
+  /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn; below 0 by how much it is lost. */
   workshop_if_they_all_strike_back: number | null;
+  /** The card there beside which a robot attacks the turn it is built; told of the side that waits. */
+  new_robots_attack_at_once_by?: string | null;
   [key: string]: unknown;
 }
 
@@ -95,6 +111,9 @@ export interface Lane {
   attacker: string;
   blocker: string | null;
   through: number;
+  /** With what each of the two hits when they meet; null for one that breaks on the way, or is not there. */
+  attacker_hits_for: number | null;
+  blocker_hits_for: number | null;
   attacker_breaks: boolean;
   attacker_loses: string[];
   attacker_body_after: number;
@@ -106,7 +125,12 @@ export interface Lane {
 export interface Attack {
   by: Who;
   lanes: Lane[];
+  /** What the fight leaves of the workshop; below 0 by how much it is lost. */
   workshop_after: number;
+  /** How many attacks more the machines last that hit those on their way, by their ids; at 0 one is empty, and goes. */
+  water_after?: Record<string, number>;
+  /** And once what stands ready on the attacking side has fired at the end of the turn. */
+  workshop_at_the_end_of_the_turn: number;
   ends_the_match: boolean;
 }
 
@@ -121,14 +145,21 @@ export interface Clankers extends Board {
   yard_price: number;
   attack: Attack | null;
   question: { side: Who; by: string; words: string } | null;
+  /** Who took most off the workshop that came down; `shown`: the card that stands for it, a robot or none. Null until then, and where somebody gave up. */
+  did_most: { name: string; /** How many of that name did it together. */ of?: number; shown: string | null; amount: number } | null;
   cards: Record<string, Card>;
 }
 
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
+/** Whose robots stand without current once it is over: those of the workshop that came down. */
+export const isDead = (over: { won: boolean | null } | null, who: Who): boolean => over?.won === (who === 'foe');
 export const isPart = (card: Card | undefined): boolean => card !== undefined && /^(weapon|armour|gadget)$/.test(card.kind);
 /** Which of the four workshops a core stands for. */
-export type Shop = 'forge' | 'ethos' | 'mirth' | 'bulwark';
+export const SHOPS = ['forge', 'ethos', 'mirth', 'bulwark'] as const;
+export type Shop = typeof SHOPS[number];
 export const shopOf = (core: string | undefined): Shop =>
   (core?.startsWith('MIRTH') ? 'mirth' : core?.startsWith('ETHOS') ? 'ethos' : core?.startsWith('BULWARK') ? 'bulwark' : 'forge');
 /** The name of the files of a card: its painting's. */
 export const fileOf = (card: Pick<Card, 'art'>): string => decodeURIComponent(card.art.split('/').pop() ?? '').replace(/\.png$/, '');
+/** How heavy it is, 0 to 1, by the body it was made with. */
+export const bulkOf = (card: Card): number => Math.min(1, ((card.chassis_full_body ?? card.full_body ?? card.body ?? 2) + (card.parts?.length ?? 0) * 1.5) / 12);

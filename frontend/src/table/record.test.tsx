@@ -1,5 +1,5 @@
 /** What counts in your record and what does not. */
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import { countMatch, countRun, recordOf } from './record';
 import type { Page } from './types';
@@ -65,10 +65,56 @@ it('a draft counts as one, and the best of them stays', () => {
   expect(recordOf('draft').runs.regular).toMatchObject({ played: 3, won: 1, streak: 1, top: [3, 0] });
 });
 
+const strip = () => render(<YourRecord game="cats" />).container, titles = (el: Element) => [...el.querySelectorAll('[title]')].map((e) => e.getAttribute('title'));
+
 it('a browser that remembers a pace and a match left standing, but no record, shows none and can begin one', () => {
   localStorage.setItem('hyperdraft:table:left', '{"cats":{"id":"m0","game":"cats"}}');
   localStorage.setItem('hyperdraft:table:pace', '"fast"');
-  expect(render(<YourRecord game="cats" />).container).toBeEmptyDOMElement();
+  expect(strip()).toBeEmptyDOMElement();
   play(true);
-  expect(render(<YourRecord game="cats" />).container).toHaveTextContent('streak 1');
+  expect(titles(strip())).toEqual(['Won on Hard.']);
+});
+
+it('says of each sign what it came to, and how many were won one after another while there are several', () => {
+  play(true, true, false, true, true, true);
+  const { container } = render(<YourRecord game="cats" />);
+  expect(titles(container)).toEqual([...['Won', 'Won', 'Lost', 'Won', 'Won', 'Won'].map((how) => `${how} on Hard. Your best there: 3 in a row.`), '3 won in a row on Hard, 3 at best. 5 of 6 won in all.']);
+  expect(container.querySelector('.t-record-now')).toHaveTextContent(/^3$/);
+  play(false);
+  expect(strip().querySelector('.t-record-now')).toBeNull();
+});
+
+it('a finger is told what the sign means that it touches, until it touches elsewhere', () => {
+  play(false);
+  const { container } = render(<YourRecord game="cats" />), told = () => container.querySelector('.t-record-told')?.textContent;
+  const touch = (on: Element) => fireEvent(on, new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+  touch(container.querySelector('i svg')!);
+  expect(told()).toBe('Lost on Hard.');
+  touch(document.body);
+  expect(told()).toBeUndefined();
+});
+
+// Every game's record was the same row of check boxes (2026-12-24).
+it('every game has a sign of its own for a match, and won and lost do not look alike', () => {
+  const games = Object.keys(import.meta.glob('./games/*/index.tsx')).map((path) => path.split('/')[2]);
+  expect(games.length).toBeGreaterThan(11);
+  const signs = games.flatMap((game) => [true, false].map((won) => {
+    countMatch(ended(won, { game }));
+    const { container, unmount } = render(<YourRecord game={game} />), sign = [...container.querySelectorAll('.t-record-last > i')].pop()!.innerHTML;
+    unmount();
+    return sign;
+  }));
+  expect(signs.every((s) => s.includes('<svg'))).toBe(true);
+  expect(new Set(signs).size).toBe(2 * games.length);
+});
+
+it('a draft has a sign for each of its matches, and a drawn match half of each', () => {
+  countRun('draft', { id: 'd1', level: 'hard', won: 2, lost: 1 });
+  const { container } = render(<YourRecord game="draft" />), cards = [...container.querySelectorAll('.t-record-last > i > svg')].map((s) => s.innerHTML);
+  expect(cards).toHaveLength(3);
+  expect(cards[0]).toBe(cards[1]);
+  expect(cards[2]).not.toBe(cards[0]);
+  expect(titles(container)).toEqual(['2–1 on Hard. Your best draft there: 2–1.']);
+  play(null);
+  expect(strip().querySelectorAll('.t-record-half > svg')).toHaveLength(2);
 });

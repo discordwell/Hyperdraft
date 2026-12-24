@@ -16,10 +16,10 @@ vi.mock("../../src/run/flags.ts", async () => (await import("./fakes.ts")).flagF
 vi.mock("../../src/engine/damage.ts", async (orig) => ({ ...(await orig()), ...(await import("./fakes.ts")).damageFakes }));
 
 import type { Effect, EffectCtx, Op } from "../../src/index.ts";
-import { actionId, cardId, cardUid, enemyUid, flagId, pushEffect, runEffect, stepKey } from "../../src/index.ts";
+import { actionId, cardId, cardUid, enemyUid, flagId, pushEffect, runEffect, stepKey, withTuning } from "../../src/index.ts";
 import type { Call } from "./fakes.ts";
 import { calls, hooks, reset } from "./fakes.ts";
-import { GOON, RAT, cardCtx, ctxFrom, makeEs, uid } from "./fixture.ts";
+import { GOON, RAT, cardCtx, ctxFrom, makeEs, makeGame, uid } from "./fixture.ts";
 
 beforeEach(reset);
 
@@ -83,6 +83,61 @@ describe("damage", () => {
     const es = makeEs({ enemies: [{ hp: 3 }, { hp: 99 }] });
     runEffect(es, [dmg(3, { times: 3 })], cardCtx(1), null);
     expect(hitTargets()).toEqual([uid(1)]);
+  });
+
+  describe("rule 70 where the game re-aims (Tuning.repeatHitsRetarget; LN447: a repeat's later firings are never lost)", () => {
+    const reaims = withTuning(makeGame(), { repeatHitsRetarget: true });
+    const statuses = () => calls.flatMap((c) => (c.fn === "status" && c.unit.unit === "enemy" ? [`${c.status}@${c.unit.uid}`] : []));
+
+    it("Flurry's later hits land on the leftmost enemy standing once its target is dead", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 99 }, { hp: 3 }, { hp: 99 }] });
+      runEffect(es, [dmg(3, { times: 3 })], cardCtx(2), null);
+      expect(hitTargets()).toEqual([uid(2), uid(1), uid(1)]);
+    });
+
+    it("each later hit re-aims as it comes: a second kill moves the next hit on again", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 3 }, { hp: 3 }, { hp: 99 }] });
+      runEffect(es, [dmg(3, { times: 4 })], cardCtx(2), null);
+      expect(hitTargets()).toEqual([uid(2), uid(1), uid(3), uid(3)]);
+    });
+
+    it("a later damage part of the same card lands on the next enemy, every one of its hits", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 99 }, { hp: 8 }] });
+      runEffect(es, [dmg(8), dmg(2, { times: 3 })], cardCtx(2), null);
+      expect(hits().map((h) => [h.target.unit === "enemy" ? h.target.uid : "player", h.base])).toEqual([[uid(2), 8], [uid(1), 2], [uid(1), 2], [uid(1), 2]]);
+    });
+
+    it("a count on the target still reads the enemy first chosen, which is gone, so it counts 0", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 99, statuses: { exposed: 1 } }, { hp: 6, statuses: { exposed: 1 } }] });
+      const angle = { base: 4, per: 4, of: { count: "differentStatusesOn", target: chosen } } as const;
+      runEffect(es, [dmg(6), dmg(0, { amount: angle })], cardCtx(2), null);
+      expect(hits().map((h) => h.base)).toEqual([6, 4]);
+    });
+
+    it("a status aimed at the gone enemy still does nothing, and is not moved", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 99 }, { hp: 5 }] });
+      runEffect(es, [dmg(9), apply("bleeding", 3)], cardCtx(2), null);
+      expect(statuses()).toEqual([]);
+      expect(es.enc.enemies[0]!.statuses.bleeding).toBe(0);
+    });
+
+    it("damage aimed at no chosen enemy does not re-aim: every enemy's, and a trigger's at its subject", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 4 }, { hp: 3 }, { hp: 99 }] });
+      runEffect(es, [dmg(4, { times: 2, target: allEnemies })], cardCtx(null), null);
+      expect(hitTargets()).toEqual([uid(1), uid(2), uid(3), uid(3)]);
+      reset();
+      const relic = (n: number) => ctxFrom({ src: "relic", relic: "r" as never }, { subject: { subj: "enemy", uid: uid(n) } });
+      const more = makeEs({ game: reaims, enemies: [{ hp: 3 }, { hp: 99 }] });
+      runEffect(more, [dmg(3, { times: 2, target: { sel: "subject" } })], relic(1), null);
+      runEffect(more, [dmg(3, { target: { sel: "subject" } })], relic(1), null);
+      expect(hitTargets()).toEqual([uid(1)]);
+    });
+
+    it("with no enemy left standing the later hits do nothing", () => {
+      const es = makeEs({ game: reaims, enemies: [{ hp: 3 }] });
+      runEffect(es, [dmg(3, { times: 3 })], cardCtx(1), null);
+      expect(hitTargets()).toEqual([uid(1)]);
+    });
   });
 
   it("rule 39: a hit that wins the encounter ends the effect at once", () => {

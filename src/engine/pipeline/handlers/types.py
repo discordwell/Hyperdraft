@@ -93,6 +93,7 @@ def _handle_grant_creature_type(event: Event, state: GameState):
         filter=_filter,
         handler=_handler,
         duration=duration,
+        laid_on=target_id,
     )
     setattr(interceptor, "_grant_creature_type_tag", tag_id)
     interceptor.timestamp = state.next_timestamp()

@@ -238,6 +238,7 @@ if [ -n "${CHECK_RUN}" ]; then
   "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft exec -T runlog rm -f /app/runs/runlogs/${CHECK_RUN}.jsonl" || echo "  WARN: the check run ${CHECK_RUN} could not be deleted from the run store"
 fi
 if [ "${SHELF_OK}" != "1" ] || [ -z "${REPORT}" ]; then
+  "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && bash scripts/deploy/room.sh" || true   # a run answered 507 is a full disk
   echo "ERROR: the API is up but the roguelike shelf is not served whole, or its runs are not recorded (above)."
   exit 1
 fi

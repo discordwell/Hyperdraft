@@ -1,10 +1,14 @@
 {
- "commit": "6ba2c6e96b4c93a632d3b837f55e90563bcc0c0c",
+ "commit": "6c637d6367c79a4299bf77f045261ba999323d74",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-22T03:22:04Z"
+ "moved": "2026-12-24T22:19:00Z",
+ "news": {
+  "said": "A tap on an iPhone is a tap",
+  "at": "2026-12-24T22:19:00Z"
+ }
 }

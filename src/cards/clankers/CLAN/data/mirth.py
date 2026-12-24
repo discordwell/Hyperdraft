@@ -72,7 +72,7 @@ def _wake(s, i, r, p, new):
 
 
 def _party(s, i, r, p, gone):
-    C.hurt(s, 1 - i, 1, "Joyful Walker")
+    C.hurt(s, 1 - i, 1, "Joyful Walker", fires=r.id)
 
 
 def _cheer(s, i, r, p, new):
@@ -110,12 +110,11 @@ C.ASKS["wake one"] = C.Asking("Which robot is ready again?", lambda s, q: [
     (x, f"Sparkbot: {C.named(s, x)} is ready again") for x in _tired(s, q.seat, q.ctx[0])], _wake_do)
 
 
-DRONE = ("Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours, "
-         "or off one it was not put on this turn.")
+DRONE = "Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn."  # last: what only this one does comes first
 
 CARDS = (
-    C.Card("MIRTHBOT-1", C.CORE, "mirth", text="When a robot of yours breaks, a Tinkerling climbs out of it. "
-           "Not out of a Tinkerling.", on={"ally_breaks": _climbs_out}),
+    C.Card("MIRTHBOT-1", C.CORE, "mirth", text="A Tinkerling climbs out of each robot of yours that breaks, "
+           "unless it was one itself.", on={"ally_breaks": _climbs_out}),
     # chassis
     chassis("Tinkerling", 1, 1, 1, 1),
     chassis("Sparkbot", 1, 1, 2, 1, "When you build it, another robot of yours is ready again.", on={"build": _wake_one}),
@@ -137,11 +136,11 @@ CARDS = (
             on={"aura": _hum}),
     # drones
     weapon("Joybuzzer", 1, 2, 1, DRONE, drone=True),
-    weapon("Scout Drone", 1, 1, 2, DRONE + " When a robot it rides on gets through to the workshop, you have "
-           "1 more compute next turn.", drone=True, on={"through": _scouted}),
-    weapon("Tickle-Saw", 2, 3, 1, DRONE + " Before its robot hits another, it cuts the outermost part off it.",
+    weapon("Scout Drone", 1, 1, 2, "When a robot it rides on gets through to the workshop, you have "
+           "1 more compute next turn. " + DRONE, drone=True, on={"through": _scouted}),
+    weapon("Tickle-Saw", 2, 3, 1, "Before its robot fights another, it cuts the outermost part off it. " + DRONE,
            drone=True, on={"cuts": True}),
-    gadget("Affection Module", 1, 1, 2, DRONE + " When it is welded on a robot, that robot is ready.", drone=True,
+    gadget("Affection Module", 1, 1, 2, "When it is welded on a robot, that robot is ready. " + DRONE, drone=True,
            on={"weld": _climbed}),
     # programs and machines
     program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),
@@ -151,11 +150,11 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "A parade of small robots, and drones that climb onto them.",
+    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "Build many small robots that make each other stronger, and attack with all of them at once.",
                "Hum-Swarm Alpha", (
-        *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 3, *["Magenta Buzzer"] * 3,
+        *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 2, *["Magenta Buzzer"] * 3,
         *["Affection-Bot"] * 2, *["Skitterswarm"] * 3, *["Crowd Marcher"] * 2, *["Joyful Walker"] * 2,
         *["Quickforge Drudge"] * 2, *["Hum-Swarm Alpha"] * 3, *["Joybuzzer"] * 3, *["Scout Drone"] * 2,
-        *["Tickle-Saw"] * 2, *["Affection Module"] * 2, *["Joybomb"] * 2, "Swarm Surge",
+        *["Tickle-Saw"] * 2, *["Affection Module"] * 2, *["Joybomb"] * 2, *["Swarm Surge"] * 2,
         *["Mass-Production Line"] * 2)),
 )

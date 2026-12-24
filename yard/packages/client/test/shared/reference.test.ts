@@ -74,7 +74,8 @@ describe("the reference states", () => {
     expect(hits(e).some((p) => p.part === "hit" && p.hits > 1)).toBe(true);
     expect(e.enemies.some((x) => x.intent?.parts.some((p) => p.part === "status" && p.on === "you"))).toBe(true);
     expect(hits(e).some((p) => p.part === "hit" && p.byThen.length > 0)).toBe(true);
-    expect(e.ifCleared?.then).toBe("again");
+    // A case ends with its man: the elite down, it closes whatever its last scene still asks.
+    expect(e.ifCleared?.then).toBe("cracked");
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
   });
 
@@ -101,10 +102,9 @@ describe("the reference states", () => {
     expect(brings?.unknown).toEqual([]);
   });
 
-  // Tune-summons (2026-12-06): the drain keeps up to 4 rats (was 6).
-  it("v2-cellar: four rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
+  it("v2-cellar: four rats standing beside Haller's friend, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
     const e = enc("v2-cellar");
-    expect(e.enemies.length).toBe(4);
+    expect(e.enemies.map((x) => x.enemy).sort()).toEqual(["goon", ...Array<string>(4).fill("sewer_rat")]);
     expect(e.scene.intent?.nothing).toBe("noEffect");
     expect(e.stage.people.map((p) => p.who)).toEqual(["bridget"]);
   });

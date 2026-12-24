@@ -134,7 +134,7 @@ describe("encounter v2 2.6: with only the fight left, Augie stands at the Defeat
       }
     }
     expect(met).toBeGreaterThan(20);
-  }, 120_000);
+  });
 });
 
 describe("rule 184: a waiting figure", () => {

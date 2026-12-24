@@ -1,0 +1,8 @@
+{
+  "painted": ["idle", "attack", "hit", "leave"],
+  "roles": {},
+  "enemies": {},
+  "code": ["breathe", "coil", "strike", "recoil", "recover", "defeat"],
+  "facing": {},
+  "pieces": {}
+}

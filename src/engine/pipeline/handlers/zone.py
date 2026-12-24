@@ -3,9 +3,10 @@ Zone-movement handlers: ZONE_CHANGE, OBJECT_CREATED, OBJECT_DESTROYED,
 SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 """
 
+import copy
 from typing import Optional
 
-from ...abilities import register_abilities
+from ...abilities import enter_battlefield, enter_graveyard, enter_hand, move_on, register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -327,21 +328,6 @@ def _handle_object_created(event: Event, state: GameState):
     event.payload['to_zone_type'] = zone_type
 
 
-def _run_graveyard_setup(obj, state: GameState) -> None:
-    """Register the abilities a card has in the graveyard.
-
-    Cards with abilities activatable while in the graveyard (Reassembling
-    Skeleton's "{1}{B}: Return this card from your graveyard ...") declare them
-    via card_def.setup_in_graveyard. Every way into the graveyard runs it:
-    ZONE_CHANGE, OBJECT_DESTROYED and SACRIFICE. Abilities are registered on
-    obj.state.activated_abilities and discovered by priority.
-    """
-    gy_setup = getattr(obj.card_def, 'setup_in_graveyard', None) if obj.card_def else None
-    if not callable(gy_setup):
-        return
-    register_abilities(obj, state, gy_setup)
-
-
 def _board_index(objects: list[str], controller: Optional[str], slot: int, state: GameState) -> int:
     """Where in ``objects`` a minion goes to be its controller's ``slot``-th minion
     (0 is the left end); past the last minion it goes to the end."""
@@ -367,6 +353,8 @@ def _handle_zone_change(event: Event, state: GameState):
         return
 
     obj = state.objects[object_id]
+    if obj.state.cast_half and obj.zone == ZoneType.STACK:
+        obj.state.cast_half, obj.name, obj.characteristics = False, obj.card_def.name, copy.deepcopy(obj.card_def.characteristics)
     if obj.state.is_token and state.game_mode == 'mtg' and obj.zone in (
             ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE):
         return      # a token that has left the battlefield does not come back (CR 111.8)
@@ -486,6 +474,10 @@ def _handle_zone_change(event: Event, state: GameState):
         else:
             zone.objects.append(object_id)
 
+    if state.game_mode == 'mtg' and to_zone_type in (ZoneType.STACK, ZoneType.BATTLEFIELD) and obj.zone in (
+            ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE):
+        move_on(obj)
+
     # Update object's zone
     if to_zone_type is not None:
         obj.zone = to_zone_type
@@ -532,24 +524,17 @@ def _handle_zone_change(event: Event, state: GameState):
     # MTG: no-op — returning cards become new instances anyway.
     _mode_adapter.on_leave_battlefield_to_hidden(obj, from_zone_type, to_zone_type, state)
 
-    # Re-setup interceptors when entering the battlefield
-    # This handles cards like Enduring Curiosity that return from graveyard
-    # Only register if object doesn't already have interceptors (avoids double-registration)
-    if to_zone_type == ZoneType.BATTLEFIELD and obj.card_def:
-        if obj.card_def.setup_interceptors and not obj.interceptor_ids:
-            # Run setup with the current object state (post-type-changes)
-            register_abilities(obj, state, obj.card_def.setup_interceptors)
+    if to_zone_type == ZoneType.BATTLEFIELD:
+        enter_battlefield(obj, state)
 
     if to_zone_type == ZoneType.GRAVEYARD:
-        _run_graveyard_setup(obj, state)
+        enter_graveyard(obj, state)
 
     # Hand-zone setup (Cycling, Evoke, etc.). Runs when a card moves into the
     # hand zone (drawn, returned, etc.). Cards declare hand-only abilities
     # via card_def.setup_in_hand.
-    if to_zone_type == ZoneType.HAND and obj.card_def:
-        hand_setup = getattr(obj.card_def, 'setup_in_hand', None)
-        if callable(hand_setup):
-            register_abilities(obj, state, hand_setup)
+    if to_zone_type == ZoneType.HAND:
+        enter_hand(obj, state)
 
 
 def _handle_tap(event: Event, state: GameState):
@@ -600,7 +585,7 @@ def _handle_object_destroyed(event: Event, state: GameState):
     obj.zone = dest_type
     obj.entered_zone_at = state.timestamp
     if dest_type == ZoneType.GRAVEYARD and from_zone_type != ZoneType.GRAVEYARD:
-        _run_graveyard_setup(obj, state)
+        enter_graveyard(obj, state)
 
     # Mode-specific weapon cleanup (HS clears player.weapon_*). Default no-op.
     from ...mode_adapter import get_mode_adapter
@@ -655,7 +640,7 @@ def _handle_sacrifice(event: Event, state: GameState):
     obj.zone = dest_type
     obj.entered_zone_at = state.timestamp
     if dest_type == ZoneType.GRAVEYARD:
-        _run_graveyard_setup(obj, state)
+        enter_graveyard(obj, state)
 
 
 def _handle_create_token(event: Event, state: GameState):

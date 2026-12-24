@@ -16,7 +16,8 @@ played, so it can be answered too: the links lie on ``d.chain`` and work backwar
 
 Silence tells nothing: a side whose public deck could still hold a fitting card is asked even when it has none. The
 seats in ``d.silent`` (a person's) are not shown that empty question; their silence is noted all the same. ``d.plain``
-drops the empty questions altogether, for a bot that plays positions out.
+drops the empty questions altogether, for a bot that plays positions out. A seat in ``d.spared`` (a person's) is not asked
+on its own turn what it adds to its own card, unless that would win or something of its own is about to go.
 
 Phases follow from what is done: an attack opens the battle, and a move that belongs before or after a battle closes
 it for the turn. ``ends_battle`` says which.
@@ -50,6 +51,7 @@ class Card:
     kind: str
     sub: str = "normal"  # monster: normal, effect, flip, fusion, token; spell and trap: normal, quick, continuous, ...
     text: str = ""
+    held: str = ""  # what it says instead while it holds a monster, called {it}
     atk: int = 0
     df: int = 0
     level: int = 0
@@ -164,7 +166,7 @@ class Back:
 class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
-                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
+                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent", "spared")
 
     lp: list[int]
     hand: list[list[str]]
@@ -198,6 +200,7 @@ class Duel:
     mover: int
     plain: bool
     silent: frozenset
+    spared: frozenset
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -217,7 +220,7 @@ class Duel:
         n.moment, n.attack = self.moment, self.attack and self.attack[:]
         n.waiting, n.spent, n.standing = self.waiting[:], self.spent[:], self.standing[:]
         n.over, n.seed, n.known = self.over, self.seed, self.known
-        n.log, n.shown, n.mover, n.plain, n.silent = None, False, self.mover, self.plain, self.silent
+        n.log, n.shown, n.mover, n.plain, n.silent, n.spared = None, False, self.mover, self.plain, self.silent, self.spared
         return n
 
     # ---- reading
@@ -297,6 +300,14 @@ def attack_of(d: Duel, m: Mon) -> int:
                     seat = d.side(m.id)
                 v += aura(d, where, seat, m)
     return v if v > 0 else 0
+
+
+def raised_by(d: Duel, m: Mon) -> list[str]:
+    """The cards on the field that change its ATK for as long as they lie there."""
+    if m.pos == SET:
+        return []
+    seat = d.side(m.id)
+    return [cid for cid, where in d.standing if (aura := CARDS[d.name[cid]].aura) is not None and aura(d, where, seat, m)]
 
 
 def defence_of(d: Duel, m: Mon) -> int:
@@ -411,7 +422,7 @@ def why_no_attack(d: Duel, m: Mon) -> Optional[str]:
     if m.hits >= (2 if "twice" in m.card.tags else 1) + (1 if m.mark == -1 else 0):
         return "It has attacked"
     if d.flags.get(("held", m.id), -1) >= d.turn:
-        return "It cannot attack this turn"
+        return "It is frozen until the end of this turn" if m.tired >= d.turn else "It cannot attack this turn"
     if "own_lock" in m.card.tags and m.card.lock(d, seat, seat, m):
         return "It cannot attack alone"
     for cid, where in d.standing:
@@ -607,17 +618,14 @@ def _unstand(d: Duel, cid: str) -> None:
 COLUMNS = (2, 1, 3, 0, 4)  # where each place of a row lies on the table, from the left: the first card stands in the middle
 
 
-def next_places(row: list, down_first: bool = False) -> tuple[int, int]:
-    """Where the next card from the hand comes to lie: face-up, and face-down, which is always further to the right. One of
-    them has the best place there is: the monster that stands up, or with ``down_first`` the card that is laid down. The same
-    place twice when only one is left, (-1, -1) when there is none."""
+def next_places(row: list) -> tuple[int, int]:
+    """Where the next card from the hand comes to lie: face-up, at the best place there is, and face-down, always further to the
+    right. The same place twice when only one is left, (-1, -1) when there is none."""
     free = [i for i in range(len(row)) if row[i] is None]
-    way = -1 if down_first else 1
     for i in free:
-        beside = [j for j in free if (COLUMNS[j] - COLUMNS[i]) * way > 0]
+        beside = [j for j in free if COLUMNS[j] > COLUMNS[i]]
         if beside:
-            near = min(beside, key=lambda j: abs(COLUMNS[j] - COLUMNS[i]))
-            return (near, i) if down_first else (i, near)
+            return i, min(beside, key=lambda j: COLUMNS[j])
     return (free[0], free[0]) if free else (-1, -1)
 
 
@@ -776,7 +784,8 @@ def spend(d: Duel, seat: int, cid: str) -> None:
 
 
 def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
-    """A card on the field goes back to its owner's hand, or on top of the deck."""
+    """A card on the field goes back to its owner's hand, or on top of the deck: there both sides see it, whichever way it lay."""
+    seat = d.side(cid)
     what = leave(d, cid)
     if what is None:
         return
@@ -791,7 +800,9 @@ def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
         d.deck[owner].append(cid)
     else:
         d.hand[owner].append(cid)
-    if not down:
+    if down and on_deck:
+        reveal(d, seat, cid)
+    if not down or on_deck:
         d.known |= {cid}
     d.say("bounce", owner, cid, "deck" if on_deck else "hand")
 
@@ -856,11 +867,38 @@ def link(d: Duel, seat: int, cid: str, verb: str, picks: tuple, hits: tuple = ()
 def chain(d: Duel, seat: int, passes: int) -> None:
     """``seat`` may answer what is on the chain; when both let it be, the chain works backwards."""
     found = answers(d, seat)
-    if found or _asked_for_show(d, seat, ("chain", 0)):
+    if seat in d.spared and seat == d.active and all(link[1] == seat for link in d.chain) and not _worth_asking(d, seat, passes, found):
+        _chain_on(d, seat, passes)  # and nobody notes that it let anything pass: it was not asked
+    elif found or _asked_for_show(d, seat, ("chain", 0)):
         later(d, "chain", seat, passes)
         d.ask = Ask(seat, "respond", found + [PASS], d.moment)
     else:
         _chain_on(d, seat, passes)
+
+
+def _worth_asking(d: Duel, seat: int, passes: int, found: list[Move]) -> bool:
+    """Whether one of these on top of ``seat``'s own cards wins, or something that ``seat`` has on the field goes when it adds nothing."""
+    if not found:
+        return False
+    played = [link[0] for link in d.chain]
+    had = [m.id for m in d.mons(seat)] + [b.id for b in d.backs(seat) if b.id not in played]
+    left = _come_of(d, seat, passes, found, PASS)
+    if left is not None and left.over is None and any(left.side(c) != seat for c in had):
+        return True
+    ends = [_come_of(d, seat, passes, found, move) for move in found]
+    return any(n is not None and n.over is not None and n.over[0] == seat for n in ends)
+
+
+def _come_of(d: Duel, seat: int, passes: int, found: list[Move], move: Move) -> Optional[Duel]:
+    """What the chain comes to when ``seat`` does this and nothing more follows; None where that turns up a hidden card, for being asked would tell of it."""
+    n = d.copy()
+    n.plain = True
+    later(n, "chain", seat, passes)
+    n.ask = Ask(seat, "respond", found + [PASS], n.moment)
+    take(n, move, seat)
+    while not n.shown and n.over is None and n.ask is not None and n.ask.kind == "respond":
+        take(n, PASS, seat)
+    return None if n.shown else n
 
 
 def _asked_for_show(d: Duel, seat: int, what: tuple) -> bool:
@@ -929,11 +967,18 @@ def moment(d: Duel, kind: str, actor: int, cids: tuple[str, ...], target: str) -
         return
     seat = 1 - actor
     found = answers(d, seat)
+    if kind == "end" and _own_only(d, seat, found):
+        found = []  # nobody is stopped for that; on a turn of its own it can still do it
     if found or _asked_for_show(d, seat, _size(d, kind, cids)):
         later(d, "moment", kind, actor, cids, target)
         d.ask = Ask(seat, "respond", found + [PASS], d.moment)
     else:
         d.moment = None
+
+
+def _own_only(d: Duel, seat: int, found: list[Move]) -> bool:
+    """Whether all that ``seat`` could do is to hit cards of its own."""
+    return all(picks and all(d.side(p) == seat for p in picks) for _, _, picks in found)
 
 
 def _size(d: Duel, kind: str, cids: tuple[str, ...]) -> tuple[str, int]:
@@ -1056,7 +1101,7 @@ def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:
                     destroy(d, [old.id])
                 row[FIELD_SPELL] = b
             else:
-                row[next_places(row[:SLOTS], True)[0]] = b
+                row[next_places(row[:SLOTS])[0]] = b
         b.up, b.seen = True, ()
         if card.sub not in STAYS:
             d.spent.append(cid)
@@ -1132,9 +1177,9 @@ def battle(d: Duel) -> None:
         fire(d, foe, t, "hurt", False)
     later(d, "after_battle", a, t, c.attacker_falls, c.target_falls, flipped)
     if target is not None:
-        for me, mine, theirs in ((seat, a, t), (foe, t, a)):
+        for me, mine, theirs, won in ((seat, a, t, c.target_falls and not c.attacker_falls), (foe, t, a, c.attacker_falls and not c.target_falls)):
             if "fought" in CARDS[d.name[mine]].on:
-                later(d, "trigger", me, mine, "fought", (theirs,))
+                later(d, "trigger", me, mine, "fought", (theirs, won))
 
 
 @step
@@ -1433,7 +1478,7 @@ def _summon(d: Duel, seat: int, cid: str, picks: tuple) -> None:
 def lay(d: Duel, seat: int, cid: str) -> None:
     """A spell or trap goes face-down on the field."""
     row = d.back[seat]
-    row[next_places(row[:SLOTS], True)[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
+    row[next_places(row[:SLOTS])[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
     d.say("lay", seat, cid)
 
 
@@ -1526,7 +1571,7 @@ def new_duel(decks: tuple, seed: int, first: int = 0, silent: tuple = ()) -> Due
     d.todo, d.ask, d.chain, d.moment, d.attack = [], None, [], None, None
     d.waiting, d.spent, d.standing = [], [], []
     d.over, d.known, d.log, d.shown, d.plain = None, frozenset(), [], False, False
-    d.silent = frozenset(silent)
+    d.silent, d.spared = frozenset(silent), frozenset()
     d.mover = first
     for seat, (main, extra) in enumerate(decks):
         names = list(main)
@@ -1554,6 +1599,7 @@ def redeal(d: Duel, seat: int, rng: Any, guess: Optional[Callable[..., float]] =
     the back row is any spell or trap still unseen, and a set monster any monster."""
     foe = 1 - seat
     d.name = d.name.copy()
+    d.deck[seat].sort()  # so that two deals of one position come out the same with the same dice
     rng.shuffle(d.deck[seat])  # it knows what is left there, not in what order
     known = d.known
     downs = [b for b in d.back[foe] if b is not None and not b.up and b.id not in known]

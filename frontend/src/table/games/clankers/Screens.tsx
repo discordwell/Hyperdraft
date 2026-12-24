@@ -1,11 +1,11 @@
-/** The two pictures of the introduction, the picture of the door, and the face of a deck: all made of the board's own pieces. */
+/** The two pictures of the introduction, and the small face of a deck: all made of the board's own pieces. */
 import type { CSSProperties } from 'react';
 import type { Deck } from '../../types';
 import { cutNamed, hallOf } from './art';
 import { Cutout, Machine, type MachineProps } from './Machine';
 import SAID from './said.json';
 import { Sign } from './signs';
-import type { Card } from './types';
+import type { Card, Shop } from './types';
 
 const { workshop } = SAID.numbers;
 const card = (name: keyof typeof SAID.shown): Card & { power: number; body: number } => ({ name, text: '', printed_cost: 0, ...SAID.shown[name], kind: SAID.shown[name].kind as Card['kind'] });
@@ -21,7 +21,7 @@ function Stands({ robot, parts, h, left, way, className = '', part }: { robot: C
   );
 }
 
-const ground = (who: 'you' | 'foe', shop: 'forge' | 'mirth') => ({ backgroundImage: `url(${hallOf(false, shop, who)})` }) as CSSProperties;
+const ground = (who: 'you' | 'foe', shop: Shop) => ({ backgroundImage: `url(${hallOf(false, shop, who)})` }) as CSSProperties;
 const at = (left: string, bottom: string, size: number) => ({ left, bottom, fontSize: `${size}cqh` }) as CSSProperties;
 
 /** A gun comes down on the crane and the robot is worth more; a hit comes, and the gun is what it takes. */
@@ -64,10 +64,6 @@ const Star = ({ className, style }: { className: string; style: CSSProperties })
       <path key={ink} fill={ink} d={`M${Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2 + turn, l = i % 2 ? r * 0.42 : r * (0.72 + ((i * 7) % 5) * 0.07); return `${(Math.cos(a) * l).toFixed(2)} ${(Math.sin(a) * l).toFixed(2)}`; }).join('L')}Z`} />
     ))}
   </svg>
-);
-
-export const DoorHall = () => (
-  <div className="clk-door"><i style={ground('foe', 'mirth')} /><i style={ground('you', 'forge')} /></div>
 );
 
 export function DeckFace({ deck }: { deck: Deck }) {

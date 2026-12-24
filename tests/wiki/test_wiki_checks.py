@@ -380,10 +380,13 @@ def _client(loader) -> TestClient:
     return TestClient(app)
 
 
-def test_the_route_serves_a_game_wiki_module_built_at_request_time():
+def test_the_route_serves_a_game_wiki_module_built_at_request_time(monkeypatch):
+    monkeypatch.setattr(wiki_routes.about, "read", lambda game: [])  # what is asked about the real cards does not fit the two of the fixture
     response = _client(wiki_routes.ModuleLoader(FIXTURE_WIKIS)).get("/api/wiki/scp")
     assert response.status_code == 200
-    assert schema.WikiPayload.model_validate(response.json()) == FIX.build()
+    wiki = schema.WikiPayload.model_validate(response.json())
+    assert wiki.hints is not None  # the route adds the hints, and each deck's id at the table
+    assert wiki.model_copy(update={"hints": None, "decks": [d.model_copy(update={"id": None}) for d in wiki.decks]}) == FIX.build()
 
 
 def test_the_route_answers_404_with_the_reason_for_a_game_with_no_wiki_module():
@@ -417,6 +420,17 @@ def test_the_server_answers_every_game_from_src_wiki():
     assert (client.get("/api/wiki/nope").status_code, client.get("/api/wiki/nope").json()) == (
         404, {"detail": "Unknown game."}
     )
+
+
+def test_a_wiki_is_sent_once_to_a_browser_that_keeps_it():
+    client = _client(wiki_routes.get_loader())
+    first = client.get("/api/wiki/cats/entries.json")
+    assert first.json()["game"]["id"] == "cats"
+    tag = first.headers["etag"]
+    for kept in (tag, f"{tag[:-1]}-zstd\"", f'"other", {tag}'):  # the site's proxy writes how it was compressed into the tag
+        again = client.get("/api/wiki/cats/entries.json", headers={"If-None-Match": kept})
+        assert (again.status_code, again.content) == (304, b"")
+    assert client.get("/api/wiki/cats/entries.json", headers={"If-None-Match": '"another"'}).content == first.content
 
 
 def test_a_verb_and_its_object_sit_in_one_clause():

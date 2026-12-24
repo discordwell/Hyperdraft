@@ -25,8 +25,8 @@ def always(what: str, n: int = 0) -> Power:
     return Power("always", (Do(what, n),))
 
 
-def on(when: str, *does: Do) -> Power:
-    return Power(when, does)
+def on(when: str, *does: Do, aim: tuple[str, ...] = ()) -> Power:
+    return Power(when, does, aim)
 
 
 def once(*does: Do, aim: tuple[str, ...] = ()) -> Power:
@@ -61,8 +61,9 @@ def _of(family: str, haunt: str) -> None:
     _family, _haunt = family, haunt
 
 
-def small(id: str, name: str, light: str, health: int, *attacks: Attack, art: str, powers=(), aim=(), line="") -> Card:
-    return _add(Card(id, name, KIN, (light,), art, line, 1, health, (), (), attacks, _haunt, _family, tuple(powers), (), aim))
+def small(id: str, name: str, light: str, health: int, *attacks: Attack, art: str, powers=(), line="") -> Card:
+    asks = next((p.aim for p in powers if p.when == "laid"), ())  # what it does when it is laid is aimed as it is laid
+    return _add(Card(id, name, KIN, (light,), art, line, 1, health, (), (), attacks, _haunt, _family, tuple(powers), (), asks))
 
 
 def grown(id: str, name: str, needs: tuple[str, ...], after: tuple[str, ...], health: int, *attacks: Attack, art: str,
@@ -171,7 +172,7 @@ vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 13, hit("Hu
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
 _of("Hoods", "knack")
 small("snitch", "Snitch", M, 4, hit("Pickpocket", 0, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
-small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[always("hide", 2), once(Do("swap", 0, "target"), aim=("bench",))])
+small("capelet", "Capelet", R, 6, hit("Boo", 0, 2), art=_r("lazlet"), powers=[always("hide", 2), once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 9, hit("Borrowed Face", 2, MIRROR), art=_r("lazander"))
 grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, Per(2, "haunts", 3)), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])
@@ -216,9 +217,9 @@ _of("Loners", "glow")
 small("sparkwright", "Sparkwright", E, 5, hit("Zap", 0, 1), art=_r("goblin_electromancer"),
       powers=[on("charm", Do("hurt", 1, "foe", when="front"))])
 small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 0, Per(2, "kinds")), art=_r("beamsplitter_mage"))
-small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), aim=(), powers=[on("laid", Do("seek", 3))])
-small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"), aim=("other",),
-      powers=[on("laid", Do("light", 1, "target", S))])
+small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), powers=[on("laid", Do("seek", 3))])
+small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"),
+      powers=[on("laid", Do("light", 1, "target", S), aim=("other",))])
 small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 0, 2), art=_r("saproling_sentinel"),
       powers=[always("bench safe"), on("foe came", Do("hurt", 2, "foe"))])
 small("petal", "Petal", L, 3, hit("Pollen", 0, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])
@@ -255,7 +256,7 @@ charm("reliefguard", "Changing of the Guard", S, Do("heal", 2, "front"), Do("swa
 charm("homesick", "Homesick", M, Do("shrink", 0, "target"), Do("unlight", 1, "target"), aim=("large",), art=_r("orzhova_the_church_of_deals"))
 charm("callback", "Call Them Back", M, Do("back", 0, "target"), aim=("ghost",), art=_k("reach_through_mists"))
 charm("wake", "The Wake", M, Do("eat ghost", 0, "second"), aim=("any ghost", "mine"), art=_r("obzlet"))
-charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_r("obzlet"))
+charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_k("hana_kami"))
 charm("bargain", "Bad Bargain", M, Do("fall", 0, "target"), Do("draw", 3), Do("feeds", 1), aim=("mine",), art=_r("cartel_aristocrat"))
 charm("snuff", "Pinch the Wick", M, Do("unlight", 2, "target"), aim=("foe lit",), art=_r("vizkopa_guildmage"))
 charm("fingers", "Light Fingers", M, Do("give", 2, "second"), aim=("foe lit", "mine"), art=_r("edric_spymaster_of_trest"))

@@ -9,9 +9,10 @@ from __future__ import annotations
 import itertools
 import random
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, Collection, Mapping, Optional
 
 from src.ai.finance.judge import Judge, chance
+from src.ai.finance.win import look
 from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, piece_worth
 from src.engine import finance_core as C
 from src.engine.finance_core import HIDDEN, Floor, Move, Piece
@@ -26,10 +27,14 @@ class Level:
     ahead: int = 4      # ... for so many turns of either side, and judged there
     trust: float = 10.0 # what the judge says of a line counts as so many tries of it
     worlds: int = 1     # deals of the hidden cards the lines are looked for in, where an order lies face down
+    sure: int = 0       # positions looked at for a win that is sure in this turn, and for one of theirs in the next (0: neither)
+    looks: int = 1      # how often in one turn it may look on from where a line has brought it, before it ends the turn there
 
 
-STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
+STEP = 0.004            # of two lines that end alike, the shorter
+MOVED = 0.05            # what it has to be worth to carry a Debt from one Trader to another: nobody does that for fun
 OPEN = 0.02             # what a Cash still in hand is worth while the turn goes on
+LEAST = 120             # positions a plan looks at whatever the clock says: a few hundredths of a second, and all that Regular ever has
 
 
 # ---------------------------------------------------------------- blocks
@@ -169,6 +174,7 @@ class Line:
     floor: Floor        # before the turn's end
     value: float
     cut: int = 0        # how many of the moves it takes until one turns something up, after which it may go another way (0: none does)
+    sure: bool = False  # it wins whatever is hidden and whatever they do: to be made as it stands, up to where they answer
 
 
 def ended(f: Floor, seat: int, j: Judge) -> float:
@@ -180,17 +186,19 @@ def ended(f: Floor, seat: int, j: Judge) -> float:
 
 
 def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
-         clock: Optional[Callable[[], bool]] = None) -> list[Line]:
-    """The best lines for the rest of ``seat``'s turn from ``f``, best first (each the moves to make, "end" left out)."""
+         clock: Optional[Callable[[], bool]] = None, been: Collection[tuple] = (), paid: Collection[str] = ()) -> list[Line]:
+    """The best lines for the rest of ``seat``'s turn from ``f``, best first (each the moves to make, "end" left out).
+    ``been``: where the turn has stood already, as ``look`` has it: it does not go round in a circle. ``paid``: the Traders
+    that have been repaid in it."""
     start = f.copy()
     beam = [Line((), start, ended(start, seat, j))]
     lines = list(beam)
-    seen = {start.key()}
+    seen = {look(start, seat), *been}
     left = level.nodes
     while beam and left > 0:
         grown: list[tuple[float, Line]] = []
         for line in beam:
-            repaid = frozenset([step[0][1] for step in line.moves if step[0][0] == "repay"])
+            repaid = frozenset([step[0][1] for step in line.moves if step[0][0] == "repay"]).union(paid)
             for step in steps(line.floor, seat, no_debt, repaid):
                 if left <= 0:
                     break
@@ -198,7 +206,7 @@ def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
                 left -= 1
                 if not take(child, step):
                     continue
-                key = child.key()
+                key = look(child, seat)
                 if key in seen:
                     continue
                 seen.add(key)
@@ -213,12 +221,42 @@ def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
                     continue
                 lines.append(next_)
                 grown.append((next_.value + OPEN * min(child.seats[seat].cash, 6), next_))
-            if clock is not None and clock():
+            if clock is not None and level.nodes - left >= LEAST and clock():
                 left = 0
         grown.sort(key=lambda x: -x[0])
         beam = [x[1] for x in grown[:level.width]]
     lines.sort(key=lambda x: -x.value)
     return lines
+
+
+def made(f: Floor, moves: tuple[tuple[Move, ...], ...], seat: int, j: Judge) -> Optional[Line]:
+    """These steps from ``f`` as a line; None where one of them cannot be done."""
+    g, cut = f.copy(), 0
+    for n, step in enumerate(moves, 1):
+        before = g
+        g = g.copy()
+        if not take(g, step):
+            return None
+        if not cut and (C.may_spring(before, step[-1]) or C.drew(before, g)):
+            cut = n
+    return Line(moves, g, ended(g, seat, j) - STEP * len(moves), cut)
+
+
+def plain(f: Floor, line: Line, seat: int, j: Judge) -> Line:
+    """``line`` from ``f`` without what it borrows on one Trader only to repay as much on another, where that comes to
+    next to nothing."""
+    least = line.value - MOVED
+    while True:
+        moves = [step[0] for step in line.moves]
+        for i, k in itertools.product([i for i, m in enumerate(moves) if m[0] == "borrow"], [k for k, m in enumerate(moves) if m[0] == "repay"]):
+            n = min(moves[i][2], moves[k][2])
+            less = [(*m[:2], m[2] - n) if at in (i, k) else None for at, m in enumerate(moves)]
+            fewer = made(f, tuple([step if new is None else (new,) for step, new in zip(line.moves, less) if new is None or new[2]]), seat, j)
+            if fewer is not None and fewer.floor.winner is None and fewer.value >= least:
+                line = fewer
+                break
+        else:
+            return line
 
 
 ENOUGH = 0.01           # a step of the quick player has to better the position by this much
@@ -288,10 +326,11 @@ def carry_on(f: Floor, seat: int, turns: int, j: Judge) -> float:
     return chance(j.value(f, seat))
 
 
-def redeal(f: Floor, seat: int, rng: random.Random) -> None:
+def redeal(f: Floor, seat: int, rng: random.Random, slept: Optional[Mapping[str, set[str]]] = None) -> None:
     """Deal again, in place, what ``seat`` cannot see: its library's order, the other seat's hand, library and
     face-down orders, and the days of the tape that are not shown yet. An id stays where it lies and gets another card,
-    so what the seat does see (that a card lies there) does not change."""
+    so what the seat does see (that a card lies there) does not change. ``slept``: by the id of a face-down order, what
+    has happened over it and did not wake it; it is dealt none that waits for that."""
     me, foe = f.seats[seat], f.seats[1 - seat]
     own = sorted((card for _, card in me.library), key=lambda c: c.name)
     rng.shuffle(own)
@@ -301,7 +340,9 @@ def redeal(f: Floor, seat: int, rng: random.Random) -> None:
     down: list[Piece] = []
     for h in foe.hidden:
         taken = {d.card.name for d in down}
-        at = next(i for i, card in enumerate(pool) if card.kind == HIDDEN and card.name not in taken)
+        could = [i for i, card in enumerate(pool) if card.kind == HIDDEN and card.name not in taken]
+        no = slept.get(h.id, ()) if slept else ()
+        at = next((i for i in could if pool[i].springs not in no), could[0])
         down.append(Piece(h.id, pool.pop(at), h.seat, h.owner))
     foe.hidden = down
     n = len(foe.hand)

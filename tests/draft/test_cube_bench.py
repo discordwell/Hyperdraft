@@ -35,7 +35,7 @@ def _():
 @card("Read the Bones")
 def _():
     s = Scene(hand=["Read the Bones"], library=["Island", "Swamp", "Forest", "Mountain"], colours="B").cast("Read the Bones")
-    s.pick("bottom", "bottom")
+    s.scry()
     assert s.names("hand") == ["Forest", "Mountain"] and s.life[0] == 18
 
 
@@ -97,7 +97,7 @@ def _():
 
 @card("Fathom Mage")
 def _():
-    s = Scene(hand=["Travel Preparations"], mine=["Fathom Mage"], colours="G").cast("Travel Preparations", "Fathom Mage", None).pick(True)
+    s = Scene(hand=["Travel Preparations"], mine=["Fathom Mage"], colours="G").cast("Travel Preparations", "Fathom Mage", None)
     assert s.size("Fathom Mage") == (2, 2) and s.names("hand") == ["Plains"]
 
 

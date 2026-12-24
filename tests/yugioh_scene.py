@@ -101,3 +101,50 @@ class Scene:
 
     def tokens(self, seat: int, name: str) -> list:
         return [m for m in self.d.mons(seat) if m.card.name == name]
+
+
+# ---- positions for the tests of the page: `python -m tests.yugioh_scene` writes them to frontend/src/table/recorded/yugioh-scenes.json
+
+def _through(s: Scene, attacker: str, target: str) -> Scene:
+    """The attack, and nobody answers it."""
+    s.do("attack", attacker, target)
+    while s.asked != (0, "main"):
+        verb, card, picks = next((m for m in s.moves() if m[0] == "pass"), s.moves()[0])
+        s.do(verb, card, *picks)
+    return s
+
+
+def scenes() -> dict[str, Scene]:
+    """Each on your own turn, but for the one that is answered."""
+    fought = dict(mine=["Elemental HERO Stratos", "Breaker the Magical Warrior"], theirs=["Sangan", "Spirit Reaper"], their_backs=["Mirror Force"],
+                  hand=["Exiled Force", "Mirror Force", "Pot of Greed"])
+    burial = Scene(first=1, backs=["Mystical Space Typhoon", "Mirror Force"], their_backs=["Premature Burial", "Sakuretsu Armor"], their_grave=["Luster Dragon"])
+    return {  # name: what a monster may still do
+        "fought": _through(Scene(**fought), "Breaker the Magical Warrior", "their Sangan"),  # Stratos may still strike
+        "over": _through(Scene(**fought), "Breaker the Magical Warrior", "their Sangan").do("summon", "Exiled Force"),  # and now he may not
+        "alone": _through(Scene(mine=fought["mine"], theirs=["Sangan"], hand=["Exiled Force"]), "Breaker the Magical Warrior", "their Sangan").do("summon", "Exiled Force"),
+        "turns": Scene(mine=["Sangan/set", "Stealth Bird"], theirs=["Command Knight"]),  # each does one thing, and that to itself
+        "sheep": Scene(hand=["Scapegoat", "Luster Dragon"], theirs=["Command Knight"]).do("play", "Scapegoat"),
+        "king": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),  # only one to give up for him
+        "kings": Scene(mine=["Sangan", "Stealth Bird"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),
+        "ice": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], backs=["Mirror Force"], their_backs=["Trade-In", "Pot of Greed"]).do("summon", "Mobius the Frost Monarch", "Sangan").pick("their Trade-In"),
+        "frog": Scene(mine=["Sangan"], grave=["Treeborn Frog"]),
+        "burial": burial.do("play", "their Premature Burial", "their Luster Dragon"),  # and your Typhoon may answer it
+    }
+
+
+def _served(s: Scene) -> dict:
+    from src.ai.yugioh.port import HAND, SEATS, DuelGame
+    from src.server.routes.table import _move
+    from src.table.games.yugioh import GAME
+
+    game = DuelGame(s.d)
+    return {"board": GAME.board(game, SEATS[0]), "moves": [_move(a) for a in HAND.legal(game, HAND.decision(game))]}
+
+
+if __name__ == "__main__":
+    import json
+    from pathlib import Path
+
+    out = Path(__file__).parents[1] / "frontend/src/table/recorded/yugioh-scenes.json"
+    out.write_text(json.dumps({name: _served(s) for name, s in scenes().items()}, separators=(",", ":")) + "\n")

@@ -1,0 +1,32 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a1_mid.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows the Devil, a very tall gentleman in shirtsleeves and a wide hat, the third shows the locomotive, the fourth shows Clinker, a small soot-black imp with a shovel. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on and close at dusk, the open footplate of a long slate-blue steam locomotive with raspberry-pink driving wheels running toward screen-left on its rails, only the back half of the engine and the front of its coal tender in the picture. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, looking straight down at the rider, unmoved. A small round-bellied soot-black imp with a jade-green neckerchief peers over the coal behind her, holding a long shovel. At the right, level with the footplate and large in the picture, a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, leans down from his saddle with one forearm on his knee, his wide hat lifted off in his other hand in greeting, the two short bone horns showing in his white hair, smiling politely up at her; his huge charcoal horse keeps pace at an easy canter. Behind them stockyard fences and bare trees go by under a violet dusk sky with a small lime-green moon. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.engine.idle.png",
+   "sha256": "a38dd798629b04d468e435007778d19066d1356ab7bd6b65985d2f63dcc49772"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.stoker.idle.png",
+   "sha256": "1c149e6a8ae8d7aba47b623e28e216018c5af0901f630fa4dfefcc595427c074"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.villain.idle.png",
+   "sha256": "94c1fae297f9734f0d4b11fee0e0b71bf840f74d63d2f9b1a339308d887f787e"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "6bc7a22f838294ade443d530c0c6b023ec301b5f4f4f088a73904bdbf2e07724"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "5171ba629fe12341b511db91caac608c115694cf755b91e5077a059ec82b2c1a",
+ "generation_id": "b0563fbf-eb8e-4f70-9806-e8fe09a66f1d",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T01-47-22-01a29cef-0fb5-7713-ae7c-83cae095d59e.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29cef-0fb5-7713-ae7c-83cae095d59e/exec-effee480-9e62-4a35-b2ee-2c7247988c66.png",
+ "wall_seconds": 157.8,
+ "tool_seconds": 99.3
+}

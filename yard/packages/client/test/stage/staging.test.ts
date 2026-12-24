@@ -12,7 +12,10 @@ import { legalOf } from "../../src/shared/app/legal.ts";
 import { parseManifest } from "../../src/shared/assets/catalog.ts";
 import { aimChip } from "../../src/encounter/chips.ts";
 import { clearTags } from "../../src/encounter/targeting.ts";
-import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { noir } from "@yard/content-noir";
+import { firstTurnState, referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
@@ -198,14 +201,24 @@ describe("the stage's staging", () => {
     for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips in no enemy's column").toBeGreaterThan(48);
   });
 
-  // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the cellar's backed-up drain with four
-  // rats standing). The engine still sends `waveIn` and counts the wave as come; the screen draws nothing for it: no
+  // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the class on Cable Street with three
+  // Pickpockets standing). The engine still sends `waveIn` and counts the wave as come; the screen draws nothing for it: no
   // figure, no tell after the fact, no words.
   it("draws nothing for a wave that comes in with nobody in it", () => {
-    const m = at("v2-cellar");
+    const state = firstTurnState(noir, "the_school_on_cable_street", { flags: ["word_out", "ragman_paying"] });
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.run.hp = state.run.maxHp = 400;
+    // The Professor came and went; his class is due next.
+    const [professor, boys] = state.screen.enc.waves;
+    professor!.came = 1;
+    professor!.due = null;
+    boys!.due = 3;
+    const m = mount({ prune: false });
+    m.store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    m.settle();
+    m.run(400);
     const d = m.driver()!.director;
     const fighters = () => [...d.rigs.values()].filter((r) => r.kind === "fighter" && r.leaveAt === null).length;
-    expect(enc(m.store.getSnapshot().obs).enemies).toHaveLength(4);
     const standing = fighters();
     let waveIn: (typeof m.cues)[number] | undefined;
     for (let turn = 0; turn < 4 && waveIn === undefined; turn++) {
@@ -347,7 +360,7 @@ describe("the stage's staging", () => {
     // A Jab leaves him standing: no tag.
     expect(clearTags(session, plays("jab"), e.enemies).size).toBe(0);
     expect(aimChip({ then: "passed", comes: [], text: "the case is passed" })).toMatchObject({ family: "case", sym: "folder", n: null });
-    expect(aimChip({ then: "again", comes: [{ enemy: "goon" as never, name: "Goon", count: 2 }], text: "2 Goons come in again" })).toMatchObject({ sym: "again", n: "2" });
+    expect(aimChip({ then: "again", comes: [{ enemy: "goon" as never, name: "Goon", count: 2, said: "2 Goons" }], text: "2 Goons come in again" })).toMatchObject({ sym: "again", n: "2" });
   });
 
   // Screen look 1, defect 6: the tag on a killing blow at the last one standing was the tell's own paper chip, with no

@@ -46,11 +46,20 @@ div.enc-band { cursor: default; }
 }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
-.enc-tip {
-  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
-  width: 280px; padding: 8px 10px; z-index: var(--z-inspect); pointer-events: none; text-align: left;
-  border: var(--stroke) solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-hard); text-transform: none;
+.kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
+.kw-link:hover { border-bottom-style: solid; }
+/* A word inside a held explanation (Words.tsx TipTerm): a way on in, underlined by its own decoration, since under a finger
+   its padding reaches a tap's height and a border would stand at the padding's foot, through the next line. */
+.kw-in { cursor: pointer; border-bottom-color: transparent; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.kw-in:hover, .kw-in[data-in-open] { text-decoration-style: solid; }
+.kw-in[data-in-open] { text-decoration-thickness: 2px; }
+:root[data-input="touch"] .kw-in, [data-form="phone"] .kw-in { padding: 14px 3px; margin: 0 -3px; }
+.kw-name { font-size: var(--fs-md); }
+.kw.kw-chip, :root[data-input="touch"] .kw.kw-chip, [data-form="phone"] .kw.kw-chip {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 28px; margin: 0; padding: 0 10px;
+  border: var(--stroke-hair) solid var(--ink); border-radius: var(--radius); font-size: var(--fs-sm); text-decoration: none;
 }
+.kw.kw-chip.kw-tap { min-height: 44px; min-width: 44px; }
 `;
 
 let installed = false;

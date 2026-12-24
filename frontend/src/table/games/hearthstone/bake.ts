@@ -5,8 +5,9 @@ import type { Baked, Job } from './paint/worker';
 export type { Baked, Job };
 
 const HANDS = Math.min(4, Math.max(2, (typeof navigator === 'undefined' ? 2 : navigator.hardwareConcurrency || 2) - 2));
-/** What is wanted first: the largest things on the page, then the cards, then what is only made ahead. */
+/** What is wanted first: the largest things on the page, then the cards, the larger ones before the small, then what is only made ahead. */
 const FIRST: Partial<Record<Job['what'], number>> = { room: 0, field: 1, trough: 2, kiln: 2 };
+const rankOf = (job: Job): number => FIRST[job.what] ?? 4 - Math.min(1, ('k' in job ? job.k * job.k : 1) * job.w * ('h' in job ? job.h : job.w) / 400_000);
 const AHEAD = 9;
 const canBake = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
@@ -27,6 +28,11 @@ let count = 0;
 function hire(): Worker {
   hands++;
   return new Worker(new URL('./paint/worker.ts', import.meta.url), { type: 'module' });
+}
+
+/** Everybody at work before there is any: the door paints as soon as it is there. */
+export async function warm(): Promise<void> {
+  while (canBake && hands < HANDS) idle.push(hire());
 }
 
 function next() {
@@ -52,7 +58,7 @@ export const keyOf = (job: Job): string => JSON.stringify(job);
 
 /** The picture, or null where this browser cannot paint it or the painting did not come. */
 export function bake(job: Job, ahead = false): Promise<Baked | null> {
-  const key = keyOf(job), rank = ahead ? AHEAD : FIRST[job.what] ?? 3;
+  const key = keyOf(job), rank = ahead ? AHEAD : rankOf(job);
   let there = asked.get(key);
   if (there) {
     const waits = queue.find((order) => order.key === key);
@@ -60,7 +66,7 @@ export function bake(job: Job, ahead = false): Promise<Baked | null> {
   } else {
     there = canBake ? new Promise((done) => {
       queue.push({ key, rank, job, done });
-      next();
+      if (queue.length === 1) void Promise.resolve().then(next); // all that is asked for in one go is there when the first of it is taken
     }) : Promise.resolve(null);
     asked.set(key, there);
   }

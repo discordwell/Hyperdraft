@@ -6,14 +6,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActNo, EventBlock, GameState, KitPiece, LeadId, LogEntry, Observation } from "@yard/core";
-import { contentHash, initialRun, REFUSED_FIND_GOLD, SCHEMA, seed } from "@yard/core";
+import type { ActNo, CardId, EventBlock, FoundPiece, GameState, KitPiece, LeadId, LogEntry, Observation } from "@yard/core";
+import { contentHash, initialRun, nobodyCalls, REFUSED_FIND_GOLD, SCHEMA, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { receiptOf } from "../../src/shared/session/receipt.ts";
+import { findSettled, receiptOf } from "../../src/shared/session/receipt.ts";
 import { FindPaid } from "../../src/run/Reward.tsx";
 import { landedKinds } from "../../src/shared/ui/Piece.tsx";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -25,16 +25,17 @@ const BELL: KitPiece = { kind: "bell", name: "A service bell", from: "ashworths_
 const RAIN = "a3_1_the_man_in_the_rain" as LeadId;
 const LAMPS = "a3_2_the_lamplighters_round" as LeadId;
 
-/** A board in `act` on day 4 with `kit` (Act 3 only) and `leads` open. */
-function board(act: ActNo, kit: readonly KitPiece[] | null, leads: readonly LeadId[]): Store {
+/** A board in `act` on day 4 with `kit` (Act 3 only) and `leads` open; or another `screen` of that day. */
+function board(act: ActNo, kit: readonly KitPiece[] | null, leads: readonly LeadId[], screen: GameState["screen"] = { screen: "board" }): Store {
   const run = initialRun(noir, { seed: seed(5), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: [] });
   run.act = act;
   run.day = 4;
   if (kit !== null) run.kit = [...kit];
   run.leads = leads.map((lead) => ({ lead, lastDay: 7, soured: false }));
   run.offered = [...leads];
+  nobodyCalls(noir, run);
   run.actLog = { ...run.actLog, followed: 1 };
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen };
   const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
   store.setSettings({ speed: "instant" });
   store.load(saveSession(noir, state));
@@ -104,6 +105,29 @@ describe("a lead's find", () => {
   });
 });
 
+describe("a piece for a full kit", () => {
+  it("stands beside the kit's three, each with its symbol, what it does and a button that leaves it; the slip then says what became of it", async () => {
+    await assets();
+    const trolley: KitPiece = { kind: "bell", name: "A trolley bell", from: "the_last_car_up_the_hill" as KitPiece["from"], elite: false };
+    const taper: KitPiece = { kind: "candle", name: "A lamplighter's taper", from: "caller", elite: false };
+    const hymn: FoundPiece = { kind: "chant", name: "The choir's hymn", from: "the_choir_that_isnt" as FoundPiece["from"], elite: true };
+    const then = { screen: "reward" as const, queue: [], later: [{ choice: "prizeCards" as const, cards: ["straight_right" as CardId] }], followUps: [], bossClosed: false };
+    const page = render(board(3, [BOOK, trolley, taper, CHALK], [], { screen: "study", left: 1, does: "leavePiece", piece: hymn, then }));
+    expect([...page.matchAll(/data-piece-offer="([a-z]+)"/g)].map((m) => m[1])).toEqual(["bell", "candle", "chalk", "chant"]);
+    expect(tagsWith(page, { "data-piece-offer": "chant", "data-new": "true" })).toHaveLength(1);
+    expect([...page.matchAll(/data-action-key="(leavePiece:[a-z]+)"/g)].map((m) => m[1])).toEqual(["leavePiece:bell", "leavePiece:candle", "leavePiece:chalk", "leavePiece:chant"]);
+    expect(page).toContain("+15");
+  });
+
+  it("is on the slip once settled: in for the one left, or left itself for its gold", () => {
+    const step = (children: readonly unknown[]): EventBlock[] => [{ block: "reward", label: "x", children } as unknown as EventBlock];
+    expect(findSettled(step([{ e: "piece", piece: BELL, replaced: CHALK }]))).toEqual({ took: BELL, replaced: CHALK });
+    const find = { kind: "bell" as const, name: "A service bell" };
+    expect(findSettled(step([{ e: "pieceRefused", find, case: "ashworths_mirrors" }, { e: "gold", delta: REFUSED_FIND_GOLD }]))).toEqual({ refused: find, gold: REFUSED_FIND_GOLD });
+    expect(findSettled(step([]))).toBeNull();
+  });
+});
+
 describe("the receipt's find", () => {
   const obs = (view: "encounter" | "reward"): Observation => ({ run: { hp: 40, maxHp: 70 }, screen: { view, case: { name: "The Man in the Rain" }, optional: null } }) as unknown as Observation;
   const end = (children: readonly unknown[]): EventBlock[] => [{ block: "encounterEnd", label: "The Man in the Rain", children: [{ e: "encounterEnded", result: "victory", way: "cracked" }, ...children] } as unknown as EventBlock];
@@ -156,7 +180,7 @@ describe("the kit's note", () => {
   it("points at the run bar's first piece once the kit holds one, on any screen, and not before", async () => {
     const { NOTES } = await import("../../src/run/hub/Margin.tsx");
     const note = NOTES.find((n) => n.id === "kit")!;
-    expect(note.line).toBe("You'll need these in the last case, and you can carry four.");
+    expect(note.line).toBe("These help in the last case, and you can carry four.");
     expect(note.at).toContain("[data-kit-piece]");
     const snap = (store: Store) => ({ ...store.getSnapshot(), profile: { ...store.getSnapshot().profile, taught: ["first-fight"] } });
     expect(note.on(snap(board(3, [CHALK], [RAIN])))).toBe(true);

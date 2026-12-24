@@ -12,12 +12,12 @@ export interface Played<B extends Board = Board> {
   board: B;
 }
 
-export function played<B extends Board>(step: Step<B> | undefined, before: B | undefined, read: GameModule<B>['beat']): Played<B>[] {
+export function played<B extends Board>(step: Step<B> | undefined, before: B | undefined, read: GameModule<B>['beat'], met?: number): Played<B>[] {
   if (!step || !before || step.undoes !== null) return [];
   const out: Played<B>[] = [];
   let board = before;
   for (const raw of step.beats) {
-    const beat = read ? read(raw, board, step) : raw.targets?.length || raw.words || raw.set || raw.sound || cardIn(raw) !== null ? raw : null;
+    const beat = read ? read(raw, board, step, met) : raw.targets?.length || raw.words || raw.set || raw.sound || cardIn(raw) !== null ? raw : null;
     if (!beat) continue;
     board = patched(board, beat.set);
     out.push({ beat, board });
@@ -25,7 +25,7 @@ export function played<B extends Board>(step: Step<B> | undefined, before: B | u
   return out;
 }
 
-const USES = /power|abilit|activat|^use|cast/i;
+export const USES = /power|abilit|activat|^use|cast/i;
 const SPRINGS = /trap|spring|secret/i;
 
 /** The card a step holds up: one that comes out of a hand or from where nobody saw it, or a thing in play that is used for what its words say. */
@@ -48,10 +48,4 @@ export interface Held {
   id: string;
   fresh: boolean;
   glance?: boolean;
-}
-
-/** The names of the cards a step held up, its beats' too. */
-export function namesHeld(step: Step, before: Board): string[] {
-  return [cardOf(step, before), ...step.beats.map(cardIn)]
-    .flatMap((id) => (id === null ? [] : [(step.board.cards[id] ?? before.cards[id])?.name ?? []].flat()));
 }

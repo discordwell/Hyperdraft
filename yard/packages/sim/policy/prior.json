@@ -1,8 +1,9 @@
 {
  "version": 1,
+ "fitted": null,
  "about": {
   "made": "2026-12-04",
-  "what": "the prior weights (PRIOR_WEIGHTS, set to reproduce the scorer this table replaced) with the prior play rates; no fit. The newcomer skill plays by it until it is recalibrated on the refit table."
+  "what": "the prior weights (PRIOR_WEIGHTS, set to reproduce the scorer this table replaced) with the prior play rates; no fit. A game that has no table fitted on it is played by it."
  },
  "weights": {
   "dmg": 0.875,

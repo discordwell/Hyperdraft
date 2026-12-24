@@ -245,8 +245,36 @@ def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
     assert match.ended.winner is None and match.broke and match.steps[-1].kind == "over"
 
 
+def test_a_drawing_that_breaks_at_the_end_does_not_take_the_win_back(monkeypatch):
+    """Nine Fires' board broke once somebody had won, so the killing blow was refused and the match went on (2026-12-23)."""
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+    match = Match("0" * 16, Setup("cats", tuple(d.id for d in table_game("cats").decks()[:2]), None, "regular", 3))
+    rules, real = match.rules, match.rules.board
+    monkeypatch.setattr(rules, "board", lambda game, who: 1 / 0 if rules.port.outcome(game) is not None else real(game, who))
+    while match.ended is None:
+        assert match.foe_step()
+    assert match.ended.winner and not match.broke and match.steps[-1].kind == "over" and match.steps[-1].board
+    assert not [s.label for s in match.steps if "taken back" in s.label] and match.faults
+
+
 def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
+    # Every card of the hand had a question mark on it while an Ability was held that may bring one more (2026-12-24).
+    hand = [{"hand": hand, "words": words, "cards": {"a": {}, "b": {}, "c": {}}} for hand, words in ((["a", "b"], ["x"]), (["a", "b", "c"], ["x", "y"]))]
+    assert agreed(hand) == {"hand": ["a", "b", {"unsure": True}], "words": {"unsure": True}, "cards": hand[0]["cards"]}
+
+
+def test_in_a_watched_match_the_clock_begins_again_when_the_other_side_is_to_move():
+    """It ran from the deal and ever faster, so after half a minute both bots only ended their turns (as-printed, 2026-12-22)."""
+    match = Match("0" * 16, Setup("mtg", ("mono_red_netdeck",) * 2, None, "hard", 1))
+    match.patience.since -= 1000
+    late, mover = match.patience(), match.now.mover
+    while match.now.mover == mover:
+        assert match.foe_step()
+        assert match.patience() < late, "the first to move"
+    match.patience.since -= 1000
+    match.foe_step()
+    assert match.patience() < late, "the other"
 
 
 @pytest.mark.parametrize("game", GAMES)

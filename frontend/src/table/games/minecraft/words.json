@@ -15,6 +15,207 @@
  "spoken": {
   "Worker": "A mob that can mine the ground of its lane instead of striking.",
   "Oil": "At 8 oil a player is compleated and loses, Bed or no Bed.",
-  "Bed": "When you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up."
+  "Bed": "When you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.",
+  "Folk": "Come into lit lanes only.",
+  "Monster": "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.",
+  "Mob": "Folk or a monster.",
+  "Guard": "While it is not tired, enemies must strike it before anything else in its lane.",
+  "Tired": "It does nothing more, and guards nothing, until its owner's next turn.",
+  "Frozen": "Tired, and still tired through its owner's next turn.",
+  "Dark": "The cave, and everything at night, where no torch shines.",
+  "Block": "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.",
+  "Building": "Stands on a square of your base and takes strikes, and does what it says.",
+  "Gear": "You wear it: one weapon, one armor, one tool.",
+  "Graveyard": "Where cards lie once they are used, destroyed or discarded. Either side may look through both."
+ },
+ "mined": {
+  "wood": "Mined in the forest.",
+  "stone": "Mined in the hills.",
+  "iron": "Mined in the cave, and in the hills from the second time on.",
+  "redstone": "Mined in the cave.",
+  "diamond": "Mined in the cave, from the third time on."
+ },
+ "signs": {
+  "Torch": [
+   "Glows"
+  ],
+  "Steve's Helper": [
+   "Worker"
+  ],
+  "Allay Courier": [
+   "Worker",
+   "Flies"
+  ],
+  "Panda Forager": [
+   "Worker"
+  ],
+  "Alex's Scout": [
+   "Worker",
+   "Quick"
+  ],
+  "Villager Mason": [
+   "Worker"
+  ],
+  "Snow Golem": [
+   "Reach"
+  ],
+  "Wolf Pack": [
+   "Quick"
+  ],
+  "Shulker Sentry": [
+   "Reach"
+  ],
+  "Compleated Villager": [
+   "Worker"
+  ],
+  "Hollowed Villager": [
+   "Worker"
+  ],
+  "Zombie": [
+   "Burns"
+  ],
+  "Compleated Steve": [
+   "Oil"
+  ],
+  "Skeleton Archer": [
+   "Ranged",
+   "Reach"
+  ],
+  "Spider": [
+   "Climbs"
+  ],
+  "Whispering Wraith": [
+   "Flies"
+  ],
+  "Creeper": [
+   "Digs"
+  ],
+  "Phyrexian Crusader": [
+   "Oil"
+  ],
+  "Phantom": [
+   "Flies"
+  ],
+  "Cave Dweller": [
+   "Quick"
+  ],
+  "Ravager": [
+   "Digs"
+  ],
+  "Blaze": [
+   "Ranged"
+  ],
+  "Vorinclex, Voice of Hunger": [
+   "Reach"
+  ],
+  "Wither": [
+   "Flies"
+  ],
+  "Atraxa, Grand Unifier": [
+   "Reach",
+   "Flies"
+  ],
+  "Ender Dragon": [
+   "Flies"
+  ],
+  "Hidden Creeper": [
+   "Digs"
+  ],
+  "Zombie Child": [
+   "Burns"
+  ],
+  "Furnace": [
+   "Glows"
+  ],
+  "Beacon": [
+   "Glows"
+  ]
+ },
+ "decks": {
+  "builder": [
+   "Steve's Helper",
+   "Villager Mason",
+   "Panda Forager",
+   "Wolf Pack",
+   "Village Reinforcements",
+   "Crafting Table",
+   "Farm Plot",
+   "Chest",
+   "Village Watchtower",
+   "Iron Door",
+   "Beacon",
+   "Furnace",
+   "Snow Golem",
+   "Alex's Scout",
+   "Iron Golem"
+  ],
+  "miner": [
+   "Steve's Helper",
+   "Alex's Scout",
+   "Allay Courier",
+   "Elder Guardian",
+   "Shulker Sentry",
+   "Warden",
+   "Ender Dragon",
+   "Explore Map",
+   "Find Diamonds",
+   "Iron Pickaxe",
+   "Diamond Sword",
+   "Diamond Armor",
+   "Enchanting Table",
+   "Furnace",
+   "Strip Mine"
+  ],
+  "raider": [
+   "Hollowed Villager",
+   "Zombie",
+   "Skeleton Archer",
+   "Creeper",
+   "Spider",
+   "Phantom",
+   "Pillager Patrol",
+   "Ravager",
+   "Enderman",
+   "Blaze",
+   "Wither",
+   "Creeper Ambush",
+   "TNT Blast",
+   "Monster Spawner",
+   "Blood Moon"
+  ],
+  "compleated": [
+   "Compleated Villager",
+   "Compleated Steve",
+   "Phyrexian Walker",
+   "Carnophage",
+   "Phyrexian Crusader",
+   "Glissa, the Traitor",
+   "Phyrexian Arena",
+   "Mycosynth Garden",
+   "Putrefy",
+   "Vorinclex, Voice of Hunger",
+   "Atraxa, Grand Unifier",
+   "Sheoldred, the Whispering One",
+   "Glistening Oil",
+   "Disfigure",
+   "Sangromancer"
+  ],
+  "horrors": [
+   "Hollowed Villager",
+   "Shadow Crawler",
+   "Sleep-Stealer",
+   "Ratman",
+   "Cave Dweller",
+   "The Man from the Fog",
+   "Herobrine",
+   "Fog Roll",
+   "Drag to the Dark",
+   "Goatman's Hex",
+   "Creeper Ambush",
+   "Whispering Wraith",
+   "Wither Skeleton",
+   "Skinwalker",
+   "Lost Soul"
+  ]
  }
 }

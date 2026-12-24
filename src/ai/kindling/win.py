@@ -24,10 +24,16 @@ def winning(st: State, nodes: int) -> Optional[Line]:
         s.deck = [(f"?{i}{n}", BLANK) for n in range(len(s.deck))]
     foe = world.sides[1 - me]
     foe.hand = [(f"?h{n}", BLANK) for n in range(len(foe.hand))]
-    search = Search(me, st.turn, min(nodes, 300) if nodes and _far(world, me) > HOPELESS else nodes)
+    whole = min(nodes, 300) if nodes and _far(world, me) > HOPELESS else nodes
+    search = Search(me, st.turn, whole)
     line = search.line(world)
     if line is None:
         return None
+    if not foe.deck:  # what puts out the last candle now goes before the empty deck that wins after the turn
+        at_once = Search(me, st.turn, whole, now=True)
+        now = at_once.line(world)
+        if now is not None:
+            search, line = at_once, now
     i = 0
     while i < len(line) - 1:  # without what it does not need
         fewer = line[:i] + line[i + 1:]
@@ -39,8 +45,9 @@ def winning(st: State, nodes: int) -> Optional[Line]:
 
 
 class Search:
-    def __init__(self, me: int, turn: int, nodes: int):
+    def __init__(self, me: int, turn: int, nodes: int, now: bool = False):
         self.me, self.turn, self.nodes = me, turn, nodes
+        self.now = now  # by the last candle, and not by the empty deck after the turn
 
     def line(self, st: State) -> Optional[Line]:
         """How ``me`` wins from here, where it is to move."""
@@ -81,7 +88,7 @@ class Search:
     def over(self, st: State) -> bool:
         """Whether it is won, or will be as soon as the turn's last fallen are replaced."""
         if st.winner is not None:
-            return st.winner == self.me
+            return st.winner == self.me and not (self.now and st.cause == "the deck was empty")
         who, kind = C.to_move(st)
         if not st.ending or kind != "promote":
             return False
@@ -91,7 +98,11 @@ class Search:
     def beats_all(self, st: State) -> bool:
         """Whether it wins whoever comes to their front. The hardest to beat is tried first."""
         answers = sorted(_answers(st), key=lambda after: -_far(after, self.me) if after.winner is None else 0.0)
-        return all(self.over(after) or after.winner is None and self.line(after) is not None for after in answers)
+        return all(self.over(after) or self._goes_on(after) and self.line(after) is not None for after in answers)
+
+    def _goes_on(self, st: State) -> bool:
+        """Whether ``me`` has the next move of this turn: a front that falls in their turn is replaced, and they go on."""
+        return st.winner is None and st.turn == self.turn and C.to_move(st)[0] == self.me
 
 
 def _answers(st: State) -> list[State]:

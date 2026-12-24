@@ -64,6 +64,8 @@ WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
 A_LOOK = 0.5            # seconds the search for a win may take, when the table's clock runs
 ANSWER_FOR = 0.4        # what an answer must gain over letting it happen
+SHELTER = 0.7           # what it is worth that a spell cannot be countered
+_SHELTERS = "The next spell you cast this turn can't be countered"
 
 
 @dataclass
@@ -74,7 +76,8 @@ class _Node:
     done: tuple = ()        # what was done, in any order
     eye: Any = None
     drew: tuple = ()        # which steps of the line turned up a card
-    asked: tuple = ()       # and which asked for a choice on the way
+    way: tuple = ()         # its moves with the choices on the way, up to the first that turned something up
+    blind: bool = False     # one of them did
 
 
 class Bot:
@@ -89,6 +92,7 @@ class Bot:
         self.pressed = False
         self.wary = self.tier.far
         self.until: Optional[float] = None
+        self.tried: Optional[list[_Node]] = None    # a list here is filled with every line its turns' searches look at
 
     # -- one decision --------------------------------------------------------
 
@@ -184,7 +188,28 @@ class Bot:
                 return offered["pass"]
             if len(now) < len(steps):
                 steps, self.plan = now, [(None, _PASS)] if len(now) == 1 else []
-        return offered.get(steps[0][1].id, offered["pass"])
+        first = offered.get(steps[0][1].id, offered["pass"])
+        shelter = self._shelter(game, offered, best, [step for _, step in steps]) if first.kind == "cast" and self.tier.far else None
+        if shelter is not None:
+            self.plan = [(None, first)]
+            return shelter
+        return first
+
+    def _shelter(self, game: Any, offered: dict[str, Action], best: _Node, steps: list[Action]) -> Optional[Action]:
+        """Mistrise Village's ability, before a spell the other side's deck could counter with the mana it has up, when the whole
+        line is still paid and what the mana was kept for is worth no more."""
+        state = game.state
+        shelter = next((a for a in offered.values() if a.kind == "act" and _SHELTERS in state.objects[a.source].card_def.text), None)
+        foe = P._other(game, self.seat)
+        if (shelter is None or not state.zones[f"hand_{foe}"].objects or not game.mana_system.get_untapped_mana_sources(foe)
+                or not any(W.note(name).when == "answer" for name in P.PORT.known_lists(game)[foe])):
+            return None
+        world, eye = self._world(game), W.Eye.of(game, self.seat)
+        for step in (shelter, *steps):
+            if not P.PORT.apply(world, step).ok:
+                return None
+            world, eye = self._settle(world, eye)
+        return shelter if self._value(world, eye) > best.value - SHELTER else None
 
     def _line(self, world: Any, eye: W.Eye, **goal: Any) -> list[tuple[Any, Action]]:
         nodes, depth = self.tier.wins
@@ -203,20 +228,10 @@ class Bot:
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
 
-    def ways(self, game: Any, most: int) -> list[tuple[Action, ...]]:
-        """The best ways to play its main phase that begin differently, best first, each as far as its first draw or
-        choice."""
-        tried: list[_Node] = []
-        self._search(self._world(game), W.Eye.of(game, self.seat), tried)
-        first: dict[str, _Node] = {}
-        for node in sorted(tried, key=lambda n: -n.value):
-            first.setdefault(node.line[0][1].id, node)
-        return [tuple(a for _, a in node.line[:min(node.drew + node.asked, default=len(node.line)) + 1])
-                for node in list(first.values())[:most]]
-
-    def _search(self, world: Any, eye: W.Eye, tried: Optional[list] = None) -> _Node:
-        """The best line from here; every other it looked at goes into ``tried``."""
+    def _search(self, world: Any, eye: W.Eye) -> _Node:
+        """The best line from here."""
         root = best = _Node(world, self._value(world, eye), eye=eye)
+        tried = self.tried
         self.pressed = root.value < -W.WIN / 2      # it is dead next turn if it leaves things as they are
         front, seen = [root], {()}
         for _ in range(self.tier.depth):
@@ -235,12 +250,13 @@ class Bot:
                     held = _hand(child, self.seat)
                     if not P.PORT.apply(child, action).ok:
                         continue
-                    d, at = P.PORT.decision(child), (len(node.line),)
-                    asks = d is not None and d.kind in ("choice", "target")
-                    child, eye_now = self._settle(child, node.eye)
+                    at, picks = (len(node.line),), [action]
+                    child, eye_now = self._settle(child, node.eye, picks)
                     drew = any(c not in eye_now.known for c in _hand(child, self.seat) if c not in held)
+                    blind = drew or None in picks
+                    way = node.way if node.blind else (*node.way, *([action] if drew else picks[:picks.index(None)] if blind else picks))
                     grown.append(_Node(child, self._value(child, eye_now), (*node.line, (shape, action)), done, eye_now,
-                                       node.drew + at if drew else node.drew, node.asked + at if asks else node.asked))
+                                       node.drew + at if drew else node.drew, way, node.blind or blind))
             if not grown:
                 break
             if tried is not None:
@@ -253,8 +269,10 @@ class Bot:
                 break
         return best
 
-    def _settle(self, world: Any, eye: W.Eye) -> tuple[Any, W.Eye]:
-        """The seat's own choices on the way, each by a short look, until nothing waits."""
+    def _settle(self, world: Any, eye: W.Eye, picks: Optional[list] = None) -> tuple[Any, W.Eye]:
+        """The seat's own choices on the way, each by a short look, until nothing waits. They go into ``picks``, and a None
+        before one among cards that this world only guesses."""
+        picks = [] if picks is None else picks
         for _ in range(20):
             d = P.PORT.decision(world)
             if d is None or d.kind not in ("choice", "target"):
@@ -264,10 +282,15 @@ class Bot:
                 break
             hidden = [i for i in _ids(choice) if i in world.state.objects and world.state.objects[i].zone == ZoneType.LIBRARY]
             if hidden:
-                eye = eye.finds(hidden) if choice.choice_type == "library_search" else eye.looks_at(hidden)
+                if choice.choice_type == "library_search":
+                    eye = eye.finds(hidden)
+                else:
+                    eye = eye.looks_at(hidden)
+                    picks.append(None)
             options = self._pays(world, choice) or self._selections(world, choice, eye, 3 if self.tier.width > 1 else 1)
             if len(options) == 1 or self._spent_up():
                 P.PORT.apply(world, options[0])
+                picks.append(options[0])
                 continue
             mold, best = Mold(world), None
             for option in options:
@@ -279,11 +302,12 @@ class Bot:
                 worth = W.value(child, eye, score=self._score()) if P.PORT.decision(child) is None or world.state.pending_choice is not None else 0.0
                 self.spent += 1
                 if best is None or worth > best[0] + 1e-6:
-                    best = (worth, child)
+                    best = (worth, child, option)
             if best is None:
                 P.PORT.apply(world, options[0])
             else:
                 world = best[1]
+            picks.append(options[0] if best is None else best[2])
         P.let_it_happen(world)
         return world, eye
 
@@ -450,6 +474,8 @@ class Bot:
                 continue
             child, seen = self._settle(child, eye)
             value = self._value(child, seen)
+            if self.tried is not None:
+                self.tried.append(_Node(child, value, way=(a,)))
             if value > base + margin:
                 base, best, margin = value, a, 1e-6
         return best

@@ -28,6 +28,7 @@ BOSS = "boss"
 WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieves who do not break it
 
 ACTIONS = [4, 3]
+LATE = ["fewer", "less"]  # the flag that says how many more or fewer the next turn of each side has
 GAIN = 2
 START_MONEY = 5
 START_HAND = 5
@@ -145,7 +146,7 @@ class Site:
     """The whole match. Cards are numbers into ``cards``; a number says which side it belongs to and nothing more."""
 
     __slots__ = ("cards", "half", "rng", "turn", "seat", "acts", "money", "score", "hand", "deck", "gone", "won",
-                 "cells", "table", "shut", "plus", "marks", "seen", "watch", "run", "asks", "once", "flags", "over", "log")
+                 "cells", "table", "shut", "plus", "marks", "seen", "shown", "since", "watch", "run", "asks", "once", "flags", "over", "log")
 
     cards: tuple[Card, ...]
     half: int
@@ -165,6 +166,8 @@ class Site:
     plus: dict[int, int]
     marks: set[int]
     seen: set[int]
+    shown: set[int]  # cards of the guards' hand the thieves saw there, before one left it face down: ``unplaced``
+    since: set[int]  # the cards that have left the hand face down since then
     watch: list[bool]
     run: Optional[Run]
     asks: list[tuple]
@@ -184,7 +187,7 @@ class Site:
         s.won = [self.won[0][:], self.won[1][:]]
         s.cells = [c.clone() for c in self.cells]
         s.table = [self.table[0][:], self.table[1][:]]
-        s.shut, s.seen = set(self.shut), set(self.seen)
+        s.shut, s.seen, s.shown, s.since = set(self.shut), set(self.seen), set(self.shown), set(self.since)
         s.plus, s.marks = dict(self.plus), set(self.marks)
         s.watch = self.watch[:]
         s.run = self.run.clone() if self.run is not None else None
@@ -303,12 +306,14 @@ class Site:
         self.shut.discard(c)
         self.plus.pop(c, None)
         self.marks.discard(c)
+        self.shown.discard(c)
 
     def wreck(self, door: int) -> None:
         """A door is gone for good."""
         for cell in self.cells:
             if door in cell.doors:
                 cell.doors.remove(door)
+                self.seen.discard(door)
                 self.discard(door)
                 self.tell("wreck", card=door)
 
@@ -320,6 +325,7 @@ class Site:
     def score_up(self, side: int, c: int) -> int:
         """``c`` joins what ``side`` has won, for its worth now."""
         worth = self.worth(c, side)
+        self.shown.discard(c)
         self.won[side].append(c)
         self.plus[c] = worth
         self.score[side] += worth
@@ -606,12 +612,23 @@ class Site:
     def from_hand(self, c: int) -> None:
         """A guards' card leaves their hand face down. The thieves see it go only if they watch the hand; if not,
         any card they had seen there may be the one that went."""
-        self.hand[GUARDS].remove(c)
+        hand = self.hand[GUARDS]
         if self.watch[THIEVES]:
             self.seen.add(c)
         else:
-            self.seen.discard(c)
-            self.seen.difference_update(self.hand[GUARDS])
+            if not self.unplaced():
+                self.shown.clear()
+                self.since.clear()
+            self.shown.update(x for x in hand if x in self.seen)
+            self.seen.difference_update(hand)
+            if self.shown:
+                self.since.add(c)
+        hand.remove(c)
+
+    def unplaced(self) -> set[int]:
+        """The cards the thieves have seen in the guards' hand and lost sight of: each lies in that hand still or was laid, or put
+        before a place, since then."""
+        return set() if self.watch[THIEVES] else self.shown - self.seen - self.shut
 
     def _do_lay(self, c: int, place: int) -> None:
         self.acts -= self.lay_cost()
@@ -651,6 +668,7 @@ class Site:
         self.acts -= 1
         self.money[side] -= card.cost
         self.hand[side].remove(c)
+        self.shown.discard(c)
         self.tell("play", side=side, card=c, target=target[0] if target else None)
         if card.kind in (ORDER, JOB):
             self.gone[side].append(c)
@@ -875,7 +893,12 @@ class Site:
         if self.seat == THIEVES:
             for d in [d for d in self.shut if "reopens" in self.cards[d].on]:
                 self.shut.remove(d)
+                self.seen.add(d)  # they saw it closed, and know which door it is
         self.start_turn(1 - self.seat)
+
+    def acts_due(self, side: int) -> int:
+        """How many actions the next turn of ``side`` begins with, as things stand."""
+        return max(1, ACTIONS[side] + sum(f(self, c) for c, f in self.hook(side, "acts")) + self.flags.get(LATE[side], 0))
 
     def start_turn(self, side: int) -> None:
         self.turn += 1
@@ -884,8 +907,8 @@ class Site:
             self.finish(THIEVES, "time")
             return
         self.once.clear()
-        late = "fewer" if side == GUARDS else "less"
-        self.acts = max(1, ACTIONS[side] + sum(f(self, c) for c, f in self.hook(side, "acts")) + self.flags.pop(late, 0))
+        self.acts = self.acts_due(side)
+        self.flags.pop(LATE[side], None)
         if side == THIEVES:
             self.flags.pop("backed", None)
         self.flags.pop("runs", None) if side == THIEVES else None
@@ -940,7 +963,7 @@ def deal(guards: tuple[Card, list[Card]], thieves: tuple[Card, list[Card]], seed
     s.cards = tuple(order)
     s.money, s.score = [START_MONEY, START_MONEY], [0, 0]
     s.hand, s.gone, s.won = [[], []], [[], []], [[], []]
-    s.plus, s.marks, s.seen, s.watch = {}, set(), set(), [False, False]
+    s.plus, s.marks, s.seen, s.shown, s.since, s.watch = {}, set(), set(), set(), set(), [False, False]
     s.run, s.asks, s.once, s.flags, s.over = None, [], set(), {}, None
     for side in (GUARDS, THIEVES):
         s.draw(side, START_HAND)

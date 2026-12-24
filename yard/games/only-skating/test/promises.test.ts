@@ -1,4 +1,4 @@
-// Every promise of the plan (bible/plan.ts `PROMISES`, mechanic synthesis 13.2) has its example: a test in this folder
+// Every promise of the plan (bible/plan.ts `PROMISES`, mechanic synthesis 11.2) has its example: a test in this folder
 // whose title starts with the word and the promise's place in the list, and a colon. A test that is skipped or left to
 // do is no example. No title names a place past the list's end.
 //
@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { promisesNamed } from "../../../harness/checks/engine/promise-examples.check.ts";
+import { promisesNamed } from "../../../packages/lint/src/promise-examples.ts";
 import { PROMISES } from "../bible/plan.ts";
 
 const DIR = new URL(".", import.meta.url).pathname;

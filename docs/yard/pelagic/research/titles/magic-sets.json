@@ -1,0 +1,1447 @@
+{
+ "list": "magic-sets",
+ "from": "English Wikipedia, the pages List of Magic The Gathering sets",
+ "read": "2026-12-19",
+ "titles": [
+  {
+   "title": "Limited Edition Alpha",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Limited Edition Beta",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unlimited Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Revised Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Fourth Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Fifth Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Classic Sixth Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Seventh Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Eighth Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ninth Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Tenth Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic 2010",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic 2011",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic 2012",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic 2013",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic 2014",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic 2015",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic Origins",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Core Set 2019",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Core Set 2020",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Core Set 2021",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic: The Gathering Foundations",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Pre-cycle sets",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Arabian Nights",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Antiquities",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Legends",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Dark",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Fallen Empires",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ice Age",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Homelands",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Alliances",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mirage Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mirage",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Visions",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Weatherlight",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Tempest Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Tempest",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Stronghold",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Exodus",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Urza's Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Urza's Saga",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Urza's Legacy",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Urza's Destiny",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masques Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mercadian Masques",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Nemesis",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Prophecy",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Invasion Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Invasion",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Planeshift",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Apocalypse",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Odyssey Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Odyssey",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Torment",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Judgment",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Onslaught Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Onslaught",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Legions",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Scourge",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mirrodin Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mirrodin",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Darksteel",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Fifth Dawn",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kamigawa Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Champions of Kamigawa",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Betrayers of Kamigawa",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Saviors of Kamigawa",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ravnica Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ravnica: City of Guilds",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Guildpact",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dissension",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Coldsnap",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Time Spiral Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Time Spiral",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Planar Chaos",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Future Sight",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Lorwyn Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Lorwyn",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Morningtide",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Shadowmoor Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Shadowmoor",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Eventide",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Alara Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Shards of Alara",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Conflux",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Alara Reborn",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Zendikar Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Zendikar",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Worldwake",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Rise of the Eldrazi",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Scars of Mirrodin Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Scars of Mirrodin",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mirrodin Besieged",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "New Phyrexia",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Innistrad Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Innistrad",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dark Ascension",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Avacyn Restored",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Return to Ravnica Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Return to Ravnica",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Gatecrash",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dragon's Maze",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Theros Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Theros",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Born of the Gods",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Journey into Nyx",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Khans of Tarkir Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Khans of Tarkir",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Fate Reforged",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dragons of Tarkir",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Battle for Zendikar Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Battle for Zendikar",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Oath of the Gatewatch",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Shadows over Innistrad Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Shadows over Innistrad",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Eldritch Moon",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kaladesh Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kaladesh",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Aether Revolt",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Amonkhet Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Amonkhet",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Hour of Devastation",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ixalan Block",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ixalan",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Rivals of Ixalan",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Three-and-One Model",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dominaria",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Guilds of Ravnica",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ravnica Allegiance",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "War of the Spark",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Throne of Eldraine",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Theros Beyond Death",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ikoria: Lair of Behemoths",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Zendikar Rising",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kaldheim",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Strixhaven: School of Mages",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Four-set Model",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dungeons & Dragons: Adventures in the Forgotten Realms",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Innistrad: Midnight Hunt",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Innistrad: Crimson Vow",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kamigawa: Neon Dynasty",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Streets of New Capenna",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dominaria United",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Brothers' War",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Phyrexia: All Will Be One",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "March of the Machine",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "March of the Machine: The Aftermath",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Wilds of Eldraine",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Lost Caverns of Ixalan",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Murders at Karlov Manor",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Outlaws of Thunder Junction",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Bloomburrow",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duskmourn: House of Horror",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Six-set Model",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Aetherdrift",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Tarkir: Dragonstorm",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Final Fantasy",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Edge of Eternities",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Marvel's Spider-Man",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Avatar: The Last Airbender",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Lorwyn Eclipsed",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Teenage Mutant Ninja Turtles",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Secrets of Strixhaven",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Marvel Super Heroes",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Hobbit",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Reality Fracture",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Star Trek",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Nauctis: The Sunken Realm",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Marvel: Darkhold Destiny",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kamigawa: Titanbreach",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unnamed Universes Beyond Set",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Zhalfir",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "TBA",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Horizons",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Horizons 2",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Lord of the Rings: Tales of Middle-earth",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Assassin’s Creed",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Horizons 3",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Portal",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Portal Second Age",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Portal Three Kingdoms",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Starter",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Starter 1999",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Starter 2000",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Global Series",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Global Series: Jiang Yanggu & Mu Yanling",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Chronicles",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Rivals Quick Start Set",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Multiverse Gift Box",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Anthologies",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Battle Royale Box Set",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Beatdown Box Set",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deckmasters: Garfield vs. Finkel",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Premium Foil Booster",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duels of the Planeswalkers (decks)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Event Deck",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mystery Booster",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Time Spiral Remastered",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Dominaria Remastered",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ravnica Remastered",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Innistrad Remastered",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Mystery Booster 2",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "International sets",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Renaissance (French/German)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Rinascimento (Italian)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Elves vs. Goblins",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Jace vs. Chandra",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Divine vs. Demonic",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Garruk vs. Liliana",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Phyrexia vs. the Coalition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Elspeth vs. Tezzeret",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Knights vs. Dragons",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Ajani vs. Nicol Bolas",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Venser vs. Koth",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Izzet vs. Golgari",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Sorin vs. Tibalt",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Heroes vs. Monsters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Jace vs. Vraska",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Speed vs. Cunning",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks Anthology",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Elspeth vs. Kiora",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Zendikar vs. Eldrazi",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Blessed vs. Cursed",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Nissa vs. Ob Nixilis",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Mind vs. Might",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Merfolk vs. Goblins",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duel Decks: Elves vs. Inventors",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Dragons",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Exiled",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Relics",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Legends",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Realms",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Twenty",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Annihilation",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Angels",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Lore",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "From the Vault: Transform",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Signature Spellbook",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Signature Spellbook: Jace",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Signature Spellbook: Gideon",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Signature Spellbook: Chandra",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Premium Deck Series",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Premium Deck Series: Slivers",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Premium Deck Series: Fire and Lightning",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Premium Deck Series: Graveborn",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters Series",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Masters 2015 Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Eternal Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Masters 2017 Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Iconic Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters 25",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Ultimate Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Double Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Double Masters 2022 Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkits",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Refreshed Version)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (2012 Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (2014 Core Set Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (2015 Core Set Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Magic Origins Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Shadows over Innistrad Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Amonkhet Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Ixalan Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Core 2019 Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Ravnica Allegiance Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Core Set 2020 Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Deck Builder's Toolkit (Theros Beyond Death Edition)",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "(Holiday) Gift Boxes",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Shadows over Innistrad: The Gift Box",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kaladesh: The Gift Box",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Throne of Eldraine Bundle Gift Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Strixhaven",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Jumpstart",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Jumpstart 2022",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Foundations Jumpstart",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Planechase",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Planechase 2012 Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Planechase Anthology",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Archenemy",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Archenemy: Nicol Bolas",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2011",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander's Arsenal",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2013 Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2014",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2015",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2016",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander Anthology",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2017",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander Anthology Volume II",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2018",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2019",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2020 / Ikoria Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Zendikar Rising Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander Legends",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Kaldheim Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Commander 2021 / Strixhaven Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Forgotten Realms Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Midnight Hunt Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Crimson Vow Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Neon Dynasty Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "New Capenna Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Battle for Baldur's Gate / Commander Legends 2",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Warhammer 40,000 Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Brothers' War Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Wilds of Eldraine Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "The Lost Caverns of Ixalan Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Murders at Karlov Manor Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Outlaws of Thunder Junction Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Modern Horizons 3 Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Bloomburrow Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Duskmourn: House of Horror Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Foundations Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Aetherdrift Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Tarkir: Dragonstorm Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Final Fantasy Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Edge of Eternities Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Lorwyn Eclipsed Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Secrets of Strixhaven Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Marvel Super Heroes Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Reality Fracture Commander",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Conspiracy",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Conspiracy: Take the Crown",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Other sets",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Explorers of Ixalan",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Battlebond",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Collector's Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "International Collector's Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Astral",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Un-sets",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unglued",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unhinged",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unstable",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unsanctioned",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Unfinity",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Pro Tour/World Championship Decks",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Pro Tour Collector Set Inaugural Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 1997",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 1998",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 1999",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 2000",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 2001",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 2002",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 2003",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "World Championship Decks 2004",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters Editions",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters Edition",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters Edition II",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters Edition III",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Masters Edition IV",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Vintage Masters",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Tempest Remastered",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic: The Gathering Online Deck Series",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Magic Online Deck Series: Legacy Format",
+   "of": "Magic: The Gathering"
+  },
+  {
+   "title": "Momir Vig Basic Event Deck",
+   "of": "Magic: The Gathering"
+  }
+ ]
+}

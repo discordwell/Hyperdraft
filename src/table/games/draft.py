@@ -9,13 +9,14 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Result
 from src.ai.draft import quick, registry
-from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, new_game, read
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, go_on, new_game, read
 from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS
 from src.cards.cube.plans import PLANS
 from src.engine import draft_core as D
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _draft_board as view
+from src.table.games._comes import shown_first
 from src.table.games._mtg_tell import tell
 
 _OWN_AFFAIR = ("send", "home", "send_all", "guard", "unguard", "hold", "first")  # what comes before a move is one
@@ -33,22 +34,25 @@ class _Watched:
         said = {s: _said(game, a, s) for s in readers}
         still = {s: view.board(game, SEATS[s]) for s in readers}
         told: dict[int, list[Happening]] = {s: [] for s in readers}
+        lay = [i for i, o in g.obj.items() if o.zone in ("hand", "lib", "grave")]
 
         def hear(kind: str, source: Optional[str], facts: dict[str, Any]) -> None:
             for s in readers:
-                told[s].append(view.happening(game, s, kind, source, facts))
+                told[s].append(view.happening(game, s, kind, source, facts, told[s][-1].board if told[s] else still[s]))
 
         g.witness = hear
         try:
             result = super().apply(game, a)
         finally:
             g.witness = None
+        obj, played = game.g.obj, {a.source, *(h.source for things in told.values() for h in things if h.kind == "cast")}
+        came = [i for i in lay if i not in played and obj[i].zone == "bf" and obj[i].card.creature]
         for s, things in told.items():
             own = None      # what the move leaves; where something else happens first (they let it through), as it was
             if things:
                 own = things.pop(0).board if _is_the_move(a, things[0]) else still[s]
             things.insert(0, Happening("move", said[s], own))
-        game.told = {SEATS[s]: things for s, things in told.items()}
+        game.told = {SEATS[s]: shown_first(things, came, lambda i: obj[i].card.mv) for s, things in told.items()}
         return result
 
 
@@ -66,9 +70,25 @@ def _said(game: DraftGame, a: Action, reader: int) -> str:
         return ""
     if a.id.startswith("go:"):
         return a.label
+    if a.kind == "choose" and isinstance(option := read(a.id)[1], tuple) and option[0] == "scry":
+        return f"Scry: {len(option[1])} on top, {len(option[2])} on the bottom"
     if a.kind == "choose" and any(t in g.obj and not view.visible(g, t, reader) for t in a.targets):
         return "Chooses a card"
     return Words(g, reader).move(read(a.id))
+
+
+def _no_more(game: DraftGame, me: int) -> Optional[DraftGame]:
+    """A look ahead at the first of "up to two": as if nothing else were chosen, for what it does would not show before
+    the second is."""
+    g = game.g
+    if g.quiet != me or g.ask is None or g.ask.seat != me or None not in g.ask.options:
+        return None
+    waits = D.being_aimed(g, me) if g.ask.window == "trigger" else None
+    if waits is None or not waits.tg:
+        return None
+    then = game.copied()
+    go_on(then, ("pick", None))
+    return then
 
 
 class _BotPort(_Watched, DraftPort):
@@ -101,7 +121,10 @@ class DraftTable(TableGame):
         return Dealt(game, SEATS, bots)
 
     def board(self, game: DraftGame, seat: str) -> dict[str, Any]:
-        return view.board(game, seat)
+        board = view.board(game, seat)
+        if (then := _no_more(game, SEAT_INDEX[seat])) is not None:
+            board = {**view.board(then, seat), "ask": board["ask"]}
+        return board
 
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)
@@ -120,19 +143,22 @@ class DraftTable(TableGame):
 
     def foresee(self, game: DraftGame, action: Action, seat: str) -> tuple[Result, bool]:
         """The move, and what it sets going if the other side lets it all happen: not sure where that side has a card
-        and mana, or something on the table, to answer with."""
-        g, asked = game.g, []
+        and mana, or something on the table, to answer with, nor of "up to two" before the second is chosen."""
+        g, asked, game.struck = game.g, [], None
+        fights = g.step in view.FIGHTING and bool(g.att)
 
         def hear(kind: str, _source: Optional[str], facts: dict[str, Any]) -> None:
             if kind == "unasked" and D.armed(g, facts["seat"], facts["window"]):
                 asked.append(facts["window"])
+            elif kind == "damage" and fights:
+                game.struck = view.struck(game, facts["strikes"])
 
         g.witness = hear
         try:
             result = self.hand.apply(game, action)
         finally:
             g.witness = None
-        return result, not asked
+        return result, not asked and _no_more(game, SEAT_INDEX[seat]) is None
 
     def heard(self, game: DraftGame, action: Action) -> str:
         return _said(game, action, 1 - game.g.ask.seat)

@@ -11,7 +11,8 @@ A bet is plain values for the board::
     {"rivals": [["knives", 8, True], ...],   # their cat by its key, its number here, whether it beats yours
      "won": {"you": {"points": [3, 6, 8], "better": [0, 0, 0]}, "foe": {...}},   # what each house changes by: the least,
      "lost": {...},                                                   # the usual and the most. None: it cannot come to that
-     "asks": ["foe"]}                         # who may have something to choose then
+     "asks": ["foe"],                         # who may have something to choose then
+     "answered": {"you": {"points": 3, "better": 0}, "foe": {...}}}   # of a lead: what each house changes by when they answer it well
 """
 from __future__ import annotations
 
@@ -37,6 +38,36 @@ def _brought(h: E.House, me: int, best: int, other: int, winner: int) -> list[Op
 
 
 Worth = tuple[int, ...]
+
+
+#: How likely it is at least that they hold an answer as good for them as the one a lead is told by. In matches of Hard
+#: against Hard (more than 1000 leads) what stood over a cat for its own house was then kept or bettered 95 times of 100,
+#: and no more came to the other house 95 times of 100. By the middle of all answers it was 52 and 80 of 100. With nothing
+#: but what is sure whatever they answer, two of three leads would promise nothing.
+LIKELY = 0.3
+#: What it is worth to a house, in points, that its cats are 1 better.
+BETTER_IS = 0.5
+
+
+def swing(end: Worth) -> float:
+    """How good for ``me`` what changed is."""
+    return end[0] - end[2] + BETTER_IS * (end[1] - end[3])
+
+
+def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str, int]]:
+    """What comes of a lead when they answer it as well as they can: by their best cat among as many as they hold, drawn
+    from those ``me`` cannot rule out, so that with a chance of ``LIKELY`` they hold one that is as good for them. ``met``:
+    what comes of each cat they may answer with, once everybody has chosen."""
+    hand = h.hand[1 - me]
+    seen = {c for c in hand if h.seen[me] >> c & 1}
+    held, left, none = len(hand) - len(seen), len(met) - len(seen), 1.0
+    for cat in sorted(met, key=lambda cat: (swing(met[cat]), cat)):
+        none = 0.0 if cat in seen else none * (left - held) / left
+        left -= cat not in seen
+        if 1 - none >= LIKELY:
+            break
+    end = met[cat]
+    return {"you": {"points": end[0], "better": end[1]}, "foe": {"points": end[2], "better": end[3]}}
 
 
 def ends(w: E.House, me: int) -> tuple[Worth, list[Worth]]:
@@ -67,7 +98,7 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
                else [(h.trick.lead, h.trick.place)])
     met: dict[int, list[tuple[int, bool]]] = {}
     come: dict[bool, list[list[tuple[Worth, list[Worth]]]]] = {True: [], False: []}  # by whether you win, a list for each cat met
-    asks = set()
+    asks, answered = set(), {}
     was = _worth(h, me)
     for rival, at in against:
         lead, answer = (cat, rival) if leads else (rival, cat)
@@ -89,9 +120,11 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
                 asks.add("you" if wins else "foe")
             best_end, open_ = ends(w, me)
             here.append((_since(best_end, was), [_since(end, was) for end in open_]))
+        answered[rival] = sorted(best for best, _ in here)[len(here) // 2]
     rivals = [[h.cats[c].key, _one({n for n, _ in seen}), _one({b for _, b in seen})] for c, seen in met.items()]
     rivals.sort(key=lambda r: ({True: 0, None: 1, False: 2}[r[2]], -(r[1] or 0), r[0]))
-    return {"rivals": rivals, "won": _spans(come[True]), "lost": _spans(come[False]), "asks": sorted(asks)}
+    return {"rivals": rivals, "won": _spans(come[True]), "lost": _spans(come[False]), "asks": sorted(asks)} | (
+        {"answered": _answered(h, me, answered)} if leads else {})
 
 
 def asks(h: E.House, me: int, cat: int) -> bool:

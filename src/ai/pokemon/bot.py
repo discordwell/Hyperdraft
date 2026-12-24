@@ -24,7 +24,7 @@ from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
     "regular": Effort(wide=1, deals=0, ahead=0, win=300, most=2),
-    "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000),
+    "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000, plans=2, last=4),
 }
 CEILING_S = 3.0  # with a clock only: a person is waiting
 
@@ -41,6 +41,7 @@ class Bot:
         self.plan: Optional[tuple[Game, win.Line]] = None  # the rest of a sure win, and the position it goes on from
         self.watch: Optional[win.Watch] = None  # its look at the ways to end this turn
         self.sought: tuple = ()  # what it knew when it last looked for one
+        self.keeps = (0, "")  # the turn, and the Pokémon worth two Prize cards that is better off in the hand for that long
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
         return PORT.action(game, self.me, self.move(game))
@@ -84,7 +85,7 @@ class Bot:
         if known == self.sought:
             return None
         self.sought = known
-        line = win.winning(game, self.me, self.budget.win)
+        line = win.winning(game, self.me, self.budget.win, self.budget.most)
         return line if line is not None and len(line) <= self.budget.most else None
 
     def spared(self, game: Game, tried: list[Tried]) -> Move:
@@ -123,10 +124,18 @@ class Bot:
         if self.clock is not None:
             clock, until = self.clock, self.clock() + CEILING_S
             late = lambda: clock() > until  # noqa: E731
-        tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late)
+        tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late, self.kept(game))
+        if tried[0].keeps:  # then the rest of the turn is thought over as one without it
+            self.keeps = (game.turn, tried[0].keeps)
+            self.nodes += plays
+            tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late, self.kept(game))
         self.nodes += plays
         self.tried = tried if plays else []
         return tried
+
+    def kept(self, game: Game) -> str:
+        turn, card = self.keeps
+        return card if turn == game.turn else ""
 
     def lines(self, game: Game, most: int) -> list[list[Move]]:
         """Its best moves, best first, each with what it would do after it, up to the first thing that turns up. A sure win

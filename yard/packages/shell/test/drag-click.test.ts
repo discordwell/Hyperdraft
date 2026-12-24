@@ -1,0 +1,164 @@
+// A press that lifted a card is a drag (ui/drag.ts): the browser's click after a small one presses nothing; and a hold
+// that opened the card's words and then dragged it leaves the card taking no later click (ui/Tip.tsx `Tips.lifted`).
+// The browser's own order is gfx/input/drag-click.touch.spec.ts.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DragStore, startDrag } from "../src/ui/drag.ts";
+import { TIP_PRESS_MS, tips } from "../src/ui/Tip.tsx";
+
+let win: EventTarget;
+
+beforeEach(() => {
+  win = new EventTarget();
+  vi.stubGlobal("window", win);
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] as never[] }));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tips.clear();
+  vi.unstubAllGlobals();
+});
+
+const pointer = (type: string, at: { readonly x: number; readonly y: number }, pointerType = "touch") =>
+  Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType, button: 0, clientX: at.x, clientY: at.y });
+
+/** A click on the page, as the browser sends it after a release: whether something on the way took it. */
+const click = (): boolean => {
+  const e = new Event("click", { cancelable: true });
+  win.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+
+describe("a card lifted a little and let go", () => {
+  for (const kind of ["touch", "mouse"]) {
+    // Regression (shell-touch verify, 2026-12-19): a finger lifted a card 7 px and let go; the card sprang back and the
+    // browser's click reached it too, so a game whose tap picks a card up did both.
+    it(`by ${kind}: springs back, and its click presses nothing`, () => {
+      const store = new DragStore();
+      const down = { x: 100, y: 600 };
+      startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", down, kind) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+      win.dispatchEvent(pointer("pointermove", { x: 100, y: 593 }, kind));
+      expect(store.get()).toMatchObject({ uid: 7 });
+      win.dispatchEvent(pointer("pointerup", { x: 100, y: 593 }, kind));
+      expect(store.getBack()).toMatchObject({ uid: 7 });
+      expect(click(), "the release's click is taken").toBe(true);
+      expect(click(), "and only that one").toBe(false);
+    });
+  }
+
+  it("a press that never lifted its card keeps its click: a tap is a tap", () => {
+    const store = new DragStore();
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 600 }) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    win.dispatchEvent(pointer("pointermove", { x: 102, y: 598 }));
+    win.dispatchEvent(pointer("pointerup", { x: 102, y: 598 }));
+    expect(click()).toBe(false);
+  });
+});
+
+describe("a hold that opened a card's words, then dragged it", () => {
+  // Regression (shell-touch verify, 2026-12-19): the card's flag that takes its release click stayed set after the
+  // press became a drag (no click came to it), so on a device with a finger and a mouse its next mouse click or Enter
+  // was swallowed once.
+  it("leaves the card taking no later click once the drag has lifted it", () => {
+    vi.useFakeTimers();
+    const card = { isConnected: true } as HTMLElement;
+    const flag = { took: false };
+    const down = { x: 100, y: 600 };
+    tips.touchDown({ id: tips.id(), el: card, from: card, words: () => ({ title: "Strike", line: "Deal 6." }), acts: true, took: () => void (flag.took = true), untook: () => void (flag.took = false) }, { pointerId: 1, clientX: down.x, clientY: down.y });
+    const store = new DragStore();
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", down) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    vi.advanceTimersByTime(TIP_PRESS_MS + 50);
+    expect(tips.get()?.words.title, "the hold opened the card's words").toBe("Strike");
+    expect(flag.took).toBe(true);
+    win.dispatchEvent(pointer("pointermove", { x: 160, y: 500 }));
+    expect(store.get()).toMatchObject({ uid: 7 });
+    win.dispatchEvent(pointer("pointerup", { x: 160, y: 500 }));
+    expect(flag.took, "the card waits for no click of that press").toBe(false);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): a card there was no energy for, dragged at a foe, did nothing and said nothing.
+describe("a card that can go nowhere", () => {
+  it("is not lifted by a drag, which asks once why, and whose click picks nothing up", () => {
+    for (const kind of ["mouse", "touch"]) {
+      const store = new DragStore();
+      const [refuse, onDrop] = [vi.fn(), vi.fn(() => "none" as const)];
+      startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 600 }, kind) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop, away: true, refuse, store });
+      for (const y of [597, 580, 500]) win.dispatchEvent(Object.assign(pointer("pointermove", { x: 110, y }, kind), { buttons: 1 }));
+      expect(store.get()).toBeNull();
+      expect(refuse.mock.calls).toEqual([[{ x: 110, y: 597 }]]);
+      win.dispatchEvent(pointer("pointerup", { x: 110, y: 500 }, kind));
+      expect(click()).toBe(true);
+      expect(onDrop).not.toHaveBeenCalled();
+    }
+  });
+});
+
+// The owner, 2026-12-22: a card laid on a game's board is moved by hand, and held off the board it goes back to the hand.
+describe("a card lifted off a board", () => {
+  const board = (type: string, at: { readonly x: number; readonly y: number }, buttons: number) => Object.assign(pointer(type, at, "mouse"), { buttons });
+  function lifted(away: boolean) {
+    const store = new DragStore();
+    const dropped: (string | null)[] = [];
+    startDrag({ uid: 7, from: "block:1", event: board("pointerdown", { x: 100, y: 600 }, 1) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: (_, target) => (dropped.push(target), "taken"), away, store });
+    win.dispatchEvent(board("pointermove", { x: 300, y: 200 }, 1));
+    expect(store.get()).toMatchObject({ uid: 7, over: null });
+    return { store, dropped };
+  }
+
+  it("let go on no target asks the page, where the page says so, and springs back where it does not", () => {
+    const off = lifted(true);
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(off.dropped).toEqual([null]);
+    expect(off.store.getBack()).toBeNull();
+    const stays = lifted(false);
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(stays.dropped).toEqual([]);
+    expect(stays.store.getBack()).toMatchObject({ uid: 7 });
+  });
+
+  it("springs back on Escape, which closes nothing else, and the release after it drops nothing", () => {
+    const { store, dropped } = lifted(true);
+    const page = vi.fn();
+    win.addEventListener("keydown", page);
+    win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    expect(store.get()).toBeNull();
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    expect(page).not.toHaveBeenCalled();
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(click(), "the release's click presses nothing").toBe(true);
+    expect(dropped).toEqual([]);
+    win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    expect(page, "with nothing held, Escape is the page's").toHaveBeenCalledTimes(1);
+  });
+
+  // Regression (a player's look, 2026-12-22): the other button, pressed to put a held card back, opened the words of what
+  // lay under it, and the release played the card there.
+  it("springs back when the mouse's other button is pressed, which opens nothing, and the release drops nothing", () => {
+    const { store, dropped } = lifted(true);
+    const page = vi.fn();
+    win.dispatchEvent(board("pointermove", { x: 300, y: 200 }, 3));
+    win.addEventListener("contextmenu", page);
+    expect(store.get()).toBeNull();
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    const menu = new Event("contextmenu", { cancelable: true });
+    win.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    expect(page).not.toHaveBeenCalled();
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(click(), "the release's click presses nothing").toBe(true);
+    expect(dropped).toEqual([]);
+    // The next press's own menu opens as ever.
+    win.dispatchEvent(board("pointerdown", { x: 300, y: 200 }, 2));
+    win.dispatchEvent(new Event("contextmenu", { cancelable: true }));
+    expect(page).toHaveBeenCalledTimes(1);
+  });
+
+  it("springs back when the mouse comes back over the window with its button up", () => {
+    const { store, dropped } = lifted(true);
+    win.dispatchEvent(board("pointermove", { x: 320, y: 220 }, 0));
+    expect(store.get()).toBeNull();
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    expect(dropped).toEqual([]);
+  });
+});

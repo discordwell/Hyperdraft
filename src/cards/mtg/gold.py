@@ -44,8 +44,8 @@ def jeskai_revelation_resolve(targets: list, state: GameState) -> list[Event]:
     events = []
     for oid in groups[0]:
         events += return_to_owners_hand(oid, state, spell.id)
-    for tid in groups[1]:
-        if tid in state.players or (tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
+    for tid in groups[1]:       # what it has just returned takes no damage
+        if tid in state.players or (tid not in groups[0] and tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
             events.append(Event(type=EventType.DAMAGE,
                                 payload={'target': tid, 'amount': 4, 'is_combat': False,
                                          'is_player': tid in state.players, 'source': spell.id},

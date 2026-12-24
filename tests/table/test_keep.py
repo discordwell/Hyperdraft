@@ -1,6 +1,7 @@
 """A match goes on from its position when the rules under it have changed (``src/table/keep.py``, ``Match.stood``)."""
 from __future__ import annotations
 
+import gc
 import importlib
 import inspect
 import json
@@ -8,6 +9,7 @@ import os
 import random
 import threading
 import time
+import types
 from dataclasses import replace
 from pathlib import Path
 
@@ -233,6 +235,74 @@ def test_a_match_without_its_position_shows_no_other_board(tmp_path, monkeypatch
     with pytest.raises(Stale):
         store.load(on.id, tmp_path)
     assert store.setup_of(on.id, tmp_path) == on.setup
+
+
+@pytest.mark.parametrize("game", GAMES)
+@pytest.mark.parametrize("today", [True, False])
+def test_a_match_without_its_position_goes_on_where_its_cards_lie_as_they_lay(game, today, tmp_path, monkeypatch):
+    """The site had no room for positions and ran the rules in another form than before: seven games refused every match that was
+    open, though not a card lay elsewhere (2026-12-24). What was written before that day holds no such mark, and is believed."""
+    match = begin(game, 12)
+    walk(match, random.Random(4), 8)
+    monkeypatch.setattr(store, "FREE_LEAST", 1 << 62)
+    store.save(match, tmp_path)
+    path = tmp_path / f"{match.id}.json"
+    record = json.loads(path.read_text())
+    assert "steps" not in record
+    path.write_text(json.dumps({**{k: v for k, v in record.items() if today or k != "lies"}, "mark": "of other rules"}))
+    kept, _ = store.load(match.id, tmp_path)
+    told = [*(s.label for s in match.steps), *([] if match.ended else [UPDATED])]
+    assert [s.label for s in kept.steps] == told and kept.board() == match.board() and kept.undo_refusal == match.undo_refusal
+    store.save(kept, tmp_path)
+    assert [s.label for s in store.load(match.id, tmp_path)[0].steps] == told, "a page that is open has counted its steps"
+
+
+@pytest.mark.parametrize("position", [True, False])
+@pytest.mark.parametrize("before", [True, False])
+def test_a_match_that_is_over_is_the_same_whether_its_hidden_cards_were_turned_over_or_not(before, position, tmp_path, monkeypatch):
+    """A trap that lay open at the end was a card that lies elsewhere, and the match was refused after the next update (2026-12-24).
+    ``before``: it was kept when its game turned nothing over yet."""
+    rules = type(table_game("hearthstone"))
+
+    def opened(self, game, seat):
+        board = self.board(game, seat)
+        return {**board, "opened": sorted(board["cards"])[:2]}
+    if not before:
+        monkeypatch.setattr(rules, "at_end", opened)
+    if not position:
+        monkeypatch.setattr(store, "FREE_LEAST", 1 << 62)
+    match = begin("hearthstone", 12)
+    walk(match, random.Random(4), 8)
+    match.concede()
+    store.save(match, tmp_path)
+    monkeypatch.setattr(rules, "at_end", opened)
+    if position:
+        monkeypatch.setattr(Match, "replay", lambda *_a, **_k: (_ for _ in ()).throw(Stale("the rules have changed")))
+    else:
+        path = tmp_path / f"{match.id}.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "mark": "of other rules"}))
+    kept, _ = store.load(match.id, tmp_path)
+    assert kept.ended == match.ended and len(kept.steps) >= len(match.steps)
+
+
+@pytest.mark.parametrize("game", KEPT)
+def test_a_position_reads_the_same_however_a_class_orders_its_fields(game):
+    """A compiled class has its fields in another order than the same class in plain Python (2026-12-24)."""
+    rules, match = table_game(game), begin(game, 7)
+    walk(match, random.Random(7), 12)
+    text, turned, todo = rules.position(match.game)["position"], set(), [match.game]
+    while todo:
+        thing = todo.pop()
+        own = getattr(thing, "__dict__", None)
+        if id(thing) in turned or isinstance(thing, (type, types.ModuleType, types.FunctionType)):
+            continue
+        turned.add(id(thing))
+        if type(own) is dict and type(thing).__module__.startswith(keep.OURS):
+            fields = list(own.items())
+            own.clear()
+            own.update(reversed(fields))
+        todo += gc.get_referents(thing)
+    assert rules.position(match.game)["position"] == text
 
 
 @pytest.mark.parametrize("short", ({"FREE_LEAST": 1 << 62}, {"HELD_MOST": -1}))

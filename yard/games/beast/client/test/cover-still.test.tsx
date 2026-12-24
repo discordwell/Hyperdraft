@@ -18,9 +18,9 @@ import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
 
-// The title's canvas says whether it was told to stand still; the rest of the 3D module is the real one.
-vi.mock("../skin/theatre.tsx", async (real) => ({
-  ...(await real<typeof import("../skin/theatre.tsx")>()),
+// The title's canvas says whether it was told to stand still; the rest of what the page reads of the 3D is the real one.
+vi.mock("../skin/site.tsx", async (real) => ({
+  ...(await real<typeof import("../skin/site.tsx")>()),
   Broadcast: ({ still }: { readonly still: boolean }) => createElement("canvas", { "data-cinema": "title", "data-still": String(still) }),
 }));
 
@@ -55,6 +55,17 @@ describe("the cover's 3D title", () => {
   it("moves on a running clock, and stands still at reduced motion", async () => {
     expect(await stillOn(new RunningClock(), "full")).toBe("false");
     expect(await stillOn(new RunningClock(), "reduced")).toBe("true");
+  });
+});
+
+describe("the cover's picture before it comes", () => {
+  it("is his own drawing, never the box of a picture that is missing", async () => {
+    const { art } = await import("../art.tsx");
+    const size = { w: 420, h: 400 };
+    const keys = [...(await coverOn(new ManualClock(), "full")).matchAll(/data-art="(char\/[^"]+)"/g)].map((m) => m[1]!);
+    expect(keys).toHaveLength(1);
+    expect(art.picture(keys[0]!)).not.toBeNull();
+    expect(art.standIn(keys[0]!)(size)).toBe(art.standIn("hero")(size));
   });
 });
 

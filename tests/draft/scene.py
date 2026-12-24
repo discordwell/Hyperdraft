@@ -130,6 +130,10 @@ class Scene:
             self.do(("pick", option))
         return self
 
+    def scry(self, *stay: str) -> "Scene":
+        """Of the cards looked at these stay on top, the next draw first; the others go under."""
+        return self.do(("pick", next(o for o in self.ask.options if [self.g.obj[i].card.name for i in o[1]] == list(stay))))
+
     def attack(self, *names: str) -> "Scene":
         """Go to combat with these; unblocked unless ``block`` is next."""
         if self.ask.kind == "main":

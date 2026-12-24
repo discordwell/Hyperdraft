@@ -74,7 +74,7 @@ def _roomy(w: World, seat: int, lit: bool | None = None) -> list[str]:
 
 
 # ── what crafting makes ─────────────────────────────────────────────────────
-_add("Torch", BLOCK, "", hp=1, keys="glows", token=True)
+_add("Torch", BLOCK, "", hp=1, keys="glows", text="One hit puts it out.", token=True)
 _add("Wall", BLOCK, "", hp=4, token=True)
 _add("Bed", BUILDING, "", hp=6, keys="bed", token=True)
 _add("Iron Sword", GEAR, "", atk=3, slot=WEAPON, text="Your strike deals {atk}.", token=True)
@@ -105,7 +105,7 @@ _add("Villager Mason", FOLK, "1w1s", 1, 3, "", "As he comes, he builds a Wall in
 
 def _panda(w: World, m: Piece, what: str, **f) -> None:
     if what == "mined" and f["seat"] == m.owner and f["lane"] == FOREST:
-        C.heal(w, m.owner, m.card.n)
+        C.heal(w, m.owner, m.card.n, by=m)
 
 
 # Makes the forest, the poorest lane, worth going to when you are hurt.
@@ -166,7 +166,7 @@ _add("Furnace", BUILDING, "2s", hp=4, keys="glows", text="Each time you or a wor
 
 
 def _harvest(w: World, m: Piece) -> None:
-    C.heal(w, m.owner, m.card.n)
+    C.heal(w, m.owner, m.card.n, by=m)
     for o in C.mobs(w, m.owner):
         C.mend(w, o, m.card.n)
 
@@ -175,15 +175,17 @@ _add("Farm Plot", BUILDING, "1w1s", hp=4, text="When your turn begins, you and y
 _add("Chest", BUILDING, "2w", hp=3, text="When your turn begins, you draw a card.", turn_begins=lambda w, m: C.draw(w, m.owner))
 
 
-def _along(w: World, seat: int, lane: int, n: int) -> None:
-    """Every enemy mob in a lane, and in the column of ``seat``'s base behind it, takes ``n``."""
-    for e in C.mobs(w, 1 - seat):
-        if (e.sq % 3 if e.lane is None else e.lane) == lane:
-            C.damage(w, e.id, n, seat)
+def _along(w: World, m: Piece, lane: int) -> None:
+    """Every enemy mob in a lane, and in the column of ``m``'s own base behind it, takes what ``m`` deals."""
+    hit = [e for e in C.mobs(w, 1 - m.owner) if (e.sq % 3 if e.lane is None else e.lane) == lane]
+    if hit:
+        C.note(w, "shoots", id=m.id, target=hit[0].id, n=m.card.n)
+    for e in hit:
+        C.damage(w, e.id, m.card.n, m.owner)
 
 
 def _tower(w: World, m: Piece) -> None:
-    _along(w, m.owner, m.sq % 3, m.card.n)
+    _along(w, m, m.sq % 3)
 
 
 # Keeps one lane free of small mobs, from its ground to your back wall. Which lane is the question.
@@ -251,7 +253,7 @@ _add("Diamond Armor", GEAR, "1i2d", hp=3, slot=ARMOR, text="Every hit on you dea
 
 def _guardian(w: World, m: Piece, what: str, **f) -> None:
     if what == "mined" and f["seat"] == m.owner:
-        _along(w, m.owner, f["lane"], m.card.n)
+        _along(w, m, f["lane"])
 
 
 # Makes your mining trip a strike.
@@ -298,7 +300,7 @@ def _zombie(w: World, m: Piece, victim: Piece) -> None:
         C.raise_token(w, m.owner, "Zombie Child", f"lane{m.lane}")
 
 
-_add("Zombie", MONSTER, "1w", 2, 3, "burns", "When it kills a mob, a {Zombie Child} rises beside it.", slew=_zombie)
+_add("Zombie", MONSTER, "1w", 2, 3, "burns", "When its strike destroys a mob and it survives, a {Zombie Child} rises beside it.", slew=_zombie)
 # Picks out the one behind the guard.
 _add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach aims", "May strike any mob in its lane, guard or no guard.")
 
@@ -313,7 +315,7 @@ def _burst(w: World, m: Piece, target: str, n: int) -> None:
 
 
 # The hole in the wall, and in a crowd.
-_add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
+_add("Creeper", MONSTER, "2s", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
 _add("Spider", MONSTER, "1w1s", 2, 3, "climbs strides", "May strike after a step.")
 # Every night again, and worse for those who have nowhere to sleep.
 _add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave.", n=2,
@@ -323,7 +325,7 @@ _add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the ot
 def _loot(w: World, m: Piece) -> None:
     inside = sum(o.inside for o in C.mobs(w, m.owner))
     if inside:
-        C.rob(w, m.owner, inside)
+        C.rob(w, m, inside)
 
 
 # Pays for holding ground in their base.
@@ -341,8 +343,11 @@ _add("Ravager", MONSTER, "2i1r", 4, 4, "digs", "+1/+1 for good each time somethi
 def _carry(w: World, m: Piece, t: str) -> None:
     block = w.pieces[t]
     sq, name, hp, top = block.sq, block.card.name, block.hp, block.top
+    free = not w.grid[m.owner][sq]
+    if free:
+        C.note(w, "carry", id=block.id, by=m.id)
     C.destroy(w, block)
-    if not w.grid[m.owner][sq]:
+    if free:
         put = C.raise_token(w, m.owner, name, f"sq{sq}")
         put.hp, put.top = hp, top
 
@@ -354,6 +359,7 @@ _add("Enderman", MONSTER, "1i1r", 4, 3, "", "As it comes, it carries one block o
 
 def _burn_down(w: World, m: Piece) -> None:
     first = C.column(w, 1 - m.owner, m.lane if m.lane is not None else m.sq % 3)
+    C.note(w, "shoots", id=m.id, target=first[0].id if first else "you", n=m.card.n)
     if first:
         C.damage(w, first[0].id, m.card.n, m.owner)
     else:
@@ -364,8 +370,8 @@ def _burn_down(w: World, m: Piece) -> None:
 _add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "When your turn ends, it burns the first thing in the other base behind its lane for {n}, or the player if nothing stands there.",
      n=2, turn_ends=_burn_down)
 _add("Wither", MONSTER, "2i2r", 5, 5, "flies", "As it comes, the other player takes {n} for each other monster you have.", n=1,
-     come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), straight=True))
-_add("Hidden Creeper", MONSTER, "", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
+     come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), by=m))
+_add("Hidden Creeper", MONSTER, "", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
      token=True, struck=_burst)
 _add("Creeper Ambush", EVENT, "1s1r", text="A {Hidden Creeper} comes onto any empty square of the other base, lit or not.",
      aim=lambda w, seat: [f"foe{q}" for q in range(C.SQUARES) if not w.grid[1 - seat][q]],
@@ -379,7 +385,7 @@ def _tnt(w: World, seat: int, t: str) -> None:
         C.damage(w, t, _n("TNT Blast"), seat)
 
 
-_add("TNT Blast", EVENT, "1s1r", text="{n} damage to a mob or a building, or destroy a block.", n=4,
+_add("TNT Blast", EVENT, "1s1r", text="{n} damage to an enemy mob or building, or destroy an enemy block.", n=4,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat), does=_tnt)
 
 
@@ -407,14 +413,14 @@ _add("Compleated Steve", MONSTER, "1w1s", 2, 3, "oil", "+1 attack for every {n} 
 # The guard nothing goes through.
 _add("Phyrexian Walker", MONSTER, "1s", 1, 4, "both stops", "Comes in light or dark. A strike at it goes no further.")
 _add("Carnophage", MONSTER, "1w", 3, 2, "", "When your turn begins, you lose {n} health.", n=1,
-     turn_begins=lambda w, m: C.hurt(w, m.owner, m.card.n, straight=True))
+     turn_begins=lambda w, m: C.hurt(w, m.owner, m.card.n, by=m))
 # Walks through a village, and only a blow in the open stops it.
 _add("Phyrexian Crusader", MONSTER, "1w1i", 2, 3, "oil scorns", "Folk cannot guard against it. The other player's events cannot be aimed at it.")
 
 
 def _sangro(w: World, m: Piece, what: str, **f) -> None:
     if what == "destroyed" and f["piece"].card.mob and f["piece"] is not m:
-        C.heal(w, m.owner, m.card.n)
+        C.heal(w, m.owner, m.card.n, by=m)
 
 
 _add("Sangromancer", MONSTER, "1i1r", 3, 3, "", "When another mob is destroyed, you heal {n}.", n=1, hears=_sangro)
@@ -427,14 +433,14 @@ def _disfigure(w: World, seat: int, t: str) -> None:
 
 
 _add("Disfigure", EVENT, "1w1s", text="A mob takes {n} damage and has {n} less attack for good.", n=2, aim=_any_mob, does=_disfigure)
-_add("Putrefy", EVENT, "1i1r", text="Destroy a mob or a building. A Bed takes {n} instead.", n=2,
+_add("Putrefy", EVENT, "1i1r", text="Destroy an enemy mob or building. A Bed takes {n} instead.", n=2,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat, BUILDING),
      does=lambda w, seat, t: C.damage(w, t, _n("Putrefy"), seat) if "bed" in w.pieces[t].card.keys else C.destroy(w, w.pieces[t]))
 
 
 def _arena(w: World, m: Piece) -> None:
     C.gain(w, m.owner, tuple(int(not n) for n in w.seats[m.owner].mats))
-    C.hurt(w, m.owner, m.card.n, straight=True)
+    C.hurt(w, m.owner, m.card.n, by=m)
 
 
 # Blood for goods: it fills what you ran out of, so what you spend first is the question.
@@ -448,7 +454,7 @@ def _garden(w: World, m: Piece, what: str, **f) -> None:
 
 # Every trade is poison, whoever comes off better.
 _add("Mycosynth Garden", BUILDING, "2s1r", hp=4, text="When a mob is destroyed, yours or theirs, the other player gets {n} oil.", n=1, hears=_garden)
-_add("Glistening Oil", EVENT, "1w1r", text="A mob with {n} health or less is yours for good.", n=2,
+_add("Glistening Oil", EVENT, "1w1r", text="An enemy mob in a lane with {n} health or less is yours for good.", n=2,
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if m.hp <= _n("Glistening Oil") and m.lane is not None and C.room(w, seat, m.lane)],
      does=lambda w, seat, t: C.turncoat(w, w.pieces[t]))
 
@@ -456,9 +462,9 @@ _add("Glistening Oil", EVENT, "1w1r", text="A mob with {n} health or less is you
 def _sheoldred(w: World, m: Piece, what: str, **f) -> None:
     if what == "drew":
         if f["seat"] == m.owner:
-            C.heal(w, m.owner, m.card.n)
+            C.heal(w, m.owner, m.card.n, by=m)
         else:
-            C.hurt(w, 1 - m.owner, m.card.n, straight=True)
+            C.hurt(w, 1 - m.owner, m.card.n, by=m)
 
 
 _add("Sheoldred, the Whispering One", MONSTER, "2i2r", 4, 5, "", "When you draw a card you heal {n}. When the other player draws one, they lose {n}.",
@@ -467,20 +473,29 @@ _add("Vorinclex, Voice of Hunger", MONSTER, "2w2i", 5, 6, "reach hunger", "Your 
 _add("Atraxa, Grand Unifier", MONSTER, "1w1i1r1d", 5, 5, "flies reach", "As she comes, you draw a card for each kind of material you hold.", come=lambda w, m: C.draw(w, m.owner, sum(n > 0 for n in w.seats[m.owner].mats)))
 
 # ── the horrors ─────────────────────────────────────────────────────────────
-_add("Lost Soul", MONSTER, "1w", 1, 1, "", "When it is destroyed, you draw a card.", gone=lambda w, m: C.draw(w, m.owner))
+def _soul_come(w: World, m: Piece) -> None:
+    if m.lane is not None and w.torch[m.lane]:
+        C.note(w, "gust", id=m.id)
+        w.torch[m.lane] = False
+        C.note(w, "torch_out", lane=m.lane)
+
+
+# Opens a lane they keep lit, guard or no guard.
+_add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. Puts out the torch in its lane as it comes. When it is destroyed, you draw a card.",
+     come=_soul_come, gone=lambda w, m: C.draw(w, m.owner))
 
 
 def _wraith(w: World, m: Piece, n: int) -> None:
     hand = w.seats[1 - m.owner].hand
     if hand:
-        C.discard(w, 1 - m.owner, hand[-1])
+        C.discard(w, 1 - m.owner, hand[-1], m)
 
 
 _add("Whispering Wraith", MONSTER, "1w1s", 2, 3, "flies", "When its hit reaches the player, they lose the last card they drew.", reached=_wraith)
 _add("Shadow Crawler", MONSTER, "1s1r", 4, 2, "stalks", "In the dark it may strike after a step, and nothing can guard against it.")
 _add("Sleep-Stealer", MONSTER, "2w", 2, 3, "dreads", "While it stands inside the other base, their Bed does not wake them.")
 _add("Ratman", MONSTER, "1w1r", 2, 2, "", "As it comes, it takes up to {n} of what the other player has most of.", n=2,
-     come=lambda w, m: C.rob(w, m.owner, m.card.n))
+     come=lambda w, m: C.rob(w, m, m.card.n))
 _add("Wither Skeleton", MONSTER, "1s1i", 3, 4, "", "A mob it hits loses {n} attack for good.", n=1,
      struck=lambda w, m, t, n: C.weaken(w, t, m.card.n))
 _add("The Old Watcher", MONSTER, "1w1s1i1r", 2, 6, "", "+{n} attack for each lane that is dark.", n=2,
@@ -488,17 +503,18 @@ _add("The Old Watcher", MONSTER, "1w1s1i1r", 2, 6, "", "+{n} attack for each lan
 _add("The Man from the Fog", MONSTER, "2i1r", 4, 3, "hides", "Nothing can strike or aim at it while it stands in the dark.")
 # Kills and is gone again.
 _add("Cave Dweller", MONSTER, "1w1i1r", 5, 2, "quick runs", "When its strike kills a mob, it takes no hit back and returns to your hand.")
-_add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out, and everything else that glows is destroyed.", come=lambda w, m: C.snuff(w))
+_add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out, and everything else that glows is destroyed.", come=C.snuff)
 
 
 def _skin_ask(w: World, m: Piece) -> list[str]:
-    return [o.id for o in C.mobs(w) if o is not m and not o.card.token]
+    others = [o.id for o in C.mobs(w) if o.card is not m.card and not o.card.token]
+    return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it becomes a copy of any mob.", ask=_skin_ask,
-     chosen=lambda w, m, t: C.become(w, m, w.pieces[t].card))
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob that was played as a card, but does not do what that one does as it comes.", ask=_skin_ask,
+     chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
-_add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
+_add("Drag to the Dark", EVENT, "1i1r", text="Destroy an enemy mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
 
 
@@ -514,17 +530,21 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
+# How many of each a deck holds was settled by matches of Hard against itself and of Regular against itself: no pairing worse than 60 to 40 on either
+# (2026-12-24; the closest to that line: Hard, the builder 59 against the horrors; Regular, the horrors 60 against the miner).
 DECKS: dict[str, list[str]] = {
-    "builder": _two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Snow Golem", "Iron Golem", "Village Reinforcements",
-                    "Crafting Table", "Furnace", "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
-    "miner": _two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
-                  "Strip Mine", "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table", "Furnace"),
+    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon"),
+                "Furnace", "Snow Golem", *["Alex's Scout"] * 3, *["Iron Golem"] * 3],
+    "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
+                    "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
+              "Furnace", *["Strip Mine"] * 3],
     "raider": _two("Hollowed Villager", "Zombie", "Skeleton Archer", "Creeper", "Spider", "Phantom", "Pillager Patrol", "Ravager", "Enderman",
                    "Blaze", "Wither", "Creeper Ambush", "TNT Blast", "Monster Spawner", "Blood Moon"),
-    "compleated": _two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Sangromancer",
-                       "Glissa, the Traitor", "Disfigure", "Putrefy", "Phyrexian Arena", "Mycosynth Garden", "Glistening Oil",
-                       "Sheoldred, the Whispering One", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
-    "horrors": _two("Hollowed Villager", "Lost Soul", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Wither Skeleton",
-                    "The Old Watcher", "The Man from the Fog", "Cave Dweller", "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex",
-                    "Skinwalker"),
+    "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
+                         "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
+                   "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog", "Herobrine",
+                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Creeper Ambush"),
+                "Whispering Wraith", "Wither Skeleton", *["Skinwalker"] * 3, *["Lost Soul"] * 3],
 }

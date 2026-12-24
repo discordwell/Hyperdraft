@@ -3,6 +3,10 @@
 // the words at rest, as the first game's line bubble is), at most CAPTION_WORDS words, and stand clear of every intent,
 // status, plate, card and control: `screen.dress` fails one that covers any of them. A scene's lines (Scene.tsx) are
 // the story's words and are drawn the same way.
+//
+// No term is marked in a line said or told (Words.tsx): the story says "door" and "cell" of the place it is in. Regression
+// (2026-12-22): of twenty lines said over the Beast's fights that marked a term, fifteen meant no term by it ("a
+// brand-new fire door", "in his cell for eleven years"), and no press reached one of them.
 
 import type { CSSProperties } from "react";
 import { ATTR } from "../page.ts";

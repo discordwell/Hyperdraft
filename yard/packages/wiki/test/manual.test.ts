@@ -6,6 +6,7 @@ import { loadSource } from "../src/game.ts";
 import { buildManual, laterActMentions, laterActNames, manualMarkdown, rulesLeftOut, wordCount } from "../src/manual.ts";
 import { buildModel } from "../src/model.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
+import { cardPage } from "../src/site/pages.ts";
 
 const source = loadSource();
 const model = buildModel(source, loadRules(), source.examples, loadNoExample());
@@ -25,8 +26,8 @@ describe("the manual", () => {
     const waves = manual.sections.find((s) => s.id === "waves")!;
     expect(waves.title).toBe("Waves, passing by fighting and bystanders");
     expect(waves.blocks.flatMap((b) => (b.kind === "rules" ? b.rules.map((r) => r.n) : []))).toEqual([175, 176, 177, 178, 179, 180, 181, 182, 184]);
-    // The glossary points to rule 184, quoted in this chapter (Her Mark 4a, 2026-12-09: under 12,000 words).
-    expect(md).toContain("- **Bystander:** Rule 184.");
+    // The glossary prints a term's own line where it is short, else points to its rule (Her Mark 4a, 2026-12-09: under 12,000 words).
+    expect(md).toContain("- **Bystander:** Somebody in the picture who isn't in the fight.");
     expect(md).toContain("- **184.** **Bystanders:** a person in the picture who is not in the fight");
     expect(md).not.toContain("(Retired");
     for (const n of [36, 50, 84, 153, 159]) expect(md, `rule ${n}`).not.toContain(`- **${n}.** `);
@@ -41,16 +42,41 @@ describe("the manual", () => {
     expect(laterActNames(model).length).toBeGreaterThan(0);
   });
 
+  // Regression (2026-12-22): Pelagic's Carmine's Biggest, an enemy of Act 1, failed the manual for naming Carmine of Act 3.
+  it("lets an Act 1 enemy's own name hold a later one's, and still hears the later one named alone", () => {
+    const later = laterActNames(model)[0]!;
+    const first = model.enemies.find((e) => e.def.acts.includes(1))!;
+    const called = { ...model, enemies: [...model.enemies, { ...first, def: { ...first.def, name: `${later}'s Dog` } }] };
+    expect(laterActMentions(called, `${later}'s Dog bites.`)).toEqual([]);
+    expect(laterActMentions(called, `${later} bites, and ${later}'s Dog.`)).toContain(later);
+    // One that stands in Act 1 too, under the same name, is met there.
+    const both = { ...model, enemies: [...model.enemies, { ...first, def: { ...first.def, name: later } }] };
+    expect(laterActNames(both)).not.toContain(later);
+  });
+
   // Regression: an ordered Markdown list renumbers its items, so rule 151 after rule 11 rendered as 12.
   it("writes each rule with its own number, not as an ordered list", () => {
     expect(md).toContain("- **151.** An effect may make a symbol wild");
     expect(md).not.toMatch(/^151\. /m);
   });
 
-  it("lists every card and relic, and every Act 1 enemy", () => {
+  it("lists every card, every relic but those an answer at the office leaves for a case or two, and every Act 1 enemy", () => {
     for (const c of model.cards) expect(md, c.def.name).toContain(`| ${c.def.name} |`);
-    for (const r of model.relics) expect(md, r.def.name).toContain(`| ${r.def.name} |`);
+    for (const r of model.relics) expect(md.includes(`| ${r.def.name} |`), r.def.name).toBe(r.def.place?.at !== "caller");
     for (const e of model.enemies.filter((x) => x.def.acts.includes(1))) expect(md, e.def.name).toContain(`| ${e.def.name} |`);
+  });
+
+  // The doubled pool (2026-12-20): with each card's text and upgrade the manual was 12,854 words at 138 cards, and would
+  // be about 15,700 at 212; without them it is under 10,000, and the card's own page gives both.
+  it("names each card's type, cost and symbols, and leaves its text and upgrade to the card's page", () => {
+    const tables = manual.sections.find((s) => s.id === "cards")!.blocks.filter((b) => b.kind === "table");
+    for (const t of tables) expect(t.kind === "table" && t.head).toEqual(["Card", "Type", "Cost", "Symbols"]);
+    const plain = (h: string) => h.replace(/<[^>]*>/g, "").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
+    for (const c of model.cards) {
+      const page = plain(cardPage(model, c));
+      expect(page, c.def.name).toContain(c.text);
+      if (c.upgraded !== null) expect(page, `${c.def.name} upgraded`).toContain(c.upgraded);
+    }
   });
 
   // Tier 2 pilot 1, missing information 1: twelve newcomers read rule 102's three acts and played on for acts this build does not have.

@@ -1,18 +1,26 @@
 /** What hangs in the street and is not a balloon: weather, flags, red slips, pins, patches, coins. */
 import type { CSSProperties, ReactNode } from 'react';
+import { usePlay } from '../../kit';
 import { sprite } from './art';
 
 export const minus = (n: number | string) => String(n).replace('-', '−');
 
+/** A finger is shown first what comes of it, and the next touch does it: the frame's word for that stands at the one that is aimed at (2026-12-24: at a
+ *  Trader nothing said so). `at`: the spot it stands in. */
+export function TapAgain({ at }: { at: string }) {
+  const { aim, by, hold, sent, ways } = usePlay();
+  return by === 'tap' && hold && !sent && !ways && aim === at ? <small className="t-again-word fi-again">Tap again</small> : null;
+}
+
 /** A picture with its middle at the parent's corner; `scale`: pixels in a unit of the model. */
 export function Drawn({ name, debt = 0, scale, className = '', style }: { name: string; debt?: number; scale: number; className?: string; style?: CSSProperties }) {
   const s = sprite(name, debt);
-  return <img className={`fi-drawn ${className}`} src={s.src} alt="" draggable={false} style={{ left: -s.x * scale, top: -s.y * scale, width: s.w * scale, height: s.h * scale, ...style }} />;
+  return <img className={`fi-drawn ${className}`} decoding="sync" src={s.src} alt="" draggable={false} style={{ left: -s.x * scale, top: -s.y * scale, width: s.w * scale, height: s.h * scale, ...style }} />;
 }
 
 /** The same, fitted into its box. */
-export function Fitted({ name, debt = 0, className = '' }: { name: string; debt?: number; className?: string }) {
-  return <img className={`fi-fitted ${className}`} src={sprite(name, debt).src} alt="" draggable={false} />;
+export function Fitted({ name, debt = 0, className = '', onLoad }: { name: string; debt?: number; className?: string; onLoad?: () => void }) {
+  return <img className={`fi-fitted ${className}`} decoding="sync" src={sprite(name, debt).src} alt="" draggable={false} onLoad={onLoad} />;
 }
 
 const puffs = (fill: string, y = 0) => (
@@ -38,26 +46,28 @@ export function Weather({ rate }: { rate: number }) {
   );
 }
 
-/** Where something bursts. */
-export function Star({ className = '' }: { className?: string }) {
+/** Where something bursts. `says`: what that means, where nothing else tells it. */
+export function Star({ className = '', says }: { className?: string; says?: string }) {
   const points = (k: number) => Array.from({ length: 18 }, (_, i) => {
     const a = i * Math.PI / 9, q = 40 * (i & 1 ? 0.52 : 1) * k * (i % 4 === 0 ? 1.12 : 1);
     return `${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)}`;
   }).join(' ');
   return (
-    <svg className={`fi-star ${className}`} viewBox="-58 -58 116 116" aria-hidden>
+    <svg className={`fi-star ${className}`} viewBox="-58 -58 116 116" aria-hidden data-say={says}>
       <polygon points={points(1.25)} fill="#fffaf0" /><polygon points={points(1.02)} fill="#ff5a2a" /><polygon points={points(0.62)} fill="#ffd23e" />
     </svg>
   );
 }
 
-/** A red slip: money owed. Red is never anything else in this street. `open`: a place where one could hang. */
-export function Slip({ open = false, children, className = '' }: { open?: boolean; children?: ReactNode; className?: string }) {
+/** A red slip: money owed. Red is never anything else in this street. `open`: a place where one could hang; `locked`: it
+ *  cannot be paid back yet. */
+export function Slip({ open = false, locked = false, children, className = '' }: { open?: boolean; locked?: boolean; children?: ReactNode; className?: string }) {
   return (
     <span className={`fi-slip ${className}`} data-open={open ? '' : undefined}>
       <svg viewBox="0 0 24 32" preserveAspectRatio="none" aria-hidden>
         <path d="M1.5 1H22.5Q24.8 18 21.6 30.5Q12 27.5 .800 30.5Q3.6 18 1.5 1Z" />
-        {!open && children === undefined && <g className="fi-slip-print"><circle cx="12" cy="14" r="4" /><path d="M5.5 23H18" /></g>}
+        {locked && <g className="fi-slip-lock"><path d="M8 15V11.5a4 4 0 0 1 8 0V15" /><rect x="5.5" y="14.5" width="13" height="10" rx="2" /></g>}
+        {!open && !locked && children === undefined && <g className="fi-slip-print"><circle cx="12" cy="14" r="4" /><path d="M5.5 23H18" /></g>}
         {open && <path className="fi-slip-plus" d="M7.5 15.5h9M12 11v9" />}
       </svg>
       {children !== undefined && <b>{children}</b>}
@@ -88,10 +98,10 @@ const SIGNS: Record<string, { title: string; path: ReactNode }> = {
   no_block: { title: 'Cannot block this turn', path: <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6ZM4 4l16 16" /> },
   one_day: { title: 'Dies when the turn ends', path: <path d="M6 3h12M6 21h12M7 3c0 6 10 12 10 18M17 3c0 6-10 12-10 18" /> },
 };
-/** A small sign on a balloon for a word its card has. */
-export function Sign({ of }: { of: string }) {
+/** A small sign on a balloon for a word its card has. `saves`: it is what keeps it alive in what the hand is about to do. */
+export function Sign({ of, saves = false }: { of: string; saves?: boolean }) {
   const sign = SIGNS[of];
-  return sign ? <span className="fi-sign" title={sign.title}><svg viewBox="0 0 24 24" aria-hidden>{sign.path}</svg></span> : null;
+  return sign ? <span className="fi-sign" data-saves={saves ? '' : undefined} title={sign.title}><svg viewBox="0 0 24 24" aria-hidden>{sign.path}</svg></span> : null;
 }
 
 /** What is left to draw, and what has burst. */

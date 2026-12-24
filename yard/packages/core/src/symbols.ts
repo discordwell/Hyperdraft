@@ -1,4 +1,4 @@
-// Rules 1-3: the five symbols, the wild, and a card's 0 to 3 symbols.
+// Rules 1-3: the five symbols, the wild, and a card's 0 to 3 symbols, 4 at most.
 
 /** Rule 1, in rule order. Every list of symbols the game shows uses this order. */
 export const SYMBOLS = ["boot", "lens", "lips", "key", "book"] as const;
@@ -31,11 +31,13 @@ export function inSymbolOrder<S extends CardSymbol>(symbols: readonly S[]): S[] 
 /** Each symbol's place in rule 1's order, wilds last. */
 const RANK: Readonly<Record<CardSymbol, number>> = { boot: 0, lens: 1, lips: 2, key: 3, book: 4, wild: 5 };
 
-/** Rule 3: a card shows 0 to 3 symbols. Junk shows none (rule 9), so it has no field at all. */
+/** Rule 3: a card shows 0 to 3 symbols, and an upgrade may add one. Junk shows none (rule 9), so it has no field at all. */
 export type Symbols =
   | readonly []
   | readonly [CardSymbol]
   | readonly [CardSymbol, CardSymbol]
-  | readonly [CardSymbol, CardSymbol, CardSymbol];
+  /** What somebody who owes you one is worth on a case (engine/favors.ts). */
+  | readonly [CardSymbol, CardSymbol, CardSymbol]
+  | readonly [CardSymbol, CardSymbol, CardSymbol, CardSymbol];
 
 export type NonEmpty<T> = readonly [T, ...T[]];

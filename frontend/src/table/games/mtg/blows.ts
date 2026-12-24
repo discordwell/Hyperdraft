@@ -1,5 +1,7 @@
 /** How each creature strikes: how its body goes, and what its blow leaves on what it hits. */
 import type { Card, Item } from '../../magic';
+import type { Clock } from '../../magic/clock';
+import { doesOf as read, waits } from '../../magic/strikes';
 import type { Does } from './Signs';
 
 export type Way = 'lunge' | 'leap' | 'swoop' | 'stand' | 'peck' | 'lash';
@@ -31,26 +33,27 @@ export function strikeOf(card: Card | undefined): Strike {
   return { way, mark };
 }
 
-/** Where a blow is felt in its time, and how the body gets there. `x`, `y`: from the one who strikes to the one struck. */
-export function motion(way: Way, x: number, y: number): Keyframe[] {
-  const at = (k: number, turn = 0, grow = 1, up = 0) => `translate(${x * k}px, ${y * k - up}px) rotate(${turn}deg) scale(${grow})`, lean = x < 0 ? -1 : 1;
+/** How the body gets there, by the clock of its blow, and home again: `x`, `y` lead to where it stands against the one it strikes.
+ *  To be added to how it stands. */
+export const motion = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(clock.last && way === 'peck' ? 'leap' : way, x, y, clock));
+function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock): Keyframe[] {
+  const lean = x < 0 ? -1 : 1, far = Math.hypot(x, y) || 1, back = Math.min(0.3, 46 / far) * (last ? 1.8 : 1);
+  const at = (ms: number, k: number, turn = 0, grow = 1, up = 0, easing = 'ease-in-out'): Keyframe => ({ offset: ms / over, transform: `translate(${x * k}px, ${y * k - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing });
+  const between = (part: number) => wind + (lands - wind) * part, home = at(over, 0), still = at(0, 0, 0, 1, 0, 'ease-out');
   switch (way) {
-    case 'leap': return [{ transform: at(0) }, { transform: at(-0.05, 0, 0.92), offset: 0.16 }, { transform: at(0.45, lean * 6, 1.16, 90), offset: 0.38 }, { transform: at(0.72, -lean * 3, 1.05), offset: 0.52, easing: 'ease-out' }, { transform: at(0.7), offset: 0.64 }, { transform: at(0) }];
-    case 'swoop': return [{ transform: at(0) }, { transform: at(-0.12, -lean * 8, 1.05, 60), offset: 0.22 }, { transform: at(0.74, lean * 12, 1.12, 10), offset: 0.5, easing: 'ease-out' }, { transform: at(0.5, -lean * 6, 1.05, 70), offset: 0.74 }, { transform: at(0) }];
-    case 'peck': return [{ transform: at(0) }, { transform: at(0.68, lean * 14), offset: 0.24 }, { transform: at(0.52, -lean * 4), offset: 0.36 }, { transform: at(0.7, lean * 16), offset: 0.48 }, { transform: at(0.54, -lean * 4), offset: 0.6 }, { transform: at(0.7, lean * 14), offset: 0.7 }, { transform: at(0) }];
-    case 'lash': return [{ transform: at(0) }, { transform: at(-0.1, -lean * 16), offset: 0.26 }, { transform: at(0.6, lean * 24, 1.08), offset: 0.5, easing: 'ease-out' }, { transform: at(0.3, -lean * 6), offset: 0.7 }, { transform: at(0) }];
-    case 'stand': return [{ transform: at(0) }, { transform: at(-0.05, -lean * 5, 1.02), offset: 0.26 }, { transform: at(0.1, lean * 6, 1.1), offset: 0.46, easing: 'ease-out' }, { transform: at(0.06), offset: 0.7 }, { transform: at(0) }];
-    default: return [{ transform: at(0) }, { transform: at(-0.1, -lean * 5, 0.98), offset: 0.22 }, { transform: at(0.7, lean * 7, 1.08), offset: 0.48, easing: 'ease-out' }, { transform: at(0.62, lean * 3), offset: 0.6 }, { transform: at(0) }];
+    case 'leap': return [still, at(wind, -back * 0.5, 0, 0.9), at(between(0.55), 0.55, 8, 1.16, 96, 'ease-in'), at(lands, 1, -4, 1.08), at(felt, 1, -4, 1.08, 0, 'ease-out'), home];
+    case 'swoop': return [still, at(wind, -back, -9, 1.06, 58, 'cubic-bezier(.5,0,1,.7)'), at(lands, 1, 13, 1.12), at(felt, 1, 13, 1.12, 0, 'ease-out'), at((felt + over) / 2, 0.5, -6, 1.06, 60), home];
+    case 'peck': return [still, at(wind * 0.6, -back * 0.6, -10), at(wind, 0.7, 14), at(between(0.45), 0.5, -8, 1, 0, 'ease-in'), at(lands, 1, 17, 1.05), at(felt, 1, 17, 1.05, 0, 'ease-out'), home];
+    case 'lash': return [still, at(wind, -back, -18, 1, 0, 'cubic-bezier(.6,0,1,.6)'), at(lands, 0.92, 26, 1.1), at(felt, 0.92, 26, 1.1, 0, 'ease-out'), at((felt + over) / 2, 0.3, -7), home];
+    case 'stand': return [still, at(wind, -Math.min(0.12, 34 / far), -7, 1.03, 0, 'ease-out'), at(between(0.35), Math.min(0.2, 60 / far), 8, 1.12), at(felt, Math.min(0.16, 48 / far), 6, 1.08), home];
+    default: return [still, at(wind, -back, -6, 0.96, 0, 'cubic-bezier(.6,0,1,.6)'), at(lands, 1, 8, 1.1), at(felt, 1, 8, 1.1, 0, 'ease-out'), home];
   }
 }
 
-/** What an item on the stack does to what it is aimed at, read from its words. */
+/** What an item on the stack does to what it is aimed at, read from its words, and how much where they say it. */
 export function doesOf(it: Item, card: Card | undefined): { does: Does; n: string } {
-  const text = it.text || card?.text || '', hit = /deals? (\d+|X) damage/i.exec(text);
-  if (hit) return { does: 'burn', n: hit[1] === 'X' ? String(it.x ?? 'X') : hit[1] };
-  if (/counter target/i.test(text)) return { does: 'counter', n: '' };
-  if (/destroy target|gets? -\d+\/-\d+|exile target/i.test(text)) return { does: 'kill', n: '' };
-  if (/return target|to (its|their) owner's hand/i.test(text)) return { does: 'back', n: '' };
-  const grow = /gets? \+(\d+)\/\+\d+/.exec(text);
-  return grow ? { does: 'grow', n: `+${grow[1]}` } : { does: 'aim', n: '' };
+  const text = it.text || card?.text || '', does = read(it, card);
+  if (does === 'burn') return { does, n: (/deals? (\d+|X) damage/i.exec(text)?.[1] ?? '').replace('X', String(it.x ?? 'X')) };
+  if (does === 'grow') return { does, n: /gets? (\+\d+)\/\+\d+/.exec(text)?.[1] ?? '' };
+  return { does: does === 'stop' ? 'counter' : does === null || does === 'hold' || does === 'seize' ? 'aim' : does, n: '' };
 }

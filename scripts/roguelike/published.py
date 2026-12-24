@@ -4,6 +4,7 @@
     <shelf>/live.json                       which version of each game is live: {"games": [row, ...]}
     <shelf>/<id>/<version>/version.json     that build's row, and the SHA-256 of each of its files
     <shelf>/<id>/<version>/build/           the build
+    <shelf>/<id>/<version>/differences/     its page and scripts as differences from those of versions before it (differences.py)
     <shelf>/.incoming/                      copies on their way in, named by nothing
 
 ``src/server/shelf.py`` serves what live.json names. A row is what the front door lists of a game; in live.json it also
@@ -52,6 +53,9 @@ from pathlib import Path
 ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 VERSION = re.compile(r"[0-9a-f]{7,40}-[0-9a-f]{12}")
 ART = re.compile(r"art-runs/[A-Za-z0-9_][A-Za-z0-9_./-]*")
+# The two files of a build's own picture (picture.py), and the sixteen dots of it that go with the list itself.
+PICTURE = re.compile(r"assets/shelf-[0-9a-f]{12}(?:-small)?\.webp")
+FAINT = re.compile(r"data:image/webp;base64,[A-Za-z0-9+/]{1,2000}={0,2}")
 # How long the files of a version that was replaced stay, for the pages still open on it. The newest one stays for good:
 # it is what `back` goes to.
 KEEP = timedelta(days=7)
@@ -114,6 +118,24 @@ def named(row: dict, files: dict[str, str]) -> str:
     return f"{row['commit']}-{hashlib.sha256(content).hexdigest()[:12]}"
 
 
+def picture(said: object) -> dict | None:
+    """{src, small, faint} of what picture.json or a row says, or None where that is no picture's."""
+    if not isinstance(said, dict) or not all(isinstance(said.get(k), str) for k in ("src", "small", "faint")):
+        return None
+    if not PICTURE.fullmatch(said["src"]) or not PICTURE.fullmatch(said["small"]) or not FAINT.fullmatch(said["faint"]):
+        return None
+    return {k: said[k] for k in ("src", "small", "faint")}
+
+
+def pictured(build: Path, files: dict[str, str]) -> dict:
+    """{"picture": ...} where the build holds one; nothing where it does not, so that build keeps the version name it had."""
+    try:
+        said = picture(read(build / "picture.json")) if "picture.json" in files else None
+    except ValueError:
+        said = None
+    return {"picture": said} if said and said["src"] in files and said["small"] in files else {}
+
+
 def described(build: Path, pin: dict) -> dict:
     """What version.json says of ``build``: from its entry.json (yard's `pnpm shelf:build`) and the game's release pin."""
     gid = pin["id"]
@@ -140,6 +162,8 @@ def described(build: Path, pin: dict) -> dict:
         # {said, at}: what is new, one line of at most 90 letters, and when; the front page shows it until the game is opened.
         "news": pin.get("news"),
         "date": pin.get("date"),
+        # The front page's picture of this build, taken as it was published (picture.py).
+        **pictured(build, files),
     }
     row["version"] = named(row, files)
     return {"row": row, "files": files}
@@ -207,14 +231,16 @@ def put(games: list[dict], row: dict) -> list[dict]:
 
 
 def save(shelf: Path, games: list[dict]) -> None:
-    """Names ``games`` live, then deletes the versions nothing names any more."""
+    """Names ``games`` live, then deletes the versions nothing names any more, and the differences of all but the last two."""
     at = now()
     kept = [{**g, "was": [w for i, w in enumerate(g["was"]) if i == 0 or at - datetime.fromisoformat(w["until"]) < KEEP]} for g in games]
     write(shelf / "live.json", {"games": kept})
     keep = {folder(shelf, v) for g in kept for v in (g, *g["was"])}
+    asked = {folder(shelf, v) for g in kept for v in (g, *g["was"][:1])}
     for path in shelf.glob("*/*"):
-        if ID.fullmatch(path.parent.name) and VERSION.fullmatch(path.name) and path not in keep:
-            shutil.rmtree(path, ignore_errors=True)
+        if ID.fullmatch(path.parent.name) and VERSION.fullmatch(path.name) and path not in asked:
+            # What a browser was told to keep of it stays known (differences.py): told.json is not in this folder.
+            shutil.rmtree(path / "differences" / "made" if path in keep else path, ignore_errors=True)
     for path in (shelf / ".incoming").glob("*"):
         if at.timestamp() - path.stat().st_mtime > STALE_COPY.total_seconds():
             shutil.rmtree(path, ignore_errors=True)

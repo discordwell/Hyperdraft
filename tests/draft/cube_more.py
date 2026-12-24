@@ -81,9 +81,9 @@ def _():
 @card("Moon-Circuit Hacker")
 def _():
     s = Scene(hand=["Moon-Circuit Hacker"], mine=["Slither Blade"], lands=1, colours="U").attack("Slither Blade")
-    s.use("Moon-Circuit Hacker", "Slither Blade").pick(True)
+    s.use("Moon-Circuit Hacker", "Slither Blade")
     assert sorted(s.names("hand")) == ["Plains", "Slither Blade"] and s.life[1] == 18      # new this turn: nothing goes
-    s = Scene(hand=["Island"], mine=["Moon-Circuit Hacker"]).attack("Moon-Circuit Hacker").pick(True, "Island")
+    s = Scene(hand=["Island"], mine=["Moon-Circuit Hacker"]).attack("Moon-Circuit Hacker").pick("Island")
     assert s.names("hand") == ["Plains"] and s.names("grave") == ["Island"]
 
 
@@ -135,7 +135,7 @@ def _():
 
 @card("Cloudreader Sphinx")
 def _():
-    s = Scene(hand=["Cloudreader Sphinx"], library=["Island", "Swamp"]).cast("Cloudreader Sphinx").pick("bottom", "top")
+    s = Scene(hand=["Cloudreader Sphinx"], library=["Island", "Swamp"]).cast("Cloudreader Sphinx").scry("Swamp")
     assert s.names("lib")[0] == "Swamp" and s.names("lib")[-1] == "Island"
 
 
@@ -242,6 +242,10 @@ def _():
 def _():
     s = Scene(hand=["Pia and Kiran Nalaar"], colours="R", lands=7).cast("Pia and Kiran Nalaar").use("Pia and Kiran Nalaar", "them")
     assert s.count("Thopter") == 1 and s.life[1] == 18
+    # A Treasure that makes some of the mana is not there any more to be sacrificed (found 2026-12-24).
+    for lands, may in ((2, False), (3, True)):
+        s = Scene(mine=["Pia and Kiran Nalaar", "Treasure"], colours="R", lands=lands)
+        assert any(m[0] == "act" for m in D.moves(s.g)) == may
 
 
 @card("Hellrider")
@@ -388,7 +392,7 @@ def _():
 
 @card("Pilgrim's Eye")
 def _():
-    s = Scene(hand=["Pilgrim's Eye"], library=["Forest", "Island"]).cast("Pilgrim's Eye").pick(True, "Island")
+    s = Scene(hand=["Pilgrim's Eye"], library=["Forest", "Island"]).cast("Pilgrim's Eye").pick("Island")
     assert s.names("hand") == ["Island"]
 
 
@@ -535,8 +539,7 @@ def _():
 @card("Gatekeeper of Malakir")
 def _():
     s = Scene(hand=["Gatekeeper of Malakir"], theirs=["Vorstclaw", "Soul Warden"], colours="B").cast("Gatekeeper of Malakir", kick=True)
-    s.pick("them")
-    assert s.g.ask.seat == 1, "they choose which"
+    assert s.ask.seat == 1, "they choose which"
     D.apply(s.g, ("pick", s.id("Soul Warden")))
     assert s.zone("Soul Warden") == "grave" and s.zone("Vorstclaw") == "bf"
     s = Scene(hand=["Gatekeeper of Malakir"], theirs=["Soul Warden"], colours="B").cast("Gatekeeper of Malakir")

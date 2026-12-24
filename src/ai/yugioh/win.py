@@ -5,12 +5,15 @@ It sees what a seat sees. A card still to be drawn is a blank. A face-down card 
 answers with anything its public deck may still hold, each time with whatever hurts most; so a line counts only when no
 card there could be stops it. ``winning`` looks at the turn of the side to move. ``escape`` and ``leaves_out`` ask the same
 of the other side's next turn, with the cards that lie open and the defender's own answers known.
+
+One attack into five face-down cards can lead to a hundred thousand positions, so every loop here asks ``Search.spent``.
+What is not proven when the moves or the table's seconds run out counts as not proven, never as won.
 """
 from __future__ import annotations
 
 import random
 from heapq import heappop, heappush
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from src.ai.yugioh import sense
 from src.engine import yugioh_core as Y
@@ -22,6 +25,7 @@ DOWN = "Pot of Greed"  # face-down among the spells and traps: it answers nothin
 BODY = "Black Luster Soldier - Envoy of the Beginning"  # a face-down monster: never raised, no DARK one
 
 Line = tuple[Move, ...]
+Late = Optional[Callable[[], bool]]  # whether the table's seconds are up; None: nobody waits
 SEEDS = (3, 7, 11, 19, 23, 31)  # what is thrown at random must do with each of them
 
 
@@ -63,14 +67,14 @@ def veiled(d: Duel, eyes: int) -> tuple[Duel, frozenset, list[str]]:
     return n, frozenset(hidden), pool
 
 
-def winning(d: Duel, nodes: int) -> tuple[Optional[Line], int]:
+def winning(d: Duel, nodes: int, late: Late = None) -> tuple[Optional[Line], int]:
     """A line of the side to move that surely wins this turn, up to the first answer or hidden card on which it depends how
     it goes on; None when there is none, or it was not found in ``nodes`` moves. And how many moves were tried."""
     me = d.ask.seat
     world, hidden, pool = veiled(d, me)
     if d.ask.kind == "main" and reach(world, me, hidden) < world.lp[1 - me]:
         return None, 0
-    search = Search(me, me, d.turn, nodes, hidden, pool)
+    search = Search(me, me, d.turn, nodes, hidden, pool, late=late)
     world.plain = not search.traps_lie(world)
     return search.line(world), nodes - search.nodes
 
@@ -86,21 +90,21 @@ def handed_over(world: Duel) -> Optional[Duel]:
     return n if n.over is None or n.over[0] == n.active else None
 
 
-def escape(d: Duel, nodes: int) -> Optional[Line]:
+def escape(d: Duel, nodes: int, late: Late = None) -> Optional[Line]:
     """Moves after which the side to move can end its turn without having lost to what lies open, as long as nothing hidden
     answers. ``nodes`` moves are tried, theirs too. None: there are none, or they were not found."""
     me = d.ask.seat
     world, hidden, pool = veiled(d, me)
     world.plain = True
-    return Search(me, me, d.turn, nodes, hidden, pool).way_out(world)
+    return Search(me, me, d.turn, nodes, hidden, pool, late=late).way_out(world)
 
 
-def leaves_out(d: Duel, m: Move, nodes: int) -> bool:
+def leaves_out(d: Duel, m: Move, nodes: int, late: Late = None) -> bool:
     """Whether such a way is found after this move, or a win when nothing hidden answers."""
     me = d.ask.seat
     world, hidden, pool = veiled(d, me)
     world.plain = True
-    search = Search(me, me, d.turn, nodes, hidden, pool)
+    search = Search(me, me, d.turn, nodes, hidden, pool, late=late)
     if m[0] == "end":
         return not search.lost(world)
     after = search.unanswered(world, m)
@@ -108,14 +112,17 @@ def leaves_out(d: Duel, m: Move, nodes: int) -> bool:
         return False
     if after.over is not None or after.ask.kind == "main" and not search.lost(after):
         return True
-    race = Search(me, me, d.turn, nodes, hidden, pool, quiet=True)
+    race = Search(me, me, d.turn, nodes, hidden, pool, quiet=True, late=late)
     return race.line(after) is not None or search.way_out(after) is not None
 
 
 class Search:
-    def __init__(self, me: int, eyes: int, turn: int, nodes: int, hidden: frozenset, pool: list[str], quiet: bool = False):
+    def __init__(self, me: int, eyes: int, turn: int, nodes: int, hidden: frozenset, pool: list[str], quiet: bool = False,
+                 late: Late = None):
         self.quiet = quiet  # nothing hidden answers, and a face-down monster is what it is most likely to be
         self.me, self.eyes, self.turn, self.nodes, self.hidden = me, eyes, turn, nodes, hidden
+        self.late = late
+        self.tried = 0  # moves made, all in all
         names = sorted(set(pool)) if me == eyes else []
         self.traps = [n for n in names if CARDS[n].answers and CARDS[n].kind != MONSTER]
         self.hands = [n for n in names if CARDS[n].from_hand]
@@ -126,6 +133,15 @@ class Search:
         self.fails: set = set()
         self.cut = False
 
+    def spent(self) -> bool:
+        """Whether the moves it may try, or the seconds, are used up."""
+        if self.nodes > 0 and self.late is not None and self.late():
+            self.nodes = 0
+        if self.nodes > 0:
+            return False
+        self.cut = True
+        return True
+
     def line(self, st: Duel) -> Optional[Line]:
         """How ``me`` wins from here, where it is to move."""
         waiting: list[tuple[float, int, Duel, Line]] = [(0.0, 0, st, ())]
@@ -133,8 +149,7 @@ class Search:
         while waiting:
             _, _, here, line = heappop(waiting)
             for m in self.able(here):
-                if self.nodes <= 0:
-                    self.cut = True
+                if self.spent():
                     return None
                 outs = self.after(here, m)
                 if outs is None:
@@ -154,11 +169,13 @@ class Search:
     def way_out(self, st: Duel) -> Optional[Line]:
         waiting: list[tuple[float, int, Duel, Line]] = [(0.0, 0, st, ())]
         met, n = {key(st)}, 0
-        while waiting and self.nodes > 0:
+        while waiting and not self.spent():
             _, _, here, line = heappop(waiting)
             if here.ask.kind == "main" and not self.lost(here):
                 return line if self.nodes > 0 else None
             for m in Y.moves(here):
+                if self.spent():
+                    return None
                 if m[0] in ("end", "guess") or m[1] in self.hidden or m[1][:1] == "?" or len(self.bared(here, m)) > 1:
                     continue
                 after = self.unanswered(here, m)
@@ -206,9 +223,9 @@ class Search:
         foe = 1 - self.me
         if reach(n, foe, self.hidden) < n.lp[self.me]:
             return False
-        theirs = Search(foe, self.me, n.turn, max(self.nodes, 1), self.hidden, [])
+        theirs = Search(foe, self.me, n.turn, max(self.nodes, 1), self.hidden, [], late=self.late)
         found = theirs.line(n)
-        self.nodes = theirs.nodes
+        self.nodes, self.tried = theirs.nodes, self.tried + theirs.tried
         return found is not None
 
     def traps_lie(self, d: Duel) -> bool:
@@ -244,7 +261,7 @@ class Search:
 
     def after(self, here: Duel, m: Move) -> Optional[list[Duel]]:
         """Where a move can lead, each time until ``me`` has something to decide; without those in which it has won. None
-        when it does not win in one of them."""
+        when it does not win in one of them, or they are too many to look at."""
         outs: list[Duel] = []
         for bare in self.bared(here, m):
             for n in self.made(bare, m):
@@ -258,6 +275,8 @@ class Search:
         on, out = [d], []
         foe = 1 - self.me
         while on:
+            if self.spent():
+                return None
             here = on.pop()
             if here.over is not None:
                 if here.over[0] != self.me:
@@ -280,6 +299,7 @@ class Search:
         out: list[Duel] = []
         for seed in (d.seed, *SEEDS):
             self.nodes -= 1
+            self.tried += 1
             n = d.copy()
             n.seed = seed
             Y.take(n, m, self.me)
@@ -295,10 +315,12 @@ class Search:
         return out
 
     def theirs(self, d: Duel) -> list[Duel]:
-        """Everything the other side may do about it."""
+        """Everything the other side may do about it; not all of it once the moves have run out, and then ``settled`` gives up."""
         ask = d.ask
         out: list[Duel] = []
         for m in ask.moves if ask.moves is not None else Y.moves(d):
+            if self.spent():
+                return out
             out += self.made(d, m)
         if ask.kind != "respond" or self.me != self.eyes or self.quiet:
             return out
@@ -326,6 +348,8 @@ class Search:
         n = named(d, [cid], name)
         out: list[Duel] = []
         for picks in Y.playable(n, seat, cid, CARDS[name]):
+            if self.spent():
+                return out
             out += self.made(n, ("answer", cid, picks))
         return out
 

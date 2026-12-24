@@ -53,6 +53,9 @@ services:
       HYPERDRAFT_YARD_SHELF: /app/shelf
       HYPERDRAFT_YARD_ART_ROOT: /app/art-runs
       HYPERDRAFT_YARD_RUNLOG_URL: http://runlog:8031
+      # A changed script goes to a browser that holds an older one as its difference from that
+      # (src/server/differences.py). "off" sends every script whole.
+      HYPERDRAFT_YARD_DICTIONARIES: "${HYPERDRAFT_YARD_DICTIONARIES:-}"
       # The games' ask (src/server/ask.py): a question about a game answered from its wiki by the model. With no key
       # it answers 503 and the game searches its wiki itself; HYPERDRAFT_YARD_ASK=off turns it off with a key set. The
       # key is the host's .env only, and never ANTHROPIC_API_KEY, which the claude subprocesses here would inherit.

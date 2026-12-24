@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
 
@@ -23,7 +23,8 @@
     /* Paths */
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@kit/*": ["src/wiki/kit/types/*"]
     },
     /* Vitest globals (describe/it/expect) — only loaded when vitest runs.
        Production builds don't pull this in because vitest types are
@@ -31,5 +32,6 @@
     "types": ["vitest/globals"]
   },
   "include": ["src"],
+  "exclude": ["src/wiki/kit/shell", "src/wiki/kit/wiki"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

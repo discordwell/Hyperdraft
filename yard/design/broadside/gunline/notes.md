@@ -1,0 +1,29 @@
+# gunline: one line per decision
+- No energy. A card is loaded into a side (it takes ports) or spent at the helm. The ship's ports are the only cost.
+- One rule for everyone: a loaded side fires at everything it passes, once at each. Foes sail after you by the same rule, on courses drawn before you plan, so their guns hit their friends too.
+- A side that passes nothing stays loaded.
+- Free-looking drag on a fine lattice (length 0.5, turn 5 degrees). No walls: a ship at the rim is swept along it.
+- Foes aim at where your momentum takes you, never at where you will steer. So you steer them.
+- Close (inner strip) x2, along her length (rake) x2.
+- Page in three.js (0.180 is in yard/packages/shell/node_modules), bundled to one file by build.mjs.
+- Numbers so far: board 24 by 13.6, run 4 to 8 (first 5), reach 4, close 1.3, small guns 2, Gun 4. Fire is never multiplied: with x4 one Fire Pot won the boss alone.
+- Foes spread their guns over the places a card-free run can reach (aiming at one point let one dodge solve everything).
+- Close draws an answer from the gun on the side passed. Close on a side without a gun is the clean shot.
+- Late foes come in at a shown place and turn: without them the second half of a fight was empty.
+- A run that touches a hull of the Chain stops there; the bow is not doubled by closeness (lying against the Chain and firing the bow was the best line).
+- Endless loop when a late foe's place was taken: the place now walks along the rim, at most 24 tries.
+- Path geometry stores direction per step: 5,800 -> 42,000 steps a second.
+- Tar now also doubles your next run on her; Smoke also silences whoever sails through it (both were never loaded before). Wake width 0.7, Fire Pot 4, artifact Long Stern (stern holds 3) for the wake deck.
+- Foes harder (Brig 30 hp / 8, Lance 11, Ram 13): starter loses ~7-19 of 45 in the hard fight and the boss with a search player.
+- A load from an earlier turn may be spent at the helm, never moved to another side (undo takes back this turn's).
+- PAGE: three.js, tilted board, everything on the board: sockets round the hull, targets bloom round the ship while a card is held (hull = helm). Port blue, starboard green, bow pale gold, wake by what it carries, foes red. Preview = forecast(), also while a card hovers over a target.
+- Files of the page: page.html, page.css, page.js, ships.js, icons.js -> build.mjs (rolldown from yard/node_modules) -> index.html
+- DONE so far: rules.mjs, page (html/css/js, ships.js, icons.js), build.mjs, test.mjs (all true). Doing now: playing whole fights through the page (/tmp/glplay.mjs drives it by world places). Left: mend what play shows, phone fight, full bench, RULES.md rewrite.
+- BEST TURN by hand (boss, gunline deck, seed 4, turn 5): turned three cards' worth into the coil on turn 4 under the head's gun, then sailed up inside it: Loader's Gun + Twin Gun hit head 12, hull 12, hull 24 (close), port hit a fourth hull, the prow ran down a fifth; two sank, 26 -> 26 health.
+- The last foe left (none due) gives up at a third of her health: chasing one hurt skiff was the dull end of every fight.
+- Whole page fights so far: first/starter seed 2 desk (won turn 3). Driver /tmp/glauto.mjs (search plays by pointer, page compared with rules).
+- 2nd bench (168 fights): first fight lasted 2.6 turns, hard fight cost best only 3 of 45: hits up (skiff 8, brig 10, needle 13, ram 15), a second brig comes to the first fight on turn 3. Now 4.4 turns / 5.8 lost. "still" still wins half the hard fights at 37 of 45 lost.
+- Trying: several foes bear on the straight course (weight of FAN[0]) so that not steering is what gets hit; variant in /tmp/glC, bench /tmp/glC.txt.
+- Page: fan pieces the rim tears apart are dropped; one-point wakes drew NaN, now a round patch; spread() keeps numbers off each other and off loaded cards. Whole phone fight hard/wake seed 11 won turn 6, no page errors.
+- Lance renamed Needle.
+- Aiming weights: raising the straight course's weight changed 12 of 58 plans and 16 of 128 fights: the foes already bear on it whenever they can. Dropped. Instead: health 40 (was 45), stall clause from turn 10 (was 12).

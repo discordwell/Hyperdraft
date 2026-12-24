@@ -1,11 +1,21 @@
 import { defineGame } from '../../module';
-import { MagicFace, magic, magicTable, type MagicBoard } from '../../magic';
+import { PACE_MS } from '../../pace';
+import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
+import { standsIn } from '../../magic/Blows';
+import { graveOf } from '../../magic/dead';
+import { great, rising } from '../../magic/rises';
+import { blinks } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
+import { Ending } from './Ending';
 import { intro } from './intro';
+import lesson from './lesson.json';
+import { uses, withSigns } from './manual';
 import { diningCar } from './match';
-import { runOf } from './run/api';
+import { allKept, learn, runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
+import './read.css';
+import './lesson.css';
 
 export default defineGame<MagicBoard>({
   ...magic,
@@ -15,17 +25,37 @@ export default defineGame<MagicBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800&display=swap',
   theme: {
     '--t-ground': '#aeb0dc', '--t-ink': '#14243c', '--t-panel': '#fff9ec', '--t-panel-ink': '#14243c', '--t-accent': '#0c7a4c', '--t-accent-ink': '#fffaf0',
-    '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-aim': '#d5302c',
+    '--t-good': '#0c7a4c', '--t-bad': '#c22a25', '--t-can': '#0f9a62', '--t-turn': '#4be3a4', '--t-aim': '#d5302c',
     '--t-font': "'Jost', 'Futura', 'Century Gothic', 'URW Gothic', sans-serif",
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
+  outOf,
+  drifts: 'heavy', // level, as what goes by a window: the card and its words are one
+  // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
+  // Who has left and comes back at once stands again.
+  // One that may end the match, or was dead, has come down before anything else is done, and what lifts a whole row is through with it.
+  leaves: (step, before) => {
+    const { kind, board } = step, stood = [...before.you.creatures, ...before.foe.creatures];
+    const top = kind === 'resolve' ? before.stack[0] : undefined;
+    if (blinks(top, before.cards[top?.card ?? ''])) return 0.45;
+    const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;
+    const heavy = [...board.you.creatures, ...board.foe.creatures].filter((id) => !stood.includes(id) && (great(board.cards[id]) || graveOf(before, id))).map((id) => Math.max(graveOf(before, id) ? 600 : 0, standsIn(board.cards[id])));
+    return Math.max(made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
+  },
   Board: magicTable(diningCar),
   Face: MagicFace,
+  Ending,
   Picture,
   DoorTop,
   Run: RunPage,
+  learn,
+  lesson, // over the first match of the draft that the tutorial was
+  seasoned: { kinds: ['combat', 'hold'], are: 'To combat, and Ask me each time you could answer' },
   after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
+  keepsRun: (run) => allKept().some((k) => k.id === run),
   wiki: true,
+  signs: withSigns,
+  uses,
   about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: `card-src-cards-cube-${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}` }),
   intro,
 });

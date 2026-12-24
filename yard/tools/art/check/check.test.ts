@@ -1,34 +1,29 @@
 // The art check's promises (BUILD.md M1): one verdict for a batch; it fails the two discarded palettes and passes the
 // kept one; it prints each style's red-plus-orange share; the likeness list names the old cast's pairs that share a
-// face; a drawn stand-in for an enemy fails coverage. And each registered art check catches its plant.
+// face; a drawn stand-in for an enemy fails coverage.
 //
 // The rules are tested on made-up measures. measure.py is tested on flat controls it writes itself. The promises on
 // the first game's pictures run when YARD_ART_RUNS names its art run (art-runs/yard-noir).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Ctx, Plant, Verdict } from "../../../harness/checks/types.ts";
-import { openHarness } from "../../../harness/checks/registry.ts";
-import { loadGame, loadPlan } from "../../../harness/cmd/check.ts";
+import { loadGame } from "../../../harness/run/load-game.ts";
 import { readBatch } from "./batch.ts";
 import { parseName } from "./batch.ts";
-import type { ArtCtx } from "../../../harness/checks/art/run.ts";
-import { plantFolder, runParts } from "../../../harness/checks/art/run.ts";
 import { artCheck, compareStyles, formatReport, referencesFor } from "./check.ts";
 import type { Wanted } from "./game.ts";
-import { REPO, parsePosePlan, posePlanOf, wantedFor, wantedFromContent } from "./game.ts";
+import { parsePosePlan, posePlanOf, wantedFor, wantedFromContent } from "./game.ts";
 import type { Band, Colour } from "./pixels.ts";
 import { BANDS, likeness, measure } from "./pixels.ts";
 import type { References } from "./rules.ts";
 import { batchVerdict, busyness, consistency, coverage, hueSpread, likenessList, vibrancy, weather } from "./rules.ts";
-import { draftName } from "../../../harness/plants/art/partial-read.plant.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
 import { artRows } from "../../../games/four-dollars/art/rows.ts";
 import { game as scaffoldGame } from "../../../harness/scaffold/content/index.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0.35): Colour => {
   const all = Object.fromEntries(BANDS.map((b) => [b, bands[b] ?? 0])) as Record<Band, number>;
@@ -154,7 +149,7 @@ describe("the rules", () => {
   });
 
   it("reads a game's pose plan from its style folder, and refuses one that is not a plan", () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-poses-"));
+    const root = testDir("yard-poses-");
     try {
       expect(posePlanOf("toy", root)).toMatchObject({ painted: ["idle", "attack", "hit"], from: expect.stringMatching(/^the default/) });
       mkdirSync(join(root, "yard/games/toy/style"), { recursive: true });
@@ -242,8 +237,6 @@ describe("the rules", () => {
     for (const f of ["wren.idle", "ground_fell", "intro.well"]) expect(parseName(f).kind).toBe("other");
     // Regression (HY-c): a logo's final was a name the check could not place, so three logos failed every part.
     expect(parseName("logo.last_train")).toMatchObject({ key: "logo/last_train", kind: "overlay" });
-    expect(draftName("char.augie.idle")).toBe("augie.idle");
-    expect(parseName(draftName("card.rub_salt_in")).kind).toBe("other");
   });
 
   // Regression (HB): the first game's art tables paint five ritual pieces (`piece.<id>`, hub.ts) that the check could
@@ -259,7 +252,7 @@ describe("the rules", () => {
 describe("measure.py on controls it can be checked against by hand", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-controls-"));
+    dir = testDir("yard-art-controls-");
     // Flat swatches and two matted figures, drawn by Pillow: no image model.
     const py = `
 import sys
@@ -324,11 +317,6 @@ fd.rectangle((185, 300, 215, 380), fill=(232, 180, 150, 255)); face.save(f"{d}/f
     const e = check(empty);
     expect(e.verdict).toBe("fail");
     expect(formatReport(e).join("\n")).toMatch(/FAULT hue read nothing/);
-    // A registered check on the same pointers fails with each picture named, and does not settle as a pass.
-    const ctx: ArtCtx = { gameId: "four-dollars", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "LFS pointers", dir: pointers } };
-    const v = await runParts("art.hue-spread", ["hue"], { hue: "L58" }, {} as never, ctx);
-    expect(v.state).toBe("fail");
-    expect((v.faults ?? []).filter((f) => f.code === "art.unreadable").map((f) => f.path).sort()).toEqual(["bust.dot", "char.mugger.idle"]);
   });
 
   // Regression (T6-partial; T6 round 1's referee, F1): a style draft's batch, its pictures saved by figure and pose, was
@@ -354,55 +342,6 @@ Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/ground_fell.png")
     const text = formatReport(report).join("\n");
     for (const f of report.unnamed) expect(text).toContain(f);
     expect(text).toMatch(/FAULT busyness read nothing/);
-    // The registered checks fail it the same way, each file a fault.
-    const ctx: ArtCtx = { gameId: "four-dollars", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "a style draft's batch", dir: part } };
-    const v = await runParts("art.hue-spread", ["hue"], { hue: "L58" }, {} as never, ctx);
-    expect(v.state).toBe("fail");
-    expect((v.faults ?? []).filter((f) => f.code === "art.unnamed").map((f) => f.path)).toEqual(["ground_fell.png", "stone.hit.png", "wren.idle.png"]);
-    const b = await runParts("art.vibrancy-and-busyness", ["busyness"], { busyness: "L57" }, {} as never, { ...ctx, art: { what: "sheets only", dir: part, drop: ["wren.idle", "stone.hit", "ground_fell"] } } as ArtCtx);
-    expect(b.state).toBe("fail");
-    expect(b.faults?.[0]?.message).toMatch(/no plates in the batch: a part that read nothing has not passed/);
-  });
-
-  // Regression (the HA2 check, 2026-12-08): the second game's manifest named the harness's research file, which records
-  // no picked style. Vibrancy read undecided, the band was listed, and the style stage's gate would have ended the stage
-  // with its floor of strong colour never read. At a gate it fails, naming where the references came from.
-  it("fails vibrancy at a gate whose references record no picked style, and passes the same batch against a pick", async () => {
-    const kept = join(dir, "kept");
-    mkdirSync(kept);
-    const py = `
-import sys
-from PIL import Image, ImageDraw
-d = sys.argv[1]
-for name, colour in [("char.eel.idle", (40, 90, 200)), ("char.stowe.idle", (150, 60, 190))]:
-    im = Image.new("RGBA", (200, 300), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle((50, 40, 150, 290), fill=colour + (255,)); im.save(f"{d}/{name}.png")
-Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/bg.fell.ground.png")
-`;
-    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, kept], { encoding: "utf8" });
-    if (r.status !== 0) throw new Error(r.stderr);
-    const write = (name: string, refs: References) => {
-      writeFileSync(join(dir, name), JSON.stringify(refs));
-      return { file: join(dir, name), shown: `test/${name}`, from: "game" as const };
-    };
-    const ctx = (refs: ReturnType<typeof write>): ArtCtx => ({ gameId: "toy", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "a kept style", dir: kept }, refs });
-    const lenient: References = { ...REFS, summary: { ...REFS.summary, chroma: s(30, 1, 200) } };
-    const v = await runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, {} as never, ctx(write("unpicked.json", { ...lenient, picked: null })));
-    expect(v.state).toBe("fail");
-    expect(v.faults?.find((f) => f.code === "art.no-pick")).toMatchObject({ path: "test/unpicked.json", row: "L57" });
-    const picked = await runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, {} as never, ctx(write("picked.json", { ...lenient, picked: { ...REFS.picked!, saturated: { mean: 0.5, se: 0.01, floor: 0 } } })));
-    expect(picked.faults?.some((f) => f.code === "art.no-pick")).toBe(false);
-    expect(picked.state).toBe("pass");
-  });
-
-  // Regression (T6-plant): the art plants read the first game's folders, which a second game's art run lacks, so a plant
-  // on it read nothing and was never caught. A game names its own in its art run's plants.json.
-  it("a plant reads the game's own folder where its art run names one, else the first game's", () => {
-    const runs = join(dir, "runs");
-    mkdirSync(join(runs, "style/draft-2/raw"), { recursive: true });
-    expect(plantFolder(runs, "art.discarded-dull", "raw/C")).toEqual({ dir: join(runs, "raw/C"), what: "raw/C" });
-    writeFileSync(join(runs, "plants.json"), JSON.stringify({ "art.discarded-dull": "style/draft-2/raw", "art.busy-original": "../elsewhere" }));
-    expect(plantFolder(runs, "art.discarded-dull", "raw/C")).toEqual({ dir: join(runs, "style/draft-2/raw"), what: "the game's own (style/draft-2/raw, plants.json)" });
-    expect(plantFolder(runs, "art.busy-original", "style/B/raw").dir).toBe(join(runs, "style/B/raw"));
   });
 
   it("finds a face, and holds a face and its mirror to be the same", () => {
@@ -456,63 +395,6 @@ describe.skipIf(!HAVE_ART)("on the first game's pictures", () => {
     expect(r.parts.coverage?.faults.find((f) => f.path === "enemy/nightbird")?.message).toMatch(/stand-in/);
     expect(r.parts.coverage?.faults.some((f) => f.path === "card/jab")).toBe(false);
     expect(r.parts.coverage?.entries).toContain("card/jab");
-  });
-
-  describe("each registered art check catches its plant", () => {
-    const harnessDir = join(REPO, "yard/harness");
-    const run = async (checkId: string, plantId: string | null): Promise<Verdict> => {
-      const h = await openHarness(harnessDir);
-      expect(h.registry.refused.filter((r) => r.id.startsWith("art."))).toEqual([]);
-      const check = h.registry.checks.get(checkId)!;
-      const game = await loadGame("four-dollars");
-      const plan = await loadPlan("four-dollars", game);
-      const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
-      const ctx: Ctx = { gameId: "four-dollars", plan, root: join(REPO, "yard"), stamp, workers: 2, plant: plantId };
-      if (plantId === null) return check.run(game, ctx);
-      const plant: Plant = h.registry.plants.get(plantId)!;
-      const planted = await plant.make(game, ctx);
-      return check.run(planted.game, planted.ctx);
-    };
-    const paths = (v: Verdict) => (v.faults ?? []).map((f) => f.path);
-
-    it("hue spread: the discarded orange palette", async () => {
-      expect((await run("art.hue-spread", null)).state).toBe("pass");
-      expect((await run("art.hue-spread", "art.discarded-orange")).state).toBe("fail");
-    });
-    it("hue spread, vibrancy and busyness: a batch read only in part", async () => {
-      for (const id of ["art.hue-spread", "art.vibrancy-and-busyness"]) {
-        const v = await run(id, "art.partial-read");
-        expect(v.state).toBe("fail");
-        expect(paths(v)).toContain("augie.idle.webp");
-      }
-    });
-    it("vibrancy and busyness: the discarded dull palette, and B as first drawn", async () => {
-      expect((await run("art.vibrancy-and-busyness", null)).state).toBe("pass");
-      const dull = await run("art.vibrancy-and-busyness", "art.discarded-dull");
-      expect(dull.faults?.some((f) => f.code === "art.vibrancy")).toBe(true);
-      const busy = await run("art.vibrancy-and-busyness", "art.busy-original");
-      expect(busy.faults?.some((f) => f.code === "art.busyness")).toBe(true);
-    });
-    it("coverage: an enemy's pictures removed, and the office's", async () => {
-      const own = paths(await run("art.coverage", null));
-      expect(own).not.toContain("enemy/nightbird");
-      expect(paths(await run("art.coverage", "art.enemy-standin"))).toContain("enemy/nightbird");
-      expect(paths(await run("art.coverage", "art.place-missing"))).toContain("office/base");
-    });
-    it("consistency: the pilot's Mugger with a stray block", async () => {
-      expect((await run("art.consistency", null)).state).toBe("pass");
-      expect(paths(await run("art.consistency", "art.stray-piece"))).toContain("char.mugger.idle");
-    });
-    it("weather: every place raining", async () => {
-      const own = await run("art.weather", null);
-      const wet = await run("art.weather", "art.always-raining");
-      expect(own.value).toBeLessThan(0.5);
-      expect(wet.value).toBe(1);
-    });
-    it("likeness: June's bust painted as Rosa's", async () => {
-      const v = await run("art.likeness", "art.one-face");
-      expect((v.entries ?? []).map((e) => e.path)).toContainEqual(expect.stringMatching(/^bust\/(june ~ bust\/rosa|rosa ~ bust\/june)$/));
-    });
   });
 });
 

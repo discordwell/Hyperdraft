@@ -9,10 +9,11 @@
 // the order of everything else, stays the inner player's.
 
 import type { CardUid, Game, LegalAction, Observation } from "@yard/core";
-import { cloneState, legalAction, playActionsOf } from "@yard/core";
+import { cloneState, legalAction } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
+import { turnMoves } from "./moves.ts";
 import type { CardRole, ShareReading } from "./share.ts";
 
 /** For each card id, the counts (by key) it makes and the counts it reads. */
@@ -89,7 +90,7 @@ export function makerFirst(game: Game, model: PublicModel, legal: readonly Legal
     const es = simIn(game, after);
     applyInPlace(es, l.action);
     if (es.enc.outcome !== null || es.enc.pending !== null) continue;
-    if (playActionsOf(es).some((a) => a.t === "play" && a.card === reader)) return l;
+    if (turnMoves(es).some((a) => a.t === "play" && a.card === reader)) return l;
   }
   return null;
 }

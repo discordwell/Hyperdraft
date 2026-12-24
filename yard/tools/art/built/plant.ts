@@ -1,4 +1,4 @@
-// A built batch with one defect in it, for the art check's built plants (harness/plants/art/built-*.plant.ts) and its
+// A built batch with one defect in it, for the art check's
 // tests: the example style's miner and prowler (built/example), copied, changed by `edit`, and built with the finals of a
 // folder of models alone. Kept under the OS's temporary folder by name, so a plant run again renders only what changed.
 

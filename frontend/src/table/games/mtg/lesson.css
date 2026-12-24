@@ -1,0 +1,6 @@
+/* The first lesson: a strip of linen hung from the bar, hemmed with a running stitch, its warp left as a fringe. */
+.t-table[data-game=mtg] .t-lesson > p { position: relative; border-radius: 0; color: #21172a; font-weight: 700; box-shadow: 0 0 0 2px #21172a, 0 5px 14px rgb(18 10 26 / .5);
+  background: repeating-linear-gradient(90deg, #b0232f 0 9px, transparent 9px 15px) 0 calc(100% - 5px) / 100% 2px no-repeat, repeating-linear-gradient(90deg, #cdb98a55 0 1px, transparent 1px 4px), linear-gradient(#f3e8cc, #e8d9b2); }
+.t-table[data-game=mtg] .t-lesson > p::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% + 2px); height: 8px; background: repeating-linear-gradient(90deg, #21172a 0 1px, #efe2c0 1px 4px, #21172a 4px 5px, transparent 5px 9px); }
+@media (min-width: 701px) { .t-table[data-game=mtg] .t-lesson > p { padding: 9px 34px 13px; font-size: 25px; } }
+@media (max-width: 700px) { .t-table[data-game=mtg] .t-lesson > p { padding: 15px 10px 8px 12px; font-size: 18px; line-height: 1.02; } .t-table[data-game=mtg] .t-lesson > p::after { height: 5px; } }

@@ -49,6 +49,7 @@ export const skinB: Skin = {
   ...skinA,
   id: "B",
   art: "B",
+  title: { ...skinA.title, cover: "#1D091AF0" },
   // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": B's pennant and starburst as first shown.
   parts: { endTurn: "pennant", energy: "burst", cardFrame: "bar", backdrop: "whole", plates: "bare" },
   color: {
@@ -66,6 +67,7 @@ export const skinB: Skin = {
       // Act 2 is not in the client yet; cream on pulp red is 4.2, so its spot is the deep red.
       2: { spot: DEEP_RED, onSpot: CREAM, spotOnInk: CREAM },
       3: { spot: LIME, onSpot: INK, spotOnInk: LIME },
+      4: { spot: LIME, onSpot: INK, spotOnInk: LIME },
       none: { spot: CREAM, onSpot: INK, spotOnInk: CREAM },
     },
     // B3's health bar (compose.py bar): a slate trough in a cream rule, red fill, cream numerals.

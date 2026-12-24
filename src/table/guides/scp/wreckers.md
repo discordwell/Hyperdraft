@@ -4,7 +4,7 @@ Every door you break first in a turn is gone for good. Make them close doors, br
 
 ## First cards
 
-Good: the Broken Auction, above all others. The Defector in Blue is dear and weak for a first turn, the Leaked Photograph has little to show yet.
+Good: the Broken Auction, the Quiet Motorcade, the Anomalous Embassy. The Leaked Photograph has little to show yet.
 
 ## Lines
 
@@ -13,7 +13,7 @@ Good: the Broken Auction, above all others. The Defector in Blue is dear and wea
 - The Quiet Motorcade pays 3 for the first time you turn back each turn: run at a cell to make them pay for a door, then leave.
 - The Broken Auction turns a second Helix or Elevator into 3 money, every turn.
 - The Counterfeit Oracle goes to the hottest cell.
-- The Cold Trail takes the heat off a card and pays 1 for each: it stops a lock-up and cools a lie.
+- The Red-String Office draws 2 for every lie you open: a cold lie then costs 1 card and gives 2. Against the Black Files it is your best card.
 
 ## Traps
 
@@ -22,6 +22,6 @@ Good: the Broken Auction, above all others. The Defector in Blue is dear and wea
 
 ## Against the sites
 
-The Long Corridor and the Second Chance are even. The Night Shift is your hardest match, four wins in ten, and there you burn out as often as you win. It has two Amnestic Broadcasts. Each burns 1 card and 1 more for each break-in of your last turn, up to 3: after two break-ins the two of them take six cards. End such a turn with a full hand.
+All four matches are even. Against the Night Shift one of you in four burns out. It has two Amnestic Broadcasts. Each burns 1 card and 1 more for each break-in of your last turn, up to 3: after two break-ins the two of them take six cards. End such a turn with a full hand.
 
-Against the Black Files, four wins in ten, doors matter little and lies much. Play the Safehouse early, use the Oracle and the Photograph on what has heat, and draw to six cards before each round of break-ins.
+Against the Black Files doors matter little and lies much: you open ten. Play the Safehouse early, use the Oracle and the Photograph on what has heat, and draw to six cards before each round of break-ins.

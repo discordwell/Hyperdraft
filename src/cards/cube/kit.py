@@ -31,8 +31,11 @@ def aim(ok: Callable[[Any, int, Any, Obj], bool], label: str, **how: Any) -> Spe
 
 
 CREATURE = Spec(_creature, label="Target creature")
-ANY = Spec(_creature, players=True, label="Any target")
-PLAYER = Spec(players=True, label="Target player")
+# "Any target" and "target player" are the other side: all that is aimed so in the cube does harm, and nobody wants it for
+# themselves (the critic, 2026-12-24: "asks whether his 2 go to them or to me").
+ANY = Spec(_creature, players="foe", label="Any target")
+PLAYER = Spec(players="foe", label="Target player")
+OPPONENT = Spec(players="foe", label="Target opponent")
 THEIRS = aim(lambda g, s, src, o: is_creature(o) and o.ctl != s, "Target creature an opponent controls")
 MINE = aim(lambda g, s, src, o: is_creature(o) and o.ctl == s, "Target creature you control", good=True)
 OTHER_MINE = aim(lambda g, s, src, o: is_creature(o) and o.ctl == s and (src is None or o.id != src.id),

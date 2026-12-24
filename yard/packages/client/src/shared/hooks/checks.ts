@@ -8,7 +8,7 @@
 import { PAINTED_IN, WAITING_FIGURES } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
 import type { Snapshot, Store } from "../app/store.ts";
-import { assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
+import { artStatus, assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
 import { triangleMeetsRect } from "../layout/screens.ts";
 import type { ErrorMark } from "./test-hooks.ts";
 import { consoleErrors } from "./test-hooks.ts";
@@ -16,8 +16,8 @@ import type { RunScreenKind, WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts";
 import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
-import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
-import { figureIn } from "../../stage/scene.ts";
+import { STAGE_CAPS } from "../../stage/resolution.ts";
+import { figureIn } from "../assets/figure-in.ts";
 import { parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -35,7 +35,7 @@ export type CheckReport = {
 };
 
 export type CheckOpts = {
-  /** Hold the heart tag to the observation's Incoming after Block (rule 154). */
+  /** Hold the heart tag to the health the observation says an empty end of turn takes (rule 154). */
   readonly heart?: boolean;
   /** Stage the largest legal spend and hold the band's ghost pips to where the session's plan lands it. */
   readonly ghosts?: boolean;
@@ -91,8 +91,10 @@ function canvasSize(): string[] {
   const c = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
   if (c === null) return [];
   const r = c.getBoundingClientRect();
-  const w = Math.min(r.width * devicePixelRatio, c.clientWidth * STAGE_MAX_RESOLUTION);
-  const h = Math.min(r.height * devicePixelRatio, c.clientHeight * STAGE_MAX_RESOLUTION);
+  // The phone form caps lower (resolution.ts); the app's root says which form drew it.
+  const cap = STAGE_CAPS[document.querySelector("[data-region=app]")?.getAttribute("data-form") === "phone" ? "phone" : "desk"].pixi;
+  const w = Math.min(r.width * devicePixelRatio, c.clientWidth * cap);
+  const h = Math.min(r.height * devicePixelRatio, c.clientHeight * cap);
   return Math.abs(c.width - w) > 1.5 || Math.abs(c.height - h) > 1.5 ? [`the stage is drawn at ${c.width} by ${c.height} into ${Math.round(w)} by ${Math.round(h)} pixels`] : [];
 }
 
@@ -693,16 +695,16 @@ function playerPlate(): string[] {
   return el !== null && el.scrollHeight > el.clientHeight + 1 ? [`Augie's plate's rows run past it (${el.scrollHeight} > ${el.clientHeight})`] : [];
 }
 
-/** The heart tag is the HP an empty end of turn takes (chips.spec), the loss computed in Node from the frame's save. */
 /**
- * The heart tag says what the observation's Incoming gets past Block (chips.spec). That Incoming is what an empty end of
- * turn takes is the gameplay loop's to hold (protocol/test/truth: forecast, properties), never re-played here.
+ * The heart tag says the health the observation's Incoming says an empty end of turn takes (chips.spec). That it takes so
+ * much is the gameplay loop's to hold (protocol/test/truth: forecast, properties), never re-played here.
  */
 function heart(e: EncounterView): string[] {
   if (e.pending !== null || e.incoming.unknown.length > 0) return [];
   const tag = document.querySelector("[data-region=player-plate] [data-heart-tag]");
   const shown = tag === null ? 0 : Number(tag.getAttribute("data-heart-tag"));
-  return shown === e.incoming.afterBlock ? [] : [`the heart tag says ${shown}; the observation's Incoming gets ${e.incoming.afterBlock} past Block`];
+  const lost = Math.max(0, e.incoming.lost);
+  return shown === lost ? [] : [`the heart tag says ${shown}; the observation says ending the turn takes ${lost}`];
 }
 
 /** The band's tiles: each step's pips placed, ghosts and count. */
@@ -869,18 +871,6 @@ async function staged(store: Store, obs: Observation): Promise<string[]> {
 
 // ---------------------------------------------------------------------------
 
-/** Files the art status says exist (`public/art/B/status.json`'s `real`), read once. */
-let realFiles: ReadonlySet<string> | null = null;
-async function realArt(): Promise<ReadonlySet<string>> {
-  if (realFiles === null) {
-    const s = (await fetch("art/B/status.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null)) as { real?: Record<string, string> } | null;
-    realFiles = new Set(Object.keys(s?.real ?? {}));
-  }
-  return realFiles;
-}
-
 /** Runs every check that applies to the screen the page shows. `since` is where this frame's console errors start. */
 export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts = {}): Promise<CheckReport> {
   const screen = document.body.getAttribute("data-screen") ?? "";
@@ -905,7 +895,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   }
   const e = obs?.screen.view === "encounter" && screen === "encounter" ? obs.screen : null;
   if (e !== null) {
-    const real = await realArt();
+    const real: ReadonlySet<string> = new Set(Object.keys(artStatus().real));
     const p = probe();
     run("words", [...(atRest(words) > MAX_AT_REST ? [`${atRest(words)} words at rest (screen ${words.words.screen.length} + cards ${words.words.cards.length}): ${[...words.words.screen, ...words.words.cards].join(" ")}`] : []), ...words.long.map((l) => `a block of ${l.words} words: ${l.text}`), ...words.clock.map((c) => `a turn number or Heat: ${c}`)]);
     if (p !== null && (globalThis as { __yardStage?: unknown }).__yardStage !== undefined) {

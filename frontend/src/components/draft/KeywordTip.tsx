@@ -17,18 +17,11 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameModeId } from '../brand/modes';
+import { anchorSlug as glossarySlug } from '../../wiki/anchors';
 import { useTipCovered } from './RefusalNote';
 
-/**
- * A term's glossary anchor: lowercased, each run of characters outside a-z and 0-9 replaced by one
- * "-", and leading and trailing "-" removed. FE-2's wiki page uses the same rule.
- */
-export function glossarySlug(term: string): string {
-  return term
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+/** A term's place in the wiki, which still leads there (`wiki/anchors.ts`). */
+export { glossarySlug };
 
 export function glossaryHref(game: GameModeId, term: string): string {
   return `/draft/${game}/wiki#glossary-${glossarySlug(term)}`;

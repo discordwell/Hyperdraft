@@ -6,6 +6,8 @@ the pinned commit (the real one has tests/test_build_yard.py), so what is proved
 before, during and after, and that nothing half done, out of order or doubled is ever live.
 """
 
+import base64
+import hashlib
 import json
 import os
 import re
@@ -17,6 +19,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -60,7 +63,7 @@ class Main:
         git(self.repo, "remote", "add", "origin", str(self.origin))
         scripts = self.repo / "scripts" / "roguelike"
         scripts.mkdir(parents=True)
-        for f in ("publish.sh", "there.sh", "published.py", "check-art.sh"):
+        for f in ("publish.sh", "there.sh", "published.py", "differences.py", "picture.py", "check-art.sh"):
             shutil.copy(ROOT / "scripts" / "roguelike" / f, scripts / f)
         (scripts / "build-yard.sh").write_text(FAKE_BUILD)
         (scripts / "build-yard.sh").chmod(0o755)
@@ -162,6 +165,40 @@ def test_a_new_version_is_live_and_an_open_page_goes_on(main, shelf, site):
     now, before = published.live(shelf)[0], published.live(shelf)[0]["was"][0]
     same = [published.folder(shelf, v) / "build" / "assets" / "same.webp" for v in (now, before)]
     assert same[0].samefile(same[1])
+
+
+@pytest.mark.skipif(not shutil.which("zstd"), reason="the differences are made with the zstd command")
+def test_the_next_version_is_there_as_a_difference_and_a_publish_never_fails_for_it(main, shelf, site, tmp_path):
+    def pin(page: str, name: str) -> tuple[str, bytes]:
+        text = "\n".join(f"let v{hash(i) * 2654435761 % 2**32:x} = {i * 7919 % 10007}" for i in range(4000)) + page
+        main.pin("beast", page, files={name: text, f"{name}.br": zlib.compress(text.encode(), 9)})
+        return name, text.encode()
+
+    def coding(name: str, held: bytes) -> str:
+        said = f":{base64.b64encode(hashlib.sha256(held).digest()).decode()}:"
+        with urllib.request.urlopen(urllib.request.Request(f"{site.url}/roguelike/beast/{name}", headers={"Accept-Encoding": "br, dcb, dcz", "Available-Dictionary": said})) as r:
+            return r.headers["Content-Encoding"]
+
+    name, one = pin("page one", "assets/page-AAAAaaa1.js")
+    code, out = publish(main, shelf, site, "beast")
+    assert code == 0 and "0 differences for 2 files" in out, out
+    name, two = pin("page two", "assets/page-BBBBbbb2.js")
+    code, out = publish(main, shelf, site, "beast")
+    assert code == 0 and "2 differences for 2 files" in out, out
+    assert coding(name, one) == "dcz" and list((shelf / ".incoming").iterdir()) == []
+
+    name, three = pin("page three", "assets/page-CCCCccc3.js")
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "zstd").write_text("#!/bin/sh\nexit 1\n")
+    (tmp_path / "bin" / "zstd").chmod(0o755)
+    code, out = publish(main, shelf, site, "beast", PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}")
+    assert code == 0 and "WARNING: no differences" in out and "page three" in site.get("beast/")[1], out
+    assert coding(name, two) == "br" and list((shelf / ".incoming").iterdir()) == []
+    # Published again with a zstd that works, it gets them; switched off, none are made.
+    assert publish(main, shelf, site, "beast", HYPERDRAFT_YARD_DICTIONARIES="off")[0] == 0
+    assert coding(name, two) == "br"
+    assert publish(main, shelf, site, "beast")[0] == 0
+    assert coding(name, two) == "dcz"
 
 
 def test_publishing_what_is_live_changes_nothing(main, shelf, site):
@@ -500,3 +537,78 @@ def test_ready_only_when_the_folder_has_every_game_the_site_shows(shelf, tmp_pat
     assert (r.returncode, r.stdout) == (0, "beast\n") and "the site does not answer now" in r.stderr
     shutil.rmtree(folder(shelf, "beast"))
     assert "holds no page" in steps("ready", shelf, "http://127.0.0.1:9").stderr
+
+
+# The front page's picture of a game (picture.py). The one that takes it is a toy; the real one is scripts/shelf/shoot.mjs.
+SHOOT = """import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+const [, , , build, , out, id] = process.argv;
+appendFileSync(`${out}/../shots`, `${id}\\n`);
+const page = readFileSync(`${build}/index.html`, 'utf8');
+if (page.includes('hangs')) await new Promise((ok) => setTimeout(ok, 60000));
+if (page.includes('breaks')) { console.log(`${id}: Error: no moment called fight any more`); process.exit(1); }
+const webp = (what) => `RIFF1234WEBP${what} of ${page}`;
+writeFileSync(`${out}/shelf.webp`, webp('large'));
+writeFileSync(`${out}/shelf-small.webp`, webp('small'));
+writeFileSync(`${out}/faint.txt`, 'data:image/webp;base64,AAAA');
+"""
+
+
+def _photographer(main: Main) -> Path:
+    shoot = main.repo / "scripts" / "shelf" / "shoot.mjs"
+    shoot.parent.mkdir(parents=True)
+    shoot.write_text(SHOOT)
+    return main.repo.parent / "shots"
+
+
+def _shown(site: Site) -> str:
+    row = json.loads(site.get("games.json")[1])["games"][0]
+    return site.get(f"beast/{row['picture']['src']}")[1] if "picture" in row else ""
+
+
+def test_a_game_brings_a_picture_of_the_build_that_goes_up_and_goes_back_with_it(main, shelf, site):
+    _photographer(main)
+    for page in ("page one", "page two"):
+        main.pin("beast", page)
+        code, out = publish(main, shelf, site, "beast")
+        assert code == 0 and "picture: taken of this build" in out, out
+        assert _shown(site).startswith("RIFF") and _shown(site).endswith(page)
+    code, out = publish(main, shelf, site, "--back", "beast")
+    assert code == 0, out
+    assert _shown(site).endswith("page one")
+
+
+@pytest.mark.parametrize("page, why", [("page two breaks", "no moment called fight any more"), ("page two hangs", "none after 2 s")])
+def test_a_picture_that_cannot_be_taken_holds_no_publish_up(main, shelf, site, page, why):
+    _photographer(main)
+    main.pin("beast", page)
+    code, out = publish(main, shelf, site, "beast", PUBLISH_PICTURE_LIMIT="2")
+    assert code == 0 and why in out, out
+    assert page in site.get("beast/")[1] and _shown(site) == ""
+    main.pin("beast", "page one")
+    assert publish(main, shelf, site, "beast")[0] == 0
+    main.pin("beast", page, note="again")
+    code, out = publish(main, shelf, site, "beast", PUBLISH_PICTURE_LIMIT="2")
+    assert code == 0 and "the version before lends its own" in out, out
+    assert page in site.get("beast/")[1] and _shown(site).endswith("page one")
+
+
+def test_a_build_is_photographed_once_unless_its_picture_was_lent(main, tmp_path):
+    shots = _photographer(main)
+    build = built(tmp_path / "kept", "beast", {"index.html": "a page"})
+    take = lambda: subprocess.run([sys.executable, str(main.repo / "scripts" / "roguelike" / "picture.py"), str(build), "beast", "none"], env={**os.environ, "TMPDIR": str(tmp_path)}, check=True, capture_output=True, text=True).stdout  # noqa: E731
+    assert "taken of this build" in take()
+    assert "the one this build has" in take()
+    assert shots.read_text().splitlines() == ["beast"]
+    said = json.loads((build / "picture.json").read_text())
+    (build / "picture.json").write_text(json.dumps({**said, "lent": True}))
+    assert "taken of this build" in take()
+    assert len(list((build / "assets").glob("shelf-*.webp"))) == 2
+
+
+def test_a_build_without_a_picture_keeps_the_version_name_it_had(tmp_path):
+    build = built(tmp_path / "build", "beast")
+    pin = {"id": "beast", "commit": "aaaaaaaa"}
+    said = published.described(build, pin)
+    assert "picture" not in said["row"]
+    (build / "picture.json").write_text(json.dumps({"src": "assets/../index.html", "small": "index.html", "faint": "data:image/webp;base64,AAAA"}))
+    assert "picture" not in published.described(build, pin)["row"]

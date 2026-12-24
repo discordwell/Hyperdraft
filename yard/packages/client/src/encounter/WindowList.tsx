@@ -16,7 +16,9 @@ import { words } from "../shared/theme/symbols.ts";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { PHONE } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
 
 function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonly i: number; readonly reduced: boolean }) {
@@ -27,42 +29,49 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
   const staged = snap.staging.spend.includes(uid as CardUid);
   const canSpend = i === 0 && store.spendable().has(uid) && !staged;
   const name = f?.name ?? "A card";
-  const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : canSpend ? " Press its spend glyph to spend it from here." : ""}`;
-  const tip = useTip({ title: name, line }, { reduced: props.reduced });
-  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
-  // too (peek look, defect 4: a chip peeked by right-click only).
-  const peek = usePeek(f);
+  // On a phone the chip is a tap's size, and the front card's chip spends it when tapped (its words on a hold): a spend
+  // glyph inside a column 56 px wide could not be a tap's size beside the card (DESIGN 1.1 sizes; unit hermark-phone).
+  const phone = m.layout.phone === true;
+  const spends = phone && canSpend;
+  const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : spends ? " Tap it to spend it from here." : canSpend ? " Press its spend glyph to spend it from here." : ""}`;
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  const tip = useTip(f === null ? { title: name, line, page: "t:window" } : { ...cardWords(f), line }, { reduced: props.reduced, ...(spends ? { acts: true } : {}) });
+  const pad = useTapPad(true);
   const u = m.layout.u;
   return (
     <span
-      {...withPeek(tip, peek)}
+      {...tip}
       data-card-uid={uid}
       data-window-index={i}
       data-staged={staged ? "true" : undefined}
-      role="img"
-      aria-label={`${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
-      style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1 }}
+      role={spends ? "button" : "img"}
+      aria-label={spends ? `Spend ${name} from the window` : `${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
+      {...(spends ? { "data-spend": uid, onClick: () => store.stage(uid as CardUid) } : {})}
+      style={{ ...pad.style, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1 }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
         {f?.cost ?? "✕"}
       </span>
       <Symbols symbols={f?.symbols ?? []} size={Math.max(12, 16 * u)} />
-      {canSpend && (
+      {canSpend && !spends && (
         <button type="button" data-spend={uid} aria-label={`Spend ${name} from the window`} onClick={() => store.stage(uid as CardUid)} style={{ minHeight: 0, minWidth: 0, height: 22 * u, width: 24 * u, padding: 0, display: "inline-grid", placeItems: "center", ...({ "--cut": "var(--btn)" } as object) }}>
           <Sym name="spend" size={Math.max(12, 16 * u)} />
         </button>
       )}
+      {pad.node}
     </span>
   );
 }
 
 /** "+N": the window's cards past those shown; a press opens the whole window. */
-function More(props: { readonly n: number; readonly u: number; readonly reduced: boolean }) {
+function More(props: { readonly n: number; readonly u: number; readonly reduced: boolean; readonly phone: boolean }) {
   const store = useStore();
-  const tip = useTip({ title: `${props.n} more seen`, line: "Press to see them all." }, { reduced: props.reduced });
+  const tip = useTip({ page: "t:window", title: `${props.n} more seen`, line: "Press to see them all." }, { reduced: props.reduced });
   const u = props.u;
+  // On a phone a tap's size (DESIGN 1.1 sizes; verify r1: 22 by 22).
+  const least = props.phone ? PHONE.tap : 0;
   return (
-    <button type="button" {...tip} data-control="window-more" data-more={props.n} aria-label={`${props.n} more seen. Press to see them all.`} onClick={() => store.openDrawer("window")} style={{ minHeight: 0, minWidth: 0, height: 28 * u, padding: `0 ${6 * u}px`, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}>
+    <button type="button" {...tip} data-control="window-more" data-more={props.n} aria-label={`${props.n} more seen. Press to see them all.`} onClick={() => store.openDrawer("window")} style={{ minHeight: least, minWidth: least, height: props.phone ? PHONE.tap : 28 * u, padding: `0 ${6 * u}px`, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}>
       +{props.n}
     </button>
   );
@@ -75,29 +84,39 @@ function overflows(el: HTMLElement): boolean {
 }
 
 export function WindowList(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
-  const rows = props.m.pv.window;
+  const store = useStore();
+  // Those a fight lays on the table are there to be read (FaceUp.tsx), unless one can be spent from here.
+  const laid = props.m.enc.faceUp ?? 0;
+  const front = props.m.pv.window[0];
+  const rows = laid > 0 && (front === undefined || !store.spendable().has(front)) ? props.m.pv.window.slice(laid) : props.m.pv.window;
   const { u, leftColumn } = props.m.layout;
   const eye = useTip(words("eye", { n: rows.length }), { reduced: props.reduced });
+  const eyePad = useTapPad(true);
   const box = useRef<HTMLDivElement>(null);
   // How many chips fit (null: every one); measured again whenever the window or the column changes.
   const [fit, setFit] = useState<{ readonly of: string; readonly n: number } | null>(null);
   const of = `${rows.join(",")}|${leftColumn.w}x${leftColumn.h}`;
   const n = fit !== null && fit.of === of ? fit.n : rows.length;
+  // On a phone the list keeps a tap's row or two over the piles however full the column (verify r1: squeezed to 4 px by
+  // three piles, its "+N" lay under the draw pile), so it rises over the column's top, and it may show no card but the
+  // count and "+N".
+  const phone = props.m.layout.phone === true;
   useLayoutEffect(() => {
-    // One chip fewer (and "+N" in its place) until the list fits; the front card always shows.
-    if (box.current !== null && n > 1 && overflows(box.current)) setFit({ of, n: n - 1 });
+    // One chip fewer (and "+N" in its place) until the list fits; the front card always shows (on a phone, if it can).
+    if (box.current !== null && n > (phone ? 0 : 1) && overflows(box.current)) setFit({ of, n: n - 1 });
   });
   if (rows.length === 0) return null;
   return (
-    <div ref={box} data-region="window" data-shown={n} style={{ flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden" }}>
-      <span {...eye} role="img" aria-label={`${words("eye", { n: rows.length }).title}. ${words("eye", { n: rows.length }).line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
+    <div ref={box} data-region="window" data-shown={n} style={{ flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden", ...(phone ? { flex: "1 0 auto", minHeight: PHONE.tap, maxHeight: 2 * PHONE.tap + 4 } : {}) }}>
+      <span {...eye} role="img" aria-label={`${words("eye", { n: rows.length }).title}. ${words("eye", { n: rows.length }).line}`} style={{ ...eyePad.style, display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
         <Sym name="eye" size={Math.max(12, 22 * u)} />
         {rows.length}
+        {eyePad.node}
       </span>
       {rows.slice(0, n).map((uid, i) => (
-        <Seen key={uid} m={props.m} uid={uid} i={i} reduced={props.reduced} />
+        <Seen key={uid} m={props.m} uid={uid} i={i + props.m.pv.window.length - rows.length} reduced={props.reduced} />
       ))}
-      {n < rows.length && <More n={rows.length - n} u={u} reduced={props.reduced} />}
+      {n < rows.length && <More n={rows.length - n} u={u} reduced={props.reduced} phone={props.m.layout.phone === true} />}
     </div>
   );
 }

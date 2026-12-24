@@ -233,23 +233,30 @@ export function clock(g: Brush, x: number, y: number, r: number, round: number, 
   g.fill();
   g.restore();
 }
-export function basket(g: Brush, x: number, y: number, w: number, full: boolean) {
+/** `half`: only what stands behind whoever sits in it, or only what stands before them. */
+export function basket(g: Brush, x: number, y: number, w: number, full: boolean, half?: 'back' | 'front') {
   const k = w / 170;
   g.save();
   g.translate(x, y);
   g.scale(k, k);
-  g.fillStyle = 'rgba(15,10,50,.42)';
-  g.beginPath();
-  g.ellipse(6, 0, 92, 15, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = '#6b4636';
-  g.beginPath();
-  g.ellipse(0, -62, 80, 20, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = '#f2e6d0';
-  g.beginPath();
-  g.ellipse(0, -60, 72, 16, 0, 0, TAU);
-  g.fill();
+  if (half !== 'front') {
+    g.fillStyle = 'rgba(15,10,50,.42)';
+    g.beginPath();
+    g.ellipse(6, 0, 92, 15, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#6b4636';
+    g.beginPath();
+    g.ellipse(0, -62, 80, 20, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#f2e6d0';
+    g.beginPath();
+    g.ellipse(0, -60, 72, 16, 0, 0, TAU);
+    g.fill();
+  }
+  if (half === 'back') {
+    g.restore();
+    return;
+  }
   const br = 0,
     back = (cx: number, cy: number, rx: number, ry: number, c: string, c2: string, flip: number) => {
       g.fillStyle = c;
@@ -310,6 +317,10 @@ export function basket(g: Brush, x: number, y: number, w: number, full: boolean)
   g.ellipse(0, -61, 81, 20, 0, 0.02, Math.PI - 0.02);
   g.stroke();
   g.setLineDash([]);
+  if (half) { // its name hangs before it
+    g.restore();
+    return;
+  }
   g.save();
   g.translate(44, -18);
   g.rotate(-0.1);
@@ -458,8 +469,44 @@ export function dust(g: Brush, x: number, y: number, r: number) {
 export const PATCH = { sleek: '#23808f', fluffy: '#a9527f', scrappy: '#94391f', sneaky: '#453a75' } as const;
 export type Kind = keyof typeof PATCH;
 
+/** The rosette of a show, `r` its middle: who has won hangs in it. `torn`: grey, in two halves. */
+export function rosette(g: Brush, x: number, y: number, r: number, torn: boolean) {
+  const [light, dark, deep] = torn ? ['#b9b3c4', '#8f879f', '#665d78'] : ['#f08fa9', '#e04b72', '#a92c55'];
+  const whole = () => {
+    for (const S of [-1, 1]) {
+      g.fillStyle = S < 0 ? deep : dark;
+      g.fill(pathOf([[S * r * 0.15, r * 0.7], [S * r * 0.95, r * 1.86], [S * r * 0.45, r * 1.68], [S * r * 0.1, r * 1.95], [-S * r * 0.45, r * 0.8]]));
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU;
+      g.fillStyle = i % 2 ? dark : light;
+      g.fill(pathOf(ell(Math.cos(a) * r, Math.sin(a) * r, r * 0.32, r * 0.32)));
+    }
+    g.fillStyle = deep;
+    g.fill(pathOf(ell(0, 0, r * 0.98, r * 0.98, 0, 40)));
+    g.fillStyle = torn ? '#d9d4de' : '#fff6e4';
+    g.fill(pathOf(ell(0, 0, r * 0.8, r * 0.8, 0, 40)));
+    g.fillStyle = torn ? '#8f879f' : '#e0a52e'; // a paw
+    g.fill(pathOf(curve([[0, -r * 0.08], [r * 0.34, r * 0.24], [r * 0.24, r * 0.48], [0, r * 0.42], [-r * 0.24, r * 0.48], [-r * 0.34, r * 0.24]])));
+    for (const [a, b] of [[-0.44, -0.08], [-0.17, -0.38], [0.17, -0.38], [0.44, -0.08]]) g.fill(pathOf(ell(a * r, b * r, r * 0.13, r * 0.19)));
+  };
+  g.save();
+  g.translate(x, y);
+  if (!torn) whole();
+  else for (const S of [-1, 1]) {
+    const crack = [[0, -60], [6, -34], [-7, -18], [8, -2], [-6, 14], [7, 30], [0, 70]];
+    g.save();
+    g.translate(S * r * 0.2, S * r * 0.12);
+    g.rotate(S * 0.16);
+    g.clip(pathOf([...crack, [S * 90, 70], [S * 90, -60]]));
+    whole();
+    g.restore();
+  }
+  g.restore();
+}
+
 /** A brass tag as a cat wears it, `r` large; `won` in a rosette. */
-function tag(g: Brush, x: number, y: number, r: number, n: number, won: boolean) {
+export function tag(g: Brush, x: number, y: number, r: number, n: number, won: boolean) {
   if (won) {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;
@@ -529,13 +576,13 @@ export function patch(g: Brush, kind: Kind, leads = 0) {
   g.restore();
 }
 
-export type Sign = Kind | 'couch' | 'sunbeam' | 'bowl' | 'sick' | 'yarn' | 'yarn-off' | 'clock' | 'clock-off' | 'basket' | 'basket-empty' | 'blanket' | 'drape' | 'dust';
+export type Sign = Kind | 'couch' | 'sunbeam' | 'bowl' | 'sick' | 'yarn' | 'yarn-off' | 'clock' | 'clock-off' | 'basket' | 'basket-empty' | 'basket-back' | 'basket-front' | 'blanket' | 'drape' | 'dust';
 
 /** The box of each, in units of its own: x, y, width, height round the origin the painter goes by. */
 export const SIGN_BOX: Record<Sign, [number, number, number, number]> = {
   couch: [-60, -62, 120, 72], sunbeam: [-54, -54, 108, 108], bowl: [-60, -74, 120, 92], sick: [-60, -74, 120, 92],
   yarn: [-50, -50, 100, 100], 'yarn-off': [-50, -50, 100, 100], clock: [-56, -68, 112, 124], 'clock-off': [-56, -68, 112, 124],
-  basket: [-88, -112, 176, 130], 'basket-empty': [-88, -112, 176, 130], blanket: [-60, -114, 138, 130], drape: [-60, -52, 122, 66], dust: [-108, -104, 216, 208],
+  basket: [-88, -112, 176, 130], 'basket-empty': [-88, -112, 176, 130], 'basket-back': [-88, -112, 176, 130], 'basket-front': [-88, -112, 176, 130], blanket: [-60, -114, 138, 130], drape: [-60, -52, 122, 66], dust: [-108, -104, 216, 208],
   sleek: [-50, -50, 100, 100], fluffy: [-50, -50, 100, 100], scrappy: [-50, -50, 100, 100], sneaky: [-50, -50, 100, 100],
 };
 
@@ -549,7 +596,7 @@ export function paintSign(name: Sign, px: number, n = 0): Sheet {
   else if (name === 'bowl' || name === 'sick') bowl(g, -2, 8, 104, name === 'sick' ? 1.3 : 0.75, name === 'sick');
   else if (name.startsWith('yarn')) yarn(g, 0, 0, 42, name === 'yarn');
   else if (name.startsWith('clock')) clock(g, 0, 0, 44, n, name === 'clock');
-  else if (name.startsWith('basket')) basket(g, 0, 0, 170, name === 'basket');
+  else if (name.startsWith('basket')) basket(g, 0, 0, 170, name === 'basket', name === 'basket-back' ? 'back' : name === 'basket-front' ? 'front' : undefined);
   else if (name === 'blanket') blanket(g, 0, 0, 1);
   else if (name === 'drape') drape(g, 0, 0, 1);
   else if (name === 'dust') dust(g, 0, 0, 100);

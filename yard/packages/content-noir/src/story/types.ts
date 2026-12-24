@@ -3,7 +3,7 @@
 // hash, seed or trace moves. Since the words build (BUILD-WORDS W3, W4, 2026-12-09) a case has no opening (no case
 // card), an act no call and no caption (no office on its day 1), and a lead's arrival is a picture with no words.
 
-import type { ActNo, CaseId, Condition, LeadId } from "@yard/core";
+import type { ActNo, CaseId, Condition, EncounterWay, LeadId } from "@yard/core";
 import type { ArtKey, OfficeThing } from "../city/types.ts";
 
 /** Who in Harrow would know a thing (section 11.1). A how passes a what on only when it knows one of the what's circles. */
@@ -54,6 +54,8 @@ export type CaseStory = {
   readonly cracked: Words;
   /** Only where passing by fighting tells a different story (an ordinary case with people to fight). */
   readonly passed?: Words;
+  /** What is said when he is out of it with nothing paid (an arrest). Absent: no close is told. */
+  readonly unpaid?: Words;
   readonly swap?: readonly When<{ readonly cracked: Words; readonly passed?: Words }>[];
   readonly answer?: Answer;
   readonly picture?: ClosePicture;
@@ -174,6 +176,8 @@ export type Story = {
   readonly channels: readonly Channel[];
   readonly daysOff: readonly DayOffStory[];
   readonly acts: readonly ActStory[];
+  /** The line on black at the start of every run, before the panels a profile sees once, its speaker's face beside it. */
+  readonly opening: { readonly by: Speaker; readonly line: string };
   readonly intro: readonly IntroPanel[];
   /** Each lead's cases, from the content, so a street case closed is never handed its own lead again. */
   readonly targets: Readonly<Partial<Record<LeadId, readonly CaseId[]>>>;
@@ -181,7 +185,7 @@ export type Story = {
 
 /** What the player last did, which tells the day's passages (section 11.4); `tell` takes null for a day nothing told. */
 export type Did =
-  | { readonly kind: "case"; readonly case: CaseId; readonly way: "cracked" | "passed" }
+  | { readonly kind: "case"; readonly case: CaseId; readonly way: EncounterWay }
   | { readonly kind: "dayOff"; readonly off: DayOff }
   | { readonly kind: "beat" }
   | { readonly kind: "actStart" };

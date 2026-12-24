@@ -820,10 +820,13 @@ const OWN_FIGURES: Readonly<Record<string, Figure>> = {
   ...Object.fromEntries(Object.entries(ACT_BUILDS).map(([id, b]) => [id, townsman(b)])),
 };
 
+/** Whose drawing a kind painted as another's has: that one's, who may borrow it in turn (Haig is Royce, and Royce the Flatfoot). */
+const drawnAs = (id: string): string => (id in OWN_FIGURES || ART_OF[id] === undefined ? id : drawnAs(ART_OF[id]!));
+
 /** Every drawn figure: each kind's own, and a kind painted as another's drawn as that one (catalog.ts ART_OF). */
 const FIGURES: Readonly<Record<string, Figure>> = {
   ...OWN_FIGURES,
-  ...Object.fromEntries(Object.entries(ART_OF).map(([id, art]) => [id, OWN_FIGURES[art]!])),
+  ...Object.fromEntries(Object.entries(ART_OF).map(([id, art]) => [id, OWN_FIGURES[drawnAs(art)]!])),
 };
 
 /** Every character id with its own drawing. A test fails when content has an enemy missing here. */

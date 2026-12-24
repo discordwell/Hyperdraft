@@ -7,7 +7,7 @@
 // A card's act is its operations, in order: `aimed` first on a card aimed at a thing (13.1), then what it does, then its
 // Loud number as the cage's `loud` operation, last, on every card (0 for a quiet one): the noise lands and the run-in
 // runs there (types.ts `CageCardEv`). Core's `block` and `topdeck` are the chassis's; a card's draw is the cage's
-// `draw`, so the cage counts the cards a card has drawn this turn (Previously On); everything else is the cage's
+// `draw`, so the cage counts the cards drawn this turn after the deal (Previously On); everything else is the cage's
 // (`{ op: "mech", id: "cage", ev, n }`) or the dare's (`{ op: "mech", id: "dare", ev: "bet", n }`). A dare card tells
 // the cage it was taken with its own `dared` operation (13.3). The card's words are the cage's (`cardText`,
 // `cage/words.ts`), never written here.
@@ -22,7 +22,7 @@
 // it doubles, and A Hundred Days draws a card (T5 r5 triage F4: no better face is its base).
 //
 // Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`, Behind the
-// Bars is `behind`.
+// Bars is `blockByBars`.
 
 import type { ActionCardDef, CardFace, CardId, Keyword, Op } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
@@ -36,6 +36,7 @@ import { DARE_KINDS } from "./pool/dares.ts";
 import { DREAD_KINDS } from "./pool/dread.ts";
 import { GIVEAWAY_KINDS } from "./pool/giveaway.ts";
 import { MARKS_KINDS } from "./pool/marks.ts";
+import { NAN_KINDS } from "./pool/nan.ts";
 import { PLAIN_KINDS } from "./pool/plain.ts";
 import { SHOW_KINDS } from "./pool/show.ts";
 import { STARTER_KINDS } from "./pool/starter.ts";
@@ -44,7 +45,8 @@ import { VOLUME_KINDS } from "./pool/volume.ts";
 export { PREFIX };
 export type { Kind, KindFace, KindOp };
 
-const ALL = { ...STARTER_KINDS, ...PLAIN_KINDS, ...MARKS_KINDS, ...SHOW_KINDS, ...VOLUME_KINDS, ...DREAD_KINDS, ...CROWD_KINDS, ...BUILD_KINDS, ...GIVEAWAY_KINDS, ...DARE_KINDS };
+// Nan's own cards come last, so no card of a fight's pool moves in the order the pack deals by.
+const ALL = { ...STARTER_KINDS, ...PLAIN_KINDS, ...MARKS_KINDS, ...SHOW_KINDS, ...VOLUME_KINDS, ...DREAD_KINDS, ...CROWD_KINDS, ...BUILD_KINDS, ...GIVEAWAY_KINDS, ...DARE_KINDS, ...NAN_KINDS };
 
 /**
  * The probe's 53 kinds in the order its cards.ts listed them, which is the order the pack's cards are dealt and offered
@@ -75,7 +77,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
   if ("topdeck" in o) return { op: "topdeck", n: o.topdeck } as Op;
   if ("scry" in o) return { op: "scry", n: o.scry } as Op;
   if ("giveAway" in o) return { op: "exhaustFromHand", n: o.giveAway } as Op;
-  if ("bet" in o) return { op: "mech", id: DARE, ev: "bet", n: o.bet } as Op;
+  if ("bet" in o) return { op: "mech", id: DARE, ev: o.as, n: o.bet } as Op;
   const needsTarget = aimed && AIMED_EVS.includes(o.cage);
   return { op: "mech", id: CAGE, ev: o.cage, n: o.n, ...(needsTarget ? { target: chosen } : {}) } as Op;
 }
@@ -84,7 +86,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
 function faceOf(k: Kind, f: KindFace): CardFace {
   const lead: Op[] = k.aimed ? [{ op: "mech", id: CAGE, ev: "aimed", n: 0, target: chosen } as Op] : [];
   const loud: Op = { op: "mech", id: CAGE, ev: "loud", n: f.loud } as Op;
-  const keywords: Keyword[] = [...(k.usedUp === true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
+  const keywords: Keyword[] = [...(k.usedUp === true && f.again !== true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
   return { cost: 0, keywords, effect: [...lead, ...f.ops.map((o) => opOf(o, k.aimed)), loud] };
 }
 
@@ -109,5 +111,6 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     upgraded: faceOf(k, k.upgraded),
     mech: { [CAGE]: data },
     ...(k.kept === true ? { kept: true as const } : {}),
+    ...(k.fenceOnly === true ? { fenceOnly: true as const } : {}),
   } as ActionCardDef;
 }

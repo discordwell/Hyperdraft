@@ -270,7 +270,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--research", action="store_true", help="lint: research.md holds the table as printed")
     p.add_argument("--items", type=Path)
     p.add_argument("--json", action="store_true")
-    a = p.parse_args(argv)
+    a = p.parse_intermixed_args(argv)
     if a.command == "search":
         if not a.names:
             print("names.py: search takes one name or more", file=sys.stderr)

@@ -5,6 +5,7 @@ DRAW, MILL, ADD_TO_HAND, DISCARD.
 
 from typing import Optional
 
+from ...abilities import enter_graveyard, enter_hand
 from ...types import Event, GameState, ZoneType, CardType
 from .._shared import (
     _remove_object_from_all_zones,
@@ -79,6 +80,7 @@ def _handle_draw(event: Event, state: GameState):
         if card_id in state.objects:
             state.objects[card_id].zone = ZoneType.HAND
             state.objects[card_id].entered_zone_at = state.timestamp
+            enter_hand(state.objects[card_id], state)
 
     event.payload["drawn_card_ids"] = drawn_card_ids
     event.payload["overdrawn_card_ids"] = overdrawn_card_ids
@@ -219,6 +221,8 @@ def _handle_mill(event: Event, state: GameState):
         if card_id in state.objects:
             state.objects[card_id].zone = dest_type
             state.objects[card_id].entered_zone_at = state.timestamp
+            if dest_type == ZoneType.GRAVEYARD:
+                enter_graveyard(state.objects[card_id], state)
 
 
 def _handle_discard(event: Event, state: GameState):
@@ -280,6 +284,8 @@ def _handle_discard(event: Event, state: GameState):
         # Remember who discarded it and when (for "discarded this turn" mechanics).
         obj.state.last_discarded_turn = state.turn_number
         obj.state.last_discarded_by = discarding_player
+        if dest_type == ZoneType.GRAVEYARD:
+            enter_graveyard(obj, state)
 
 
 # The permanent card types besides land (CR 110.4), for "nonland permanent".

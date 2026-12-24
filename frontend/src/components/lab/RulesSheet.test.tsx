@@ -97,20 +97,10 @@ function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>;
 }
 
-const CATS_WIKI = {
-  game: 'cats',
-  title: 'Cats',
-  rules_version: 'abc123def456',
-  manual: [{ id: 'round', heading: 'A round', paragraphs: ['The leader plays first.'], proof: 'a::b' }],
-  glossary: [],
-  cards: [],
-  decks: [],
-};
-
 describe('RulesSheet by game', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // A game's wiki unit deletes its sheet; from then on its `?` shows the wiki (the Cats case below).
+  // A game without a sheet shows how it is played out of its wiki (the Cats case below).
   const WITH_SHEETS = GAME_MODES.map((m) => m.id).filter((id) => id in SHEETS);
 
   it('has a sheet or a wiki for every game', () => {
@@ -147,8 +137,8 @@ describe('RulesSheet by game', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('The mtg sheet');
   });
 
-  it('shows the Cats wiki in the same slide-over, its sheet gone, without leaving the page', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => CATS_WIKI }));
+  it('shows how Cats is played, which has no sheet, out of its wiki and without leaving the page', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ v: 1, game: { id: 'cats', title: 'Cats' }, how: { turn: [{ head: 'A round', text: 'You play [[c:a|a cat]].' }] } }) }));
     vi.stubGlobal('fetch', fetchMock);
     render(
       <MemoryRouter initialEntries={['/deckbuilder/cats']}>
@@ -159,7 +149,8 @@ describe('RulesSheet by game', () => {
     fireEvent.keyDown(document, { key: '?' });
 
     expect(await screen.findByRole('heading', { name: 'A round' })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/api/wiki/cats');
+    expect(screen.getByText('You play a cat.')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/wiki/cats/entries.json');
     const panel = screen.getByRole('dialog', { name: 'Cats rules sheet' });
     expect(panel).toHaveTextContent('· wiki');
     const full = screen.getByRole('link', { name: /Full wiki/ });

@@ -1,0 +1,93 @@
+{
+  "cats": [
+    ["turn", "How you win", ["Mister Whiskers", "Biscuit"]],
+    ["turn", "A round", ["The Landlord", "The Brigadier"]],
+    ["turn", "The three places", ["{sun}", "{dish}", "{sofa}"]],
+    ["turn", "Breeds and powers", ["Loud Kevin", "Two Dinners"]],
+    ["hard", "Which tricks to win", ["Sergeant Snuggles"]],
+    ["turn", "Ten rounds", ["Crumpet", "Tabitha", "Duchess Velvet"]]
+  ],
+  "hearthstone": [
+    ["turn", "How you win", ["The Moon Queen"]],
+    ["turn", "Your turn", ["Wandering Healer", "Moonbeam"]],
+    ["turn", "Fighting", ["Temple Guardian"]],
+    ["turn", "The hearth", ["Red Sky Dragon", "Moon Spark", "Snare"]],
+    ["hard", "What to burn", ["Ember Mountain"]],
+    ["turn", "How a match goes", ["Candle Priestess", "Red Sky Dragon"]]
+  ],
+  "pokemon": [
+    ["turn", "How you win", ["Charizard ex"]],
+    ["turn", "Your turn", ["Charmander", "Charmeleon", "Professor's Research"]],
+    ["turn", "Energy", ["Fire Energy"]],
+    ["hard", "The attacker after this one", ["Mimikyu"]],
+    ["turn", "How a match goes", ["Charmander", "Charizard ex"]]
+  ],
+  "mtg": [
+    ["turn", "How you win", ["Hired Claw"]],
+    ["turn", "Your turn", ["Llanowar Elves"]],
+    ["turn", "Your attack", ["Badgermole Cub"]],
+    ["turn", "Their turn", ["Shock", "Get Lost"]],
+    ["turn", "How a match goes", ["Burnout Bashtronaut", "Day of Judgment"]]
+  ],
+  "yugioh": [
+    ["turn", "Summon a monster", ["Marauding Captain", "Mobius the Frost Monarch"]],
+    ["turn", "Spells, traps, attacks", ["Graceful Charity", "Sakuretsu Armor"]],
+    ["turn", "Who wins a fight", ["Amazoness Swords Woman", "Des Koala"]],
+    ["hard", "Their face-down cards", ["Mirror Force", "Bottomless Trap Hole"]],
+    ["turn", "How a match goes", ["Mirror Force", "Heavy Storm"]]
+  ],
+  "depths": [
+    ["turn", "How you win", ["Flagship Fenris"]],
+    ["turn", "What you have to spend", ["Wolf Cub", "Periscope Sweep"]],
+    ["turn", "Look, then fire", ["Stalker"]],
+    ["turn", "Moving", ["Diesel Whisper"]],
+    ["hard", "Fire or guard", ["Jammer Boat"]],
+    ["turn", "How a match goes", ["Flagship Umbra"]]
+  ],
+  "scp": [
+    ["turn", "How you win", ["The Concrete Saint"]],
+    ["turn", "The guards' turn", ["The Basement Ocean", "The Aftercare Ward"]],
+    ["turn", "Closing a door", ["The Night Desk", "The Front Desk"]],
+    ["turn", "The thieves' turn", ["Chief Sato", "The Getaway Tunnel"]],
+    ["hard", "Monster or lie", ["The Clockwork Saint", "The Quiet Recital"]],
+    ["turn", "How a match goes", ["The Clockwork Saint", "The Getaway Tunnel"]]
+  ],
+  "clankers": [
+    ["turn", "How you win", ["Foundryman", "Modular Railgun", "Sacrificial Plating"]],
+    ["turn", "Your turn", ["Sparkbot"]],
+    ["turn", "What is ready", ["Buzzsaw Arm"]],
+    ["turn", "A fight", ["Bastion Frame", "Riot Mortar"]],
+    ["hard", "What an attack costs you", ["Salvager-7"]],
+    ["turn", "How a match goes", ["Smelter Frame", "Buzzsaw Arm"]]
+  ],
+  "finance": [
+    ["turn", "How you win", ["Stag"]],
+    ["turn", "Borrowing", ["Unicorn"]],
+    ["turn", "Attacking", ["Hawk", "Hedgehog"]],
+    ["turn", "The Rate", ["Rate Hike"]],
+    ["hard", "How much to borrow", ["Weasel", "Zombie Company"]]
+  ],
+  "minecraft": [
+    ["turn", "How you win", ["Bed"]],
+    ["turn", "Your turn", ["Torch", "Wall", "Iron Sword"]],
+    ["turn", "Your mobs", ["Steve's Helper", "Wolf Pack"]],
+    ["turn", "Day and night", ["Snow Golem", "Zombie"]],
+    ["turn", "How a match goes", ["Steve's Helper", "Zombie"]]
+  ],
+  "kindling": [
+    ["turn", "How you win", ["Sizzle", "Skyfork", "Furnace Wyrm"]],
+    ["turn", "Your turn", ["Twiglet", "Firecracker"]],
+    ["turn", "Growing", ["Twiglet", "Twinbough", "Threesister"]],
+    ["turn", "Stepping back and attacking", ["Doorstone"]],
+    ["turn", "Ghosts", ["{seal moon}", "{claw}"]],
+    ["hard", "Every card is food", ["Blossom Stone"]]
+  ],
+  "draft": [
+    ["turn", "What a draft is", ["Blade Splicer", "Thragtusk"]],
+    ["turn", "Which cards to take", ["Ravenous Chupacabra", "Blade Splicer"]],
+    ["turn", "Your turn in a match", ["Llanowar Elves"]],
+    ["turn", "A fight", ["Kari Zev, Skyship Raider", "Wall of Omens"]],
+    ["hard", "Attack or stay at home", ["Thragtusk"]],
+    ["turn", "How a match goes", ["Wall of Omens", "Thragtusk"]]
+  ]
+}

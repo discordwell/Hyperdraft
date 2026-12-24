@@ -176,7 +176,18 @@ def test_with_death_a_turn_away_it_looks_for_the_card_that_saves_it():
     assert any("Consult the Star Charts" in move for move in did)
     engine = {"life": 4, "board": ["Mountain"] * 8 + ["Monument to Endurance", "Tersa Lightshatter"], "hand": ["Tersa Lightshatter", "Mountain"]}
     _, _, did = _plays(engine, {"board": ["Fecund Greenshell"] * 3})
-    assert did[0] == "Cast Tersa Lightshatter" and "Mountain" in did[1]
+    assert did[:3] == ["Cast Tersa Lightshatter", "Tersa Lightshatter", "Mountain"], "the second is which of the two stays"
+
+
+def test_it_shelters_a_spell_that_could_be_countered():
+    """In 154 matches Mistrise Village's second ability was there in 333 turns and never used (2026-12-22)."""
+    def first(lands, foe):
+        game, me, _ = lay({"board": ["Mistrise Village"] + ["Island"] * lands, "hand": ["Marang River Regent"]}, foe)
+        return Bot(me, "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).label
+    blue = {"board": ["Island"] * 3, "hand": ["No More Lies"], "library": ["No More Lies"] * 20}
+    assert "can't be countered" in first(7, blue)
+    assert first(5, blue) == "Cast Marang River Regent", "no mana to spare"
+    assert first(7, {**blue, "board": []}) == first(7, {"board": ["Mountain"] * 3, "hand": ["Shock"]}) == "Cast Marang River Regent"
 
 
 def test_it_keeps_its_last_blocker_home_from_a_land_that_wakes():

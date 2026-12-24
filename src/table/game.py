@@ -32,6 +32,7 @@ class Deck:
     line: str = ""
     art: Optional[str] = None
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
+    makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,9 @@ class TableGame:
     enough: int = 0  # play-outs of all a turn's lines together after which more no longer make better choices (measured)
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
+    waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
+    tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
+    replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):
@@ -101,6 +105,10 @@ class TableGame:
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         """What ``seat`` sees, for drawing (the shape is in ``docs/cards/TABLE.md``). Names nothing hidden from it."""
         raise NotImplementedError
+
+    def at_end(self, game: Any, seat: str) -> dict[str, Any]:
+        """The board from the blow that ends the match on, given up too: a game with hidden cards on the table turns them over here."""
+        return self.board(game, seat)
 
     def seat_for(self, deck: str) -> Optional[int]:
         """The seat this deck must sit in, or None when either will do (the table then tosses a coin)."""
@@ -127,6 +135,10 @@ class TableGame:
         """Whether ``action`` turned up something hidden from ``seat``: then it cannot be taken back, and its preview is
         made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
         return action.chance
+
+    def no_undo(self, game: Any, action: Action) -> str:
+        """Why ``action``, made in ``game``, cannot be taken back where it turned something up: what Undo says then."""
+        return "Something hidden was shown"
 
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
@@ -159,6 +171,11 @@ class TableGame:
         """Whether the move just made, which turned something up, told so much that a guest's line stops there to be thought over."""
         return True
 
+    def goes_on(self, before: dict[str, Any], after: dict[str, Any]) -> bool:
+        """Whether a guest's line goes on after an answer in ``lets`` that led from the one board of its side to the other: not
+        where that turned up something worth a new thought."""
+        return True
+
     def line(self, moves: Sequence[Action]) -> list[str]:
         """The words of a line that is not played yet. Its labels were made in one deal of what is hidden: a game whose labels
         would name there what is only guessed says less."""
@@ -172,6 +189,10 @@ class TableGame:
     def hidden(self, game: Any, seat: str, foe: str) -> Optional[str]:
         """What ``seat`` can work out about what it cannot see, in words. None: the odds of ``unseen`` are told."""
         return None
+
+    def buried(self, game: Any) -> Sequence[str]:
+        """The ids of cards on no board that a move may still name: one taken from a deck by itself, before anybody looked into it."""
+        return ()
 
     def unseen(self, game: Any, seat: str, foe: str) -> Optional[dict[str, Any]]:
         """What ``foe`` may hold: ``cards``, the names of its cards ``seat`` has not seen, and ``held``, how many of
@@ -216,6 +237,24 @@ class TableGame:
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
 
+    def glance(self, game: Any, seat: str) -> float:
+        """How many times as long as in other games the lines told with this move of a guest's are weighed."""
+        return 1.0
+
+    def trust(self, game: Any, seat: str) -> float:
+        """How many tries, all won, the first of ``lines`` starts ahead when they are weighed: a few that went well do not put
+        another before what our bot would do."""
+        return 0.0
+
+    def at_risk(self, game: Any, seat: str) -> bool:
+        """Whether the other side might win in its very next turn: then ``refuted`` is asked about the best lines."""
+        return False
+
+    def refuted(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side wins at once after ``line`` in the deal ``seed`` makes, though playing on did not see it: for a game
+        with a search for such a win, too slow for every try. None: playing on saw it too."""
+        return None
+
     def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
         """Make ``line`` in ``game``; whether the turn ran as the line has it. It stops where the deal has no such move."""
         for move in line:
@@ -233,6 +272,11 @@ class TableGame:
         often the search tried it by ``until`` (time.monotonic), how many of those it won, and the sum of the squares of
         the results. It looks at a bounded number of matches however late ``until`` is. Empty: ``lines`` are weighed."""
         return []
+
+    def sure(self, game: Any, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        """A line that wins this turn whatever is hidden and whatever the other side answers, as far as it can be said now. Empty when
+        there is none, or none was found: then the ``lines`` are weighed."""
+        return ()
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.

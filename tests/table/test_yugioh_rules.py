@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import re
 
+from src.ai.yugioh.bot import DUD, HARD, REGULAR
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_strike import strike
@@ -64,6 +66,11 @@ def test_a_face_down_card_answers_as_the_wiki_tells_it():
     assert s.can("answer", "Chain Strike"), "a Quick spell, on your own turn"
 
 
+def test_only_hard_fears_a_face_down_card():
+    """Regular takes it for a card that answers nothing; Hard deals it anew from what may lie there. Neither is told which it is."""
+    assert REGULAR.unwary and not HARD.unwary and not Y.CARDS[DUD].answers
+
+
 def test_a_guess_as_the_wiki_tells_it():
     def watched(*backs: str, **more) -> Scene:
         s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan", "Marshmallon/set"], their_backs=backs, **more)
@@ -92,7 +99,9 @@ def test_a_guess_as_the_wiki_tells_it():
     s = watched("Mirror Force", life=(COST, Y.START_LP)).do("guess", "their Mirror Force", "summon")
     assert s.d.over[0] == 1
 
-    s = Scene(hand=["Sangan"], their_backs=["Trade-In", "Torrential Tribute"]).do("summon", "Sangan").let()
+    s = Scene(hand=["Sangan"], their_backs=["Trade-In", "Torrential Tribute"])
+    assert not s.moves("guess"), "nothing has passed yet"
+    s.do("summon", "Sangan").let()
     assert s.moves("guess", "their Trade-In") and s.moves("guess", "their Torrential Tribute"), "a summon it let pass will do"
 
 
@@ -115,6 +124,9 @@ def test_a_turn_as_the_wiki_tells_it():
     assert s.moves("attack"), "Quick spells and traps go on"
     s.do("set", "Trade-In")
     assert not s.moves("attack") and s.moves("play", "Pot of Greed"), "anything else closes the battle, and the turn goes on"
+
+    s = Scene(mine=["Luster Dragon", "Spear Dragon"], hand=["Sangan"]).do("attack", "Luster Dragon")
+    assert s.moves("attack", "Spear Dragon") and not s.do("summon", "Sangan").moves("attack"), "a summon after an attack ends the others too"
 
     s = Scene(hand=["Pot of Greed"] * (Y.HAND_LIMIT + 2)).do("end")
     assert s.asked == (0, "choice")
@@ -185,6 +197,7 @@ def test_an_attack_as_the_wiki_tells_it():
     assert s.at("Kaibaman") == "field" and s.life == (full - luster.df + CARDS["Kaibaman"].atk, full)
     assert Scene(mine=["Luster Dragon"]).do("attack", "Luster Dragon").life == (full, full - luster.atk)
     assert not Scene(mine=["Luster Dragon/def"]).moves("attack")
+    assert {m[2] for m in Scene(mine=["Luster Dragon"], theirs=["Kuriboh"]).moves("attack")} == {("their Kuriboh",)}, "a monster is in the way of their life"
 
     s = fight("Luster Dragon", "Spear Dragon")
     assert luster.atk == spear.atk and s.at("Luster Dragon") == s.at("their Spear Dragon") == "grave" and s.life == (full, full)
@@ -285,6 +298,25 @@ def test_the_words_as_the_wiki_tells_them():
     assert s.at("Thousand-Eyes Restrict") == "field"
     s = Scene(hand=["Sangan"], their_backs=["Solemn Judgment"]).do("summon", "Sangan").do("answer", "their Solemn Judgment")
     assert s.at("Sangan") == "grave"
+    s = Scene(mine=["Blizzard Dragon"], theirs=["Sangan"]).do("use", "Blizzard Dragon", "their Sangan").do("end")
+    assert not s.can("attack", "their Sangan") and not s.can("turn", "their Sangan")
+    assert s.do("end").do("end").can("attack", "their Sangan"), "until the end of its next turn"
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign that the page can draw is drawn and explained there, and what a card answers has the same words in both."""
+    page = client_source("games/yugioh/signs.tsx")
+    drawn = set(re.findall(r"^  (\w+): <", page, re.M))
+    said = {moment: (sign, words) for moment, sign, words in re.findall(r"^  (\w+): \{ sign: '(\w+)', words: '([^']+)' \}", page, re.M)}
+    assert {m: words for m, (_, words) in said.items()} == wiki.MOMENTS
+    played = {m for deck in DECKS.values() for name in deck.main + deck.extra for m in CARDS[name].answers}
+    unseen = {said[m][0] for m in said if m not in played} - {"spell"}  # that one also stands where a spell is let go
+    told = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    names = {part for plate in re.findall(r"\{\w+:([^{}]+)\}", told) for part in plate.split(" ") if part.isalpha()}
+    assert names - {"skull"} == drawn - unseen, "the skull is the frame's"
+    assert all(f"{{plain:{said[m][0]}}}{said[m][1]}" in told for m in played)
+    over = {c.name: [m for m in wiki.MOMENTS if m in c.answers] for c in wiki._served() if c.answers}
+    assert json.loads(client_source("games/yugioh/answers.json")) == over, "the signs over a card's words in the wiki"
 
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():

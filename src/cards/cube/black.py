@@ -44,6 +44,7 @@ def _forget(c):
         one = rng(c.g).choice(hand)
         put_card(c.g, one, "grave")
         note(c.g, "discard", 1 - c.ctl, one)
+        c.g.peeks[c.ctl] += 1   # picked by chance out of a hidden hand
 
 
 rule("Hypnotic Specter", Trigger("hits player", lambda g, me, e: e["id"] == me.id, _forget))
@@ -79,7 +80,7 @@ def _raise(c):
 
 
 rule("Cemetery Reaper", stat=(team(1, 1, others=True, ok=lambda o: named(o, "Zombie")),), acts=(
-    Act("{2}{B}", _raise, tap=True, stops="end", label="Exile a creature card: a Zombie",
+    Act("{2}{B}", _raise, tap=True, stops="attack end", label="Exile a creature card: a Zombie",
         specs=(Spec(lambda g, s, src, o: o.card.creature, where="grave", label="A creature card in a graveyard"),)),))
 rule("Ravenous Chupacabra", etb(lambda c: c.destroy(c.t()), THEIRS))
 
@@ -92,7 +93,14 @@ def _toll(c):
             sacrifice(c.g, one)
 
 
-rule("Gatekeeper of Malakir", Trigger("enters", lambda g, me, e: e["id"] == me.id and me.kicked, _toll, (PLAYER,)))
+def _could_be_me(g, seat):
+    """Whether a death on one's own side is something to want: somebody gains by it, comes back, or was only borrowed."""
+    return any(o.ctl == seat and ("dies" in o.card.on or o.owner != seat or is_creature(o) and "undying" in seen(g, o.id).kw)
+               for o in (g.obj[i] for i in g.bf))
+
+
+rule("Gatekeeper of Malakir", Trigger("enters", lambda g, me, e: e["id"] == me.id and me.kicked, _toll,
+                                      (Spec(players=_could_be_me, label="Target player"),)))
 
 
 def _gary(c):

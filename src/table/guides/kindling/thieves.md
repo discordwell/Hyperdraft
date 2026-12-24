@@ -2,11 +2,11 @@
 
 Make their best creature worth nothing and let your own live on what you took. Light Fingers moves two lights from their front to yours: often their attack is gone and your form is ready in one card. Homesick takes a vast one down a size with its damage still on it, and then a small blow fells it.
 
-You win late: six in ten of the matches that go past nine turns each, one in ten of those that end within five. Everything before your first vast one is about losing few candles. Count Hush is the one to reach: he puts their front to sleep each time he strikes, and heals by it. Nobody shrinks what he hits.
+You win late: three in four of the matches that go past nine turns each, one in three of those that end within five. Everything before your first vast one is about losing few candles. Count Hush is the one to reach: he puts their front to sleep each time he strikes, and heals by it. Nobody shrinks what he hits.
 
 ## What to keep
 
-Light Fingers for a front with exactly the lights its attack needs. Homesick for a vast one that is hurt. Lullaby for the turn after you put something large in front.
+Light Fingers for a front with exactly the lights its attack needs. Homesick for a vast one that is hurt. Firecracker for a small one it finishes, on the bench too. Bad Bargain for a creature that would fall anyway: three cards, and one more feeding for its ghost.
 
 ## Lines
 
@@ -18,9 +18,11 @@ Capelet brings another forward once a turn, from the bench too: with your step y
 
 Maskling hits as hard as the hardest of theirs could, in front or on the bench. Bring it once they have grown something.
 
-Dreamthief eats a ghost each turn without using your feeding. Bring it up when two lie on the table.
+Dreamthief is fed a ghost each turn without using your feeding. Bring it up when two lie on the table.
 
 Undertow or Follow the Lantern, then strike: pick the hurt one on their bench with the most candles.
+
+Moonless House makes each small one pay a light for its blow. Lay it against The Red Tent.
 
 ## Traps
 
@@ -28,6 +30,6 @@ Your own attacks are weak until something of yours is vast. Do not trade small f
 
 What you steal is their colour. It fills an attack or the last place of a vast form, seldom the first.
 
-## Against Storm in a Jar and The Red Tent
+## Against Storm in a Jar
 
-Your worst matches; both are over before you are ready. Capelet in front, Lullaby and Follow the Lantern for the turn their large one would strike, and Count Hush as soon as you can. Against The Red Tent, Moonless House makes each small one pay a light for its blow.
+Your worst match: they are quick, and you are not ready. Capelet in front, Firecracker for whatever small one it finishes, Lullaby or Follow the Lantern for the turn their large one would strike, and Count Hush as soon as you can.

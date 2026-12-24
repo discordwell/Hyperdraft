@@ -41,6 +41,8 @@ def deck_list(deck: str) -> list[str]:
 
 def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> Match:
     guards, thieves = DECKS[deck_a], DECKS[deck_b]
+    if (guards.side, thieves.side) != (C.GUARDS, C.THIEVES):  # their cards mean nothing on the other side, and every move with one of them breaks
+        raise ValueError(f"{guards.name} and {thieves.name} cannot play each other so: the guards sit in seat 0, the thieves in seat 1")
     site = C.deal((guards.boss, list(guards.cards)), (thieves.boss, list(thieves.cards)), seed, FRONT)
     return Match(Game(site), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
 

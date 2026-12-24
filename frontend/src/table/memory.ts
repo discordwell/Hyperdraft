@@ -8,8 +8,11 @@ export interface Left {
   you: string;
   foe: string;
   level: Level;
-  turn: number;
+  /** As the bar said it when it was left ("Round 3 of 10"); matches left before 24 December 2026 have its number. */
+  turn: string | number;
   at: number;
+  /** What it is a match of, where it is one of several (a draft). */
+  run?: string;
 }
 
 export type Pace = 'slow' | 'normal' | 'fast';
@@ -38,13 +41,13 @@ export function write(key: string, value: unknown): void {
 /** The matches left standing, by game. */
 export const leftMatches = (): Record<string, Left> => read<Record<string, Left>>(LEFT, {});
 
-export function remember(page: Omit<Page, 'steps'>, turn: number): void {
+export function remember(page: Omit<Page, 'steps'>, turn: string): void {
   const all = leftMatches();
   if (page.over) {
     if (all[page.game]?.id !== page.id) return;
     delete all[page.game];
   } else {
-    all[page.game] = { id: page.id, game: page.game, you: page.decks.you.name, foe: page.decks.foe.name, level: page.level, turn, at: Date.now() };
+    all[page.game] = { id: page.id, game: page.game, you: page.decks.you.name, foe: page.decks.foe.name, level: page.level, turn, at: Date.now(), ...(page.run && { run: page.run }) };
   }
   write(LEFT, all);
 }
@@ -74,6 +77,7 @@ export interface Picked {
 }
 /** What was played last at a game's door. */
 export const lastPicked = (game: string): Picked | undefined => read<Record<string, Picked>>(PICKED, {})[game];
+export const anyPicked = (): boolean => Object.keys(read<Record<string, Picked>>(PICKED, {})).length > 0;
 export const keepPicked = (game: string, picked: Picked): void => write(PICKED, { ...read<Record<string, Picked>>(PICKED, {}), [game]: picked });
 
 export const readPace = (): Pace => {
@@ -84,6 +88,19 @@ export const writePace = (pace: Pace): void => write(PACE, pace);
 
 export const introSeen = (game: string): boolean => read<string[]>(INTRO, []).includes(game);
 export const markIntro = (game: string): void => write(INTRO, [...new Set([...read<string[]>(INTRO, []), game])]);
+
+/** Where each game's first lesson stands: the match it is given in, or null once it is over. Not there: it was never begun. */
+const LESSON = 'hyperdraft:table:lesson';
+const lessons = (): Record<string, string | null> => read<Record<string, string | null>>(LESSON, {});
+export const lessonAt = (game: string): string | null | undefined => lessons()[game];
+/** `at`: the match it is given in, or the draft. */
+export const lessonIn = (game: string, at: string): void => write(LESSON, { ...lessons(), [game]: at });
+/** What it teaches, the pages before a first match need not say again. */
+export function beginLesson(game: string, match: string): void {
+  lessonIn(game, match);
+  markIntro(game);
+}
+export const endLesson = (game: string): void => write(LESSON, { ...lessons(), [game]: null });
 
 /** The cards this browser has shown long enough to be read, a list for each game, those met last at its end: the name of
  * each, and a mark of each of its last few texts. A card whose words have changed is new again. */

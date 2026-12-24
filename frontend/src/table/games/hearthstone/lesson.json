@@ -1,0 +1,33 @@
+{
+  "seed": 101,
+  "decks": { "you": "Paladin", "foe": "Warrior" },
+  "before": [{ "kind": "done" }],
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Burn The Field Marshal, and it gives 1 mana every turn.", "do": { "kind": "burn", "card": "The Field Marshal" }, "or": [{ "kind": "burn" }] },
+    { "say": "Spend that mana on one of the cards you kept.", "do": { "kind": "play", "at": "table" }, "or": [{ "kind": "play" }, { "kind": "power" }],
+      "else": [{ "say": "Spend that mana on your hero power.", "do": { "kind": "power" } }] },
+    { "say": "Burn Banner Bearer, whose Glow gives your Retainers 1 more Attack.", "do": { "kind": "burn", "card": "Banner Bearer" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
+        { "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Burn Wandering Healer, whose Ember restores 3 health to your hero.", "do": { "kind": "burn", "card": "Wandering Healer" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
+        { "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Take {card} back, because it got 1 cheaper every turn.", "do": { "kind": "take", "card": "you.back" }, "or": [{ "kind": "take" }],
+      "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
+        { "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Its mana is gone, so play {card} now.", "do": { "kind": "play", "card": "it", "at": ["table", "you.minions"] }, "or": [{ "kind": "play", "card": "it" }],
+      "else": [{ "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } }] }
+  ]
+}

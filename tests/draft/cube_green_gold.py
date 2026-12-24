@@ -350,15 +350,15 @@ def _():
 
 @card("Perilous Myr")
 def _():
-    s = Scene(hand=["Doom Blade"], mine=["Perilous Myr"], colours="B").cast("Doom Blade", "Perilous Myr").pick("them")
+    s = Scene(hand=["Doom Blade"], mine=["Perilous Myr"], colours="B").cast("Doom Blade", "Perilous Myr")
     assert s.life[1] == 18
 
 
 @card("Solemn Simulacrum")
 def _():
-    s = Scene(hand=["Solemn Simulacrum", "Doom Blade"], library=["Swamp"], colours="B").cast("Solemn Simulacrum").pick(True, "Swamp")
+    s = Scene(hand=["Solemn Simulacrum", "Doom Blade"], library=["Swamp"], colours="B").cast("Solemn Simulacrum").pick("Swamp")
     assert s.count("Swamp") == 9
-    assert s.cast("Doom Blade", "Solemn Simulacrum").pick(True).names("hand") == ["Plains"]
+    assert s.cast("Doom Blade", "Solemn Simulacrum").names("hand") == ["Plains"]
 
 
 @card("Hangarback Walker")
@@ -378,5 +378,5 @@ def _():
 def _():
     s = Scene(mine=["Smuggler's Copter", "Soul Warden"], hand=["Lightning Bolt"]).use("Smuggler's Copter")
     assert s.obj("Soul Warden").tapped
-    s.attack("Smuggler's Copter").pick(True, "Lightning Bolt")
+    s.attack("Smuggler's Copter").pick("Lightning Bolt")
     assert s.life[1] == 17 and s.names("hand") == ["Plains"]

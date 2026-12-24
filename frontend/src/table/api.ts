@@ -1,6 +1,7 @@
 import { doorOf, playOf } from '../routes';
+import { bring } from './ahead';
 import { keepCode } from './memory';
-import type { Board, GameOnTable, OpenMatch, Page, Preview } from './types';
+import { drawable, type Board, type GameOnTable, type OpenMatch, type Page, type Preview } from './types';
 
 /** The server answered, and the answer is no: 404 the match is gone, 410 the game changed too much for it to go on. */
 export class TableError extends Error {
@@ -29,18 +30,20 @@ async function ask<T>(path: string, body?: unknown, signal?: AbortSignal, wait =
   return answer.json();
 }
 
+let list: Promise<GameOnTable[]> | null = null; // on its way: who asks meanwhile gets the same one
+
 export const table = {
-  games: () => ask<{ games: GameOnTable[] }>('/games').then((r) => r.games),
-  open: (match: OpenMatch) => ask<Page>('', match).then(keepCode),
+  games: () => (list ??= ask<{ games: GameOnTable[] }>('/games').then((r) => r.games).finally(() => { list = null; })),
+  open: (match: OpenMatch) => ask<Page>('', match).then(keepCode).then(bring),
   /** Deals the same match again, decks, level and options as they were, and says where it is played: a draft deals the
    * matches of its run itself. */
   again: (id: string) => ask<Page | { game: string; run: string }>(`/${id}/again`, {})
-    .then((dealt) => ('id' in dealt ? playOf(keepCode(dealt).id) : `${doorOf(dealt.game)}/run/${dealt.run}`)),
+    .then((dealt) => ('id' in dealt ? playOf(bring(keepCode(dealt)).id) : `${doorOf(dealt.game)}/run/${dealt.run}`)),
   /** The steps after `since`; with `wait`, the server holds the request that many seconds until there is one. */
   look: <B extends Board>(id: string, since: number, wait = 0, signal?: AbortSignal) =>
     ask<Page<B>>(`/${id}?since=${since}&wait=${wait}`, undefined, signal, wait),
   move: <B extends Board>(id: string, move: string, at: number) => ask<Page<B>>(`/${id}/move`, { move, at }),
-  preview: <B extends Board>(id: string, move: string, at: number) => ask<Preview<B>>(`/${id}/preview`, { move, at }),
+  preview: <B extends Board>(id: string, move: string, at: number) => ask<Preview<B>>(`/${id}/preview`, { move, at }).then(drawable),
   undo: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/undo`, { at }),
   concede: <B extends Board>(id: string, at: number) => ask<Page<B>>(`/${id}/concede`, { at }),
 };

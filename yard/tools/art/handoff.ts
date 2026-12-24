@@ -30,6 +30,7 @@ import type { Game } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, gameArg, readManifest, withoutGame } from "../../packages/core/node/manifest.ts";
 import { relicWord, wordsOf } from "../../packages/core/src/text/words.ts";
+import { worldOf } from "../../harness/run/own.ts";
 import { scaffoldIn } from "../../harness/scaffold/mark.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
 import { COUNTING_RECIPE, artFolder, artPaths, contextFor, loadGame, packetFile } from "./catalog.ts";
@@ -102,6 +103,8 @@ export type Handoff = {
   readonly title: string;
   readonly at: string;
   readonly commit: string;
+  /** What the owner said of the game's world, whole, as its `own.md` keeps it; null while nobody has written it there. */
+  readonly world: string | null;
   readonly style: string;
   /** The style packet, or null when the game has none for the style. */
   readonly packet: string | null;
@@ -407,11 +410,13 @@ export async function makeHandoff(o: HandoffInput): Promise<Handoff> {
     .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
   const named = new Set(keys.flatMap((k) => [k.file, ...(k.shownBy === null ? [] : [k.shownBy])]));
   const unclaimed = [...finals].filter((f) => !named.has(f)).sort();
+  const own = join(m.root, "yard/games", m.id, "own.md");
   const handoff: Handoff = {
     game: m.id,
     title: m.title,
     at: o.at,
     commit: o.commit,
+    world: existsSync(own) ? worldOf(readFileSync(own, "utf8")) : null,
     style: o.style,
     packet: packet === null ? null : relative(m.root, packet),
     finals: relative(m.root, paths.finalDir),
@@ -482,6 +487,10 @@ export function handoffPage(h: Handoff): string {
     out.push("The game's content is still the scaffold's stand-in, so there is nothing of its own to paint yet.");
     return `${out.join("\n")}\n`;
   }
+  out.push("## The world, in the owner's words", "");
+  // 2026-12-23, the owner, of ships painted like sailing ships: "it just didn't fit my sci-fi bioengineering concept".
+  if (h.world === null) out.push(`Nobody has written them down (\`yard/games/${h.game}/own.md\`). Ask the game's lead for them before you paint.`, "");
+  else out.push(...h.world.split("\n").map((l) => `> ${l}`.trimEnd()), "", "Every picture below belongs to that world, in the hand of the game's `key.png`.", "");
   out.push("## Where things are", "");
   out.push(`- The style: \`${h.style}\`, its packet ${h.packet === null ? "not written yet" : `\`${h.packet}\``}.`);
   out.push(`- A finished picture goes in \`${h.finals}/\` as \`<file>.webp\` or \`<file>.png\`, the file named as below: the art checks and the game read it there.`);

@@ -59,7 +59,7 @@ def do(f: Floor, *move) -> None:
         made = (kind, rest[0].id if isinstance(rest[0], Piece) else at(f, rest[0], seat).id, rest[1])
     elif kind == "use":
         made = ("use", at(f, rest[0], seat).id, tuple(at(f, x, seat).id for x in rest[1:]))
-    elif kind in ("send", "back"):
+    elif kind in ("send", "back", "unblock"):
         made = (kind, at(f, rest[0], seat).id)
     elif kind == "block":
         made = ("block", at(f, rest[0], seat).id, at(f, rest[1], 1 - seat).id)
@@ -80,6 +80,19 @@ def attack(f: Floor, *names: str, blocks: dict[str, str] | None = None) -> None:
         for attacker, blocker in (blocks or {}).items():
             do(f, "block", blocker, attacker)
         do(f, "done")
+
+
+def evenings(f) -> dict[tuple[int, int], tuple[int | None, int, bool]]:
+    """For a seat and a day of the ones shown: the Rate its Debt is paid at that evening (None: it owes nothing), what is paid, and
+    whether it has nothing left by then, when both sides only end their turns."""
+    g, found = f.copied(), {}
+    g.quiet = True
+    while g.winner is None and g.day < f.day + C.TAPE_SHOWN:
+        seat, day, paid = g.active, g.day, g.seats[g.active].paid
+        g.log = []
+        do(g, "end")
+        found[seat, day] = (next((e["rate"] for e in g.log if e["what"] == "bill"), None), g.seats[seat].paid - paid, g.seats[seat].capital <= 0)
+    return found
 
 
 def capital(f: Floor) -> tuple[int, int]:

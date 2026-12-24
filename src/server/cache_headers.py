@@ -34,11 +34,11 @@ SHOW_THEN_ASK = "public, max-age=0, stale-while-revalidate=2592000"
 NO_CACHE = {"Cache-Control": REVALIDATE}
 
 
-def takes_brotli(accepts: str) -> bool:
-    """Whether an ``Accept-Encoding`` header names brotli and does not refuse it (``br;q=0``)."""
+def takes(accepts: str, coding: str) -> bool:
+    """Whether an ``Accept-Encoding`` header names ``coding`` and does not refuse it (``br;q=0``)."""
     for one in accepts.lower().split(","):
         name, _, weight = one.partition(";")
-        if name.strip() == "br":
+        if name.strip() == coding:
             return weight.replace(" ", "").rstrip("0") not in ("q=", "q=0.")
     return False
 
@@ -49,7 +49,7 @@ def pressed(path: str | os.PathLike[str], accepts: str, headers: dict[str, str] 
     if os.path.islink(copy) or not os.path.isfile(copy):  # a link could lead out of the folder
         return FileResponse(path, headers=headers, stat_result=os.stat(path))
     headers["Vary"] = "Accept-Encoding"
-    if not takes_brotli(accepts):
+    if not takes(accepts, "br"):
         return FileResponse(path, headers=headers, stat_result=os.stat(path))
     headers["Content-Encoding"] = "br"
     return FileResponse(copy, headers=headers, stat_result=os.stat(copy), media_type=mimetypes.guess_type(os.fspath(path))[0])

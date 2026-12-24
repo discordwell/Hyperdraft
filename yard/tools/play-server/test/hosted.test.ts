@@ -1,22 +1,23 @@
 // The hosted run log service (hosted.ts; docs/yard/site/DESIGN.md 4.2): every guard on its own, in-process, with a
 // fake clock and a stubbed free-space reading, and the whole service through node:http once.
 
-import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Deps, Limits, Request } from "../hosted.ts";
 import { Hosted, LIMITS, buildsNoter, hostedHandler, limitsFrom, notAPerson, sourceOf } from "../hosted.ts";
 import { MAX_BODY } from "../handler.ts";
+import { readRunLog } from "../../../packages/protocol/src/index.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 const scratch = (): string => {
-  const d = mkdtempSync(join(tmpdir(), "yard-hosted-"));
+  const d = testDir("yard-hosted-");
   dirs.push(d);
   return d;
 };
@@ -176,6 +177,25 @@ describe("the hosted run log service", () => {
     expect((await h.take(post(chunk("r-end-0003", 2, [act(3), end(3)])))).status).toBe(200);
     expect((await h.take(post(chunk("r-end-0003", 1, [act(2)])))).body).toEqual({ ok: true, appended: 1 });
     expect((await h.take(post(chunk("r-end-0003", 3, [act(4)])))).status).toBe(409);
+  });
+
+  // The class (2026-12-24): the service takes a line's keys from its own list, so a run whose header or actions held a key
+  // new to the protocol was refused whole (400), and the client dropped it.
+  it("takes a run that could go back freely, gone back into after its end: its later actions and its second end", async () => {
+    const { h, dir } = await open();
+    const end = (n: number, result: string, over = {}) => ({ t: "end", n, hash: "h", endedAt: null, summary: { result }, ...over });
+    const id = "r-back-0001";
+    expect((await h.take(post(chunk(id, 0, [header(id, { free: true }), act(1), act(2), end(2, "defeat")])))).body).toEqual({ ok: true, appended: 4 });
+    // Past the footer without a word of going back: refused, as ever; so is a step back to nowhere.
+    expect((await h.take(post(chunk(id, 1, [act(3)])))).status).toBe(409);
+    expect((await h.take(post(chunk(id, 1, [{ ...act(3), back: 3 }])))).status).toBe(400);
+    expect((await h.take(post(chunk(id, 1, [{ ...act(3), back: 1 }, act(4), end(4, "victory")])))).body).toEqual({ ok: true, appended: 3 });
+    expect((await h.take(post(chunk(id, 1, [{ ...act(3), back: 1 }, act(4), end(4, "victory")])))).body).toEqual({ ok: true, appended: 0 });
+    expect((await h.take(post(chunk(id, 2, [act(5)])))).status).toBe(409);
+    const { log, problems } = readRunLog(readFileSync(join(dir, "runlogs", `${id}.jsonl`), "utf8"));
+    expect(problems).toEqual([]);
+    expect(log.actions.map((a) => a.key)).toEqual(["endTurn:1", "endTurn:3", "endTurn:4"]);
+    expect([log.footer?.summary["result"], log.ends]).toEqual(["victory", 1]);
   });
 
   it("refuses a new run's first chunk without its header (409), and takes the header when it comes", async () => {

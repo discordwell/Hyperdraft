@@ -24,12 +24,32 @@ export function sprite(name: string, debt = 0): Sprite {
   return { src: picture(`${known}.${n}`), w, h, x, y };
 }
 
-const seen = new Set<string>();
+const seen = new Map<string, HTMLImageElement>();
+/** The picture itself, decoded once and kept: what is drawn with it is there at once. */
+export function imageOf(name: string, debt = 0): HTMLImageElement {
+  const { src } = sprite(name, debt);
+  let img = seen.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    seen.set(src, img);
+    img.decode?.().catch(() => {});
+  }
+  return img;
+}
+
 /** Have every filling of these at hand, so that a balloon swells without a gap. */
 export function fetchAll(names: Iterable<string>) {
-  for (const name of names) {
-    if (seen.has(name)) continue;
-    seen.add(name);
-    for (const n of Object.keys(sizes[name] ?? {})) new Image().src = picture(`${name}.${n}`);
-  }
+  for (const name of names) for (const n of Object.keys(sizes[name] ?? {})) imageOf(name, Number(n));
+}
+
+const painted = new Map<string, HTMLImageElement>();
+/** Whether a painting has been here already. It is kept, so that a match does not begin with its street coming out of the dark. */
+export const isPainted = (src: string): boolean => painted.has(src);
+/** A painting, once it can be drawn, or once it is clear that it cannot. */
+export async function paints(src: string): Promise<void> {
+  if (painted.has(src)) return;
+  const img = new Image();
+  img.src = src;
+  await img.decode?.().then(() => void painted.set(src, img), () => {});
 }

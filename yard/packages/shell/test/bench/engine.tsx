@@ -3,7 +3,7 @@
 // taken back, and FIRE plays the bench left to right, then the turn ends. Everything else is the chassis's own action.
 
 import type { Action, EventBlock, GameEvent, GameState, Observation, Profile, View } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../../packages/core/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState, Variant } from "../../../../packages/shell/src/game.ts";
 import type { Cell, Dug } from "../../../../harness/scaffold/client/engine.tsx";
@@ -23,8 +23,9 @@ export type BenchState = { readonly inner: GameState; readonly bench: Bench };
 export type BenchObs = { readonly inner: Observation; readonly bench: Bench; readonly legal: readonly Legal<Shape>[] };
 export type BenchView = { readonly inner: View; readonly bench: Bench };
 
-export type Local = { readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null };
-export type Msg = { readonly t: "rested"; readonly heal: number };
+/** `removing`: the shop's deck shown to pick a card to take out (fence.tsx), opened by a press and closed by BACK. */
+export type Local = { readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly removing: boolean };
+export type Msg = { readonly t: "rested"; readonly heal: number } | { readonly t: "removing"; readonly open: boolean };
 export type Model = {
   readonly obs: BenchObs | null;
   readonly shown: BenchObs | null;
@@ -32,6 +33,7 @@ export type Model = {
   readonly legal: readonly Legal<Shape>[];
   readonly dug: readonly Dug[];
   readonly rest: { readonly heal: number } | null;
+  readonly removing: boolean;
   readonly shell: ShellState;
 };
 export type Shape = {
@@ -190,7 +192,7 @@ export const engine: Engine<Shape> = {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
       return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
     },
-    started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
+    started: (p, s) => withOpenStarted(p, s.inner.run.coldOpen),
     afterRun: (p, s) => profileAfterRun(p, s.inner),
   },
   // The pack is the chassis under the bench: a player of the pack reads `inner`. A turn it plays in a fight is made by

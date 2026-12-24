@@ -3,7 +3,7 @@
 //
 // What a record holds, and how it is read:
 //   - a turn: Daisy's health and the train as its first decision is made (after the run), the cards played, the cards
-//     laid and the highball its end named, and, while the fight has not yet reached it, whether ending every turn from
+//     laid and where its end set the lever, and, while the fight has not yet reached it, whether ending every turn from
 //     here with nothing played still wins (a rollout of plain ends on a copy: LN280's second number, synthesis 13.2);
 //   - a fight: won, run to the turn cap, health in and out; the foes' health taken, and how much of it cards on the train
 //     took (a hit credited to a card that stood coupled); Block gained; cars a foe took off the train (a coupled card
@@ -13,8 +13,9 @@
 //   - a payback fight: the example card coupled or played the first turn it is in hand, and the value (foes' health
 //     taken less Daisy's health lost) by turn from then (synthesis 13.2's first number).
 //
-// The run's Pick-ups are the pack's own (the train's tuning `pickUps`, runstate.ts; T5 r1 finding 2: this runner granted
-// four the game did not give). For fork plays-itself's second arm the runner gives a Berth after each boss beaten.
+// The run's Pick-ups are the pack's own: the chart's Pick-up stops and Buck at Act 1's first switch (content/map.ts; T5 r1
+// finding 2: this runner granted four the game did not give). For fork plays-itself's second arm the runner gives a
+// Berth after the first boss beaten.
 
 import type { Action, CardId, CaseId, Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -22,12 +23,12 @@ import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import type { Build, Slot } from "../../../packages/discover/src/types.ts";
 import { fightStart as labFightStart, playOut as labPlayOut } from "../../../packages/discover/src/lab.ts";
-import type { CaseData, TrainRun, TrainState } from "../mechanics/types.ts";
+import type { CaseData, Lever, TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { CardKey, FittingKey } from "../content/keys.ts";
-import { BERTHS, CARD_KEYS, fitting } from "../content/keys.ts";
+import type { BerthOn, CardKey, FittingKey } from "../content/keys.ts";
+import { BERTH, CARD_KEYS, fitting } from "../content/keys.ts";
 
 // ---- the records ----------------------------------------------------------------------------------------------------
 
@@ -42,10 +43,13 @@ export type TurnRecord = {
   readonly flatcars: number;
   readonly drag: number;
   readonly heat: number;
-  /** Cards played this turn; cards laid and whether the end highballed. */
+  /** Cards played this turn; cards laid, and where the end set the lever. */
   readonly played: number;
   readonly laid: readonly string[];
-  readonly highball: boolean;
+  readonly lever: Lever;
+  /** The kinds played this turn, and the foes' health taken from the pass that opened it to the one its lever made. */
+  readonly cards?: readonly string[];
+  readonly dealt?: number;
   /** Ending every turn from here with nothing played: "won" or "lost"; null where it was not read (the fight had reached it). */
   readonly idle: "won" | "lost" | null;
 };
@@ -174,7 +178,7 @@ export const blockIn = (events: readonly GameEvent[]): number => events.reduce((
 
 const trainSaid = (e: GameEvent, ev: string): e is Extract<GameEvent, { e: "mech" }> => e.e === "mech" && e.by === TRAIN && e.ev === ev;
 
-/** What one step's log says the fight did, read from core's events and the train's own (`fire` with the health a car's fire took; `loose`, `hook` with the card). */
+/** What one step's log says the fight did, read from core's events and the train's own (`fire` with the health a car's fire took; `loose`, `hook`, `pull` with the card). */
 export type StepRead = {
   readonly dealt: number;
   readonly carDealt: number;
@@ -187,7 +191,7 @@ export type StepRead = {
 export function readStep(entries: readonly LogEntry[]): StepRead {
   const events = flat(entries);
   const carDealt = events.reduce((n, e) => n + (trainSaid(e, "fire") ? e.n : 0), 0);
-  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "hook")) && e.about?.card !== undefined ? [e.about.card as number] : []));
+  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "saved") || trainSaid(e, "hook") || trainSaid(e, "pull")) && e.about?.card !== undefined ? [e.about.card as number] : []));
   const hooked = events.flatMap((e) => (trainSaid(e, "hook") && e.about?.card !== undefined ? [e.about.card as number] : []));
   return { dealt: dealtIn(events), carDealt, block: blockIn(events), lost, hooked };
 }
@@ -238,9 +242,9 @@ export type FightSetup = {
   readonly maxHp: number;
   /** The train's flatcars this fight (the run's, as `run.mech.train` holds them). */
   readonly flatcars: number;
-  /** Fittings bolted on, and each Berth's card (by its fitting): the card is the deck's first of that kind. */
+  /** Fittings bolted on, and the cards that start the fight coupled as the Berth's does, by carriage (a run has one, a job may ask for more): each is the deck's first of that kind. */
   readonly relics?: readonly RelicId[];
-  readonly berths?: Readonly<Partial<Record<FittingKey, CardKey>>>;
+  readonly berths?: Readonly<Partial<Record<BerthOn, CardKey>>>;
   /** The run seed: the fight's shuffles and rolls are keyed by it. */
   readonly seed: number;
   readonly difficulty?: Difficulty;
@@ -264,13 +268,11 @@ export function fightStart(game: Game, f: FightSetup): GameState {
   run.maxHp = f.maxHp;
   run.hp = f.hp;
   const train = trainRunOf(run) ?? fail("fightStart: the game keeps no train in the run (run.mech.train)");
-  const berths: Record<string, number | null> = { ...train.berths };
-  // The run's train keys each Berth's card by its fitting (runstate.ts `berthsHeld`), as the hub sets it.
-  for (const [fit, key] of Object.entries(f.berths ?? {}) as [FittingKey, CardKey][]) {
-    if (BERTHS[fit] === undefined) fail(`fightStart: ${fit} is no Berth`);
-    const uid = Object.values(run.deck).find((c) => c.card === key && !Object.values(berths).includes(c.uid as number))?.uid ?? fail(`fightStart: no ${key} in the deck for ${fit}`);
-    berths[fit] = uid as number;
-    if (!run.relics.includes(fitting(fit))) run.relics.push(fitting(fit));
+  const berths: Record<string, number> = { ...train.berths };
+  for (const [on, key] of Object.entries(f.berths ?? {}) as [BerthOn, CardKey][]) {
+    const uid = Object.values(run.deck).find((c) => c.card === key && !Object.values(berths).includes(c.uid as number))?.uid ?? fail(`fightStart: no ${key} in the deck for ${on}`);
+    berths[on] = uid as number;
+    if (!run.relics.includes(fitting(BERTH))) run.relics.push(fitting(BERTH));
   }
   run.mech = { ...run.mech, [TRAIN]: { ...train, flatcars: f.flatcars, berths } satisfies TrainRun };
   const state: GameState = { schema: SCHEMA, contentHash: hashOf(game), run, screen: { screen: "board" } };
@@ -305,6 +307,8 @@ type Track = {
   played: number;
   idle: "won" | "lost" | null;
   reached: boolean;
+  cards: string[];
+  turnDealt: number;
   dealt: number;
   carDealt: number;
   block: number;
@@ -318,11 +322,13 @@ type Track = {
 export type FightOptions = {
   /** Read whether ending every turn with nothing played wins, each turn until it first does (default true). */
   readonly probe?: boolean;
+  /** The last turn played (default `TURN_CAP`). */
+  readonly cap?: number;
 };
 
 /**
  * Plays one fight from `start` to its end with the seat's player, recording each turn; returns the record and the state
- * after. A fight not over by `TURN_CAP` is counted lost and capped.
+ * after. A fight not over by the cap is counted lost and capped.
  */
 export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: FightOptions = {}): { readonly record: FightRecord; readonly end: GameState } {
   if (start.screen.screen !== "encounter") throw new Error("playFight: the start is not a fight");
@@ -331,7 +337,8 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const def = caseDef(game.content, caseId);
   const trouble = ((def as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
   const probe = o.probe ?? true;
-  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
+  const cap = o.cap ?? TURN_CAP;
+  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, cards: [], turnDealt: 0, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
   const record = (won: boolean, capped: boolean, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId as string, act: def.act, tier: def.tier as FightRecord["tier"], trouble, deck: meta.deck, player: meta.player, seed: meta.seed,
     flatcars: trainOf(start)?.flatcars ?? 0, won, capped, hpStart: start.run.hp, hpEnd, dealt: t.dealt, carDealt: t.carDealt, block: t.block, lost: t.lost, relaid: t.relaid, hooked: t.hooked, turns: t.turns,
@@ -339,14 +346,14 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   seat.bot.reset();
   let state = start;
   let laid: string[] = [];
-  let highball = false;
+  let lever: Lever = "end";
   const close = (): void => {
-    if (t.turn > 0) t.turns.push({ turn: t.turn, hp: t.hp, share: t.share, cars: t.cars, flatcars: t.flatcars, drag: t.drag, heat: t.heat, played: t.played, laid, highball, idle: t.idle });
+    if (t.turn > 0) t.turns.push({ turn: t.turn, hp: t.hp, share: t.share, cars: t.cars, flatcars: t.flatcars, drag: t.drag, heat: t.heat, played: t.played, laid, lever, cards: t.cards, dealt: t.turnDealt, idle: t.idle });
   };
   for (let i = 0; i < DECISION_CAP; i++) {
     if (state.screen.screen !== "encounter") throw new Error(`playFight: the fight left its screen with no end (${state.screen.screen})`);
     const enc = state.screen.enc;
-    if (enc.turn > TURN_CAP) {
+    if (enc.turn > cap) {
       close();
       return { record: record(false, true, 0), end: state };
     }
@@ -354,9 +361,9 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     if (enc.turn !== t.turn && enc.pending === null) {
       close();
       const s = trainOf(state);
-      Object.assign(t, { turn: enc.turn, hp: state.run.hp, share: foesShare(state), cars: carsOf(s).size, flatcars: s?.flatcars ?? 0, drag: s?.drag ?? 0, heat: s?.heat ?? 0, played: 0, idle: null });
+      Object.assign(t, { turn: enc.turn, hp: state.run.hp, share: foesShare(state), cars: carsOf(s).size, flatcars: s?.flatcars ?? 0, drag: s?.drag ?? 0, heat: s?.heat ?? 0, played: 0, cards: [], idle: null });
       laid = [];
-      highball = false;
+      lever = "end";
       if (probe && !t.reached) {
         t.idle = idleWins(game, state) ? "won" : "lost";
         t.reached = t.idle === "won";
@@ -364,11 +371,14 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     }
     const legal = decided(seat, state);
     const a = legal.action;
-    if (a.t === "play") t.played++;
+    if (a.t === "play") {
+      t.played++;
+      t.cards.push(kindOf(state.run, a.card));
+    }
     if (a.t === "endTurn" && enc.pending === null) {
       const w = parsePayload(a.payload);
       laid = (w?.lays ?? []).map((l) => kindOf(state.run, l.card));
-      highball = w?.highball ?? false;
+      lever = w?.lever ?? "end";
       for (const l of w?.lays ?? []) if (t.lostCards.has(l.card)) t.relaid++;
     }
     const r = step(game, state, a, { events: true });
@@ -384,9 +394,18 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     }
     for (const uid of read.hooked) t.hooked.push(kindOf(state.run, uid));
     const ended = endedIn(events);
+    // What a step does after the next turn has begun is that turn's: its pass.
+    const next = events.findIndex((e) => e.e === "turnStarted");
+    const mine = next === -1 ? events : events.slice(0, next);
+    t.turnDealt += dealtIn(mine);
     if (ended !== null) {
       close();
       return { record: record(ended === "victory", false, ended === "victory" ? hpAfterFight(events, state.run.hp) : 0), end: r.state };
+    }
+    if (next !== -1) {
+      close();
+      t.turn = 0;
+      t.turnDealt = dealtIn(events.slice(next));
     }
     state = r.state;
   }
@@ -397,9 +416,9 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
 // ---- whole runs -------------------------------------------------------------------------------------------------------
 
 /**
- * How a run differs from the pack's own: a Berth after each boss beaten (fork plays-itself's second arm); the fittings
+ * How a run differs from the pack's own: the Berth after the first boss beaten (fork plays-itself's second arm); the fittings
  * bolted on from the start (fork flying-switch); the run stopped after Act `acts` (fork hook: Act 1 with health
- * carried). Its Pick-ups are the pack's (the train's tuning `pickUps`).
+ * carried). Its Pick-ups are the chart's, on the route its player takes.
  */
 export type RunPlan = {
   readonly berthABoss: boolean;
@@ -418,19 +437,16 @@ export function bestCar(run: RunState, taken: ReadonlySet<number>): number | nul
   return (cands[0]?.uid as number | undefined) ?? null;
 }
 
-const BERTH_ORDER: readonly FittingKey[] = ["berth_1", "berth_2", "berth_3"];
-
-/** The run after a fight won: the plan's Berth after a boss. On a copy. */
+/** The run after a fight won: the plan's Berth after its first boss, its card on carriage 1. On a copy. */
 function grown(state: GameState, plan: RunPlan, boss: boolean, berths: string[]): GameState {
-  const berth = plan.berthABoss && boss ? (BERTH_ORDER.find((b) => !state.run.relics.includes(fitting(b))) ?? null) : null;
-  if (berth === null) return state;
+  if (!plan.berthABoss || !boss || state.run.relics.includes(fitting(BERTH))) return state;
   const next = cloneState(state);
   const r: TrainRun = trainRunOf(next.run) ?? fail("a run with no train");
-  const uid = bestCar(next.run, new Set(Object.values(r.berths).filter((x): x is number => x !== null)));
+  const uid = bestCar(next.run, new Set(Object.values(r.berths)));
   if (uid === null) return state;
-  next.run.relics.push(fitting(berth));
+  next.run.relics.push(fitting(BERTH));
   berths.push(kindOf(next.run, uid));
-  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { ...r.berths, [berth]: uid } } };
+  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { berth_1: uid } satisfies Partial<Record<BerthOn, number>> } };
   return next;
 }
 
@@ -510,7 +526,7 @@ export function playDummy(game: Game, bot: Bot, cards: readonly string[], fight:
 /**
  * A payback read: the card coupled or played the first turn it is in hand, against the same fight with the other; the
  * cars it needs to show its worth stand on the train from the start as Berths do (`berths`), and it is laid on `slot`.
- * Every other turn the reference player plays, and highballs where it would, but lays nothing, in both arms (the T3
+ * Every other turn the reference player plays, and pulls the lever where it would, but lays nothing, in both arms (the T3
  * simulation's `payback`, whose dummy laid no Drag: here a foe Ahead does, and the highball is the answer to it).
  */
 export type PaybackSetup = {
@@ -554,7 +570,7 @@ export function playPayback(seat: Seat, p: PaybackSetup): PaybackRecord {
     if (mine !== undefined) {
       from = turn;
       if (p.arm === "couple") {
-        const lay = legalAction(game, state, `endTurn:${payloadOf({ lays: [{ card: mine.uid as number, flatcar: p.slot }], highball: false })}`);
+        const lay = legalAction(game, state, `endTurn:${payloadOf({ lays: [{ card: mine.uid as number, flatcar: p.slot }], lever: "end" })}`);
         if (lay === null) return { card: p.card, arm: p.arm, seed: p.seed, fight, from: null, cum: [] };
         action = lay.action;
       } else {
@@ -565,8 +581,9 @@ export function playPayback(seat: Seat, p: PaybackSetup): PaybackRecord {
     } else if (from === turn && enc.pending === null && p.arm === "play") action = PLAIN_END;
     else {
       const a = decided(seat, state).action;
-      const hb = a.t === "endTurn" && enc.pending === null && parsePayload(a.payload)?.highball === true ? legalAction(game, state, `endTurn:${payloadOf({ lays: [], highball: true })}`) : null;
-      action = a.t !== "endTurn" || enc.pending !== null ? a : (hb?.action ?? PLAIN_END);
+      const lever = a.t === "endTurn" && enc.pending === null ? (parsePayload(a.payload)?.lever ?? "end") : "end";
+      const pulled = lever === "end" ? null : legalAction(game, state, `endTurn:${payloadOf({ lays: [], lever })}`);
+      action = a.t !== "endTurn" || enc.pending !== null ? a : (pulled?.action ?? PLAIN_END);
     }
     const before = state.run.hp;
     const r = step(game, state, action, { events: true });

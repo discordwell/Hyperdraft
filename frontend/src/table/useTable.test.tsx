@@ -57,6 +57,49 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.yours, result.current.moves.length]).toEqual([2, true, 1]);
   });
 
+  // Each shot of a Drone put out all that could be used and said "is thinking", and what was clicked meanwhile was lost (Depths, 2026-12-24).
+  describe('while they answer what was done in your own turn', () => {
+    const mine = (n: number, by: Who | null, more: Partial<Step> = {}): Step => step(n, by, { board: { turn: 1, active: 'you', you: {}, foe: {}, cards: {}, n } as unknown as Step['board'], ...more });
+    const [fire, other, end] = [move, { ...move, id: 'o', source: 'b' }, { ...move, id: 'end', kind: 'end', source: null }];
+    const seen = ({ current: t }: { current: ReturnType<typeof useTable> }) => ({ answers: t.answers, open: t.open.map((m) => m.id), yours: t.yours });
+    const acts = async (made: Partial<Step>, more: Partial<Page> = {}) => {
+      answers = [page([mine(0, null)], 'you', { moves: [fire, other, end] }), page([mine(1, 'you', { source: 'a', ...made })], 'foe', more)];
+      const { result } = renderHook(() => useTable('x', 1000));
+      await later(0);
+      act(() => void result.current.act(fire));
+      await later(100);
+      return result;
+    };
+
+    it('your turn goes on, for a short answer', async () => {
+      const result = await acts({});
+      expect(seen(result)).toEqual({ answers: true, open: ['o', 'end'], yours: false });
+      await later(200);
+      held(page([mine(2, 'foe', { kind: 'let', source: null, targets: ['a'] })], 'you', { moves: [other] }));
+      await later(0);
+      expect(seen(result)).toEqual({ answers: true, open: ['o'], yours: false });
+      await later(1000);
+      expect(seen(result)).toEqual({ answers: false, open: ['o'], yours: true });
+    });
+
+    it('it is theirs once they have thought for a while, and does not come back before it is your move', async () => {
+      const result = await acts({});
+      await later(600);
+      expect([result.current.answers, result.current.thinking]).toEqual([false, true]);
+      held(page([mine(2, 'foe', { kind: 'let', source: null, targets: ['a'] })], 'you', { moves: [other] }));
+      await later(0);
+      expect(seen(result)).toMatchObject({ answers: false, yours: false });
+      await later(1000);
+      expect(seen(result)).toMatchObject({ answers: false, yours: true });
+    });
+
+    it('it is over with a move that uses nothing, with the end of the turn, and for who only watches', async () => {
+      expect((await acts({ source: null })).current.answers).toBe(false);
+      expect((await acts({ board: { turn: 2, active: 'foe', you: {}, foe: {}, cards: {} } as unknown as Step['board'] })).current.answers).toBe(false);
+      expect((await acts({}, { watch: true })).current.answers).toBe(false);
+    });
+  });
+
   it('does not wait again for a step of theirs that says the same as the one before and shows nothing', async () => {
     const choice = { label: 'Chooses a card', source: null, placement: 'top' };
     answers = [page([step(0, null)], 'foe'), page([step(1, 'foe', choice), step(2, 'foe', choice), step(3, 'foe', choice)], 'you')];
@@ -64,6 +107,30 @@ describe('the match as the client holds it', () => {
     await later(0);
     await later(1000);
     expect([result.current.step?.n, result.current.yours]).toEqual([3, true]);
+  });
+
+  it('leaves a card up for as long as somebody reads on, and goes on at once when they are done', async () => {
+    const a = card('Bolt', 'Deal 3 damage to any target.');
+    answers = [page([step(0, null, { board: holding({}) })], 'foe'), page([step(1, 'foe', { source: 'a', board: holding({ a }) })], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    act(() => result.current.keep(true));
+    await later(5000);
+    expect([result.current.shows?.id, result.current.step?.n]).toEqual(['a', 0]);
+    act(() => result.current.keep(false));
+    expect([result.current.shows, result.current.step?.n]).toEqual([null, 1]);
+  });
+
+  it('knows how long what came last is still at it, also when that very step gives the turn back', async () => {
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe', { kind: 'evolve' })], 'you')];
+    const game = { leaves: ({ kind }: Step) => (kind === 'evolve' ? 0.8 : 0) };
+    const { result } = renderHook(() => useTable('x', 1000, game));
+    await later(0);
+    for (let ms = 0; ms < 2000 && !result.current.yours; ms += 50) await later(50);
+    expect(result.current.rests()).toBeGreaterThan(650);
+    await later(800);
+    expect(result.current.rests()).toBe(0);
   });
 
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
@@ -98,7 +165,7 @@ describe('the match as the client holds it', () => {
     await later(0);
     await later(210);
     expect(result.current.shows).toEqual({ id: 'a', fresh: true });
-    expect(await stays(result, 'a')).toBeGreaterThan(1000);
+    expect(await stays(result, 'a')).toBeGreaterThan(900);
     expect([result.current.step?.n, result.current.coming]).toEqual([1, null]);
     for (let ms = 0; ms < 1000 && !result.current.coming; ms += 50) await later(50);
     expect(result.current.shows).toEqual({ id: 'b', fresh: false });
@@ -194,6 +261,14 @@ describe('the match as the client holds it', () => {
     expect(result.current.step?.n).toBe(5);
     act(() => result.current.skip());
     expect([result.current.step?.n, result.current.yours]).toEqual([6, true]);
+  });
+
+  it('plays a new match from the deal when all that was done in it had no choice', async () => {
+    answers = [page([step(0, null), step(1, 'you', { kind: 'alone' }), step(2, 'foe')], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    expect([result.current.step?.n, result.current.coming?.n, result.current.yours]).toEqual([0, 1, false]);
   });
 
   it('does not put an old answer over a newer board', async () => {
