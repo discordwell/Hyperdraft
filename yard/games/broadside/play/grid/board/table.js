@@ -361,7 +361,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let handles = { uid: null, all: [] } // the signs of what is in the hand as they stood when it was taken up: while a ship is held one alone stands, and one goes to where one has read them
   /** The place that a sign there names: where it stands at somebody small, that one, at any point of it. */
   function onSign(x, y, no, all) {
-    const uid = drag?.uid ?? lifted, s = [...signed(uid), ...handles.all].find((s) => { const [u, v] = sc.px(s.pos, s.h); return x >= u + s.left && x <= u + s.right && y >= v + s.top && y <= v + s.bottom }); if (!s) return null; const out = ship(uid); if (s.onto && out) return onThing(out, x, y, no, all, s.onto)
+    const uid = drag?.uid ?? lifted, s = [...signed(uid), ...handles.all.filter((s) => !drag || !s.keys.some((k) => k.includes(':him:'))) /* what is carried over his hull goes to the part of him that lies there, and one sees which (onHim) */].find((s) => { const [u, v] = sc.px(s.pos, s.h); return x >= u + s.left && x <= u + s.right && y >= v + s.top && y <= v + s.bottom }); if (!s) return null; const out = ship(uid); if (s.onto && out) return onThing(out, x, y, no, all, s.onto)
     const far = (t) => Math.min(...t.pts.map((p) => Math.hypot(p[0] - x, p[1] - y))), [t] = all.filter((t) => s.keys.includes(t.key)).sort((a, b) => far(a) - far(b)); return t ?? null
   }
   const sideOf = (face) => { const T = sc.g.turns, r = (face - V.me.face + T) % T; return r === 0 ? 'bow' : r === T / 2 ? 'stern' : r < T / 2 ? 'starboard' : 'port' }
