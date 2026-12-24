@@ -21,7 +21,7 @@ import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { goesRound, laidChips, lineChips } from "../fight.tsx";
 import client from "../index.tsx";
 import type { LineChip } from "../kerb-line.tsx";
-import { CARD, Stuck, chipWords, lieIn, looseOn, pileOf, piled, splitOf, stuckLay } from "../kerb-line.tsx";
+import { CARD, Stuck, chipWords, lieIn, lineLies, looseLay, looseOn, pileOf, piled, splitOf, stuckLay } from "../kerb-line.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { KINDS, mechOf } from "../shape.tsx";
 import { figure } from "../sum.tsx";
@@ -122,6 +122,22 @@ describe("the stickers on the line", () => {
     const card = (put: LineChip["put"], more: Partial<LineChip> = {}) => ({ uid: 1, name: "A", points: 2, plain: false, put, ...more });
     expect(looseOn({ spin: 2, grind: 0, hands: 1, flip: 0 }, [card({ spin: 1 })])).toEqual({ spin: 1, hands: 1 });
     expect(looseOn({ spin: 0, grind: 0, hands: 0, flip: 0 }, [card({ spin: 1 }, { off: { spin: 1 } })])).toEqual({});
+  });
+
+  // Regression (a machine that plays act 1 at 1280x720, 2026-12-24): with six cards up the bar's first card said "×" and "×", its
+  // numbers under the next one, and its third kind stuck out at its foot.
+  it("say all of what is loose on the bar, however many cards lie after it", () => {
+    const all = laid.flatMap((x) => x.chips);
+    for (const put of [{ hands: 1 }, { flip: 2 }, { grind: 2, hands: 2 }, { grind: 2, hands: 2, flip: 1 }, { spin: 1, grind: 1, hands: 1, flip: 1 }, { spin: 2, grind: 3, hands: 2, flip: 4 }, { grind: 12, hands: 1 }] as const)
+      for (const [on, long, k] of [["stone", 470, 1.6], ["lip", 320, 1.12], ["phone", 238, 0.95]] as const)
+        for (const n of [0, 1, 3, 6, 9, 14, 30]) {
+          const at = `${JSON.stringify(put)} before ${n} on the ${on}`, lay = lineLies(put, all.slice(0, n), long, on), room = n === 0 ? CARD.w : lay.loose.room;
+          expect(looseLay(put, room), at).toMatchObject({ fits: true });
+          if (n === 0) continue;
+          expect(lay.at(0), at).toBeGreaterThanOrEqual(room * k - 0.01);
+          expect(lay.seen, at).toBeGreaterThanOrEqual(16.9);
+          expect(lay.at(lay.n - 1) + CARD.w * k, at).toBeLessThanOrEqual(long - 60);
+        }
   });
 
 });
