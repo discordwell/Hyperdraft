@@ -277,6 +277,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
+   * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
+  moves?: (all: Move[], board: B) => Move[];
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */

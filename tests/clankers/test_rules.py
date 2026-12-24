@@ -593,3 +593,21 @@ def test_a_program_that_finds_nothing_says_what_is_missing(s):
     why = {name: dict(C.refused(s)).get(("run", x)) for name, x in held.items()}
     assert why["Forge Stoke"] == "No part lies in the yard" and why["Hammer-On"] == "No robot of yours has a part"
     assert all(why.values()), why
+
+
+def test_a_robot_or_part_that_finds_nothing_to_act_on_says_what_is_missing(s):
+    """Loop Engine, the Lieutenant and the Railgun said "Nothing to do it to" (a critic, 2026-12-24)."""
+    s.seats[0].compute = 9
+    loop, shot, gun = stand(s, 0, "Loop Engine"), stand(s, 0, "Mortar Lieutenant"), stand(s, 0, "Smelter Frame", "Modular Railgun").parts[0]
+    s.seats[1].floor.clear()
+
+    def why(x):
+        return dict(C.refused(s)).get(("act", x.id, "0"))
+
+    assert why(loop) == "You have run no program in this match"
+    assert why(shot) == "They have no robot" and why(gun) is None
+    s.seats[0].spent.append(give(s, 0, "Subroutine Cascade"))
+    s.seats[0].compute = 0
+    assert why(loop) == f"The cheapest costs {C.price(s, 0, C.card('Subroutine Cascade'))}, you have 0"
+    s.seats[0].floor = [r for r in s.seats[0].floor if r.parts]
+    assert why(gun) == "You have no other robot"

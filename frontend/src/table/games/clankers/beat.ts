@@ -17,6 +17,8 @@ interface Told {
   machine?: string;
   /** What took it off the workshop: a card's name, or "overtime". */
   cause?: string;
+  /** The robot that did it from where it stands. */
+  fires?: string;
   attacker?: string;
   blocker?: string;
   hit?: number;
@@ -43,9 +45,24 @@ export interface Answer {
   kills?: boolean;
 }
 
+/** Robots, or shots, that do the same in one move are told as a few waves, each larger than the one before: the end of Bulwark's turn told every repair and
+ * every 1 by itself, up to five seconds of it, and won with a small one (the critic, 2026-12-24). */
+export interface Wave {
+  nth: number;
+  of: number;
+  /** The last one, or the one that brings the workshop down: it has the weight of an attack. */
+  full: boolean;
+}
+
 /** What a beat of ours carries beside the frame's fields. */
 export interface Blow {
+  /** Of several who are hit, the hardest. */
   hit?: number;
+  /** How hard each of `targets` is hit. */
+  hits?: number[];
+  wave?: Wave;
+  /** Robots that fire at a workshop from where they stand, all at once; `lob`: out of a mortar. */
+  fires?: { id: string; n: number; lob: boolean }[];
   back?: number;
   through?: number;
   /** Whose workshop took what was left. */
@@ -113,11 +130,73 @@ export const volleyOf = (row: Omit<Row, 'run'> & { run?: number }): number => (w
 /** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
 const PACED = (nth: number): number => 1300 * 0.42 * Math.max(0.5, 0.82 ** nth);
 
+/** `n` in at most `most` waves, each at least as large as the one before; the larger `steep`, the more the last ones have. So many have had their turn after each. */
+export const wavesOf = (n: number, most: number, steep = 2): number[] =>
+  Array.from({ length: Math.min(n, most) }, (_, i, { length } = { length: Math.min(n, most) }) => Math.max(i + 1, Math.round(n * ((i + 1) / length) ** steep)));
+/** How long a wave takes, in ms at the usual pace: each a little shorter, and the one with the weight long; five of them 1.6 s. */
+export const waveMs = ({ nth, full }: Pick<Wave, 'nth' | 'full'>, kills = false): number => (kills ? 740 : full ? 560 : Math.max(190, 360 * 0.8 ** nth));
+/** What it has to say to have that, as the `run`th of its kind in a row: the frame takes a fifth off whatever says less than 1 and falls where the eye is already. */
+const lastsFor = (ms: number, run: number): number => {
+  const part = ms / PACED(run);
+  return run && part <= 0.82 ? part / 0.82 : run ? Math.max(1.001, part) : part;
+};
+/** A shot from home is there halfway; the wave with the weight draws back long, and is held. */
+const firedClock = (ms: number, full: boolean): Clock => (full
+  ? { winds: ms * 0.36, hits: ms * 0.52, gives: ms * 0.69, arrives: ms * 0.69, ends: Math.max(ms, 700) }
+  : { winds: Math.min(90, ms * 0.2), hits: Math.min(210, ms * 0.55), gives: Math.min(250, ms * 0.65), arrives: Math.min(250, ms * 0.65), ends: Math.max(ms, 330) });
+
+/** What of the rules' log is told in one beat, all of the same kind. */
+const sum = (of: readonly Told[]): number => of.reduce((n, e) => n + (e.amount ?? 0), 0);
+interface Group extends Omit<Wave, 'full'> { all: Told[]; /** So many of its kind are told right before it. */ run: number }
+const LEAST = 4; // so many robots that are hit are the first that are no longer told one by one
+const groups = new WeakMap<object, Map<Told, Group | null>>();
+/** Which events of a move are told together, each group at the place of one of them, and `null` for the others. What is in no group is told as it comes.
+ * As the turn ends all repairs come first, wherever they stand in the log, and then the shots, the small ones first. */
+function groupsOf(step: Pick<Step, 'beats'>): Map<Told, Group | null> {
+  const log = (step.beats ?? []) as unknown as Told[], had = groups.get(log);
+  if (had) return had;
+  const out = new Map<Told, Group | null>();
+  groups.set(log, out);
+  const tell = (places: readonly Told[], rows: readonly Group[]) => places.forEach((e, i) => out.set(e, rows[i] ?? null));
+  const waves = (all: Told[], most: number, run = 0): Group[] => wavesOf(all.length, most).map((end, nth, ends) => ({ all: all.slice(ends[nth - 1] ?? 0, end), nth, of: ends.length, run: run + nth }));
+
+  const repairs = log.filter((e) => e.what === 'repair'), mended: Group[] = repairs.length ? [{ all: repairs, nth: 0, of: 1, run: 0 }] : [];
+  const shots = (['you', 'foe'] as const).map((side) => log.filter((e) => e.what === 'workshop' && e.side === side && !!e.amount && !e.by && !e.answers && e.cause !== 'overtime').sort((a, b) => a.amount! - b.amount!)).filter((row) => row.length);
+  tell(log.filter((e) => repairs.includes(e) || shots.some((row) => row.includes(e))), [...mended, ...shots.flatMap((row) => waves(row, mended.length ? 4 : 5))]);
+
+  const struck = new Set(log.flatMap((e) => (e.what === 'clash' ? [e.attacker, e.blocker] : e.what === 'hit' ? [e.robot] : [])));
+  const rows: { all: Told[]; /** Nothing else is told between it and the row before. */ follows: boolean }[] = [];
+  let row: Told[] | null = null, follows = false;
+  for (const [i, e] of log.entries()) {
+    if (e.what === 'off' && log[i + 1]?.what === 'hit' && log[i + 1].robot === e.robot) continue; // half of that hit
+    if (e.what === 'hit' && !e.by) {
+      if (!row) rows.push({ all: (row = []), follows });
+      row.push(e);
+      follows = true;
+      continue;
+    }
+    row = null;
+    if (/^(clash|workshop|repair|off|dry)$/.test(e.what)) follows = false;
+  }
+  const most = rows.filter(({ all }) => all.length >= LEAST).length > 1 ? 3 : 5; // a program that runs twice
+  let before = 0;
+  for (const { all, follows } of rows) {
+    if (!follows) before = 0;
+    const row = all.length < LEAST ? null : waves(all, most, before);
+    if (row) tell(all, row);
+    before += row?.length ?? all.length;
+  }
+  const broken = log.filter((e) => e.what === 'breaks' && !struck.has(e.robot));
+  if (broken.length >= LEAST) tell(broken, waves(broken, 5));
+  return out;
+}
+
 /** Somebody who stands in the hall goes at somebody: the others are only what comes of it, or of a card. */
 export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b && /^(clash|blow|shot)$/.test(b.kind) && !!b.source && !!b.targets?.length
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
+  if (b.fires) return firedClock(ms, !!b.wave?.full);
   const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(strikesAs(b, board));
   const clock = b.kind === 'blow' && b.source && sideOf(board, b.source) && (b.volley ? ownClock(b.volley) : !shoots) ? farther(plain, shoots) : plain;
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
@@ -150,6 +229,7 @@ const name = (board: Clankers, id: string | undefined): string => {
   const card = id ? board.cards[id] : undefined;
   return (card as Robot | undefined)?.called ?? card?.name ?? 'a robot';
 };
+const list = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
 const comeOff = (board: Clankers, parts: readonly string[]) => `${parts.map((p) => name(board, p)).join(', ')} ${parts.length > 1 ? 'come' : 'comes'} off`;
 const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
 /** The program a move runs: the one that is played, or an old one that a robot runs once more. */
@@ -163,7 +243,9 @@ export const sideOf = (board: Clankers, id: string): Who | null => (board.you.ro
 const isGone = (board: Clankers, id: string): boolean => id in board.cards && !(['you', 'foe'] as const).some((who) => board[who].robots.some((r) => r === id || (board.cards[r] as Robot).parts?.includes(id)));
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
-  const e = raw as unknown as Told, then = step.board;
+  const group = groupsOf(step).get(raw as unknown as Told), e = group?.all[0] ?? (raw as unknown as Told), then = step.board;
+  if (group === null) return null; // it is told with others
+  const wave: Wave | undefined = group && { nth: group.nth, of: group.of, full: group.nth === group.of - 1 };
   const set: Record<string, unknown> = {};
 
   /** What stands no longer after this beat: robots, and parts that came off. */
@@ -192,8 +274,6 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     return !then[side].robots.includes(id);
   };
 
-  /** Who of a side wears a card of that name: its AI, or robots. */
-  const wearers = (side: Who, card: string | undefined): string[] => [board[side].core, ...board[side].robots].filter((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === card));
   /** What the rules took off a workshop in this move, up to what brought it down; what came after that is never told. */
   const lossesOf = (side: Who): Told[] => {
     const all = (step.beats ?? []) as unknown as Told[], loses = (x: Told) => (x.side !== side ? 0 : x.what === 'workshop' ? x.amount ?? 0 : x.what === 'clash' ? x.through ?? 0 : 0);
@@ -208,14 +288,16 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     for (const side of ['you', 'foe'] as const) {
       const row = lossesOf(side).filter((x) => x.answers), mine = row.filter((x) => gone.includes(x.answers!)), left = Number(set[`${side}.workshop`] ?? board[side].workshop);
       if (!mine.length || left <= 0) continue;
-      const sum = (of: Told[]) => of.reduce((n, x) => n + x.amount!, 0), amount = sum(mine), { cause } = mine[0], all = wearers(other(side), cause), stay = all.filter((id) => then[other(side)].robots.includes(id));
+      const amount = sum(mine), { cause } = mine[0], all = [...new Set(mine.flatMap((x) => x.fires ?? []))], stay = all.filter((id) => then[other(side)].robots.includes(id));
       set[`${side}.workshop`] = Math.max(0, left - amount);
-      answers.push({ side, amount, by: (stay.length ? stay : all).slice(0, mine.filter((x) => x.answers === mine[0].answers).length), nth: sum(row.filter((x) => isGone(board, x.answers!))), of: sum(row), kills: left <= amount || undefined });
+      answers.push({ side, amount, by: stay.length ? stay : all, nth: sum(row.filter((x) => isGone(board, x.answers!))), of: sum(row), kills: left <= amount || undefined });
       says += `; ${cause} takes ${amount} off ${SHOP[side]}`;
     }
     // Whoever still breaks once the workshop is down has nothing more to add.
-    return { ...b, answers, says, lasts: b.kind === 'clash' ? b.lasts : (b.lasts ?? 1) * (answers.length ? answered(answers) : 0.5) };
+    const lasts = b.lasts ?? 1;
+    return { ...b, answers, says, lasts: b.kind === 'clash' ? b.lasts : !answers.length ? lasts * 0.5 : b.wave ? Math.max(lasts, answers.some(({ kills }) => kills) ? 1.6 : 0) : lasts * answered(answers) };
   };
+  const breaks = (ids: readonly string[]): string => `${list(ids.map((id) => name(board, id)))} ${ids.length > 1 ? 'break' : 'breaks'}`;
   /** Who throws what no robot dealt by hand: the one that wears the card, or the AI whose program it is. */
   const throws = (card: string | null, by: Who | null): string | undefined => {
     const worn = card ? [...board.you.robots, ...board.foe.robots].find((id) => id === card || (board.cards[id] as Robot).parts?.includes(card)) : undefined;
@@ -223,9 +305,9 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
   };
   /** The other half of the same hit on a robot: the rules tell what comes off first, and then how hard it was. */
   const nth = (step.beats as unknown[] | undefined)?.indexOf(raw) ?? -1;
-  const beside = (way: 1 | -1, what: string): Told | undefined => {
-    const half = nth < 0 ? undefined : (step.beats[nth + way] as unknown as Told | undefined);
-    return half?.what === what && half.robot === e.robot ? half : undefined;
+  const beside = (way: 1 | -1, what: string, of = e): Told | undefined => {
+    const at = (step.beats as unknown[] | undefined)?.indexOf(of) ?? -1, half = at < 0 ? undefined : (step.beats[at + way] as unknown as Told | undefined);
+    return half?.what === what && half.robot === of.robot ? half : undefined;
   };
 
   switch (e.what) {
@@ -236,15 +318,23 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const lost = off.length ? `; ${comeOff(board, off)}` : '';
       return withAnswers({
         kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
-        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${broken.map((id) => name(board, id)).join(' and ')} ${broken.length > 1 ? 'break' : 'breaks'}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
+        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${breaks(broken)}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
       });
     }
     case 'workshop': {
       if (!e.side || !e.amount || board[e.side].workshop <= 0) return null; // it is down already: whoever else was sent has nothing left to hit
       if (e.answers && isGone(board, e.answers)) return null; // it was told with the one it answers
+      if (group) { // robots fire from where they stand
+        const amount = sum(group.all), left = board[e.side].workshop, kills = left <= amount, full = kills || wave!.full, causes = [...new Set(group.all.map((x) => x.cause!))];
+        set[`${e.side}.workshop`] = Math.max(0, left - amount);
+        return {
+          kind: 'blow', source: null, targets: [board[e.side].core], set, side: e.side, through: amount, fires: group.all.flatMap((x) => (x.fires && sideOf(board, x.fires) ? [{ id: x.fires, n: x.amount!, lob: x.cause === 'Riot Mortar' }] : [])),
+          ...(group.of > 1 || kills ? { wave: { ...wave!, full }, lasts: lastsFor(waveMs({ nth: group.nth, full }, kills), group.run) } : { lasts: 1.1 }),
+          says: `${list(causes)} ${causes.length > 1 ? 'take' : 'takes'} ${amount} off ${SHOP[e.side]}`,
+        };
+      }
       set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
       const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null;
-      const wears = by || e.goes_on ? undefined : wearers(other(e.side), e.cause)[0];
       // Several of a crowd that get through, one after another.
       const row = by && nth >= 0 ? (step.beats as unknown as Told[]).filter((x) => x.what === 'workshop' && x.side === e.side && !!x.by && !x.goes_on && !!sideOf(step.board, x.by)) : [];
       const at = row.indexOf(e), had = row.slice(0, Math.max(0, at)).reduce((n, x) => n + x.amount!, board[e.side].workshop);
@@ -259,18 +349,20 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const most = Math.max(...row.slice(0, of).map((x) => x.amount!)), heavy = row.slice(0, of).reduce((last, x, i) => (x.amount === most ? i : last), 0);
       const volley = row.length > 2 && at >= 0 ? { nth: at, of, run: beside_(-1).length, next: beside_(1).map((x) => x.by!), heavy, kills: falls_ >= 0 || undefined } : undefined;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley) / PACED(volley.run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: by || e.goes_on ? undefined : e.fires,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
     case 'hit': {
-      if (!e.robot || !sideOf(board, e.robot)) return null;
+      const all = (group?.all ?? [e]).filter((x) => x.robot && sideOf(board, x.robot)), targets = [...new Set(all.map((x) => x.robot!))];
+      if (!targets.length) return null;
       const wets = e.machine && board.cards[e.machine] ? e.machine : undefined, water = wets && board.cards[wets].water;
       if (water && !(step.beats as unknown as Told[]).slice(0, nth).some((x) => x.machine === wets)) set[`${wets}.water`] = water - 1; // an attack takes one, however many go
-      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
+      const off = all.flatMap((x) => beside(-1, 'off', x)?.off ?? []), broken = targets.filter((id) => after(id, off.filter((p) => (board.cards[id] as Robot).parts?.includes(p))));
+      const hits = targets.map((id) => sum(all.filter((x) => x.robot === id))), one = targets.length < 2, source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return withAnswers({
-        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
-        says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,
+        kind: 'shot', source, targets, set, hit: Math.max(...hits), ...(group && { hits, wave, lasts: lastsFor(waveMs(wave!), group.run) }), broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
+        says: `${list(targets.map((id) => name(board, id)))} ${one ? 'takes' : 'take'} ${[...new Set(hits)].join(' or ')}${!broken.length ? '' : one ? ' and breaks' : `; ${breaks(broken)}`}${off.length ? `; ${comeOff(board, off)}` : ''}`,
       });
     }
     case 'off': {
@@ -288,9 +380,10 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       return withAnswers({ kind: 'off', targets: [e.robot!], set, off, says: `${comeOff(board, off)} ${name(board, e.robot)}` });
     }
     case 'breaks': {
-      if (!e.robot || !sideOf(board, e.robot)) return null; // it was seen to break already
-      after(e.robot);
-      return withAnswers({ kind: 'break', targets: [e.robot], set, broken: [e.robot], says: `${name(board, e.robot)} breaks` });
+      const broken = (group?.all ?? [e]).flatMap((x) => (x.robot && sideOf(board, x.robot) ? [x.robot] : []));
+      if (!broken.length) return null; // it was seen to break already
+      for (const id of broken) after(id);
+      return withAnswers({ kind: 'break', targets: broken, set, broken, ...(group && { wave, lasts: lastsFor(waveMs(wave!), group.run) }), says: breaks(broken) });
     }
     case 'dry': {
       if (!e.machine || !e.side || !board[e.side].machines.includes(e.machine)) return null;
@@ -298,10 +391,11 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       return { kind: 'dry', side: e.side, dry: e.machine, set, lasts: 0.8, says: `${name(board, e.machine)} is empty` };
     }
     case 'repair': {
-      const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
-      if (!now || typeof now.body !== 'number' || !e.amount) return null;
-      set[`${e.robot}.body`] = now.body + e.amount;
-      return { kind: 'repair', targets: [e.robot!], set, good: true, says: `${name(board, e.robot)} is mended by ${e.amount}` };
+      const all = (group?.all ?? [e]).filter((x) => x.robot && x.amount && typeof board.cards[x.robot]?.body === 'number'), targets = [...new Set(all.map((x) => x.robot!))];
+      if (!targets.length) return null;
+      const by = targets.map((id) => sum(all.filter((x) => x.robot === id)));
+      targets.forEach((id, i) => (set[`${id}.body`] = board.cards[id].body! + by[i]));
+      return { kind: 'repair', targets, set, good: true, lasts: 0.72, says: `${list(targets.map((id) => name(board, id)))} ${targets.length > 1 ? 'are' : 'is'} mended by ${[...new Set(by)].join(' or ')}` };
     }
     default:
       return null;
