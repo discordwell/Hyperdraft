@@ -169,7 +169,7 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
         background: PALETTE.paper,
         color: PALETTE.ink,
         border: `var(--stroke-hair) solid ${PALETTE.ink}`,
-        boxShadow: held ? `0 14px 0 -4px ${PALETTE.caption}` : `3px 4px 0 ${PALETTE.caption}`,
+        boxShadow: held ? `0 14px 0 -4px ${PALETTE.glass}` : `3px 4px 0 ${PALETTE.glass}`,
         transform: held ? "translateY(-8px)" : `rotate(${TILT[placeOf(deal) % TILT.length]}deg)`,
         transition: "transform 140ms, box-shadow 140ms",
       }}

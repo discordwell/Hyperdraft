@@ -63,8 +63,8 @@ const drawn = (store: Store<Shape>, size: Size, el: (box: ReturnType<typeof boxA
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, el(box))));
 };
 
-/** What stands on a page and is said on it, without the marks a script finds a control by and the one line that says a card becomes better. */
-const said = (html: string): string => html.replace(/ data-control="[^"]*"/g, "").replaceAll(`becomes ${SAME}+`, "");
+/** What stands on a page and is said on it, without the marks a script finds a card or a control by and the one line that says a card becomes better. */
+const said = (html: string): string => html.replace(/ data-(?:control|card)="[^"]*"/g, "").replaceAll(`becomes ${SAME}+`, "");
 /** What follows a name, up to the first letter that is seen: the + is an element of its own on a face, and a letter in a line. */
 const MARKED = String.raw`(?:<[^>]*>)*\u2060?\+`;
 const without = (html: string): number => [...said(html).matchAll(new RegExp(`${BETTER}(?!${MARKED})`, "g"))].length;

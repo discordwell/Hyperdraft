@@ -52,6 +52,7 @@ import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
 import { STANDS_PX, phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
+import { MAIN_FACE } from "./keys.ts";
 
 /**
  * Each control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
@@ -78,7 +79,7 @@ const COLUMN = { share: 0.44, most: 760 } as const;
 
 const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS };
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 15, fontSize: "var(--fs-lg)" };
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", ...MAIN_FACE, fontSize: "var(--fs-lg)" };
 
 /** The play disc, the word for what it plays on a chip under it: CONTINUE, or NEW RUN where no run is saved, then START. `under`: a line under the chip. */
 function PlayDisc(props: { readonly words: TipWords; readonly control: string; readonly phone: boolean; readonly onClick: () => void; readonly children: string; readonly under?: ReactNode }) {

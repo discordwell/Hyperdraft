@@ -6,7 +6,6 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { bagOver, freeCards } from "../mechanics/cage/bag.ts";
 import { gameAt } from "./acts.ts";
-import { HOLDS } from "./skin.tsx";
 
 type RunSeen = Pick<Observation, "run">;
 

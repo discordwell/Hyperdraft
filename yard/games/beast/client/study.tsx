@@ -25,6 +25,7 @@ import { HOLDS, PALETTE } from "./skin.tsx";
 import { SHORT } from "./trays.tsx";
 import type { StudyPlace } from "./views.tsx";
 import { MadeMark, PAGE_WORK, keptWhy, madeTip, workOf } from "./views.tsx";
+import { MAIN_KEY } from "./keys.ts";
 
 /** How Ruth's page lies in `room`: its list, and beside it two large cards where a card becomes another (`pair`). */
 export const studyLay = (room: Size, pair: boolean): ListLay => listLay({ w: room.w, h: room.h - ACT_H - GAP_UNDER }, LIST, pair ? 2 : 1);
@@ -103,7 +104,7 @@ export function LargeCard(props: { readonly s: Stack; readonly o: Observation; r
       ) : (
         <span style={{ display: "flex", alignSelf: pair ? "flex-end" : "center", width: w, height: ACT_H }}>
           {props.up === true && (
-            <ActionButton actionKey={s.k} tip={null} control={`better-${s.uid}`} style={{ flex: 1, minHeight: ACT_H, whiteSpace: "nowrap", outline: `3px solid ${PALETTE.pink}` }}>
+            <ActionButton actionKey={s.k} tip={null} control={`better-${s.uid}`} style={{ flex: 1, minHeight: ACT_H, whiteSpace: "nowrap" }} attrs={MAIN_KEY}>
               {PAGE_WORK[workOf(o)].act}
             </ActionButton>
           )}

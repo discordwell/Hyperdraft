@@ -118,6 +118,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   caught: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.2) + leap(t, L + 40, 620, 0.06), tip: 0.15 * sin(t / 18) * trip(t, 40, L, 560, 820), tall: 1 + 0.14 * trip(t, 0, 180, 420, 820) }) },
   // And as the turn ends he goes down with the card he is behind, and comes up with it.
   sinks: { ms: 900, aim: "none", at: (t) => ({ tall: 1 - 0.55 * trip(t, 0, L, 460, 880), wide: 1 + 0.16 * trip(t, 0, L, 460, 880), attack: 0.5 * trip(t, 60, L - 40, L + 60, 520) }) },
+  // SCP-2006 has not seen this card before: off the floor with both feet, down again, and a shake.
+  learns: { ms: 680, aim: "none", at: (t) => ({ up: leap(t, 0, 380, 0.16), tall: 1 + 0.08 * swell(t, 0, 150, 380) - 0.1 * swell(t, 340, 410, 600), wide: 1 + 0.1 * swell(t, 340, 410, 600), tip: 0.07 * sin(t / 20) * trip(t, 380, 430, 480, 680) }) },
+  // The Doorman bows his head to what the fire takes (gate_fire.ts).
+  feeds: { ms: 640, aim: "none", at: (t) => ({ tip: 0.09 * trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
   // SCP-049 dabs a sign off his slip; at a card that does not fit he draws himself up and shakes his beak; and with the slip full he bows over it.
   ticks: { ms: 460, aim: "none", at: (t) => ({ attack: 0.4 * trip(t, 0, L - 40, L + 40, 460), tip: 0.09 * trip(t, 0, L - 40, L + 40, 460) }) },
   blots: { ms: 640, aim: "none", at: (t) => ({ tall: 1 + 0.06 * trip(t, 0, 160, 420, 640), spin: 0.22 * sin((t / 640) * 6 * PI) * swell(t, 0, 240, 640) }) },
@@ -133,6 +137,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   slips: { ms: 680, aim: "none", at: (t) => ({ tall: 1 - 0.62 * trip(t, 0, 200, 440, 680), wide: 1 + 0.3 * trip(t, 0, 200, 440, 680), across: 0.1 * sin(t / 26) * trip(t, 120, 240, 420, 520) }) },
   // The Fence Walker lifts itself over the top.
   stepsOver: { ms: 780, aim: "none", at: (t) => ({ up: leap(t, 60, 700, 0.55), tip: -0.3 * swell(t, 40, 360, 740), tall: 1 + 0.12 * swell(t, 0, 340, 740) }) },
+  // SCP-2317 comes up as a chain goes; it lies on the bars and takes what it breaks; and with too few of them it is out over him to the shoulders.
+  chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
+  leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
+  breaksIn: { ms: 980, aim: "him", at: (t, to) => ({ across: 0.35 * short(to, 0.8, -1.4) * trip(t, 120, L, 520, 980), tip: 0.06 * swell(t, 0, 120, 220) - 0.3 * trip(t, 150, L, 520, 900), attack: trip(t, 100, L, 520, 900) }) },
   // The Extra Dog sits down again.
   sits: { ms: 460, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 0, 130, 250) - 0.12 * swell(t, 200, L, 460) }) },
 };
@@ -371,6 +379,12 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "Key to Every Lock": "opens",
   "All Doors Open": "opens",
   "Every Door at Once": "winds",
+  // With the chains: he bends to the next lock.
+  "The First Lock": "reaches",
+  "One Lock More": "reaches",
+  // With the fire: he fans it with his door, then leans back from it.
+  "Stoke the Fire": "flaps",
+  "Open the Furnace": "winds",
 };
 /**
  * How each common thing, and O-5, stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
@@ -404,6 +418,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   old_wing: "cocks",
   bear: "cocks",
   scp_939: "crouches",
+  scp_2006: "looms",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

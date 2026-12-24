@@ -163,7 +163,7 @@ describe("what is new on a card Ruth would make better", () => {
     const state = studyOf([kindId("surprise"), kindId("duck")]);
     const o = engine.observe(state) as BeastObs;
     const card = o.run.deck[0]!;
-    const markup = inStore(storeOf(state), createElement(PhoneSheet, { room: { x: 0, y: 44, w: 844, h: 346 }, card, uid: card.uid, o, close: () => {} }), boxAt(844, 390, "phone"));
+    const markup = inStore(storeOf(state), createElement(PhoneSheet, { size: { w: 844, h: 390 }, card, uid: card.uid, o, close: () => {} }), boxAt(844, 390, "phone"));
     const [asItIs, better] = markup.split('data-region="peek"') as [string, string];
     expect(marked(asItIs)).toEqual([]);
     expect(marked(better).length).toBeGreaterThan(0);

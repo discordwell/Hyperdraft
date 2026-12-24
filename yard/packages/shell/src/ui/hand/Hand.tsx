@@ -583,10 +583,11 @@ export function Hand(props: HandProps) {
   const said: HandNow | null = held !== null && holding !== null ? { uid: held.uid, by: dragged ? "drag" : "up", ...holding, marked } : cardAt(readUid) === null ? null : { uid: readUid!, by: "read", over: null, key: null, marked: [] };
   useLayoutEffect(() => handNow.set(said));
 
+  // What a sign of the corner opens lies over the page, which stands under it as it was.
   useLayoutEffect(() => {
     if (pinned === null) return;
     const off = (e: PointerEvent) => {
-      if (!(e.target instanceof Element) || e.target.closest(`[data-hand-card="${pinned}"], [data-own-look]`) === null) setPinned(null);
+      if (!(e.target instanceof Element) || e.target.closest(`[data-hand-card="${pinned}"], [data-own-look], [data-region="corner"]`) === null) setPinned(null);
     };
     window.addEventListener("pointerdown", off, { capture: true });
     return () => window.removeEventListener("pointerdown", off, { capture: true });

@@ -18,6 +18,8 @@ import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
+import { ENAMEL_CSS } from "./enamel.tsx";
+import { DRAWER_CSS, GLASS, KEY_CSS } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import type { BeastFace } from "./table.tsx";
 
@@ -50,15 +52,16 @@ export const gloss: Skin = {
     ink: PALETTE.ink,
     paper: PALETTE.paper,
     onPaper: PALETTE.ink,
-    ground: PALETTE.deep,
+    // What lies round his pictures and under his lists is his camera's dark too.
+    ground: PALETTE.glass,
     line: PALETTE.steel,
-    shadow: PALETTE.ink,
+    shadow: PALETTE.glass,
     // His chalk is where he is and what he has picked (the here ring, a lifted card, a hovered control).
     focus: PALETTE.chalkBright,
     // The Site's highlighter: the rooms he can enter next on the plan ("Open now").
     hot: { fill: PALETTE.lemon, text: PALETTE.ink },
-    // A button is the Site's teal gloss with paper words, flat (L61: panels stay flat).
-    button: { fill: PALETTE.teal, text: PALETTE.paper, frame: PALETTE.ink },
+    // A button is a key of his camera: white on its dark glass, in a white frame (keys.ts).
+    button: { fill: PALETTE.glass, text: PALETTE.paper, frame: PALETTE.paper },
     tip: { fill: PALETTE.paper, text: PALETTE.ink },
     chip: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink },
     // A plate is flat paper with the ink line (packet section 8); his health green, a thing's slate blue, a boss's
@@ -74,8 +77,8 @@ export const gloss: Skin = {
     // holds no hue, so it takes none of the screen's hues (art.screens); a blue shadow did.
     stage: { keyline: null, flash: PALETTE.paper, pool: PALETTE.pool, dark: PALETTE.deep, rim: PALETTE.tileLight, shade: PALETTE.steelDark },
     // His video (packet section 2): the site's paper page round the window, the window's thin line in the ink, his
-    // pink for the face's ring and the Route bar's fill, plain steel for its trough, captions cream on the ink's green.
-    frame: { page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.caption, text: PALETTE.paper } },
+    // pink for the face's ring and the Route bar's fill, plain steel for its trough, captions white on his camera's glass.
+    frame: { page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.glass, text: PALETTE.paper } },
   },
   fonts: {
     faces: FACES,
@@ -106,7 +109,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${ENAMEL_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */

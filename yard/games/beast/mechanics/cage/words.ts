@@ -35,7 +35,7 @@ import { asksText } from "./foes/words.ts";
 import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
@@ -49,7 +49,7 @@ import { creepedNow } from "./ops/dread.ts";
 import { jitteryTitle } from "./ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "./ops/show.ts";
 import { keptPays } from "./ops/turn.ts";
-import type { AmountNow } from "./now.ts";
+import type { AmountNow, ClauseAt } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { blowLost, cagePort, comingBlows } from "./port.ts";
 import { plainSaid } from "./plain.ts";
@@ -61,7 +61,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { barsLeftBy, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -371,24 +371,24 @@ const CASHED: Readonly<Record<string, { readonly by: string; readonly says: stri
  * A card that hits more than once (ops/aims.ts `aimAgain`) is its act written once for each hit: the act of one hit, how
  * many there are, and where on its face the last one ends; null for a card that hits once.
  */
-function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly times: number; readonly end: number } | null {
+function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly first: number; readonly times: number; readonly end: number } | null {
   const again = effect.flatMap((op, i) => (op.op === "mech" && op.id === CAGE && op.ev === "aimAgain" ? [i] : []));
   if (again.length === 0) return null;
   const first = effect.findIndex((op) => op.op === "mech" && op.id === CAGE && op.ev === "aimed") + 1;
   const act = effect.slice(first, again[0]);
-  return { act, times: again.length + 1, end: again[again.length - 1]! + 1 + act.length };
+  return { act, first, times: again.length + 1, end: again[again.length - 1]! + 1 + act.length };
 }
 
 /**
  * Peekaboo's hits, said whole: each frightens by its own number, and by all that the hits before it added to every aim at
  * the thing. Null for a card whose hits add nothing.
  */
-function risesOf(hits: NonNullable<ReturnType<typeof hitsOf>>, said: Said): readonly string[] | null {
+function risesOf(hits: NonNullable<ReturnType<typeof hitsOf>>, said: Said): { readonly hits: string; readonly then: string } | null {
   const of = (ev: string): number => hits.act.reduce((n, op) => n + (op.op === "mech" && op.ev === ev && typeof op.n === "number" ? op.n : 0), 0);
   const adds = of("jitter");
   if (adds === 0 || hits.act.length !== 2) return null;
   const each = Array.from({ length: hits.times }, (_, i) => of("scare") + i * adds);
-  return [`aim at a thing ${timesWord(hits.times)}: ${each.slice(0, -1).join(", ")}, then ${each.at(-1)} Fright`, `it then takes ${hits.times * adds} more when aimed at`];
+  return { hits: `aim at a thing ${timesWord(hits.times)}: ${each.slice(0, -1).join(", ")}, then ${each.at(-1)} Fright`, then: `it then takes ${hits.times * adds} more when aimed at` };
 }
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */
@@ -445,8 +445,8 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
   return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
 }
 
-/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It); `tail` what is said after the number it makes now. */
-type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number; tail?: string };
+/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` what else in it counts, a second word beside its first (Lean on It) or a card's later hits (Peekaboo); `tail` what is said after the number it makes now. */
+type Clause = { ev: string; text: string; op: number; floor: number | null; also?: readonly ClauseAt[]; tail?: string };
 /** A card's Loud as its last sentence says it: its place on the face, and its number under the run's trophies, 0 for a quiet card. */
 type LoudSaid = { readonly text: string; readonly op: number; readonly n: number };
 /** What it is in the fight now, where that is another number: a count's (Encore), a power's, or none under a hush. */
@@ -457,7 +457,7 @@ const loudNow = (loud: LoudSaid | null, read: ReturnType<typeof amountsNow>): Am
 
 /** The numbers a clause's counts make now, in its words' order. */
 const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
-  [b, ...(b.also === undefined ? [] : [{ op: b.also, floor: null }])].flatMap((c) => read(c) ?? []);
+  [b, ...(b.also ?? [])].flatMap((c) => read(c) ?? []);
 
 /** A face's words, clause by clause, as `cageCardText` joins them: another module's first, each clause of its own, its Loud's last. Null for a card the cage does not word. */
 function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[]): { readonly face: CardFace; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: LoudSaid | null } | null {
@@ -478,10 +478,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // Peekaboo: each hit is harder than the last, said in numbers (2026-12-23).
     // Any other: one hit's acts in one clause, then how many there are.
     const act = hits.act.flatMap((op, i) => (isCage(op) ? [clauseOf(op.ev, typeof op.n === "number" ? op.n : 0, quantityOf(tc, op.n), i === 0 ? "a thing" : "it", said).split(":")[0]!] : [chassisClause(tc, op)]));
-    const last = { ev: "aimAgain", op: hits.end - 1, floor: null };
+    // Each hit where its own Fright is said, and a later one with what its aim sets off before it.
+    const [one, ...later] = Array.from({ length: hits.times }, (_, i): ClauseAt => ({ op: hits.first + i * (hits.act.length + 1), floor: i === 0 ? null : hits.first + i * (hits.act.length + 1) - 1 }));
     const rises = risesOf(hits, said);
-    if (rises !== null) body.push(...rises.map((text) => ({ ...last, text })));
-    else body.push({ ...last, text: `${act.join(" and ")}, ${timesWord(hits.times)}` }, { ...last, text: "each counts as a card you aim" });
+    if (rises !== null) body.push({ ev: "aimAgain", text: rises.hits, ...one!, also: later, tail: `. ${cap(rises.then)}` });
+    else body.push({ ev: "aimAgain", text: `${act.join(" and ")}, ${timesWord(hits.times)}`, ...one!, tail: ". Each counts as a card you aim" });
     named = true;
   }
   for (const [i, op] of face.effect.entries()) {
@@ -554,9 +555,14 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     const joined = last === undefined ? null : (familyOf(op.ev)?.joins?.(op.ev as never, k, q, last, said) ?? null);
+    // Dinner Gong's Fright, and then who runs in: two sentences, each with its own number.
+    if (joined !== null && last!.ev === "scareLoose" && joined.startsWith(`${last!.text}. `)) {
+      body.push({ ev: op.ev, text: joined.slice(last!.text.length + 2), op: i, floor: null });
+      continue;
+    }
     if (joined !== null) {
       last!.text = joined;
-      if (familyOf(last!.ev)?.grows[last!.ev as never] !== undefined) last!.also = i;
+      if (familyOf(last!.ev)?.grows[last!.ev as never] !== undefined) last!.also = [{ op: i, floor: null }];
       else [last!.floor, last!.op] = [last!.op, i];
       last!.ev = op.ev;
       continue;
@@ -609,17 +615,14 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     if (op.ev === "reveal" && last !== undefined && last.ev === "scareLoose") {
-      last.text = `${last.text}. ${cap(spendWords(said))}: ${q(() => "")} more for each`;
-      last.ev = op.ev;
-      last.op = i;
+      body.push({ ev: op.ev, text: `${spendWords(said)}: ${q(() => "")} more for each`, op: i, floor: null });
       continue;
     }
     if (op.ev === "giveaway" && last !== undefined && last.ev === "scareLoose") {
       // "with each": "for each card used up" is the readers' phrase, for a count of the whole fight (judge-true-text TT-2). "all
       // loose things": Bump in the Night and Hello, Everybody!, which stay, open on "every loose thing" (B5.29-look-alike).
-      last.text = `frighten all loose things ${(face.effect[last.op] as { readonly n?: unknown }).n}. This fight, ${q(() => "")} more with each card used up`;
-      last.ev = op.ev;
-      last.op = i;
+      last.text = `frighten all loose things ${(face.effect[last.op] as { readonly n?: unknown }).n}`;
+      body.push({ ev: op.ev, text: `this fight, ${q(() => "")} more with each card used up`, op: i, floor: null });
       continue;
     }
     // Live Stream's better face and Superfan's (2026-12-22): the power's two halves, one sentence.
@@ -728,6 +731,23 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   if (said === null) return [];
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
   return [...said.body.flatMap((b) => numbersOf(b, read)), ...[loudNow(said.loud, read)].filter((a) => a !== null)];
+}
+
+/** Whether a card's words are being read for `biggestOn`: they play it on a copy, where a card it draws asks for its own. */
+let reading = false;
+
+/** The biggest number on a card of his hand, as its words read now, its Loud and what its counts make now among them; 0 where they say none. */
+export function biggestOn(es: EncSim, uid: CardUid): number {
+  const inst = es.run.deck[uid];
+  const def = inst === undefined ? undefined : es.game.content.cards[inst.card];
+  if (inst === undefined || def === undefined || reading) return 0;
+  reading = true;
+  try {
+    const text = cageCardText(es.game, def, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid }) ?? "";
+    return Math.max(0, ...(text.match(/\d+/g) ?? []).map(Number));
+  } finally {
+    reading = false;
+  }
 }
 
 /** What a found card says under Same Again Porridge, in place of "Used up.". */
@@ -1007,6 +1027,7 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   // T5 r8, looker-screen S5: Slam the Door that shuts nothing says the door stays open, and why.
   shutEmpty: "The cage is empty, so the door stays open.",
   shutShort: "The bars are short, so the door stays open.",
+  shutStays: "Nobody in the cage can be shut in, so the door stays open.",
 };
 
 /** The cage's line for one of its events (core `tell`): "A thing runs into the cage." "The door shuts on two." "The cage bursts." Null for another module's. */
@@ -1079,8 +1100,10 @@ export type DoorForecast = {
   readonly heads: number;
   /** Bars short of the push (0: they hold). */
   readonly short: number;
-  /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. */
-  readonly press: "shut" | "burst" | "none";
+  /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. `holds`: nobody is in there but what stays (cage/foes `stays`), and the bars hold it. */
+  readonly press: "shut" | "burst" | "none" | "holds";
+  /** What stays in the cage (cage/foes `stays`; 2026-12-24), by uid: `hits`, what it hits for past the bars if he lets it burst, before his Block. Absent with nothing in there for good. */
+  readonly stays?: { readonly uid: number; readonly hits: number };
   /** `hold`: the health it costs, or null where it is not offered. */
   readonly hold: number | null;
   /** A short cage's hold that is not offered because its price would end the run: that price, else null (T5 r7, F5). */
@@ -1099,18 +1122,21 @@ export type DoorForecast = {
 
 /** The door's forecast from the cage and the board, read through the rules. */
 export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast {
-  const inside = s.inCage.length;
-  const by = inside === 0 ? 0 : short(s, port, ctx);
-  const press = inside === 0 ? "none" : by === 0 ? "shut" : "burst";
+  const inside = shutsOn(s);
+  const by = short(s, port, ctx);
+  const press = s.inCage.length === 0 ? "none" : by > 0 ? "burst" : inside === 0 ? "holds" : "shut";
+  const push = cagePush(s, port, ctx);
+  const huge = port.things().find((th) => foeStays(s, th.uid));
   const slips = press === "none" ? [] : slipping(s, port, ctx, { held: press === "burst", mid: false, own: null }).map((x) => x.uid);
   const heads = press === "shut" ? inside - slips.length : inside;
   const off = holdRefused(s, port, ctx);
   const hold = off === null ? holdPrice(s, port, ctx) : null;
   const holdOff = off === "would-end-run" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
-  const takes = press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, cagePush(s, port, ctx), s.bars);
-  const leaves = hold === null ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, cagePush(s, port, ctx), s.bars);
-  return { heads, short: by, press, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
+  const takes = press === "holds" ? s.bars - barsLeftStanding(push, s.bars) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars);
+  const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars);
+  const stays = huge === undefined ? {} : { stays: { uid: huge.uid, hits: Math.max(0, pushOf(s, port, ctx, huge) - s.bars) } };
+  return { heads, short: by, press, ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
 
 /** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22). */
@@ -1136,6 +1162,8 @@ export function doorName(payload: DoorPayload | string, f: DoorForecast | null):
   if (payload === "hold") return f === null || f.hold === null ? "End turn: hold the door" : `End turn: hold the door (take ${f.hold})`;
   if (f === null || f.press === "none") return "End turn";
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
+  if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
+  if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
   return `End turn: the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
 }
 
@@ -1162,9 +1190,9 @@ export const REFUSED = {
   unknown: (payload: string): string => `"${payload}" does not end the turn: press, or hold the door.`,
   /** A press typed as what it does (`shut`, `burst`) where press would do `does`: what the end of the turn does now. */
   press: (typed: "shut" | "burst", does: DoorForecast["press"]): string =>
-    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
+    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "holds" ? "the bars hold, and nobody in the cage can be shut in" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
   // A card's refusal is said after "cannot play:", lower case as core's are (T5 r7, looker-screen S11).
-  lockEmpty: (): string => "the cage is empty: there is nothing to shut in a cell of its own",
+  lockEmpty: (empty = true): string => (empty ? "the cage is empty: there is nothing to shut in a cell of its own" : NOBODY_TO_SHUT),
   pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is halfway to breaking",
   // A used-up card that would do nothing now (cage.picks' edge, index.ts `spentForNothing`): its own act's reason, and
@@ -1350,6 +1378,8 @@ export type CageView = {
   };
   /** What a thing has made of cards of his for this fight, by uid (made.ts; 2026-12-22). Absent: none. */
   readonly made?: Readonly<Record<string, MadeCard>>;
+  /** The cards of his hand that a thing here has seen before, by uid, so that they frighten it half as much (cage/foes `knows`). Absent: none. */
+  readonly seen?: readonly number[];
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
   /** The cards he starts his next turn with, where some come back beside his five (box.ts `nextHand`); absent while none do. */
@@ -1527,7 +1557,7 @@ export function cageView(
     turn,
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
     chalk: s.chalk.ready + s.chalk.pending,
-    picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheRoom") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: boutNow(kitOf(s, port, ctx))?.two.map((th) => th.uid) ?? [] } : {}) },
+    picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheRoom") ? pickCalm(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: boutNow(kitOf(s, port, ctx))?.two.map((th) => th.uid) ?? [] } : {}) },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     pays: paysOf(s, port, ctx),
@@ -1572,6 +1602,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
   const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, new Map((s.gate?.behind ?? []).map((uid) => [uid, blowLost(es, uid as EnemyUid)])), keyStepIn(es.game, es.enc.caseId));
+  const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
   const better = betterNow(es, s);
   const next = nextHand(es, s);
@@ -1580,7 +1611,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(seen.length > 0 ? { seen } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
 }
 
 /**
@@ -1669,6 +1700,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     lines.push(`  As the turn ends${moved === "" ? "" : `, ${moved}`}: pushing ${then.push} against ${then.bars} ${barsNoun(then.bars)}${v.door.short > 0 ? `, ${v.door.short} short` : ""}.`);
   }
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
+  else if (v.door.press === "holds") lines.push(`  End of turn: the bars hold${v.door.takes === 0 ? "" : `, and ${v.door.takes === up ? "every bar breaks" : `${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}`}.`);
   // The Old Padlock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
   // Padlock leaves the bars it does not need)" where the push met the bars). A3 r1: half of them, at every door.
   else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Old Padlock leaves half the bars it does not need)" : ""}.`);
@@ -1680,13 +1712,17 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const gone = up === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${up} ${barsNoun(up)} before it reaches you`;
     const at = `half the Fright ${one ? "it breaks" : "they break"} at`;
     const waned = wanedSaid(v);
-    const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(t0.cornerBps)}${gone}`;
+    const { stays } = v.door;
+    const onChains = v.things.find((x) => x.uid === stays?.uid);
+    const comes = onChains === undefined ? "" : `${onChains.name} ${stays!.hits === 0 ? `breaks ${onChains.push} ${barsNoun(onChains.push)}` : up === 0 ? `hits you for ${stays!.hits}` : `hits you for ${stays!.hits} and breaks every bar`}${(onChains.foe?.chains?.off ?? 0) < (onChains.foe?.chains?.of ?? 0) ? ", and one more chain comes off it" : ""}`;
+    const freed = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(t0.cornerBps)}${comes === "" ? gone : ""}`;
+    const burst = comes === "" ? freed : v.door.heads === 0 ? `the bars give: ${comes}` : `${freed}, and ${comes}`;
     const off = v.door.keepsNobody === true ? "; holding the door would keep nobody in" : v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Spare Key named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;
     // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
     const slips = nameList(v.things.filter((x) => v.door.slips?.includes(x.uid) === true).map((x) => x.name));
-    const held = `hold the door (take ${v.door.hold}${key})${takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
+    const held = `hold the door (take ${v.door.hold}${key})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.better !== undefined) lines.push("  The next Surprise!, Put Up Bars, Duck or Hello, Everybody! you play is made better.");

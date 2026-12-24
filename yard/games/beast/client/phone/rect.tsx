@@ -31,6 +31,8 @@ export const PHONE_SIZES: readonly Size[] = [
 
 /** The least side of anything a finger presses (DESIGN 1.1: 44 CSS px). */
 export const TAP = 44;
+/** The size of the words on the ending's buttons. */
+export const ENDING_BUTTON_PX = 17;
 /** The least text on a phone, and the least rules text (DESIGN 1.1). */
 export const TEXT_LEAST = 11;
 export const RULES_LEAST = 12;

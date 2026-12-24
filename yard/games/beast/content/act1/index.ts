@@ -39,6 +39,7 @@
 import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import { wentPast } from "../act3/ways.ts";
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -240,6 +241,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], says: "Don't mind me.", people: [RUTH_BEHIND] },
   // The act's second boss (2026-12-24), alone as the first is. It says nothing of its own.
   { key: "boss_939", scene: "a1-boss-939", kind: "boss", things: ["scp_939"], people: [RUTH_BEHIND] },
+  // And the third (2026-12-24).
+  { key: "boss_2006", scene: "a1-boss-2006", kind: "boss", things: ["scp_2006"], people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", probe: "elite" };
@@ -259,6 +262,7 @@ export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}$
  */
 export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly panel: string } | undefined>> = {
   boss_939: { who: "SCP-939", flag: flagId(`${PREFIX}scp_939_shut_in`), panel: "scene/a1-close-939" },
+  boss_2006: { who: "SCP-2006", flag: flagId(`${PREFIX}scp_2006_shut_in`), panel: "scene/a1-close-2006" },
 };
 const SHUTS = Object.values(SHUT_IN).flatMap((x) => (x === undefined ? [] : [x]));
 
@@ -373,7 +377,7 @@ const FLAGS: readonly FlagDef[] = [
   ...ACT_ONE_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const id = LOOSE[pieceCaseId(p)]!;
     const what = foeName(p.things[0]);
-    return { id, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
+    return { id, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
   ...SHUTS.map(({ who, flag }) => ({ id: flag, meaning: `you shut ${who} in at the end of the Deep Cells.` })),
 ];

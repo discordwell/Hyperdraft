@@ -25,8 +25,9 @@ import { liesIn } from "./skin/pictures.ts";
 import { HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
+import { NotNow, OWN_SHELF, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
+import { MAIN_FACE } from "./keys.ts";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
 export type TrayThing =
@@ -118,7 +119,6 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
         ))}
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-        {t.things.some((x) => x.on === "card" && x.own) && <OwnCaption />}
         {up ? <Buy t={t} /> : <Tag t={t} off={off} />}
       </span>
     </ActionButton>
@@ -136,16 +136,17 @@ export const SHORT: CSSProperties = { filter: "grayscale(0.85) brightness(0.55)"
 /** What the tag of a tray taken up becomes: the button that buys it. The whole tray is that button, so this is its look. */
 function Buy(props: { readonly t: Tray }) {
   return (
-    <span data-buy="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", border: `3px solid ${PALETTE.pink}`, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
+    <span data-buy="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", ...MAIN_FACE, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
       BUY <Price n={props.t.price} full={props.t.full} />
     </span>
   );
 }
 
-/** The tray's one tag. */
+/** The tray's one tag; on a tray with a card only the machine sells, it says so when pointed at. */
 function Tag(props: { readonly t: Tray; readonly off: boolean }) {
+  const own = useTip(OWN_SHELF, { focusable: false }), only = props.t.things.some((x) => x.on === "card" && x.own);
   return (
-    <span data-tag="" style={{ display: "inline-flex", alignItems: "center", gap: 6, height: TAG, padding: "0 10px 0 7px", boxSizing: "border-box", borderRadius: "14px 4px 4px 14px", background: PALETTE.paper, color: PALETTE.ink, border: `2px ${props.off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap" }}>
+    <span data-tag="" {...(only ? { ...own, "data-own-shelf": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: TAG, padding: "0 10px 0 7px", boxSizing: "border-box", borderRadius: "14px 4px 4px 14px", background: PALETTE.paper, color: PALETTE.ink, border: `2px ${props.off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap" }}>
       <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: PALETTE.steelDark, border: `1.5px solid ${PALETTE.ink}` }} />
       <span>
         <span style={UNSEEN}>{` ${trayName(props.t)}`}</span>

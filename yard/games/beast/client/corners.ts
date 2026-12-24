@@ -33,8 +33,8 @@ export const SHADE = { most: 0.68, melts: 1.9, middle: 0.35, down: [[0, 1], [1, 
 /** How far the corners' things stand from the picture's edge, in a wide picture and in one that is short of room for the hand. */
 const SIDE = { wide: 20, narrow: 12 } as const;
 const sideOf = (size: Size): number => (size.w < 1200 ? SIDE.narrow : SIDE.wide);
-/** The battery's body; its nub stands out to its right. */
-const BATTERY = { w: 244, h: 40, nub: 9 } as const;
+/** His health: its number and its battery. */
+const BATTERY = { w: 253, h: 40 } as const;
 /** The tape's counter, and the stack of tapes under it; as wide as his piles over them. */
 const TAPE = { w: 118, h: 36, gap: 8 } as const;
 
@@ -44,7 +44,7 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
   const side = sideOf(size);
   const deck: Rect = { x: side, y: foot - TAPE.h, w: TAPE.w, h: TAPE.h };
   return {
-    battery: { x: size.w - side - BATTERY.nub - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
+    battery: { x: size.w - side - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
     money: { ...deck, y: deck.y - TAPE.gap - TAPE.h },
     deck,
     route: { x: ANGLE.inset + ANGLE.arm + 10, y: size.h - ANGLE.inset - ANGLE.w - 1, w: size.w - 2 * (ANGLE.inset + ANGLE.arm + 10), h: 5 },
@@ -53,6 +53,14 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
 
 /** What the hand's band gives the corner at its left, and takes back of the turn's end at its right, so that a hand hangs as wide as it did. */
 export const handSides = (size: Size): { readonly left: number; readonly right: number } => ({ left: sideOf(size) + TAPE.w + 6, right: size.w < 1200 ? 36 : 8 });
+
+/** How far down the four signs of the corner reach with the battery beside them (run-corner.tsx): a desk's drawer hangs under them. */
+export const SIGNS_H = 64;
+/** The four signs' row: from its left end to the picture's right edge, and how far the row ends before that. */
+export function signsRow(size: Size): { readonly w: number; readonly right: number; readonly y: number; readonly h: number } {
+  const { battery } = corners(size), right = size.w - battery.x + 10;
+  return { w: right + 4 * ROW.key + 3 * ROW.keyGap, right, y: battery.y, h: battery.h };
+}
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 

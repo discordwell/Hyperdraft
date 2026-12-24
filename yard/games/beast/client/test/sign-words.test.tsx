@@ -44,7 +44,7 @@ const ASKS = new Set(["Pick the card to take out."]);
 const names = (of: Readonly<Record<string, unknown>>): readonly string[] => Object.values(of).map((x) => (x as { readonly name: string }).name);
 const CARDS = names(game.content.cards), TROPHIES = names(game.content.relics), THINGS = new Set(names(game.content.enemies));
 /** What has words of its own, which are not a sign's: a card, a trophy, a deal, a rule word of the wiki. */
-const OWN = new Set([...CARDS, ...CARDS.map((x) => `${x}, made better`), ...TROPHIES, ...terms.terms.map((t) => t.name), ...names(DEALS)]);
+const OWN = new Set([...CARDS, ...CARDS.flatMap((x) => [`${x}+`, `${x}+, made better`]), ...TROPHIES, ...terms.terms.map((t) => t.name), ...names(DEALS)]);
 /** Whether a line gives a trophy's words, as a prize does that is one. */
 const givesTrophy = (said: string): boolean => TROPHIES.some((x) => said.includes(`${x}: `));
 /** What a press does there, which the shell says last. */

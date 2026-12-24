@@ -77,9 +77,10 @@ export type RuleKit = {
   readonly toNerve: (uid: number) => void;
   /** Frighten every loose thing n. */
   readonly frightenLoose: (n: number) => void;
-  /** The things not in the cage, in board order; the things in the cage, in the order they ran in. */
+  /** The things not in the cage, in board order; the things in the cage a door can shut in, in the order they ran in; and with them what is in there for good (cage/foes `stays`). */
   readonly loose: () => readonly ThingView[];
   readonly caged: () => readonly ThingView[];
+  readonly inside: () => readonly ThingView[];
   /** The loose things the card being played reaches, in board order: all but those it misses whole (cage/foes `misses`), which are told so. What a card does to everything loose, it does to these. */
   readonly reached: () => readonly ThingView[];
   /** The card being played misses this thing whole; told so. Asked before a family lands the card's own Fright without `frighten`. */
