@@ -121,6 +121,7 @@ import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
 import { enamel } from "../enamel.tsx";
+import { widthOf } from "../letters.ts";
 import { MAIN_KEY } from "../keys.ts";
 
 type Props = ViewProps<Shape>;
@@ -773,6 +774,28 @@ const numbersLarge = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | nu
 const numbersIn = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null): number => 8.5 * digits(x.fright) + 6.5 * (digits(x.nerve) + 1) + 2 + (ghost === null ? 0 : 21 + 6.5 * digits(ghost));
 const pushTakes = (x: Pick<CageThing, "push">): number => 4 + 18 + 7.5 * digits(x.push);
 
+/** How a line's numbers stand: its room at each side, its Fright, where it breaks and what a card held makes of it, in px, and whether that last stands alone. */
+export type NumbersSet = { readonly side: 1 | 5; readonly fright: number; readonly nerve: number; readonly ghost: number; readonly bare: boolean };
+/** The least part of its room a row of numbers leaves, for what a browser rounds; a line's edge, the gap between two numbers; and what goes round a ghost's. */
+const ROW = { spare: 1, edge: 1.5, gap: 2, ghost: 9, ghostClose: 5 } as const;
+/**
+ * How the numbers of a line `w` wide stand, all of them inside it: as large as ever where they have the room, else nearer the
+ * line's edge and both as much smaller as it takes; with a card held (`ghost`, and `more` after it for "or more") what it
+ * would make alone, over the strip that shows the rest. Pure. As asked, 2026-12-24.
+ * Regression (SCP-3125's room, 2026-12-24): of 145 Fright of 145 a phone's line of 46 px showed "145/1".
+ */
+export function numbersSet(w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "foe">, ghost: number | null, more = false): NumbersSet {
+  if (isLarge(x)) return { side: pushInLine(w, x, ghost, true) ? 5 : 1, fright: READ, nerve: READ, ghost: READ, bare: ghost !== null && numbersLarge(x, ghost) > w - 10 };
+  const [last, over, then] = [String(x.fright), `/${x.nerve}`, `→${ghost}`];
+  const plus = more ? widthOf("+", 11, "loud") : 0;
+  const all = widthOf(last, 15, "loud") + ROW.gap + widthOf(over, 11, "loud") + (ghost === null ? 0 : ROW.gap + ROW.ghost + widthOf(then, 11, "loud") + (more ? ROW.gap + plus : 0));
+  const has = w - 2 * ROW.edge - ROW.spare - (pushInLine(w, x, ghost) ? pushTakes(x) : 0);
+  if (all <= has - 5) return { side: 5, fright: 15, nerve: 11, ghost: 11, bare: false };
+  const room = has - 2, both = widthOf(last, 15, "loud", 0) + widthOf(over, 11, "loud", 0);
+  const fits = (px: number, inside: number, takes: number): number => Math.floor(10 * px * Math.min(1, inside / takes)) / 10;
+  return { side: 1, fright: fits(15, room, both), nerve: fits(11, room, both), ghost: fits(15, room - ROW.ghostClose - plus, widthOf(then, 15, "loud", 0)), bare: ghost !== null };
+}
+
 /** Whether the cage's gate has room at the end of the Fright too, once the numbers and the push have theirs (cage.tsx `BreakTarget`). Pure. */
 export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage" | "foe">, ghost: number | null): boolean =>
   gateUp(x) && (isLarge(x) ? numbersLarge(x, ghost) : numbersIn(x, ghost)) + GATE.takes + (pushInLine(w, x, ghost, isLarge(x)) ? pushTakes(x) : 0) <= w - 10;
@@ -797,8 +820,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const idle = idleNow(x, pv);
   const large = isLarge(x);
   const wide = pushInLine(props.box.w, x, ghost, large);
-  // A line with no room for all of them says what the card held would make of it, over the strip that shows the rest.
-  const bare = large && ghost !== null && numbersLarge(x, ghost) > props.box.w - 10;
+  const set = numbersSet(props.box.w, x, ghost, pv?.atLeast === true), { bare } = set, close = set.side === 1;
   const lit = gateLit(x, pv);
   // Four of its own signs at most, its push among them, and the rest behind one mark (plate-signs.ts).
   const { shown, folded } = usePlateSigns(`${props.page ?? ""} ${props.turn} ${props.onBody.includes("keys")}`, props.chips.filter((c) => ownSign(c.key) && !props.onBody.some((id) => c.key === `mark-${id}`)), props.held);
@@ -807,16 +829,16 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const then = ghost === null ? null : Math.max(0, Math.min(1, ghost / Math.max(1, x.nerve)));
   return (
     <>
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: large && !wide ? "0 1px" : "0 5px", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: `0 ${set.side}px`, zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
       <span {...tip} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: 1, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: large ? READ : 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: large ? 0 : 2, ...(large && !wide ? { justifyContent: "center" } : {}) }}>
+        <span className="display" style={{ fontSize: set.fright, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: large || close ? 0 : 2, ...(close ? { justifyContent: "center" } : {}), ...(close && !large ? { letterSpacing: 0 } : {}) }}>
           {!bare && <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>}
           {!bare && (
-            <span style={{ fontSize: large ? READ : 11 }}>
+            <span style={{ fontSize: set.nerve }}>
               /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
             </span>
           )}
-          {ghost !== null && <Ghost n={ghost} style={{ fontSize: large ? READ : 11, ...(lit ? EXACT : {}) }} />}
+          {ghost !== null && <Ghost n={ghost} style={{ fontSize: set.ghost, ...(close && !large ? { padding: "0 1px" } : {}), ...(lit ? EXACT : {}) }} />}
           {pv?.atLeast === true && <span style={{ fontSize: 11 }}>+</span>}
         </span>
         <span aria-hidden="true" style={{ ...filled(up), position: "relative", display: "block", height: 5, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
