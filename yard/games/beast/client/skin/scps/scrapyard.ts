@@ -137,7 +137,7 @@ function steelAt(u: number, v: number, cut: number): Four {
 function rustAt(u: number, v: number, cut: number): Four {
   const big = .55 * lumps(u * 5, v * 5 + 3, 5) + .45 * lumps(u * 13, v * 13, 13), fine = .5 * lumps(u * 34, v * 34, 34) + .5 * lumps(u * 80, v * 80, 80), fresh = step(.45, .75, .6 * big + .4 * fine), scab = step(.6, .72, lumps(u * 21 + 7, v * 21, 21));
   const l = .72 + .5 * fine;
-  let c = over([.27 * l, .165 * l, .12 * l, .2], [.56 * l, .3 * l, .16 * l, .1], fresh);
+  let c = over([.33 * l, .2 * l, .145 * l, .2], [.66 * l, .36 * l, .19 * l, .1], fresh);
   c = over(c, [.15, .1, .085, .12], .65 * scab);
   c = over(c, [.46, .43, .41, .6], .7 * step(.66, .8, big) * step(.4, .6, fine));
   return [c[0] + .2 * cut, c[1] + .18 * cut, c[2] + .17 * cut, min(1, c[3] + .3 * cut)];
@@ -235,6 +235,21 @@ export function dented(wide: number, high: number, thick: number, edge: number, 
   const by = new Map<string, THREE.Vector3>(), key = (i: number): string => `${p.getX(i).toFixed(2)} ${p.getY(i).toFixed(2)} ${p.getZ(i).toFixed(2)}`;
   for (let i = 0; i < p.count; i++) { const k = key(i), had = by.get(k) ?? V(); by.set(k, had.add(q.fromBufferAttribute(n, i))); }
   for (let i = 0; i < p.count; i++) { q.copy(by.get(key(i))!).normalize(); n.setXYZ(i, q.x, q.y, q.z); }
+  return g;
+}
+/** A flat strip of iron along a line of points, `wide` and `thick`, its flat side turned away from the points of `inside`. */
+export function band(line: readonly Point[], inside: readonly Point[], wide: number | ((t: number) => number), thick: number, many = line.length * 3): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(line.map(p => V(...p))), core = inside.length === 1 ? null : new THREE.CatmullRomCurve3(inside.map(p => V(...p))), p = V(), way = V(), out = V(), side = V(), rows: Point[][] = [], at: number[] = [];
+  for (let i = 0; i <= many; i++) {
+    const t = i / many, w = (typeof wide === 'number' ? wide : wide(t)) / 2, cut = min(w, thick) * .35;
+    curve.getPoint(t, p); curve.getTangent(t, way); if (core === null) out.set(...inside[0]!); else core.getPoint(t, out); out.sub(p).negate(); out.addScaledVector(way, -out.dot(way)).normalize(); side.crossVectors(way, out);
+    rows.push(([[-w, 0], [-w, thick - cut], [cut - w, thick], [w - cut, thick], [w, thick - cut], [w, 0]] as const).map(([a, b]): Point => [p.x + side.x * a + out.x * b, p.y + side.y * a + out.y * b, p.z + side.z * a + out.z * b]));
+  }
+  const n = rows[0]!.length, put = (q: Point): void => { at.push(...q); };
+  for (let i = 0; i < many; i++) for (let k = 0; k < n; k++) { const j = (k + 1) % n, [a, b, c, d] = [rows[i]![k]!, rows[i]![j]!, rows[i + 1]![k]!, rows[i + 1]![j]!]; for (const q of [a, c, b, b, c, d]) put(q); }
+  for (const [row, back] of [[rows[0]!, false], [rows[many]!, true]] as const) for (let k = 1; k < n - 1; k++) for (const q of back ? [row[0]!, row[k + 1]!, row[k]!] : [row[0]!, row[k]!, row[k + 1]!]) put(q);
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.computeVertexNormals();
   return g;
 }
 /** An outline drawn up through several heights, each a share of it and a little on: a flat-iron, a foot, a cap. */
