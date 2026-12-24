@@ -47,11 +47,11 @@ export function paidAlong(plan: Pick<RunPlan, "acts" | "stops">, route: Route): 
   });
   return { pays: [...sums.values()].filter((p) => p.most > 0), beside: [...beside], without: [...without] };
 }
-/** That sum in a line or two, with what is not in it in the same breath: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all, and what you do there can pay more: Unknown." */
+/** That sum in a line or two, then what is not in it: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all. Unknown stops can pay more, by what you do there." */
 export function paidSays({ pays, beside, without }: Paid): string {
   if (pays.length === 0) return "";
   const each = pays.map((p) => `${p.least === p.most ? p.most : p.least === 0 ? `up to ${p.most}` : `${p.least} to ${p.most}`} ${p.what}`);
-  const sum = each.length === 1 ? each[0]! : `${each.slice(0, -1).join(", ")} and ${each.at(-1)!}`;
-  const all = `Pays ${sum} in all${without.length === 0 ? "" : `, without ${without.join(" and ")}`}${beside.length === 0 ? "" : `, and what you do there can pay more: ${beside.join(", ")}`}.`;
-  return [all, ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : [])].join(" ");
+  const and = (of: readonly string[]): string => (of.length < 2 ? of.join("") : `${of.slice(0, -1).join(", ")} and ${of.at(-1)!}`);
+  const all = `Pays ${and(each)} in all${without.length === 0 ? "" : `, not counting ${and(without)}`}.`;
+  return [all, ...(beside.length === 0 ? [] : [`${and(beside)} stops can pay more, by what you do there.`]), ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : [])].join(" ");
 }

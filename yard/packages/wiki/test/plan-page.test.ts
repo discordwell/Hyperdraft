@@ -168,13 +168,14 @@ describe("the page a run is planned from", () => {
     };
     expect(planFaults(paying)).toEqual([]);
     const usual = [["fight", "event", "hard"], ["fight", "hard@The Drowned King", "hard"]];
-    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all. Unknown stops can pay more, by what you do there. Some fights pay otherwise, each named under What each stop gives.");
     expect(paidSays(paidAlong(paying, [["event"], []]))).toBe("");
     // What a game can name is named in the same breath: the least a way pays read as the most (hyperdraft, 2026-12-23).
+    // What it cannot is a sentence of its own: all in one had to be read twice (the Beast's text builder, 2026-12-24).
     const cells = { ...paying, stops: paying.stops.map((s) => (s.as === "fight" || s.as === "hard" ? { ...s, mayPay: "what the cells you shut pay" } : s)) };
     expect(planFaults(cells)).toEqual([]);
-    expect(paidSays(paidAlong(cells, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, without what the cells you shut pay, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
-    expect(paidSays(paidAlong(cells, [["fight"], []]))).toBe("Pays 12 to 20 gold in all, without what the cells you shut pay.");
+    expect(paidSays(paidAlong(cells, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, not counting what the cells you shut pay. Unknown stops can pay more, by what you do there. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(cells, [["fight"], []]))).toBe("Pays 12 to 20 gold in all, not counting what the cells you shut pay.");
     expect(words(planPage(paying))).toContain("Pays 110 to 172 gold and up to 6 iron ore in all.");
     // A plan that puts no number on its stops says nothing of it.
     expect(html).not.toContain('class="pl-paid"');
