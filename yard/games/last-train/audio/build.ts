@@ -1,7 +1,7 @@
 // `node games/last-train/audio/build.ts [--offline] [<bed id> ...]` (from yard/, with ffmpeg): makes Last Train's music in
 // audio/built/, which git ignores. The track is the shared build's (tools/audio/build.ts): downloaded once, checked
-// against its pinned sha256. The rest is made here: the scores (score.ts) played onto tape, and the won page's piece cut
-// from the built track and slowed. The same code gives the same samples, and no file holds a date or a name.
+// against its pinned sha256. The rest is made here: the scores (score.ts) played onto tape, the won page's piece cut
+// from the built track and slowed, and the track's first bars by themselves for a slow line. The same code gives the same samples, and no file holds a date or a name.
 //
 // A small file is the point: the line of a phone brings some 70 KB a second and nothing is to wait for music, so none of
 // them is over 400 KB (`MOST`), and a build that makes one larger fails.
@@ -13,7 +13,7 @@ import { parseEbur } from "../../../packages/client/tools/audio/ebur.ts";
 import { limit } from "../../../packages/client/tools/audio/limit.ts";
 import type { PinnedBed } from "../../../tools/audio/build.ts";
 import { buildBed } from "../../../tools/audio/build.ts";
-import { PRE, SCORES, SCORE_RATE, WON, secondsOf } from "./score-list.ts";
+import { OPENS, PRE, SCORES, SCORE_RATE, WON, secondsOf } from "./score-list.ts";
 import { RINGS, played } from "./score.ts";
 import { BUILT, track } from "./table.ts";
 import { Tape } from "./tape.ts";
@@ -32,6 +32,21 @@ function ffmpeg(args: readonly string[], input?: Float32Array): { readonly out: 
 const RAW = ["-f", "f32le", "-ar", String(SCORE_RATE), "-ac", "2", "-i", "-"];
 const loudness = (x: Float32Array): number => parseEbur(ffmpeg([...RAW, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], x).said).integrated;
 
+/** One file of a piece in each format: `args` of ffmpeg's that read it and shape it, `kbit` thousands of bits a second. The files' sizes. */
+function encode(file: string, args: readonly string[], kbit: Readonly<Record<"webm" | "m4a", number>>, input?: Float32Array): string {
+  mkdirSync(BUILT, { recursive: true });
+  const sizes = ([["webm", ["-c:a", "libopus", "-vbr", "constrained"]], ["m4a", ["-c:a", "aac", "-movflags", "+faststart"]]] as const).map(([form, codec]) => {
+    const to = join(BUILT, `${file}.${form}`);
+    ffmpeg([...args, ...codec, "-b:a", `${kbit[form]}k`, "-map_metadata", "-1", "-fflags", "+bitexact", `${to}.part.${form}`], input);
+    const { size } = statSync(`${to}.part.${form}`);
+    if (size > MOST) throw new Error(`${file}.${form} is ${size} bytes, over ${MOST}`);
+    // Renamed when whole, so a build cut short leaves no half a piece for the page to find.
+    renameSync(`${to}.part.${form}`, to);
+    return `${Math.round(size / 1000)} KB ${form}`;
+  });
+  return sizes.join(", ");
+}
+
 /** A tape's loop of `seconds`, what rings past its end over its start, at its loudness, and encoded with `PRE` of itself on either side. */
 function write(t: Tape, seconds: number, lufs: number, file: string): string {
   const n = Math.round(seconds * SCORE_RATE);
@@ -47,17 +62,8 @@ function write(t: Tape, seconds: number, lufs: number, file: string): string {
   limit(x, 2, CEILING);
   // As many bits as the length leaves room for, up to what the music can use.
   const kbit = Math.min(44, Math.floor((MOST * 0.93 * 8) / 1000 / (seconds + 2 * PRE)));
-  mkdirSync(BUILT, { recursive: true });
-  const sizes = ([["webm", ["-c:a", "libopus", "-b:a", `${kbit}k`, "-vbr", "constrained"]], ["m4a", ["-c:a", "aac", "-b:a", `${kbit}k`, "-movflags", "+faststart"]]] as const).map(([form, codec]) => {
-    const to = join(BUILT, `${file}.${form}`);
-    ffmpeg([...RAW, ...codec, "-map_metadata", "-1", "-fflags", "+bitexact", `${to}.part.${form}`], x);
-    const { size } = statSync(`${to}.part.${form}`);
-    if (size > MOST) throw new Error(`${file}.${form} is ${size} bytes, over ${MOST}`);
-    // Renamed when whole, so a build cut short leaves no half a piece for the page to find.
-    renameSync(`${to}.part.${form}`, to);
-    return `${Math.round(size / 1000)} KB ${form}`;
-  });
-  return `${file}: ${seconds.toFixed(2)} s, ${loudness(x).toFixed(1)} LUFS, ${sizes.join(", ")}`;
+  const sizes = encode(file, RAW, { webm: kbit, m4a: kbit }, x);
+  return `${file}: ${seconds.toFixed(2)} s, ${loudness(x).toFixed(1)} LUFS, ${sizes}`;
 }
 
 /** The won page's: so many bars of the built track at less than its speed, a little darker, in the empty saloon. */
@@ -76,18 +82,25 @@ function won(): string {
   return write(t, WON.seconds, WON.lufs, WON.id);
 }
 
+/** The track's first bars as the built track has them. The last hundredth of a second goes out, so that no string is cut off with a click. */
+const opens = (): string => `${OPENS.id}: ${OPENS.seconds.toFixed(2)} s, ${encode(OPENS.id, ["-v", "error", "-t", String(OPENS.seconds), "-i", join(BUILT, `${TRACK}.webm`), "-af", `afade=t=out:st=${OPENS.seconds - 0.01}:d=0.01`], OPENS.kbit)}`;
+
+/** The pieces that are cut from the built track. */
+const CUT: Readonly<Record<string, () => string>> = { [WON.id]: won, [OPENS.id]: opens };
+
 async function make(id: string, offline: boolean): Promise<string> {
   if (id === TRACK) return buildBed(track, track.beds[0] as PinnedBed, offline);
-  if (id === WON.id) {
+  const cut = CUT[id];
+  if (cut !== undefined) {
     const said = existsSync(join(BUILT, `${TRACK}.webm`)) ? "" : `${await make(TRACK, offline)}\n`;
-    return said + won();
+    return said + cut();
   }
   const s = SCORES.find((x) => x.file === id)!;
   return write(played(s), secondsOf(s), s.lufs, s.file);
 }
 
 const args = process.argv.slice(2);
-const every = [TRACK, WON.id, ...new Set(SCORES.map((s) => s.file))];
+const every = [TRACK, ...Object.keys(CUT), ...new Set(SCORES.map((s) => s.file))];
 const only = args.filter((a) => !a.startsWith("--"));
 const unknown = only.filter((a) => !every.includes(a));
 if (unknown.length > 0) throw new Error(`no bed ${unknown.join(", ")}: the beds are ${every.join(", ")}`);

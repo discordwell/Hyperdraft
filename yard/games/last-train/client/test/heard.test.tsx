@@ -1,23 +1,24 @@
 // What a fight is heard as (heard.ts, beds.ts): every foe speaks before his blow and falls as what he is, a blow has the
 // size and the body of what it lands on, and what plays under a page keeps the picture's own time.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RATE } from "../../../../packages/client/tools/audio/loudness.ts";
-import type { ActionKey, Beat, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, AudioBed, Beat, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { bedsHere } from "../../audio/beds.ts";
 import { STUFFS } from "../../audio/blows.ts";
 import { HAND } from "../../audio/hand.ts";
 import { BEAT } from "../../audio/roll.ts";
-import { PRE, SCORES, secondsOf } from "../../audio/score-list.ts";
+import { OPENS, PRE, SCORES, secondsOf } from "../../audio/score-list.ts";
 import { SOUNDS } from "../../audio/sounds.ts";
 import { audio as table } from "../../audio/table.ts";
+import { TRACK } from "../../audio/track.ts";
 import { PACES } from "../../audio/voices.ts";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, STARTER, card, fight } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
-import { PART, bedAt, bedsAhead, bedsUnder } from "../beds.ts";
+import { PART, bedAt, bedsAhead, bedsUnder, trackOn } from "../beds.ts";
 import { engine } from "../engine.tsx";
 import { DROPS_MS, LAYS_MS, weightOf } from "../blow.ts";
 import { FOES, strikesWith, withSound } from "../heard.ts";
@@ -38,7 +39,7 @@ describe("what plays under a page", () => {
   });
 
   it("is the train alone where the music was not built, and never a bed that is not there", () => {
-    const [bare, all] = [bedsHere({}), bedsHere(Object.fromEntries(["drunken-saloon", "won", ...SCORES.map((s) => s.file)].map((f) => [`../audio/built/${f}.webm`, `/${f}.webm`])))];
+    const [bare, all] = [bedsHere({}), bedsHere(Object.fromEntries(["drunken-saloon", "opens", "won", ...SCORES.map((s) => s.file)].map((f) => [`../audio/built/${f}.webm`, `/${f}.webm`])))];
     expect(Object.keys(bare).every((id) => id.startsWith("roll.") || id === "bell.low")).toBe(true);
     for (const page of ["title", "newRun", "run", "fight", "reward", "service", "rest", "ending"] as const)
       for (const boss of [false, true])
@@ -48,6 +49,43 @@ describe("what plays under a page", () => {
           expect(bedsUnder(page, at)[0]).toMatch(/^roll\./);
         }
     expect(PRE).toBeGreaterThan(0);
+  });
+
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): the track, 2.5 MB, shared the line with all the first fight is seen by.
+  it("is the track's first bars on a slow line until her first fight, and the whole of it from there on", () => {
+    const pages = ["title", "newRun", "run", "service", "run", "fight", "reward", "run", "title"] as const;
+    expect(pages.map(trackOn(() => true))).toEqual(["opens", "opens", "opens", "opens", "opens", TRACK, TRACK, TRACK, TRACK]);
+    expect(new Set(pages.map(trackOn(() => false)))).toEqual(new Set([TRACK]));
+    // The line is asked about once: a tune that has begun is not changed for the same tune from another file.
+    let slow = false;
+    const on = trackOn(() => slow);
+    expect([on("title"), ((slow = true), on("run"))]).toEqual([TRACK, TRACK]);
+    // As many whole bars as close on themselves, and little of the track's own length.
+    expect((OPENS.seconds / (8 / 3)) % 8).toBeCloseTo(0, 6);
+    expect(OPENS.seconds).toBeGreaterThan(30);
+  });
+
+  // Regression (the same film): 260 KB of fire came before the first hand's cards, in a fight where nothing burned.
+  it("has the fire ready from the first carriage coupled, and not before", () => {
+    const at = (coupled: boolean, alight: number | null = null): LtObs => ({ inner: { run: { act: 1, hp: 80, maxHp: 80 }, screen: { view: "encounter", turn: 1, enemies: [] } }, fight: { train: { flatcars: [{ card: coupled ? { uid: 1 } : null, alight }] } } }) as unknown as LtObs;
+    expect(bedsAhead("fight", bedAt(at(false)))).toEqual(["roll.far"]);
+    expect(bedsAhead("fight", bedAt(at(true)))).toEqual(["fire", "roll.far"]);
+  });
+
+  it("fetches a piece once the pictures it comes after are here", async () => {
+    let here = (): void => {};
+    const pictures = new Promise<void>((yes) => (here = yes));
+    const fetched: string[] = [];
+    vi.stubGlobal("document", { createElement: () => ({ canPlayType: () => "probably" }) });
+    vi.stubGlobal("fetch", (url: string) => (fetched.push(url), Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) })));
+    const { fight: it } = bedsHere({ "../audio/built/fight.webm": "/fight.webm" }, () => pictures);
+    const drawn = (it as Extract<AudioBed, { draw: unknown }>).draw({ createBufferSource: () => ({ connect: () => {}, start: () => {} }), decodeAudioData: () => Promise.resolve({}) } as unknown as BaseAudioContext);
+    await Promise.resolve();
+    expect(fetched).toEqual([]);
+    here();
+    await drawn;
+    expect(fetched).toEqual(["/fight.webm"]);
+    vi.unstubAllGlobals();
   });
 
   // Regression (heard in a played run, 2026-12-23): every fight opened with the same two phrases, and few got past them.

@@ -5,12 +5,13 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { BedName } from "../audio/beds.ts";
+import { OPENS } from "../audio/score-list.ts";
 import { TRACK } from "../audio/track.ts";
 import { standsOf } from "../content/keys.ts";
 import type { LtObs } from "./shape.tsx";
 
 /** What the page's music follows, as bits of `BedAt.part`. */
-export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16, comes: 32, rides: 64 } as const;
+export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16, comes: 32, rides: 64, coupled: 128 } as const;
 
 /** Under this share of his health a boss is in his last third. */
 const LATE = 1 / 3;
@@ -28,6 +29,7 @@ export function bedAt(o: LtObs): BedAt {
   const boss = screen.view === "encounter" ? screen.enemies.filter((e) => roleOf(e.enemy) === "boss").sort((a, b) => b.maxHp - a.maxHp)[0] : undefined;
   const ahead = run.map?.next.some((id) => run.map!.stops.find((s) => s.id === id)?.kind === LAST_STOP) === true;
   const part =
+    (o.fight?.train.flatcars.some((f) => f.card !== null) === true ? PART.coupled : 0) |
     (o.fight?.train.flatcars.some((f) => f.alight !== null) === true ? PART.fire : 0) |
     (boss !== undefined && boss.hp <= boss.maxHp * LATE ? PART.late : 0) |
     (ahead ? PART.bossNext : 0) |
@@ -63,8 +65,25 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
   }
 }
 
-/** What to have ready: from the chart, the fight that may be next; in a fight, the parts that may come into it. */
+/**
+ * What plays where a page has the track: the whole of it, or its first bars (`OPENS`) up to the first fight she comes to on
+ * a line that is slow as the first page's music is asked for. Regression (a first visit filmed on the owner's line,
+ * 2026-12-24): the track, 2.5 MB and 19 s of that line, came side by side with all the first fight is seen by. It is
+ * fetched once that is here (audio.ts).
+ */
+export function trackOn(slow: () => boolean): (page: PageKind) => typeof TRACK | typeof OPENS.id {
+  let short: boolean | null = null;
+  return (page) => {
+    if (page === "fight") short = false;
+    return (short ??= slow()) ? OPENS.id : TRACK;
+  };
+}
+
+/**
+ * What to have ready: from the chart, the fight that may be next; in a fight, the parts that may come into it. Nothing burns
+ * before a carriage is coupled: `fire`, 260 KB, had the line before the first hand's cards (a first visit filmed, 2026-12-24).
+ */
 export function bedsAhead(page: PageKind, at: BedAt): readonly BedName[] {
-  if (page === "fight") return at.boss ? ["boss-late", "fire-boss"] : ["fire", "roll.far"];
+  if (page === "fight") return at.boss ? ["boss-late", "fire-boss"] : [...(has(at, PART.coupled) ? (["fire"] as const) : []), "roll.far"];
   return has(at, PART.bossNext) ? ["roll.near", at.act === 3 ? "roll.rides" : "roll.comes", "boss"] : ["roll.near", "fight"];
 }

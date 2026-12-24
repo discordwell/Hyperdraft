@@ -7,6 +7,9 @@
 // A sound that needs to know more than one event does (how many came before it, how long after its cue) is asked for by
 // the cue table (beats.tsx); what an event or a card's flight says by itself is here.
 
+import { ahead } from "../../../packages/shell/src/art/ahead.ts";
+import { hasCome, quiet } from "../../../packages/shell/src/art/coming.ts";
+import { slowLine } from "../../../packages/shell/src/art/line.ts";
 import { sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
@@ -14,12 +17,15 @@ import type { Beat, GameAudio, PageKind, SoundAsk } from "../../../packages/shel
 import { bedsHere } from "../audio/beds.ts";
 import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
+import { OPENS } from "../audio/score-list.ts";
 import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
-import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
+import { TRACK } from "../audio/track.ts";
+import { bedAt, bedsAhead, bedsUnder, trackOn } from "./beds.ts";
 import { kindOf, stoodStill } from "./going.ts";
 import { punched } from "./lesson.ts";
-import type { LtEvent, Model, Shape } from "./shape.tsx";
+import { fightOpens, fightWhole } from "./next.ts";
+import type { LtEvent, LtObs, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { bedHand } from "./heard-now.ts";
 import { encounterOf } from "./table.tsx";
@@ -89,8 +95,17 @@ const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
 const pageSound = (from: PageKind, to: PageKind, m: Model | null): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service" && (m === null || !stoodStill(m))) ? CHART_TURNS : null);
 
-const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+/** Where she stands, as the beds were last told of it. */
+let stands: LtObs | null = null;
+/** What is played from a small file comes after what the fight she is in, or comes to next, opens on: it is seen before it is heard. */
+const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }), async () => {
+  await quiet();
+  const at = stands;
+  if (at !== null) await ahead.first(() => fightOpens(at));
+});
 const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
+
+const track = trackOn(() => OPENS.id in beds && slowLine());
 
 /**
  * In the order they are drawn, one by one: before the first press of all where the browser finds the time, else from that
@@ -115,8 +130,9 @@ export const audio: GameAudio<Shape> = {
   beds,
   mix: { gain: GAIN },
   early: true,
-  at: bedAt,
-  bed: (page, at) => here(bedsUnder(page, at)),
+  at: (o) => bedAt((stands = o)),
+  bed: (page, at) => here(bedsUnder(page, at)).map((id) => (id === TRACK ? track(page) : id)),
+  fetches: (page) => (page === "fight" && stands !== null && fightWhole(stands)?.every(hasCome) === true ? here([TRACK]) : []),
   soon: (page, at) => here(bedsAhead(page, at)),
   // From her last blow on there is nothing under what is heard of her, until the last page is there and the wind with it.
   hush: (page, _, m) => (page === "fight" && m?.view != null && m.view.inner.hp <= 0 ? HUSHED : 0),

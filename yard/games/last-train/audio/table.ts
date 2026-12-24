@@ -5,7 +5,7 @@
 import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts";
 import type { AudioTable } from "../../../tools/audio/report.ts";
 import { sharedTable } from "../../../tools/audio/shared.ts";
-import { SCORES, WON, secondsOf } from "./score-list.ts";
+import { OPENS, SCORES, WON, secondsOf } from "./score-list.ts";
 import type { HandSound } from "./hand.ts";
 import { HAND, handBus } from "./hand.ts";
 import { SOUNDS } from "./sounds.ts";
@@ -19,7 +19,7 @@ export const BUILT = table.bedDir!;
 
 /** Who made the pieces, as the credits test reads it: made here, so no line of the credits names them. */
 export const MADE_HERE = "made here";
-const pieces = [{ file: WON.id, seconds: WON.seconds, lufs: WON.lufs }, ...[...new Map(SCORES.map((s) => [s.file, s])).values()].map((s) => ({ file: s.file, seconds: secondsOf(s), lufs: s.lufs }))];
+const pieces = [...[WON, OPENS].map(({ id, seconds, lufs }) => ({ file: id, seconds, lufs })), ...[...new Map(SCORES.map((s) => [s.file, s])).values()].map((s) => ({ file: s.file, seconds: secondsOf(s), lufs: s.lufs }))];
 const BUILD = ["node", "games/last-train/audio/build.ts"];
 
 export const audio: AudioTable = {
