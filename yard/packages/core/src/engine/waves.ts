@@ -11,7 +11,7 @@
 // LAST_WAVE_AGAIN times (rule 182). A cleared room brings only the first wave
 // still to come, so a kill never drags a later wave's own turn forward.
 
-import type { EnemyOrigin } from "../ids.ts";
+import type { EnemyId, EnemyOrigin } from "../ids.ts";
 import type { CaseDef, EnemySlot } from "../content.ts";
 import type { Effect } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
@@ -27,7 +27,7 @@ import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { addEnemy, castName, opensWithOf } from "./encounter.ts";
-import { openBeatIndex, progressSteps, slotComes } from "../query.ts";
+import { openBeatIndex, opsIn, progressSteps, slotComes } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
 import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
@@ -122,6 +122,25 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
   return Math.max(1, hp);
 }
 
+/**
+ * On Hard, with nobody left standing who would ever hit you, the next wave comes sooner where it says so (content
+ * `WaveDef.ifQuiet`): with your next turn, and its tell shows from the moment the last of them is down. One that falls
+ * while they act leaves you the turn after to see who comes.
+ */
+function comeIfQuiet(es: EncSim): void {
+  const { enc } = es;
+  const next = enc.waves.findIndex((w) => w.came === 0);
+  const w = enc.waves[next];
+  if (w === undefined || es.run.difficulty !== "hard" || caseHere(es).waves[next]?.ifQuiet !== true) return;
+  const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
+  if (enc.enemies.some((e) => hits(e.enemy))) return;
+  const soon = enc.turn + (enc.phase === "player" ? 1 : 2);
+  if (typeof w.due === "number" && w.due <= soon) return;
+  w.due = soon;
+  oneWaveATurn(enc.waves);
+  fixTold(es, enc.turn);
+}
+
 /** The waves a call brings in now (ops.ts CallOp): the first still to come, or the first `waves` of them that bring somebody. */
 export function calledWaves(es: EncSim, waves?: number): number[] {
   const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [i] : []));
@@ -160,6 +179,7 @@ export function checkCleared(es: EncSim): void {
   // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure. Nor is there one where
   // nobody is here yet and what you carry keeps out all who were to come (run/worn.ts `nobodyComes`).
   if ((def.enemies.length === 0 && enc.waves.length === 0) || def.shut === true) return;
+  if (enc.outcome === null) comeIfQuiet(es);
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);

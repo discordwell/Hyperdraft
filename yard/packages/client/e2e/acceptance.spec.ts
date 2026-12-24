@@ -252,7 +252,7 @@ for (const size of [WIDE, NARROW]) {
       const left = await text(page, "[data-region=left-column]");
       check(id, "The left column shows the energy burst at 3, the draw pile 5 and the discard pile 0 as a glyph and a count, no window and no exhausted pile, and no words", (await page.locator("[data-energy='3']").count()) === 1 && (await page.locator("[data-pile=draw][data-pile-count='5']").count()) === 1 && (await page.locator("[data-pile=discard][data-pile-count='0']").count()) === 1 && (await page.locator("[data-pile=exhausted], [data-region=window]").count()) === 0 && !/[A-Z]/i.test(left), left);
       // Seed 1's cold open as core2 deals it (notes/screen-c1.notes.md, checked in Node).
-      const bands = await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => (x.querySelector("[data-spend] .symbols")?.getAttribute("aria-label") ?? "").split(" ").filter((s) => s !== "")));
+      const bands = await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => (x.querySelector(".enc-band .symbols")?.getAttribute("aria-label") ?? "").split(" ").filter((s) => s !== "")));
       check(id, "The hand holds Jab, Shot of Rye, Jab, Duck, Case File in that order, with costs 1, 0, 1, 1, 1 and spend bands [boot], [lips], [boot], [key], [lens][book]", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Jab", 1], ["Duck", 1], ["Case File", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))) && JSON.stringify(bands) === JSON.stringify([["boot"], ["lips"], ["boot"], ["key"], ["lens", "book"]]), JSON.stringify(bands));
       // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks. The
       // clip's words went with audit 5.3 C4 (ui-v2 D19): the spend limit is the number of dashed slots.
@@ -300,8 +300,8 @@ test("S3 encounter-aim", async ({ page }) =>
     await page.locator("[data-enemy-uid]").first().hover();
     const id = "S3 1440";
     const controls = await page.locator("[data-card-controls]").allInnerTexts();
-    // A selected card's controls stand on the card, on the half the press did not land on (a README departure).
-    check(id, "PLAY and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
+    // A selected card's controls stand beside the card, over no words (a README departure).
+    check(id, "PLAY and SPEND stand beside the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
     const cut = await page.locator("[data-hp-cut]").first().getAttribute("data-hp-cut");
     check(id, "The Ragpicker's HP bar shows a cut of 6, from 14 to 8", cut === "8", `cut to ${cut}`);
     // Mock a1 (screen look 1, defect 6): the aim as a ring at the target's feet and a line from the card to its chest.
@@ -562,10 +562,11 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { example: "study", at: exampleAt("study", (x) => x.screen.view === "study") });
     o = await obs(page);
     const left = o.screen.view === "study" ? o.screen.left : -1;
-    // Read by eye (screen R4): each card once, equal ones together with their count, its upgraded face with the changes
-    // marked; the upgrades left as pips.
-    const marked = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") === null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
-    check("S17 1440", "Each card shows once, upgraded, with what the upgrade changes marked on it, and the pips equal left", o.screen.view === "study" && marked === o.screen.upgrades.length && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${marked} marked`);
+    // Read by eye (screen R4): each card once, equal ones together with their count, as it is; what the one beside the
+    // list becomes marked on it; the upgrades left as pips.
+    const plain = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") !== null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
+    const marked = await page.locator("[data-region=beside] [data-up]").count();
+    check("S17 1440", "Each card shows once, as it is, with what the upgrade changes marked on the large one beside the list, and the pips equal left", o.screen.view === "study" && plain === o.screen.upgrades.length && marked > 0 && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${plain} as they are, ${marked} marks`);
     await shoot(page, "S17-study");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
@@ -594,10 +595,8 @@ for (const size of [WIDE, NARROW]) {
       const id = `S20 ${size.width}`;
       const title = await text(page, "[data-region=title]");
       check(id, '"HYPERDRAFT YARD" in capitals over "Harrow, 1931", and no "Her Mark"', title.includes("HYPERDRAFT YARD") && /HARROW, 1931/i.test(title) && !/HER MARK/i.test(title), title.slice(0, 80));
-      const first = await page.locator("[data-region=title] button").first().innerText();
-      // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
-      const second = await page.locator("[data-region=title] button").nth(1).innerText();
-      check(id, "NEW RUN is the first button and TUTORIAL the second", /NEW RUN/i.test(first) && /TUTORIAL/i.test(second), `${first} | ${second}`);
+      const names = (await page.locator("[data-region=title] button").allInnerTexts()).slice(0, 3).map((n) => n.trim().toUpperCase());
+      check(id, "REGULAR, HARD and TUTORIAL are the first three buttons", names.join(" | ") === "REGULAR | HARD | TUTORIAL", names.join(" | "));
       await shoot(page, "S20-title");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -607,7 +606,7 @@ for (const size of [WIDE, NARROW]) {
 test("S21 the lesson, S22 inspect-enemy", async ({ page }) =>
   guard("S21 the lesson, S22 inspect-enemy", async () => {
     let errors = await open(page, WIDE, null);
-    await page.locator("[data-control=guided]").click();
+    await page.locator("[data-control=tutorial]").click();
     await waitIdle(page);
     // The first position through the controls it points at: select the pulsing card, AIM, then the pulsing plate.
     await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });

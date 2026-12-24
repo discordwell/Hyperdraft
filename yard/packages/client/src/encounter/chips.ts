@@ -14,7 +14,7 @@ import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, grantMark, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -128,14 +128,17 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   return out.length === 0 ? null : `These numbers count ${and(out)}.`;
 }
 
+/** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
+export const hitNumber = (p: Extract<PartView, { part: "hit" }>): string => (p.more === undefined ? String(p.perHit) : p.more.least > 0 ? `${p.more.least}+` : "?");
+
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
 function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
-  return `${name} ${p.hits > 1 ? `${p.hits}×${p.perHit}` : p.perHit}`;
+  return `${name} ${p.hits > 1 ? `${p.hits}×${hitNumber(p)}` : hitNumber(p)}`;
 }
 
 function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
   const room = ROOM_HOWS.has(p.how);
-  const what = room ? "from the room" : "to you";
+  if (p.more !== undefined) return `${p.more.least > 0 ? `${p.more.least} damage to you, less your Block, and ${p.more.each}` : `Damage to you, less your Block: ${p.more.each}`} then.`;
   const base =
     p.hits > 1
       ? `Hits you ${p.hits} times, ${p.perHit} damage each, less your Block.`
@@ -162,14 +165,49 @@ function nothingLine(i: IntentView): string {
 
 const junkGoes = (p: Extract<PartView, { part: "junk" }>): string => (p.to === "discard" ? "into your discard pile" : "on top of your draw pile");
 
+/** Parts that are cards of yours in his hands (core parts.ts `card`). */
+type His = Extract<PartView, { part: "hit" }> | (Extract<PartView, { part: "block" }> & { readonly card?: string });
+const asHis = (p: PartView | undefined): His | null => ((p?.part === "hit" && (p.card !== undefined || p.more?.unseen === true)) || (p?.part === "block" && "card" in p && p.card !== undefined) ? p : null);
+
+/**
+ * The cards of yours he plays at you, read together: one number for all that comes at you, one for what covers him, and
+ * under the pointer what each of them does. The cards themselves lie face up (FaceUp.tsx).
+ */
+function hisChips(name: string, parts: readonly His[], ctx: IntentContext, none: string | null): Chip[] {
+  const hits = parts.flatMap((p) => (p.part === "hit" ? [p] : []));
+  const sum = hits.reduce((n, p) => n + p.perHit * p.hits, 0);
+  const covers = parts.reduce((n, p) => n + (p.part === "block" ? p.amount : 0), 0);
+  const unseen = hits.some((p) => p.more !== undefined);
+  const each = [...new Set(parts.map((p) => p.card))].map((card) =>
+    card === undefined ? "a card you have not seen" : `${card} (${parts.flatMap((p) => (p.card !== card ? [] : [p.part === "block" ? `${p.amount} Block` : p.hits > 1 ? `${p.hits}\u00d7${p.perHit}` : `${p.perHit}`])).join(", ")})`,
+  );
+  const line = `He plays ${and(each)}.`;
+  const math = hits.map((p) => hitMath(p, ctx)).find((x) => x !== null) ?? null;
+  const n = unseen ? (sum > 0 ? `${sum}+` : "?") : String(sum);
+  const chip = (family: ChipFamily, sym: SymbolName, much: string, tip: TipWords): Chip => ({ family: none === null ? family : "none", sym, times: null, n: much, byThen: null, nothing: none !== null, riders: [], faces: [], tip: none === null ? tip : { title: name, line: none, page: "t:intent" }, hit: null });
+  return [
+    ...(hits.length > 0 ? [{ ...chip("harm", "fist", n, { title: `${name} ${n}`, line: `${line} ${unseen ? "Damage" : `${sum} damage`} to you, less your Block.`, math, page: "t:attack" }), hit: { perHit: sum, hits: none === null ? 1 : 0 } }] : []),
+    ...(covers > 0 || hits.length === 0 ? [chip("self", "shield", String(covers), { title: `${name} · Block ${covers}`, line: hits.length > 0 ? `He gains ${covers} Block.` : `${line} He gains ${covers} Block.`, page: SYMBOL_PAGE.shield })] : []),
+  ];
+}
+
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hesitate"), hit: null }];
   const none = i.nothing !== null;
   const out: Chip[] = [];
+  /** Who would come, by name, where nobody more of them can. */
+  let nobody: string[] | null = null;
   const parts = i.parts;
   for (let k = 0; k < parts.length; k++) {
     const p = parts[k]!;
+    if (asHis(p) !== null) {
+      const all: His[] = [];
+      for (let at = asHis(p); at !== null; at = asHis(parts[++k])) all.push(at);
+      k--;
+      out.push(...hisChips(i.name, all, ctx, none ? nothingLine(i) : null));
+      continue;
+    }
     const family = (f: ChipFamily): ChipFamily => (none ? "none" : f);
     const page = p.part === "junk" || p.part === "card" ? `c:${p.card}` : p.part === "harm" ? `e:${p.enemy}` : SYMBOL_PAGE[partSymbol(p)];
     const tip = (t: TipWords): TipWords => (none ? { title: i.name, line: nothingLine(i), page: "t:intent" } : { ...t, page });
@@ -188,7 +226,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           family: family("harm"),
           sym: partSymbol(p),
           times: p.hits > 1 ? p.hits : null,
-          n: String(p.perHit),
+          n: hitNumber(p),
           byThen: marked === undefined ? null : { status: marked.status, stacks: marked.stacks },
           nothing: none,
           riders,
@@ -214,7 +252,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "call": {
         const count = p.arrivals.reduce((n, a) => n + a.count, 0);
         // Nobody comes, so nobody is announced: with nothing else in the move, he is shown doing nothing.
-        if (count === 0) break;
+        if (count === 0) {
+          nobody ??= p.arrivals.map((a) => a.said.replace(/^0 /, ""));
+          break;
+        }
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
         out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
@@ -225,6 +266,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "trade":
         // Red where his is less than you have, so the colour says which way it goes before the number is read.
         out.push(plain(p.n < (ctx.hp ?? p.n) ? "harm" : "case", String(p.n), { title: `${i.name} · You get ${p.n}`, line: `After everyone has swung, his health is yours, ${p.n}, and yours is his.` }));
+        break;
+      case "plays":
+        out.push(plain("harm", String(p.n), { title: `${i.name} · ${p.n} cards`, line: `He plays the ${p.n} cards that lie on top once you have drawn yours.` }));
         break;
       case "energy":
         out.push(plain(p.n < 0 ? "harm" : "case", `${p.n < 0 ? "−" : "+"}${Math.abs(p.n)}`, { title: `${i.name} · ${Math.abs(p.n)} ${p.n < 0 ? "less " : ""}energy`, line: p.n < 0 ? `You have ${-p.n} less energy next turn.` : p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
@@ -253,7 +297,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "advance": {
         const m = ctx.meter;
-        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
+        out.push(plain("harm", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
       case "fill":
@@ -285,7 +329,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const on = `"${step?.name ?? p.name}"`;
         const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
         const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
-        const chip = plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
+        // Yellow is for what he does for you: a step that asks more, or loses what stands on it, is against you.
+        const chip = plain((own ?? 0) > 0 || p.upTo !== undefined ? "harm" : "case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
         out.push(turned(p, step) && to?.goal === "symbols" ? { ...chip, takes: to.accepts } : chip);
         break;
       }
@@ -299,7 +344,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", p.gold === null ? null : `+${p.gold}`, { title: i.name, line: p.gold === null ? words("tip").line : words("coin", { n: p.gold }).title }));
         break;
       case "reward":
-        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
+        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : grantMark(p.grant).n, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
         break;
       case "mend":
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
@@ -316,6 +361,11 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   for (const p of i.stopped ?? []) {
     if (p.part !== "junk") continue;
     out.push({ family: "none", sym: partSymbol(p), times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: `${i.name} · No ${p.name}`, line: `Your Block stops the blow, so no ${p.name} goes ${junkGoes(p)}.`, page: `c:${p.card}` }, hit: null });
+  }
+  // He calls, and as many as may come are here. Regression (2026-12-24): one just in, or a move of the turn after, has no
+  // `nothing`, so the Masked Guest's call was a clock that said "Ring for the Staff: no Lamplighters arrive."
+  if (out.length === 0 && nobody !== null && i.nothing === null) {
+    return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: `It does nothing now: no more ${orList(nobody)} can come.`, page: "t:intent" }, hit: null }];
   }
   // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
   if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i), page: "t:intent" }, hit: null });

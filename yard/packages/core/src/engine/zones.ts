@@ -16,6 +16,7 @@ import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { staticsOf } from "./in-force.ts";
 import { fireHook } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
+import { aboutToPlay } from "./intents.ts";
 import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
@@ -41,12 +42,18 @@ export function formDrawPile(es: EncSim): void {
 /** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */
 const dealtOf = (es: EncSim): number | undefined => es.game.content.cases[es.enc.caseId]?.dealt;
 
+/** How many of the coming cards lie face up now (content CaseDef.faceUp); undefined in a case that lays none out. */
+export function faceUpNow(es: EncSim): number | undefined {
+  const up = es.game.content.cases[es.enc.caseId]?.faceUp;
+  return up === "his" ? es.enc.enemies.reduce((n, e) => n + aboutToPlay(es, e), 0) : up;
+}
+
 /**
  * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
- * fight's start, and wherever one has left the top of the pile; or as many as are short of `want` (the `turnUp`
+ * fight's start, as a turn has drawn, and wherever one has left the top of the pile; or as many as are short of `want` (the `turnUp`
  * operation). It shuffles nothing: with the pile out, none lies there.
  */
-export function turnUp(es: EncSim, want = es.game.content.cases[es.enc.caseId]?.faceUp ?? 0): void {
+export function turnUp(es: EncSim, want = faceUpNow(es) ?? 0): void {
   const { piles } = es.enc;
   while (piles.window.length < want && piles.unseen.length > 0) {
     const uid = piles.unseen.shift()!;

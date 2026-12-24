@@ -52,6 +52,22 @@ import { AHEAD } from "./ways.ts";
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
 const GAP = 6;
 const MIN_FIT = 0.6;
+/** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
+const APART = 24;
+
+/**
+ * How a row of chips goes into a stretch `w` wide: what he does now `own` wide, and what follows it (the slot of what
+ * stops him, his other move, the turn after) `tail` wide. In one line where that leaves `apart` clear, else with the
+ * tail in a line of its own over his chips, and only then smaller. `high`: how wide a second line may be, null for none. Regression (a reader, 2026-12-24): at Dutch
+ * Albrecht's Funeral four men's rows ran into one another, 3x1 in letters 11 px high.
+ */
+export function rowFit(own: number, tail: number, gap: number, w: number, apart: number, high: number | null = w): { readonly lines: 1 | 2; readonly natural: number; readonly k: number } {
+  const at = (natural: number) => Math.max(MIN_FIT, Math.min(1, w / Math.max(1, natural)));
+  const one = tail > 0 ? own + gap + tail : own;
+  const two = Math.max(own, tail);
+  if (tail === 0 || one + apart <= w || high === null || (high < w && high / two < at(one))) return { lines: 1, natural: one, k: at(one) };
+  return { lines: 2, natural: two, k: high < w ? Math.min(1, high / two) : at(two) };
+}
 
 /** The intent an enemy shows now: the one the replay has presented, else the newest observation's. */
 function shownIntent(m: EncounterModel, uid: number, presented: ReadonlyMap<string, IntentView | null>): IntentView | null {
@@ -205,7 +221,7 @@ function bandRects(): DOMRect[] {
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string; /** Of somebody who is not here yet: under the case's file and the rule's slip, which are read first. */ readonly door?: boolean }) {
   const { m } = props;
   const justIn = props.justIn === true;
   const chips = justIn ? nextTurnChips(props.chips) : props.chips;
@@ -217,19 +233,37 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
   const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
-  const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
+  const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number; readonly lines: 1 | 2 } | null>(null);
+  const own = useRef<HTMLSpanElement>(null), behind = useRef<HTMLSpanElement>(null);
+  // Where a second line would stand on the case's file, the row keeps right of it (`from`), or to one line where that
+  // leaves it too little.
+  const [low, setLow] = useState<{ readonly key: string; readonly from: number } | null>(null);
+  // Where its upper line would reach the corner's buttons (a phone's last man), the row stands that much lower.
+  const [under, setUnder] = useState<{ readonly key: string; readonly by: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
     if (el === null) return;
-    const natural = el.offsetWidth;
-    const k = Math.max(MIN_FIT, Math.min(1, slot.w / Math.max(1, natural)));
+    const mine = own.current?.offsetWidth ?? el.offsetWidth, tail = behind.current?.offsetWidth ?? 0;
+    // A row at a door is placed by its one line's height (ways.ts).
+    const past = low?.key === key ? low.from : null;
+    const { lines, natural, k } = rowFit(mine, tail, GAP * u, slot.w, APART * u, props.door === true ? null : past === null ? slot.w : slot.x + slot.w - past);
     const w = natural * k;
     // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
     const spills = w > slot.w && m.layout.chips[0]?.x === props.slot.x;
-    const left = slot.align === "end" || spills ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
-    if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
-      setFit({ key, left, k });
+    const left = slot.align === "end" || spills || (lines === 2 && past !== null) ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
+    if (fit === null || fit.key !== key || fit.lines !== lines || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
+      setFit({ key, left, k, lines });
       return;
+    }
+    const corner = lines === 2 && under?.key !== key ? document.querySelector("[data-region=corner]")?.getBoundingClientRect() : undefined;
+    if (corner !== undefined) {
+      const r = el.getBoundingClientRect();
+      if (r.left < corner.right && corner.left < r.right && r.top < corner.bottom) setUnder({ key, by: ((corner.bottom - r.top) * el.offsetHeight * k) / r.height + 2 * u });
+    }
+    if (lines === 2 && past === null) {
+      const r = el.getBoundingClientRect();
+      const on = bandRects().filter((b) => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom);
+      if (on.length > 0) setLow({ key, from: Math.max(...on.map((b) => b.right)) + GAP * u });
     }
     // Placed over a big head: beside it instead when the band's panel or a tab stands there.
     if (props.slot.beside !== undefined && aside !== over) {
@@ -248,25 +282,27 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
       style={{
         position: "absolute",
         left: slot.x + (placed ? fit.left : 0),
-        bottom: m.layout.backdrop.h - slot.foot,
+        bottom: m.layout.backdrop.h - slot.foot - (under?.key === key ? under.by : 0),
         // Its natural width wherever it stands, so the fit measures the row and not the room left of the screen's edge.
         width: "max-content",
         display: "flex",
-        alignItems: "flex-end",
+        ...(placed && fit.lines === 2 ? { flexDirection: "column-reverse", alignItems: slot.align === "end" ? "flex-end" : slot.align === "start" ? "flex-start" : "center" } : { alignItems: "flex-end" }),
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
         visibility: placed ? "visible" : "hidden",
-        zIndex: "var(--z-live)",
+        zIndex: props.door === true ? 1 : "var(--z-live)",
         cursor: props.cursor,
       }}
     >
-      {justIn && <JustInMark u={u} reduced={props.reduced} presses={presses} />}
-      {chips.map((c, i) => (
-        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />
-      ))}
-      {props.tail}
+      <span ref={own} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>
+        {justIn && <JustInMark u={u} reduced={props.reduced} presses={presses} />}
+        {chips.map((c, i) => (
+          <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />
+        ))}
+      </span>
+      {props.tail !== undefined && <span ref={behind} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>{props.tail}</span>}
     </div>
   );
 }

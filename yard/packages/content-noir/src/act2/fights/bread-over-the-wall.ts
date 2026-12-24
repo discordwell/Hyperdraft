@@ -24,11 +24,11 @@ const loaf = { ...face(0, [], ["unplayable", "exhaust"]), once: true, spent: [{ 
 const cards: readonly CardDef[] = [
   { id: LOAF, name: "Loaf of Bread", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: loaf, upgraded: loaf },
 ];
-const over = (n: number) => [deed(n === 1 ? "a loaf over the wall" : `${n} loaves over the wall`, "loaf", { did: "rule" }, n)] as const;
+const over = (n: number) => [deed(n === 1 ? "a loaf over the wall" : `${n} loaves over the wall`, "loaf", { did: "rule" }, n, { pic: "takes_a_loaf" })] as const;
 
 const guard: EnemyDef = {
   id: GUARD, name: "Gate Guard", acts: [2], role: "bruiser", hp: 24, triggers: [],
-  traits: [{ id: "takes_a_loaf", name: "Takes a loaf", says: "Each time he swings he takes a loaf out of your hand. Beat him, and you have it back." }],
+  traits: [{ id: "takes_a_loaf", name: "Steals your bread", says: "Each time he swings he takes a loaf out of your hand. Beat him, and you have it back." }],
   pattern: cycle([], [stoppedBy({ symbol: "lips" }, action("hand_it_over", "Hand It Over", [attack(10)], "club"))]),
 };
 
@@ -50,8 +50,8 @@ export const breadOverTheWall: Fight = {
     optional: { key: stepKey("walk_away"), name: "Walk away", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you go, and they eat what they have", asked: true },
     rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [{ cond: "stepDone", step: ALL }], says: "Every loaf over", gold: { min: 10, max: 16 }, card: true, owes: LOCAL_12 },
-      { when: [], says: `${FED} loaves over`, gold: { min: 10, max: 16 }, card: true },
+      { when: [{ cond: "stepDone", step: ALL }], says: "Every loaf over", mark: { pic: "takes_a_loaf", just: LOAVES }, gold: { min: 10, max: 16 }, card: true, owes: LOCAL_12 },
+      { when: [], says: `${FED} loaves over`, mark: { pic: "takes_a_loaf", just: FED }, gold: { min: 10, max: 16 }, card: true },
     ],
   },
   enemies: [guard],

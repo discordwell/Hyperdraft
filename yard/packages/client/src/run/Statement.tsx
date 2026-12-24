@@ -9,7 +9,7 @@ import { useStore } from "../shared/app/context.tsx";
 import type { JournalEntry } from "../shared/session/journal.ts";
 import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { byName, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { AccountLine, CaseLine } from "./account.ts";
 import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
@@ -17,6 +17,7 @@ import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
 import { useRow } from "./hub/parts.tsx";
 import { Fact } from "./parts.tsx";
+import { NameLines } from "../shared/ui/card/Name.tsx";
 
 /** HP a case cost: what it was entered with, less what it closed with (before its rewards' heal); null in an old save. */
 export function caseCost(l: CaseLine): number | null {
@@ -87,12 +88,12 @@ export function DayTile(props: { readonly l: AccountLine; readonly act: number; 
 function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly n: number }[] {
   const out = new Map<string, { card: CardView; n: number }>();
   for (const c of deck) {
-    const k = `${c.card}${c.upgraded ? "+" : ""}`;
+    const k = `${c.card}${c.tier}`;
     const g = out.get(k);
     if (g === undefined) out.set(k, { card: c, n: 1 });
     else g.n++;
   }
-  return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : a.card.name < b.card.name ? -1 : 1));
+  return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : byName(a.card, b.card)));
 }
 
 /** A card of the deck in its list, as many as it holds: its name and symbols, its words and upgrade in its explanation. */
@@ -102,7 +103,7 @@ function DeckPill(props: { readonly card: CardView; readonly n: number }) {
   return (
     <li {...tip} data-card={card.card}>
       <span>
-        {cardName(card)}
+        <NameLines face={card} />
         {n > 1 ? ` ×${n}` : ""}
       </span>
       <Symbols symbols={card.symbols} size={14} />
@@ -133,7 +134,7 @@ export function StatementDeck(props: { readonly run: RunView }) {
       <Fact sym="deck" n={deck.length} tone="paper" size={22} tip={{ page: "t:deck", title: `Your deck, ${deck.length} cards`, line: "" }} />
       <ul className="deck-list">
         {grouped(deck).map((g) => (
-          <DeckPill key={`${g.card.card}${g.card.upgraded}`} card={g.card} n={g.n} />
+          <DeckPill key={`${g.card.card}${g.card.tier}`} card={g.card} n={g.n} />
         ))}
       </ul>
     </div>

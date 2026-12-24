@@ -4,8 +4,8 @@
 // and what its close healed, each day off its symbol, every word of it in the tooltips; the deck as its cards' names and
 // symbols; the relics as emblems. The words build (BUILD-WORDS W10, 2026-12-09; chrome.read.md screen 316): no seed, no COPY
 // and no CASE CLOSED stamp. Strand's line closes a won run only on a profile that has lost one, and so has sat across from
-// him in Room 9: his portrait squaring the typed statement beside it, with no name under it. NEW RUN opens the new-run
-// screen, the run's variant chosen (story v3 7.5).
+// him in Room 9: his portrait squaring the typed statement beside it, with no name under it. AGAIN begins
+// the next run at once, as Room 9's does, and HARD one on Hard, which he has now earned a look at.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
@@ -25,6 +25,7 @@ import { RunScreen } from "./parts.tsx";
 import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
 import { strandLine } from "./again.ts";
+import { hardDoes } from "./hard-does.ts";
 
 /** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
 function Shorthand() {
@@ -70,6 +71,7 @@ export function Over() {
   const store = useStore();
   const snap = useSnap();
   const frame = useFrameNow();
+  const hard = useTip({ page: "t:hard", title: "Hard", line: hardDoes(store.pageGame.content), large: true, width: 400 });
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   // A page opened again on a lost run is the page it was lost on.
@@ -110,8 +112,11 @@ export function Over() {
             </div>
           )}
           <div className="col" style={{ gap: 10, marginTop: "auto" }}>
-            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.fromTheTop(run.tuning?.name ?? null)}>
-              NEW RUN
+            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.again()}>
+              AGAIN
+            </button>
+            <button type="button" {...hard} data-control="hard" data-move-on="again" onClick={() => store.callWitness(null)}>
+              HARD
             </button>
             <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
               TITLE

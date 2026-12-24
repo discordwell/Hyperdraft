@@ -1,5 +1,5 @@
 // The run screens in a real browser (SPEC §7, read by eye since screen R4):
-// the title's save and profile, NEW RUN over a run in progress, the board's
+// the title's save and profile, REGULAR over a run in progress, the board's
 // leads (picture, name, hook, the facts as symbols, the whole text a click
 // away) at both sizes, Rest, Study's marked upgrade and stamp, and a lost Hard
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
@@ -34,7 +34,7 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   await page.reload();
   await hooks(page, (y) => y.ready());
   await expect(page.locator("[data-control=continue]")).toContainText("THE LAST RUN");
-  await expect(page.locator("[data-control=new-run]")).toHaveAttribute("data-first", "");
+  await expect(page.locator("[data-control=hard]")).toHaveAttribute("data-first", "");
   await page.locator("[data-control=continue]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   // The page is there again, and AGAIN begins the next at once, on Hard (regression, 2026-12-03: after a Hard loss it

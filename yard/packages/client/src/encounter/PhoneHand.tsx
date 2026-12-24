@@ -1,27 +1,28 @@
 // The hand on the phone form (DESIGN 1.1 rule 3; encounter-phone.ts): a row of tabs along the screen's foot, each
-// card's cost, name and symbols in sight. A tap on a tab raises the card: its whole face over the stage, its rules at
-// 12 px or more, and beside it what it can do (PLAY, AIM, SPEND), each a press. A tap on the tab again, or on the
-// face's close mark, puts it back. Raising never plays. A tab is dragged up to the stage to play its card, or onto the
-// clip or the case to spend it, as a desk card is; a hold reads the card and its upgrade (ui/Tip.tsx). A staged card leaves a
-// dashed tab whose tap takes it back.
+// card's cost, name and symbols in sight, and over them as much of its picture as the screen has height for. A tap on a
+// tab raises the card: its whole face over the stage, its rules at 12 px or more, and beside it what it can do (PLAY, AIM,
+// SPEND), each a press. A tap on the tab again, or on the face's close mark, puts it back. Raising never plays. A tab is
+// dragged up to the stage to play its card, or onto the clip or the case to spend it, as a desk card is; a hold reads the
+// card and its upgrade (ui/Tip.tsx). A staged card leaves a dashed tab whose tap takes it back.
 
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import { cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { Cuffs, pullsOf } from "./Hand.tsx";
-import { SlotNo, cannotPlay, slotKey } from "./HandCard.tsx";
+import { SlotNo, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
 import { HandTagMark, handTags } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
@@ -29,7 +30,8 @@ import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
-import { RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
+import { cannotPlay } from "./why.ts";
+import { PHONE_ENC, RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 
 /** The raised face's controls column: wide enough for PLAY ON and a long enemy's name on two lines. */
@@ -79,7 +81,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
   return beside >= 11 ? { symbols: "beside", size: beside } : { symbols: "under", size: fit(w - 11, 2) };
 }
 
-/** One card's tab: its cost, its name, its symbols. */
+/** One card's tab: its picture, its cost, its name, its symbols. */
 function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean; readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
@@ -102,11 +104,12 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const lines = tabLines(r.w, raw.symbols.length);
   const beside = lines.symbols === "beside";
   const disc = beside ? DISC.narrow : DISC.wide;
-  const name = `${raw.name}${raw.upgraded ? "+" : ""}`;
+  const picture = Math.max(0, r.h - PHONE_ENC.row);
+  const name = cardName(raw);
   if (slot.staged)
     return (
       <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: 12, lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
-        <TabName name={name} size={12} room={`${r.w}`} style={{ display: "block", height: "100%", opacity: 0.7 }} />
+        <TabName face={raw} size={12} room={`${r.w}`} style={{ display: "block", width: "100%", height: "100%", opacity: 0.7 }} />
       </button>
     );
   return (
@@ -129,9 +132,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         visibility: dragging ? "hidden" : "visible",
         display: "flex",
         flexDirection: "column",
-        justifyContent: beside ? "flex-start" : "center",
-        gap: beside ? 1 : 2,
-        padding: beside ? "1px 2px 0" : "3px 5px 3px 6px",
+        padding: 0,
         borderRadius: 6,
         borderTop: `5px solid ${bar.background}`,
         background: "var(--paper)",
@@ -161,20 +162,28 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         }
       }}
     >
-      <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside ? 2 : 5, top: beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
-        {raw.cost ?? "–"}
-      </span>
-      {beside && (
-        <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
-          <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />
+      {picture > 0 && (
+        <span data-tab-picture={raw.card} aria-hidden="true" style={{ flex: "none", height: picture, overflow: "hidden", borderBottom: "1px solid var(--ink)" }}>
+          <Art assetKey={`card/${raw.card}`} act={m.act} within={{ w: r.w, h: picture }} />
         </span>
       )}
-      <TabName name={name} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", textIndent: disc + 3 }} />
-      {!beside && (
-        <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
-          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
+      <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: beside ? "flex-start" : "center", gap: beside ? 1 : 2, padding: beside ? "1px 2px 0" : "3px 5px 3px 6px" }}>
+        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside ? 2 : 5, top: beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
+          {raw.cost ?? "–"}
         </span>
-      )}
+        {beside && (
+          <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
+            <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />
+          </span>
+        )}
+        {/* Regression (2026-12-24): only its first line stood clear of the cost, and a long name's second was under the disc ("ELIMINATION" read "NATION"). */}
+        <TabName face={raw} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", ...(r.w >= 84 ? { paddingLeft: disc + 3 } : { textIndent: disc + 3 }) }} />
+        {!beside && (
+          <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
+            {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
+          </span>
+        )}
+      </div>
       {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
       {props.tag !== undefined && <HandTagMark tag={props.tag} small />}
     </div>
@@ -226,7 +235,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
         {/* The close mark first, at the face's top: on the face it lay over the rarity's corner, so a tap on it opened
             "Uncommon" and the card stayed raised (unit hermark-phone, verify r1). */}
         {!aiming && (
-          <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ flex: "none", width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1, pointerEvents: "auto" }}>
+          <button type="button" data-control="put-back" aria-label={`Put ${cardName(raw)} back`} onClick={() => store.select(null)} style={{ flex: "none", width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1, pointerEvents: "auto" }}>
             ×
           </button>
         )}

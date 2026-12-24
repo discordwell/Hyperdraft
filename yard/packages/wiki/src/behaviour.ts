@@ -10,7 +10,8 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, EnemyId, EnemySlot, FoePut, Game, Op, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, getsUpSays, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { shareWords } from "./plan/core-words.ts";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -703,13 +704,16 @@ export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwap
  * A foe's traits, each its name and what it says, as its hover in a fight has them, with what it says on Hard where that
  * is other (the hover has the run's own; until 2026-12-22 a page gave Regular's alone).
  */
-export const traitLines = (enemy: EnemyDef): string[] => {
+export const traitLines = (game: Game, enemy: EnemyDef): string[] => {
   const whole = (s: string): string => `${s}${/[.!?]["”]?$/.test(s) ? "" : "."}`;
-  return (enemy.traits ?? []).map((t) => `${t.name}: ${whole(t.says)}${t.hardSays === undefined || t.hardSays === t.says ? "" : ` On Hard: ${whole(t.hardSays)}`}`);
+  const up = enemy.getsUp;
+  const health = up === undefined ? "" : up.healthBps === 10000 ? "full health" : `${shareWords(up.healthBps)} of full health`;
+  const rises = up === undefined ? [] : [{ name: "Gets up", says: getsUpSays(game.content, up, health, false), hardSays: getsUpSays(game.content, up, health, true) }];
+  return [...(enemy.traits ?? []), ...rises].map((t) => `${t.name}: ${whole(t.says)}${t.hardSays === undefined || t.hardSays === t.says ? "" : ` On Hard: ${whole(t.hardSays)}`}`);
 };
 
 /** A foe's own rules, a line each: its traits, then what it does beside its moves (`describeEnemy`'s last sentences). */
-export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(enemy), ...besides(game, enemy).map(plainSentence)];
+export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(game, enemy), ...besides(game, enemy).map(plainSentence)];
 
 export function describeEnemy(game: Game, enemy: EnemyDef, called?: Called): Behaviour {
   const b = describePattern(game, enemy.pattern, "enemy", calledBy(called, enemy.id), mechFoePuts(game, enemy.id));

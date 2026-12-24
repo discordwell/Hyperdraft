@@ -253,6 +253,10 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 @media (min-width: 1600px) {
   [data-form="desk"] .enc-card { --fs-2xs: calc(16px / var(--face-k, 1)); --fs-xs: calc(16px / var(--face-k, 1)); --fs-sm: calc(16px / var(--face-k, 1)); --fs-md: calc(16px / var(--face-k, 1)); }
 }
+/* The + of an upgraded card (ui/card/Name.tsx): larger and heavier than the name it follows and never too small to be seen, in a box no taller than the name's capitals, so no line grows for it; yellow on a card's coloured bar. On a picture with no name, in the corner where its title would end, bare: a dark edge and no box, which made a button of it that adds something. */
+.card-plus { flex: none; display: inline-block; height: 0.55em; margin-left: 1px; overflow: hidden; text-indent: 0; font-size: max(1.4em, 18px); line-height: 0.55em; vertical-align: -0.1em; -webkit-text-stroke: 0.05em currentColor; }
+[data-bar] .card-plus { color: var(--cost); }
+.card-plus-corner { position: absolute; top: 1px; right: 1px; width: 14px; height: 14px; margin: 0; text-align: center; color: var(--cost); font: 20px/14px var(--font-display); pointer-events: none; filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)); }
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
