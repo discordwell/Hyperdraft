@@ -395,6 +395,18 @@ describe("the boxcars a fight opens with", () => {
 // Regression (the whole run above, 2026-12-22): a foe the Turnstile threw off its carriage was told of by an event the page's
 // fold did not know, so the page kept it aboard and the replay ended on a mismatch. A train turned end for end was the same.
 describe("what a foe's turn does to the places of a train, on the page", () => {
+  it("a boxcar destroyed takes its place with it", () => {
+    let page = engine.pack!.enter!(inFight(between({ fittings: ["long_siding"] }), "a1_heelers"));
+    const places = (): number => engine.observe(page).fight!.train.flatcars.length;
+    const from = places();
+    for (let turn = 1; turn <= 3; turn++) {
+      const a = act(page, "endTurn:" as ActionKey);
+      expect(engine.differ(a.folded, engine.present(a.state)), `turn ${turn}`).toBeNull();
+      page = a.state;
+    }
+    expect(places()).toBe(from - 2);
+  });
+
   const rustlers = (): LtState => engine.pack!.enter!(inFight(between({ fittings: ["turnstile"] }), "a1_rustlers"));
 
   it("a foe the Turnstile throws off is off the page's train too", () => {

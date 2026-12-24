@@ -376,7 +376,7 @@ describe("the glyphs", () => {
       expect(g.svg, name).toMatch(/<(path|circle|rect)\b/);
       // In the ink of the words beside it, but for money, had or taken: that is her card, in its own paint (the owner, 2026-12-23).
       if (name !== "gold" && name !== "rob") expect(g.svg, name).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
-      expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat))*$|^Cash Cow$/);
+      expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat|Cinders))*$|^Cash Cow$/);
     }
     expect(new Set(names.map((n) => glyphs[n]!.svg)).size).toBe(names.length);
     expect(new Set(names.map((n) => glyphs[n]!.title)).size).toBe(names.length);
@@ -498,9 +498,10 @@ describe("the story's paintings", () => {
       }
   });
 
+  // Said over the open land (content/seams.ts `ON_THE_LAND`), a line has its speaker's name on it instead.
   it("have a mouth for everyone the story has speaking in one", () => {
     const played = [...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).filter((x) => STOP_SCENES[x.id] === undefined).flatMap((x) => x.panels)].flat();
-    const without = played.flatMap((p) => (Array.isArray(p.says) ? p.says : []).some((l: Line) => l.narrated !== true) ? [panelKey(p.panel)] : []).filter((picture) => picture !== "panel/home_cab" && MOUTHS[picture] === undefined);
+    const without = played.flatMap((p) => (Array.isArray(p.says) ? p.says : []).some((l: Line) => l.narrated !== true) ? [panelKey(p.panel)] : []).filter((picture) => picture.startsWith("panel/") && picture !== "panel/home_cab" && MOUTHS[picture] === undefined);
     expect([...new Set(without)]).toEqual([]);
   });
 });

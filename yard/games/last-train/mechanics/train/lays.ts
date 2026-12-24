@@ -19,7 +19,8 @@ import { at, countsOf } from "../types.ts";
 import { stand } from "./couple.ts";
 import { settleFoes } from "./foes.ts";
 import { giveBack, holdsNow, stays, useUp, usesLeft } from "./holds.ts";
-import { dataOfCard } from "./side.ts";
+import { isEmpty } from "./places.ts";
+import { dataOfCard, isBoxcar } from "./side.ts";
 import { doneAsPlayed } from "./cards.ts";
 
 /** A card's name in a line a player reads ("Coal Shovel"); a search, which shows none, names nothing. */
@@ -91,11 +92,15 @@ export function payLay(ctx: TrainCtx, card: number): Pick<Laid, "paid" | "free">
 /** The card laid on a flatcar in the turn, still to couple. */
 const laidOn = (ctx: TrainCtx, flatcar: number): number | undefined => ctx.s.laid.find((l) => l.flatcar === flatcar)?.card;
 
-/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones whose car can be destroyed. */
+/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones whose car can be destroyed and is no boxcar, whose place goes with it. */
 export function openFlatcars(ctx: TrainCtx): number[] {
   const swing = holdsNow(ctx, "swingLay");
+  const gives = (f: number): boolean => {
+    const on = ctx.s.cars[at(f)];
+    return swing && on !== undefined && !isBoxcar(ctx, on) && !stays(ctx, f);
+  };
   const out: number[] = [];
-  for (let f = 1; f <= ctx.s.flatcars; f++) if ((ctx.s.cars[at(f)] === undefined || (swing && !stays(ctx, f))) && laidOn(ctx, f) === undefined) out.push(f);
+  for (let f = 1; f <= ctx.s.flatcars; f++) if ((isEmpty(ctx.s, f) || gives(f)) && laidOn(ctx, f) === undefined) out.push(f);
   return out;
 }
 
@@ -106,6 +111,7 @@ export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer, moved = false):
   if (!moved && !ctx.port.hand().some((h) => h.uid === l.card)) return `${name(l.card)} is not in your hand`;
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
+  if (on !== undefined && isBoxcar(ctx, on)) return `a boxcar is on carriage ${l.flatcar}, and holds no card: lay ${name(l.card)} on an empty carriage`;
   if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
   if (on !== undefined && stays(ctx, l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: lay ${name(l.card)} on another carriage`;
   const under = laidOn(ctx, l.flatcar);

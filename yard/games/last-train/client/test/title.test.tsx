@@ -12,8 +12,10 @@ import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/c
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
+import type { Size } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { asksBack } from "../back.ts";
 import client from "../index.tsx";
@@ -47,7 +49,7 @@ describe("the title", () => {
   });
 });
 
-const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
+const FORMS: readonly (readonly [Form, Size])[] = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]];
 const modelOf = (s: Store<Shape>): Model => s.getSnapshot().model as unknown as Model;
 
 /** A browser's title; `saved`: with a run on Hard left in its first fight. */
@@ -92,7 +94,7 @@ describe("a press on REGULAR or HARD", () => {
   afterEach(() => (hears.clear(), vi.restoreAllMocks()));
 
   /** The title on a page that takes presses. `presses`: the button of that name, so long after the press before. */
-  async function standing(store: Store<Shape>, [form, size]: (typeof FORMS)[number]) {
+  async function standing(store: Store<Shape>, form: Form, size: Size) {
     const box = boxAt(size, form);
     const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
     const heard = (kind: string, e: object) => page.after(() => [...(hears.get(kind) ?? [])].forEach((on) => on(e)));
@@ -106,19 +108,19 @@ describe("a press on REGULAR or HARD", () => {
   }
   const difficulty = (store: Store<Shape>): string | null => (store.getSnapshot().shell.screen === "title" ? null : modelOf(store).obs!.inner.run.difficulty);
 
-  it.each(FORMS)("begins a run of that difficulty at once where none waits, on a %s", async (...form) => {
+  it.each(FORMS)("begins a run of that difficulty at once where none waits, on a %s", async (form, size) => {
     for (const how of ["regular", "hard"] as const) {
       const { store } = browser(false);
-      const page = await standing(store, form);
+      const page = await standing(store, form, size);
       await page.presses(`new-${how}`);
       expect(difficulty(store)).toBe(how);
     }
   });
 
-  it.each(FORMS)("says what goes before it gives a run up, and the second begins, on a %s", async (...form) => {
+  it.each(FORMS)("says what goes before it gives a run up, and the second begins, on a %s", async (form, size) => {
     const { store, kept } = browser(true);
     const was = kept();
-    const page = await standing(store, form);
+    const page = await standing(store, form, size);
     await page.presses("new-regular");
     expect([difficulty(store), kept()]).toEqual([null, was]);
     expect(page.asking()).toEqual(["new-regular"]);
@@ -131,10 +133,10 @@ describe("a press on REGULAR or HARD", () => {
     expect(kept()).not.toBe(was);
   });
 
-  it.each(FORMS)("is taken back by a press anywhere else, by Escape and by the other of the two, on a %s", async (...form) => {
+  it.each(FORMS)("is taken back by a press anywhere else, by Escape and by the other of the two, on a %s", async (form, size) => {
     const { store, kept } = browser(true);
     const was = kept();
-    const page = await standing(store, form);
+    const page = await standing(store, form, size);
     for (const back of [page.elsewhere, page.escape]) {
       await page.presses("new-hard");
       expect(page.asking()).toEqual(["new-hard"]);

@@ -23,7 +23,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { hasOwnCar } from "./art.tsx";
-import { TRAIT_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
+import { TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import { markOf } from "./held.ts";
@@ -292,7 +292,8 @@ function roleName(role: FoeRole, otherwise: string): string {
 }
 
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
-export type Badge = { readonly signs: readonly (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS][]; readonly rules: readonly string[] };
+export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | null };
+export type Badge = { readonly signs: readonly BadgeSign[]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 /**
  * A foe's badge from what it has of its own in this fight (`FightObs.foes`), or null for one with nothing. Regression (a
@@ -301,7 +302,7 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  */
 export function badgeOf(data: FoeData | null | undefined): Badge | null {
   const traits = data == null ? [] : traitsOf(data);
-  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...TRAIT_SIGNS[t], n: traitNumber(t, data!) })), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
 }
 
 /** A sentence's first word with its capital. */
@@ -511,6 +512,24 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 }
 
 /**
+ * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
+ * Highball drops is 1 Strength more for Old Bessemer. A move that lands fewer hits than it has, or more, keeps its own.
+ */
+export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
+  const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
+  if (act === null || act.hits.length !== hits) return parts;
+  let i = 0;
+  return parts.map((p) => {
+    if (p.part !== "hit" || p.text !== undefined) return p;
+    i += p.hits;
+    return { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+  });
+}
+
+/** What stands over a foe that bursts this turn: the health it loses, in place of its move. */
+const burstChip = (n: number): IntentChip => ({ glyph: "bursts", n, times: 1, tip: `It bursts instead of attacking, and loses ${n} health.` });
+
+/**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. A
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
@@ -518,7 +537,8 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, takes: Taking = AS_SAID, act: FoeWork | null = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
+  if (act?.bursts !== undefined) return { chips: [burstChip(act.bursts)], unread: false };
+  const chips = asItLands(i.parts, act).flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -541,7 +561,7 @@ export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
 /** The signs of one move of such a foe. */
 function meantIn(i: IntentView, enemy: string, town: number | null | undefined): readonly Meant[] {
   const words = (game.content.enemies[enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === i.action)?.effect ?? []).flatMap((op) => (op.op === "mech" ? [op] : []));
-  const only = (tip: string): string => cap([CAR_HIT_LINE, DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
+  const only = (tip: string): string => cap([carHitLine(true), carHitLine(false), DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
   return i.parts.flatMap((p): Meant[] => {
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
     const chips = p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, null) : [chipOf(p, i, null, holdsFor(enemy))];

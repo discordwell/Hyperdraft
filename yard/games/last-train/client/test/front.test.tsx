@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { gridOf } from "../../../../packages/shell/node/early.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
-import { GRID, MENU_CAR, titleLayout } from "../front.ts";
-import { TAP, TEXT_LEAST, inside, least, meets, textW } from "../phone/rect.tsx";
+import { EMS, GRID, MENU_CAR, titleLayout } from "../front.ts";
+import { TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
 
 const FORMS = ["desk", "phone"] as const;
 /** Every box of the build's grid, and those between its lines. */
@@ -60,8 +60,7 @@ describe("the title, wherever it is drawn", () => {
           expect(last.x + last.w, where).toBeLessThanOrEqual(box.w + 0.5);
           // The first of them is the largest, and the letters of each keep to its panel.
           expect(l.boards.every((b) => b.room.h <= l.boards[0]!.room.h), where).toBe(true);
-          const words = { continue: "CONTINUE", regular: "REGULAR", hard: "HARD", tutorial: "TUTORIAL" } as const;
-          for (const b of l.boards) expect(textW(words[b.id].length, b.px, "display"), `${b.id} at ${where}`).toBeLessThan((b.car.w * (MENU_CAR.panel[2] - MENU_CAR.panel[0])) / MENU_CAR.w);
+          for (const b of l.boards) expect(EMS[b.id] * b.px, `${b.id} at ${where}`).toBeLessThan((b.car.w * (MENU_CAR.panel[2] - MENU_CAR.panel[0])) / MENU_CAR.w);
           // The engine stands on the rail under them, whole.
           expect(l.pictures.engine.y, where).toBeGreaterThan(l.past.y);
           expect(l.pictures.engine.y + l.pictures.engine.h - l.rail, where).toBeLessThan(4);

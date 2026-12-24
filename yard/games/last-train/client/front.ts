@@ -62,8 +62,8 @@ export const INK_OF = {
 
 /** The picture each is lettered on, as the stage names it (shape.tsx `ART`). */
 export const BOARD_ART = { continue: "car_menu", regular: "car_menu", hard: "car_menu_hard", tutorial: "car_menu_small" } as const satisfies Readonly<Record<BoardId, keyof typeof INK_OF>>;
-/** How wide each is lettered, in ems of its letters (`lettered`): HARD as large as REGULAR beside it. */
-const EMS = { continue: 4.3, regular: 3.67, hard: 3.67, tutorial: 4.15 } as const;
+/** How wide each word is, in ems of its letters (`lettered`). */
+export const EMS: Readonly<Record<BoardId, number>> = { continue: 4.3, regular: 3.67, hard: 2.2, tutorial: 3.86 };
 
 /**
  * Her train by its sizes against its pictures, in the drawing's px: the engine's, and each car's. A new player's stands
@@ -105,10 +105,9 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
     next += car.w;
     const [l, t, r, b] = MENU_CAR.body;
     const [pl, pt, pr, pb] = MENU_CAR.panel;
-    const across = (pr - pl - 48) * c;
     const line = desk ? (id === "continue" ? at(24) : 6.5 + at(10.5)) : 11;
-    // The word fills its panel over the line it has: its capitals (.68 em), the gap (.12) and the line stand clear of the frame.
-    const px = Math.min(across / EMS[id], id === "tutorial" ? Infinity : (0.74 * (pb - pt) * c - 0.75 * line) / 0.8);
+    // The word fills its panel: the small one's from side to side, another's over the line it has, its capitals (.68 em), the gap (.12) and the line clear of the frame.
+    const px = id === "tutorial" ? ((pr - pl - 116) * c) / EMS.tutorial : (0.74 * (pb - pt) * c - 0.75 * line) / 0.8;
     return { id, car, room: { x: car.x + l * c, y: car.y + t * c, w: (r - l) * c, h: (b - t) * c }, side: (pl - l) * c, px, line, asks: { word: desk ? at(26) : 5 + at(8), line } };
   });
   const moon = desk ? { x: W - at(438), y: at(300) + HIGHER * spare, r: at(290) } : { x: W - at(204), y: at(118) + HIGHER * spare, r: at(108) };
