@@ -189,7 +189,7 @@ export function makeCast(key: string, close = false): Figure {
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
@@ -711,6 +711,7 @@ export function makeCast(key: string, close = false): Figure {
     mood.comes = pose?.comes ?? null;
     mood.lays = pose?.lays ?? null;
     mood.hatches = pose?.hatches ?? null;
+    mood.throws = pose?.throws ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;

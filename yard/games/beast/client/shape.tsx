@@ -476,6 +476,8 @@ export type CageTold = {
   readonly loosened?: number;
   /** What SCP-2317 does as that is told, and when: it pushes on bars that hold, or comes through them; until its next chain comes off. */
   readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
+  /** The Doorman has thrown a lock of its chains since the step began (thrown.tsx; 2026-12-24): who, and that it is `gone` from the floor, as the next turn begins. */
+  readonly threw?: { readonly foe: number; readonly gone?: true };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -870,6 +872,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   hatches: "hatches",
   learns: "seen",
   chainOff: "chain",
+  throws: "hit",
   leans: "cut",
   breaksIn: "hit",
 };

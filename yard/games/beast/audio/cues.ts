@@ -281,7 +281,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // The bars and the cells.
   noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
-  chainOff: "chain.falls", breaksIn: "thing.lunge",
+  chainOff: "chain.falls", breaksIn: "thing.lunge", throws: "keys.clink",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.
@@ -382,6 +382,8 @@ export const EGG: Readonly<Record<"lays" | "hatches", readonly (SoundAsk & { rea
   lays: [{ sound: "lens.lands", after: 240, rate: 0.8, gain: 6 }, { sound: "lens.knock", after: 300, rate: 0.8 }],
   hatches: [{ sound: "lens.knock", rate: 1.7, gain: 3 }, { sound: "lens.knock", after: 140, rate: 1.9, gain: 5 }, { sound: "dare.snaps", after: 300, rate: 1.7, gain: -1.5 }],
 };
+/** The Doorman throws a lock of its chains, ms from the start of his act (client/skin/lock-throw.ts `THROW`): it is off the rail, it is thrown, and once it has hit him it falls on the floor. */
+export const LOCK_THROWN: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "keys.clink", after: 290, rate: 0.6, gain: 5 }, { sound: "thing.lunge", after: 540, rate: 1.3, gain: -4 }, { sound: "bars.up", after: 1180, rate: 0.75, gain: 1 }];
 /** SCP-2317 goes at the cage it hung in: a lunge lower than anybody's, and then the bars (2026-12-24). */
 export const BREAKS_IN = { sound: "thing.lunge", rate: 0.6, gain: 2 } as const satisfies SoundAsk & { readonly sound: BeastSound };
 
