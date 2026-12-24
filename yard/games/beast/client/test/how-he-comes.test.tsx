@@ -21,7 +21,8 @@ import { BOSSES_LATER, atAct, comesBy, gameOf } from "../acts.ts";
 import { corners, underCorners } from "../corners.ts";
 import { engine, goesOn } from "../engine.tsx";
 import { layerOf } from "../grid.tsx";
-import { comesTip, placeOnLine, placeOnPlan, wayOf } from "../how-he-comes.tsx";
+import { comesTip } from "../boss-says.ts";
+import { placeOnLine, placeOnPlan, wayOf } from "../how-he-comes.tsx";
 import client from "../index.tsx";
 import { phoneRunLayout } from "../phone/pages.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
@@ -112,8 +113,23 @@ describe("his sign on a run's maps", () => {
   });
 
   it("tells the cards he lets in free, which the plan no longer writes", () => {
-    const o = engine.observe(onMap(1, "chains") as never);
-    expect(comesTip(o, "chains").line).toBe(`${WAYS.chains.says} He lets 25 cards in free, and each one over makes every hit of his 1 harder.`);
+    expect(comesTip(gameOf(onMap(1, "chains")), "chains").line).toBe(`${WAYS.chains.says} He lets 25 cards in free, and each one over makes every hit of his 1 harder.`);
+  });
+
+  // Regression (2026-12-24): his paper, his stop and his picture on Act 3's map said three things, and only the picture how he plays.
+  it("says on his paper and on his stop what his picture says, on a desk and on a phone", () => {
+    for (const w of GATE_WAYS) {
+      const s = onMap(3, w);
+      for (const [x, y] of [[1728, 934], [844, 390]] as const) {
+        const html = pageOf(s, x, y);
+        const said = [/<[^>]*data-region="how-he-comes"[^>]*>/, /<[^>]*data-boss-page="[^>]*>/, /<[^>]*data-stop-kind="last"[^>]*>/].map((tag) => {
+          const t = tag.exec(html)?.[0] ?? "";
+          return [/data-tip="([^"]*)"/.exec(t)?.[1], /data-tip-line="([^"]*)"/.exec(t)?.[1]];
+        });
+        expect(said[0]![1], `${w} at ${x}`).toContain(WAYS[w].says);
+        expect(said, `${w} at ${x}`).toEqual([said[0], said[0], said[0]]);
+      }
+    }
   });
 
   it("stands on the run's line on a desk", () => {
