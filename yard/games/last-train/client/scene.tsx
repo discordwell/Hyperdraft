@@ -280,11 +280,11 @@ function onBoard(run: Pick<DrawnTrain, "bills" | "seated">, l: { readonly engine
   return { aboard, bills };
 }
 
-/** What stands on each carriage as a fight's first turn begins, a Berth's card or nothing, by its art; null off a fight. */
+/** What stands on each carriage as she comes to a fight, a Berth's card or nothing, by its art; null off a fight. What a card brings with it as the fight starts (Carry On) is seen to come there. */
 function startsWith(o: LtObs | null): readonly string[] | null {
   if (o === null || o.fight == null) return null;
   return o.fight.train.flatcars.map((f) => {
-    const kind = f.card === null ? null : cardKind(o.inner, f.card.uid);
+    const kind = o.berths?.some((b) => b.card === f.card?.uid) === true ? cardKind(o.inner, f.card!.uid) : null;
     return kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind);
   });
 }

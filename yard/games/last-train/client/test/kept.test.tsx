@@ -24,7 +24,8 @@ import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
-import { DROP, ZONE } from "../shape.tsx";
+import { stripScene } from "../scene.tsx";
+import { ART, DROP, ZONE } from "../shape.tsx";
 import { laysOf, playsOf } from "../table.tsx";
 import { TRIAL_STARTS } from "../trial.tsx";
 import { elements } from "./elements.ts";
@@ -92,7 +93,7 @@ describe("Carry On, as a fight starts", () => {
     if (!r.ok) throw new Error(r.reason);
     const after = engine.observe(r.state);
     const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
-    return { state: r.state, flights: laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "card" ? [{ uid: b.uid as number, from: b.from, to: b.to, at: c.at }] : []))) };
+    return { state: r.state, before, after, flights: laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "card" ? [{ uid: b.uid as number, from: b.from, to: b.to, at: c.at }] : []))) };
   }
 
   it("has it and the card ahead of it fly from the draw pile to their carriages before the hand is drawn", () => {
@@ -108,6 +109,13 @@ describe("Carry On, as a fight starts", () => {
     const uids = come.map((c) => c.uid);
     expect(page(state).onTrain()).toEqual(expect.arrayContaining(uids));
     expect(page(state, undefined, uids).onTrain().filter((uid) => uids.includes(uid))).toEqual([]);
+  });
+
+  it("has her come to it over the chart with nothing of theirs on her carriages yet", () => {
+    const { before, after } = opening();
+    const cars = stripScene(before, box, 0, after).figures.filter((f) => /^car:\d+$/.test(f.id));
+    expect(cars.length).toBeGreaterThan(5);
+    expect(new Set(cars.map((f) => f.art))).toEqual(new Set([ART.flat]));
   });
 });
 
