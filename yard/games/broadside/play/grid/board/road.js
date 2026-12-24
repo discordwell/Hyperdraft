@@ -463,7 +463,7 @@ export function makeRoad(table, toy, words) {
   }
   /** What was cut out of the wrecks goes to her steel from where they lie, a splinter for each step of the number, and it runs up as they land. A press, and all of it is there. (The Mac's list, 2026-12-23: "20 runs to 30, clanking".) */
   function gathers(lie, n) {
-    const coin = sheet.querySelector('.rd-top .coin'), num = coin?.querySelector('b')?.firstChild, mark = coin?.querySelector('u'); if (!num || !lie.length || sheet.hidden) return
+    const coin = sheet.querySelector('.rd-top .coin'), num = coin?.querySelector('b')?.firstChild, mark = coin?.querySelector('.ic-pic'); if (!num || !mark || !lie.length || sheet.hidden) return
     const to = mark.getBoundingClientRect(), o = sheet.getBoundingClientRect(), k = sheet.currentCSSZoom ?? 1, many = Math.min(n, 10), r = (i, j) => (Math.sin(i * 127.1 + j * 311.7) * 43758.5453 % 1 + 1) % 1, all = []; let came = 0, is = (q) => { num.data = String(s.steel - n + Math.round(n * q / many)) }; is(0)
     for (let i = 0; i < many; i++) {
       const [x, y] = lie[i % lie.length], a = [x + (r(i, 1) - 0.5) * 70, y + (r(i, 2) - 0.5) * 50], b = [to.left + to.width / 2, to.top + to.height / 2], e = document.createElement('i'), turn = r(i, 3) * 360, at = (q, up) => `translate(${((a[0] + (b[0] - a[0]) * q - o.left) + up * (r(i, 4) - 0.5) * 160) / k}px,${((a[1] + (b[1] - a[1]) * q - o.top) - up * 50) / k}px) rotate(${turn + 300 * q * (r(i, 5) - 0.5)}deg)`; e.className = 'cut'; e.style.setProperty('--n', i % 3); sheet.append(e)
