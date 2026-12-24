@@ -253,7 +253,7 @@ export const goodRiddance = part({
       },
     },
   },
-  metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { weight: (c, _, n, w) => w + n.each * further(letGos(c)) } },
+  metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { adds: (c, _, n) => n.each * further(letGos(c)) } },
 });
 
 export const softSpot = part({

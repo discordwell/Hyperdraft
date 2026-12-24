@@ -122,7 +122,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {
-    as: "Nothing goes through to you either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. What it stops adds up until something with this hand on it is thrown, and is lost when this hand is spent. A blow at a wound it holds goes in as always.",
+    as: "Nothing goes through to you either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. What it stops adds up until something with this hand on it is thrown, and is lost when this hand is spent. A Slow Fuse does not multiply it. A blow at a wound it holds goes in as always.",
     own: "What it stops of both adds up.",
     metal: "Only the next throw, whichever hand throws. It takes all of it along.",
   },
@@ -229,7 +229,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "After the hit, this hand too. If the ship broke, the strongest of them holds its wreck. What hung at the end drifts.",
   },
   stillTicking: {
-    as: "Thrown in the turn it was taken, it hits with its plain number, the turn after it with the double, and so on. The turns belong to the container, wreck or missile: they stay when another hand takes it, and are gone when it drifts. It loses only its own number.",
+    as: "Thrown in the turn it was taken, it hits with its plain number, the turn after it with the double, and so on. The turns belong to the container, wreck or missile: they stay when another hand takes it, and are gone when it drifts. Only its own number is multiplied: what a Linked Shoulder, a Ram Plate or a Recoil gives is added once, after that. It loses only its own number.",
     own: "Every throw of a container, wreck or missile, not of a ship.",
     metal: "The turns this hand has held this ship or this wound, this one too.",
   },
@@ -342,7 +342,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All of them, so nothing is let go of.",
   },
   heaveHo: {
-    as: "This hand is not one of them. A thrown ship is larger as well.",
+    as: "This hand is not one of them. A thrown ship is larger as well. With a Slow Fuse on it too, this is added once and not multiplied.",
     own: "All the way down the chains.",
     metal: "Every hand that was on it. If the ship broke, only the strongest, and it holds the wreck.",
   },
