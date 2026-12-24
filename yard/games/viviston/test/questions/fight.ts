@@ -130,7 +130,7 @@ export const PROOFS: Proofs = {
     },
   },
   "which-hand": {
-    says: "fact", shows: "In each arm that does something for its hand: an empty hand moves in for nothing and changes places with the one there, but not once either has acted.",
+    says: "yes", shows: "In each arm that does something for its hand: an empty hand moves in for nothing and changes places with the one there, but not once either has acted.",
     run: () => {
       expect(HAND_ARMS.length).toBeGreaterThan(0);
       for (const arm of HAND_ARMS) {
