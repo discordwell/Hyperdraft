@@ -1,0 +1,116 @@
+// A fight played on to its end by the quick strong player (packages/sim bots.ts `SearchBot`), which sees what a player sees
+// and no more. It is the narrow one of the owner's letter of 2026-12-24 ("a narrow search is enough for it: beam 4, 16
+// nodes, one sample, 1500 steps"): a turn takes it about a fifth of a second.
+
+import type { Action, Game, GameState, Observation } from "../../core/src/index.ts";
+import { actionKey, legalAction, observe, step } from "../../core/src/index.ts";
+import type { ActionKey, GameShape, StateOf } from "../../shell/src/engine.ts";
+import { BOT_DEFAULTS, SearchBot } from "../../sim/src/bots.ts";
+import { publicModel } from "../../sim/src/model.ts";
+import type { T2Params } from "../../sim/src/turn-search.ts";
+import type { Rules } from "./fight.ts";
+import { cameOf, entered, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
+
+export const NARROW: T2Params = { ...BOT_DEFAULTS.t2, beam: 4, maxNodes: 16, chanceSamples: 1, maxSteps: 1500, probes: true, distinct: true };
+
+/** Turns a fight is played on for at most: one that goes on past them is not won. */
+const TURNS_MOST = 40;
+/** Actions of one turn at most, for a pack whose turn a search never ends. */
+const ACTIONS_MOST = 80;
+
+/** How a fight played on came out: won or not, the health left, and the turns it took from there. */
+export type Came = { readonly won: boolean; readonly hp: number; readonly turns: number };
+
+/** The fight's own open turn, as much as the player's search reads of it: the list of all that is legal costs more than the search's first look, and it makes its own moves. */
+const OPEN = { screen: { view: "encounter", pending: null }, legal: [] } as unknown as Observation;
+
+/** One action of the player's on a state of the pack's, and where it leads. */
+function moved(game: Game, state: GameState, bot: SearchBot): { readonly state: GameState; readonly action: Action } {
+  const enc = fightOn(state)!;
+  const obs = enc.pending === null ? OPEN : observe(game, state);
+  const { key } = bot.decide(obs, publicModel(game, state));
+  const action = legalAction(game, state, key as string)?.action;
+  if (action === undefined) throw new Error(`the player chose ${key}, which cannot be done`);
+  const r = step(game, state, action, { events: false });
+  if (!r.ok) throw new Error(`the player chose ${key}, which was refused`);
+  return { state: r.state, action };
+}
+
+const over = (s: GameState): boolean => {
+  const enc = fightOn(s);
+  return enc === null || enc.outcome !== null;
+};
+
+/** Plays a fight on to its end. A player who has got out of it, or beaten it, has won it. */
+export function playOn(game: Game, from: GameState): Came {
+  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: NARROW });
+  let state = from, turns = 0;
+  for (let acts = 0; !over(state) && turns < TURNS_MOST && acts < ACTIONS_MOST; acts++) {
+    const turn = fightOn(state)!.turn;
+    ({ state } = moved(game, state, bot));
+    if (fightOn(state)?.turn !== turn) [turns, acts] = [turns + 1, 0];
+  }
+  return { won: over(state) && won(state), hp: state.run.hp, turns };
+}
+
+/** Whether a state past its fight has won it. */
+const won = (s: GameState): boolean => {
+  const enc = fightOn(s);
+  if (enc !== null) return enc.outcome === "victory";
+  return s.screen.screen !== "over" || s.screen.result === "won";
+};
+
+/** The keys taken in order from a state, up to the turn's end or the first thing hidden that comes to light. A key that cannot be taken any more is passed over; `left` counts them. */
+export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[]): { readonly state: StateOf<G>; readonly came: "ended" | "shown" | "goes on"; readonly left: number } {
+  let state = from, left = 0;
+  for (const key of keys) {
+    const before = markOf(r, state);
+    if (before.turn === null) return { state, came: "ended", left };
+    const s = r.engine.step(state, key);
+    if (!s.ok) {
+      left++;
+      continue;
+    }
+    state = s.state;
+    const came = cameOf(r, before, state);
+    if (came !== "goes on") return { state, came, left };
+  }
+  return { state, came: "goes on", left };
+}
+
+/**
+ * A fight played on from a state with the hidden cards drawn anew: first `keys`, then the player. Without keys the player
+ * has the whole of it.
+ */
+export function playFrom<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[], shuffle: number): Came {
+  const at = shuffled(r, from, shuffle);
+  return playOn(playedIn(r, at), packOf(r, keys.length === 0 ? at : taken(r, at, keys).state));
+}
+
+/** The turn as the player would play it from a state, on one shuffle: the pack's keys of its actions, up to the turn's end or the first thing hidden. */
+export function turnOf<G extends GameShape>(r: Rules<G>, from: StateOf<G>, shuffle: number): readonly string[] {
+  const game = playedIn(r, from);
+  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: NARROW });
+  let state = packOf(r, shuffled(r, from, shuffle));
+  const keys: string[] = [];
+  const { turn } = fightOn(state)!;
+  const unseen = (s: GameState): string => JSON.stringify([fightOn(s)?.piles.unseen.length, fightOn(s)?.shuffles, fightOn(s)?.arrived.length]);
+  for (let acts = 0; acts < ACTIONS_MOST; acts++) {
+    const was = unseen(state), m = moved(game, state, bot);
+    keys.push(actionKey(m.action) as string);
+    state = m.state;
+    if (over(state) || fightOn(state)!.turn !== turn || unseen(state) !== was) return keys;
+  }
+  return keys;
+}
+
+/** Health added to a player who is about to fall, so that how far he falls short can be read. */
+const DEEP = 100_000;
+
+/** The health a player who fell was short of, to have stood with one left: his own keys on the cards as they lay. Null where he falls to something else than a want of health. */
+export function shortOf<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[]): number | null {
+  const pack = packOf(r, from);
+  const after = packOf(r, taken(r, entered(r, { ...pack, run: { ...pack.run, hp: pack.run.hp + DEEP, maxHp: pack.run.maxHp + DEEP } }), keys).state);
+  const short = DEEP + 1 - after.run.hp;
+  return fightOn(after) === null || short <= 0 ? null : short;
+}
