@@ -92,7 +92,8 @@ describe("the Colonel on his wagon", () => {
     const { trumpet, head } = hands({ swing: { at: 1, left: 1, held: 1, by: "sweep", with: BOOT } });
     expect(head.x - trumpet.x).toBeGreaterThan(rider.tall / 6);
     const mouth = cast.tip!(new Vector3())!, bell = pointsOf(him, (part) => part === "weapon"), front = bell.filter((p) => p.x < Math.min(...bell.map((q) => q.x)) + 0.05);
-    expect(mouth.distanceTo(middle(front))).toBeLessThan(rider.tall / 8);
+    const { x, y } = middle(front);
+    expect(Math.hypot(mouth.x - x, mouth.y - y)).toBeLessThan(rider.tall / 8);
     hands({ ready: "fires" });
     expect(cast.tip!(new Vector3())).toBeNull();
   });
