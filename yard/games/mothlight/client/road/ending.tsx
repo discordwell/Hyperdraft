@@ -6,13 +6,15 @@ import { useEffect } from "react";
 import type { Observation, RunView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { WhyLost } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { AgainButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape, Stood } from "../engine.tsx";
 import { useHome, useSea } from "../sea.tsx";
@@ -39,8 +41,8 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
   const over = sea && !won ? named(lostBy(props.box, props.stood!, foe), props.box) : stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box);
-  const comes = useArrival();
-  const kept = keptAt(wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830), run.relics.length);
+  const comes = useArrival(), back = useSnap().shell.undoDepth > 0;
+  const kept = keptAt(wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : back ? 980 : 830), run.relics.length);
   const relics = run.relics.map(r => <Relic key={r.relic} relic={r} size={kept.size} />);
   return (
     <Place box={props.box} open={sea} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} goes={late ? gone : null} {...(sea && !(won && late) ? {} : { picture: pictureOf(won ? "won" : lostTo(foe), run.act) })} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
@@ -57,12 +59,14 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
         <WayLine way={road.way} won={won} wide={wide} style={{ position: "absolute", left: 0, top: sea && !won ? SEA_LINE_TOP : LINE_TOP }} />
         <div style={{ position: "absolute", left: 64, right: 64, bottom: 34, display: "grid", gap: 22 }}>
           <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: "none" }}>
               <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
               <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
                 {endedWords(won, run)}
               </p>
             </div>
+            <WhyLost style={OWN_BOARD} box={BARE} />
+            <span style={{ flex: 1 }} />
             {kept.over && <span data-region="kept" style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, maxWidth: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
             <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
               <RunDeal />
@@ -73,6 +77,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
           <footer style={{ display: "flex", alignItems: "center", gap: 18, whiteSpace: "nowrap" }}>
             <DeckPack cards={run.deck.length} send={props.send} className="road-quiet" />
             <span style={{ flex: 1, display: "flex", gap: 14 }}>{!kept.over && relics}</span>
+            {back && <UndoButton />}
             <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
             {!offer && <OtherDeals send={props.send} className="road-quiet" />}
             {offer && <DealMarks send={props.send} />}
@@ -83,6 +88,10 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
     </Place>
   );
 }
+
+/** "Why did I lose?" (the owner, 2026-12-24) wears the game's board and not the shell's outline; its lines stand where skin/boards.ts has them. */
+export const OWN_BOARD: CSSProperties = { background: undefined, border: undefined, color: undefined };
+export const BARE: CSSProperties = {};
 
 /**
  * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that
