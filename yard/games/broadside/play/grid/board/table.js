@@ -356,12 +356,14 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
 
   // ------------------------------------------------ the places a card can go
-  /** A sign that names an order is a handle of it: a press on it gives that order and no other, whatever great ship or space lies under it. The page writes the keys on it (`data-gives`), and whom it is about (`data-onto`). (By hand, 2026-12-24: "1, stops it" stood over a Boarding Pod at her bay, and a press there sent the Fighters to his bow.) */
+  /** A sign that is seen is a handle of the order it names, whatever great ship or space lies under it. The page writes the keys on it (`data-gives`), and at whom small it stands (`data-onto`). (By hand, 2026-12-24: "1, stops it" stood over a Boarding Pod at her bay, and a press there sent the Fighters to his bow.)
+   *  Where one stood that has gone, the place under the pointer decides, for that is what is lit then. But the sign of somebody small stood beside them, over whoever lies behind, and means them still; and where the place takes nothing, the sign that stood there is taken. (The lead, 2026-12-24.) */
   const signed = (uid) => [...tags.querySelectorAll('[data-gives]')].filter((e) => e.dataset.gives.split(':')[1] === uid && e.style.visibility !== 'hidden').map((e) => { const r = e.getBoundingClientRect(), [u, v] = sc.px(e.pos, e.h); return { keys: e.dataset.gives.split(' '), onto: e.dataset.onto, pos: e.pos, h: e.h, left: r.left - u, right: r.right - u, top: r.top - v, bottom: r.bottom - v } })
   let handles = { uid: null, all: [] } // the signs of what is in the hand as they stood when it was taken up: while a ship is held one alone stands, and one goes to where one has read them
-  /** The place that a sign there names: where it stands at somebody small, that one, at any point of it. */
-  function onSign(x, y, no, all) {
-    const uid = drag?.uid ?? lifted, s = [...signed(uid), ...handles.all].find((s) => { const [u, v] = sc.px(s.pos, s.h); return x >= u + s.left && x <= u + s.right && y >= v + s.top && y <= v + s.bottom }); if (!s) return null; const out = ship(uid); if (s.onto && out) return onThing(out, x, y, no, all, s.onto)
+  /** The place that one of these signs names, if it stands or stood there: at somebody small that one, at any point of it. */
+  function onSign(x, y, signs) {
+    const s = signs.find((s) => { const [u, v] = sc.px(s.pos, s.h); return x >= u + s.left && x <= u + s.right && y >= v + s.top && y <= v + s.bottom }); if (!s) return null
+    const uid = drag?.uid ?? lifted, out = ship(uid), all = spots(); if (s.onto && out) return onThing(out, x, y, rules.refuses?.(S, uid) ?? [], all, s.onto)
     const far = (t) => Math.min(...t.pts.map((p) => Math.hypot(p[0] - x, p[1] - y))), [t] = all.filter((t) => s.keys.includes(t.key)).sort((a, b) => far(a) - far(b)); return t ?? null
   }
   const sideOf = (face) => { const T = sc.g.turns, r = (face - V.me.face + T) % T; return r === 0 ? 'bow' : r === T / 2 ? 'stern' : r < T / 2 ? 'starboard' : 'port' }
@@ -442,8 +444,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** The place under the finger, if there is one near enough. Where the toy `refuses` the card and that is nearer, it is no place but says why: { why, at }. */
   function under(x, y, reach = phone ? 46 : 44) {
-    const no = rules.refuses?.(S, drag?.uid ?? lifted) ?? [], all = spots(), within = (t, on) => t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - on[i]) <= 0.5)), flat = all.find((t) => !t.own && t.him == null && within(t, sc.cellUnder(x, y))) ?? all.find((t) => t.ahead && within({ cells: t.ahead }, sc.cellUnder(x, y))) /* what lies before her bow is the tube's */ /* the lit space that the pointer is in */, out = ship(drag?.uid ?? lifted), body = sc.bodyUnder(x, y, out?.id), drawn = body?.id, away = (pts) => Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y))), hers = onHer(x, y, no, body)
-    const sign = bodies(V).some((b) => !['me', 'him', out?.id].includes(b.id) && (b.id === drawn || sc.outside(b.id, x, y) <= 0)) ? null : onSign(x, y, no, all); if (sign) return sign // whoever small is seen there is meant before the sign of another one
+    const uid = drag?.uid ?? lifted, out = ship(uid), body = sc.bodyUnder(x, y, out?.id), small = bodies(V).some((b) => !['me', 'him', out?.id].includes(b.id) && (b.id === body?.id || sc.outside(b.id, x, y) <= 0)) // whoever small is seen there is meant before the sign of another one
+    const sign = small ? null : onSign(x, y, [...signed(uid), ...handles.all.filter((s) => s.onto)]); if (sign) return sign
+    const t = placeAt(x, y, reach, out, body); return small || (t && !t.why) ? t : onSign(x, y, handles.all) ?? t
+  }
+  /** The same by the board alone, without its signs. */
+  function placeAt(x, y, reach, out, body) {
+    const no = rules.refuses?.(S, drag?.uid ?? lifted) ?? [], all = spots(), within = (t, on) => t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - on[i]) <= 0.5)), flat = all.find((t) => !t.own && t.him == null && within(t, sc.cellUnder(x, y))) ?? all.find((t) => t.ahead && within({ cells: t.ahead }, sc.cellUnder(x, y))) /* what lies before her bow is the tube's */ /* the lit space that the pointer is in */, drawn = body?.id, away = (pts) => Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y))), hers = onHer(x, y, no, body)
     const thing = out && onThing(out, x, y, no, all, drawn, flat); if (thing) return thing
     const foe = all.find((t) => t.who && t.who.id === drawn); if (foe) return foe // a foe that is drawn there is meant, at her side and between the four spaces of a Gunship too, where nothing took the Grapple (the list of 2026-12-23, 2)
     if (hers) return flat && (hers.why || drawn !== 'me' && !within(hers, sc.cellUnder(x, y, sc.UP)) || away([sc.px(sc.flat(flat.cells.length > 1 ? mid(flat.cells) : flat.cells[0]))]) < away([...(hers.cells ?? [hers.at]).map(sc.flat), ...(hers.cells ? [mid(hers.cells)] : [])].map((q) => sc.px(q, sc.UP)))) ? flat : hers // she stands high, and a lit space right behind her lies half under her: where her hull is drawn the nearer of the two is meant, beside it the space (a fresh player, 2026-12-23: "the label ate my press", an order was spent)
