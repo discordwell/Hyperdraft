@@ -398,7 +398,7 @@ class Match:
         if self._ended is not None:
             self._no_undo("The match is over")
         elif theirs or shown:
-            self._no_undo("Nothing to undo" if not self._moved else "The other side has moved" if theirs else "Something hidden was shown")
+            self._no_undo("Nothing to undo" if not self._moved else "The other side has moved" if theirs else self.rules.no_undo(was.game, move))
         elif seat not in self.bots:
             if self._mover() in (seat, *self.bots):
                 self._past.append(_Past(was, seat, told))

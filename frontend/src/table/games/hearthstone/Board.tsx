@@ -14,6 +14,7 @@ import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
+import { UsePower } from './Power';
 import { Effects, Mark } from './signs';
 import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
@@ -197,7 +198,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
           <InHand board={board} table={table} phone={l.phone} kept={kept} />
         </Place>
       )}
-      <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
+      <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
       <Ask board={board} />
       <Blows l={l} />
       {then?.answers && !sent && !coming && <Springs answers={then.answers} phone={l.phone} />}

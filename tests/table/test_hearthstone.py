@@ -522,6 +522,19 @@ def test_the_warning_stands_still_when_the_hero_has_fallen():
     assert not game.core.over and GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 0
 
 
+def test_the_warning_stands_still_when_the_keeper_is_about_to_fall():
+    """A blow is shown with whoever it kills still there: their Hearth Keeper let them take a stone back after a burn, was gone once their
+    power had been tried, and the move was refused as a fault of the game (one match in 120, found 2026-12-24)."""
+    game, me, foe = table("Mage", "Hunter")
+    lay(game, foe, "old_river", "horned_king", "aimed_shot")
+    make(game, "end")
+    keeper, s = stand(game, foe, "hearth_keeper"), game.core.sides[foe]
+    s.tended, s.mana = "burn", 9
+    assert GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 3
+    next(m for m in s.board if m.id == keeper).hp = 0
+    assert GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 0
+
+
 def test_what_a_die_decides_is_no_part_of_the_warning():
     game, me, foe = table("Mage", "Druid")
     stand(game, me, "trapper")
@@ -832,6 +845,22 @@ COUNTED = {  # what is there beside the card, and what it then comes to
     "ember_blade": (lambda game, me, foe: setattr(game.core.sides[me], "melted", 2), 4),
     "lone_shadow": (lambda game, me, foe: setattr(game.core.sides[me], "played", 2), "6/6"),
 }
+
+
+@pytest.mark.parametrize("key", COUNTS)
+def test_a_match_can_be_won_while_a_card_that_counts_is_in_a_hand_or_a_hearth(key):
+    """The board of the match that had just ended asked what the card would do now, and "The match is over" was the answer: the table took
+    the killing blow for a fault of the game and refused it (from 80c4757eb9 on, found 2026-12-24)."""
+    for put in (hold, lay):
+        for seat in (0, 1):
+            game, me, foe = table()
+            put(game, seat, key)
+            striker = stand(game, me, "retainer")
+            game.core.sides[foe].life = 1
+            make(game, f"attack:{striker}:{game.core.sides[foe].hero_id}")
+            assert game.core.over
+            for reads in SEATS:
+                assert GAME.board(game, reads)["foe" if reads == SEATS[me] else "you"]["life"] <= 0
 
 
 @pytest.mark.parametrize("key", COUNTS)

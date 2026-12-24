@@ -1,8 +1,8 @@
-/** A game's first lesson over its board (`lesson.ts`): the slip under the strip says the one thing to do, and only that is lit. */
+/** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
-import { follow, type Lesson, type Now } from './lesson';
+import { follow, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there

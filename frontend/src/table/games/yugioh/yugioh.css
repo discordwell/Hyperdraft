@@ -190,7 +190,8 @@
 .yg-pad-top span[data-tone=attack] { color: var(--yg-red); }
 .yg-pad-top span[data-tone=guard] { color: var(--yg-blue); }
 .yg-pad-top .yg-sign { width: .6em; height: .6em; }
-.yg-pad-top .yg-late { width: .5em; height: .5em; margin-left: .1em; color: var(--yg-ink); }
+.yg-pad-top .yg-late { width: .5em; height: .5em; }
+:is(.yg-pad-top, .yg-stance) .yg-late { margin-left: .1em; color: var(--yg-ink); }
 .yg-pad-top small { padding: .24em .4em .1em; background: var(--yg-chip); font: 400 max(15px, .4em)/1 Nib, var(--t-font); text-transform: uppercase; white-space: nowrap; color: var(--yg-ink); }
 .yg-pad[data-row=backs] .yg-pad-top { grid-auto-flow: column; align-items: center; gap: 0; }
 .yg-pad[data-row=backs] small { padding: .22em .5em .26em .1em; font-size: max(14px, calc(21 * var(--s))); }
@@ -199,6 +200,7 @@
 /* their whole side, for an attack straight at them */
 .yg-foe { position: absolute !important; z-index: -2; }
 .yg-foe.t-place::after { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(255 70 60 / .34), rgb(255 70 60 / .12)); opacity: 1; }
+.yg-foe.t-place:not([data-can], [data-struck])::after { display: none; } /* nobody can strike there now: it only says why */
 .yg-foe.t-place[data-aimed]::after { background: linear-gradient(rgb(255 60 50 / .5), rgb(255 60 50 / .26)); }
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
@@ -560,6 +562,7 @@
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-let { max-width: calc(var(--w) + 12px); } /* no wider than its card: close beside it lies the next */
 .yg[data-phone] .yg-pad { z-index: 5; }
+.yg[data-phone] .yg-mon .yg-ends { position: absolute; left: 50%; top: 52%; font-size: 1.9em; transform: translate(-50%, -50%); } /* beside the number there is no room */
 .yg[data-phone] .yg-court[data-lands] .yg-block[data-ghost] { z-index: 6; }
 .yg[data-phone] .yg-pad-top { place-content: end center; padding-bottom: 6px; background: rgb(255 208 98 / .2); }
 /* A finger's question, on a phone and on its side: letting it be and putting back share one place, firing has its own over it, and
