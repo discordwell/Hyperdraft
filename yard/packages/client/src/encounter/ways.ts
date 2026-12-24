@@ -10,7 +10,7 @@
 
 import type { Content, IntentView, Mark, PlanActor, TellView } from "@yard/core";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
-import { CHIP_H } from "../shared/layout/encounter.ts";
+import { CHIP_H, RAIL } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { standAt } from "../shared/layout/stand.ts";
@@ -160,6 +160,14 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: re
   return placed;
 }
 
+/** Where the names of the Habits in play stand on a desk: at most four and the "+N", in columns of as many as the rail is high (InPlayRail.tsx). Regression (a reader, 2026-12-24): the lamp's Exposed 2 lay on a Habit's name. */
+export function habitsAt(m: EncounterModel): Rect[] {
+  const l = m.layout.inPlay, n = Math.min(5, m.pv.habits.length);
+  if (n === 0) return [];
+  const rows = Math.max(1, Math.floor(l.h / RAIL.row));
+  return [{ x: l.x, y: l.y, w: l.w * Math.ceil(n / rows), h: Math.min(n, rows) * RAIL.row }];
+}
+
 type Span = { readonly from: number; readonly to: number; readonly foot: number };
 
 /**
@@ -218,8 +226,9 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
-  // Under the run bar and the case's file; the room's chips under the whole of the band's strip.
-  const lids = [l.runBar.y + l.runBar.h, ...[...file, ...(s.coming ? [] : [l.band])].filter((r) => under(r.x, r.w)).map((r) => r.y + r.h)];
+  // Under the run bar and the case's file, and on a desk under the names of the Habits in play; the room's chips under the
+  // whole of the band's strip.
+  const lids = [l.runBar.y + l.runBar.h, ...[...file, ...(l.phone === true ? [] : habitsAt(m)), ...(s.coming ? [] : [l.band])].filter((r) => under(r.x, r.w)).map((r) => r.y + r.h)];
   const top = Math.max(...lids) + CHIP_H * u + 4;
   const crowded = foot < top && before.some((p) => p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half && p.foot - CHIP_H * u < top + GAP * u);
   foot = Math.max(top, foot);

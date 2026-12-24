@@ -3,10 +3,12 @@ import type { CaseId } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
 import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
+import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
+import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
 import { tuneBox } from "../../src/encounter/Tune.tsx";
-import { waysAt } from "../../src/encounter/ways.ts";
+import { habitsAt, waysAt } from "../../src/encounter/ways.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
@@ -69,4 +71,53 @@ it("nobody who is still to come stands on the case's file on a phone, in any cas
     }
   expect(on).toEqual([]);
   expect(rows).toBeGreaterThan(50);
+});
+
+// Regression (a reader, 2026-12-24): at the Lamplighters' Round the lamp's Exposed 2 lay on the name of a Habit in play.
+it.each([[1728, 934], [1440, 900]])("on a desk no room's move and nobody who is still to come stands on the names of the Habits in play, in any case (%i by %i)", (w, h) => {
+  const on: string[] = [];
+  let rows = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const at = encounterModel(store.getSnapshot(), frameAt(w, h), noir.content)!;
+    const plan = store.currentSession()!.plan([], false);
+    for (const n of [2, 4]) {
+      const m = { ...at, pv: { ...at.pv, habits: at.pv.hand.slice(0, 1).concat([9001, 9002, 9003, 9004]).slice(0, n) } };
+      const ways = waysAt(m, noir.content, plan === null ? null : { plan, staged: false }, []);
+      rows += ways.length;
+      if (ways.some((x) => habitsAt(m).some((r) => overlaps(r, x)))) on.push(`${id}, ${n}`);
+    }
+  }
+  expect(on).toEqual([]);
+  expect(rows).toBeGreaterThan(50);
+});
+
+// Regression (a reader, 2026-12-24): beside the long file of the Night Exchange the slip with what he found lay on the
+// casebook's button. The strip ends where what he keeps and the buttons begin, and the slip then hangs under the file.
+it("the slip with what he found keeps off what he keeps and the buttons at the top right", () => {
+  const strip = { x: 10, y: 6, w: 1700, h: 78 };
+  const buttons = { left: 1506, top: 0, bottom: 62, width: 196 }, kept = { left: 1290, top: 6, bottom: 60, width: 206 };
+  expect(keptFrom(strip, [buttons, kept])).toBe(1282);
+  expect(besideBand(1306, keptFrom(strip, [buttons, kept]), 1, 1).down).toBe(true);
+  // A short file leaves it its place, and a strip lower than the buttons ends at the screen's edge.
+  expect(besideBand(640, keptFrom(strip, [buttons, kept]), 1, 1)).toEqual({ down: false, w: 230 });
+  expect(keptFrom({ ...strip, y: 70 }, [buttons, kept])).toBe(1710);
+});
+
+// Regression (a reader with a phone, 2026-12-24): a held man's panel stood 124 to 218 px wide in the clear column, its WIKI
+// and close mark on his name, and was cut off 133 px down.
+it("a held man's panel on a phone has room for his name beside its two buttons, reaches down to the hand and lies over no foe, in every case", () => {
+  const bad: string[] = [];
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+    const p = panelAt(m, "plates");
+    const box = { x: p.left, y: p.top, w: p.width, h: p.maxHeight };
+    if (p.width < 248 || p.left < 0 || p.top + p.maxHeight > m.layout.hand.y || p.maxHeight < 190 || m.layout.enemySlots.some((e) => overlaps(box, e))) bad.push(id);
+  }
+  expect(bad).toEqual([]);
 });
