@@ -32,10 +32,10 @@ test("the title keeps a save, and REGULAR asks in its own place before it gives 
   const regular = page.locator("[data-control=regular]");
   await regular.dblclick();
   // A double click is one press: the button asks, saying what is given up, and Escape turns it back.
-  await expect(regular).toHaveAttribute("data-asks", "");
+  await expect(regular).toHaveAttribute("data-asks", "true");
   await expect(regular).toContainText(`day ${before.run.day}`, { ignoreCase: true });
   await page.keyboard.press("Escape");
-  await expect(regular).not.toHaveAttribute("data-asks", "");
+  await expect(regular).not.toHaveAttribute("data-asks", "true");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "title");
   await page.locator("[data-control=continue]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "board");

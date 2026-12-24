@@ -576,7 +576,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .won-foot { display: flex; gap: 10px; }
 .over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
 /* Everybody who tells it another way (Tellers.tsx), a signature under one who has signed. */
-.folder { display: flex; flex-wrap: wrap; gap: 8px; }
+.folder { display: grid; grid-template-columns: repeat(4, max-content); gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
 button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
 .front .filed { width: calc(78px * var(--k)); height: calc(78px * var(--k)); }

@@ -40,9 +40,11 @@ button.front-choice, a.front-choice {
 .front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
 .front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
 .front .front-choice:hover { outline: none; }
-/* REGULAR or HARD turned into the question: a slip of paper slides in over it, in the same place and no larger. */
+/* REGULAR or HARD turned into the question: a slip of paper slides in over it, in the same place. It takes half the gap
+   above and below, so its two lines stand whole on a small page and no other button moves. */
 .front-choice::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); transform: translateX(-101%); }
 .front-choice[data-asks]::after { transform: none; transition: transform calc(120ms * var(--pace)) var(--ease-out); }
+.front-choice[data-asks]:not([data-first]) { min-height: calc(58px * var(--k)); margin-block: calc(-4px * var(--k)); }
 .front-choice[data-asks], .front-choice[data-asks]:is(:hover, :focus-visible) { color: var(--on-paper); }
 .front-asks { display: flex; flex-direction: column; justify-content: center; gap: 2px; white-space: nowrap; line-height: 1; }
 .front-choice .front-asks { font-size: calc(27px * var(--k)); }
