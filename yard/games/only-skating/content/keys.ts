@@ -375,6 +375,8 @@ export type FightSpec = {
   readonly under?: true;
   /** A boss's other way to fight: the fight whose scene, name, spot and place on the page it has. Its rule, its room and its moves are its own. */
   readonly like?: string;
+  /** Which of one man's ways to fight this is, by its name: it stands small under his as he comes, and beside his on the map. */
+  readonly way?: string;
 };
 
 /** The fight at the undercity's way in. */
@@ -393,7 +395,7 @@ const actOf = (key: string): 1 | 2 | 3 => (key.startsWith("a1-") ? 1 : key.start
 export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-boss": { act: 1, tier: "boss", party: "conscripts", spot: "gap", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
-  "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false },
+  "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: "The Clean Floor" },
   // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };
@@ -413,6 +415,11 @@ export const fight = (k: string): CaseId => {
   if (FIGHTS[k] === undefined) throw new Error(`content/keys.ts: no fight ${k}`);
   return caseId(k.replace(/-/g, "_"));
 };
+const WAYS: ReadonlyMap<string, string> = new Map(FIGHT_KEYS.flatMap((k) => (FIGHTS[k]!.way === undefined ? [] : [[String(fight(k)), FIGHTS[k]!.way]])));
+/** The name of the way a boss fights in this case; null for one who has a single way. */
+export const wayOf = (kase: string | undefined): string | null => WAYS.get(kase ?? "") ?? null;
+/** Who waits in a case, with the way he fights this time where he has several: "Lord Alabaster: The Clean Floor". */
+export const withWay = (name: string, kase: string | undefined): string => (wayOf(kase) === null ? name : `${name}: ${wayOf(kase)}`);
 
 // ---- the map's stops (story 6.2; 10) ---------------------------------------------------------------------------------------
 
