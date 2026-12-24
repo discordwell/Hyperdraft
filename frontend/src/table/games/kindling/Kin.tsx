@@ -67,8 +67,9 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.preview?.move.kind === 'attack' && left < health;
   const room = plan.cup.room[front ? 'front' : 'bench'];
-  const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
-  const cup = Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
+  const wide = (rows: number) => Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
+  const rows = front ? (cups.length > 6 ? 2 : 1) : [1, 2].find((n) => wide(n) >= plan.cup.least) ?? 3; // so many that they can be counted
+  const cup = wide(rows);
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
   const now = c.attacks ?? [];
   const best = attacks.filter((a) => !a.lights_short).pop() ?? attacks[attacks.length - 1]; // on the bench: what it would do to whoever is in front of it now
