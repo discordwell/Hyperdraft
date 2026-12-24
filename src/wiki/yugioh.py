@@ -54,7 +54,8 @@ MANUAL = (
         ("Am I asked when I have nothing to answer with?", "Against our bot, no. Against a person, yes, so that the wait tells them nothing."),
         ("Can I play a face-down card without being asked?", "On your own turn, yes: a spell at once, a Quick spell or a trap from the turn after you "
          "set it. A trap that waits for an attack or a summon of theirs only answers."),
-        ("Do all answers lie on the field?", "Nearly. Kuriboh answers from the hand, and so do Quick spells on your own turn."),
+        ("Do all answers lie on the field?", "Nearly. Of the cards in your hand only Kuriboh answers on their turn. On your own turn Quick spells do too.",
+         "can i use a spell from my hand in his turn", "play a card from my hand on their turn", "answer from my hand"),
         ("What is a face-down card?", "A spell or a trap that waits. It may answer your attack or your summon, and nobody sees what it is before that. A monster can lie face-down too: "
          "that one defends.",
          "what is a face down card", "their hidden card", "the card with its back up"),
@@ -67,7 +68,8 @@ MANUAL = (
          "they played a card in my turn"),
         ("How do I get rid of a face-down card?", "Guess what it is, or destroy it with a spell such as Heavy Storm or Mystical Space Typhoon. Or attack with a monster you can spare: most traps "
          "answer once and are gone.",
-         "how do i get rid of a face down card", "destroy their trap", "remove a trap"),
+         "how do i get rid of a face down card", "destroy their trap", "remove a trap",
+         "how do i destroy a trap", "destroy a spell or trap"),
         ("Why has the match stopped?", "They did something that you can answer. Play the card that is lit, or press the button and let it happen.",
          "game stopped and says let it happen", "it is waiting for me", "what does let it happen mean", "what do i have to do now"),
         ("They let my attack pass. Is their card no trap?", "You cannot be sure. They may let a small attack through and keep Mirror Force for a bigger one. The number on the card says how strong the attack "
@@ -138,12 +140,15 @@ MANUAL = (
          "Some cards bring one out without that.",
          "how do i summon a big monster", "how do i summon a strong monster", "blue eyes wont go on the table", "why cant i summon this", "summon a dragon",
          "what do the slots on a card in my hand mean", "two little chests on the card in my hand",
-         "what are the 2 small things next to my dragon", "two small black boxes by my monster", "why does my dragon need two monsters"),
+         "what are the 2 small things next to my dragon", "two small black boxes by my monster", "why does my dragon need two monsters",
+         "how do i get the big strong monsters out"),
         ("Why can’t I play a second monster?", "One monster a turn, summoned or face-down. Only cards that bring one out themselves make it more.",
-         "why cant i play a second monster", "how do i get more than one monster out per turn", "two monsters in a turn", "why cant i summon"),
+         "why cant i play a second monster", "how do i get more than one monster out per turn", "two monsters in a turn", "why cant i summon",
+         "how many monsters can i summon", "why cant i summon two monsters", "summon twice"),
         ("How do I turn a monster to defence?", "Pick it up, and beside it stands “To defence”: let go there. Not in the turn it came, and not after it attacked.",
          "how do i switch to defence", "how do i switch to attack", "change to defence", "turn my monster",
-         "how do i put my monster in defence", "put my guy in defence", "turn my monster sideways"),
+         "how do i put my monster in defence", "put my guy in defence", "turn my monster sideways",
+         "cant change position", "why cant i turn my monster", "change how it stands"),
         ("What is defence for?", "A monster in defence costs you no life when it falls. It lies on its side, uses its DEF, and cannot attack.",
          "what does defence do", "what is defence for", "why does my monster lie on its side", "monster is sideways",
          "a card lying sideways", "the card lying sideways with a blue shield"),
@@ -181,7 +186,8 @@ MANUAL = (
         ("Why can’t my monster attack?", "It attacked already, or it lies in defence. Or you summoned or laid a card after your first attack: that ends your attacks for this turn. Or a "
          "card holds it back. On the first turn of the match nobody attacks.",
          "why cant i attack", "it says the battle is over for this turn", "monster is sideways and wont attack", "my monster does not attack",
-         "cannot attack any more"),
+         "cannot attack any more",
+         "why cant i attack with my new monster", "can my new monster attack at once"),
         ("Why can’t I attack their life?", "They have a monster. While one of theirs is there, you attack the monsters.",
          "why cant i hit their life directly", "why cant i attack the player", "attack directly does not work"),
         ("How do I block?", "You do nothing for it: as long as you have a monster, they must attack your monsters and not you. One in defence costs you no life when it falls.",
@@ -190,7 +196,8 @@ MANUAL = (
          " table shows it again.",
          "why did my monster die", "i attacked and my own monster died", "both monsters got destroyed", "my monster was destroyed", "my monster is gone"),
         ("Why did I lose life when I attacked?", "Their monster’s number was higher than yours, and you lost the difference. A face-down monster shows its DEF only then.",
-         "why did i lose life when i attacked", "attacked a face down card and i lost life", "i attacked and lost life points"),
+         "why did i lose life when i attacked", "attacked a face down card and i lost life", "i attacked and lost life points",
+         "why did i take damage from my own attack"),
         ("Why did they lose no life?", "Their monster stood in defence. Then it is destroyed, and the life is spared, unless your monster Pierces.",
          "beat their monster but they lost no life", "why no damage", "i destroyed a monster and nothing happened"),
         ("Do monsters heal?", "They are never hurt: a monster loses a fight and is destroyed, or it stands there as before.",
@@ -200,7 +207,8 @@ MANUAL = (
         "Play a spell from your hand on your turn, or lay it face-down first. A trap always lies face-down first.",
         "Most do what they say and go to the graveyard. Continuous and Equip cards stay, and work for as long as they lie there.",
     ), (
-        ("How many can lie in the small row?", "Up to {PLACES}, face-up and face-down together. With a full row you cannot play a spell from your hand."),
+        ("How many can lie in the small row?", "Up to {PLACES}, face-up and face-down together. With a full row you cannot play a spell from your hand.",
+         "can i set two traps", "how many traps can i lay"),
         ("What if a card that stays is destroyed?", "What it did is over. A monster it brought back goes with it, and a stolen one goes home."),
         ("What if the monster an Equip card holds is turned face-down?", "The Equip card falls off and goes to the graveyard."),
         ("What is the difference between a spell and a trap?", "A spell can be played from your hand on your turn. A trap is laid face-down first, and works from the next turn on, on their turn too.",
@@ -222,7 +230,7 @@ MANUAL = (
         ("So what does stop a card?", "One that says it undoes it."),
     ), "test_an_answer_to_an_answer_as_the_wiki_tells_it"),
     ("end", "The start and the end", (
-        "Both sides have {LIFE} life, a deck of {DECK} cards, and begin with {HAND} in hand.",
+        "Both sides have {LIFE} life, a deck of {DECK} cards, and begin with {HAND} in hand. Chance says who goes first.",
         "You win when the other side has no life left, or must draw from an empty deck.",
     ), (
         ("What if both lose their last life at once?", "Nobody wins."),

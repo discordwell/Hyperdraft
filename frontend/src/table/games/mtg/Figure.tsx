@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { Cost, Moon, Out, Snail, TERMS, SignOf, Under, cardAt, countersSay, drawn, has, meaning, signsOf, sure, type Card, type MagicBoard } from '../../magic';
+import { Cost, Moon, Out, Pip, SPENT, Snail, TERMS, SignOf, Under, cardAt, countersSay, drawn, has, meaning, signsOf, spent, sure, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
@@ -58,12 +58,12 @@ export const Body = memo(function Body({ card, dyes, lit = false, dim = false }:
 export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }: {
   id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean | 'away'; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
-  const card = cardAt(usePlay<MagicBoard>(), id, ghost);
+  const play = usePlay<MagicBoard>(), card = cardAt(play, id, ghost), pays = !ghost && spent(play.board, play.preview?.board as MagicBoard | undefined, id);
   const { w, h } = size;
   const flies = !!card?.keywords?.includes('flying'), tapped = !!card?.tapped && !fights;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">
@@ -157,6 +157,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
         {warped && !fall?.dies && (
           <span className="ty-leaves" data-say={ghost ? `Warp: ${TERMS.Warp}` : `It leaves when this turn ends. ${mine ? 'You' : 'They'} may cast it again later, from exile.`}><Moon />{ghost && <Cost of={warped} />}</span>
         )}
+        {!ghost && spent(play.board, then ?? undefined, id) && !fall?.dies && <span className="ty-leaves" data-say={SPENT}><Pip of="T" /></span>}
         {count > 1 && <span className="ty-count" data-say={`${count} of the same.`}>×{count}</span>}
       </span>
       {children}

@@ -3,7 +3,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { say } from '../../audio';
 import type { Step } from '../../types';
 import { Head } from './Drawn';
-import { lineOf, roundsOf, turningOf, wentBy } from './rounds';
+import { roundsOf, tellOf, turningOf, wentBy } from './rounds';
 import { Token } from './Signs';
 import type { CatsBoard } from './types';
 
@@ -17,6 +17,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
   if (!last || !rounds.length) return null;
   const at = turningOf(rounds, last.you.score - last.foe.score, last.rounds), turned = rounds.find((r) => r.round === at), told = rounds.find((r) => r.round === picked) ?? turned, most = Math.max(...rounds.map((r) => Math.abs(r.swing)), 1);
   const cat = (id: string) => last.cards[id] ?? steps.map((s) => s.board.cards[id]).find(Boolean);
+  const heads = rounds.map((r) => tellOf(r, cat).cat); // whom its line tells of
   const tell = (round: number) => {
     if (round === told?.round) return;
     pick(round);
@@ -33,7 +34,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
   return (
     <div className="cats-story">
       <div className="cats-story-rounds" onPointerDown={slides} onPointerMove={slides}>
-        {rounds.map((r) => (
+        {rounds.map((r, i) => (
           <button
             key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
             onPointerEnter={(e) => e.pointerType === 'mouse' && tell(r.round)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && tell(r.round)}
@@ -45,11 +46,11 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
           >
             <Token place={r.place} size={ROUND} />
             <i />
-            <span className="cats-story-cat" data-look={r.best}><Head k={cat(r.best)?.key ?? 'tabitha'} u={0.42} style={{ left: '50%', top: '54%' }} /></span>
+            <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.42} style={{ left: '50%', top: '54%' }} /></span>
           </button>
         ))}
       </div>
-      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {lineOf(told, cat)}.{told.swing !== 0 && ` ${wentBy(told.swing)}.`}</button>}
+      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {tellOf(told, cat).line}.{told.swing !== 0 && ` ${wentBy(told.swing)}.`}</button>}
     </div>
   );
 }

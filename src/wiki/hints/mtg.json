@@ -123,7 +123,8 @@
    "also": [
     "i only draw lands",
     "too many lands",
-    "nothing but lands"
+    "nothing but lands",
+    "what do i do with extra lands"
    ]
   },
   {
@@ -147,6 +148,17 @@
     "which deck should i start with",
     "best deck for a beginner",
     "simplest deck"
+   ]
+  },
+  {
+   "ask": "What should I counter?",
+   "answer": "A creature that gives its value as it comes, such as Quantum Riddler or Sentinel of the Nameless City: killing it later takes nothing back. And planeswalkers and enchantments, which most kill spells cannot touch. A creature that only grows you can still kill, if you do it at once.",
+   "also": [
+    "when should i counter",
+    "when should i use my counterspell",
+    "counter now or wait",
+    "should i counter this",
+    "keep my counterspell"
    ]
   }
  ]

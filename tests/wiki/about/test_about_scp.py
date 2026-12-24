@@ -3,17 +3,20 @@ from __future__ import annotations
 
 import random
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
+from src.ai.scp.port import Game
 from src.cards.scp.site import CREWS, FRONT, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import ALARM, CREW, DOOR, GEAR, GUARDS, JOB, MONSTER, ORDER, SHOT, THIEVES, TRAP, WALL
+from src.table.games.scp import GAME
 from src.wiki import about
-from src.wiki.about.scp import BREAKERS, FIRST, PAST, RULES, SERVED, price
+from src.wiki.about.scp import BREAKERS, FIRST, PAST, RULES, SERVED, TWICE, price
 from tests.ai.scp.test_rules import pass_turn, site
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("scp")}
 KEY = {c.name: c.key for c in SERVED}
@@ -769,6 +772,181 @@ def test_what_leaves_the_table():
     assert went and {c.key for c in went if c.kind != CREW} <= {"borrowedlock"}
     at = At("zero 0 zero+", crew="sato sato", hand=FIVE).run(1)
     assert {at.s.toll(at.ids["zero"][1], c, 1) for c in at.ids["sato"]} == {2}
+
+
+@plays("scp", "Can they see my hand?", "Do I keep my money for the next turn?", "Do I have to use all my actions?", "Can my leader be arrested or taken away?")
+def test_what_one_keeps_and_shows():
+    at = At("zero 0", hand="sato cross", theirs="saint zero coverstory", guards=True)
+    for side in (GUARDS, THIEVES):
+        assert at.s.hand[1 - side] and all(at.s.hidden_from(side, c) for c in at.s.hand[1 - side])
+    at = At(theirs="saint zero coverstory", guards=True)
+    before = set(at.s.seen)
+    at.do(("play", "coverstory"))
+    assert {at.id("saint"), at.id("zero")} <= at.s.seen - before
+    at = At("zero 0", hand="sato", money=9, acts=2)
+    at.s.do(("end",))
+    assert at.s.money[THIEVES] == 9 and at.s.acts == C.ACTIONS[GUARDS], "with two actions left the turn is over all the same"
+    assert not any(c.kind == C.BOSS and c.key in {at.s.cards[x].key for x in at.s.table[THIEVES]} for c in at.s.cards), "the leader stands apart from the crew"
+
+
+@plays("scp", "Can I break into two cells in one turn?", "Can I break in without a crew?", "Do burned cards come back?", "Do I win at once when I have enough points?")
+def test_going_in():
+    at = At("mold 0 zero", "zero 0 lowalarm+", "ocean 0 zero+", hand=FIVE, their_money=0).run(1)
+    assert at.points == 1 and at.cards() == 5
+    at.run(2, "take", "open")
+    assert at.cards() == 3 and len(at.s.gone[THIEVES]) == 2, "a lie, and the heat of the alarm"
+    assert not any(m[0] in ("take", "break") for m in At("ocean 0 zero+", hand=FIVE).run(1).s.moves()), "a closed wall"
+    at.s.deck[THIEVES].clear()
+    at.do("draw")
+    assert at.cards() == 4 and len(at.s.deck[THIEVES]) == 1 and not at.s.gone[THIEVES]
+    at = At("ocean 0", "mold 0", stolen="ocean ocean", hand=FIVE).run(1)
+    assert at.s.over == (THIEVES, "stolen") and at.s.acts == 2
+
+
+@plays("scp", "What does arrested mean?", "Why is there heat on a card I did not heat?")
+def test_arrested_and_warmed():
+    assert {c.key for c in SERVED if "arrest" in c.text} == {"team", "folder"}
+    at = At("folder 0", crew="sato", hand=FIVE).run(1)
+    if at.where("sato") == "table":
+        at.do(at.s.moves()[0])
+    assert at.where("sato") == "gone"
+    warms = {c.name for c in SERVED if re.search(r"heat on every|gets 1 heat|comes in with 1 heat", c.text)}
+    assert warms == {"Captain Nora Rem", "The Leaked Siren", "Red Room Static", "The Aftercare Ward"} == set(re.findall(r"\[([^\]]+)\]", SAID["#guards", "Why is there heat on a card I did not heat?"]))
+
+
+@plays("scp", "What does breaking a door cost?", "Can one of my crew break several doors?", "What happens to the doors when the cell is empty?")
+def test_what_a_door_costs_and_where_it_stays():
+    at = At("mold 0 zero+ zero+", crew="sato", hand=FIVE, money=9).run(1, ("break", "sato"), ("break", "sato"), "open")
+    assert at.s.money[THIEVES] == 9 - 2 * (C.BOOK["zero"].strength - C.BOOK["sato"].power) and at.points == 1
+    assert len(at.s.cells[1].doors) == 2 and all(d in at.s.shut for d in at.s.cells[1].doors) and at.s.cells[1].card < 0
+    at = At("mold 0 desk+", crew="cross", hand=FIVE, money=9).run(1, ("break", "cross"))
+    assert at.s.money[THIEVES] == 9, "as strong as the door"
+
+
+@plays("scp", "Can I put a door before a cell later?", "Can I move a door to another cell?", "Can the guards get a stolen monster back?")
+def test_doors_come_later_and_stay():
+    at = At("mold 0 desk", theirs="zero", guards=True).do(("door", "zero", 1))
+    assert at.s.cells[1].doors == [at.id("zero"), at.id("desk")]
+    assert {m[0] for m in At("mold 0 desk", "zero 0", theirs="", guards=True).s.moves()} == {"heat", "gain", "draw", "end"}, "nothing takes a door elsewhere"
+    assert [c.key for c in SERVED if "stolen monster back" in c.text] == ["rewrite"]
+    at = At(theirs="rewrite", guards=True, stolen="ocean")
+    at.s.do(next(m for m in at.s.moves() if m[0] == "play"))
+    assert at.points == 0 and any(c.card >= 0 for c in at.s.cells)
+
+
+@plays("scp", "Can I look at my own laid cards?", "Can I hold more than 6 cards?", "Can they close the doors when I am already inside?")
+def test_what_is_open_to_whom():
+    at = At("mold 0 desk zero", guards=True, theirs="zero " * 9)
+    mine = [at.s.cells[1].card, *at.s.cells[1].doors]
+    assert not any(at.s.hidden_from(GUARDS, c) for c in mine) and all(at.s.hidden_from(THIEVES, c) for c in mine)
+    at.s.do(("end",))
+    while at.s.to_move() == (GUARDS, "drop"):
+        assert len(at.s.moves()) == len(at.s.hand[GUARDS]) > C.HAND_LIMIT
+        at.s.do(at.s.moves()[0])
+    assert len(at.s.hand[GUARDS]) == C.HAND_LIMIT == 6 and at.s.to_move() == (THIEVES, "main")
+    at = At("mold 0 desk zero", their_money=0, hand=FIVE)
+    at.s.money[GUARDS] = 9
+    at.run(1)
+    asked = 0
+    while at.s.to_move() == (GUARDS, "close"):
+        at.do("leave")
+        asked += 1
+    assert asked == 2 and at.s.run is None and at.points == 1, "each door asks once, and then they are in"
+
+
+@plays("scp", "Can I do something in their turn?", "Can I swap cards at the start?", "How many copies of a card are in a deck?", "Where do used cards go?")
+def test_what_a_turn_brings():
+    assert asked_out_of_turn("scp") <= {"rez", "target"}
+    s = At("zero 0 desk").run(1).s
+    assert s.to_move() == (GUARDS, "close") and {m[0] for m in s.moves()} == {"close", "leave"}
+    counts = [Counter(c.key for c in d.cards) for d in (*SITES, *CREWS)]
+    assert {sum(c.values()) for c in counts} == {30} and max(max(c.values()) for c in counts) == 4
+    at = At(hand="sprint", money=9)
+    at.s.do(next(m for m in at.s.moves() if m[0] == "play"))
+    assert at.where("sprint") == "gone"
+
+
+@plays("scp", "Can a new crew member break doors at once?", "Do I have to break in?")
+def test_a_new_crew_member():
+    at = At("mold 0 zero+", hand="sato cross cross", money=9)
+    assert ("end",) in at.s.moves()
+    at.do(("play", "sato")).run(1, ("break", "sato"))
+    assert at.points == 1 or at.s.to_move() == (THIEVES, "last")
+
+
+def test_a_second_of_the_same_card_on_the_table():
+    """What `TWICE` says, one of it against two."""
+    said = {key: SAID[C.BOOK[key].name, f"Do two of {C.BOOK[key].name} add up?"] for key in TWICE}
+    assert set(TWICE) == {c.key for c in SERVED if c.kind in (GEAR, C.POST)}
+    lie = {n: {key: At("answerbox 1", hand=FIVE, crew=f"{key} " * n * (key != "theatre"), posts=f"{key} " * n * (key == "theatre"), money=3 if key == "benefactor" else 0).run(1) for key in ("redstring", "safehouse", "chapel", "benefactor", "theatre")} for n in (1, 2)}
+    got = lambda key, what: tuple(what(lie[n][key]) for n in (1, 2))
+    assert got("redstring", At.cards) == (3, 5) and got("safehouse", At.cards) == (2, 3) and got("benefactor", At.cards) == (2, 2)
+    assert got("chapel", lambda a: a.s.money[THIEVES]) == (4, 8) and got("theatre", lambda a: a.cards(GUARDS)) == (2, 4)
+    back = {n: {key: At("answerbox 1 zero+", hand=FIVE, crew="sato" + f" {key}" * n * (key == "motorcade"), posts=f"{key} " * n * (key != "motorcade"), money=0, their_money=0).run(1, ("back",)) for key in ("auditor", "janitor", "motorcade")} for n in (1, 2)}
+    assert [back[n]["auditor"].s.money[GUARDS] for n in (1, 2)] == [1, 2] and [back[n]["motorcade"].s.money[THIEVES] for n in (1, 2)] == [3, 3]
+    assert (back[2]["janitor"].s.money[GUARDS], back[2]["janitor"].cards(GUARDS)) == (4, 2)
+    at = At("moon 1", "saint 1", posts="budget budget", their_money=0).end()
+    assert at.s.money[GUARDS] == 4
+    at = At(theirs="mold", posts="ward ward", stolen="colony", guards=True).do(("lay", "mold", 1))
+    assert at.heat(1) == 2
+    at = At(theirs="mold knife", posts="intake intake", guards=True).do(("lay", "mold", 1), ("lay", "knife", 2))
+    assert at.s.acts == 2
+    for key, side, of_ in (("archivist", dict(posts="archivist archivist", theirs="mold knife", guards=True), 2), ("briefcase", dict(crew="briefcase briefcase", hand="cross cross"), 2)):
+        at = At("saint 5", **side)
+        for _ in range(of_):
+            at.s.do(next(m for m in at.s.moves() if m[0] == "use"))
+        assert not any(m[0] == "use" for m in at.s.moves()) and at.s.acts == (1 if key == "archivist" else 3) and (key == "archivist" or at.s.money[THIEVES] == 26)
+    at = At("colony 0 zero+ zero+", crew="van van sato", money=0).run(1, ("break", "sato"))
+    assert at.s.money[THIEVES] == 0 and "4 money" in said["van"]
+    assert sum(bool(re.match("No", x)) for x in said.values()) == 4
+
+
+@plays("scp", "Can I heat a door?", "Are my doors open until the thieves come?", "Why do the guards not close their doors?", "Does a shot burn my cards before I open the cell?", "Can the thieves break in in their first turn?",
+       "Can I see how much money they have?")
+def test_doors_as_they_stand():
+    at = At("zero 1 siren", theirs="siren mold", guards=True)
+    assert {m for m in at.s.moves() if m[0] == "heat"} == {("heat", 1)}
+    at = At("answerbox 0 guillotine", hand=FIVE).run(1)
+    assert at.s.to_move() == (GUARDS, "close") and set(at.s.moves()) == {("close",), ("leave",)}
+    at.do(("close",), ("take",))
+    assert at.cards() == 2 and at.s.to_move() == (THIEVES, "last")
+    assert at.do(("open",)).lost
+    s = site()
+    cell = next(m for m in s.moves() if m[0] == "lay")
+    s.do(cell)
+    pass_turn(s)
+    assert {("run", 0), ("run", cell[2])} <= set(s.moves())
+    board = GAME.board(Game(s), "thieves")
+    assert board["foe"]["money"] == s.money[GUARDS] and board["foe"]["hand_size"] == len(s.hand[GUARDS]) and not board["foe"]["hand"]
+
+
+@plays("scp", "Can I lock up two monsters in one turn?", "Do monsters in my hand count?", "How many monsters do I need to win?")
+def test_what_monsters_count():
+    at = At("colony 3", "mold 3", theirs="knife", guards=True, old=2)
+    assert at.s.score[GUARDS] == 0
+    at.do(("lock", 1), ("lock", 2))
+    assert at.s.acts == 1 and at.s.score[GUARDS] == C.BOOK["colony"].worth + C.BOOK["mold"].worth
+    worth = Counter(c.worth for c in SERVED if c.kind == MONSTER)
+    assert worth.most_common(1)[0][0] == 2 and set(worth) == {1, 2, 3, 4} and [*C.TARGET] == [6, 9]
+
+
+@plays("scp", "Do The Hostile Benefactor and The Crowded Safehouse work together?", "What if Captain Ferro Kane breaks The Recursive Hallway?", "Does The Auditor pay when they turn back?", "Can The Last Shepherd take itself back?",
+       "What if there is no crew left in my deck for The Anomalous Embassy?")
+def test_two_cards_of_the_thieves():
+    at = At("answerbox 1", hand=FIVE, crew="safehouse benefactor", money=5).run(1)
+    assert at.cards() == 4 and at.s.money[THIEVES] == 1, "4 cards, less 1, less 2 for 4 money"
+    at = At("colony 0 hallway+", hand=FIVE, crew="kane sato").run(1, ("break", "sato"))
+    assert at.where("hallway") == "gone"
+    for place in (0, 1):
+        at = At("answerbox 1 zero+", hand=FIVE, crew="sato", posts="auditor", their_money=0).run(place, ("back",))
+        assert at.s.money[GUARDS] == 1
+    at = At("zero 1", hand="shepherd cross", gone="bell").do(("play", "shepherd"))
+    assert all(at.id("shepherd") not in m[1] for m in at.s.moves() if isinstance(m[1], tuple))
+    assert not At("zero 1", hand="shepherd").can("play", "shepherd")
+    at = At("zero 1", hand="embassy cross")
+    assert at.can("play", "embassy")
+    at.s.deck[THIEVES] = at.make("bell bell", False)
+    assert not at.can("play", "embassy")
 
 
 def test_every_rule_is_played():

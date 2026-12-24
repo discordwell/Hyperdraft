@@ -279,17 +279,18 @@ export function makePainter(canvas) {
       gl.uniform1f(u.time, o.time || 0); gl.uniform1f(u.studio, g.studio ? 1 : 0); gl.uniform1i(u.dyn, g.dyn || 0); gl.uniform4fv(u.caveBox, o.caveBox || [0, 0, 0, 0]); gl.uniform1f(u.caveTop, o.caveTop || 0); gl.uniform4fv(u.hz, o.hz || [0, 0, 0, 0]); gl.uniform1f(u.cave, g.cave ?? 1);
       const T = g.torches || []; gl.uniform1i(u.torches, Math.min(14, T.length)); if (T.length) gl.uniform4fv(u.torch, T.slice(0, 14).flat());
       for (const it of g.items) {
-        gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform3fv(u.tint, it.tint || [1, 1, 1]); gl.uniform4fv(u.flash, it.flash || [0, 0, 0, 0]); gl.uniform1f(u.fade, it.fade ?? 1);
+        gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform3fv(u.tint, it.tint || [1, 1, 1]); gl.uniform4fv(u.flash, it.flash || [0, 0, 0, 0]); gl.uniform1f(u.fade, it.fade ?? 1); gl.depthRange(0, it.edge ? .1 : 1);
         const m = meshFor(it); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, it.n ?? m.n, gl.UNSIGNED_INT, (it.from ?? 0) * 4);
       }
       const lines = g.items.filter((it) => it.edge);
       if (lines.length) {
-        const { p, u } = progR; gl.useProgram(p); gl.uniformMatrix4fv(u.VP, false, cam.VP); gl.uniform3fv(u.eye, eye);
+        const { p, u } = progR; gl.useProgram(p); gl.uniformMatrix4fv(u.VP, false, cam.VP); gl.uniform3fv(u.eye, eye); gl.depthRange(0, .1);
         for (const it of lines) {
           const { px, col } = it.edge, m = meshFor(it); gl.uniform3fv(u.col, col); gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform1f(u.fade, it.fade ?? 1); gl.bindVertexArray(m.vao);
           for (const [x, y] of ALL_ROUND) { gl.uniform2f(u.off, 2 * px * x / cam.w, 2 * px * y / cam.h); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
         }
       }
+      gl.depthRange(0, 1);
       if (g.rim) {
         const { p, u } = progR, { px, col } = g.rim; gl.useProgram(p); gl.uniformMatrix4fv(u.VP, false, cam.VP); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.col, col); gl.uniform2f(u.off, 2 * px[0] / cam.w, 2 * px[1] / cam.h);
         for (const it of g.items) if (it.rim) { gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform1f(u.fade, it.fade ?? 1); const m = meshFor(it); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }

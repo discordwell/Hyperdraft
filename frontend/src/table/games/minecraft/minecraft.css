@@ -40,7 +40,10 @@
 .mc-body[data-lit] > .mc-plate { z-index: 5; filter: brightness(1.12) drop-shadow(0 0 5px #fff6d8) drop-shadow(0 0 2px #fff6d8); scale: 1.14; }
 .mc-body[data-ghost] > * { pointer-events: none; }
 .mc-body > :is(.t-fate, .t-gathered, .t-chosen) { z-index: 6; }
-.mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
+/* Whoever is held has its numbers with it as soon as the blow costs it something: what a trade costs is said before it is made. */
+.mc-body > .t-fate { translate: var(--away, 0 0); }
+.mc-body:is([data-held=drag], [data-held=click]) .mc-plate:not(:has(.t-then)) { visibility: hidden; }
+.mc .mc-body:is([data-held=drag], [data-held=click]) > .mc-plate { top: 100%; z-index: 7; outline: none; translate: var(--away, 0 0); }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
 .mc-body[data-over] > .t-fate { scale: -1 1; } /* over to them, which is to the right */
@@ -302,6 +305,7 @@
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
+.mc[data-phone] .mc-body:is([data-held=drag], [data-held=click]) > .mc-plate { top: calc(50% - 6px); margin-left: var(--beside); } /* the finger is below, and whom it strikes right behind */
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }

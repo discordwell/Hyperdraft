@@ -418,6 +418,13 @@ class Hearthstone(TableGame):
                 break
         return tuple(line)
 
+    def at_end(self, game: Hearth, seat: str) -> dict[str, Any]:
+        """The traps that never sprang show what they were."""
+        end = game.copied()
+        for side in end.core.sides:
+            side.hearth = [x._replace(card=x.card._replace(seen=True)) if x.down else x for x in side.hearth]
+        return self.board(end, seat)
+
     def tell(self, board: dict[str, Any]) -> str:
         cards, say = board["cards"], telling.value
         ids = lambda zone: zone if isinstance(zone, list) else []

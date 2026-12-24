@@ -126,7 +126,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
     );
   }
   return (
-    <span className="mc-plate" data-quiet={!mob ? '' : undefined}>
+    <span className="mc-plate" data-asks="" data-quiet={!mob ? '' : undefined}>{/* a slip that explains somebody keeps off it (`data-asks`) */}
       {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
       <span className="mc-hp" data-hurt={hurt}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
     </span>
@@ -175,7 +175,7 @@ function standsSo(who: Who, side: Side): string {
 }
 
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
-  const { table } = usePlay<McBoard>();
+  const { table, hold, preview } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
@@ -186,10 +186,13 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   const says = standsSo(who, side);
+  // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
+  const costs = who === 'you' && hold?.source === side.id && !!preview && isBoard(preview.board) && (preview.board.you.health < side.health || armored(board, preview.move, preview.board).you);
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
       <i className="mc-hit" />
-      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
+      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat>
+        {costs && <Stat of="you.health" className="mc-num mc-health" floats={false}><Sign of="heart" />{(preview!.board as McBoard).you.health === side.health && <span className="t-then">{side.health}</span>}</Stat>}</span>
     </Thing>
   );
 }
@@ -825,8 +828,12 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   // Read while the next picture is made, before the frame takes the card away: from here the figure goes on, wherever the card was on its way.
   const up = document.querySelector<HTMLElement>('.t-announce-card'), face = up?.querySelector('.t-announce-face')?.getBoundingClientRect(), home = face?.width ? document.querySelector('.mc')?.getBoundingClientRect() : undefined;
   if (face && home) card.current = { id: up!.dataset.card!, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top };
-  useEffect(() => { // the skull over a figure goes with it
-    if (stage) stage.onAway = (id, x, y) => el(`thing:${id}`)?.querySelector<HTMLElement>('.t-fate')?.style.setProperty('translate', `${x.toFixed(1)}px ${y.toFixed(1)}px`);
+  useEffect(() => { // the skull over a figure goes with it, and what the blow costs whoever is held (minecraft.css)
+    if (stage) stage.onAway = (id, dx, dy, x) => {
+      const own = el(`thing:${id}`);
+      own?.style.setProperty('--away', `${dx.toFixed(1)}px ${dy.toFixed(1)}px`);
+      own?.style.setProperty('--beside', x < 120 ? '70px' : '-56px'); // under a finger they hang beside it, where there is room
+    };
   }, [stage, el]);
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;

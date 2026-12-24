@@ -80,7 +80,9 @@ def _ordinary(cls: type) -> type:
 @_ordinary
 class Spec:
     """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both.
-    ``players``: True for either of them, "foe" for the opponent alone."""
+    ``players``: True for either of them, "foe" for the opponent alone, or what says for a seat whether it could want itself.
+    ``optional``: it may be aimed at nothing; a text says what that does, and several are what one may do instead (``Item.mode``,
+    from 1), each an answer beside the targets."""
 
     __slots__ = ("ok", "where", "players", "optional", "label", "good")
 
@@ -222,7 +224,9 @@ def card_named(name: str) -> Card:
     return CARDS[name]
 
 
-_ASKERS = frozenset({"choose", "may", "scry", "discard", "sacrifice", "pick", "cast_free", "search_basic", "unless_paid", "back", "blink"})
+#: More cards in a library than this, and nobody minds drawing one (``Ctx.may_draw``).
+ENOUGH = 10
+_ASKERS = frozenset({"choose", "may", "may_draw", "scry", "discard", "sacrifice", "pick", "cast_free", "search_basic", "unless_paid", "back", "blink"})
 
 
 def may_ask(fn: Optional[Callable]) -> bool:
@@ -624,10 +628,11 @@ def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
                 for c in pip:
                     want[c] += 1
     left = {c: sum(1 for h in have if h[1] == c) for c in COLORS}
+    fights = {h[0]: seen(g, h[0]).p for h in have if h[0] is not None and h[2] in (4, 5)}
 
     def dear(h: tuple) -> tuple:
         only = h[1] if len(h[1]) == 1 else ""
-        return h[2], len(h[1]), (want.get(only, 0) > 0), want.get(only, 0) - left.get(only, 0)
+        return h[2], fights.get(h[0], 0), len(h[1]), (want.get(only, 0) > 0), want.get(only, 0) - left.get(only, 0)
 
     have.sort(key=dear)
     used = _match(cost.pips, have)
@@ -1006,7 +1011,8 @@ def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool 
 def legal_targets(g: Game, spec: Spec, seat: int, src: Optional[Obj], card: Card) -> list[str]:
     out: list[str] = []
     if spec.players:
-        out += [PLAYERS[1 - seat]] if spec.players == "foe" else [PLAYERS[1 - seat], PLAYERS[seat]]
+        both = spec.players is True or callable(spec.players) and spec.players(g, seat)
+        out += [PLAYERS[1 - seat], PLAYERS[seat]] if both else [PLAYERS[1 - seat]]
         if spec.ok is None:
             return out
     if spec.where == "bf":
@@ -1093,7 +1099,7 @@ class Ctx:
 
     # questions
     def choose(self, options: Iterable, prompt: str, *, kind: str = "choice", source: Optional[str] = None,
-               seat: Optional[int] = None) -> Any:
+               seat: Optional[int] = None, none: str = "") -> Any:
         options = tuple(options)
         if len(options) == 1:
             return options[0]
@@ -1106,16 +1112,20 @@ class Ctx:
         if self.snap is None:
             raise RuntimeError(f"{self.card} asks a question the engine did not expect")
         raise NeedChoice(Ask(self.ctl if seat is None else seat, kind, options, prompt, source or self.me,
-                             (self.snap, self.what, self.answers)))
+                             (self.snap, self.what, self.answers), none=none))
 
     def may(self, prompt: str) -> bool:
         return self.choose((True, False), prompt)
 
-    def pick(self, options: Iterable[str], prompt: str, *, optional: bool = False, seat: Optional[int] = None) -> Any:
-        """One card or permanent of ``options``; None for none, where that is allowed."""
+    def may_draw(self, prompt: str = "Draw a card?") -> bool:
+        """Nobody says no to a card while there are enough of them: it is only asked where the library runs low."""
+        return len(self.g.lib[self.ctl]) > ENOUGH or self.may(prompt)
+
+    def pick(self, options: Iterable[str], prompt: str, *, optional: bool = False, seat: Optional[int] = None, none: str = "") -> Any:
+        """One card or permanent of ``options``; None for none, where that is allowed (``none``: what that does)."""
         options = tuple(options)
         if optional:
-            return self.choose(options + (None,) if options else (), prompt, seat=seat)
+            return self.choose(options + (None,) if options else (), prompt, seat=seat, none=none)
         if len(options) > 1 and len({alike(self.g, i) for i in options}) == 1:
             return options[0]       # seven Islands: no choice at all
         return self.choose(options, prompt, seat=seat)
@@ -1284,15 +1294,17 @@ class Ctx:
                     put_card(g, it.src, "exile" if it.how == "flashback" else "grave")
                 return
 
-    def search_basic(self, to: str, prompt: str = "Find a basic land") -> Optional[str]:
-        """One basic land of each name is offered; the library is shuffled by the caller when it is done."""
+    def search_basic(self, to: str, prompt: str = "Find a basic land", *, may: bool = False) -> Optional[str]:
+        """One basic land of each name is offered; the library is shuffled by the caller when it is done. ``may``: one can do
+        without, which is only asked where a card on top is known and would be lost."""
         g, seat = self.g, self.ctl
+        may = may and bool(g.lib[seat]) and g.lib[seat][0] in g.known[seat]
         g.peeks[seat] += 1
         first: dict[str, str] = {}
         for oid in sorted(g.lib[seat]):     # not in the library's order: that is nobody's to know
             if g.obj[oid].card.name in BASIC:
                 first.setdefault(g.obj[oid].card.name, oid)
-        found = self.pick([first[n] for n in sorted(first)], prompt)
+        found = self.pick([first[n] for n in sorted(first)], prompt, optional=may, none="Keep the library as it is")
         if found is not None:
             if to == "hand":
                 self.to_hand(found)
@@ -1755,9 +1767,9 @@ def _place_trigger(g: Game) -> None:
         picked: tuple = it.tg
         n = len(picked)
         if n < len(it.specs):
-            options: list[Optional[str]] = [r for r in legal_targets(g, it.specs[n], it.ctl, src, it.card) if r not in picked]
+            options: list[Any] = [r for r in legal_targets(g, it.specs[n], it.ctl, src, it.card) if r not in picked]
             if it.specs[n].optional and options:
-                options.append(None)
+                options += _instead(it.specs[n]) or [None]
             if not options:
                 if n == 0 and not it.specs[n].optional:
                     return               # nothing to aim at: the ability is gone
@@ -1781,16 +1793,25 @@ def _place_trigger(g: Game) -> None:
     _aimed(g, it)
 
 
+def _instead(spec: Spec) -> list[tuple[str, str]]:
+    """What may be done instead of aiming, where that is several things to choose from."""
+    return [("mode", way) for way in spec.optional] if isinstance(spec.optional, tuple) else []
+
+
 def being_aimed(g: Game, seat: int) -> Optional[Item]:
     """The waiting ability of this player's whose targets are being chosen, one after another."""
     return next((it for it in g.pending if it.ctl == seat and it.specs and len(it.tg) < len(it.specs)), None)
 
 
-def _trigger_target(g: Game, ask: Ask, option: Optional[str]) -> None:
+def _trigger_target(g: Game, ask: Ask, option: Any) -> None:
     it = being_aimed(g, ask.seat)
     assert it is not None
+    if isinstance(option, tuple):
+        it, option, was = it.replace(mode=1 + _instead(it.specs[len(it.tg)]).index(option)), None, it
+    else:
+        was = it
     more = 1 if option is not None else len(it.specs) - len(it.tg)   # "no more" ends an "up to two"
-    g.pending[g.pending.index(it)] = it.replace(tg=it.tg + (option,) * more)
+    g.pending[g.pending.index(was)] = it.replace(tg=it.tg + (option,) * more)
 
 
 def _takes_mine(g: Game, it: Item) -> bool:

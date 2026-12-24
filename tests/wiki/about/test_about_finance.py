@@ -7,10 +7,10 @@ import pytest
 
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
-from src.wiki import about
+from src.wiki import about, finance
 from src.wiki.about.finance import NEEDS, RULES, SERVED
-from tests.finance.table import at, do, table
-from tests.wiki.about.played import PLAYED, plays
+from tests.finance.table import at, attack, do, table
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("finance")}
 
@@ -61,6 +61,16 @@ def test_what_is_said_to_beat_a_trader_does(card):
                 assert gone == ("kills it at once" in said or "only while it has Debt" in said or "just 1 Debt" in said and debt == 1)
     f = table([card.name], ["Unicorn"], ["Day Trader"])
     assert ("no Credit" in SAID[card.name, f"What does {card.name} do, and when can it attack?"]) == (not can(f, "borrow", card.name))
+
+
+@pytest.mark.parametrize("card", [c for c in SERVED if c.kind == C.TRADER], ids=lambda c: c.name)
+def test_how_strong_a_trader_is_with_all_its_debt(card):
+    f = table([card.name], cash=0)
+    me, said = at(f, card.name), SAID[card.name, f"How strong is {card.name}?"]
+    assert f"It has {f.attack(me)} Attack and {f.health(me)} Health" in said
+    while can(f, "borrow", card.name):
+        do(f, "borrow", me, 1)
+    assert (f"it has {f.attack(me)} Attack" in said) == (me.debt > 0) != ("no Debt" in said)
 
 
 @pytest.mark.parametrize("card", [c for c in SERVED if c.kind == C.HIDDEN], ids=lambda c: c.name)
@@ -416,3 +426,38 @@ def test_brackets_name_cards():
     names = {c.name for c in SERVED}
     for (_, ask), answer in SAID.items():
         assert set(re.findall(r"\[([^\]]+)\]", answer)) <= names, ask
+
+
+@plays("finance", "Can I end my turn without doing anything?", "How many cards do I draw each turn?", "Can I do something in their turn?", "Where do used cards go?", "How many copies of a card are in a deck?", "How do I get rid of a fixture?")
+def test_what_a_turn_brings():
+    assert asked_out_of_turn("finance") == {"block"}
+    f = table([], ["Piggy Bank"], ["Short Sale", "Audit", "Audit"], library=("Hare", "Fox", "Stag", "Pike"))
+    assert not any(m[0] == "send" for m, _ in C.legal(f))
+    do(f, "play", "Audit", "Piggy Bank")
+    assert not f.seats[1].fixtures and [c.name for _, c in f.seats[0].discard] == ["Audit"]
+    assert [c.name for c in SERVED if "estroy a fixture" in c.text] == ["Audit"]
+    had = len(f.seats[0].hand)
+    f.seats[0].floor += table([("Unicorn", 2)]).seats[0].floor
+    next_turn(f)
+    assert len(f.seats[0].hand) == had + 1 and capital(f)[0] < 30 and f.seats[0].cash <= C.CASH_MOST, "the bill came, and the 9 Cash are gone"
+    lists = [[c.count for c in d.cards] for d in finance.build().decks]
+    assert {max(n) for n in lists} == {2} and {sum(n) for n in lists} == {30}
+
+
+@plays("finance", "Can I attack more than once a turn?", "Do I have to attack?", "Does the blocker hit back?", "What happens when nobody blocks?", "Does what is left over go through a blocker?")
+def test_an_attack():
+    assert [c.name for c in SERVED if "attack once more" in c.text] == ["After Hours"]
+    f = table(["Unicorn", "Hare"], ["Day Trader"], ["After Hours"])
+    assert ("end",) in [m for m, _ in C.legal(f)]
+    n = f.attack(at(f, "Hare"))
+    attack(f, "Hare")
+    assert capital(f) == (30, 30 - n) and not can(f, "send", "Unicorn")
+    do(f, "play", "After Hours", "Hare")
+    assert can(f, "send", "Unicorn") and can(f, "send", "Hare")
+    for name in ("Hare", *(c.name for c in SERVED if C.TRAMPLES in c.keywords)):
+        f = table([name], ["Day Trader"])
+        me, there = at(f, name), at(f, "Day Trader")
+        me.attack = me.health = 9
+        over = f.attack(me) - f.health(there)
+        attack(f, name, blocks={name: "Day Trader"})
+        assert me.damage > 0 and capital(f)[1] == 30 - (0 if name == "Hare" else over)
