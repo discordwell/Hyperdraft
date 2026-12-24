@@ -99,6 +99,10 @@ and 18, and 18 and 14 for the marks.
   sign only while a card or a part of hers reads it. New Boots has a bare floor and no sign. The picture over her health
   goes.
 - The ring on the thing, the numbers chalked on the stage and the prices on LAND and RIDE ON stay as they are.
+- **RIDE ON pointed at** strikes each symbol that would go off the bar, on the card in the line it came with, in the colour
+  of a loss; before the lower number she would have stands the one she has, struck and smaller.
+- **The names under the signs** (the setting Names, off) stand under what a foe will do and under the parts of RIDE ON's
+  price. In the lesson they stand whatever the setting is, and its last answer says where to turn them on.
 
 **Pointed at, or held with a finger,** the sentence unfolds again where it stood, as large as at the start. Under it, small:
 what the sentence leaves out and she needs here, in two plain sentences at most (`more`), how far it is ("Now: two left"),
