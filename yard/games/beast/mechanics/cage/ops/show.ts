@@ -30,8 +30,8 @@
 // Hype as it began) is set back at its end (`played`) and at each turn's start, so a card that does nothing leaves the
 // state as it found it (index.ts `spentForNothing` compares the cage before and after a dry play).
 
-import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
-import type { CagePort, CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
+import type { CountDef, EncSim } from "../../../../../packages/core/src/index.ts";
+import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
@@ -423,15 +423,8 @@ function counts(): readonly CountDef[] {
       // A3 r2 (TT-7): its makers named from the pack.
       says: `${makersOf(["onCamera", "onCameraLoose"], { one: "puts", many: "put" })} this on it. Each card of mine that frightens it gives me that much Hype, and my cards that read Hype turn it into Fright or Block.`,
       // Raised by Thumbnail Face and Like and Subscribe; it goes only with the thing, into a cell. Taken away, the cards
-      // that reach it give no Hype (Hype, another count, moves). A3 r1 fixer: it claimed a foe's health as well, through
-      // the reader played after, and taken away on 284 steps it never did; what it does is Hype's. A3 r2: Thumbnail Face
-      // reads Hype now, so a deck of On Camera's makers lands its Hype as Fright, and play shows it (7 fights of 55,
-      // its move most seen past the Hype itself): it claims that again. The referee's G3: Thumbnail Face reads Hype as
-      // Block (as Fright it held The Unboxing's act), so its deck still shows the Hype, and the move play shows most past
-      // the Hype is Block (content.counts-explained in the lane: 46 fights of 55, Block in 13, a foe's health in none).
-      // A4 r2 (content.counts-explained, LN172): read on both players' runs (24, the first-time player's beside the
-      // greedy's), the move play shows most past the Hype is a foe's health (49 steps in 13 fights; Block 32 in 28), as
-      // the sentence's "into Fright" says: it claims both, as the sentence says both.
+      // that reach it give no Hype. A card that reads Hype after its own Fright frightens by it (The Unboxing), and under
+      // The Front Row it is Block too, as the sentence says.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }, { move: "hurts", when: "card" }, { move: "guards", when: "card" }] },
       mechanic: "the show",
     },

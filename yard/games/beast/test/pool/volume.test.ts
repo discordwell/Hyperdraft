@@ -198,6 +198,27 @@ describe("Louder!: every Loud number counts once more, twice more on its better 
   });
 });
 
+describe("Make Some Noise!: a Loud big enough for its face lands once more this fight", () => {
+  const BIG = { nerve: 900, push: 3 };
+  it("the plain one for a Loud of 3 or more, the better one for 2 as well, its own Loud 3 among them, and copies add", () => {
+    const lands = (tiers: readonly ("base" | "upgraded")[], loud: number): number => {
+      const r = fakeRoom([BIG]);
+      for (const tier of tiers) playKind(r, "make_noise", null, undefined, tier);
+      const f = r.fright(1);
+      applyCardEv(r.s, r.port, "loud", loud, null, r.ctx);
+      return (r.fright(1) - f) / loud;
+    };
+    expect([1, 2, 3].map((n) => lands(["base"], n))).toEqual([1, 1, 2]);
+    expect([1, 2, 3].map((n) => lands(["upgraded"], n))).toEqual([1, 2, 2]);
+    expect([1, 2, 3].map((n) => lands(["base", "upgraded"], n))).toEqual([1, 2, 3]);
+    for (const tier of TIERS) {
+      const r = fakeRoom([BIG]);
+      playKind(r, "make_noise", null, undefined, tier);
+      expect(r.fright(1)).toBe(2 * 3);
+    }
+  });
+});
+
 describe("Encore's better face: as loud as the loudest card he has played this turn", () => {
   const BIG = { nerve: 900, push: 3 };
   const encore = (r: Room): number => {
@@ -286,8 +307,8 @@ describe("the Volume's words, as the cage renders them", () => {
   const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
   it("each new card says what it does at both faces", () => {
     expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Calm the cage. Frighten every loose thing 2, plus the push calmed. ⅓ of it becomes bars. Quiet.",
-      "Calm the cage. Frighten every loose thing 2, plus 1½ times the push calmed. ⅓ of it becomes bars. Quiet.",
+      "Calm the cage. Frighten every loose thing 4, plus the push calmed. Quiet.",
+      "Calm the cage. Frighten every loose thing 4, plus 1½ times the push calmed. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
       "Frighten a thing 4, +3 for each Loud this turn, never more than it needs. Quiet.",

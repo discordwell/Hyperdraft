@@ -241,8 +241,8 @@ describe("the cage's value: its state in health at a search's leaf", () => {
   });
 
   it("a won fight's leaf carries the cells' prize money, by the square of their heads, and only that is multiplied by runWorth", () => {
-    const won = (cells: readonly (readonly ("safe" | "euclid" | "keter")[])[], trophies: readonly TrophyKey[] = []) =>
-      edit(fightOf("moth", STARTER_DECK, { trophies }), (es, c) => {
+    const won = (cells: readonly (readonly ("safe" | "euclid" | "keter")[])[]) =>
+      edit(fightOf("moth", STARTER_DECK), (es, c) => {
         c.cells = cells.map((classes) => ({ heads: classes.length, kinds: [], classes: [...classes], row: 0, hundred: false }));
         es.enc.enemies = [];
         es.enc.outcome = "victory";
@@ -252,8 +252,6 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     const s = won([["safe", "safe", "safe"], ["safe"], ["safe"]]);
     expect(value(s)).toBeCloseTo(11 * prize, 9);
     expect(value(s, fixture, 3)).toBeCloseTo(33 * prize, 9);
-    // Mixed Bag doubles a cell of two classes or more.
-    expect(value(won([["safe", "keter"]], ["mixed_bag"]))).toBeCloseTo(8 * prize, 9);
     // At an open leaf with no cell, runWorth changes nothing.
     const open = fightOf("moths", STARTER_DECK);
     expect(value(open, fixture, 3)).toBeCloseTo(value(open), 9);

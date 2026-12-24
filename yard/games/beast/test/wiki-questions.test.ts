@@ -214,15 +214,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(cards(take(paid, (a) => a.t === "skipCard"))).toBe(cards(paid));
     },
   },
-  "commentary-loud": {
-    says: "fact",
-    shows: "Reaction Shot, quiet, frightens the moth 2 by the trophy's Loud and draws nothing. Hype Man, loud by itself, frightens it 5 more and draws one.",
-    plays: [
-      {
-        setup: { ...TENANT([card("Shot", "reaction_shot"), card("Man", "hype_man"), ...DUCKS(8)]), relics: [trophyId("commentary")] },
-        script: [play("Shot"), now(...thing(0, { fright: 2 }), { check: "hand", is: ["Man", "Duck1", "Duck2", "Duck3"] }), play("Man"), now(...thing(0, { fright: 7 }), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Duck4"] })],
-      },
-    ],
+  "clearance-last": {
+    says: "no",
+    shows: "A Gift Card used up at 40 health costs 1. At 1 health it costs none, and the fight goes on.",
+    plays: ([[40, 39], [1, 1]] as const).map(([before, after]) => ({
+      setup: { ...TENANT([card("Gift", "gift_card"), ...DUCKS(8)]), hp: before, relics: [trophyId("clearance")] },
+      script: [play("Gift"), now(hp(after), ...thing(0, { fright: 4 }))],
+    })),
   },
   "hits-count": {
     says: "fact",
@@ -246,10 +244,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         script: [
           play("Thumb", "Y"),
           play("Mega"),
-          now(...thing(0, { fright: 7 }), seen("hype", 2)),
+          now(...thing(0, { fright: 8 }), seen("hype", 2)),
           // His 2 Hype and 4, which the thing pays 1 for; then his 3 and 4, paid 1 again; then Loud 1.
           play("Shoulder", "Y"),
-          now(...thing(0, { fright: 7 + (2 + 4) + (3 + 4) + 1 }), seen("hype", 4)),
+          now(...thing(0, { fright: 8 + (2 + 4) + (3 + 4) + 1 }), seen("hype", 4)),
         ],
       },
     ],
@@ -493,10 +491,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hiding-mark": {
     says: "fact",
-    shows: "The shoes hiding in the crates show no move, and none after a card's Loud. A card aimed at them shows it, even while they are in the air. Found You! aimed at a moth shows it too.",
+    shows: "The shoes hiding in the crates show no move, and none after a card's Loud. A card aimed at them shows it, even while they are in the air.",
     plays: [
       { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Shoes", "none")), play("Hello"), now(intent("Shoes", "none")), play("Bed", "Shoes"), now(intent("Shoes", "Every Toe to You: winds up, and hits for 6 next turn"))] },
-      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Surprise", "surprise"), card("Found", "found_you"), ...some(3, "Duck", "duck")]), script: [play("Surprise", "M2"), now(intent("Shoes", "none")), play("Found", "M1"), now(intent("Shoes", "Every Toe to You: winds up, and hits for 6 next turn"))] },
     ],
   },
   "hype-use": {

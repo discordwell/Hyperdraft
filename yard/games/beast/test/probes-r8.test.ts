@@ -161,19 +161,14 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(lines.filter((l) => l.includes("No card in your deck reads Hype yet."))).toHaveLength(1);
   });
 
-  // Looker-screen S4: Mixed Bag doubled a cell's pay, and the reason the line gave did not add up to the pay.
-  it("S4: a pay Mixed Bag doubles names it", () => {
-    // The Drain: two Drain Hands (Euclid) and a Safe thing, one cell of three of two classes: 9, once more for the second
-    // class (A3 r1, the fixer's F1), 18.
-    const pay = (relics: readonly TrophyKey[]): string => {
-      const s = ed(packFight(STARTER, { fight: "drain", relics }), (es, c) => {
-        for (const e of es.enc.enemies) putIn(es, c, e.uid);
-        c.bars = 60;
-      });
-      return told(s, (k) => k === "endTurn:press").lines.find((l) => l.startsWith("Your cells pay"))!;
-    };
-    expect(pay(["mixed_bag"])).toBe("Your cells pay 18 prize money: each pays the square of how many are in it, and Mixed Bag pays a cell once more for each class past the first.");
-    expect(pay([])).toBe("Your cells pay 9 prize money: each pays the square of how many are in it.");
+  // Looker-screen S4: the reason the line gave did not add up to the pay.
+  it("S4: the line of a pay says how it came to that", () => {
+    // The Drain: two Drain Hands and a third thing, one cell of three.
+    const s = ed(packFight(STARTER, { fight: "drain" }), (es, c) => {
+      for (const e of es.enc.enemies) putIn(es, c, e.uid);
+      c.bars = 60;
+    });
+    expect(told(s, (k) => k === "endTurn:press").lines.find((l) => l.startsWith("Your cells pay"))).toBe("Your cells pay 9 prize money: each pays the square of how many are in it.");
   });
 
   // Looker-screen S5: Slam the Door on a short cage shut nothing, and nothing said so.

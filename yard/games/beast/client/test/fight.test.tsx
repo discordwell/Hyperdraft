@@ -624,7 +624,7 @@ describe("a door shut on the things in the cage", () => {
     const won = press(s, o.turn!.ends.find((e) => e.payload === "press")!.key);
     const r = engine.observe(won);
     expect(r.screen.view).toBe("reward");
-    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }], mixed: false });
+    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }] });
     expect(won.run.gold - s.run.gold).toBe(4);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });

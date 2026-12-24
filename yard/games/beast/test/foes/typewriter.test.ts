@@ -80,7 +80,7 @@ describe("the Typewriter", () => {
     expect(fright(f, 1)).toBe(10);
     const now = cageOf(f);
     const then = atDoor(f);
-    expect([then.noise, then.bigPlayed, then.sound]).toEqual([now.noise, now.bigPlayed, now.sound]);
+    expect([then.noise, then.sound]).toEqual([now.noise, now.sound]);
     const turn = asShown(f);
     expect([turn.signs.map((x) => x.n), fright(turn.after, 1)]).toEqual([[10], 20]);
   });

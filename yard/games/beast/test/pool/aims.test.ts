@@ -135,12 +135,12 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     expect(r.s.hype - hype).toBe(4 * camera);
   });
 
-  it("Seeker's Lamp: Jittery answers every hit at the Lamp's rate, and the thing's push goes up once", () => {
+  it("Seeker's Lamp: every hit frightens 3 more beside what Jittery adds, and the thing's push goes up once", () => {
     const held = room([BIG, BIG], ["seekers_lamp"]);
     on(held, "peekaboo", 1);
     const once = room([BIG, BIG], ["seekers_lamp"]);
     on(once, "surprise", 1);
-    expect(answered(held)).toBe(3 * 3 * 3);
+    expect(answered(held)).toBe(3 * (3 + TROPHY_NUMBERS.seekers_lamp.fright));
     const push = (r: Room): number => kitOf(r.s, r.port, r.ctx).pushOf(r.port.things()[0]!);
     expect(push(held)).toBe(push(once));
   });
@@ -151,7 +151,7 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
       on(r, "over_shoulder", 1, 1);
       return r.fright(2);
     };
-    expect(loudOn(["second_camera"])).toBe(loudOn([]) + 1);
+    expect([loudOn(["second_camera"]), loudOn(["second_camera", "bullhorn"])]).toEqual([loudOn([]) + 1, loudOn([]) + 2]);
   });
 
   it("a thing that hides is found by the first hit, once", () => {

@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { cloneState, moduleRelicText, newRun, relicId, rngKeys, rollCardOffer, seed } from "../../../../packages/core/src/index.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { STATUS_LIST, applyCardEv, statusNames, statusesOn } from "../../mechanics/cage/rules.ts";
-import { cellPay } from "../../mechanics/cage/value.ts";
 import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import { BUILT_TROPHY_KEYS, DARE_TROPHIES } from "../../mechanics/types.ts";
@@ -110,14 +109,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   // B4 and B3: Megaphone and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
   it("F4: every probe power and this turn's switch counts its copies", () => {
     const r = fakeRoom([BIG]);
-    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, 1, null, r.ctx);
+    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, ev === "amp" ? 0 : 1, null, r.ctx);
     expect([r.s.powers.amp, r.s.powers.scaffold, r.s.megaphone, r.s.louder]).toEqual([3, 3, 3, 3]);
-  });
-
-  // The fixer's F1: Mixed Bag pays a cell once more for each class past the first, with no cap at two.
-  it("F1: Mixed Bag pays a cell of three classes three times, of two twice, of one once", () => {
-    const cell = (classes: readonly ("safe" | "euclid" | "keter")[]) => ({ heads: 3, classes });
-    expect([cellPay(cell(["safe", "euclid", "keter"]), true), cellPay(cell(["safe", "euclid", "euclid"]), true), cellPay(cell(["safe", "safe", "safe"]), true), cellPay(cell(["safe", "euclid", "keter"]), false)]).toEqual([27, 18, 9, 9]);
   });
 
   // TT-0.2 (a built defect): panic's sentence named noise alone, where a scare bigger than the nerve left panics too.

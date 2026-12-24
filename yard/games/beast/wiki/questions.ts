@@ -233,7 +233,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hiding-mark",
       q: "What does the question mark over a thing mean?",
-      a: `The question mark means the thing is hiding, so you can't see its next move. Aim any card at it and its move shows. ${cardName("found_you")} finds every hiding thing at once.`,
+      a: `The question mark means the thing is hiding, so you can't see its next move. Aim any card at it and its move shows.`,
       also: ["How do I find a hiding thing?", "How do I see a hidden intent?", "Why can't I see what it will do?"],
     },
   ],

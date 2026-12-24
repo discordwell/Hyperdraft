@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { relicPool, relicText, newRun, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
-import { PLAIN, TROPHIES, TROPHY_NUMBERS } from "../content/relics.ts";
+import { PLAIN, TROPHIES } from "../content/relics.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { moves, played, roomsOf } from "./helpers/trophy-moves.ts";
@@ -25,13 +25,13 @@ describe("a trophy by itself", { timeout: 1_200_000 }, () => {
 
   it("says every number of its plain use on its face", () => {
     for (const [k, u] of Object.entries(PLAIN) as [TrophyKey, Readonly<Record<string, unknown>>][]) {
-      const numbers = Object.entries(u).flatMap(([what, n]) => (typeof n === "number" && !(what === "draw" && n === 1) && what !== "spook" ? [k === "bedtime" ? n + 1 : k === "seekers_lamp" && n === 1 ? TROPHY_NUMBERS.seekers_lamp.times : n] : []));
+      const numbers = Object.entries(u).flatMap(([what, n]) => (typeof n === "number" && !(what === "draw" && n === 1) && what !== "spook" ? [k === "bedtime" ? n + 1 : n] : []));
       for (const n of numbers) expect(textOf(k), k).toMatch(new RegExp(`\\b${n}\\b`));
     }
   });
 
-  it("says it in twenty words, but for a boss's, which has a price to say, and Everything Must Go, which names three cards", () => {
-    const long = TROPHY_KEYS.filter((k) => TROPHIES[k].rarity !== "boss" && k !== "must_go" && textOf(k).split(/\s+/).length > 20);
+  it("says it in twenty words, a boss's price among them", () => {
+    const long = TROPHY_KEYS.filter((k) => textOf(k).split(/\s+/).length > 20);
     expect(long.map(textOf)).toEqual([]);
   });
 
@@ -51,7 +51,6 @@ describe("a trophy by itself", { timeout: 1_200_000 }, () => {
       ["double", "teleprompter"],
       ["whistle", "popper"],
       ["padded", "popper"],
-      ["bedtime", "blackout"],
     ];
     const first = (k: TrophyKey): number => Math.min(...(TROPHIES[k].acts ?? [1]));
     for (const [a, b] of pairs) expect(first(b), `${a}, then ${b}`).toBeGreaterThan(first(a));

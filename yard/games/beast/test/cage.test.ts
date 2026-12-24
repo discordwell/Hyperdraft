@@ -654,12 +654,6 @@ function promise22(game: Game): void {
 describe("promise 22: a cell pays prize money by the square of its head count, and nothing else", () => {
   it("promise 22: cells of 3, 1 and 1 pay 11, on turn 3 and on turn 30, and the fight's reward is the same", () => promise22(fixture));
 
-  it("Mixed Bag pays a cell of two classes or more twice, and a cell of one class once", () => {
-    const mixed = [cell(2, ["keter", "safe"])];
-    expect(payOn(fixture, 3, mixed).paid).toBe(4 + 1);
-    expect(payOn(fixture, 3, mixed, ["mixed_bag"]).paid).toBe(8 + 1);
-  });
-
   it("break: a pay that grows with the turns a fight took, caught by promise 22", () => {
     const slow: Mechanic = {
       ...cage,
