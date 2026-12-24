@@ -12,7 +12,8 @@ import type { State as Fighting } from "../fight/types.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
-import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
+import { plusOf } from "../rules/plus.ts";
+import type { Act, CardInDeck, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
 import { BOSS_STARTS } from "./boss-starts.ts";
 import look from "./look-run.json" with { type: "json" };
@@ -84,7 +85,7 @@ export function groupName(id: string): string {
 }
 /** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). A boss's name has its "The" or wants none: "against Appeal". */
 export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && GROUPS[id]?.rank !== "boss" && !name.startsWith("The ") ? `The ${name}` : name; }
-export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
+export const cardName = (c: Pick<CardInDeck, "id" | "way" | "both">): string => `${tongue.name(c.id)}${plusOf(c)}`;
 
 /** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */
 function print(x: unknown): string {
@@ -123,6 +124,8 @@ function actOf(s: RunState, key: string): Act {
 }
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
+/** What is offered, by its name. */
+const offered = (id: string, of: readonly CardOffer[] | undefined): string => { const c = of?.find((x) => x.id === id); return c === undefined ? nameOf(id) : cardName(c); };
 /** What an action is called: a control's name for a reader of the screen, and its tooltip where it has no other. */
 function said(obs: Observation, a: Act): string {
   const { page } = obs;
@@ -130,11 +133,11 @@ function said(obs: Observation, a: Act): string {
   switch (a.do) {
     case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
     case "feed": return CHART.feed.title;
-    case "graft": return `${WRECKS.graft}: ${nameOf(a.card)}`;
+    case "graft": return `${WRECKS.graft}: ${offered(a.card, "ask" in page && page.ask === "wrecks" ? page.wrecks[a.wreck]?.parts : undefined)}`;
     case "eat": return WRECKS.eat;
     case "strip": return WRECKS.strip;
     case "arm": return nameOf(a.kind);
-    case "take": return nameOf(a.card);
+    case "take": return offered(a.card, "ask" in page && page.ask === "parts" ? page.cards : undefined);
     case "none": return PARTS.none;
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];

@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { CardInDeck, CardOffer } from '../rules/types.ts';
 import { Does, Grip } from '../client/card.tsx';
-import { nameOf } from '../client/engine.ts';
 import { faceOf, piles, waysOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
@@ -16,6 +15,7 @@ import { Choice, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Pointing, Will } from '../client/point.ts';
 import { point } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
+import { Signed } from '../client/signed.tsx';
 import { FURTHER, HOME, PAIR, PICKS, ROOM, SEAM } from '../client/words.ts';
 import { Dust } from './drift.tsx';
 import { ASKS, Asking, IN, LIES, OUT, Over, SMALLER, laidBy, tipOf, useLater } from './grow.tsx';
@@ -102,7 +102,7 @@ export function AskRoom(props: Props) {
   const parts = askedOf(props, piles(racks.flatMap((r) => (r.holds === 'part' ? [r.card] : []))), 'over', (c) => ({ will: { goes: rackOf(c.uid) } }));
   const waits: Item | null = page.card === null ? null : { is: 'part', id: 'waits', n: 1, card: page.card };
   const box: readonly Asked[] = last < 0 ? [] : [{ one: { is: 'container', id: 'container', n: obs.containers, note: SEAM.brings(obs.containers), box: [last, racks.length] }, k: 'over:container', control: 'over', tells: { will: { containers: obs.containers - 1, goes: last } } }];
-  return <Asks props={props} at="room" goal="black" does="loose" back={false} {...ASKS.room(page.card === null ? null : nameOf(page.card.id))} waits={waits} shows={(one) => [{ tag: GOES, way: 'goes', one: { ...one, n: 1 } }]} all={[...box, ...parts]} />;
+  return <Asks props={props} at="room" goal="black" does="loose" back={false} {...ASKS.room(page.card === null ? null : faceOf(page.card).name)} waits={waits} shows={(one) => [{ tag: GOES, way: 'goes', one: { ...one, n: 1 } }]} all={[...box, ...parts]} />;
 }
 /** Over the one that goes. */
 const GOES = 'cut loose';
@@ -113,7 +113,7 @@ const NEEDS = 'waiting';
 function Fork({ props, page, card, pays }: { readonly props: Props; readonly page: AskOf<'further'>; readonly card: CardInDeck; readonly pays: string }) {
   const { box, model, send } = props, obs = model.obs!, root = useRef<HTMLDivElement>(null), phone = isPhone(box), { wide, low, under, pull, letters: [least, most] } = FORK[phone ? 'phone' : 'desk'], down = low * box.size.h, stand = { ...standsOf(box), y: standsOf(box).y + down }, back = stand.y - 0.026 * stand.w;
   const row = rowOf(box, 3, 3, wide), will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
-  const ways = waysOf(card.id), all = ([['own', FURTHER.own], ['now', PAIR.now], ['metal', FURTHER.metal]] as const).map(([way, tag], arm) => { const one: CardOffer = ways.find((c) => c.way === way) ?? card, at = row[arm]!; return { way, tag, arm, one, face: faceOf(one), has: inHand({ is: 'part', id: way, n: 1, card: one }), at: { ...at, thing: { ...at.thing, y: at.thing.y + down } } }; });
+  const ways = waysOf(card.id), all = ([['own', FURTHER.own], ['now', PAIR.now], ['metal', FURTHER.metal]] as const).map(([way, tag], arm) => { /* one that has grown the other way already will have both */ const is = ways.find((c) => c.way === way), one: CardInDeck | CardOffer = is === undefined ? card : card.way === null || card.way === way ? is : { ...is, both: true }, at = row[arm]!; return { way, tag, arm, one, face: faceOf(one), has: inHand({ is: 'part', id: way, n: 1, card: one }), at: { ...at, thing: { ...at.thing, y: at.thing.y + down } } }; });
   const pulled = usePull(props, root, Object.fromEntries((['own', 'metal'] as const).map((way) => [way, { open: true, skin: true, way: () => ({ x: 0, y: -pull * box.scale }), tells: { will } }])), { takes: () => LIES }), { held, near, far } = pulled;
   const there = useThere(all.flatMap((a) => a.has.pictures)), taken = held?.is === 'done' ? held.id : null, laid = useLater(taken !== null, OUT), share = held === null ? 0 : far(held.id);
   // They are smaller by as much as the longest words need over the one that is pulled up.
@@ -132,7 +132,7 @@ function Fork({ props, page, card, pays }: { readonly props: Props; readonly pag
         {all.map(({ way, tag, face, at, has }) => {
           if (!there(has.pictures)) return null;
           const told = (
-            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{way === 'now' ? tag : <Named {...PICKS.grow(tag)}>{tag}</Named>}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span>{face.name}</b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
+            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{way === 'now' ? tag : <Named {...PICKS.grow(tag)}>{tag}</Named>}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span><Signed>{face.name}</Signed></b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
           );
           return way === 'now'
             ? <span key={way} className="hf-thing-at lk-now" data-solid="" style={{ left: at.all.x - at.all.w / 2, top, width: at.all.w, height: back - top, opacity: 1 - share }}>{told}</span>

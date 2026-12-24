@@ -18,6 +18,7 @@ import type { Props } from '../client/parts.tsx';
 import { Choice, Exchange, Go, Page, barOf } from '../client/parts.tsx';
 import { usePoint } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
+import { Signed } from '../client/signed.tsx';
 import { GRAVES, PICKS } from '../client/words.ts';
 import { url } from './art.ts';
 import { fitted, standing } from './calls/call.ts';
@@ -71,7 +72,7 @@ export function FieldPage(props: Props) {
               <Choice k={t.key} className="lk-answer" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined, will: {} } : { maybe: { is: 'card' as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send })}>
                 <i className="lk-zone" style={{ left: (each - wide) / 2, bottom: room.words - room.mid - room.high / 2, width: wide, height: room.high }} />
                 <Hands n={t.hands} size={phone ? 14 : 24} />
-                <b><Named {...PICKS[t.lifted ? 'back' : 'take'](name)}>{name}</Named></b>
+                <b><Named {...PICKS[t.lifted ? 'back' : 'take'](name)}><Signed>{name}</Signed></Named></b>
                 {face === null ? <span className="lk-gives">{t.words}</span> : <span className="lk-brings"><Grip face={face} size={phone ? 17 : 32} /><span><Does face={face} /></span></span>}
               </Choice>
               {!t.lifted && !t.open && <i className="lk-zone" data-solid="" style={{ left: (each - wide) / 2 + 8, top: room.mid - room.high / 2, width: wide, height: room.high }} />}

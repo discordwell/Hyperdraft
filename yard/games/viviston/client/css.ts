@@ -32,7 +32,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 
 .hf { position: absolute; inset: 0 auto auto 0; font-family: var(--font-body); font-size: 16px; line-height: 1.32; color: var(--game-chalk); user-select: none; -webkit-user-select: none; --on: var(--game-chalk); }
 /* No word on a desk is smaller than this: 16.3 pixels in a window 934 high, 18.8 in one 1080 high, for a page grows with its window (asked for so by the lead, 2026-12-23). */
-.hf, :root { --least: 15.7px; } .hf[data-form="phone"] { --least: 0px; } @media (max-height: 500px) { :root { --least: 0px; } }
+.hf, :root { --least: 15.7px; --sign: 14px; } .hf[data-form="phone"] { --least: 0px; --sign: 12px; } @media (max-height: 500px) { :root { --least: 0px; --sign: 12px; } }
 .hf h1, .hf h2, .hf h3 { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: none; letter-spacing: 0; line-height: 1.05; }
 .hf p { margin: 0; }
 .hf small { font-size: max(var(--least), .82em); }
@@ -153,6 +153,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* On a picture that has a dark ground of its own it is light. */
 .hf-card[data-ground="true"] > .hf-grip-of { color: #f1f5f7; } .hf-card[data-ground="true"] > .hf-grip-of b { text-shadow: 0 0 .1em #14181d, 0 0 .2em #14181d, 0 0 .3em #14181d; } .hf-card[data-ground="true"] > .hf-grip-of > span { filter: drop-shadow(0 0 2px #14181d); } .hf-card[data-ground="true"] > .hf-grip-of[data-changed="true"] { color: #a9e3d3; }
 .hf-card-name > i { display: block; font-size: max(var(--least), .8em); font-weight: 400; } .hf-times { font-size: .92em; color: var(--game-faded); white-space: nowrap; }
+/* The sign of a part that was made better, on paper and on the dark: it is never smaller than this, however small its name is, and its line is as high as without it. */
+.hf-signed { white-space: nowrap; } .hf-plus { font: 700 max(var(--sign), 1.1em)/0 var(--font-display); margin-left: .05em; color: var(--game-plus); --edge: #2a1018; text-shadow: .05em 0 var(--edge), -.05em 0 var(--edge), 0 .05em var(--edge), 0 -.05em var(--edge), 0 0 .22em var(--edge); }
 /* Whose it was, and how rare it is. */
 .hf-kin { display: flex; align-items: center; gap: .5em; font-size: max(var(--least), 12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 12px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }

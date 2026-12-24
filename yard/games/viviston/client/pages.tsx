@@ -22,6 +22,7 @@ import { boxPart, racksOf } from "./her.ts";
 import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
+import { Signed } from "./signed.tsx";
 import { ABOARD, ARM, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
@@ -261,7 +262,7 @@ export function RoomPage(props: Props) {
   const cell = table.size > 0 ? table : { w: tile, h: tile * 1.02, cols: Math.min(racks.length, Math.floor((wide + gap) / (tile + gap))) };
   return (
     <Page {...props} at="room" rest={table.top}>
-      <Head under={page.card === null ? ROOM.lost : ROOM.waits(nameOf(page.card.id))}>{ROOM.title}</Head>
+      <Head under={page.card === null ? ROOM.lost : <Signed>{ROOM.waits(faceOf(page.card).name)}</Signed>}>{ROOM.title}</Head>
       <div className="hf-room">
         {page.card !== null && <PartCard card={page.card} w={cardW} phone={phone} />}
         <span className="hf-racked" style={{ gridTemplateColumns: `repeat(${cell.cols}, ${cell.w}px)`, gap }}>

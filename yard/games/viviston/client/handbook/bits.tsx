@@ -19,6 +19,7 @@ import { painted, partPicture } from "../art.ts";
 import { Grain, Grip, Hide, Kin, TALL, picOf } from "../card.tsx";
 import { faceOf, lineOf } from "../face.ts";
 import { madeBy } from "../whose.ts";
+import { Signed } from "../signed.tsx";
 import type { MarkName } from "../marks.tsx";
 import { Face, Figure, Hand, Hands, Mark, STOP_MARK, StopBadge } from "../marks.tsx";
 
@@ -202,7 +203,7 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   }, [id, way, w, h, foot === undefined]);
   // As on a card (`PartCard`): a twentieth stays free below the words, and the last line hangs down a little.
   const pic = Math.max(0.2, Math.min(0.62, 0.95 - (words + size * 0.25) / h));
-  const said = <><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</>, sign = way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>;
+  const said = <><b className="hf-card-name"><Signed>{view.name}</Signed>{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</>, sign = way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>;
   // In the new look it is no card: the part in her hand, and under it what it does, however long that is (asked for so, 2026-12-23).
   if (wanted) { const own = inHand(id), src = own?.src ?? partPicture({ id, way })?.url; return (
     <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} style={{ width: w, fontSize: `max(var(--least), ${Math.max(12.5, w * 0.057)}px)` }}>

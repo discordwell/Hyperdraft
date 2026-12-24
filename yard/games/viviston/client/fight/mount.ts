@@ -8,6 +8,7 @@ import type { Moment } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
 import { during, means, wordsOn } from "../steps/open.ts";
 import { Shelf } from "../steps/put.ts";
+import { signed } from "../../rules/plus.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Line } from "../../look/note.ts";
 import type { Told } from "./seam.ts";
@@ -21,6 +22,8 @@ export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: nu
 /** Milliseconds a card stays when the pointer has left what it is about (asked for so, 2026-12-23: within 100 all is back). While the pointer comes nearer to a card with a word on it that opens, they begin anew. */
 const LEAVES = 50;
 
+/** Words with the sign of a part that was made better in its own colour, as `<Signed>` has them on a page (`client/signed.tsx`). */
+const plussed = (text: string): readonly (string | HTMLElement)[] => signed(text).map((q) => { if (q.plus === "") return q.text; const el = Object.assign(document.createElement("span"), { className: "hf-signed" }); el.append(q.text, Object.assign(document.createElement("span"), { className: "hf-plus", textContent: q.plus })); return el; });
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
   if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
@@ -33,7 +36,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const line = (name: string, text: string | undefined): readonly HTMLElement[] => {
     if (text === undefined || text === "") return [];
     const p = Object.assign(document.createElement("p"), { className: name });
-    p.append(...bits(text).map((b) => { if (b.word === null) return b.text; const el = document.createElement("span"); el.dataset["word"] = b.word; el.textContent = b.text; return el; }));
+    p.append(...bits(text).flatMap((b): readonly (string | HTMLElement)[] => { if (b.word === null) return plussed(b.text); const el = document.createElement("span"); el.dataset["word"] = b.word; el.textContent = b.text; return [el]; }));
     return [p];
   };
   /** The card lies beside the hand: it stays while the pointer goes over to it, and as long as it is there, so that a word on it can be pointed at (asked for so by the lead, 2026-12-23). */
@@ -68,7 +71,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (fresh) {
       by = lastBy(); moment = now;
       const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
-      card.replaceChildren(...face, Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next), shelf.put(steps) ?? "");
+      const title = document.createElement("b"); title.append(...plussed(told.title));
+      card.replaceChildren(...face, title, ...line("words", told.words), ...line("now", told.now), ...line("next", told.next), shelf.put(steps) ?? "");
       during(card, now);
       // Neither the keys nor a finger rest on a word: what the words mean stands under them.
       if (by !== "mouse") card.append(...wordsOn(card).flatMap((w) => means(w, now) ?? []));
@@ -98,7 +102,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
-    if (note.textContent !== what.text) note.replaceChildren(what.text, thread);
+    if (note.textContent !== what.text) note.replaceChildren(...plussed(what.text), thread);
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
       const p = what.shy && what.moving ? null : (stage.clears ? clear(what.at, had) : null) ?? (stage.clears && what.shy ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, stage.readable, had));
