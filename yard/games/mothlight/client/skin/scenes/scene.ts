@@ -40,7 +40,9 @@ export type Scene = {
   /** How strong his lantern is; and how far over the water and how bright its light is there. */
   readonly lamp?: { readonly power?: number; readonly spill?: readonly [reach: number, power: number] };
   /** What it is lit by, where that is not his lantern, which is then a small light beside it. */
-  readonly fire?: { readonly at: V3; readonly color?: string; readonly power?: number };
+  readonly fire?: { readonly at: V3; readonly color?: string; readonly power?: number; /** How bright it burns once an answer is given, 1 as it did: it is taken, or fed. */ burns?(did: Now["did"]): number };
+  /** No glow, no specks and no moths about the main light: it is seen so close that its own pieces make its air. */
+  readonly bare?: true;
   /** Where an answer's drawing goes to and comes from: `road/spots.ts` has what each is. */
   readonly marks: { readonly gives: V3; readonly from: V3; readonly burns?: V3; readonly flame?: V3; readonly takes?: Readonly<Record<string, V3>> };
   /** What he does at each answer, by its id. What else an answer does, the pieces read off `Now.did`. */
@@ -55,8 +57,8 @@ export type Making = {
   readonly far: THREE.Group; readonly near: THREE.Group;
   /** Puts down what is gathered in a heap, by the one material all of it has or by `of`. */
   put(heap: Heap, how?: { readonly near?: boolean; readonly casts?: boolean; readonly of?: THREE.Material }): THREE.Mesh;
-  /** That material, `sways` for what hangs in the wind, or with a ground of its own (cove-stuff.ts). */
-  stuff(how?: { readonly sways?: boolean; readonly patches?: readonly string[]; readonly ground?: string }): THREE.Material;
+  /** That material, `sways` for what hangs in the wind, with a ground of its own, or a floor's (cove-stuff.ts). */
+  stuff(how?: { readonly sways?: boolean; readonly patches?: readonly string[]; readonly ground?: string; readonly rim?: number }): THREE.Material;
   /** A bank of mist that stands there and drifts. */
   mist(at: V3, wide: number, high: number, color: string, power: number): THREE.Mesh;
   onFrame(move: (now: Now) => void): void;
@@ -130,7 +132,7 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
     },
   };
   let made = 0;
-  const pieces: ((it: Making) => void | boolean)[] = [...scene.pieces, () => pip.grow(), () => { near.add(pip.root, halo(light), motes(light, 70, [2.2, 1.3, 1.2]), moths(light, 3)); }];
+  const pieces: ((it: Making) => void | boolean)[] = [...scene.pieces, () => pip.grow(), () => { near.add(pip.root); if (scene.bare !== true) near.add(halo(light), motes(light, 70, [2.2, 1.3, 1.2]), moths(light, 3)); }];
   /** The eye draws in as he comes, and rides a little. */
   const eyeOf = (half: number, time: number, comes: number): Eye => {
     const view = half > 5 ? { ...scene.eye, ...scene.low } : scene.eye, [x, y, z] = view.at, back = 1 + 0.09 * (1 - ramp(comes, 0, 1));
@@ -157,7 +159,8 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
       pip.lamp.getWorldPosition(held);
       // The root lies on the water, which a mirror turns over.
       held.y -= f.ground;
-      const burn = scene.fire === undefined ? own : lit * flicker;
+      const since = (answer: string) => (deed?.done.answer === answer ? ms : -1), did: Now["did"] = (answer, a, b) => (since(answer) < 0 ? 0 : ramp(ms, a, b));
+      const burn = scene.fire === undefined ? own : lit * flicker * (scene.fire.burns?.(did) ?? 1);
       if (scene.fire === undefined) flame.copy(held);
       light.lamp.value.copy(flame).setY(flame.y + f.ground);
       light.power.value = burn;
@@ -168,7 +171,7 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
       sky.intensity = scene.dim * (1 - 0.9 * f.dark);
       rings.length = 0;
       for (const p of deed?.done.parts ?? []) if (p.gives && p.kind !== "burn" && p.kind !== "light" && ms > p.at && ms < p.at + RING_MS) { const u = (ms - p.at) / RING_MS; rings.push({ x: gives[0], z: gives[2], r: 1.3 * Math.sqrt(u), power: (1 - u) ** 1.5 }); }
-      const since = (answer: string) => (deed?.done.answer === answer ? ms : -1), now: Now = { ...f, burn, flame, pip: pip.spot.at, rings, since, did: (answer, a, b) => (since(answer) < 0 ? 0 : ramp(ms, a, b)) };
+      const now: Now = { ...f, burn, flame, pip: pip.spot.at, rings, since, did };
       for (const move of frames) move(now);
     },
   };
