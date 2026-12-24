@@ -52,7 +52,7 @@ const HELPS: Readonly<Record<string, string>> = {
   cable: "Each hand hauls in one length, however weak it is. So use tired ones.",
   porter: "Go at it as soon as it comes. Two or three hands catch it.",
   glasshouse: "What is over when a pane breaks is lost. One planter thrown back breaks none alone: throw more in the same turn, or have hands on the ship as well.",
-  orchard: "Pick the ripe fruit every turn with a free hand, before anything else. What you leave makes the ship stronger for good.",
+  orchard: "Keep a hand or two free for its fruit every turn, also while you hold it. One that isn't ripe is worth a hand, too: it burns you no more.",
   monitor: "Don't put all your hands on it first, for others hit harder. But don't leave it to the end: it puts out lights even while it's caught.",
   oyster: "Take hold of it as it opens, and keep a hand on it: then it stays open and can be hurt. Don't leave it for last.",
   hospital: "Leave it alone and break the others. You needn't break it, and hands on it do more elsewhere.",
