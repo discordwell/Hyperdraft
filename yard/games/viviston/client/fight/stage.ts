@@ -2662,7 +2662,7 @@ export class Stage {
     const onHer = numbers.filter((n) => n.rib !== undefined); if (this.grab === null || drawn.size > 0) this.columns.clear();
     if (this.iconic) this.onArmour(t, onHer).forEach((at, i) => { const { id } = onHer[i]!; if (!this.columns.has(id)) this.columns.set(id, at); });
     else t.font = font(100), columnsOf(onHer.map((n) => ({ rib: n.rib as number, text: `${n.text}${"•".repeat(n.dots ?? 0)}`, low: n.note === undefined ? 0 : 0.8 })), (rib) => this.o.her.place(`blows:${rib}`) as Free | null, (q) => t.measureText(q).width / 100, 31 * z, fine(this.phone, z)).forEach((at, i) => { const { id } = onHer[i]!; if (at !== null && !this.columns.has(id)) this.columns.set(id, at); });
-    const placed = numbers.map((n) => { const at = this.columns.get(n.id); if (n.rib === undefined || at === undefined) return n; const on = drawn.size > 0 ? at : (stays(n.id) ?? at), px = at.px / z; return this.framed.has(n.rib) ? { ...n, at: this.inFrame(n.rib, at), px: LARGER * px, stands: true as const } : { ...n, at: on, px, stands: true as const }; });
+    const placed = numbers.map((n) => { const at = this.columns.get(n.id); if (n.rib === undefined || at === undefined) return n; const on = drawn.size > 0 ? at : (stays(n.id) ?? at), px = at.px / z; return this.framed.has(n.rib) ? { ...n, at: this.inFrame(n.rib, at), alpha: 1, px: LARGER * px, stands: true as const } : { ...n, at: on, px, stands: true as const }; });
     for (const { id, at, stands } of placed) { const p = stands === true ? at : stays(id); if (p !== undefined) read.push({ ...p, r: 25 * z }); }
     for (const { id, text, at, to, color, alpha, note, dots = 0, times = 0, also = [], struck, sign, px = 31, with: weapon, as = "edge", was = parseInt(text), stands, by } of placed) {
       const ship = by === undefined ? null : this.p(by), low = (0.5 * px + 10) * z, taken = this.phone && note !== undefined ? [...read, ...read.flatMap((m) => [-3.5, 0, 3.5].map((k) => ({ ...m, x: m.x + k * z * note.length, y: m.y - low })))] : read, over = (q: Spot): number => Math.max(0, ...taken.map((m) => m.r + 20 * z - Math.hypot(m.x - q.x, m.y - q.y))), kept = this.settled.get(id), there = ship === null || kept?.turn !== v.turn ? null : { x: ship.x + kept.x, y: ship.y + kept.y };
@@ -2724,6 +2724,7 @@ export class Stage {
     for (const q of v.things) { const p = this.home.get(q.id) ?? this.p(q.id), half = 0.5 * this.crate(q.id) + 26 * u; if (q.home === null && !this.drags(q.id) && row(p, half / 2)) lies.push([p.x - half, p.x + half]); }
     for (const f of v.foes) { const p = this.home.get(f.id) ?? this.p(f.id), { x, y } = this.keel(f); if (!this.felled.has(f.id) && !this.drags(f.id) && row(p, Math.abs(y) + 0.3 * this.radius(f.id))) lies.push([p.x - Math.max(Math.abs(x), this.radius(f.id)) - 40 * z, p.x + Math.max(Math.abs(x), this.radius(f.id)) + 40 * z]); }
     for (const a of v.arms) { const e = this.arms.ends?.(a.id) ?? null, over = this.overBay(a); if (over !== null) lies.push([over.foot.x - 10 * u, over.palm.x + 52 * u]); else if (e !== null && a.on !== null && !this.drags(a.id) && e.hand.y < at.foot) goes.push([Math.min(e.foot.x, e.elbow.x, e.hand.x) - 22 * u, Math.max(e.foot.x, e.elbow.x, e.hand.x) + 22 * u]); }
+    /* and the bays that are lit for what is pointed at (asked for so, 2026-12-24) */ if (this.grab === null) for (const rib of this.framed) { const { x, wide } = this.bayAt(rib); lies.push([x - wide / 2 - 14 * u, x + wide / 2 + 14 * u]); }
     if (lies.length === 0) return null;
     const best = (all: readonly (readonly [number, number])[]): readonly [number, number] => { let to = at.from, most: readonly [number, number] = [at.from, at.from], worth = -Infinity; for (const [a, b] of [...all.toSorted((p, q) => p[0] - q[0]), [at.to, at.to] as const]) { const wide = a - to, n = Math.min(wide, 640 * u) - 0.4 * Math.max(0, to - at.x, at.x - a); if (wide > 0 && n > worth) { worth = n; most = [to, a]; } to = Math.max(to, b); } return most; };
     for (const [all, least] of [[[...lies, ...goes], 380], [lies, 270]] as const) { const [from, to] = best(all); if (to - from >= least * u) return { ...at, from, to }; }
@@ -3398,6 +3399,8 @@ export class Stage {
     if (id === null) return;
     const dim = this.grab === null ? 0.4 : 1, all = this.legalFor(id), struck = this.targets(this.view as Fight), up = handOf(this.view as Fight, id), fits = up !== undefined && this.o.rules.forHand(up);
     const carries = this.trial && this.grab !== null && (foeOf(this.view as Fight, this.grab.id) ?? thingOf(this.view as Fight, this.grab.id)) !== undefined; if (carries && !over) this.opensBays(t, all);
+    // Pointed at, what a hand has shows the open bays that are hit: a wreck stayed in the hand beside one, and nothing said that it could stand there (asked for so, 2026-12-24).
+    const shows = this.trial && this.grab === null && all.some((m) => m.verb === "put"); if (shows && !over) this.opensBays(t, all.filter((m) => m.verb === "put" && m.to !== null && struck.has(+m.to.slice(1)) && this.before(this.asIs, +m.to.slice(1)) === null));
     // The rib that is struck is the brightest, also beside the one under the hand (asked for so, 2026-12-23).
     if (this.o.her.rests === true && this.grab !== null && all.some((m) => /^r\d$/.test(m.to ?? ""))) for (const r of struck) this.kindles(`rib:${r}`, this.column(this.mouse) === r ? 1 : 0.85);
     for (const m of all) {
@@ -3415,7 +3418,7 @@ export class Stage {
         continue;
       }
       if (m.verb === "stow") { if (this.grab !== null) this.opensTo(t, m); continue; }
-      /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ if (carries && m.verb === "put") { this.kindles(`rib:${m.to.slice(1)}`, m.key === this.aimed ? 0.3 : 0.12); continue; }
+      /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ if ((carries || shows) && m.verb === "put") { this.kindles(`rib:${m.to.slice(1)}`, m.key === this.aimed ? 0.3 : 0.12); continue; }
       const hot = m.key === this.aimed, { verb, to } = m, harm = ["throw", "strike"].includes(verb) || to[0] === "f", z = this.z, lights = fits && verb !== "pass" && handOf(this.view as Fight, to) !== undefined;
       /* no ring on each of the hands that hold a ship */ if (!hot && !lights && this.trial && this.grasped(handOf(this.view as Fight, to)?.on ?? null) !== undefined) continue;
       t.save(); const back = this.plainly(to); t.globalAlpha = (hot ? 1 : 0.62) * dim * back; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;

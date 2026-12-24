@@ -22,6 +22,7 @@ import type { Act, Ev, Fight, Foe, Hand, Move, Next, Reach, Refusal, Rules, Sign
 import { foeOf, handOf, isWound, moveOf, outFor, stowedIn, thingOf } from "./seam.ts";
 import { nextTurn } from "./laid.ts";
 import { lateSlot } from "./late.ts";
+import { open } from "./teach.ts";
 
 const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
@@ -233,7 +234,10 @@ const putsOff = (kind: string): string | null => { const k = KINDS[kind], late =
 const putOffBy = (f: Fight): string => f.foes.flatMap((x) => putsOff(x.kind) ?? []).join(" ");
 /** What can still be done with a container or a wreck, now, by what the fight allows (asked for so, 2026-12-24). */
 const canBe = (f: Fight, id: string): string => {
-  const all = may(f), of = (verb: string): boolean => all.some((key) => key.startsWith(`${verb}:${id}:`));
+  const all = may(f), of = (verb: string): boolean => all.some((key) => key.startsWith(`${verb}:${id}:`)), n = thingOf(f, id)?.n ?? 0, hit = open(f, rules);
+  // Of one that a hand has already: where it can stand, and what it takes there (asked for so, 2026-12-24).
+  const stands = !of("put") ? "" : hit === null || !all.includes(`put:${id}:${hit.rib}`) ? "It can stand in front of a bay." : `In front of the bay that is hit it takes ${n >= hit.n ? "all" : n} of the ${hit.n}.`;
+  if (stands !== "") return [stands, of("throw") ? `It can be thrown${of("stow") ? ", or stowed in a free cubicle" : ""}.` : of("stow") ? "It can be stowed in a free cubicle." : ""].filter((q) => q !== "").join(" ");
   return of("throw") ? `It can be thrown${of("stow") ? ", or stowed in a free cubicle" : ""}.` : of("stow") ? "It can be stowed in a free cubicle." : all.some((key) => key.startsWith("grab:") && key.endsWith(`:${id}`)) ? "A hand can take it." : "";
 };
 /** What a hand that waits will do with this, or has it for (asked for so, 2026-12-24). */
