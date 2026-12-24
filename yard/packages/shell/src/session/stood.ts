@@ -38,3 +38,10 @@ export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | 
   if (here === undefined) return { stop: "the start" };
   return { stop: here.name ?? `the ${(map!.kinds[here.kind] ?? "stop").toLowerCase()}`, ...sign };
 }
+
+/** The fight or the stop a moment stands in, by a name that is another's in the next one; null on the map between two, and where the game says none. */
+export function placeOf<G extends GameShape>(game: Parameters<typeof stoodAt<G>>[0], obs: ObsOf<G>): string | null {
+  const s = stoodAt(game, obs);
+  if (s === null) return null;
+  return "turn" in s ? `fight ${s.fight}` : s.chart === true ? null : s.stop;
+}

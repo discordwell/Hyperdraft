@@ -16,6 +16,7 @@ export type WayList = { readonly lines: readonly Line[]; readonly at: number; re
 export function endsWith(begins: Begins, difficulty: Difficulty): string {
   if (begins === "run") return "The run began here.";
   if (begins === null) return "This is as far back as you can go.";
+  if (begins === "changed") return "The game has changed since: this is as far back as you can go.";
   return difficulty === "regular" ? "The last boss stays beaten: this is as far back as you can go." : "What came before showed you something new: it stands.";
 }
 

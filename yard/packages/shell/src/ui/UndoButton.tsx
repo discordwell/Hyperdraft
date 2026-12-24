@@ -140,7 +140,7 @@ function usePress({ line, first = false, tip: opts = {} }: OwnUndo = {}): UndoPr
   // A finger's hold opens the way back in place of the words, which it says itself; with nothing to go to, the words say why.
   const held = way ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerLeave?.(e), tip.onPointerLeave(e)), onPointerMove: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerMove?.(e), e.pointerType === "mouse" && tip.onPointerMove(e)) } : {};
   const button = { type: "button", ...tip, ...held, "data-control": "undo", disabled: !on, "aria-label": "Undo", "aria-haspopup": way ? "menu" : undefined, "aria-expanded": way ? shell.way === true : undefined, onClick } as const;
-  // Drawn by its edges and no `<svg>`: a game that puts a sign of its own in place of the button's drawing (Moult's hand, seen 2026-12-24) had it here a second time.
+  // Drawn by its edges and no `<svg>`: a game that puts a sign of its own in place of the button's drawing (a hand, seen 2026-12-24) had it here a second time.
   const arrow = (style?: CSSProperties): ReactNode => way && <i aria-hidden="true" data-way-arrow="" style={{ position: "absolute", right: 2, bottom: 2, width: 0, height: 0, border: "solid transparent", borderWidth: "5px 3.5px 0", borderTopColor: "currentColor", pointerEvents: "none", ...style }} />;
   return { on, none, button, arrow };
 }
