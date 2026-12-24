@@ -245,7 +245,7 @@ describe("the moment it falls", () => {
     expect(off.length * FRAME).toBeGreaterThanOrEqual(LAST_DOOR.boss.still / 3 - FRAME);
     expect(off.at(-1)!.t - off[0]!.t, "once, and not in pieces").toBe((off.length - 1) * FRAME);
     // It stands in the shut cage before and after, and what is besides them never changes.
-    for (const [side, xs] of [["before", still.filter((x) => x.t < off[0]!.t)], ["after", still.filter((x) => x.t > off.at(-1)!.t)]] as const) expect(xs.length * FRAME, side).toBeGreaterThan(400);
+    for (const [side, xs, least] of [["before", still.filter((x) => x.t < off[0]!.t), 700], ["after", still.filter((x) => x.t > off.at(-1)!.t), 200]] as const) expect(xs.length * FRAME, side).toBeGreaterThan(least);
     expect(off.every((x) => x.still)).toBe(true);
     const [last] = still.filter((x) => x.t < off[0]!.t).slice(-1);
     for (const x of off) expect(x.rest === last!.rest, `${x.t} ms`).toBe(true);

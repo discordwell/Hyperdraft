@@ -26,11 +26,12 @@ export const THUMB_MS = 1300, THUMB_AT = 220;
 /** The shortest his camera is off, on the page's clock: shorter is a flicker. */
 export const OFF_LEAST = 120;
 /**
- * SCP-1471's fall (2026-12-24, asked for so): it is only there while he films. A third into that stillness his camera goes
- * off, for another third, and in that time the shut cage is empty (filming.tsx). `off` and `on`, in ms at Normal from the slam, for a stillness of `still`.
+ * SCP-1471's fall (2026-12-24, asked for so): it is only there while he films. For a third of that stillness his camera is
+ * off, and in that time the shut cage is empty (filming.tsx). It goes off once the last of the slam is over: the price's star
+ * is gone, the hand is down and the bars are counted, so nothing else moves with it. `off` and `on`, in ms at Normal from the slam, for a stillness of `still`.
  */
 export function offAir(still: number): { readonly off: number; readonly on: number } {
-  const dark = Math.max(still / 3, OFF_LEAST), off = (still - dark) / 2;
+  const dark = Math.max(still / 3, OFF_LEAST), off = 0.75 * (still - dark);
   return { off, on: off + dark };
 }
 
