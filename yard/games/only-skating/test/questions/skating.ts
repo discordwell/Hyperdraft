@@ -62,7 +62,7 @@ export const PROOFS: Proofs = {
   },
   "in-one-turn": {
     says: "yes",
-    shows: "a line past the first boss's health, landed on turn 1, wins; six landings of a million by Stomp on turn 1 are too much for the Town Clock and not for Lord Alabaster in the Deep Pool, nor for who waits at the Last Park",
+    shows: "a line past the first boss's health, landed on turn 1, wins; six landings of a million by Stomp on turn 1 are too much for the Town Clock and not for Lord Alabaster in the Deep End, nor for who waits at the Last Park",
     run: () => {
       const s = lined(fightOf(game, fight("a1-boss"), ["ollie"], { act: 1 }), 9999);
       expect(read(game, s).enc.turn).toBe(1);
