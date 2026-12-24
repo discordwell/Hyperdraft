@@ -8,14 +8,17 @@
 // So is the rock of the act's map (hillmap.tsx), while the page before it still stands, and what stands behind each stop
 // that is open from the map (skin/grounds.ts).
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { DesignBox, Size } from "../../../packages/shell/src/game.ts";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
+import type { RowAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
-import { usePixels } from "./card.tsx";
-import { engine, mapsNext, onMap, pagesNext } from "./engine.tsx";
+import { Card, usePixels } from "./card.tsx";
+import { engine, mapsNext, onMap, pagesNext, turnsNext } from "./engine.tsx";
+import { facesOn, laidOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
 import { overBelt, phoneRoom } from "./frame/room.ts";
@@ -141,8 +144,8 @@ export function useFirstBehind(m: Model, box: DesignBox): void {
   }, [w, h, box.form]);
 }
 
-/** What is made before its page comes: the pictures of the cards it offers and what stands behind it, or the rock of the act's map. */
-export type Ahead = { readonly cards: readonly Offered[]; readonly behind: readonly string[] } | { readonly rock: Rock };
+/** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */
+export type Ahead = { readonly cards: readonly Offered[]; readonly behind: readonly string[]; readonly faces: readonly RowAhead[] } | { readonly rock: Rock };
 
 /**
  * What the page after this one shows, a piece at a time: the page a step has led to, while that step is still played; at
@@ -159,7 +162,7 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     return rock && { rock };
   };
   // Behind the lesson the run waits in its garden.
-  yield { cards: wantedOn(obs, box), behind: [...(shown === obs ? [] : behindOn(m, obs, box)), ...((m.shell.boards ?? null) === null ? [] : [gardenOn(box)])] };
+  yield { cards: wantedOn(obs, box), behind: [...(shown === obs ? [] : behindOn(m, obs, box)), ...((m.shell.boards ?? null) === null ? [] : [gardenOn(box)])], faces: shown === obs ? [] : facesOn(m, obs, box) };
   // The page of a night spent stands over the map it leads to, too.
   if (onMap(obs)) yield rockAt(obs);
   if (shown !== obs) return;
@@ -167,7 +170,14 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     way.step();
     yield null;
     const page = way.page();
-    yield page && { cards: wantedOn(page, box), behind: behindOn(m, page, box) };
+    yield page && { cards: wantedOn(page, box), behind: behindOn(m, page, box), faces: facesOn(m, page, box) };
+  }
+  // At a fight's turn, each card of the hand as it would lie, and what the Work leads to.
+  for (const way of turnsNext(obs)) {
+    way.step();
+    yield null;
+    const page = way.page();
+    yield page && { cards: wantedOn(page, box), behind: [], faces: way.card === null ? facesOn(m, page, box) : laidOn(m, page, way.card, box) };
   }
   for (const way of mapsNext(obs)) {
     way.step();
@@ -178,10 +188,12 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
   }
 }
 
-/** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. */
-export function useDrawnAhead(m: Model, box: DesignBox): void {
+/** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. It stands beside the page, which is not drawn anew for it. */
+export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
   const px = usePixels(), { obs, shown } = m, { w, h } = box.size, { form } = box;
+  const [faces, setFaces] = useState<{ readonly of: number; readonly rows: readonly RowAhead[] }>({ of: 0, rows: [] });
   useEffect(() => {
+    setFaces(({ of }) => ({ of: of + 1, rows: [] }));
     for (const card of Object.keys(game.content.cards)) if (!askedStill(card)) askStill(stillAt(card, CARD.w, px), "later");
     const all = aheadOf(m, box), behind: string[] = [];
     let call = 0;
@@ -193,6 +205,7 @@ export function useDrawnAhead(m: Model, box: DesignBox): void {
         for (const c of value.cards) askStill(c.pic === undefined ? stillAt(c.card, c.w, px) : stillKey(c.card, stillSize(c.pic.w * px, c.pic.h * px)), "next");
         value.behind.forEach(groundAhead);
         behind.push(...value.behind);
+        if (value.faces.length > 0) setFaces(({ of, rows }) => ({ of, rows: [...rows, ...value.faces] }));
       }
       if (typeof requestIdleCallback === "function") call = requestIdleCallback(one, { timeout: 200 });
     };
@@ -201,4 +214,5 @@ export function useDrawnAhead(m: Model, box: DesignBox): void {
       if (call !== 0) cancelIdleCallback(call);
     };
   }, [obs, shown, px, w, h, form]);
+  return <FacesAhead key={faces.of} rows={faces.rows} card={Card} />;
 }

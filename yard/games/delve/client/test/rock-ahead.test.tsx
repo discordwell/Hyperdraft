@@ -1,5 +1,5 @@
 // The act's map comes with its rock (2026-12-23, as asked: "No longer wait for the player, nothing flat in between"): it is
-// painted while the page before it still stands (offered.tsx `useDrawnAhead`), and a map come to before that has that page
+// painted while the page before it still stands (offered.tsx `DrawnAhead`), and a map come to before that has that page
 // stay a little for it (views.tsx `whole`, the shell's app/turn.ts), once what the press set off there is over.
 
 import type { ReactElement } from "react";

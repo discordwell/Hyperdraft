@@ -23,7 +23,7 @@ import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -31,6 +31,7 @@ import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newR
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -47,6 +48,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
+import type { Fell, WonPlaces } from "./slabs.tsx";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { OPENED } from "./turns.ts";
 import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
@@ -68,7 +70,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
-import { rockOf, useDrawnAhead, useFirstBehind, useFirstPictures } from "./offered.tsx";
+import { DrawnAhead, rockOf, useFirstBehind, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -120,6 +122,12 @@ export function offeredAt(r: { readonly w: number; readonly h: number }): { read
   return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
 }
 
+/** How large a card of the run's first choice is drawn, on a desk `h` tall. */
+export const firstOffer = (h: number): Size => (h < 860 ? OFFERED.least : { w: OFFERED.most, h: Math.round((OFFERED.most * OFFERED.least.h) / OFFERED.least.w) });
+/** How the face of a ware is drawn, and of a card offered; the page before sets them by the same (faces.ts). */
+export const wareFace = (face: CardFace, { w, h }: Size): FaceAhead => ({ face, w, h, tips: true, kindWord: false });
+export const offeredFace = (face: CardFace, at: Size): FaceAhead => ({ ...wareFace(face, at), textLeast: at.w === OFFERED.laid ? OFFERED.words : undefined });
+
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
 /**
@@ -146,7 +154,7 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card face={f.face} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} textLeast={at.w === OFFERED.laid ? OFFERED.words : undefined} />
+        <Card {...offeredFace(f.face, at)} zone={ZONE.reward} />
       </ActionButton>
     </Peekable>
   );
@@ -745,6 +753,13 @@ function OfferedKeepsake(props: { readonly relic: string; readonly name: string;
 /** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
 const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
 
+/** Where the parts of a won fight's end stand on a desk (slabs.tsx `wonPlaces`). `digs`: whether there is a face to dig on in. */
+export function placesWon(size: Size, fell: Fell | null, { cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, digs: boolean): WonPlaces {
+  const pairs = cards.some((c) => c.partner !== null), pair = deskPair(size.w).size, wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pair.w : OFFERED.most;
+  // Every keepsake's slab is as tall as the wordiest needs.
+  return wonPlaces(size, fell, { n: cards.length || relics.length, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) });
+}
+
 /**
  * The end of a won fight on a desk: a place, with no page over it (slabs.tsx; 2026-12-23, asked for). Every control and
  * every mark of the page it was is here, each where the thing it does is.
@@ -753,10 +768,8 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const { model: m, o } = props, { size } = props.box, { w, h } = size, room = overBelt(size, "desk");
   const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
-  const n = cards.length || relics.length, pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
-  const wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pairBox.size.w : OFFERED.most;
-  // Every keepsake's slab is as tall as the wordiest needs.
-  const places = useMemo(() => wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : OFFERED.least, most: wide, dig: o.face !== undefined, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) }), [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
+  const pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
+  const places = useMemo(() => placesWon({ w, h }, fell, { cards, relics }, o.face !== undefined), [w, h, fell?.enemy, fell?.i, fell?.of, cards.length, relics.map((r) => r.relic).join(), pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, room));
@@ -847,7 +860,7 @@ function OpeningReward(props: Props) {
   useWayOut(null);
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
-  const pairBox = deskPair(w), first = h < 860 ? OFFERED.least : { w: OFFERED.most, h: Math.round((OFFERED.most * OFFERED.least.h) / OFFERED.least.w) };
+  const pairBox = deskPair(w), first = firstOffer(h);
   // How wide the row of what is offered stands, its gaps with it.
   const n = Math.max(cards.length, relics.length), offered = n * ((cards.some((c) => c.partner !== null) ? pairBox.size.w : cards.length > 0 ? first.w : offerWidth(relics.length)) + 18);
   // It stands beside her as large as it is; a window too narrow for that has her plate over it.
@@ -1206,7 +1219,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
           ) : (
             <span {...comesUp()} style={{ display: "block", opacity: STOCK_INK[stock] }}>
               <SmallCard layout={layout} size={size}>
-                <Card face={f.face} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
+                <Card {...wareFace(f.face, layout)} zone={props.zone} />
               </SmallCard>
             </span>
           )}
@@ -1495,10 +1508,12 @@ export function route(m: Model): Route {
 /** A page drawn by the form of the box: the phone's own (phone/views.tsx) on a phone, the desk's elsewhere; and while it is open, the pictures of what the next one offers. */
 const byForm =
   (desk: ComponentType<Props>, phone: ComponentType<Props>): ComponentType<Props> =>
-  (props: Props) => {
-    useDrawnAhead(props.model, props.box);
-    return createElement(props.box.form === "phone" ? phone : desk, props);
-  };
+  (props: Props) => (
+    <>
+      {createElement(props.box.form === "phone" ? phone : desk, props)}
+      <DrawnAhead model={props.model} box={props.box} />
+    </>
+  );
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
 function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"] }) {

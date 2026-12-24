@@ -611,6 +611,18 @@ export function pagesNext(o: DelveObs): readonly WayOn[] {
   return o.legal.filter(leads).map((l) => wayOn(s, l));
 }
 
+/** The ways on from a fight's turn at rest, looked behind while she thinks: each card of the hand laid on the first block that takes it, which is `card`, and the Work of the row as it lies. */
+export function turnsNext(o: DelveObs): readonly (WayOn & { readonly card: number | null })[] {
+  const s = seen.get(o)?.state, lays = new Set<number>();
+  if (s === undefined || o.turn === null) return [];
+  return o.legal.flatMap((l) => {
+    if (l.action.t === "work") return [{ ...wayOn(s, l), card: null }];
+    if (l.action.t !== "lay" || lays.has(l.action.card)) return [];
+    lays.add(l.action.card);
+    return [{ ...wayOn(s, l), card: l.action.card }];
+  });
+}
+
 /** Is this the act's map, open for her next stop? */
 export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
 

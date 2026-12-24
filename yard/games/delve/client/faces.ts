@@ -1,0 +1,62 @@
+// The faces the page after this one draws, set in their sizes while this one stands (the shell's ui/card/FacesAhead.tsx):
+// each by the same props as its own page draws it with, or nothing would be found of it there.
+
+import type { CardFace, DesignBox } from "../../../packages/shell/src/game.ts";
+import type { FaceAhead, RowAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { laidFace, rowFace } from "./course.tsx";
+import { handFace, handStands } from "./hand.tsx";
+import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
+import { phoneRoom } from "./frame/room.ts";
+import type { DelveObs, Model } from "./shape.tsx";
+import { OWN_UID, WARE_UID, shelvesOf, stallOf } from "./stall.tsx";
+import { cellAt, encounterOf, faceOf, handSlots, layoutOfModel } from "./table.tsx";
+import { deskPair } from "./pair.tsx";
+import { CARD, firstOffer, offeredAt, offeredFace, placesWon, rewardKind, rewardParts, wareFace } from "./views.tsx";
+import { fellOn } from "./slabs.tsx";
+
+const none: readonly RowAhead[] = [];
+/** Each by itself: no row of them says what it does on one level. */
+const apart = (faces: readonly FaceAhead[]): readonly RowAhead[] => faces.map((face) => ({ faces: [face], level: false }));
+
+/** The hand of a turn's page `o` as it comes, on a desk; a phone's is tabs (phone/hand.tsx). */
+function handOn(there: Model, o: DelveObs, box: DesignBox): readonly RowAhead[] {
+  const l = layoutOfModel(there, box), laid = new Set(o.row.map((x) => x.uid)), widths = o.turn?.widths ?? {};
+  const hand = (encounterOf(o.inner)?.hand ?? []).flatMap((c) => {
+    const uid = c.uid as unknown as number;
+    return laid.has(uid) ? [] : [{ face: faceOf(c, uid, o.inner, widths[uid], undefined, o.turn?.counted[uid]).face, takes: widths[uid] ?? 1 }];
+  });
+  const stands = handStands(handSlots(l, hand.map((c) => c.takes)), null, l.hand.w);
+  return hand.length === 0 ? none : [{ faces: hand.map((c, i) => handFace(c.face, stands[i]!, 0).rest), level: true }];
+}
+
+/** The faces of a reward's cards, in the order they stand there. */
+function rewardOn(there: Model, o: DelveObs, box: DesignBox): readonly RowAhead[] {
+  const { cards, relics } = rewardParts(there), phone = box.form === "phone";
+  if (cards.length === 0) return none;
+  const won = rewardKind(o.inner) === "fight", pairs = cards.some((c) => c.partner !== null);
+  const face = (c: Pick<(typeof cards)[number], "face" | "uid">, at: { readonly w: number; readonly h: number }): FaceAhead => offeredFace(faceOf(c.face, c.uid, o.inner).face, at);
+  if (phone) {
+    const l = phoneRewardLayout(box.size, { kind: won ? "fight" : "opening", cards: cards.length, relics: 0, gains: 0, next: false, skip: false, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0, pairs });
+    return apart(cards.flatMap((c) => (l.pair === null || c.partner === null ? [face(c, l.face)] : [face(c, l.pair.front), face(c.partner, l.pair.behind)])));
+  }
+  const pair = deskPair(box.size.w), offers = won ? placesWon(box.size, fellOn(there), { cards, relics }, o.face !== undefined).offers : null, first = firstOffer(box.size.h);
+  return [{ level: true, faces: cards.flatMap((c, i) => (c.partner === null ? [face(c, offeredAt(offers?.[i] ?? first))] : [face(c, pair.front), face(c.partner, pair.behind)])) }];
+}
+
+/** The faces the page of `o` opens with, a row of them at a time; none for a page that draws no card, or draws it by itself. */
+export function facesOn(m: Model, o: DelveObs, box: DesignBox): readonly RowAhead[] {
+  const phone = box.form === "phone", there = { ...m, obs: o, shown: o };
+  if (encounterOf(o.inner) !== null) return phone ? none : handOn(there, o, box);
+  const stall = stallOf(o, o.legal);
+  if (stall === null) return rewardOn(there, o, box);
+  const at = phone ? phoneTraderLayout(phoneRoom(box.size), { ...shelvesOf(stall), line: "", leftover: stall.rest.length }).face : CARD;
+  const face = (card: Parameters<typeof faceOf>[0], uid: number): CardFace => faceOf(card, uid, o.inner).face;
+  return apart([...stall.first.map((c) => face(c.slot.card, WARE_UID + c.index)), ...stall.own.map((c) => face(c.slot.card, OWN_UID + c.index))].map((f) => wareFace(f, at)));
+}
+
+/** The face of the card `uid` as it lies on the course of `o`, on a desk; a phone's is its picture alone. */
+export function laidOn(m: Model, o: DelveObs, uid: number, box: DesignBox): readonly RowAhead[] {
+  const laid = o.row.find((x) => x.uid === uid), faced = laid === undefined ? null : rowFace(o, uid);
+  if (box.form === "phone" || laid === undefined || faced === null) return none;
+  return apart([laidFace(faced.face, cellAt(layoutOfModel({ ...m, obs: o, shown: o }, box).course, laid.at, o.turn?.widths[uid] ?? 1))]);
+}

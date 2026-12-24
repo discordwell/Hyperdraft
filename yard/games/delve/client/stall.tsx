@@ -66,7 +66,7 @@ import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { type Hers, Herself, hersIn } from "./frame/herself.tsx";
-import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine, wareFace } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -332,7 +332,7 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
 }
 
 /** The uids her first shelf's cards are drawn under. */
-const WARE_UID = 3000;
+export const WARE_UID = 3000;
 /** What her own two for gold are drawn by. */
 export const OWN_UID = 3100;
 
@@ -470,7 +470,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
             <span {...comesUp(over)} style={{ display: "block" }}>
               <span style={{ display: "block", ...light }}>
                 <SmallCard layout={layout} size={size}>
-                  <Card face={f.face} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
+                  <Card {...wareFace(f.face, layout)} zone="shop" />
                 </SmallCard>
               </span>
             </span>

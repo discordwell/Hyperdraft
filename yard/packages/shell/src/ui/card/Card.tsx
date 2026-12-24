@@ -1035,7 +1035,7 @@ export function Card(props: CardProps) {
   // All a face is drawn from: every slot of the game's is asked with the face, its size and the form alone.
   const about = useMemo(() => JSON.stringify({ ...f, uid: 0 }), [f]), inside = useContext(ExplainContext);
   const faceKey = [about, form, w, h, fonts, labels, named, props.spine, props.inSight, props.tips, inside?.held, props.brief, props.kindWord, props.short, props.wordsFirst, props.textLeast, props.nameLeast, props.windowMost, props.wordsClear, globalThis.devicePixelRatio].join("|");
-  const settled = `${faceKey}|${worded ? rowsLevel : 0}`, known = fit.key === fitKey ? undefined : fits.get(settled);
+  const settled = `${faceKey}|${worded ? rowsLevel : 0}`, known = fit.key === fitKey ? undefined : (fits.get(settled) ?? fits.get(faceKey));
   const now = fit.key === fitKey ? fit.fit : (known ?? start);
   const said: WordedFit = now.words ?? fit.fit.words ?? { px: wordsLeast, first: wordsLeast, broken: false, high: Math.round(h * 0.3), lines: Infinity };
   const rules = now.whole === true ? f.text : (read?.text ?? f.text);
@@ -1062,7 +1062,8 @@ export function Card(props: CardProps) {
     const laid = text.clientWidth > 0;
     const once: Once = (what, measure) => (laid ? (measures.of(`${faceKey}|${now.name}|${now.names}|${now.whole}|${what}`, measure) as ReturnType<typeof measure>) : measure());
     const settle = (): void => {
-      if (next === now && laid) fits.set(settled, now);
+      // A row's level is known once all its cards have said theirs, so what a card came to last on any level is where it begins.
+      if (next === now && laid) for (const key of worded ? [settled, faceKey] : [settled]) fits.set(key, now);
       if (next !== now || (fit.key !== fitKey && now !== known)) setFit({ key: fitKey, fit: next });
     };
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
