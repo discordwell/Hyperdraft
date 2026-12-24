@@ -110,8 +110,6 @@ export type Hulls = {
   covers?(c: CanvasRenderingContext2D): number;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
-  /** Where the chain goes into a ship of this kind, from its middle and in sizes of it; null: it has none. */
-  mouth?(kind: string): Spot | null;
   /** Where on its plates hands of hers can push against it, while it has her under it; empty: it has not. */
   pushed?(id: string): readonly Spot[];
   /** So large that it stands half out of the picture: what is said of it stands together at its bow. */

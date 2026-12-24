@@ -10,7 +10,7 @@ import { lights } from './light.ts';
 import { fitsIn, leftOf, paintFront, paintShip, paintWreck, QUIET, slidOver, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
 import { BREAKS, BURSTS, COUGHS, holds, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
-import { forPage, isBeaten, isPainted, kinOf, mouthOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
+import { forPage, isBeaten, isPainted, kinOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
 
 /** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. */
 export const smallShip = (kind: string, n: number): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : forPage(s).toReversed().map(url); };
@@ -281,7 +281,6 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     },
     covers(c) { const how = Math.max(0, ...[...seen.values()].map((q) => (rank(q) > 0 ? soft(1.02, 1.12, q.blow?.p.large ?? 1) : 0))); if (how === 0) return 0; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = how; c.drawImage(over, 0, 0, c.canvas.width, c.canvas.height); c.restore(); return how; },
     hides: (at, but) => [...seen.values()].some((q) => q.id !== but && !q.wreck && lies(q, at)) || (all.hides?.(at, but) ?? false),
-    mouth: mouthOf,
     there: (kind) => isPainted(kind) || (all.there?.(kind) ?? true),
     ...(all.long === undefined ? {} : { long: (kind: string) => shipOf(kind, 0)?.long.far ?? (all.long as (kind: string) => number)(kind) }),
     size(W, H, dpr) { d = Math.min(2, Math.max(1, dpr)); over.width = Math.round(W * d); over.height = Math.round(H * d); all.size(W, H, dpr); },
