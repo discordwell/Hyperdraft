@@ -203,6 +203,8 @@ describe("the cue table", () => {
     for (const s of fireThrown(1, true)) played.add(s.sound);
     // What holds a prize looks into the box (client/beats.tsx).
     played.add("prize.opens");
+    // SCP-2006 lets the sheet go before the blow it means.
+    played.add("sheet.off");
     // A boss winding up, and the furnace as it opens (client/beats.tsx).
     for (const s of [...Object.values(WINDS_SOUND), FURNACE.opens]) played.add(s.sound);
     // SCP-939, which hunts by ear and is heard itself (client/beats.tsx).
@@ -307,7 +309,7 @@ describe("the mechanic's own sounds", () => {
     "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "card.remove", "bars.cut", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
-    "a thing's turn": ["prize.opens", "thing.winds", "gate.winds", "switch.winds", "fire.stoked", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
+    "a thing's turn": ["prize.opens", "sheet.off", "thing.winds", "gate.winds", "switch.winds", "fire.stoked", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.paws", "comes.heap", "comes.stone", "comes.person", "comes.rug", "comes.legs", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],

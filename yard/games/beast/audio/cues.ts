@@ -55,7 +55,7 @@ export const SOUNDS = [
   // The Doorman shut in for good: the seven locks of his chains, and his furnace
   "fall.locks", "fall.fire",
   // The fire in that furnace: a card catches, and what he throws goes over to him and breaks open on him
-  "fire.opens", "fire.stoked", "fire.catches", "fire.throws", "prize.opens",
+  "fire.opens", "fire.stoked", "fire.catches", "fire.throws", "prize.opens", "sheet.off",
   // A boss gathers itself for the blow to come, each with what it strikes with (`WINDS_SOUND`)
   "gate.winds", "switch.winds",
   // An act's boss shut in: what he is made of, as it goes down with him

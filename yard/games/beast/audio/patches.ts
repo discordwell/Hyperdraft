@@ -442,6 +442,13 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "thing.prized": fx(640, -8, (s) => {
     for (const [i, f] of [1046.5, 1318.5, 1568].entries()) bell(s, i * 0.09, f, 0.3, 0.8);
   }, 1),
+  // SCP-2006 lets go of its bed sheet: it is dragged up off the horns, snaps once, and flaps away behind it.
+  "sheet.off": fx(640, -6, (s) => {
+    s.burst({ at: 0, dur: 0.15, type: "bandpass", freq: 700, to: 2300, q: 0.9, attack: 0.09, peak: 0.8 });
+    s.burst({ at: 0.13, dur: 0.07, type: "bandpass", freq: 1500, q: 0.8, attack: 0.002, peak: 1 });
+    s.modal(0.13, [{ f: s.vary(170, 0.05), decay: 0.09, amp: 0.8 }]);
+    for (const [k, at] of [0.26, 0.37, 0.5].entries()) s.burst({ at, dur: 0.09, type: "bandpass", freq: 900 - 120 * k, q: 1, attack: 0.02, peak: 0.42 - 0.1 * k });
+  }),
   // It looks into the prize it was given, in place of its move: the ribbon slides off, the lid comes up with a cardboard pop, and paper rustles under its nose.
   "prize.opens": fx(640, -5, (s) => {
     s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 1500, to: 4200, q: 1.6, attack: 0.03, peak: 0.5 });
@@ -1499,7 +1506,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "sheet.off": 3, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
   "hit.blocked": 6, "block.breaks": 2, "fire.throws": 11, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 
