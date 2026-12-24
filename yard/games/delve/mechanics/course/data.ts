@@ -16,7 +16,7 @@ import { poolFields } from "./ops/index.ts";
 import { cardName, foeNow } from "./port.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
-import { faceOf, freeBlocks } from "./work.ts";
+import { faceOf, freeBlocks, standsAt } from "./work.ts";
 
 /** The status the caves' dark gives an unlit night thing (2.11): the pack states it, with the behaviour `hitBonus`. */
 export const RAVENOUS = "ravenous";
@@ -301,15 +301,15 @@ export function cardWidth(def: CardDef, data: CourseCardData | null, t: CourseTu
   return def.type === "junk" ? 1 : widthAs(def.base.cost, data, t);
 }
 
-/** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */
+/** The hand as the row sees it: the cards with course data, less the ones never laid (Elbow Grease) and those the tuning's `dead` names. */
 export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
   const out: HandCard[] = [];
   for (const h of es.enc.piles.hand) {
     const inst = es.run.deck[h.uid];
     if (inst === undefined || t.dead.includes(inst.card)) continue;
     const data = cardData(es.game, inst.card);
-    if (data === null) continue;
-    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0 });
+    if (data === null || data.unlaid === true) continue;
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }) });
   }
   return out;
 }
@@ -317,7 +317,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -350,6 +350,7 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     // 7: in the Ice Cave a Mattock was sent to the one free block, the very lay refused): it names only the places the
     // card fits beside the rest of the row (row.ts `fitsBeside`), or says it fits nowhere now.
     holds: (b, uid, fits) => {
+      if (cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on === "standing") return fits.length === 0 ? "nothing stands on your row" : `nothing stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       const by = shutBy(c, b);
       if (by !== null) return `${foeNow(es, by)} holds block ${b + 1}`;

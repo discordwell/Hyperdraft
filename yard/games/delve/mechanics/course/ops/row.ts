@@ -490,7 +490,19 @@ export const ROW_OPS: Family<RowOp> = {
     (_op, x) => void x.port.exhaustJunk(),
     () => "throw out the Rubble",
   ),
-  lastJob: stub("P-neutral", "lastJob", { n: is.whole }),
+
+  // One Last Job (2026-12-24): what it is laid on goes n times this Work, so n - 1 more than it would, and is thrown down
+  // once the Work is done (work.ts, before Long Shift's rounds). It fires in the thing's own slot, before the thing.
+  lastJob: op<"lastJob">(
+    { n: is.whole },
+    (o, x) => {
+      const thing = x.slots[x.b]?.built ?? null;
+      if (thing === null) return;
+      x.w.extra[x.b]! += stepsAt(o.n, x.s.tier) - 1;
+      x.w.downs.push(thing);
+    },
+    (o, s) => `lay it on something that stands. That activates ${timesWord(s.n(o.n))} and is thrown down`,
+  ),
   pair: stub("P-neutral", "pair", { n: is.whole }),
 };
 

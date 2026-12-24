@@ -949,6 +949,8 @@ export type HandCard = {
   readonly tier: Tier;
   readonly kind: CourseKind;
   readonly digs: number;
+  /** It goes on a thing that stands and on no free block (`CourseCardData.on`). Absent: on free blocks. */
+  readonly on?: "standing";
 };
 
 /** What the row's rules read (row.ts): the course's blocks and the hand. Built from the state by the course module. */
@@ -956,6 +958,8 @@ export type RowView = {
   readonly len: number;
   /** Per block: a card may be laid there now (nothing built there, unless a flat wall and `wallFlat` is "open"; no rime). */
   readonly free: readonly boolean[];
+  /** Per block, by its first block: how many blocks the thing takes that has stood there since before this turn; 0 where none begins. Absent: nothing stands. What a card with `on` takes. */
+  readonly stands?: readonly number[];
   /** The face's block while the seam holds ore and nothing is built on the last block; null otherwise. */
   readonly face: number | null;
   readonly hand: readonly HandCard[];
@@ -1151,6 +1155,7 @@ export const COURSE_EVENTS = {
   wallHits: "a wall is about to hit a foe: the next hit on that foe is the wall's and not Wren's (n: what it hits for; about: the wall, its block and the foe)",
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
+  downed: "a thing that stood had gone as often as a One Last Job laid on it had it, and was thrown down (n: 1; about: the thing and the block it left)",
   widened: "the course gained blocks (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
   beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
