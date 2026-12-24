@@ -267,11 +267,15 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
 - **On the stage, before a card:** the pot across all four lanes with the bus burning under it and its heat chalked on its
   side, two Greedyguts before it, and the Cook behind it with his cleaver.
 - **The rule:** nobody lands on Suet while a pot hangs. She lands on the pot, and a line that comes to its heat tips it: she
-  hits it, over it goes, and what was in it comes down on each of them, him too, for just its heat. What the line had over
-  that is gone. Four pots are four landings, however big they are.
+  hits it, over it goes, and what was in it comes down on each of them, him too, for just its heat. A line that has the next
+  pot's heat as well goes on into that one: 150 tips one, 370 two, 660 three, 1,020 all four, and what is left after the last
+  goes into him. What it had over a pot and not enough for the next is gone.
 - **It splashes.** As it goes over she loses 1 health for each whole 100 of heat, and no Block meets that.
 - **The next one:** as that turn ends a Greedygut pushes it in, hotter than the last, and hits her for 5 as he comes. 150, 220,
   290, 360. One she leaves hanging is 25 hotter each turn. After the fourth there are no more, and he stands in the open.
+- **Then he comes for her.** With nothing left to cook he swings his cleaver every turn, twice, and each time harder than the
+  last: 11 twice, 16 twice, 21 twice if the pots went over on turn 1. No more Grab and no more dip. It is on him before a card
+  ("Nothing Left to Cook"), over him as a hit times two, and on the button that tips the last pot.
 - **He dips her.** Cleaver, Grab for the Pot, Into the Pot: every third move is worth 3 for each 100 of heat. Whoever has hold of
   her, the pot can still be landed on, and when it goes over she is out of his hands.
 - **What she sees as she plays:** the number on the pot, and on the button what it does: 150 on each of them, and what it costs
@@ -281,9 +285,8 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
   hotter for a turn's waiting.
 - **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn, when the
   dip is a turn nearer.
-- **It asks a big deck** for four landings and what is left of him after them. A thousand on a pot of 150 is 150, so the rest of
-  her turn is for Block and for what stays in the line.
-- **No turn-1 kill** but for a deck that lands in the middle of its turn, again and again.
+- **It asks a big deck** when to have him alone: every pot it skips is a man who doesn't come, and a turn sooner that the cleaver does.
+- **A turn-1 kill** is 1,690 in one landing.
 - **To make it harder or easier:** `POT.more` and `POT.swing` for a deck that is only just big enough; how many `pots` for one
   that is far too big, since nothing else asks it anything.
 
