@@ -75,6 +75,7 @@ const CSS = `
 .wk .wk-ground { opacity: 1; }
 .wk .wk-act .wk-ground::after { background: color-mix(in srgb, ${p.ink} 26%, transparent); }
 .wk .wk-scene .wk-ground::after { background: linear-gradient(90deg, color-mix(in srgb, ${p.ink} 70%, transparent), transparent 62%); }
+.wk .wk-act { --w-faint: color-mix(in srgb, ${p.paper} 22%, transparent); }
 .wk .wk-gang { gap: 14px; }
 .wk .wk-foe b { font-size: 16px; letter-spacing: 0; }
 .wk .wk-foe::before { display: none; }
@@ -106,6 +107,8 @@ const CSS = `
 .wk .p-eyes { display: flex; gap: 8px; }
 .wk .p-eyes > span { display: grid; place-items: center; width: 54px; height: 44px; ${TILE} }
 [data-form="phone"].wk-root .wk-rail { border-right-width: 3px; }
+/* In capitals HOW TO PLAY is wider than a phone's shelf. */
+[data-form="phone"].wk-root .wk-tab b { font-size: 12px; text-transform: none; }
 [data-form="phone"].wk-root :is(.wk-act, .wk-scene) { border-width: 3px 0; }
 [data-form="phone"].wk-root :is(.wk-first .wk-gl, .wk-sign .wk-gl) { width: 44px; height: 38px; }
 [data-form="phone"].wk-root .p-eyes > span { width: 42px; height: 34px; }
