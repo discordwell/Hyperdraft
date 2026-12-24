@@ -182,19 +182,22 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
 
     def side(i: int) -> dict[str, Any]:
         s, flag = sea.sides[i], sea.flagship(i)
-        return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
+        return {"flagship": flag.id, "flagship_at": f"depth_{flag.depth}", "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
                 "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
                 "hand": [in_hand(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
                 "boats": [floating(b) for b in sea.of(i)], "standing": [standing(h, i) for h in s.standing],
                 "wreck": [held(h, i == me) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
 
+    you, home = side(me), sea.flagship(me).depth
+    # For the tutorial: the boats of this hand that could take a hit for the Flagship once they lie as deep as it does.
+    you["stand_ins"] = [h for h in you["hand"] if (there := cards[h].get("there")) and there[home] and there[home]["loaded"]]
     flares = {depth for depth, _ in sea.flares}
     cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]
     depths = [{"name": DEPTH_NAMES[d], "lit": d <= sea.light or d in flares, "look": 0 if sea.lit[1 - me][d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
                "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
     return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
             "light": sea.light, "light_sinks_in": sea.sinks_in(),
-            "room": C.ROOM, "cap": C.CAP, "you": side(me), "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
+            "room": C.ROOM, "cap": C.CAP, "you": you, "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
 
 
 def _boat_in_words(b: dict[str, Any], mine: bool) -> str:
@@ -379,8 +382,9 @@ class Depths(TableGame):
         return turned_up(game.sea, next(m for m in C.moves(game.sea) if move_id(m) == action.id))
 
     def forced(self, game: DepthsGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
-        """A shot that nobody would answer runs on."""
-        return next(m for m in moves if m.kind == "let") if decision.kind == "block" and _only_thrown_away(game.sea) else None
+        """A shot that everybody would answer in the same way: nobody would step in, or a boat that sinks of it all the same fires back."""
+        only = _only_answer(game.sea) if decision.kind == "block" else None
+        return next(m for m in moves if m.kind == only) if only else None
 
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
@@ -568,15 +572,18 @@ def _under_way(before: Sea, after: DepthsGame) -> list[dict[str, Any]]:
     return events
 
 
-def _only_thrown_away(sea: Sea) -> bool:
-    """Whether a guard against the shot under way would be nothing but a loss: there is one, it does no damage back, and has less hull
-    than the boat that it would save from a shot which that boat survives. Who covers the Flagship, or keeps its torpedo by it, has a reason."""
+def _only_answer(sea: Sea) -> Optional[str]:
+    """The kind of the one answer to the shot under way that makes sense, where there is no more than one. A boat that nobody can save fires
+    back as it sinks. And nobody steps in who does no damage back and has less hull than the boat that it would save from a shot which that
+    boat survives; but who covers the Flagship, or keeps its torpedo by it, has a reason."""
     shooter, target, guards = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target], sea.guards()
-    if len(guards) != 1 or target.is_flag or not sea.seen(shooter):
-        return False
-    guard = guards[0]
-    return (guard is not target and not guard.has("escort") and sea.reach(guard, shooter.depth) == 0
-            and guard.left < target.left and sea.shot_reach(target.depth) < target.left)
+    if len(guards) != 1 or not sea.seen(shooter):
+        return None
+    guard, sinks = guards[0], sea.shot_reach(target.depth) >= target.left
+    if guard is target:
+        return "guard" if sinks else None
+    thrown_away = not guard.has("escort") and sea.reach(guard, shooter.depth) == 0 and guard.left < target.left
+    return "let" if thrown_away and not sinks and not target.is_flag else None
 
 
 def _strikes(before: Sea, events: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -70,6 +70,14 @@ MANUAL = (
          "how do i get rid of a face down card", "destroy their trap", "remove a trap"),
         ("Why has the match stopped?", "They did something that you can answer. Play the card that is lit, or press the button and let it happen.",
          "game stopped and says let it happen", "it is waiting for me", "what does let it happen mean", "what do i have to do now"),
+        ("They let my attack pass. Is their card no trap?", "You cannot be sure. They may let a small attack through and keep Mirror Force for a bigger one. The number on the card says how strong the attack "
+         "was that it let pass. A card that let your strongest attack pass is most likely none against attacks.",
+         "it didnt do anything when i attacked so its not a trap right", "their face down card did nothing", "they did not use their face down card",
+         "is their face down card a bluff", "can i attack safely now"),
+        ("Does the computer fear my face-down cards?", "Only on Hard. There it thinks of what may lie there, and may hold an attack back. On Regular it plays as if they were nothing, and attacks into "
+         "them. On neither level does it know which card it is.",
+         "will the computer attack into my face down cards", "can i bluff the computer", "does the computer know what i set",
+         "computer attacks into my trap", "does bluffing work"),
     ), "test_a_face_down_card_answers_as_the_wiki_tells_it"),
     ("guess", "Guess", (
         "Once a face-down card has let an attack or a summon pass, the other side may guess what it is waiting for: an attack, a summon, or neither.",
@@ -83,7 +91,8 @@ MANUAL = (
         ("Can I guess at a face-down monster?", "No. Attack it to see it."),
         ("How do I guess?", "Touch their face-down card on your turn and say what it waits for: an attack, a summon, or neither. Right, and it is destroyed. Wrong, and you "
          "lose {COST}.",
-         "how does guessing work", "what happens if i guess wrong", "what happens if i guess right"),
+         "how does guessing work", "what happens if i guess wrong", "what happens if i guess right",
+         "red question mark on their card what does it do", "the question mark on their face down card"),
         ("Why can’t I guess at their card?", "You can guess once a turn, and only at a card that has let an attack or a summon pass.",
          "why cant i guess their face down card", "guess does not work"),
         ("Why did I lose {COST} life?", "You guessed wrong. That is its price.",
@@ -96,8 +105,10 @@ MANUAL = (
     ), (
         ("What is different on the first turn?", "Whoever begins draws nothing and cannot attack.",
          "cant attack on my first turn", "attack in the first turn"),
-        ("Can I still lay cards face-down after my attacks?", "Yes. It only means that no more attacks follow.",
-         "lay a trap after attacking"),
+        ("Can I still summon or lay cards after my attacks?", "Yes, but it ends your attacks for this turn, also for monsters that have not attacked yet. Quick spells and traps end nothing. So summon first if "
+         "everybody shall attack.",
+         "lay a trap after attacking",
+         "can i still summon after i attacked", "summon after attacking", "can i play a monster after the battle", "set a trap after my attack"),
         ("What if I have too many cards?", "You choose which to discard, as your turn ends.",
          "how many cards can i hold", "max cards in hand", "why do i have to throw a card away"),
         ("How do I play a spell?", "Drag it onto the table and let go. It works at once and goes to the graveyard. Equip and Continuous spells stay.",
@@ -106,37 +117,50 @@ MANUAL = (
          "how many cards do i draw", "how do i draw more cards", "get more cards", "my hand is empty"),
         ("Should I summon first or attack first?", "Summon first. After the first attack you can go on attacking, play Quick spells and traps, and guess. Anything else ends your attacks for this turn.",
          "attack first or summon first", "what comes first", "when do i summon"),
+        ("How do I lay a card face-down?", "Drag it onto your side and let go where it says “Face-down”. A monster lies there in defence, and is your one monster of the turn. A spell or a "
+         "trap lies in the small row.",
+         "how to put a card face down", "set a card", "set a monster", "how do i set a trap", "play a card upside down"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("monsters", "Monsters", (
         "Your one monster a turn comes from your hand, standing in attack or lying face-down in defence.",
         "Up to level {FREE} it is free. Level {COSTS_ONE} cost a Tribute, one of your own monsters given up. Level {COSTS_TWO} and up cost two.",
         "Once a turn each monster can change between attack and defence, but not in the turn it came, and not after it attacked.",
     ), (
-        ("Does a monster that a card summons count as my one?", "No."),
+        ("Does a monster that a card summons count as my one?", "No. You still have your one summon of the turn besides.",
+         "does marauding captain count as my summon", "is a special summon my one monster"),
         ("How does a face-down monster turn up?", "By your own hand, from the turn after, and then it stands in attack. Or when it is attacked, and then it stays in defence."),
-        ("When does a Flip happen?", "Either way, whenever the card is turned up. After an attack it happens even if the monster fell."),
+        ("When does a Flip happen?", "Either way, whenever the card is turned up. After an attack it happens even if the monster fell.",
+         "does the flip effect still happen when the monster dies", "i attacked a flip monster and killed it", "does flip work when attacked"),
         ("How many monsters can I have?", "Up to {PLACES}. With a full row you can still summon one that costs a Tribute."),
         ("Can I give up a face-down monster?", "Yes."),
         ("Whose graveyard does a stolen monster go to?", "Its owner’s."),
         ("How do I summon a strong monster?", "Give up your own monsters for it: one for level {COSTS_ONE}, two from level {COSTS_TWO} on. Drag it onto the table, and you say whom you give up. "
          "Some cards bring one out without that.",
          "how do i summon a big monster", "how do i summon a strong monster", "blue eyes wont go on the table", "why cant i summon this", "summon a dragon",
-         "what do the slots on a card in my hand mean", "two little chests on the card in my hand"),
+         "what do the slots on a card in my hand mean", "two little chests on the card in my hand",
+         "what are the 2 small things next to my dragon", "two small black boxes by my monster", "why does my dragon need two monsters"),
         ("Why can’t I play a second monster?", "One monster a turn, summoned or face-down. Only cards that bring one out themselves make it more.",
          "why cant i play a second monster", "how do i get more than one monster out per turn", "two monsters in a turn", "why cant i summon"),
         ("How do I turn a monster to defence?", "Pick it up, and beside it stands “To defence”: let go there. Not in the turn it came, and not after it attacked.",
-         "how do i switch to defence", "how do i switch to attack", "change to defence", "turn my monster"),
+         "how do i switch to defence", "how do i switch to attack", "change to defence", "turn my monster",
+         "how do i put my monster in defence", "put my guy in defence", "turn my monster sideways"),
         ("What is defence for?", "A monster in defence costs you no life when it falls. It lies on its side, uses its DEF, and cannot attack.",
-         "what does defence do", "what is defence for", "why does my monster lie on its side", "monster is sideways"),
+         "what does defence do", "what is defence for", "why does my monster lie on its side", "monster is sideways",
+         "a card lying sideways", "the card lying sideways with a blue shield"),
         ("What do ATK and DEF mean?", "ATK counts while a monster stands in attack, DEF while it lies in defence. The higher number wins the fight.",
          "what is atk", "what is def", "the numbers on a monster", "how strong is my monster"),
         ("What does the level of a monster mean?", "How much it costs to summon the monster. Up to level {FREE} it is free, level {COSTS_ONE} cost one of your monsters, higher ones two.",
          "what is a level", "what are the stars on a card"),
         ("Why can’t I play this card?", "You have summoned a monster already this turn, or this one is too strong to come without giving up others. Or a spell has nothing to do now. A "
          "trap is laid face-down first, and works from the next turn on. The cards you can play now have a gold edge."),
-        ("Where did my monster go?", "To the graveyard, when it was destroyed or given up. Or they took it: Brain Control and Enemy Controller for a turn, and Thousand-Eyes Restrict "
-         "swallows it.",
-         "they took my monster", "my monster is on their side", "they stole my monster", "my monster disappeared", "my monster is stuck to theirs"),
+        ("Where did my monster go?", "To the graveyard, when it was destroyed or given up. Or it was banished, by D.D. Warrior Lady for one: it lies at the card with a cross and does "
+         "not come back. Or they took it: Brain Control and Enemy Controller for a turn, and Thousand-Eyes Restrict swallows it.",
+         "they took my monster", "my monster is on their side", "they stole my monster", "my monster disappeared", "my monster is stuck to theirs",
+         "my monster is gone and not in the graveyard", "it is not in the graveyard"),
+        ("Why did the ATK of my monster change?", "Another card makes it stronger, such as The A. Forces or Command Knight, and its number falls when that card is gone. Blade Knight is stronger "
+         "only while you hold one card or none. Breaker the Magical Warrior gives up what it came with.",
+         "my monster was stronger before", "my monster lost attack", "why is my monster weaker now", "its number went down again",
+         "monster was 1700 and now only 1500 again"),
     ), "test_monsters_as_the_wiki_tells_it"),
     ("attack", "An attack", (
         "Each monster that stands in attack can attack once a turn. The higher number stands.",
@@ -145,7 +169,8 @@ MANUAL = (
         "the attacker’s side loses the difference.",
         "With no monster in the way, the whole ATK hits the player.",
     ), (
-        ("What if both numbers are the same?", "Two monsters in attack both fall. Against defence nothing happens."),
+        ("What if both numbers are the same?", "Two monsters in attack both fall, and nobody loses life. Against one in defence nothing happens.",
+         "1500 against 1500 who wins", "both monsters have the same attack", "same atk who dies", "a tie between monsters"),
         ("What if I attack a face-down monster?", "It is turned up first, and you see what you have run into. Until then its DEF is a question mark."),
         ("What if the target is gone before the blow?", "Your monster may attack again."),
         ("What if my attacker is turned to defence on the way?", "Its attack is over, and it does not get another."),
@@ -181,9 +206,14 @@ MANUAL = (
         ("What is the difference between a spell and a trap?", "A spell can be played from your hand on your turn. A trap is laid face-down first, and works from the next turn on, on their turn too.",
          "difference between spell and trap", "spell or trap", "what is a trap", "what is a spell"),
         ("What are the cards beside my deck for?", "They wait outside it until one of your cards brings them. Metamorphosis turns a monster of yours into one of them.",
-         "how to use the cards in the extra pile next to the deck", "the second pile", "what is a fusion monster", "extra deck"),
+         "how to use the cards in the extra pile next to the deck", "the second pile", "what is a fusion monster", "extra deck",
+         "the little dragon picture by my deck"),
         ("How do I get a monster back?", "Some cards bring one back from the graveyard, such as Monster Reborn. What is banished does not come back.",
          "get a monster back from the dead", "bring a monster back", "monster back from the graveyard"),
+        ("What do the signs on my spell or trap mean?", "They say what it answers while it lies face-down: a sword an attack, an arrow into a box a summon, a setting sun the end of a turn, a pin a card "
+         "that stays, a star with spikes a card that is about to hit it, a chain another card. Three dots mean that it answers no attack and no summon.",
+         "little sun pin and star on top of my spell", "the small signs on a spell", "black signs over my card", "signs on a trap card",
+         "what do the pictures over my card mean"),
     ), "test_spells_and_traps_as_the_wiki_tells_it"),
     ("chain", "An answer to an answer", (
         "An answer is a card being played, so it can be answered too. When nobody adds another, they work one by one, the last one first.",

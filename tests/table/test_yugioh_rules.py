@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 
+from src.ai.yugioh.bot import DUD, HARD, REGULAR
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_strike import strike
@@ -65,6 +66,11 @@ def test_a_face_down_card_answers_as_the_wiki_tells_it():
     assert s.can("answer", "Chain Strike"), "a Quick spell, on your own turn"
 
 
+def test_only_hard_fears_a_face_down_card():
+    """Regular takes it for a card that answers nothing; Hard deals it anew from what may lie there. Neither is told which it is."""
+    assert REGULAR.unwary and not HARD.unwary and not Y.CARDS[DUD].answers
+
+
 def test_a_guess_as_the_wiki_tells_it():
     def watched(*backs: str, **more) -> Scene:
         s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan", "Marshmallon/set"], their_backs=backs, **more)
@@ -118,6 +124,9 @@ def test_a_turn_as_the_wiki_tells_it():
     assert s.moves("attack"), "Quick spells and traps go on"
     s.do("set", "Trade-In")
     assert not s.moves("attack") and s.moves("play", "Pot of Greed"), "anything else closes the battle, and the turn goes on"
+
+    s = Scene(mine=["Luster Dragon", "Spear Dragon"], hand=["Sangan"]).do("attack", "Luster Dragon")
+    assert s.moves("attack", "Spear Dragon") and not s.do("summon", "Sangan").moves("attack"), "a summon after an attack ends the others too"
 
     s = Scene(hand=["Pot of Greed"] * (Y.HAND_LIMIT + 2)).do("end")
     assert s.asked == (0, "choice")
