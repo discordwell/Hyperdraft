@@ -191,6 +191,12 @@ export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): Re
   return take(whose, fish.map((f) => f.id), shut);
 }
 
+/** Her places nobody has and no ring has closed, the one the next that joins takes before the others. */
+export const openPlaces = (spots: Spots, fish: readonly Pick<Fish, "id">[]): readonly number[] => {
+  const taken = new Set([...placesOfSix(spots, fish).values(), ...sixOf(spots).shut]);
+  return SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
+};
+
 /** How far the columns are pushed in, so that the longest body of the first is off the window's edge, and off the line. */
 const IN = 8;
 /** Where a place is. A seventh, which has none, is at the middle of them. The middle row's sign and the numbers under each have their room. */

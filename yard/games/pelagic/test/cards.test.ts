@@ -8,11 +8,13 @@ import { mechTextNow } from "../../../packages/core/src/mechanic.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
+import { cost } from "../content/pool/form.ts";
 import { sliceCards } from "../content/pool.ts";
 import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
+import { payProblem } from "../mechanics/fall/mana.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
@@ -27,6 +29,8 @@ const leaves = (w: Water, n: number): void => {
   w.s.mana = { glow: 0, drift: 0, heat: 0, any: n };
   w.take({ t: "endTurn", payload: "" });
 };
+/** Her turn ends and the next one starts with the mana that comes of itself. */
+const passed = (w: Water): Water => (w.take({ t: "endTurn", payload: "" }), w);
 const stung = (is: Readonly<Record<string, number>>) => (w: Water): void => expect(Object.fromEntries(Object.keys(is).map((k) => [k, w.mark(k, "stung")]))).toEqual(is);
 const manaOf = (w: Water): number => w.s.mana.glow + w.s.mana.drift + w.s.mana.heat + w.s.mana.any;
 
@@ -494,6 +498,21 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // Drop 1 food for each card you played or drew this turn, this one too. Your biggest follower gulps 2. (Two drawn as the turn started, and Little Fry's.)
     practised: [[{ hand: ["little-fry", "stir-the-silt+"] }, (w) => w.cast("little-fry").cast("stir-the-silt+"), { food: 2 + 3 - 2, floor: ["fry 3/3"] }]],
+  },
+  chum: {
+    // This fight: as your turn starts, drop 1 food for each health Maren lost last turn. (The hunter strikes for 4, then for 8.)
+    plain: [
+      [{ hand: ["chum"] }, (w) => w.cast("chum").end(), { hurt: 4, food: 4, spent: [] }],
+      [{ hand: ["chum"] }, (w) => w.cast("chum").end().end(), { hurt: 12, food: 12 }],
+      [{ floor: ["wreckfish^3"], hand: ["chum"] }, (w) => w.cast("chum").end([["wreckfish", "g>h"]]), { hurt: 0, food: 0 }],
+      [{ hand: ["chum", "chum"] }, (w) => w.cast("chum").cast("chum").end(), { food: 8 }],
+    ],
+    // This fight: as your turn starts, drop 2 food for each health Maren lost last turn.
+    practised: [
+      [{ hand: ["chum+"] }, (w) => w.cast("chum+").end(), { hurt: 4, food: 8 }],
+      // Beside Kettle, who burns what fell this turn as it ends: 3 damage for each.
+      [{ hand: ["chum+"], keepsakes: ["kettle"] }, (w) => w.cast("chum+").end().end(), { hurt: 12, dealt: 3 * 8, food: 16 }],
+    ],
   },
   "marine-snow": {
     // This fight: as your turn starts, drop 1 food, and 1 more each time.
@@ -1139,6 +1158,23 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill"], hand: ["remora+"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("krill", "remora+").end([["krill", "s"]]), { dealt: 2, hand: ["krill", "nip", "scraps"] }],
     ],
   },
+  "loneliest-whale": {
+    // +2/+2 for each empty place on your floor. (It stands on one of the six.)
+    plain: [
+      [{ hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { floor: ["loneliest-whale 11/11"], paid: 4 }],
+      [{ floor: ["fry", "fry"], hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { floor: ["fry 1/1", "fry 1/1", "loneliest-whale 7/7"] }],
+      [{ floor: ["fry", "fry", "fry", "fry", "fry"], hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { also: (w) => expect(w.floor).toContain("loneliest-whale 1/1") }],
+      // A guest takes no place: 1/2 aboard it. A guard that sinks leaves one, and the whale is bigger at once.
+      [{ floor: ["loneliest-whale"], hand: ["pilotfish"] }, (w) => w.board("loneliest-whale", "pilotfish"), { floor: ["loneliest-whale 12/12"] }],
+      [{ floor: ["loneliest-whale", "fry"] }, (w) => w.end([["fry", "g>h"]]), { floor: ["loneliest-whale 11/11"] }],
+    ],
+    // All your followers have +2/+2 for each empty place on your floor. (Of two whales it holds once.)
+    practised: [
+      [{ floor: ["grenadier"], hand: ["loneliest-whale+"] }, (w) => w.cast("loneliest-whale+"), { floor: ["grenadier 10/9", "loneliest-whale 9/9"] }],
+      [{ floor: ["loneliest-whale+", "loneliest-whale+"] }, () => undefined, { floor: ["loneliest-whale 9/9", "loneliest-whale 9/9"] }],
+      [{ floor: ["loneliest-whale+"], hand: ["pilotfish"] }, (w) => w.board("loneliest-whale", "pilotfish"), { floor: ["loneliest-whale 12/12"] }],
+    ],
+  },
   "scaly-snail": {
     // Each hit on it is 1 smaller for each Heat source you have. (The hunter's 4 is 2, and 3 would sink it.)
     plain: [
@@ -1704,6 +1740,14 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
   // You can lay one more source this turn. From next turn it gives any colour.
   "nodule-field": [[{ hand: ["nodule-field", "source-glow"] }, (w) => w.cast("nodule-field").cast("source-glow"), { paid: -1, sources: 2 }]],
   // As you lay it, what your newest follower did as it joined happens again. From next turn it gives Glow.
+  // As you lay it, gain 5 mana of any colour. Your sources skip their next turn. After that it gives Drift.
+  "king-tide": [
+    [{ hand: ["king-tide"], sources: ["source-glow", "warm-silt"] }, (w) => w.cast("king-tide"), { paid: -5, sources: 3, also: (w) => { expect(manaOf(passed(w))).toBe(0); expect(w.es.enc.turn).toBe(3); expect(payProblem(w.s, cost(1))).not.toBeNull(); passed(w); expect(w.s.mana).toEqual({ glow: 1, drift: 1, heat: 0, any: 0 }); } }],
+    // Two of them are two such turns, one after the other, and the stones go dry with the rest.
+    [{ hand: ["king-tide", "king-tide"], sources: ["source-glow"], keepsakes: ["cairn"] }, (w) => { w.s.stones = { n: 1, colours: ["heat"] }; w.cast("king-tide").cast("king-tide"); }, { paid: -10, also: (w) => expect([1, 2, 3].map(() => manaOf(passed(w)))).toEqual([0, 0, 4]) }],
+    // A source laid in the dry turn gives none, and what a follower held for her is there.
+    [{ floor: ["coffinfish"], hand: ["king-tide", "source-glow"] }, (w) => passed(w.cast("king-tide")), { also: (w) => { expect(manaOf(w)).toBe(3); expect(manaOf(w.cast("source-glow"))).toBe(3); expect(manaOf(passed(w))).toBe(2 + 3); } }],
+  ],
   "octopus-garden": [[{ hand: ["octopus-garden", "wreckfish"] }, (w) => w.cast("wreckfish").cast("octopus-garden"), { food: 4, paid: 4 }]],
   // As you lay it, a foe is Stung 2. From next turn it gives Glow or Heat.
   "warm-shallows": [[{ hand: ["warm-shallows"], kin: ["kin-squid-1"] }, (w) => w.cast("warm-shallows", { at: "kin-squid-1" }), { paid: 0, sources: 1, also: stung({ hunter: 0, "kin-squid-1": 2 }) }]],
@@ -1742,7 +1786,7 @@ describe("the pool's lines", () => {
 
   it("a source says that it gives from next turn on where it gives nothing the turn it is laid, and no other does", () => {
     // Regression (a stranger's play, 2026-12-23): Whale Ribs said "from next turn", was left in the hand as worth nothing yet, and gives as it is laid.
-    const says = Object.entries(NAMED_CARDS).flatMap(([k, c]) => (c.data.source === undefined ? [] : [[k, c.data.faces[0].text.includes("rom next turn"), c.data.source.rested === true] as const]));
+    const says = Object.entries(NAMED_CARDS).flatMap(([k, c]) => (c.data.source === undefined ? [] : [[k, /rom next turn|After that it gives/.test(c.data.faces[0].text), c.data.source.rested === true] as const]));
     expect(says.filter(([, said, rested]) => said !== rested)).toEqual([]);
     expect(says.filter(([, , rested]) => rested).length).toBeGreaterThan(5);
   });
@@ -1788,7 +1832,8 @@ describe("a count beside its words", () => {
 
   it("every sentence that counts what the fight counts is found", () => {
     const counts = /for (?:each|every|everything)[^.,]*(?:this turn|last turn|this fight)/;
-    const missed = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (counts.test(f.text) && countSaid(f.text) === null ? [`${k}: ${f.text}`] : [])));
+    // Chum's is counted as a turn starts: what stands before is another turn's.
+    const missed = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (counts.test(f.text) && k !== "chum" && countSaid(f.text) === null ? [`${k}: ${f.text}`] : [])));
     expect(missed).toEqual([]);
   });
 });

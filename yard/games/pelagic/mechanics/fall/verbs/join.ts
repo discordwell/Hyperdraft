@@ -12,7 +12,7 @@ import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../ty
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, toughnessOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeCause, foeGrows, kinRoom, partLoses, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
@@ -66,6 +66,14 @@ function newBody(id: number, key: string, tier: number, card: number | null, pow
     id, card, key, tier, joined: 0, power, toughness, growth: 0, damage: 0, pump: { power: 0, toughness: 0 }, isNew: true, tapped: false, quick: false, stood: 0, stung: 0, young: null,
     guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null,
   };
+}
+
+type Size = { readonly power: number; readonly toughness: number };
+/** The body a card would have on her floor, were it to join now with this one: its own words and those of all that stand are in it. */
+export function bodyToJoin(es: EncSim, s: FallState, key: string, tier: number, body: Size): Size {
+  const f = newBody(s.nextId, key, tier, null, body.power, body.toughness);
+  const then = { ...s, followers: [...s.followers, f] };
+  return { power: powerOf(es, then, f), toughness: toughnessOf(es, then, f) };
 }
 
 const without = <T>(xs: T[], x: T): boolean => {

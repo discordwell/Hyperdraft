@@ -92,6 +92,8 @@ const BY_HAND: readonly (readonly [RegExp, string])[] = [
   [/\bburnednow\b|^vents.*\bn\b/, "food burned at once"],
   [/^struck.*\b(?:n|took)\b/, "damage it takes"],
   [/^static (?:eat|grow)_each\b/, "food your followers eat"],
+  // Read as a turn starts: until then the number is that of the turn before, which has been counted.
+  [/\blastbled\b/, "health Maren lost last turn"],
 ];
 
 /** The module's `scales`: what each count that makes one of its numbers bigger is called, at any tier it has. */

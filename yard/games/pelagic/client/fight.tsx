@@ -44,7 +44,7 @@ import { seenAt } from "./board/pins.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
-import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
+import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
@@ -232,7 +232,7 @@ const END_TURN_CSS = `
 :root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible { outline: none; }
 :root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible [data-shell] { outline: 3px solid var(--focus); outline-offset: 3px; }
 `;
-function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"]; readonly costs: number; readonly doubt: boolean }) {
+function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"]; readonly costs: number; readonly doubt: boolean; /** The food that brings her next turn (Chum). */ readonly bait: number }) {
   const { phone, verdict } = props;
   const v = verdict === null ? null : VERDICT[verdict];
   const doomed = verdict === "dies";
@@ -247,9 +247,11 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
           </span>
         )}
         {phone && <Price n={props.costs} doubt={props.doubt} size={16} hangs={{ right: -3, bottom: "calc(100% - 5px)" }} />}
+        {phone && <span style={{ position: "absolute", left: -3, bottom: "calc(100% - 5px)" }}><Bait n={props.bait} size={14} of="end" /></span>}
         {props.words}
       </span>
       {!phone && v === null && <Price n={props.costs} doubt={props.doubt} size={20} hangs={{ left: -8, top: 0 }} />}
+      {!phone && <span style={{ position: "absolute", left: -8, top: 32 }}><Bait n={props.bait} size={20} of="end" /></span>}
     </span>
   );
 }
@@ -275,10 +277,11 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
   const verdict = props.board?.verdict ?? null;
   const costs = props.board === null ? 0 : turnCosts(props.board);
   const doubt = props.board?.doubt === true;
-  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+  const bait = props.board === null || props.board.playing ? 0 : props.board.bait.comes;
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.${bait > 0 ? ` For what it cost you, ${bait} food falls as your next turn starts.` : ""}` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
-      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} />
+      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} bait={bait} />
     </ActionButton>
   );
 }
@@ -527,7 +530,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
-        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
+        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} rooms={card?.view.rooms ?? 0} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
