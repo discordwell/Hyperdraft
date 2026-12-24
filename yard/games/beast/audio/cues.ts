@@ -47,7 +47,7 @@ export const SOUNDS = [
   // A chain off SCP-2317
   "chain.falls",
   // SCP-1471: a step as the room gives it back, the same step close by, it right behind him, and its blow
-  "follows.room", "follows.step", "follows.behind", "follows.strikes",
+  "follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message",
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
@@ -313,6 +313,22 @@ export function follows(steps: number): readonly (SoundAsk & { readonly sound: B
   if (steps <= 1) return [{ sound: "follows.step", dip, dipFor: 1100 }, { sound: "follows.behind", after: 260 }];
   return [{ sound: "follows.room", gain: 0.5 * (1 - steps), dip, dipFor: 450 }, { sound: "follows.step", gain: 3 * (1 - steps) }];
 }
+
+/**
+ * What a boss who walks in is heard by before the floor gives under him, by its enemy id (2026-12-24, as asked: each its own,
+ * under half a second): SCP-939's claws, the sheet of SCP-2006, O-5's soles, one message on somebody's phone for SCP-1471,
+ * SCP-3199's long dry legs and the Doorman's keys. Five of them came in with one and the same sound, SCP-3199 with none.
+ */
+export const BOSS_FIRST: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
+  [`${PREFIX}scp_939`]: { sound: "comes.paws", gain: 1 },
+  [`${PREFIX}scp_2006`]: { sound: "comes.rug", gain: -1 },
+  [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 0.9, gain: -1 },
+  [`${PREFIX}a2_scp_1471`]: { sound: "follows.message", gain: 2 },
+  [`${PREFIX}a2_scp_3199`]: { sound: "comes.legs" },
+  [`${PREFIX}a3_gate_one`]: { sound: "keys.jingle", gain: -5 },
+};
+/** The common arrival, so many ms after that. SCP-1471's is the quietest of all: it is only an app on somebody's phone (2026-12-24, as asked). */
+export const bossStands = (id: string): SoundAsk & { readonly sound: BeastSound } => ({ sound: "thing.arrive.boss", after: 330, ...(id === `${PREFIX}a2_scp_1471` ? { gain: -6 } : {}) });
 
 /** Its blow (2026-12-24, as asked: the heaviest it has, and silence right after it): the music is gone from the moment its arms come down until it has long been far away again. */
 export const FOLLOWS_STRIKES = { sound: "follows.strikes", dip: 40, dipFor: 2400 } as const satisfies SoundAsk & { readonly sound: BeastSound };

@@ -460,6 +460,11 @@ describe("beast's cue table on the cage", () => {
     };
     for (const boss of PACK_BOSSES) expect(sounds(boss).length, boss).toBeGreaterThan(0);
     for (const def of ["beast_a2_scp_3199", "beast_a3_scp_682"]) expect(sounds(def), def).toContain("thing.arrive.boss");
+    // 2026-12-24, as asked: each comes in with a sound of its own before the common one; the Doorman's later forms and SCP-3125 have their own ways in.
+    const walkIn = [...PACK_BOSSES].filter((boss) => soundOf({ e: "arrived", enemy: 20, def: boss, hp: 10, cast: null, from: null } as unknown as GameEvent) === "thing.arrive.boss" || boss === "beast_a2_scp_3199");
+    expect(walkIn.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(walkIn.map((boss) => sounds(boss)[0])).size).toBe(walkIn.length);
+    for (const boss of walkIn) expect(sounds(boss).slice(1), boss).toEqual(["thing.arrive.boss"]);
     expect(sounds("beast_a2_scp_3199", { e: "mech", by: "cage", ev: "sign", n: 1, about: { foe: 1, own: { foe: 1, kind: "lays", on: { thing: 1 } } } } as unknown as BeastEvent)).not.toContain("thing.arrive.boss");
   });
 
@@ -472,7 +477,7 @@ describe("beast's cue table on the cage", () => {
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard([key]).map((x) => x.sound), key).toEqual([`enters.${kind}`]);
     expect(heard(["bear"]).map((x) => x.sound)).toEqual(["thing.arrive"]);
-    expect(heard(["director"])).toEqual([]);
+    expect(heard(["director"]).map((x) => x.sound)).toEqual(["comes.person", "thing.arrive.boss"]);
     const crowd = heard(["moth", "bear", "guard", "moth", "chair"]);
     expect(crowd.map((x) => [x.sound, x.gain])).toEqual([["enters.wings", 0], ["thing.arrive", -3], ["enters.person", -3]]);
     expect(new Set(crowd.map((x) => x.at)).size, "each as it is seen to come").toBe(3);

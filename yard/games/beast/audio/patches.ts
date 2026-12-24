@@ -567,6 +567,11 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0.3, dur: 0.2, type: "lowpass", freq: 900, to: 260, q: 0.8, attack: 0.001, peak: 0.8 });
     for (const [at, f, a] of [[0.3, 760, 0.8], [0.322, 1080, 0.6]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: a }, { f: f * 2.4, decay: 0.035, amp: a * 0.5 }, { f: f * 4.1, decay: 0.02, amp: a * 0.3 }]);
   }),
+  // Somebody's phone has a message: one small round tone and its fifth close behind, over before one looks up (2026-12-24, as asked).
+  "follows.message": fx(420, -14, (s) => {
+    bell(s, 0, 1175, 0.16, 0.7);
+    bell(s, 0.09, 1760, 0.22, 1);
+  }, 1),
   // SCP-939 looks for him by ear (2026-12-24, as asked: "a creature that lives by hearing must be heard itself"): both its
   // ears go round three times, thin dry skin through the air, low and then higher, and snap taut where each turn ends (skin/foe-acts.ts `SEARCHES`).
   "hunts.listens": fx(1420, -6.5, (s) => {
