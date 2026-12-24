@@ -12,6 +12,7 @@ export { awayIn, countersSay, lifeSays, marksSay, speedSays, throughSays } from 
 export { printed, signsWith, wordsAs, type Draw } from './told';
 export { magic, outOf } from './rules';
 export { MOON, Moon, SignOf, Snail, TERMS, meaning, signsOf } from './signs';
+export { Loose, useLoose } from './loose';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
 export { Out } from './rip';
 export { CROSS, Undone, comesToNothing } from './countered';

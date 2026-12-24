@@ -5,6 +5,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../Match';
 import { introSeen, markIntro } from '../memory';
 import type { Move, Page } from '../types';
+import { looseOf } from './loose';
 import type { Card, Item, MagicBoard, Side } from './index';
 
 const side = (id: string, more: Partial<Side> = {}): Side => ({
@@ -185,6 +186,25 @@ describe('Magic', () => {
     await waitFor(() => expect(body).toHaveAttribute('data-unravels'), { timeout: 2000 }); // like everybody's
     await waitFor(() => expect(body!.isConnected).toBe(false), { timeout: 4000 });
   });
+});
+
+// The critic, 2026-12-24: after "0: Add {C}{C}{C}" three colourless lay ready, and no place on the page said so.
+it.each(['draft', 'mtg'])('%s: mana made and not spent lies there as its signs, and what is held shows how much of it goes', async (game) => {
+  const pool = (more?: Side['pool']) => board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['titan'], hand_size: 1, pool: more }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
+  ahead = pool({ C: 1 });
+  await sit(game, pool({ G: 1, C: 2 }), [{ ...PASS, id: 'cast', label: 'Cast Grave Titan', kind: 'cast', source: 'titan' }]);
+  const lies = () => [...document.querySelectorAll('.mx-loose > span')].map((e) => e.querySelector('i')!.dataset.of + (e.getAttribute('data-how') ?? ''));
+  await waitFor(() => expect(lies()).toEqual(['G', 'C', 'C']), { timeout: 8000 });
+  expect(document.querySelector('.mx-loose')).toHaveAttribute('data-say', expect.stringContaining('not spent'));
+  const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=titan]')!;
+  held.focus();
+  fireEvent.keyDown(held, { key: 'Enter' });
+  await waitFor(() => expect(lies()).toEqual(['Gspends', 'C', 'Cspends']), { timeout: 8000 });
+});
+
+it('much mana is told by its number, one sign of each kind', () => {
+  expect(looseOf({ G: 9, U: 1 })).toEqual([{ of: 'U', n: 1 }, { of: 'G', n: 9 }]);
+  expect(looseOf({})).toEqual([]);
 });
 
 // The critic, 2026-12-24: a skull and a slash for Seam Rip, and then the creature that had died came back.
