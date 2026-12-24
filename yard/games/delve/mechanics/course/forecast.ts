@@ -304,6 +304,8 @@ export type FoesTurn = {
   readonly bites: readonly { readonly foe: number; readonly n: number }[];
   /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
   readonly signs: readonly FoeSign[];
+  /** What each foe's hits in it take from Wren, past her walls and her Guard, by the foe. */
+  readonly past: ReadonlyMap<number, number>;
 };
 
 /**
@@ -316,13 +318,13 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   let by: "wall" | "guard" = "wall";
   const left = encSim({ game, state: after, log: createLog(false) });
   const { signs, hear } = signsHeard(), bites: { foe: number; n: number }[] = [];
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs };
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs, past: new Map() };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
   // The foe whose own gas goes off now, until that has struck it.
   let burst: number | null = null;
-  forecastTurn(encSim({ game, state, log: createLog(false) }), {
+  const { bySource } = forecastTurn(encSim({ game, state, log: createLog(false) }), {
     payload,
     listen: (e, enemyTurn) => {
       if (!enemyTurn) return;
@@ -346,5 +348,14 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       strikeFromBehind(es, courseOf(es));
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };
 }
+
+/**
+ * Every sign of the turn, the Work's and then the foes' turn's. A Lake Eel's Shock is said as the Work ends and lands in the
+ * foes' turn, where it is all that eel does, so what it takes from her is told there.
+ */
+export const turnSigns = (work: Pick<Preview, "signs"> | null, then: Pick<FoesTurn, "signs" | "past">): readonly FoeSign[] => [
+  ...(work?.signs ?? []).map((s) => (s.kind !== "stretch" ? s : ((takes) => (takes < (s.n ?? 0) ? { ...s, takes } : s))(then.past.get(s.foe) ?? 0))),
+  ...then.signs,
+];
