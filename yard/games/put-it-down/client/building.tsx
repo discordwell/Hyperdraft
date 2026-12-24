@@ -33,9 +33,10 @@ const signOf = (kind: string, gone = false): CSSProperties => {
 /** A stop's door as it stands on its gallery. What can be gone to now is larger, and framed twice, light on dark: it is told from the rest without its colour. */
 export function doorOf(p: Plan, s: Stop, how: { readonly open: boolean; readonly planned: boolean }, here: boolean): CSSProperties {
   const boss = s.kind === "boss";
-  const grown = boss ? 1.3 : how.open ? 1.16 : 1;
+  // Those that can be gone to are told by their gold. Larger besides, and with a frame of 12, they stood over the stairs that go on from them, and a stranger chose his way by guessing (12-24).
+  const grown = boss ? 1.3 : how.open ? 1.04 : 1;
   const [w, h] = [Math.round(p.sign.w * (boss ? 1.1 : grown)), Math.round(p.sign.h * grown)];
-  const ring = how.open ? `0 0 0 4px ${INK.ivory}, 0 0 0 9px ${INK.ochre}, 0 0 0 12px ${INK.lacquer}` : how.planned ? `0 0 0 4px ${INK.rust}, 0 0 0 6px ${INK.ivory}` : s.been === "taken" ? `0 0 0 3px ${INK.rust}, 0 0 0 5px ${INK.lacquer}` : s.been === "passed" ? `0 0 0 2px ${STAIR.dimSide}` : `0 0 0 2px ${INK.ivory}, 0 0 0 4px ${INK.lacquer}`;
+  const ring = how.open ? `0 0 0 1px ${INK.lacquer}, 0 0 0 6px ${INK.lamp}, 0 0 0 8px ${INK.lacquer}` : how.planned ? `0 0 0 4px ${INK.rust}, 0 0 0 6px ${INK.ivory}` : s.been === "taken" ? `0 0 0 3px ${INK.rust}, 0 0 0 5px ${INK.lacquer}` : s.been === "passed" ? `0 0 0 2px ${STAIR.dimSide}` : `0 0 0 2px ${INK.ivory}, 0 0 0 4px ${INK.lacquer}`;
   return {
     ...signOf(s.kind, s.been === "passed"),
     left: p.x(s.id) - w / 2, top: p.y(rowOf(s)) - h, width: w, height: h, border: 0, borderRadius: 2, boxShadow: ring, zIndex: how.open ? 2 : 1,
