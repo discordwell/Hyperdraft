@@ -470,6 +470,15 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0.3, 0.04, -0.7], stance: { yaw: -0.3, jaw: 0.8, near: [30, -10, 10], far: [-34, 20, 44], curl: -0.1 } },
     things: [{ name: "die", at: [-0.22, 0.2, 0.55], size: 0.95, turn: [0.5, 0.4, 0.2] }, { name: "die", at: [0.16, -0.12, 0.8], size: 0.95, turn: [-0.6, 0.3, -0.4] }],
   },
+  // A sleeve with nobody's arm in it, and the two cards it hands him. All of it lies in the middle strip, the most a card of seven lines shows.
+  nothing_up: {
+    kind: "crowd", eye: { from: [0, 0, 2.3], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5], crowd: "away",
+    things: [
+      { name: "empty_sleeve", at: [0.08, 0.03, 0], size: .73, turn: [0.1, -0.62, -1.28] },
+      { name: "one_card", at: [-0.27, 0.01, 0.3], size: 0.55, turn: [0.35, 0, 0.42] },
+      { name: "one_card", at: [-0.51, -0.02, 0.1], size: 0.55, turn: [-0.45, 0, -0.3] },
+    ],
+  },
   // What he sees through his glasses.
   sneak_peek: {
     kind: "desk", eye: { from: [0, 0, 2.2], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5], edge: null,

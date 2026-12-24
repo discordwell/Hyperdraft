@@ -1845,8 +1845,8 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
     const made = now.find((a) => a.op === i);
     if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, ...(made.was === undefined ? { now: true as const } : made.n === made.was ? {} : { by: made.n < made.was ? ("less" as const) : ("more" as const) }) }];
     if (op.op === "block") return [{ glyph: "block", n: (op as { readonly amount: number }).amount }];
-    // A dare on a clean break names no head count: its number is money.
-    if (op.op === "mech" && op.id === DARE) return typeof op.n !== "number" ? [] : [op.ev === "betTight" ? { glyph: "dare", n: op.n, per: "bars", as: "most" } : { glyph: "dare", n: op.ev === "betClean" ? null : op.n }];
+    // A dare on a clean break or an empty hand names no head count: its number is money.
+    if (op.op === "mech" && op.id === DARE) return typeof op.n !== "number" ? [] : [op.ev === "betTight" ? { glyph: "dare", n: op.n, per: "bars", as: "most" } : { glyph: "dare", n: op.ev === "betClean" || op.ev === "betEmpty" ? null : op.n }];
     if (op.op !== "mech") return [];
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];

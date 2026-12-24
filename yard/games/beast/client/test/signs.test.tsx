@@ -19,7 +19,7 @@ import { foldEvents, observe, playerEvents, playerView, statusTableOf } from "..
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { act, cageIn, edit, frighten, putIn, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { BEARS_LET_OUT, MOTH_SLIPS, foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
+import { BEARS_LET_OUT, MOTH_SLIPS, foeFight, keyBy, lineOf, plain, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
 import { thingId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -30,11 +30,11 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
-import { costTip, frightLine, signMarks } from "../cage.tsx";
-import { faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } from "../table.tsx";
+import { DareChips, costTip, frightLine, signMarks } from "../cage.tsx";
+import { cardNumbers, faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } from "../table.tsx";
 import { boothNumbers, palesIn, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
-import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, EndOffer, Shape } from "../shape.tsx";
 import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, rodsOf, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { unstanced } from "../skin/foe-acts.ts";
@@ -254,9 +254,74 @@ describe("the sign that a dare can't be won", () => {
     }
   });
 
+  // As asked, 2026-12-24: only where it is certain.
+  it("stands on a dare on an empty hand once a card is left that can't be played, and on none that may still be won", () => {
+    const [small, large] = [keyBy((nerve, push) => nerve <= 14 && push > 0), keyBy((nerve) => nerve >= 25)];
+    const lies = (row: Parameters<typeof foeFight>[0], hand: readonly KindKey[], bars = 40): readonly (string | undefined)[] => {
+      const f = foeFight(row, ["nothing_up", ...hand], { bars, pile: [] }), g = playIn({ ...f, s: plain(f.s) }, 0);
+      return [...signed(g).map(String), /It bets on your hand[^"<]*/.exec(page(g))?.[0]];
+    };
+    const held = { key: small, in: true } as const, line = "It bets on your hand being empty as the door shuts. One card in it can&#x27;t be played this turn.";
+    expect(lies([held], ["surprise"])).toEqual(["1", line]);
+    expect(lies([held], ["surprise"], 0)).toEqual(["1", line]);
+    // Something is loose to aim at; a card may let what is in there out again; no door shuts this turn; the hand is empty.
+    expect(lies([held, large], ["surprise"])).toEqual([undefined]);
+    expect(lies([held], ["surprise", "not_you"])).toEqual([undefined]);
+    expect(lies([held], ["surprise", "duck"])).toEqual([undefined]);
+    expect(lies([large], ["slam"])).toEqual([undefined]);
+    expect(lies([held], [])).toEqual([undefined]);
+  });
+
   it("stands on none while more are to come", () => {
     const calls = Object.values(pack.content.enemies).find((d) => d.pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.ev === "call")))!;
     expect(signed(foeFight([keyOf(calls.id)], ["bet_cant"]))).toEqual([]);
+  });
+});
+
+// As asked, 2026-12-24: the dare's sign and END TURN say it for the hand as it is, and with a card in the air for the hand without it.
+describe("the sign of a dare on an empty hand", () => {
+  const [small, large] = [keyBy((nerve, push) => nerve <= 14 && push > 0), keyBy((nerve) => nerve >= 25)];
+  const f = foeFight([{ key: small, in: true }, large], ["nothing_up", "duck", "put_up_bars"], { bars: 40, pile: [] });
+  const taken = playIn({ ...f, s: plain(f.s) }, 0);
+  const drawn = (g: FoeFight, held: number | null, w = 1728, h = 934) => {
+    const markup = page(g, held, w, h);
+    return [/data-value-of="dare-bet:0"[^>]*>(\d+)</.exec(markup)?.[1], /data-preview="dare"[^>]*>(\d+)</.exec(markup)?.[1]];
+  };
+  const forfeits = (ends: readonly EndOffer[] | undefined) => ends?.map((e) => [e.payload, e.dare.lost, e.dare.won]);
+
+  it("counts the cards in his hand, and with one in the air the rest, on the desk and on a phone", () => {
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      expect([drawn(taken, null, w, h), drawn(taken, 1, w, h)]).toEqual([["2", undefined], [undefined, "1"]]);
+      const last = playIn(taken, 1);
+      expect([drawn(last, null, w, h), drawn(last, 2, w, h)]).toEqual([["1", undefined], [undefined, "0"]]);
+    }
+  });
+
+  it("counts a card he has let go of no more, though the fight shown is still the one before it", () => {
+    const dare = turnOf(taken.game, taken.s)!.dare;
+    const chip = (hand: number) => /data-value-of="dare-bet:0"[^>]*>(\d+)</.exec(renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(taken) as unknown as Store<GameShape> }, createElement(DareChips, { dare, things: [], owed: [], box: { x: 0, y: 0, w: 300, h: 40 }, hand }))))?.[1];
+    expect([dare.open[0]!.empty, chip(2), chip(1)]).toEqual([2, "2", "1"]);
+  });
+
+  it("goes with what END TURN says then: the forfeit while a card would be left, and the pay with none", () => {
+    const last = playIn(taken, 1), at = (g: FoeFight) => turnOf(g.game, g.s)!;
+    const held = (g: FoeFight, i: number) => at(g).previews[`play:${g.hand[i]}`]!;
+    expect([forfeits(at(taken).ends), forfeits(held(taken, 1).ends)]).toEqual([[["press", [7], []]], [["press", [7], []]]]);
+    expect([forfeits(at(last).ends), forfeits(held(last, 2).ends)]).toEqual([[["press", [7], []]], [["press", [], [10]]]]);
+    // What is shown with the last card in the air is what its play leaves.
+    const done = playIn(last, 2);
+    expect(held(last, 2).dares).toEqual(at(done).dare.open);
+    expect(forfeits(at(done).ends)).toEqual(forfeits(held(last, 2).ends));
+  });
+
+  it("says in its words what it bets on and how many cards are left", () => {
+    const tip = (g: FoeFight) => tagged(page(g), "data-dare").map(({ tag }) => [/ data-tip="([^"]*)"/.exec(tag)?.[1], / data-tip-line="([^"]*)"/.exec(tag)?.[1]])[0];
+    const pays = "If the door shuts with none, you get 10 prize money. With any, you lose 7 health at the start of your next turn.";
+    expect([tip(taken), tip(playIn(taken, 1)), tip(playIn(playIn(taken, 1), 2))]).toEqual(["Two cards are in it now.", "One card is in it now.", "It&#x27;s empty now."].map((n) => ["Dare: the next door shuts with your hand empty", `${n} ${pays}`]));
+  });
+
+  it("is drawn on its card with no number, for it bets on no number of things", () => {
+    for (const tier of [0, 1]) expect(cardNumbers(null, { card: kindId("nothing_up"), tier })[0]).toEqual({ glyph: "dare", n: null });
   });
 });
 

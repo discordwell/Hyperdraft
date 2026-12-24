@@ -2394,7 +2394,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={countsBeside(l.counts, boxSpot(l, false), held.box.length > 0 || nextHand !== null)} preview={preview} held={pageObs(m)?.hype} />}
-      {dealt && dare !== null && <DareChips dare={dare} things={enc.enemies} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
+      {dealt && dare !== null && <DareChips dare={dare} things={enc.enemies} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} hand={held.hand.length} stuck={shownTurn?.stuck === true} then={preview?.dares} />}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />

@@ -328,6 +328,17 @@ export const PROOFS: Proofs = {
       { setup: MOTH([card("Dare", "double_dare"), card("Surprise", "surprise"), card("Bars", "put_up_bars"), card("Five", "measure"), ...rest(1)]), script: [...plays("Dare", "Surprise>Moth", "Bars", "Five"), end(), now(WON, dares(`owed:${dare.forfeit}/Dare`))] },
     ],
   },
+  "nothing-up-counts": {
+    says: "yes",
+    shows: "The one D-Class is in the cage behind bars that hold. A third Surprise! has nobody left to go to, and the dare is lost with it in the hand; with a card he could play there it is won.",
+    plays: [
+      {
+        setup: MOTH([card("Dare", "nothing_up"), card("Surprise", "surprise"), card("Two", "surprise"), card("Bars", "put_up_bars"), card("Again", "surprise"), ...rest(2)]),
+        script: [...plays("Dare", "Surprise>Moth", "Two>Moth", "Bars", "Rest1", "Rest2"), now(can("Again", false, "Moth")), end(), now(WON, dares(`owed:${dare.forfeit}/Dare`))],
+      },
+      { setup: MOTH([card("Dare", "nothing_up"), card("Surprise", "surprise"), card("Two", "surprise"), card("Bars", "put_up_bars"), ...rest(3)]), script: [...plays("Dare", "Surprise>Moth", "Two>Moth", "Bars", "Rest1", "Rest2", "Rest3"), end(), now(WON, dares(`won:${dare.emptyPays}/Dare`))] },
+    ],
+  },
   "dare-one-thing": {
     says: "yes",
     shows: "The moth alone behind the door wins Last to Leave's dare on two with Plus One on it, and loses it without.",

@@ -266,7 +266,7 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm as it shuts: no extra push in it. It is used up when played.",
+      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, that the cage is calm, or that your hand is empty as it shuts. A calm cage has no extra push in it. The card is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
@@ -277,7 +277,7 @@
     {
       "id": "dare.door",
       "by": "dare",
-      "text": "A dare is judged by the first door that shuts after you take it, held or not, in the middle of a turn or at its end. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare.",
+      "text": "A dare is judged by the first door that shuts after you take it, held or not, in the middle of a turn or at its end. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare. For a bet on an empty hand, every card in your hand as the door shuts counts, also one you can't play.",
       "kind": "exact",
       "examples": [
         "dare-held",
@@ -301,7 +301,7 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on a calm cage.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, 10 for a bet on a calm cage, or 10 for a bet on an empty hand.",
       "kind": "exact",
       "examples": [
         "dare-met",

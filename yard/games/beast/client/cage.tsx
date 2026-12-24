@@ -52,10 +52,11 @@ import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { ENTER_TIP, MARKS, cageLine, harder, nameList, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR } from "../mechanics/dare/clean.ts";
+import { EMPTY_DOOR } from "../mechanics/dare/empty.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { SinksUnder } from "./behind.tsx";
 import { chainedIn } from "./chained.tsx";
-import { NO_WIN, NoWinMark, noWinOf } from "./dare-no-win.tsx";
+import { NO_WIN, NoWinMark, handNoWin, noWinOf } from "./dare-no-win.tsx";
 import type { NoWin } from "./dare-no-win.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
@@ -1733,6 +1734,11 @@ export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = nu
     if (d.now === "lost") return { title: "Dare lost", line: `The cage was not calm as the door shut, or it burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
     return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${d.pays} ${MONEY}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
   }
+  if (d.empty !== undefined) {
+    if (d.now === "won") return { title: "Dare met", line: `Your door shut with your hand empty. It pays ${d.pays} ${MONEY} as the turn ends.` };
+    if (d.now === "lost") return { title: "Dare lost", line: `Your hand was not empty as the door shut, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+    return { title: `Dare: ${EMPTY_DOOR}`, line: `${d.empty === 0 ? "It's empty now." : d.empty === 1 ? "One card is in it now." : `${cap(numberWord(d.empty))} cards are in it now.`} If the door shuts with none, you get ${d.pays} ${MONEY}. With any, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+  }
   const spare = `with ${d.bet} or fewer to spare`;
   const pays = `${d.pays} ${MONEY}`;
   if (d.now === "won") return { title: "Dare met", line: `Your door${d.tight === true ? `'s bars held ${spare}` : ` shut on ${headWord(d.bet)} or more`}. As the turn ends it pays ${pays}.` };
@@ -1769,7 +1775,7 @@ function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }
   );
 }
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it. */ readonly then: boolean }) {
   const d = props.d;
   const w = props.noWin === null ? dareWords(d, props.mat) : { title: NO_WIN, line: props.noWin.line };
   const tip = useTip(w);
@@ -1778,8 +1784,9 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
     <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), ...(props.told ? { position: "relative" } : {}), border: `1.5px ${d.now === "open" ? "dashed color-mix(in srgb, var(--paper) 60%, transparent)" : "solid transparent"}`, ...(d.now === "won" ? { color: PALETTE.chalkLight } : {}) }}>
       {props.noWin === null ? <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} /> : <NoWinMark of={props.noWin} />}
       {d.tight === true && "≤"}
-      {d.clean === undefined ? <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span> : <Glyph name="into" size={14} />}
+      {d.clean !== undefined ? <Glyph name="into" size={14} /> : <span {...(props.then ? { "data-preview": "dare" } : { "data-value-of": VALUE.dareBet(props.i) })} style={d.empty === 0 ? { color: PALETTE.chalkLight } : undefined}>{d.empty ?? d.bet}</span>}
       {d.tight === true && <Glyph name="bars" size={14} />}
+      {d.empty !== undefined && <Glyph name="deck" size={14} />}
       <Glyph name="forfeit" size={14} />
       <span data-value-of={VALUE.dareForfeit(props.i)}>{d.forfeit}</span>
       <Glyph name="prize" size={14} />
@@ -1872,7 +1879,8 @@ export function ForfeitFlies(props: { readonly landed: readonly number[]; readon
 
 /**
  * His open dares and the forfeits due, as chips by his plate (2.9: "an open dare is a chip with its bet and its
- * forfeit"): the head count it bets on (the exact break's mark for one on a clean cage), its forfeit and its pay; a met one in his chalk, a lost one a warning; each
+ * forfeit"): the head count it bets on (the exact break's mark for one on a clean cage; for one on an empty hand the cards
+ * in his hand, less the one in the air, 2026-12-24), its forfeit and its pay; a met one in his chalk, a lost one a warning; each
  * forfeit due at the next turn's start, and each owed from the last room, a chip of its own.
  */
 export function DareChips(props: DareChipsProps) {
@@ -1890,9 +1898,14 @@ export function DareChips(props: DareChipsProps) {
   };
   return (
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-      {open.map((d, i) => (
-        <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} noWin={d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things)} told={i < told.length} /></Breaks>
-      ))}
+      {open.map((lies, i) => {
+        // A bet on his hand counts what he holds on the page: the card just let go is out of it before the fight's next word (2026-12-24: the sign counted it again till its replay was over).
+        const byHand = lies.empty !== undefined && lies.now === "open", later = byHand ? props.then?.[i] : undefined, d = later ?? (byHand && props.hand !== undefined ? { ...lies, empty: props.hand } : lies);
+        const noWin = later !== undefined ? null : d.empty !== undefined ? handNoWin(d, props.stuck === true) : d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things);
+        return (
+          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
+        );
+      })}
       {v.due.map((n, i) => (
         <Breaks key={`d${i}`} how={breaks(`d${i}`)}><ForfeitChip n={n} owed={false} mat={v.mat} /></Breaks>
       ))}

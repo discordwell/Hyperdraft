@@ -175,6 +175,7 @@ it("says of the dares every kind of bet the pack's cards make, and what each pay
     bet: ["a number of things or more", `${dare.paysPerHead} prize money for each thing`],
     betTight: ["only a few to spare", `A bet on bars to spare pays ${dare.tightPays}`],
     betClean: ["that the cage is calm", `one on a calm cage ${dare.cleanPays}`],
+    betEmpty: ["that your hand is empty", `one on an empty hand ${dare.emptyPays}`],
   };
   expect([...bets].map((b) => said[b] === undefined ? `${b} is told nowhere` : said[b].filter((x) => !page.includes(x)))).toEqual([...bets].map(() => []));
 });

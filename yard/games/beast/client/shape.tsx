@@ -236,9 +236,11 @@ export type PlayPreview = {
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, of one
    * that has the end pay or give Hype those that would, and of one that changes what the door does every one (lights.ts
-   * `Lights.door`, 2026-12-24). Absent for any other card.
+   * `Lights.door`, 2026-12-24), as of any card while a dare on an empty hand is open. Absent for any other card.
    */
   readonly ends?: readonly EndOffer[];
+  /** While a dare on an empty hand is open: the open dares as they would lie there then, for the hand without this card (2026-12-24). */
+  readonly dares?: DareView["open"];
   /** `CageTurn.tramples` after the play, and `CageView.stampede`. */
   readonly tramples: Readonly<Record<string, number>>;
   readonly stampede?: true;
@@ -259,6 +261,8 @@ export type CageTurn = {
   readonly cage: CageView;
   /** The dare's view (`observation.screen.mech.dare`): open dares as chips with their bet, forfeit and pay. */
   readonly dare: DareView;
+  /** Nothing is left to do but end the turn, so no card can leave his hand before the door is judged (dare-no-win.tsx `handNoWin`). */
+  readonly stuck?: true;
   /** The ends offered now, `press` first. */
   readonly ends: readonly EndOffer[];
   /** Each legal play's preview, by its key. */
@@ -1134,7 +1138,7 @@ export type CageCountsProps = { readonly cage: CageView; readonly chalk: number;
 export type DareTold = { readonly now: "won" | "lost"; readonly n: number };
 
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
-export type DareChipsProps = { readonly dare: DareView; /** All in the fight, for what a door can still shut in. */ readonly things: readonly { readonly enemy: unknown }[]; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[]; /** How many forfeits have landed since the step began (`CageTold.forfeits`). */ readonly landed?: number };
+export type DareChipsProps = { readonly dare: DareView; /** All in the fight, for what a door can still shut in. */ readonly things: readonly { readonly enemy: unknown }[]; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[]; /** The cards in his hand as the replay has it (`presentedHand`). */ readonly hand?: number; /** `CageTurn.stuck`. */ readonly stuck?: boolean; /** `PlayPreview.dares` of the card in the air. */ readonly then?: DareView["open"] | undefined; /** How many forfeits have landed since the step began (`CageTold.forfeits`). */ readonly landed?: number };
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 

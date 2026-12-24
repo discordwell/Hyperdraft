@@ -1103,6 +1103,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["I was 1 bar short and held the door, did I win the dare?", `Does holding the door count as ${cardSays("double_dare", "betTight")} bars or fewer?`],
     },
   ],
+  [c("nothing_up")]: [
+    {
+      id: "nothing-up-counts",
+      q: `Does a card I can't play lose ${cardName("nothing_up")}?`,
+      a: "Yes. As the door shuts, every card still in your hand counts, whether you can play it or not.",
+      also: ["Does Buffering in my hand lose the dare?", "What if my last card has nobody left to aim at?", `Do I have to play my whole hand for ${cardName("nothing_up")}?`],
+    },
+  ],
   [c("final_round")]: [
     {
       id: "force-fits",
