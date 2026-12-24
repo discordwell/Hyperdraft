@@ -150,8 +150,8 @@ ${flap(".lt-rows .wiki-row[data-wiki-front] > .kw")}
 .lt-rows article[data-wiki-page] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; padding-top: 14px; }
 .lt-rows article[data-wiki-page]:has(> [data-wiki-part="lists"]:empty) { grid-template-columns: minmax(0, 46em); }
 [data-form="phone"] .lt-rows article[data-wiki-page] { column-gap: 16px; padding-top: 7px; }
-/* A name stands beside what it is of, in as many rows as that leaves room for. */
-.lt-rows article h3 { display: flow-root; }
+/* A name stands beside what it is of, in as many rows as that leaves room for; one with a word too long for that, under it. */
+.lt-rows article h3 { display: flow-root; min-width: min-content; }
 .lt-rows article h3, .lt-rows [data-wiki-answer] h3, .lt-rows [data-wiki-like] h3 { margin: 0 0 9px !important; }
 [data-form="phone"] .lt-rows :is(article, [data-wiki-answer], [data-wiki-like]) h3 { margin: 0 0 5px !important; }
 .lt-rows article section { margin-top: 18px !important; }
