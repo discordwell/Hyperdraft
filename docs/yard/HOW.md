@@ -82,7 +82,8 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   prints what it finds first, in one minute (`pnpm sim:loops --game X` alone; `--variant NAME` under one of its deals).
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
   `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, once it gets
-  as far as the strangers did: Put It Down's lost after four stops where they came to floors 10 and 13. The second sets the last act.
+  as far as the strangers did: Put It Down's lost after four stops where they came to floors 10 and 13,
+  because it counted a lost fight as -1000, and later foes had more health than that together: a loss counts less than anything else can. The second sets the last act.
   A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
 - **Does the deck matter?** The same player plays the same runs on Hard with the cards it chooses, with cards by chance, with the
   first deck alone (`pnpm yard count decks`). About 4 in 5, 2 in 5 and at most 1 in 5 is right. Where the three lie close, look first at how long a fight lasts: one of two

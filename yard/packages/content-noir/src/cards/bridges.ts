@@ -97,10 +97,34 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
+    // You hold the door open yourself, and hit whoever walks in.
+    id: cardId("come_on_in"), name: "Come On In", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
+    base: face(1, [{ op: "call", waves: 1 }, damage(12, { target: { sel: "cameIn" } })]),
+    upgraded: face(1, [{ op: "call", waves: 1 }, damage(12, { target: { sel: "cameIn" } }), fill({ base: 0, per: 1, of: { count: "cameIn" } })]),
+  },
+  {
     // The worse you aim, the more of the room you hit: what a drunk hand marks Miss swings at everybody.
     id: cardId("drunk_and_disorderly"), name: "Drunk and Disorderly", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],
     base: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 1 }] }),
     upgraded: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 2 }] }),
+  },
+  {
+    // Somebody did it, and you say who. What he is worth is read as you pin it on him, so before you hit him.
+    id: cardId("pin_it_on_him"), name: "Pin It on Him", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],
+    base: face(1, [{ op: "pin", target: chosen, per: 10 }], ["exhaust"]),
+    upgraded: face(1, [{ op: "pin", target: chosen, per: 10 }]),
+  },
+  {
+    // It will look different in the morning. A night on which nothing goes on the case is the price.
+    id: cardId("sleep_on_it"), name: "Sleep on It", rarity: "common", archetype: "bridge", type: "skill", symbols: ["lens", "book"],
+    base: face(0, [{ op: "sleepOn" }]),
+    upgraded: face(0, [{ op: "sleepOn", all: true }]),
+  },
+  {
+    // Nobody is only an enemy here: any card, laid in his hand and not on the case, and he looks the other way.
+    id: cardId("every_man_has_his_price"), name: "Every Man Has His Price", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["lips", "key"],
+    base: habit(0, { triggers: [], statics: [{ mod: "bribe", times: 1 }] }),
+    upgraded: habit(0, { triggers: [], statics: [{ mod: "bribe", times: 2 }] }),
   },
   {
     // You tear up the case to hit him with it: what you have pieced together is worth more in the fist than on the wall.

@@ -110,7 +110,7 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
   }
   return (
     <span data-face={props.person} aria-hidden="true" style={{ ...disc(props.size, props.ring ?? "var(--paper)"), ...props.style }}>
-      {r?.url != null ? <img src={waits ? undefined : bustIn(r.url, 1.3 * props.size)} data-waits={waits || undefined} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
+      {r?.url != null ? <img src={bustIn(r.url, 1.3 * props.size)} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
     </span>
   );
 }

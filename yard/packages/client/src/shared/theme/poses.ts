@@ -29,7 +29,7 @@ export function playPose(def: CardDef, aimed: boolean): AugiePose {
 }
 
 /** What he strikes with where it is not his fist (stage/things.ts). */
-export type ThingId = "gun" | "sap" | "bottle" | "plank" | "book" | "chair" | "cue" | "stick";
+export type ThingId = "gun" | "sap" | "bottle" | "plank" | "book" | "chair" | "cue" | "stick" | "candlestick" | "leg";
 
 /** The cards he strikes with something in his hand, as their paintings have it (audio/blows.ts `CARD_BLOWS` has their sound). */
 export const THING_OF: Readonly<Record<string, ThingId>> = {
@@ -41,6 +41,8 @@ export const THING_OF: Readonly<Record<string, ThingId>> = {
   bar_brawl: "chair",
   called_shot: "cue",
   lit_stick: "stick",
+  the_murder_weapon: "candlestick",
+  come_on_in: "leg",
   throw_the_book: "book",
   by_the_book: "book",
   paper_trail: "book",

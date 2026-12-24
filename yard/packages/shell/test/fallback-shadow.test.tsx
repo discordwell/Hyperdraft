@@ -54,6 +54,16 @@ describe("a figure's size on the stage drawn without WebGL", () => {
     const down = { top: 400, bottom: 500, feetX: 150, width: 400, height: 500 };
     expect(stillBox(f, null, idle, down).height).toBeCloseTo(stillBox(f, null, idle, idle).height, 5);
   });
+
+  // Regression (2026-12-24): a wagon whose picture has its rider on it stood here as high with him as it is without, so it was as small as the men beside it.
+  it("is as much higher as its pictures show more than itself, on the same feet", () => {
+    const idle = { top: 0, bottom: 500, feetX: 200, width: 400, height: 500 };
+    for (const [canvas, ink] of [[null, idle], [{ w: 240, h: 480 }, null]] as const) {
+      const alone = stillBox(f, canvas, ink, ink), ridden = stillBox({ ...f, drawn: 1.7 }, canvas, ink, ink);
+      expect(ridden.height).toBeCloseTo(alone.height * 1.7, 5);
+      expect(ridden.top + ridden.height).toBeCloseTo(alone.top + alone.height, 5);
+    }
+  });
 });
 
 describe("a backdrop raised on the stage drawn without WebGL", () => {
