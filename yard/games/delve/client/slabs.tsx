@@ -221,8 +221,8 @@ export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonl
 }
 
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
-export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly face: OpenFace | undefined; readonly px?: number }) {
-  const sign = useWaySign(props.face);
+export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly face: OpenFace | undefined; readonly took: Model["took"]; readonly px?: number }) {
+  const sign = useWaySign(props.face, props.took != null && goesOutIn(props.took) !== null);
   return (
     <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
       <span {...PRESS} className="display" style={{ marginBottom: "18%", paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1, ...sign }}>

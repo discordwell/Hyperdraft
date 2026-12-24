@@ -849,7 +849,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
           <NextFight next={next} />
         </span>
       )}
-      {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} face={o.face} />}
+      {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} face={o.face} took={m.took} />}
       {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: room.h - ledge - 16 }} pane={{ upTo: (places.offers[0]?.x ?? w) - 2 * PAD }} at={{ top: ledge + 8, mid: Math.min(w / 2, to - (lies.cols * (lies.w + 8)) / 2) }} stone={wonStone(places)} />}
     </Page>
   );
