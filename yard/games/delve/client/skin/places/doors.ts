@@ -37,6 +37,7 @@ export const doors: PlaceArt = {
   light(r) {
     const at = r.w*OPEN.at, sill = OPEN.foot;
     shine(r, I.amber, (x, up) => .42*glow([at+2, sill+18], 58, .85)(x, up)+(up < sill+1 ? .42*beam([at+4, sill+3], [at+32, 2], [17, 40], .7)(x, up) : 0));
+    r.stirs({ what: "dims", most: 2, about: [at+2, sill+16], reach: 40, flat: .85 }, at-32, sill+1, 66, Math.min(r.h, sill+46)-sill-1);
     // The mat and the boots stand dark against it.
     const { x, z } = groundAt(r, at-2, 31, 1);
     r.box(x-4, 0, z-1, 19, 1, 9, I.shellDeep, "weave", -5);

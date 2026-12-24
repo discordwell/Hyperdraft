@@ -27,7 +27,7 @@ export const arch: PlaceArt = {
   light(r) {
     const at = r.w*MID;
     shine(r, I.moon, (x, up) => .62*beam([at, r.h+4], [at-6, 0], [2*GAP-2, 58], .5)(x, up)+.35*glow([at-4, 16], 80, 2.6)(x, up));
-    tongs(r);
+    r.moves({ what: "hangs", holds: Math.round((r.h-crown(r))/2) }, () => tongs(r));
   },
 };
 

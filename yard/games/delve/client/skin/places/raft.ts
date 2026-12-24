@@ -1,7 +1,7 @@
 // The Still Lake: one wall of the house stands on a raft, far out, and the light of the other shore comes level through its window.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease, level } from "./level.ts";
@@ -17,6 +17,7 @@ function behind(r: Raster) {
   level(r, 0, SHORE, I.lake, (x, up) => -6+up-dusk(x), 26, 12);
   // One line of light along the far shore.
   shine(r, I.amber, (x, up) => (up < SHORE ? .34*Math.max(0, 1-(SHORE-up)/7) : .8*Math.max(0, 1-(up-SHORE)/9))*(1-.75*dusk(x/r.w)), 5);
+  r.stirs({ what: "glints", long: 5, apart: 18, by: 2, each: 6 }, r.w*.19, FAR, r.w*.24, SHORE-FAR);
   r.layer();
   const { x, z } = groundAt(r, r.w*AT-19, UP+4, 1), high = r.h-UP-12, hole = { x: 12, y: Math.round(high*.36), w: 15, h: Math.round(high*.4) };
   for (let i = 0; i < 5; i++) timber(r, [x-9, 0, z-7+i*6], [x+49, 0, z-7+i*6], 5, I.oak, -5, "grain", i);

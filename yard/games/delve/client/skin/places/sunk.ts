@@ -1,7 +1,7 @@
 // Out of the Lake: the house has sunk to its eaves on its way over the water. One rope still holds it to the shore.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { level } from "./level.ts";
@@ -27,6 +27,7 @@ function behind(r: Raster) {
   for (let a = 0; a < r.w; a += 9) r.fill(a, far-1, 9, 2+noise(a>>4, 61)%3+noise(a, 62)%2, tone(I.deep, -8));
   const lit = glow([left+4, foot+1], r.w*.19, 2.6);
   shine(r, tone(I.jade, 3), (a, up) => (up < far-1 ? .8*lit(a, up) : 0));
+  r.stirs({ what: "glints", long: 5, apart: 20, by: 3, each: 5 }, r.w*.2, FAR, r.w*.2, far-2-FAR);
   // What is under the water is not seen: the water is laid over it again, up to the line where it meets the walls.
   const water = r.pixels.slice(), right = left+HOUSE.w;
   r.layer();

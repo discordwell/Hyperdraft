@@ -2,7 +2,7 @@
 // were lifted off, one row behind the other. The only light comes from a trough of lime, and the hoe stands in it yet.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster, type V3 } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { glow, shine } from "./light.ts";
@@ -27,6 +27,8 @@ export const roofs: PlaceArt = {
   light(r) {
     const at = r.w*LIME.at;
     shine(r, I.rime, (x, up) => .6*glow([at, LIME.up+6], 74, 1)(x, up));
+    // It is fresh, and steams.
+    r.stirs({ what: "drifts", many: 7, ink: tone(I.rime, -3), size: 3, each: 3, sways: 3, top: [4, 30], foot: [5, 25], up: true }, at-17, FAR+2, 34, Math.min(40, r.h-FAR-4));
     trough(r);
   },
 };

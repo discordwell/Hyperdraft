@@ -1,7 +1,7 @@
 // The Ravine: a crack from the roof to the floor. The staircase of the house has been laid across it for a bridge, its banister still on.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease } from "./level.ts";
@@ -32,6 +32,7 @@ function behind(r: Raster) {
   }
   // Both edges catch it, the lower the more.
   shine(r, GLOW, (x, up) => { const off = Math.abs(x-middle(r, up))/half(r, up, x < middle(r, up) ? -1 : 1); return off > 1 && off < 1.5 ? .7*(1.5-off)*2*Math.max(0, 1-(up-UP)/40) : 0; });
+  r.stirs({ what: "drifts", many: 9, ink: GLOW, size: 3, each: 3, sways: 3, top: [r.w*.05, r.w*.17], foot: [r.w*.06, r.w*.14], up: true }, r.w*.2, FAR, r.w*.22, r.h*.88-FAR);
 }
 
 function stands(r: Raster) {
