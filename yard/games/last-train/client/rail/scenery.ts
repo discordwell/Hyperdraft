@@ -26,6 +26,8 @@ import type { Comer } from "../arrival.ts";
 import { Arrival } from "./arrival.ts";
 import { goesOff } from "./blast.ts";
 import { Bearing } from "./bearing.ts";
+import type { Copied } from "./copies.ts";
+import { Copies } from "./copies.ts";
 import { Cows } from "./cows.ts";
 import { Drives } from "./drives.ts";
 import { Falls } from "./falls.ts";
@@ -136,14 +138,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const plates = new Plates(marks);
   const ourEngine = (): Standing | null => figure(FIG.engine);
   const lost = new Lost(outlines, marks);
+  const copies = new Copies(outlines);
   const bearing = new Bearing();
   const arrival = new Arrival(atlas);
   const drives = new Drives(marks);
   const signs = new Signs();
   const ropes = new Ropes();
   const lash = new Lashes();
-  back.addChild(land.back, light.root, field.back, under.root, falls.back, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(field.front, falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
+  back.addChild(land.back, light.root, field.back, under.root, falls.back, copies.back, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  front.addChild(field.front, copies.front, falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
 
@@ -285,6 +288,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
       if (b.by !== undefined) falls.start(b.who, arts.get(b.who) ?? "", false, t, railNow());
+      if (copies.of === b.who) copies.falling(t);
     } else if (b.beat === "arrive" && b.by !== undefined) thrown.set(b.who, t);
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
@@ -346,6 +350,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (at === null) return true;
         goesOff(marks, () => belly(who), 0.3 * at.h, t, k);
         ride.jolt(9);
+        return true;
+      case "cast":
+        copies.cast(place(who) ?? 0, t, dur);
+        return true;
+      case "melts":
+        copies.melts(place(who) ?? 0, t);
+        return true;
+      case "gives":
+        copies.gives(place(who) ?? 0, t);
         return true;
       case "hollow":
         ride.kick(who, place(who) ?? 0, 9);
@@ -420,6 +433,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         bearing.clear();
         arrival.clear();
         falls.clear();
+        copies.clear();
         arts.clear();
         thrown.clear();
         drives.clear();
@@ -429,13 +443,19 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
       // Where she stands there at once his wreck is behind her too.
-      if (running.stands === 1 && now) falls.clear();
+      if (running.stands === 1 && now) {
+        falls.clear();
+        copies.clear();
+      }
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       // What was gone on from is what came before the fight: he comes into it all the same.
       arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, ourEngine);
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
+      const said = running.copies === undefined ? null : (JSON.parse(running.copies) as Copied);
+      const caster = said === null ? undefined : s.figures.find((f) => f.id === said.who);
+      const cast = copies.place(said, new Map(s.figures.flatMap((f) => (flatcarOfFigure(f.id) === null ? [] : [[flatcarOfFigure(f.id)!, f.art] as const]))), caster === undefined ? null : { x: caster.feet.x, y: caster.feet.y, w: widthOf(caster), h: caster.height }, stage, stands || (running.turn ?? 0) < (was.turn ?? 0));
       fires.place(aboard.loads, travel.clock, stands);
       cows.place(aboard, travel.clock, stands);
       if (running.page === "run") {
@@ -459,12 +479,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...vehicles] : [];
       // The carriages of the cards laid: each is on the page the moment its card couples.
       for (const art of running.laid?.split(" ") ?? []) void lost.readies(art);
-      return [...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...pictures];
+      return [...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...pictures];
     },
     covers: () => (field.on ? field.ready : land.ready()),
     beat(b: Beat, t: number, dur: number) {
       if (!moving) {
         if (b.beat === "defeat") falls.lies(b.who, arts.get(b.who) ?? "", running.rail);
+        if (b.beat === "defeat" && copies.of === b.who) copies.falling(Number.NEGATIVE_INFINITY);
         return;
       }
       if (b.beat !== "scenery") return felt(b, t, dur);
@@ -523,6 +544,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       ride.still();
       marks.clear();
       lost.stop();
+      copies.snap();
       bearing.clear();
       arrival.clear();
       falls.snap();
@@ -626,6 +648,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       smoke.draw(going);
       arrival.draw(going, view.height);
       falls.draw(going, stage);
+      copies.draw(going, stage, copies.of === null ? null : figure(copies.of));
       lost.draw(stage, moving);
       marks.draw(stage, moving);
       signs.draw(stage, moving);
@@ -712,6 +735,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       arrival.destroy();
       falls.destroy();
       lost.destroy();
+      copies.destroy();
       field.destroy();
       aloft.destroy();
       marks.root.destroy({ children: true });

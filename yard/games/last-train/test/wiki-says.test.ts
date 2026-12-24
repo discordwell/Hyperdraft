@@ -95,6 +95,8 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   auditor: () => expect(turns("auditor").map((t) => t.signs.find((s) => s.at?.includes("each loaded"))?.n ?? null)).toEqual([null, "3", null, "5", "3", null, "5", "3"]),
   turntable: () => expect(on("turntable", "turn")).toEqual([2, 5, 8]),
   company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], EIGHT, EIGHT]),
+  bessemer: () => expect([on("bessemer", "ash")[0], ACT2_FOES.bessemer.data.bursts.at > 0]).toEqual([1, true]),
+  copy_works: () => expect([on("copy_works", "cast"), on("copy_works", "hit")]).toEqual([[1, 3, 5, 7], EIGHT]),
   town_model: () => expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]),
   outrider: () => expect(on("outrider", "car-hit", "blue")).toEqual([2, 4, 6, 8]),
   outrider_white: () => expect(on("outrider_white", "car-hit", "white")).toEqual([1, 3, 5, 7]),

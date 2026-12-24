@@ -24,7 +24,7 @@ import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
+import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, goesUnder, isRider, leverPress, leverRows, spread, stature, underEngine, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
@@ -434,10 +434,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const past = heroPlate.x + heroPlate.w + PLATE_GAP;
     const gap = (to - past - room.reduce((a, b) => a + b, 0)) / n;
     let x = past + gap;
-    const wish = n === 1 ? [(ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
+    const wish = n === 1 ? [goesUnder(ground[0]!.kind) ? underEngine(engine.box, groundW[0]!, groundFrom) : (ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
     return standRow({ wish, wide: groundW, meant: meantW, whole: way.column !== undefined && way.whole, taken: inRow, step: FOE_PLATE.least + PLATE_GAP, lo: groundFrom, hi: to });
   })();
   const alongCentres: readonly number[] = stood ?? (() => {
+    if (n === 1 && goesUnder(ground[0]!.kind)) return [underEngine(engine.box, groundW[0]!, groundFrom)];
     if (n < 2) return [clearOf(inRow, from + (to - from) / 2, groundW[0] ?? 0, SIDE, to)];
     const first = from + groundW[0]! / 2;
     const last = standTo - groundW.at(-1)! / 2;

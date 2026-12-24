@@ -94,6 +94,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   turntable: { ...MACHINE, voice: "voice.horn", by: "by.steam" },
   company_town: { ...ENGINE, rate: 0.78 },
   bessemer: { ...ENGINE, rate: 0.7, by: "by.fire" },
+  copy_works: { ...MACHINE, rate: 0.82, by: "by.hammer" },
   town_model: { ...MACHINE, voice: "voice.motor", rate: 1.15 },
 
   outrider: RIDER,
@@ -134,6 +135,7 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   hook_car: { lies: "falls.machine", parts: [["train.couple", 560, { rate: 0.8 }], ["falls.machine", 860]] },
   company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
   bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 430, { rate: 0.8, dip: 8 }], ["goes.bursts", 760, { rate: 0.86, dip: 18 }], ["goes.ploughs", 860, { gain: -2 }], ["train.couple", 980, { rate: 0.7 }]] },
+  copy_works: { lies: "goes.house", parts: [["voice.machine", 0, { dip: 14, rate: 0.8 }], ["by.hammer", 460, { rate: 1.1, dip: 6 }], ["fire.catch", 520, { rate: 0.8 }], ["goes.screams", 980, { rate: 0.7, gain: -5 }], ["goes.house", 1450, { rate: 0.86, dip: 16 }], ["goes.ploughs", 2060, { gain: -5 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;

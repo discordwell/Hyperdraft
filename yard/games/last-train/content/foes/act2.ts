@@ -131,7 +131,7 @@ export const ACT2_FOES = {
   // carriage that has none; on the turns between, the copies hit with half of what their carriages have dealt that turn
   // (mechanics/train/foe-words/copies.ts). So a train of any kind has to do with it by turn 2.
   copy_works: {
-    name: "The Copy Works", role: "boss", hp: 420, data: { at: "alongside" }, stands: { tall: 1.5, on: "rails" },
+    name: "The Copy Works", role: "boss", hp: 420, data: { at: "alongside" }, stands: { tall: 1.3, on: "rails", under: true },
     cycle: [move("Casting Call", "club", [hit(16), word("cast")], 1), move("Same to You", null, [word("copies", 8)], 1)],
   },
 } as const satisfies FoeRows;

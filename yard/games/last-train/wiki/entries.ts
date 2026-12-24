@@ -185,6 +185,16 @@ const FOES: OwnEntries["foes"] = {
     hint: "Everything it builds, it pays for itself. So who is really hurt when a model falls?",
     looks: "town factory houses hamster wheel bus boss act 2",
   },
+  bessemer: {
+    rule: "It drops Cinders into your ash pan on its first turn, and has 1 Strength for each Cinder in there. With enough of them in it, it bursts.",
+    hint: "Your own Highballs feed it too. Do you want to put its fire out, or stoke it till it bursts?",
+    looks: "furnace crucible melting pot steel fire wagon boss act 2",
+  },
+  copy_works: {
+    rule: "On its first turn, and every second one after, it casts a copy of each of your carriages. On the turns between, the copies hit you for half the damage your carriages deal.",
+    hint: "Highball while it is casting, and nothing comes back to you.",
+    looks: "foundry factory wheel ox crane arm clone copies iron train boss act 2",
+  },
   town_model: {
     rule: "It stands in your train's way and hits 2 harder every turn it lives, and later more.",
     hint: "The Town mends one that is only scratched, out of its own health.",

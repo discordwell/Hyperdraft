@@ -623,6 +623,32 @@ function burstOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtE
   return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, { beat: "pose", who, pose: "burst" }, { beat: "scenery", cue: "bursts", who, ms: falls ? BURST_MS.fells : BURST_MS.seen }, heard("fire.burst", { rate: 0.8, gain: 3, dip: 14 })];
 }
 
+/** The Copy Works casts (rail/copies.ts): how long for each carriage, and for all of them at most; how long its arm takes to fold in; and how soon after one copy has given its share the next gives. */
+const CASTS_MS = { each: 260, all: 1500, folds: 180, gives: 80 } as const;
+/** How far into its time a copy's iron is poured, and stands. */
+const POURS = { at: 0.4, stands: 0.95 } as const;
+/** What is told of a copy: it is cast, it gives back its share as the copies strike, or it goes as its carriage does. */
+function copyBeats(e: Mech, parent: Block<LtEvent> | undefined, hook: number | null, at: At): readonly Beat[] {
+  const n = flatcarOf(e);
+  if (n === null) return [];
+  const who = FIG.car(n);
+  const { before, after } = beside(e, parent);
+  const same = (x: LtEvent): boolean => isTrain(x) && x.ev === e.ev;
+  const nth = before.filter(same).length;
+  const last = !after.some(same);
+  if (e.ev === "melts") return [{ beat: "scenery", cue: "melts", who }, ...(nth === 0 ? [heard("fire.burst", { rate: 1.3, gain: -8 })] : [])];
+  if (at.level === "off") return [];
+  if (e.ev === "gives") return [{ beat: "scenery", cue: "gives", who, n: e.n, ms: CASTS_MS.gives }, heard("train.couple", { rate: 1.5 + 0.06 * nth, gain: -9 })];
+  const ms = Math.round(Math.min(CASTS_MS.each, CASTS_MS.all / (nth + 1 + after.filter(same).length)));
+  return [
+    ...(hook === null ? [] : [{ beat: "pose", who: FIG.foe(hook), pose: "cast" } as Beat]),
+    { beat: "scenery", cue: "cast", who, ms },
+    heard("fire.catch", { after: Math.round(POURS.at * ms), rate: 0.8 + 0.04 * nth, gain: -2 }),
+    heard("train.couple", { after: Math.round(POURS.stands * ms), rate: 0.75 + 0.03 * nth, gain: -4 }),
+    ...(last ? [{ beat: "hold", ms: CASTS_MS.folds } as Beat] : []),
+  ];
+}
+
 /** A train event's own beats (contract.md section 5). `hook`: the foe whose act it is told in, or null. `soaked`: the blow that knocks it loose has just landed on it, and has told its leaving. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
 function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean, soaked: boolean, hook: number | null, at: At): readonly Beat[] {
   const n = flatcarOf(e);
@@ -667,6 +693,10 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "build":
     case "boiler":
       return [{ beat: "hold", ms: 150 }];
+    case "cast":
+    case "gives":
+    case "melts":
+      return copyBeats(e, parent, hook, at);
     // A furnace has had its fill: the pan's Cinders cross to it one behind another, and it stands a moment, still. What it does then is told with the health it costs it (`burstOf`).
     case "bursts": {
       const n = (beside(e, parent).after.find((x) => x.e === "mech" && (x as Mech).ev === "gone") as Mech | undefined)?.n ?? 0;
@@ -828,7 +858,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * is thrown as his horse rears.
  */
 const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, bessemer: 1300, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, bessemer: 1300, copy_works: 2600, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
 /** What is told after `e` in all of its step. */
 function toldAfter(e: LtEvent, within: readonly Block<LtEvent>[]): readonly LtEvent[] {
   const all = within[0] === undefined ? [] : flat(within[0]);
