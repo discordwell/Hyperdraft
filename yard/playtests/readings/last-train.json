@@ -1,0 +1,135 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "last-train",
+ "title": "Last Train",
+ "commit": "43b4bb6024c5978b8ebf20d6a9b4f1bdf2f62079",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 39,
+ "runs": 57,
+ "kit": "8d20afca",
+ "pilot": {"quick": true, "runs": 5, "strongestAlone": 1, "quickAlone": 0, "times": 3},
+ "players": [
+  {
+   "who": "strongest",
+   "won": 4,
+   "runs": 20,
+   "acts": [
+    {"act": 1, "lost": 10},
+    {"act": 2, "lost": 3},
+    {"act": 3, "lost": 3}
+   ],
+   "ends": [
+    {"act": 1, "case": "a1_hangman", "name": "The Hangman Express", "tier": "boss", "lost": 6, "met": 16, "hpIn": 37, "hpWon": 72, "maxHp": 80},
+    {"act": 1, "case": "a1_inspector", "name": "The Brand Inspector", "tier": "elite", "lost": 3, "met": 22, "hpIn": 33, "hpWon": 72, "maxHp": 80},
+    {"act": 2, "case": "a2_town", "name": "The Company Town", "tier": "boss", "lost": 3, "met": 10, "hpIn": 36, "hpWon": 76, "maxHp": 80},
+    {"act": 3, "case": "a3_drovers", "name": "The Drovers", "tier": "elite", "lost": 3, "met": 7, "hpIn": 33, "hpWon": 60, "maxHp": 80},
+    {"act": 1, "case": "a1_gate", "name": "The Yard Gate", "tier": "normal", "lost": 1, "met": 18, "hpIn": 17, "hpWon": 73, "maxHp": 80}
+   ],
+   "costs": [
+    {"act": 1, "nth": 1, "runs": 20, "mean": 4.6, "spread": 1.8},
+    {"act": 1, "nth": 2, "runs": 20, "mean": 5.9, "spread": 5.2},
+    {"act": 1, "nth": 3, "runs": 20, "mean": 12.9, "spread": 8.3},
+    {"act": 1, "nth": 4, "runs": 20, "mean": 17, "spread": 13.1},
+    {"act": 1, "nth": 5, "runs": 20, "mean": 18, "spread": 13.1},
+    {"act": 1, "nth": 6, "runs": 18, "mean": 21.1, "spread": 11.7},
+    {"act": 1, "nth": 7, "runs": 15, "mean": 29.8, "spread": 21.8},
+    {"act": 1, "nth": 8, "runs": 6, "mean": 13.7, "spread": 10.1},
+    {"act": 1, "nth": 9, "runs": 6, "mean": 37.8, "spread": 15},
+    {"act": 2, "nth": 1, "runs": 10, "mean": 12.4, "spread": 7.4},
+    {"act": 2, "nth": 2, "runs": 10, "mean": 12.2, "spread": 7.7},
+    {"act": 2, "nth": 3, "runs": 10, "mean": 14.4, "spread": 6},
+    {"act": 2, "nth": 4, "runs": 10, "mean": 13.3, "spread": 7.5},
+    {"act": 2, "nth": 5, "runs": 10, "mean": 18.4, "spread": 18.5},
+    {"act": 2, "nth": 6, "runs": 9, "mean": 23.1, "spread": 24.5},
+    {"act": 2, "nth": 7, "runs": 6, "mean": 16.7, "spread": 11.4},
+    {"act": 2, "nth": 8, "runs": 4, "mean": 39.5, "spread": 23},
+    {"act": 3, "nth": 1, "runs": 7, "mean": 14.3, "spread": 4.8},
+    {"act": 3, "nth": 2, "runs": 7, "mean": 12.6, "spread": 11.8},
+    {"act": 3, "nth": 3, "runs": 7, "mean": 12.3, "spread": 14.6},
+    {"act": 3, "nth": 4, "runs": 7, "mean": 15.1, "spread": 13.6},
+    {"act": 3, "nth": 5, "runs": 7, "mean": 36.6, "spread": 22.1},
+    {"act": 3, "nth": 6, "runs": 4, "mean": 25.5, "spread": 12.6},
+    {"act": 3, "nth": 7, "runs": 4, "mean": 22.3, "spread": 4},
+    {"act": 3, "nth": 8, "runs": 2, "mean": 18, "spread": 14.1},
+    {"act": 3, "nth": 9, "runs": 1, "mean": 13, "spread": 0}
+   ],
+   "unfinished": 3,
+   "mostlyWon": true
+  },
+  {
+   "who": "habits",
+   "won": 1,
+   "runs": 23,
+   "acts": [
+    {"act": 1, "lost": 15},
+    {"act": 2, "lost": 3},
+    {"act": 3, "lost": 4}
+   ],
+   "ends": [
+    {"act": 1, "case": "a1_hangman", "name": "The Hangman Express", "tier": "boss", "lost": 12, "met": 20, "hpIn": 32, "hpWon": 39, "maxHp": 80},
+    {"act": 3, "case": "a3_drovers", "name": "The Drovers", "tier": "elite", "lost": 4, "met": 7, "hpIn": 13, "hpWon": 51, "maxHp": 80},
+    {"act": 1, "case": "a1_inspector", "name": "The Brand Inspector", "tier": "elite", "lost": 3, "met": 25, "hpIn": 15, "hpWon": 71, "maxHp": 80},
+    {"act": 2, "case": "a2_town", "name": "The Company Town", "tier": "boss", "lost": 3, "met": 8, "hpIn": 37, "hpWon": 40, "maxHp": 80}
+   ],
+   "costs": [
+    {"act": 1, "nth": 1, "runs": 23, "mean": 4.6, "spread": 1.8},
+    {"act": 1, "nth": 2, "runs": 23, "mean": 5.9, "spread": 4.9},
+    {"act": 1, "nth": 3, "runs": 23, "mean": 12.3, "spread": 9.4},
+    {"act": 1, "nth": 4, "runs": 23, "mean": 15.9, "spread": 12},
+    {"act": 1, "nth": 5, "runs": 23, "mean": 19.3, "spread": 13.5},
+    {"act": 1, "nth": 6, "runs": 21, "mean": 16.5, "spread": 15.6},
+    {"act": 1, "nth": 7, "runs": 17, "mean": 25.4, "spread": 17.3},
+    {"act": 1, "nth": 8, "runs": 10, "mean": 11.5, "spread": 9.2},
+    {"act": 1, "nth": 9, "runs": 9, "mean": 21.6, "spread": 17.2},
+    {"act": 1, "nth": 10, "runs": 2, "mean": 29, "spread": 4.2},
+    {"act": 2, "nth": 1, "runs": 8, "mean": 10.5, "spread": 3.1},
+    {"act": 2, "nth": 2, "runs": 8, "mean": 11, "spread": 4.5},
+    {"act": 2, "nth": 3, "runs": 8, "mean": 13.5, "spread": 4.3},
+    {"act": 2, "nth": 4, "runs": 8, "mean": 11.1, "spread": 6},
+    {"act": 2, "nth": 5, "runs": 8, "mean": 17.6, "spread": 16.2},
+    {"act": 2, "nth": 6, "runs": 7, "mean": 24.4, "spread": 12.1},
+    {"act": 2, "nth": 7, "runs": 3, "mean": 27.3, "spread": 12.5},
+    {"act": 2, "nth": 8, "runs": 1, "mean": 28, "spread": 0},
+    {"act": 3, "nth": 1, "runs": 5, "mean": 12.2, "spread": 7.1},
+    {"act": 3, "nth": 2, "runs": 5, "mean": 8.4, "spread": 7.7},
+    {"act": 3, "nth": 3, "runs": 5, "mean": 5.8, "spread": 6.2},
+    {"act": 3, "nth": 4, "runs": 5, "mean": 18.8, "spread": 6.2},
+    {"act": 3, "nth": 5, "runs": 5, "mean": 24.8, "spread": 12.4},
+    {"act": 3, "nth": 6, "runs": 3, "mean": 9.7, "spread": 16.7},
+    {"act": 3, "nth": 7, "runs": 3, "mean": 18, "spread": 5},
+    {"act": 3, "nth": 8, "runs": 1, "mean": 10, "spread": 0}
+   ],
+   "unfinished": 2,
+   "mostlyWon": false
+  }
+ ],
+ "without": [],
+ "before": null,
+ "broken": [],
+ "picks": null,
+ "blind": null,
+ "kinds": [
+  {
+   "name": "firebox",
+   "cards": ["coal_shovel", "steam_hammer", "runaway_boiler", "bellows", "firebox_blast", "hot_box", "stokers_pride", "scalding_jet"]
+  },
+  {
+   "name": "works",
+   "cards": ["double_shift", "dead_mans_switch", "coupling_rod", "flywheel", "cut_loose"]
+  },
+  {
+   "name": "dining",
+   "cards": ["salvage_crew", "dining_car", "mail_car", "whistle_stop", "pressure_valve"]
+  },
+  {
+   "name": "ash",
+   "cards": ["open_her_up", "ash_hopper", "clinkers_rake", "spark_shower", "blowdown"]
+  }
+ ],
+ "stated": false,
+ "decks": null,
+ "held": null,
+ "cards": null
+}

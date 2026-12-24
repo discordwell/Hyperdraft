@@ -6,6 +6,7 @@
 import { useSnap } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { Rest } from "../Rest.tsx";
+import { Caller } from "./Caller.tsx";
 import { CityMap } from "./CityMap.tsx";
 import { Close, Walk } from "./Close.tsx";
 import { DayOffLook } from "./dayoff.tsx";
@@ -15,11 +16,15 @@ import { Office } from "./Office.tsx";
 export function Hub(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const h = snap.hub;
+  // Whoever is waiting in the office is answered before anything else there can be done.
+  const caller = snap.obs?.screen.view === "board" ? snap.obs.screen.caller : undefined;
   const body =
     h.at === "close" && snap.told?.scene != null ? (
       <Close frame={props.frame} />
     ) : h.at === "walk" ? (
       <Walk frame={props.frame} />
+    ) : caller !== undefined && snap.obs !== null ? (
+      <Caller caller={caller} act={snap.obs.run.act} />
     ) : h.at === "map" ? (
       <CityMap frame={props.frame} />
     ) : h.at === "district" ? (

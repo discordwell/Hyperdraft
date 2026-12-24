@@ -64,7 +64,7 @@ export type CompareOptions = {
   readonly futures?: number;
 };
 
-const FIGHT: ReadonlySet<DecisionKind> = new Set(["play", "spend", "scry", "hand"]);
+const FIGHT: ReadonlySet<DecisionKind> = new Set(["play", "act", "spend", "scry", "hand"]);
 
 /** The bot plays on from `state` after `first`, until the fight ends (fight) or the run does. */
 function rollout(game: Game, state: GameState, first: Action, makeBot: () => Bot, fight: boolean, cap: number): RolloutOutcome {

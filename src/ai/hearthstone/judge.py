@@ -1,8 +1,9 @@
 """What a position is worth, learned from matches: the chance to win for the seat about to end its turn.
 
 ``features`` names what a position holds, ``Judge`` weighs it with the numbers in ``judge.json``, which
-``scripts/table/hearth_learn.py`` finds by playing matches and seeing who wins. A card gets a number of its own for lying
-in the hand, in the hearth or in play; one the matches have not met yet is worth what its Attack, health and cost say.
+``scripts/table/hearth_learn.py`` finds by playing matches and seeing who wins, and ``hearth_ways.py`` by playing one turn
+in many ways. A card gets a number of its own for lying in the hand, in the hearth or in play; one the matches have not met
+yet is worth what its Attack, health and cost say.
 
 The hand of the other seat counts only by its size, so a judge knows no more than the seat does.
 """
@@ -19,6 +20,7 @@ from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, HAND_MAX, HEA
                                          TAUNT, WINDFURY, Game)
 
 FILE = Path(__file__).with_name("judge.json")
+GUIDE = Path(__file__).with_name("guide.json")  # what a visiting AI is advised by: learned later, from the ways one turn can be played
 LIFE_KNOTS = (3, 6, 9, 12, 16, 20, 25, 30, 45)
 MOST_LIFE = 60
 LATE = 24.0  # the turn, counting both sides', from which the late weights hold whole
@@ -186,9 +188,9 @@ class Judge:
 
 
 @functools.cache
-def judge() -> Judge:
-    """The one we play with."""
-    return Judge.load()
+def judge(file: Path = FILE) -> Judge:
+    """The one we play with, or the one we advise by."""
+    return Judge.load(file)
 
 
 def _classes() -> list[str]:
@@ -267,7 +269,7 @@ class _Side:
                     v += x + y * atk + z * hp
                 if foe and m.frozen:
                     v += self.frozen * atk
-        for card, down in s.hearth:
+        for card, down, _ in s.hearth:
             if down:
                 v += self.down if foe else self.stone_down[card.key]
                 if foe:

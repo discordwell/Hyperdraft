@@ -42,9 +42,10 @@ function play(input: { seed: number; hard: boolean; picks: readonly number[] }, 
 
 /** Every deck card uid, and every uid found in the encounter's zones. */
 function cardCensus(state: GameState): { deck: CardUid[]; placed: CardUid[] } {
-  const deck = Object.values(state.run.deck).map((c) => c.uid);
+  // A favor owed is no card of the piles: it lies beside the hand until it is called in, and is gone then (Harrow's rack).
+  const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid);
   if (state.screen.screen !== "encounter") return { deck, placed: deck };
-  const { piles, pending } = state.screen.enc;
+  const { piles, pending, taken } = state.screen.enc;
   const placed = [
     ...piles.window,
     ...piles.unseen,
@@ -54,6 +55,8 @@ function cardCensus(state: GameState): { deck: CardUid[]; placed: CardUid[] } {
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
     ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
+    // In the pocket of a foe that took it (Fingers Farrow).
+    ...(taken ?? []).map((t) => t.card),
   ];
   return { deck, placed };
 }

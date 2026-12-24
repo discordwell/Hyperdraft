@@ -2,18 +2,11 @@
 // hold while the content changes: a run's opening hand is the content's, not
 // the test's.
 
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { legalActions, newRun, observe, seed, step } from "@yard/core";
 import type { GameState, ScreenKind } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames } from "@yard/protocol";
 import { greedyPolicy, rand } from "@yard/sim";
-
-export function freshDir(prefix: string): string {
-  return mkdtempSync(join(tmpdir(), prefix));
-}
 
 /** A play that leaves the player on the same turn of the same screen with no choice open: one a batch never stops after. */
 export function quietPlay(state: GameState): { readonly name: string; readonly number: number } {

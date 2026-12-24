@@ -1,5 +1,5 @@
-// The wiki's data a game starts from (stage W1): W1 copies this file to `yard/games/<game>/wiki/index.ts` and names it
-// as the manifest's `wiki`. The wiki is built on what the game declares (packages/wiki/src/pack.ts `packWiki`): its cards,
+// The wiki's data a game starts from: `pnpm yard new` copies this folder to `yard/games/<game>/wiki/`, which the
+// manifest names as its `wiki`. The wiki is built on what the game declares (packages/wiki/src/pack.ts `packWiki`): its cards,
 // relics, enemies and fights from its pack, its rules from its mechanic modules (each module's rules a section), each
 // status of its table as a glossary entry, its hero and its word for a fight from its words table. This file adds what
 // only a person writes, each part in the game's own words (docs/yard/harness/WORDS.md): what is true now, no strategy.

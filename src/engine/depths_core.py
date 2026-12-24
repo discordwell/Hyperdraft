@@ -19,6 +19,7 @@ The rules
    uses it to guard on the enemy's. A shot does the boat's power, 1 less for each depth between it and what it hits.
 6. **Guarding.** When a shot is fired by a boat the other side can see, one loaded boat of theirs that lies at a depth
    the torpedo crosses, the target too, may take it and fire back (aircraft cannot). A boat fired *dark* must be looked at first.
+   Nobody is asked where no answer would change what comes of the shot.
 7. A launched boat can guard at once. It fires and moves from its side's next turn on.
 8. Each turn brings 1 card, ``TORPEDOES`` and ``SONAR``; what is not spent is kept, up to ``CAP`` of each.
 9. **The light sinks one depth every ``LIGHT_EVERY`` rounds.** What lies in the light is seen by everybody.
@@ -69,6 +70,7 @@ class Card:
     floor: int = CRUSH
     keys: frozenset[str] = frozenset()
     text: str = ""
+    across: str = ""  # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: str = ""
     on: Mapping[str, Callable[..., None]] = field(default_factory=dict)
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
@@ -270,7 +272,7 @@ class Sea:
         return sum(1 for b in self.boats.values() if b.side == side and b.depth == depth) < ROOM
 
     def guards(self) -> list[Boat]:
-        """The boats that lie in the way of the shot under way and hold a torpedo, whether they can see it or not."""
+        """The boats that could step in front of the shot under way, whether they can see it or not."""
         return self.in_the_way(self.boats[self.shot.shooter], self.boats[self.shot.target])
 
     def unanswered(self, shooter: Boat) -> bool:
@@ -279,12 +281,26 @@ class Sea:
         return side.unanswerable or ("drone" in shooter.card.keys and self.standing(shooter.side, "air cover") > 0)
 
     def in_the_way(self, shooter: Boat, target: Boat) -> list[Boat]:
-        """The boats that could guard ``target`` against ``shooter``."""
+        """The boats that could guard ``target`` against ``shooter`` and change something by it."""
         if self.unanswered(shooter):
             return []
-        low, high = sorted((shooter.depth, target.depth))
-        return [b for b in self.boats.values() if b.side != shooter.side and b.loaded and b.card.kind == BOAT
-                and "aircraft" not in b.card.keys and (low <= b.depth <= high or "tether" in b.card.keys)]
+        return [b for b in self.boats.values() if b.side != shooter.side and self.can_guard(b, shooter, target)]
+
+    def can_guard(self, boat: Boat, shooter: Boat, target: Boat) -> bool:
+        """Whether this boat may take the shot, and that is another end of it than nobody stepping in."""
+        if not boat.loaded or boat.card.kind != BOAT or "aircraft" in boat.card.keys:
+            return False
+        if boat is target:  # it is hit all the same: only what it fires back can matter
+            return self._hits_back(boat, shooter)
+        depth = boat.depth
+        return shooter.depth <= depth <= target.depth or target.depth <= depth <= shooter.depth or "tether" in boat.card.keys
+
+    def _hits_back(self, target: Boat, shooter: Boat) -> bool:
+        """Whether the torpedo of a boat that is fired at would change anything: not when it does no damage, nor to a
+        shooter that sinks anyway, nor once its side has lost the match by this hit."""
+        if "spent" in shooter.card.keys or self.reach(target, shooter.depth) == 0:
+            return False
+        return not target.is_flag or self.reach(shooter, target.depth, self.shot.power if self.shot is not None else None) < target.left
 
     def choices(self, aim: str, side: int) -> list[tuple]:
         """The targets a card with this ``aim`` may be given, each a tuple of ids (or one depth)."""
@@ -450,6 +466,10 @@ class Sea:
             if self.lit[boat.side][boat.depth]:
                 boat.known = True
 
+    def sinks_in(self) -> Optional[int]:
+        """In how many rounds the light goes one depth down as things stand; None once it is at the bottom."""
+        return (self.light + 1 - self.shift) * LIGHT_EVERY + 1 - self.round if self.light < CRUSH else None
+
     def _gather_auras(self) -> None:
         self.auras = tuple([(b.side, b.id, b.card.aura) for b in self.boats.values() if b.card.aura is not None])
 
@@ -524,7 +544,7 @@ class Sea:
             self.happen("hit flagship", shooter)
         if hit.id not in self.boats:
             if over > 0 and shooter.has("ram"):
-                self.hurt(self.flagship(hit.side), over, shooter.card.name, shot=True)
+                self.hurt(self.flagship(hit.side), over, shooter.card.name)
             if shooter.id in self.boats:
                 self.happen("kill", shooter)
         if shooter.has("spent") and shooter.id in self.boats:

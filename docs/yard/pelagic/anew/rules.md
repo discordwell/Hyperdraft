@@ -1,0 +1,156 @@
+# Pelagic: the rules
+
+Every rule once, in the words a player reads. Sections 1 to 9 are the fight, 10 is between fights, 11 is what goes, and 12 is for the engine. A rule not named here stays as it was.
+
+## 1. The words
+
+| Word | What it means |
+|---|---|
+| **Creature** | Anything with power and toughness. Yours are **followers**, the hunt's are **kin**. **Foes** are the kin and the hunter. |
+| **Floor** | Where your followers stand. It has six places. |
+| **The fall** | The heap of food both sides eat from. |
+| **Joins** | It comes on to your floor, from anywhere, in any way. |
+| **Sinks** | It dies. Its card goes to your spent pile. It leaves food for its printed toughness, three at most. |
+| **Leaves** | It sinks, goes back to your hand, or leaves and joins again. |
+| **Grows N** | +N/+N until it leaves your floor. |
+| **Gulps N** | It eats up to N food now, and is not tapped by it. |
+| **Drop N food** | N food goes into the fall now. |
+| **Vent N** | Burn up to N food out of the fall. The hunter takes 3 for each. With no food it is no Vent. |
+| **Biggest, smallest** | By power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last. |
+| **Spent pile** | Tricks you have played, followers that sank, cards you gave up. When your deck is empty it is shuffled and becomes your deck, but what you played this turn stays in it until your next turn, so a turn always ends. |
+
+A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the card says. Neither has a card, so off the floor it is gone.
+
+**Keywords.** *Shoal*: when it strikes, it has +1 power for each other follower that strikes this turn, before it or beside it. *Gulp N*: each time it strikes, it first eats up to N. *Through*: section 5. *Quick*: it can act on the turn it joins. *Rise*, *Young N* and *Guest*: section 6. *Shell* is now said in words on the one card that has it.
+
+## 2. A round, in order
+
+**Your turn starts.**
+1. Damage on your followers wears off, and they untap. Those that joined last round are no longer new.
+2. Each of your Stung followers takes its Sting, which then falls by 1. (Section 7.)
+3. New kin arrive. Every foe shows what it will do this round.
+4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
+5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
+
+**You play**, in any order, as often as you can pay: lay one source; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
+
+**You press END TURN.**
+1. Those told to eat eat up to 2 food each, in the order they joined, and are tapped.
+2. The strikers, in the order they joined, gulp and do what they do "when they strike".
+3. The kin that can block choose whom, by the rule on the screen.
+4. The strikes land, in the order the strikers joined. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
+5. All that says "as your turn ends" happens, in the order of step 4 above.
+6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes; else the newest go.
+
+**The hunt's turn.**
+1. The kin untap. Each Stung foe takes its Sting, which then falls by 1. If the hunter falls here, you have won.
+2. The hunter acts, then each kin from left to right: strikes, eats, Grows, Calls. A strike meets its guards in the order they stand, and what is left reaches Maren.
+3. What was Dazzled this round no longer is.
+
+**This turn** means since your turn started. **This fight** counts never go back.
+
+## 3. One thing at a time
+
+Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. Where one line brings several followers, each joins, is answered and makes room before the next one joins. One line of a card happens at most 99 times a turn, all its bodies and copies counted together, and the log says when it has.
+
+**Nothing is ever asked of you after END TURN.** What a card has to pick then, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one.
+
+**A card asks before you let go of it.** Most ask nothing. Some name one thing: a foe, a kin, a follower, a card in your spent pile. A few let you mark several at once (*any number of*). When a card happens twice it keeps what you named; if that is gone, it picks as above.
+
+**A line that says "first time each turn"** is ready again as your turn starts.
+
+## 4. A full floor
+
+**A seventh can join.** It does what it does as it joins. Then a fry sinks to make room, or your smallest if there is no fry. It may be the newcomer itself. You see who goes before you let go of the card.
+
+Six fry joining a full floor are six joins, six sinkings and six food.
+
+## 5. Strikes, blocks and guards
+
+- **A new follower** can guard. It cannot strike, eat, Act or rise until your next turn, unless it is Quick.
+- **Blocks** are as today: each untapped kin, biggest first, blocks one striker: the biggest it kills and lives; else one it lives through; else one it trades with. It throws itself in front only to save the hunter. **A kin blocks once a turn**, for a strike made now as much as for one at the end.
+- **"Strikes twice", "strikes once more"**: its strikes land one after another on whatever blocks it. When that has sunk, the rest reach the hunter. It gulps before each.
+- **"Strikes now"**: at once, in the middle of your turn. New or tapped, it can, and it is not tapped by it. Kin may block it.
+- **"Nothing blocks it"**: no kin steps in front of it this turn.
+- **"Is not struck back"**: the kin deals it nothing.
+- **Through.** A strike with Through goes on past a guard with what the guard's toughness did not take, less 1 at the first guard, less 2 more at the second, less 3 more at the third. The same holds for your strikers and their blocker. A strike without Through stops at the first guard, whatever its size.
+- **"When it is hit"**, **"what hits it"**: a foe's strike meets it, as a guard or as a blocked striker, or a foe's Rake takes it. **"What strikes it"** is the foe of a strike alone: a Rake is none.
+- **Double.** "Its power doubles this turn" adds the power it has at that moment. Shoal is added later, as it strikes, and is not doubled.
+
+## 6. Ways to stand
+
+- **Guest.** Play it on to one of your followers, or by itself as a plain body. Aboard, it takes no place: the two are one creature with both bodies, and its line speaks of its host. A host carries two guests. When the host leaves or sinks, its guests are unhurt and join by themselves; if it only leaves and joins again, they stay aboard. *One Body* is the same rule: all in one place, all their bodies, all they do.
+- **Young N.** You may cast it for 1 mana. It is then a 1/1 with no words, and shows the food it still needs. What it eats counts that down first and is used up. At 0 it is grown: it has its full body and words, and it joins. Food left over is growth. If it goes back to your hand it is the whole card again. If it leaves and joins again it is as young as it was.
+- **Rise.** Once a turn it can go back to your hand, 1 cheaper. It goes in the middle of your turn, at once, and its card costs 1 less from then on, each time it rises, for the rest of the fight. One that is new or tapped cannot rise, so it gives up its strike; cast again it can guard. Once a turn is by the card: one that is Quick rises once too. A source that lets a follower rise, Dim Water, does so beside that once, and for a new one or a tapped one as well.
+- **Act.** What a follower does by itself, on the sea bed beside eating: at once, once, and it is tapped by it. No follower has more than one.
+- **Growth** is a number on the follower. It is fixed as it is gained: if the Pelican Eel leaves, nobody shrinks. It is gone when the follower leaves your floor, but for the cards that say they keep it.
+- **A copy** has everything the creature has but its card: off the floor, it is gone.
+- **A kin that joins you** keeps its body and what it has eaten, and loses its own habits. It is a follower like any other.
+- **A kin that comes to your hand** is a card with its body, free to cast.
+- **"Joins again"** brings a card from where it lies, which is your spent pile. **"From wherever it is"** means your hand and your deck as well.
+- **A trick a follower lets out** (Bloody-Belly) happens but is not *played*: nothing that waits for a trick hears it. One you set aside (Leave It to Wait) is played.
+
+## 7. Two marks
+
+- **Stung N.** It takes N, then N falls by 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first. No shell and no guard stops it. *All its Sting still had to do*: 5 is 5, 4, 3, 2 and 1, so 15.
+- **Dazzled.** A kin does nothing and blocks nothing this round. The hunter's next strike is halved. Dazzle the hunter twice, and its next two are.
+
+## 8. Ink
+
+**Once a turn, give Maren cards from your hand, and each does what its colour does.** The first ink of a fight takes one card, the second two, the third three, and so on. The cards go to your spent pile.
+
+| The card's colour | What the cloud does |
+|---|---|
+| **Glow** | It flashes. Every foe is Dazzled. |
+| **Drift** | It holds a shape. A 0/3 ghost joins you. It guards, eats nothing and leaves nothing. |
+| **Heat** | It scalds. Each kin takes 3 and the hunter 1. |
+
+A card of two colours does both. A card of none does the one you pick. A source counts by its colour. An ink happens at once, in your turn, before any kin has blocked. It costs no mana and no health, it is never forced, and it can be undone.
+
+*On the screen:* pick up a card, and Maren holds out as many arms as this ink still needs. Over her, the card shows what it will do: the flash on every foe, the ghost at her side, the numbers over the kin.
+
+## 9. Sources and the hunt
+
+- **You lay one source a turn.** It gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
+- **Mana stones** count as sources and are not laid. No card sinks or moves them.
+- **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
+- **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1 or does nothing, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages; only a boss's own rule does. This takes the place of the rule from turn 20.
+- **A rule of its own.** A hunter may have one, true in its hunt and in no other: one sentence on its plate, of twelve words or fewer, with the count beside it where it counts something. What it will do is told before END TURN like everything else.
+- **Swallowed whole.** What the Lancetfish would sink it has swallowed: that has not sunk, leaves no food and lies in no pile. While it holds any, the damage it takes is counted, and every 6 of it brings the biggest back: it joins again, unhurt and as big as it had grown. It has room for three, and while it is full whoever it would swallow sinks as in any hunt. Whoever is still inside when the hunt is won is yours again.
+- **A quiet turn.** A hunter may have turns that do nothing to you. The plate says so, by a word of the animal's own: it dives.
+- **Food, and when a foe eats**, stay exactly as they are.
+- **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: it hits every follower for N. *Tail*: it stuns each follower that struck this turn, which stays tapped through your next; that is no strike, so no guard stops it and Dazzle does not dim it. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it.
+- **A boss turns.** Each of the three has a rule of its own, and once in the fight that rule turns it: from the next turn other turns come than the ones written before, one after another and round again, and no more kin. Until then the plate says how it turns and what comes after. The forecast says it of the turn that does it.
+- **Broadbill's sword.** *"A guard that lives through his sword keeps it, and he frenzies."* He strikes with it from turn 3, heavy and Through, and 3 heavier each turn. The first guard that meets it and still stands has the strike's power as long as it stays on your floor; one that leaves and joins again at once has it still. It has not grown by it. A guard that sinks of it has not lived through it, however many stood before. Once it is broken he slashes three times one turn and rams the next, each stronger than the turn before. If nobody ever does, he frenzies on the turn of his plate, with the sword.
+- **Auntie Glim's mouth.** *"Whoever strikes her stays in her mouth till her light goes out."* That is each follower that takes health off her, when all its strikes of the moment are done. In her mouth it is on no floor: it guards nothing, eats nothing, and nothing finds it. It keeps its body and its growth. Her light goes out at the health on her plate, from whatever takes it, and all of them join again at once; the one whose strike did it never goes in. If the floor is full, the rule of a full floor holds. Whisk is in her mouth from the start and comes out when she is beaten, so his card is not in the deck for that fight.
+- **Carmine's meals.** *"Each turn he eats the smallest creature and strikes with its power."* As the hunt's turn begins, after your followers have struck and eaten, he eats the one with the least power and toughness together, his own or yours. Of two alike his own goes first, then the one that joined last. It guards nothing, it leaves no food, and each strike of his has its power for that turn.
+- **Carmine has a second body.** When he falls he eats all of his own still standing and rises, with 10 health more for each, and their power is in his strikes that turn. From the next turn he eats two a turn and one more for each he ate as he fell. Then he strikes three times a turn, light one turn and heavy the next. What was left of the blow is gone, and so are his marks. Every other hunter falls once.
+
+## 10. Between fights
+
+- **You own every card you take.** Your **deck** is the cards you choose from them. It holds at least 10 cards beside its sources in Act 1, 12 in Act 2, 14 in Act 3. There is no most. You can change it at any stop between fights, never in one.
+- **A card you take goes straight into your deck** and, of those you started with, the one you have cast least comes out. One tap puts it back. A card you chose never comes out by itself.
+- **Sources follow by themselves**, six and then seven, in your colours. A special source takes the place of a plain one.
+- **Pass, and you heal 4 and get 15 catch.** The button says so.
+- **What is offered.** In Act 1 one of the three always starts a build. Once you own three cards of one build, one page in two holds another. Nothing on the page says so.
+- **Bristlemouth** is offered six times as often once you own one.
+- **The deck page** draws a line between two cards the first time one of them feeds the other in a fight, and keeps it for good. It never draws one before.
+- **Practice** is sold at the shop in place of the clean-out: 75 catch, and 25 more each time.
+
+## 11. What goes
+
+Tend and its order. Rich. Grabbed, Away and Shell as words. Ink for health, its bill and its refusal. The old "stings" (any damage kills). The rule from turn 20. The clean-out. The ban on aiming at a follower of your own, and the closed list of effects.
+
+*"All followers gain Gulp 2."* on the Hollow Stone is the owner's own sentence (2026-12-21) and stays as written. It is why every card says "follower".
+
+## 12. For the engine
+
+The same rules as data. `yard/games/pelagic/mechanics/types.ts` holds every shape, `mechanics/fall/lines.ts` the language of a card's lines, `mechanics/fall/index.ts` where core calls each part.
+
+- **A line** is `WHEN [WHOM] [if COND] [once]: DO; DO`. A card is content, never code.
+- **One queue.** An event is finished before the next begins; those who hear it answer in the order of section 3.
+- **One ledger.** This turn, the last turn and this fight, filled by the queue. No card keeps a counter.
+- **A static** ("All followers have Shoal") is read where it is used and never stamped on a body. Growth alone is stored.
+- **Every event carries what caused it.** The reason beside each number, the log, the search for loops and the lines on the deck page all read that one field.
+
+**What the screen must show before she lets go of anything:** for each play, not only for END TURN, what joins, sinks and grows, who is hit, the mana and food after, and who goes from a full floor. It runs the play on a copy and never works it out twice. A number that a drawn card may change wears the sign for that. A count stands on the card that reads it, and only then. A long chain plays its first few steps, then counts.

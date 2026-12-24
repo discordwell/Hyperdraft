@@ -115,7 +115,7 @@ _plain("Vorse Raider", 14898066, 4, "DARK", "Beast-Warrior", 1900, 1200, "")
 def _envoy_call(d: Duel, me: int, cid: str) -> bool:
     light = [c for c in monsters_in(d, d.grave[me]) if d.card(c).attribute == "LIGHT"]
     dark = [c for c in monsters_in(d, d.grave[me]) if d.card(c).attribute == "DARK"]
-    return bool(light and dark and d.room(me))
+    return bool(light and dark and d.may_come(me))
 
 
 def _envoy_called(d: Duel, me: int, cid: str) -> None:
@@ -283,14 +283,20 @@ monster("Sangan", 26202165, 3, "DARK", "Fiend", 1000, 600,
             d, me, cid, "take", by_name(d, monsters_in(d, d.deck[me], small)), "from_deck", me)})
 
 
-def _serpent_returns(d: Duel, me: int, cid: str) -> None:
+def _serpent_asks(d: Duel, me: int, cid: str) -> None:
     if cid in d.grave[me]:
+        Y.choose(d, me, cid, "take back", ["yes"], "serpent_returns", me, cid, may=True)
+
+
+@step
+def serpent_returns(d: Duel, me: int, cid: str, yes: Optional[str]) -> None:
+    if yes is not None and cid in d.grave[me]:
         d.grave[me].remove(cid)
         Y.to_hand(d, me, cid)
 
 
 monster("Sinister Serpent", 8131171, 1, "WATER", "Reptile", 300, 250,
-        "At the start of your turn it returns from your graveyard to your hand.", on={"start_in_grave": _serpent_returns})
+        "At the start of your turn you may take it back from your graveyard to your hand.", on={"start_in_grave": _serpent_asks})
 
 
 def _reaper_hurt(d: Duel, me: int, cid: str, direct: bool) -> None:
@@ -444,7 +450,7 @@ monster("Raiza the Storm Monarch", 73125233, 6, "WIND", "Winged Beast", 2400, 10
 monster("Treeborn Frog", 12538374, 1, "WATER", "Aqua", 100, 100,
         "Once a turn, on your turn, while you control no spell or trap: summon it from your graveyard.",
         tags="from_grave",
-        call=lambda d, me, cid: cid in d.grave[me] and not d.backs(me) and d.room(me) > 0
+        call=lambda d, me, cid: cid in d.grave[me] and not d.backs(me) and d.may_come(me) > 0
         and not any(m.card.name == "Treeborn Frog" for m in d.up(me)) and not d.flag("frog", me),
         called=lambda d, me, cid: _frog(d, me, cid))
 
@@ -475,7 +481,7 @@ def summon_def(d: Duel, me: int, pick: str) -> None:
 
 def recruit(want: Callable[[Card], bool], how: str = "summon_atk", may: bool = True) -> Callable[..., None]:
     def hook(d: Duel, me: int, cid: str, *_: Any) -> None:
-        if d.room(me):
+        if d.may_come(me):
             Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], want)), how, me, may=may)
     return hook
 
@@ -541,7 +547,7 @@ def _germ(d: Duel, me: int, cid: str) -> None:
 
 
 def _next_germ(d: Duel, me: int, cid: str) -> None:
-    if d.room(me):
+    if d.may_come(me):
         Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], lambda c: c.name == "Giant Germ")), "germ_spreads",
                  me, cid, may=True)
 
@@ -777,7 +783,7 @@ def _behemoth_sent(d: Duel, me: int, cid: str) -> None:
 
 def _behemoth_rises(d: Duel, me: int, cid: str) -> None:
     d.flags.pop(("rises", cid), None)
-    if cid in d.grave[me] and d.room(me):
+    if cid in d.grave[me] and d.may_come(me):
         d.flags[("risen", cid)] = -1  # for the rest of the match
         m = Y.summon(d, me, cid, DEF)
         if m is not None:
@@ -795,7 +801,7 @@ def _calls(name: str) -> dict[str, Any]:
     def used(d: Duel, me: int, cid: str, picks: tuple) -> None:
         Y.spend(d, me, cid)
         Y.link(d, me, cid, "named_from_hand", (name,))
-    return {"use": lambda d, me, m: [()] if any(d.name[c] == name for c in d.hand[me]) else [], "used": used}
+    return {"use": lambda d, me, m: [()] if not d.flag("no_summon", me) and any(d.name[c] == name for c in d.hand[me]) else [], "used": used}
 
 
 @step
@@ -835,7 +841,7 @@ def by_id(d: Duel, cids: list[str]) -> list[str]:
 
 
 def _mirror_picks(d: Duel, me: int, cid: str) -> list[tuple]:
-    return [()] if len(_dragons(d, me)) >= 5 and any(d.name[x] == "Five-Headed Dragon" for x in d.extra[me]) else []
+    return [()] if not d.flag("no_summon", me) and len(_dragons(d, me)) >= 5 and any(d.name[x] == "Five-Headed Dragon" for x in d.extra[me]) else []
 
 
 @step
@@ -865,7 +871,7 @@ spell("Dragon's Mirror", 71490127, "normal", "Banish 5 Dragons from your side an
 
 
 def _captain(d: Duel, me: int, cid: str) -> None:
-    if d.room(me):
+    if d.may_come(me):
         Y.choose(d, me, cid, "summon", by_name(d, monsters_in(
             d, d.hand[me], lambda c: c.level <= 4 and "no_special" not in c.tags)), "from_hand_atk", me, may=True)
 
@@ -877,8 +883,8 @@ def from_hand_atk(d: Duel, me: int, pick: Optional[str]) -> None:
 
 
 monster("Marauding Captain", 2460565, 3, "EARTH", "Warrior", 1200, 400,
-        "When you Normal Summon it, summon a level 4 or lower monster from your hand. They cannot attack your other "
-        "Warriors.", on={"normal": _captain},
+        "When you Normal Summon it, summon a level 4 or lower monster from your hand. Your other Warriors cannot be "
+        "attacked.", on={"normal": _captain},
         guard=lambda d, seat, me, m: m.id != me.id and m.pos != SET and m.card.race == "Warrior")
 
 
@@ -1030,7 +1036,7 @@ spell("Lightning Vortex", 69162969, "normal", "Discard 1 card: destroy all their
 
 
 def _rise_picks(d: Duel, me: int, cid: str) -> list[tuple]:
-    if not d.room(me):
+    if not d.may_come(me):
         return []
     dead = by_name(d, risable(d, d.grave[me])) + by_name(d, risable(d, d.grave[1 - me]))
     return [(c, pos) for c in dead for pos in (ATK, DEF)]
@@ -1046,7 +1052,7 @@ spell("Monster Reborn", 83764719, "normal", "Summon 1 monster from either gravey
 
 
 def _own_dead(d: Duel, me: int, cid: str) -> list[tuple]:
-    return one_of(by_name(d, risable(d, d.grave[me]))) if d.room(me) else []
+    return one_of(by_name(d, risable(d, d.grave[me]))) if d.may_come(me) else []
 
 
 def _raise_held(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1062,7 +1068,8 @@ def _falls_with(d: Duel, seat: int, b: Back) -> None:
 
 
 spell("Premature Burial", 70828912, "equip", "Pay 800: summon 1 monster from your graveyard in attack. If this card "
-      "goes, so does the monster.", pay=lambda d, me: 800, picks=_own_dead, do=_raise_held, gone=_falls_with)
+      "goes, so does the monster.", pay=lambda d, me: 800, picks=_own_dead, do=_raise_held, gone=_falls_with,
+      held="It brought back {it}: if this card goes, so does the monster.")
 
 
 def _steal(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1085,6 +1092,7 @@ def _steal_over(d: Duel, seat: int, b: Back) -> None:
 spell("Snatch Steal", 45986603, "equip", "Take 1 of their face-up monsters while this card stays. They gain 1000 at "
       "the start of each of their turns.", picks=lambda d, me, cid: one_of([m.id for m in d.up(1 - me)]) if d.room(me)
       else [], do=_steal, gone=_steal_over,
+      held="It holds {it}: when this card goes, the monster goes back. They gain 1000 at the start of each of their turns.",
       on={"their_start": lambda d, me, cid: Y.heal(d, 1 - me, 1000, cid)})
 
 
@@ -1106,6 +1114,8 @@ spell("Nobleman of Crossout", 71044499, "normal", "Banish 1 face-down monster. I
 
 
 def _meta_picks(d: Duel, me: int, cid: str) -> list[tuple]:
+    if d.flag("no_summon", me):
+        return []
     forms = {}
     for x in d.extra[me]:
         forms.setdefault(d.card(x).level, x)
@@ -1127,15 +1137,14 @@ spell("Metamorphosis", 46411259, "normal", "Give up 1 of your monsters: a fusion
 
 
 def _goats(d: Duel, me: int, cid: str, picks: tuple) -> None:
-    if d.active == me:
-        d.flags[("no_summon", me)] = d.turn
+    d.flags[("no_summon", me)] = d.turn
     made = [Y.token(d, me, "Sheep Token", DEF) for _ in range(min(4, d.room(me)))]
     Y.arrive(d, me, tuple(m.id for m in made if m), "special")
 
 
-spell("Scapegoat", 73915051, "quick", "Four Sheep (0/0) come to your side in defence. You cannot summon on the turn you "
-      "play it.", answers="attack end hit", do=_goats,
-      picks=lambda d, me, cid: [()] if d.room(me) >= 4 and not (d.active == me and d.summoned) else [])
+spell("Scapegoat", 73915051, "quick", "Four Sheep (0/0) come to your side in defence. On the turn you play it you summon "
+      "no other monster; you may still set one.", answers="attack end hit", do=_goats,
+      picks=lambda d, me, cid: [()] if d.room(me) >= 4 and not d.flag("came", me) else [])
 
 spell("Book of Moon", 14087893, "quick", "Turn 1 face-up monster face-down in defence.", answers="attack summon hit",
       picks=lambda d, me, cid: [(m.id,) for m in ups(d, 1 - me, me) if m.card.sub != "token"], do=moon)
@@ -1257,16 +1266,27 @@ spell("Wave-Motion Cannon", 38992735, "continuous", "It charges at the start of 
       used=_cannon_fires)
 
 
-def _peace_pays(d: Duel, me: int, cid: str) -> None:
-    if d.lp[me] > 100:
-        d.lp[me] -= 100
-        d.say("pay", me, 100, cid)
+PEACE = 100
+
+
+def _peace_asks(d: Duel, me: int, cid: str) -> None:
+    if d.lp[me] > PEACE:
+        Y.choose(d, me, cid, f"pay {PEACE}", ["yes"], "peace_paid", me, cid, may=True)
     else:
         Y.destroy(d, [cid])
 
 
-spell("Messenger of Peace", 44656491, "continuous", "Monsters with 1500 ATK or more cannot attack. It costs you 100 at "
-      "the start of your turn.", lock=lambda d, side, seat, m: Y.attack_of(d, m) >= 1500, on={"start": _peace_pays})
+@step
+def peace_paid(d: Duel, me: int, cid: str, yes: Optional[str]) -> None:
+    if yes is None:
+        Y.destroy(d, [cid])
+    else:
+        d.lp[me] -= PEACE
+        d.say("pay", me, PEACE, cid)
+
+
+spell("Messenger of Peace", 44656491, "continuous", "Monsters with 1500 ATK or more cannot attack. At the start of your "
+      f"turn pay {PEACE} or it is destroyed.", lock=lambda d, side, seat, m: Y.attack_of(d, m) >= 1500, on={"start": _peace_asks})
 
 
 def _kneel_all(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1314,7 +1334,7 @@ spell("Burst Stream of Destruction", 17655904, "normal", "Blue-Eyes White Dragon
 
 spell("Ancient Rules", 10667321, "normal", "Summon a monster of level 5 or higher that has no effect from your hand.",
       picks=lambda d, me, cid: one_of(by_name(d, monsters_in(d, d.hand[me], lambda c: c.sub == "normal" and c.level >= 5)))
-      if d.room(me) else [], do=lambda d, me, cid, p: Y.summon(d, me, p[0], ATK) if p[0] in d.hand[me] else None)
+      if d.may_come(me) else [], do=lambda d, me, cid, p: Y.summon(d, me, p[0], ATK) if p[0] in d.hand[me] else None)
 
 
 def _wingbeat(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1453,7 +1473,7 @@ trap("Ring of Destruction", 83555666, "normal", "Destroy 1 face-up monster. Both
 
 trap("Call of the Haunted", 97077563, "continuous", "Summon 1 monster from your graveyard in attack. If this card goes, "
      "so does the monster, and the other way round.", answers="attack end", picks=_own_dead, do=_raise_held,
-     gone=_falls_with)
+     gone=_falls_with, held="It brought back {it}: if one of the two goes, so does the other.")
 
 
 def _solemn_picks(d: Duel, me: int, cid: str) -> list[tuple]:
@@ -1563,6 +1583,7 @@ def _wheel_off(d: Duel, seat: int, b: Back) -> None:
 
 trap(WHEEL, 54704216, "continuous", "Bind 1 of their monsters: it can neither attack nor change how it stands, and costs "
      "them 500 at the start of each of your turns.", answers="attack end", own_turn=False, do=_wheel, gone=_wheel_off,
+     held="It binds {it}, which can neither attack nor change how it stands, and costs them 500 at the start of each of your turns.",
      picks=lambda d, me, cid: one_of([m.id for m in d.up(1 - me)]),
      lock=lambda d, side, seat, m: any(b.on == m.id and b.card.name == WHEEL for b in d.backs(side)),
      on={"start": lambda d, me, cid: Y.hurt(d, 1 - me, 500, cid) if d.spell(cid) and d.spell(cid).on else None})

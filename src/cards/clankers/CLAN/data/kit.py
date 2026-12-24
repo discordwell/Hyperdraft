@@ -17,8 +17,9 @@ def maker(ai: str) -> dict[str, Callable[..., Card]]:
             return Card(name, kind, ai, cost, power, body, text=text, **more)
         return make
 
-    def program(name: str, cost: int, text: str, run: Callable, needs: Optional[Callable] = None, **on) -> Card:
-        return Card(name, C.PROGRAM, ai, cost, text=text, needs=needs, on={"run": run, **on})
+    def program(name: str, cost: int, text: str, run: Callable, needs: Optional[Callable] = None, lacks: str = "", **on) -> Card:
+        """``lacks``: why it cannot be run while ``needs`` finds nothing."""
+        return Card(name, C.PROGRAM, ai, cost, text=text, needs=needs, lacks=lacks or LACKS.get(needs, ""), on={"run": run, **on})
 
     def machine(name: str, cost: int, text: str, acts: tuple = (), **on) -> Card:
         return Card(name, C.MACHINE, ai, cost, text=text, acts=acts, on=on)
@@ -40,12 +41,22 @@ def their_robots(s, i, r=None, p=None):
     return [o.id for o in s.seats[1 - i].floor]
 
 
-def every_robot(s, i, r=None, p=None):
-    return [o.id for _, o in C.robots(s)]
+def sealed(r):
+    """Its owner's opponent cannot get at it with a program."""
+    return C.flag_on(r, "sealed")
+
+
+def in_reach(s, i, r=None, p=None):
+    """What a program of this seat may be used on: every robot but those of theirs that are sealed."""
+    return [o.id for j, o in C.robots(s) if j == i or not sealed(o)]
 
 
 def in_yard(s, i, r=None, p=None):
     return [o.id for o in s.yard]
+
+
+LACKS = {my_robots: "You have no robot", my_parts: "No robot of yours has a part", in_reach: "There is no robot to use it on",
+         in_yard: "No part lies in the yard"}
 
 
 # ---------------------------------------------------------------- questions

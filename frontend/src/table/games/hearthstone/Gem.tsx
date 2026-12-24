@@ -1,7 +1,8 @@
-/** Numbers. Four shapes, always the same: a diamond is mana, an amber point Attack, a red round Health, a shield Armor.
- *  The numerals are written with a broad nib. A gem shows what a move being weighed would make of its number. */
+/** Numbers. Five shapes, always the same: a diamond is mana, an amber point Attack, a red round Health, a shield Armor, a notched blade what a weapon has left.
+ *  The numerals are written with a broad nib. What a move will make of a number is a smaller gem over it, until the blow is there. */
 import { useMaybePlay } from '../../here';
-import { valueAt } from '../../kit';
+import { useLate } from './doing';
+import { useSeen, wayOf, type Change } from '../../kit';
 
 /** Strokes on a box 60 wide and 100 high; `L` and `C` as in a path. */
 const STROKES: Record<string, string> = {
@@ -61,7 +62,7 @@ export function Numeral({ text, className = '' }: { text: string; className?: st
   );
 }
 
-export type GemKind = 'mana' | 'attack' | 'health' | 'armor';
+export type GemKind = 'mana' | 'attack' | 'health' | 'armor' | 'uses';
 
 export interface GemProps {
   kind: GemKind;
@@ -77,31 +78,35 @@ export interface GemProps {
   floats?: boolean;
   /** Not drawn at 0. */
   quiet?: boolean;
-  /** What it was printed as: more shines, less is dull. */
+  /** What it was printed as: a small point says above or below that, and it is gold where that is good and red where it is not. */
   printed?: number;
+  /** What is held against the printed number, where that is not the number itself: all of a hurt one's Health. */
+  whole?: number;
   /** What it would be, where the board after the move does not say it: a minion that falls is a card with its printed numbers again. */
   falls?: boolean;
+  /** What it would be before a move is weighed: what is taken up already says it. */
+  would?: number | null;
 }
 
-export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls }: GemProps) {
-  const play = useMaybePlay(); // none in a picture outside a match, where nothing is `of` a board
-  const now = of ? play && valueAt(play.board, of) : n, will = (of && play?.preview?.change(of)) || null;
-  const change = !falls ? will : kind === 'health' ? { to: 0, by: -Number(now) } : null;
+export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, whole, falls, would }: GemProps) {
+  const play = useMaybePlay(), late = useLate(of), live = useSeen(of, late || undefined); // no match in a picture outside one, where nothing is `of` a board
+  const now = of ? live.now : n, told = (to: number): Change => ({ from: now, to, by: to - Number(now), unsure: false });
+  const will = falls ? (kind === 'health' ? told(0) : null) : live.then ?? (would == null || would === now ? null : told(would)), change = will ?? live.went;
   if ((now ?? null) === null && !change) return null;
   if (quiet && !now && !change) return null;
-  const shown = change ? change.to : now, size = Number(shown);
-  const way = !change ? undefined : change.by === null ? 'unsure' : (change.by > 0) === (good === 'up') ? 'good' : 'bad';
-  const low = kind === 'health' && most && size < most ? 1 - Math.max(0, size) / most : 0;
-  const text = shown === null || shown === undefined ? '' : String(shown);
+  const size = Number(now), low = kind === 'health' && most && size < most ? 1 - Math.max(0, size) / most : 0;
+  const text = String(now ?? change?.to ?? ''), then = will ? String(will.to) : ''; // of one that is still to come, its number is the one it will have
+  const than = printed === undefined || Number.isNaN(size) || (whole ?? size) === printed ? undefined : (whole ?? size) > printed ? 'more' : 'less';
   return (
     <span
-      ref={of && floats ? play?.bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-good={good} data-change={way}
-      data-more={printed !== undefined && size !== printed ? (size > printed ? 'more' : 'less') : undefined}
-      aria-label={label ? `${label} ${now ?? ''}${change ? `, would be ${text}` : ''}` : undefined}
+      ref={of && floats ? play?.bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-late={late || undefined} data-good={good} data-change={wayOf(change, good)} data-came={live.came ? '' : undefined}
+      data-than={than} data-worth={than && ((than === 'more') === (kind !== 'mana') ? 'good' : 'bad')}
+      aria-label={label ? `${label} ${text}${will ? `, would be ${then}` : ''}` : undefined}
     >
       <i className="hs-gem-body" style={low ? { '--low': `${Math.round(low * 100)}%` } as React.CSSProperties : undefined} data-low={low ? '' : undefined} />
       <Numeral text={text} />
-      {change?.by ? <Numeral className="hs-delta" text={`${change.by > 0 ? '+' : '-'}${Math.abs(change.by)}`} /> : null}
+      {than && <i className="hs-than" />}
+      {change && (now ?? null) !== null && <span className="hs-will" data-went={will ? undefined : ''} data-last={kind === 'health' && change.to === 0 ? '' : undefined}><i className="hs-gem-body" /><Numeral text={String(change.to)} /></span>}
     </span>
   );
 }

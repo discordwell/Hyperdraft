@@ -27,9 +27,13 @@ export const Bead = ({ of }: { of: Need }) => (
 
 /** Stands in a text for the mark as it is drawn at a creature. */
 export const signOf = (mark: Mark) => `#${MARKS.indexOf(mark)}#`;
-/** A text with its lights drawn, "2 ember, 1 of any" is three seals, and its marks. */
-export const signs = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?|#\d#)/).map((part, i) => {
+/** A text with its lights drawn, "2 ember, 1 of any" is three seals, and its marks; and the wiki's signs, "{paw 3}" (`IN_TEXT`). */
+export const signs = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?|#\d#|\{[^{}]+\})/).map((part, i) => {
   if (i % 2 === 0) return part;
+  if (part[0] === '{') {
+    const [name, ...more] = part.slice(1, -1).split(' '), haunt = Object.keys(HAUNTS).find((h) => h.toLowerCase() === name);
+    return <span key={i} className="kin-said" data-of={name} aria-hidden>{haunt ? <HauntSign name={haunt} /> : IN_TEXT[name]?.(...more)}</span>;
+  }
   if (part[0] === '#') return <span key={i} className="kin-said-mark"><StateSign of={MARKS[Number(part[1])]} /></span>;
   const [n, what] = [parseInt(part, 10), /any/.test(part) ? 'any' : part.replace(/[^a-z]/g, '') as Need];
   return <span key={i} className="kin-seals" role="img" aria-label={part.replace(',', '')}>{Array.from({ length: n }, (_, k) => <Bead key={k} of={what} />)}</span>;
@@ -60,13 +64,14 @@ export function Cup({ of, empty = false, state }: { of: Need; empty?: boolean; s
 
 const HEART = 'M50 96C17 71 2 53 2 31C2 14 15 4 29 4C39 4 47 10 50 19C53 10 61 4 71 4C85 4 98 14 98 31C98 53 83 71 50 96Z';
 /** Health: as full as it is whole. */
-export function Heart({ share, children }: { share: number; children?: ReactNode }) {
+/** `then`: how full it would be; what is between the two is pale. */
+export function Heart({ share, then = share, children }: { share: number; then?: number; children?: ReactNode }) {
   const id = useId();
-  const gone = Math.min(1, Math.max(0, 1 - share)) * 0.9;
+  const [gone, pale] = [Math.max(share, then), Math.min(share, then)].map((s) => Math.min(1, Math.max(0, 1 - s)) * 0.9);
   return (
     <span className="kin-num kin-heart">
       <svg viewBox="0 0 100 100" aria-hidden>
-        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset={gone} stopColor="#4f1a30" /><stop offset={gone + 0.02} stopColor="#c8334a" /><stop offset="1" stopColor="#98203a" /></linearGradient></defs>
+        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset={gone} stopColor="#4f1a30" />{pale > gone && <><stop offset={gone + 0.02} stopColor="#e79a98" /><stop offset={pale} stopColor="#e79a98" /></>}<stop offset={pale + 0.02} stopColor="#c8334a" /><stop offset="1" stopColor="#98203a" /></linearGradient></defs>
         <path d={HEART} fill={`url(#${id})`} stroke="#fbf1d9" strokeWidth="9" paintOrder="stroke" />
         <path d="M13 27C14 19 20 14 28 14" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="5" strokeLinecap="round" />
       </svg>
@@ -106,7 +111,7 @@ const line = (d: string, w = 10) => <path d={d} stroke={INK} strokeWidth={w} fil
 const HAUNTS: Record<string, ReactNode> = {
   Claw: line('M26 20C40 40 40 60 28 82M50 16C62 40 62 60 48 86M74 20C82 42 80 60 68 80'),
   Drift: line('M18 40C36 22 48 58 82 36M18 64C36 46 48 82 82 60'),
-  Sap: <path d="M50 14C58 34 74 46 74 62C74 77 63 86 50 86C37 86 26 77 26 62C26 46 42 34 50 14ZM50 50L50 74M38 62L62 62" fill="none" stroke={INK} strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />,
+  Sap: <path d="M50 86C28 70 17 57 17 41C17 28 26 20 36 20C43 20 48 24 50 31C52 24 57 20 64 20C74 20 83 28 83 41C83 57 72 70 50 86ZM50 40L50 64M38 52L62 52" fill="none" stroke={INK} strokeWidth="8.500" strokeLinejoin="round" strokeLinecap="round" />,
   Hide: <path d="M50 14L80 24C80 54 70 74 50 87C30 74 20 54 20 24Z" fill={INK} />,
   Moss: <path d="M50 80L50 40M50 52C30 52 24 38 24 26C42 26 50 36 50 52M50 62C68 62 76 50 76 38C60 38 50 46 50 62" stroke={INK} strokeWidth="7" fill={INK} />,
   Sting: <path d="M30 82C22 52 34 24 74 14C60 26 56 36 60 46C50 42 44 46 44 56C40 62 36 70 30 82Z" fill={INK} />,
@@ -115,24 +120,28 @@ const HAUNTS: Record<string, ReactNode> = {
   Spite: <path d="M50 12L58 36L82 24L68 46L90 58L66 62L72 88L50 72L28 88L34 62L10 58L32 46L18 24L42 36Z" fill={INK} />,
   Grudge: <path d="M24 26L44 38M76 26L56 38M28 76C40 60 60 60 72 76" fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />,
   Swoop: line('M20 26C46 24 66 40 70 74M52 62L70 78L84 58'),
-  Glow: <path fill={INK} transform="translate(16 16) scale(.68)" d={GLYPHS.any} />,
+  Glow: <><path d="M34 44L66 44L66 86L34 86Z" fill={INK} stroke={INK} strokeWidth="5" strokeLinejoin="round" />{line('M50 30L50 13M31 34L20 21M69 34L80 21', 9)}</>,
 };
-export const HauntSign = ({ name, words }: { name: string; words?: string }) => (
-  <span className="kin-haunt" title={words ? `${name}: ${words}` : name}>
+export const HauntSign = ({ name }: { name: string }) => (
+  <span className="kin-haunt">
     <svg viewBox="0 0 100 100" aria-label={name}><circle cx="50" cy="50" r="45" fill="#eef1f6" stroke="#fbf1d9" strokeWidth="8" />{HAUNTS[name]}</svg>
   </span>
 );
 
+/** Fire on paper: three tongues, and no single light. */
+const FIRE = 'M50 96C24 96 6 80 8 56C9 42 18 34 20 18C30 24 34 34 34 44C40 34 46 22 45 3C60 12 66 28 64 44C69 40 72 34 73 24C86 34 93 46 92 60C91 82 74 96 50 96Z';
+/** A hand that points: this may be used. */
+const HAND = 'M40 6C47 6 50 11 50 17L50 40C54 37 62 38 64 43C69 40 76 42 78 47C84 45 91 49 91 56L91 68C91 86 79 97 62 97L54 97C43 97 36 92 30 83L12 58C8 51 16 44 23 49L30 56L30 17C30 11 33 6 40 6Z';
 /** The state a creature is in, each with its number. */
 export const StateSign = ({ of, n }: { of: Mark | 'power'; n?: number }) => (
   <span className="kin-state" data-of={of}>
     <svg viewBox="0 0 100 100" aria-label={of.replace('_', ' ')}>
       {of === 'asleep' && <path d="M20 26L48 26L20 60L50 60M58 48L78 48L58 74L80 74" fill="none" stroke="#fff6da" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />}
       {of === 'held' && <path d="M50 8L50 92M12 30L88 70M12 70L88 30M50 28L31 39L31 61L50 72L69 61L69 39Z" fill="none" stroke="#fff6da" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />}
-      {of === 'burns' && <path d={GLYPHS.ember} fill="#ffd27a" fillRule="evenodd" />}
+      {of === 'burns' && <path d={FIRE} fill="#ffd27a" />}
       {of === 'guard' && <path d="M50 8L84 20C84 54 72 78 50 92C28 78 16 54 16 20Z" fill="#fff6da" />}
       {of === 'damage_up' && <path d="M50 6L90 54L66 54L66 92L34 92L34 54L10 54Z" fill="#fff6da" />}
-      {of === 'power' && <path d={GLYPHS.any} fill="#fff6da" />}
+      {of === 'power' && <path d={HAND} fill="#fff6da" />}
     </svg>
     {n !== undefined && <b>{n}</b>}
   </span>
@@ -209,3 +218,24 @@ export const Spool = () => (
     <path d="M57 50C78 56 92 40 82 26C76 18 66 18 62 24" fill="none" stroke="#b23a42" strokeWidth="4" strokeLinecap="round" /><path d="M70 10L58 26L76 32" fill="none" stroke="#b23a42" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+/** What stands on the table, as the wiki's chapter "The signs" (`src/wiki/kindling.py`) shows it: a name and what follows it. The haunts have their own names. */
+const IN_TEXT: Record<string, (...more: string[]) => ReactNode> = {
+  seal: (of) => <Bead of={of as Need} />,
+  cup: (of, empty) => <Cup of={of as Need} empty={!!empty} />,
+  heart: (now, then) => <><Heart share={then === '×' ? 0.4 : 1} then={then === '×' ? 0 : then ? Number(then) / Number(now) : undefined}>{now}</Heart>{then && <em className="kin-will" data-way="down" data-last={then === '×' ? '' : undefined}>{then}</em>}</>,
+  paw: (n) => <Paw>{n}</Paw>,
+  dots: (n) => <Paw cost={2} has={1}>{n}</Paw>,
+  burst: (n) => <span className="kin-blow"><Burst /><b>{n}</b></span>,
+  hand: () => <StateSign of="power" />,
+  zz: () => <StateSign of="asleep" />,
+  web: () => <StateSign of="held" />,
+  fire: (n) => <StateSign of="burns" n={Number(n)} />,
+  shield: (n) => <StateSign of="guard" n={Number(n)} />,
+  arrow: (n) => <StateSign of="damage_up" n={Number(n)} />,
+  candle: (state = 'burns', less) => <><span className="kin-candle" data-state={state}><Candle h={34} w={9} i={1} cold={false} /><Flame />{state !== 'burns' && <Wisp />}</span>{less && <b>{less}</b>}</>,
+  match: () => <Match />,
+  bell: () => <Bell />,
+  spool: () => <Spool />,
+  pile: (n) => <b>{n}</b>,
+};

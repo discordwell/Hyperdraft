@@ -3,7 +3,10 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { Deck } from '../../types';
 import { measure, paper, shadow } from './figures';
+import { isNarrow } from './layout';
+import { roomFor } from './Room';
 import { Candle, Flame } from './signs';
+import { warm } from './warm';
 import dusk from './room/desk.dusk.webp';
 
 /** Who stands there, whose shadow it throws, and the shadow's colour. */
@@ -32,11 +35,12 @@ export function DoorPicture() {
       room.current?.style.setProperty('--room', `${height}px`);
     };
     lay();
+    const later = setTimeout(() => warm(roomFor(!isNarrow())), 400);
     const seen = new ResizeObserver(lay);
     seen.observe(door);
     addEventListener('resize', lay);
     addEventListener('scroll', lay, true);
-    return () => { seen.disconnect(); removeEventListener('resize', lay); removeEventListener('scroll', lay, true); };
+    return () => { clearTimeout(later); seen.disconnect(); removeEventListener('resize', lay); removeEventListener('scroll', lay, true); };
   }, []);
   return (
     <div className="kin-door" ref={room}>
@@ -57,7 +61,7 @@ export function DeckFace({ deck }: { deck: Deck }) {
   const [small, vast, tint] = PUPPETS[deck.id] ?? PUPPETS.storm;
   const cast = measure(vast).shadow;
   return (
-    <span className="kin-puppet" style={{ '--tint': tint } as CSSProperties}>
+    <span key={deck.id} className="kin-puppet" style={{ '--tint': tint } as CSSProperties}>
       <i className="kin-puppet-shade" data-looks={measure(vast).looks} style={{ aspectRatio: String(cast?.r ?? 1), WebkitMaskImage: `url(${shadow(vast)})`, maskImage: `url(${shadow(vast)})` }} />
       <img className="kin-puppet-small" data-looks={measure(small).looks} src={paper(small)} alt="" draggable={false} />
       <img className="kin-puppet-vast" data-looks={measure(vast).looks} src={paper(vast)} alt="" draggable={false} loading="lazy" />

@@ -15,6 +15,8 @@ export interface Strike {
   missing?: Type[];
   /** Why it cannot attack at all in this turn of its side's, or in its next one. */
   cannot?: string;
+  /** It would do no damage now though it is made for it, and why. */
+  nothing?: string;
   /** A second attack may follow at once: `leaves` and `knocks_out` count both. */
   attacks_twice?: boolean;
   /** What it does to the other Active now, with everything counted; `now_most` when a choice or coin still decides. */
@@ -22,8 +24,16 @@ export interface Strike {
   now_most?: number;
   most?: number | null;
   leaves?: number;
+  /** For sure, or if whoever attacks chooses so. No coin is counted on. */
   knocks_out?: boolean;
   weakness?: boolean;
+  /** How `now` came to be. */
+  made_of?: { from: number; adds: { name: string; n: number }[]; doubled: boolean; resisted: number };
+  /** What it puts on the other Active in damage counters, and in any way on the Bench behind it (70: seven of them). */
+  counters?: number;
+  bench_counters?: number;
+  /** It strikes any one of theirs. */
+  anywhere?: boolean;
 }
 
 export interface Card {
@@ -57,6 +67,8 @@ export interface Card {
   notes?: string[];
   under?: { name: string; art: string }[];
   ability_used?: boolean;
+  /** Who takes its Ability away. */
+  silenced_by?: string | null;
   ability_silenced?: boolean;
   /** Confused: what it does to itself instead, on tails. */
   hurts_itself_on_tails?: number;
@@ -80,6 +92,8 @@ export interface Side {
   energy_attached_this_turn: boolean;
   supporter_played_this_turn: boolean;
   stadium_played_this_turn: boolean;
+  /** Scorching Earth burned their Stadium: in this turn of theirs, or in the one that comes, they play none. */
+  no_stadium_on_its_turn: boolean;
   retreated_this_turn: boolean;
   [key: string]: unknown;
 }
@@ -93,7 +107,12 @@ export interface Question {
   source: string | null;
   option_words: string[] | null;
   may_stop: string | null;
+  /** It comes again for each of `many` like things to lay down: damage counters of `each`, or Energy. `put`: where the counters
+   * of this attack lie already. */
+  lay: { many: number; each?: number; energy?: Type; put?: Record<string, number> } | null;
   looked_at: string[];
+  /** These answers cannot be taken back: something hidden is shown after them, or the other side moves. A match begun before 24 December 2026 does not say. */
+  final?: string[];
 }
 
 export interface PokemonBoard extends Board {
@@ -112,7 +131,7 @@ export interface PokemonBoard extends Board {
 /** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
 export interface PkBeat {
   kind: 'strike' | 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
-    | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan';
+    | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing';
   seat?: Who;
   on?: string;
   by?: string;
@@ -122,11 +141,25 @@ export interface PkBeat {
   n?: number;
   left?: number;
   weak?: boolean;
+  /** Of damage that does nothing: the Pokémon in play that lets none of it through. */
+  held?: string;
   type?: Type;
   heads?: boolean;
   why?: string;
   status?: string;
   prizes?: number;
+  /** Of Prize cards taken: the last one is among them, and the match with it. */
+  last?: boolean;
   arts?: string[];
   names?: string[];
+  /** Of cards they take or throw away: the card or the Ability that asked for it. */
+  asked_by?: string;
+  /** Only the other side has to do with it: it goes by small, on their side of the court (`aside.ts`). */
+  aside?: boolean;
+  /** Of damage counters that an attack or an Ability put on the other side: whose. They fall like any blow. */
+  struck_by?: string;
+  /** Of a search that finds nothing: which pile. */
+  where?: 'deck' | 'discard';
+  /** Of cards off the top of the deck: none of them could be taken. */
+  missed?: boolean;
 }

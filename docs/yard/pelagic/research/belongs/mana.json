@@ -1,0 +1,178 @@
+{
+ "unit": "mana",
+ "written": "2026-12-19",
+ "rows": [
+  {
+   "id": "mana-1",
+   "name": "Suggest Lands, the label of Arena's deck-builder button that fills a deck with basic lands by its colours",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": ["suggest lands"],
+   "instead": "a control that sets the deck's sources from its spells is any deck builder's (Forge's dialog does it too); Arena's label and look are not taken",
+   "why": "Arena's patch notes name the button, and a guide says it adds basics only, 24 in Constructed and 17 in Limited, on by default [read: mana R12, R13, R14]"
+  },
+  {
+   "id": "mana-2",
+   "name": "Arena's best-of-one opening hand: two hands drawn from two shuffles, the one whose mix of spells and lands is nearer the deck's average given, colour aside",
+   "kind": "mechanic",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "instead": "keeping an opening hand from the worst draws is open to any digital card game (Eternal does it its own way); this two-shuffle rule is Arena's",
+   "why": "the MTG Wiki quotes Wizards' own description [read: mana R11, R24]"
+  },
+  {
+   "id": "mana-3",
+   "name": "Mana Crystal, Hearthstone's name for its resource, one more gained each turn up to ten",
+   "kind": "phrase",
+   "owner": "a video game (Hearthstone)",
+   "match": ["mana crystal", "mana crystals"],
+   "instead": "a resource that grows by itself each turn is common to several card games; the name is Hearthstone's",
+   "why": "the makers' panel of 2013 and the Hearthstone Wiki [read: mana R20, R21]"
+  },
+  {
+   "id": "mana-4",
+   "name": "Sigil, Eternal's name for its basic power cards, one for each of its factions",
+   "kind": "phrase",
+   "owner": "a video game (Eternal Card Game)",
+   "match": ["sigil", "sigils"],
+   "common": "not in the dictionary list, kept anyway: in a card game whose deck holds its own mana, a basic source called a sigil is Eternal's word for one",
+   "instead": "a basic source of one colour is any card game's; its name is the game's own to coin",
+   "why": "the Eternal Wiki's page on power [read: mana R19]"
+  },
+  {
+   "id": "mana-5",
+   "name": "Eternal's opening hand: the first seven always hold a power card and a non-power card, and the one redraw of seven holds two, three or four power cards, each a third of the time; a deck is at least a third power and a third non-power",
+   "kind": "mechanic",
+   "owner": "a video game (Eternal Card Game)",
+   "match": [],
+   "instead": "smoothing the opening hand of a deck that holds its own mana is open to any digital card game; these numbers are Eternal's",
+   "why": "the Eternal Wiki's Basic Gameplay and Power pages [read: mana R18, R19]"
+  },
+  {
+   "id": "mana-6",
+   "name": "Gwent's provisions: each card has a provision cost and the deck a limit (150 and the leader's share, 25 cards at least), so cards are paid for in deck building and the fight has no mana",
+   "kind": "mechanic",
+   "owner": "a video game (GWENT: The Witcher Card Game)",
+   "match": [],
+   "instead": "a deck-building budget is any card game's; Gwent's numbers and its word for them are not taken",
+   "why": "the makers' own design article [read: mana R23]"
+  },
+  {
+   "id": "mana-7",
+   "name": "Frank Karsten, the writer of the published mana tables this research rebuilds",
+   "kind": "person",
+   "owner": "a person (Frank Karsten)",
+   "match": ["frank karsten", "karsten"],
+   "instead": "the method, counting sources drawn by the hypergeometric law, is mathematics and free; his name is not for a card or a character",
+   "why": "the author of the articles read [read: mana R1, R2, R3, R4, R5]"
+  },
+  {
+   "id": "mana-8",
+   "name": "Vampire: The Eternal Struggle, first sold as Jyhad, Richard Garfield's second trading card game, made with no land cards",
+   "kind": "name",
+   "owner": "a board game (Vampire: The Eternal Struggle)",
+   "match": ["vampire the eternal struggle", "jyhad", "vtes"],
+   "instead": "",
+   "why": "Garfield's interview of 2001 on why it has no land [read: mana R9]"
+  },
+  {
+   "id": "mana-9",
+   "name": "ChannelFireball, the site that first ran Karsten's mana articles",
+   "kind": "brand",
+   "owner": "a site (ChannelFireball)",
+   "match": ["channelfireball", "channel fireball"],
+   "instead": "",
+   "why": "the site of the 2013, 2017 and 2018 articles [read: mana R2, R4, R5]"
+  },
+  {
+   "id": "mana-10",
+   "name": "TCGplayer, the store and site that runs the 2021 and 2022 articles",
+   "kind": "brand",
+   "owner": "a site (TCGplayer)",
+   "match": ["tcgplayer", "tcg player"],
+   "instead": "",
+   "why": "the site of the 2021 and 2022 articles [read: mana R1, R3, R10]"
+  },
+  {
+   "id": "mana-11",
+   "name": "MTG Arena Zone, a guide site for Arena",
+   "kind": "brand",
+   "owner": "a site (MTG Arena Zone)",
+   "match": ["mtg arena zone", "arena zone"],
+   "instead": "",
+   "why": "the guide read for Arena's land button [read: mana R14]"
+  },
+  {
+   "id": "mana-12",
+   "name": "HearthPwn, a Hearthstone fan site",
+   "kind": "brand",
+   "owner": "a site (HearthPwn)",
+   "match": ["hearthpwn"],
+   "instead": "",
+   "why": "its notes of the 2013 panel [read: mana R21]"
+  },
+  {
+   "id": "mana-13",
+   "name": "Deconstructor of Fun, a site on the business of games",
+   "kind": "brand",
+   "owner": "a site (Deconstructor of Fun)",
+   "match": ["deconstructor of fun"],
+   "instead": "",
+   "why": "its account of Runeterra's reveal [read: mana R22]"
+  },
+  {
+   "id": "mana-14",
+   "name": "Add Basic Lands, the label of Magic Online's Limited deck-building button that suggests basics to the minimum deck size by the deck's mana symbols",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Online)",
+   "match": ["add basic lands"],
+   "instead": "a step that fills a Limited deck with free basic sources is any deck builder's (Forge has one); Magic Online's label and look are not taken",
+   "why": "Magic Online's own Limited guide [read: mana R26]"
+  },
+  {
+   "id": "mana-15",
+   "name": "Mark Rosewater, Magic's head designer, whose column defends mana screw",
+   "kind": "person",
+   "owner": "a person (Mark Rosewater)",
+   "match": ["mark rosewater", "rosewater"],
+   "instead": "the reasons he gives for variance in a resource drawn from the deck are any designer's to weigh; his name is not for a card or a character",
+   "why": "the author of the column read [read: mana R8]"
+  },
+  {
+   "id": "mana-16",
+   "name": "Richard Garfield, the designer of Magic, who says he wanted no land in his next game",
+   "kind": "person",
+   "owner": "a person (Richard Garfield)",
+   "match": ["richard garfield"],
+   "instead": "his reason is read and weighed; his name is not for a card or a character",
+   "why": "the interview and the essay read [read: mana R9, R25]"
+  },
+  {
+   "id": "mana-17",
+   "name": "Reid Duke, the writer of the land-count articles on Wizards' site and on TCGplayer",
+   "kind": "person",
+   "owner": "a person (Reid Duke)",
+   "match": ["reid duke"],
+   "instead": "his figures are read as directions with his reasons; his name is not for a card or a character",
+   "why": "the author of the articles read [read: mana R7, R10]"
+  },
+  {
+   "id": "mana-18",
+   "name": "Marshall Sutcliffe, the writer of Wizards' guide to booster draft",
+   "kind": "person",
+   "owner": "a person (Marshall Sutcliffe)",
+   "match": ["marshall sutcliffe", "sutcliffe"],
+   "instead": "his figures are read as directions; his name is not for a card or a character",
+   "why": "the author of the guide read [read: mana R6]"
+  },
+  {
+   "id": "mana-19",
+   "name": "MTG Melee, a tournament site whose decklists Karsten's 2022 regression counts",
+   "kind": "brand",
+   "owner": "a site (MTG Melee)",
+   "match": ["mtg melee"],
+   "instead": "",
+   "why": "the population of the regression [read: mana R3]"
+  }
+ ]
+}

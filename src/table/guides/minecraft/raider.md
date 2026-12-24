@@ -18,9 +18,9 @@ Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside th
 
 Ravager grows with everything of theirs that is destroyed, a torch as well as a golem: let the others strike first.
 
-Pillager Patrol takes one material each evening for every mob you have in their base. It takes what they have most of, so it hurts the one who saves up.
+Pillager Patrol takes one material when your turn ends for every mob you have in their base. It takes what they have most of, so it hurts the one who saves up.
 
-Monster Spawner behind the cave brings a child every evening. At night the child comes into their base, if that column is dark.
+Monster Spawner behind the cave brings a child whenever your turn ends. At night the child comes into their base, if that column is dark.
 
 Phantom strikes for two more once their Bed is gone, so break the Bed first and send it after. At daybreak it flies back to the cave by itself.
 
@@ -29,7 +29,7 @@ Phantom strikes for two more once their Bed is gone, so break the Bed first and 
 - **Builder**: break what earns before it pays: Alex's Scout, then Furnace, then Beacon.
 - **Miner**: be done before the diamonds. Diamond Armor turns off all your small ones; Warden clears a lane of them. A Creeper into the lane where their folk stand is your best card.
 - **Compleated**: Compleated Steve is the one that finishes you: TNT Blast or a strike on the day he comes. Every creeper and every zombie that dies while a Mycosynth Garden stands is an oil on you, and Glistening Oil takes what is left at 2 health. Finish your trades.
-- **Horrors**: a race of two decks that want the dark. Blood Moon and Spider are your best here. Cave Dweller kills one small mob a turn and is back in the hand before you can answer: do not chase it, strike the player.
+- **Horrors**: a race of two decks that want the dark. Blood Moon and Spider are your best here. Cave Dweller kills one small mob a turn and is back in the hand before you can answer: do not chase it, strike the player. Their Creeper Ambush comes onto a lit square too.
 
 ## Traps
 

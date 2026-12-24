@@ -1,13 +1,13 @@
 """How a match of SCP stands at the start of a turn, as the guards' chance to win it: a small net over what can be counted on the table.
 
 ``facts`` reads the true position, face-down cards included, so it is only asked about worlds a bot has dealt itself.
-The net (``net.json``, 24 cells) was taught by the ends of matches the searching bot played against itself.
+The net (``net.json``, 24 cells) was taught by the ends of matches the searching bot played against itself. A second one
+(``guest.json``), which looks further from where the match is going to be, reads the lines of a visiting AI.
 """
 from __future__ import annotations
 
 import json
 import math
-from operator import mul
 from pathlib import Path
 
 from src.engine.scp_core import ACTIONS, ALARM, CREW, GUARDS, MONSTER, OFFICE, SHOT, TARGET, THIEVES, WALL, Site
@@ -110,17 +110,32 @@ def more(s: Site) -> list[float]:
     return out + [float(b in bosses) for b in _BOSSES]
 
 
-_NET = json.loads(Path(__file__).with_name("net.json").read_text())
-_CELLS = list(zip(_NET["in"], _NET["bias"], _NET["out"]))
+Net = tuple[float, list[float], list[tuple[list[float], float, float]]]
 
 
-def guards_chance(s: Site) -> float:
+def taught(file: str) -> Net:
+    """A net from its file: its base, what each number says by itself, and the cells."""
+    net = json.loads(Path(__file__).with_name(file).read_text())
+    return net["base"], net.get("straight") or [], list(zip(net["in"], net["bias"], net["out"]))
+
+
+NET: Net = taught("net.json")
+
+
+def _dot(row: list[float], f: list[float], z: float) -> float:
+    for w, x in zip(row, f):
+        z += w * x
+    return z
+
+
+def guards_chance(s: Site, net: Net = NET) -> float:
     if s.over is not None:
         return 1.0 if s.over[0] == GUARDS else 0.0
     f = facts(s) + more(s)
-    z = _NET["base"] + sum(map(mul, _NET["straight"], f))
-    for row, bias, weight in _CELLS:
-        u = bias + sum(map(mul, row, f))
+    base, straight, cells = net
+    z = _dot(straight, f, base)
+    for row, bias, weight in cells:
+        u = _dot(row, f, bias)
         if u > 0:
             z += weight * u
     return 1 / (1 + math.exp(-z)) if z > -40 else 0.0

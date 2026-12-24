@@ -1,4 +1,4 @@
-// The pilot learns the game (stage A2; harness/stages/A2.md): a behaviour test for each mechanic action. The actions are
+// The pilot learns the game (stage A2): a behaviour test for each mechanic action. The actions are
 // the course's end-turn payload (mechanics/course/index.ts `endTurn`: its menu, and what `search.seeds` and
 // `search.grow` build: a Work laying no card, and a card laid on a block, by what the card does there) and the plan's
 // promises (bible/plan.ts): the hit, the dig on the face (7), Guard (6), a wall laid left of the hits (24), a light (14,
@@ -9,15 +9,20 @@
 //
 // The pilot is the measuring player (harness/jobs/ladder.ts `measuringRung`: the turn search with its two probes, the
 // game's beam, its run policy and the run search over the forge's acts), which every later measure plays by, and the
-// job's pilot (the turn search on the prior run policy, harness/jobs/A2.job.ts). Each position is a fight of the pack
+// job's pilot (the turn search on the prior run policy). Each position is a fight of the pack
 // with the deck it names, small enough that the first hand draws all of it, so the hand is the deck less what is
 // raised on the course.
+//
+// 2026-12-23: beside a Digger at 2 health the measuring player, which looks one turn on (sim `--ahead`), dug before it
+// felled him. An ore is priced by how often the card it raises comes up (value.ts `orePrice`), and in a deck of two cards
+// that is every turn, 25 health an ore. Those positions hold a run's deck behind the hand (`RUN`), and ask that the fight
+// is won for no health that lasts (`unhurt`), since a turn more that costs nothing is no fault.
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState, LegalAction } from "../../../packages/core/src/index.ts";
-import { actionId, cloneState, createLog, encSim, newRun, observe, seed, toExhausted } from "../../../packages/core/src/index.ts";
+import { actionId, cloneState, createLog, encSim, legalAction, newRun, observe, seed, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { cardFeatures, deckShares, encounterState, loadTable, makeBot, moduleCardKey, parseFlags, publicModel, runChoice } from "../../../packages/sim/src/index.ts";
@@ -25,7 +30,7 @@ import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { RunPlan } from "../players/runs.ts";
 import { forgeChoice } from "../players/runs.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
@@ -54,6 +59,8 @@ type Position = {
   readonly fight: number;
   /** The deck, all of it drawn: the hand, and what `built` raises from it. */
   readonly deck: readonly Entry[];
+  /** The rest of the deck, in the draw pile in this order, `deck` then being the hand; absent: none. */
+  readonly pile?: readonly KindKey[];
   /** The foes kept, front first, each with its health and the move it will make (by its name); absent: as dealt. */
   readonly foes?: readonly Foe[];
   /** Kinds of the deck standing on the course as the turn opens, each at its block, with its health. */
@@ -66,13 +73,20 @@ type Position = {
 
 /** The position as a state of the pack: the fight dealt on a seed, then set as the position says. */
 function position(p: Position): GameState {
-  const entries = p.deck.map((e) => (typeof e === "string" ? ([e, 1] as const) : e));
+  const pile = p.pile ?? [];
+  const entries = [...p.deck, ...pile].map((e) => (typeof e === "string" ? ([e, 1] as const) : e));
   const s0 = encounterState(pack, { caseId: fightId(p.fight), difficulty: "hard", soured: false, deck: entries.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 1, tier })), relics: [], flags: [], hp: p.hp ?? 70 }, 1);
   const s = cloneState(s0);
   const es = encSim({ game: pack, state: s, log: createLog(false) });
   const c = es.enc.mech![COURSE] as unknown as CourseState;
   const piles = es.enc.piles;
-  expect(piles.window.length + piles.unseen.length, "the position's deck is drawn whole").toBe(0);
+  if (pile.length > 0) {
+    const uids = (Object.keys(s.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
+    piles.hand = uids.slice(0, p.deck.length).map((uid) => ({ uid, paired: false }));
+    piles.unseen = uids.slice(p.deck.length);
+    piles.window = [];
+    piles.discard = [];
+  } else expect(piles.window.length + piles.unseen.length, "the position's deck is drawn whole").toBe(0);
   for (const b of p.built ?? []) {
     const uid = piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId(b.kind))!;
     toExhausted(es, uid);
@@ -111,18 +125,40 @@ function rowOf(bot: Bot, s: GameState): string[] {
     });
 }
 
+/** What a run's deck holds behind the hand: the first deck and what a run adds to it, no card of it a worked edge. */
+const RUN: readonly KindKey[] = [...STARTER, "split", "shim", "cairn", "rampart", "tailings", "hush", "cavein", "waymark"];
+
+/** Plays the position to its end: it is won, and no health is lost that the heal after a fight does not give back. */
+function unhurt(bot: Bot, from: GameState): void {
+  bot.reset();
+  let s = from;
+  for (let turns = 0; s.screen.screen === "encounter"; turns++) {
+    expect(turns, "the fight ends").toBeLessThan(30);
+    const r = step(pack, s, legalAction(pack, s, bot.decide(observe(pack, s), publicModel(pack, s)).key)!.action);
+    if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
+    s = r.state;
+  }
+  expect(s.run.lastEncounter?.result).toBe("victory");
+  // The heal after a won fight is in it (core run/rewards.ts `healAfterCase`).
+  expect(s.run.hp, "Wren's health as the fight is behind her").toBeGreaterThanOrEqual(from.run.hp);
+}
+
 const kinds = (row: readonly string[]): string[] => row.map((x) => x.split("@")[0]!);
 const blockOf = (row: readonly string[], k: string): number => Number(row.find((x) => x.startsWith(`${k}@`))?.split("@")[1] ?? NaN);
 const blocksOf = (row: readonly string[], k: string): number[] => row.filter((x) => x.startsWith(`${k}@`)).map((x) => Number(x.split("@")[1]));
 /** The meadow's face: its last block, from 1. */
 const FACE = 4;
 
+/** A position and what it asks: of the pilot's row there, or of the fight played on from it (`unhurt`). */
+type Asked = { readonly what: string; readonly at: Position } & ({ readonly holds: (row: string[]) => void } | { readonly unhurt: true });
+const ask = (bot: Bot, a: Asked): void => ("unhurt" in a ? unhurt(bot, position(a.at)) : a.holds(rowOf(bot, position(a.at))));
+
 /** Each action's two positions; each test asks every pilot. */
-function both(action: string, right: { readonly what: string; readonly at: Position; readonly holds: (row: string[]) => void }, wrong: { readonly what: string; readonly at: Position; readonly holds: (row: string[]) => void }): void {
+function both(action: string, right: Asked, wrong: Asked): void {
   describe(action, () => {
     for (const pilot of PILOTS) {
-      it(`plainly right (${right.what}): ${pilot.name} takes it`, () => right.holds(rowOf(pilot.bot(), position(right.at))), 60_000);
-      it(`plainly wrong (${wrong.what}): ${pilot.name} does not`, () => wrong.holds(rowOf(pilot.bot(), position(wrong.at))), 60_000);
+      it(`plainly right (${right.what}): ${pilot.name} takes it`, () => ask(pilot.bot(), right), 60_000);
+      it(`plainly wrong (${wrong.what}): ${pilot.name} does not`, () => ask(pilot.bot(), wrong), 60_000);
     }
   });
 }
@@ -148,11 +184,8 @@ both(
   "a card laid to hit (an edge off the face)",
   {
     what: "the last Digger at 2 health, about to strike for 7, and a Pick",
-    at: { fight: 3, deck: ["pick", "brace"], foes: [{ hp: 2, does: "Strike" }] },
-    holds: (row) => {
-      expect(kinds(row)).toContain("pick");
-      expect(blockOf(row, "pick")).not.toBe(FACE);
-    },
+    at: { fight: 3, deck: ["pick", "brace"], pile: RUN, foes: [{ hp: 2, does: "Strike" }] },
+    unhurt: true,
   },
   {
     what: "the Great Tor at full health and only a Pick: a hit off the face is snapped at for twice what it deals",
@@ -169,9 +202,9 @@ both(
     holds: (row) => expect(row).toEqual([`pick@${FACE}`]),
   },
   {
-    what: "the last Digger at 2 health, about to strike for 7, and only a Pick: off the face it ends the fight",
-    at: { fight: 3, deck: ["pick"], foes: [{ hp: 2, does: "Strike" }] },
-    holds: (row) => expect(row).toEqual([expect.stringMatching(/^pick@[123]$/)]),
+    what: "the last Digger at 2 health, about to strike for 7, and only a Pick in hand: off the face it ends the fight",
+    at: { fight: 3, deck: ["pick"], pile: RUN, foes: [{ hp: 2, does: "Strike" }] },
+    unhurt: true,
   },
 );
 
@@ -184,8 +217,8 @@ both(
   },
   {
     what: "one block free, the last Digger at 2 health about to strike, a Brace and a Pick",
-    at: { fight: 3, deck: ["brace", "pick"], foes: [{ hp: 2, does: "Strike" }], rime: 3 },
-    holds: (row) => expect(row).toEqual(["pick@1"]),
+    at: { fight: 3, deck: ["brace", "pick"], pile: RUN, foes: [{ hp: 2, does: "Strike" }], rime: 3 },
+    unhurt: true,
   },
 );
 
@@ -201,8 +234,8 @@ both(
   },
   {
     what: "one block free, the last Digger at 2 health about to strike, a wall and a Pick",
-    at: { fight: 3, deck: ["wall", "pick"], foes: [{ hp: 2, does: "Strike" }], rime: 3 },
-    holds: (row) => expect(row).toEqual(["pick@1"]),
+    at: { fight: 3, deck: ["wall", "pick"], pile: RUN, foes: [{ hp: 2, does: "Strike" }], rime: 3 },
+    unhurt: true,
   },
 );
 
@@ -232,8 +265,8 @@ both(
   },
   {
     what: "one block free, the last Digger at 2 health about to strike, a Cairn and a Pick",
-    at: { fight: 3, deck: ["cairn", "pick"], foes: [{ hp: 2, does: "Strike" }], rime: 3 },
-    holds: (row) => expect(row).toEqual(["pick@1"]),
+    at: { fight: 3, deck: ["cairn", "pick"], pile: RUN, foes: [{ hp: 2, does: "Strike" }], rime: 3 },
+    unhurt: true,
   },
 );
 
@@ -266,8 +299,8 @@ both(
   },
   {
     what: "no wall in the deck, one block free, the last Digger at 2 health about to strike, the Fold and a Pick",
-    at: { fight: 3, deck: ["fold", "pick"], foes: [{ hp: 2, does: "Strike" }], rime: 3 },
-    holds: (row) => expect(row).toEqual(["pick@1"]),
+    at: { fight: 3, deck: ["fold", "pick"], pile: RUN.filter((k) => k !== "wall" && k !== "rampart"), foes: [{ hp: 2, does: "Strike" }], rime: 3 },
+    unhurt: true,
   },
 );
 
@@ -284,8 +317,8 @@ both(
   },
   {
     what: "no worked edge in the deck, one block free, the last Digger at 2 health about to strike, Temper and a Pick",
-    at: { fight: 3, deck: ["temper", "pick"], foes: [{ hp: 2, does: "Strike" }], rime: 3 },
-    holds: (row) => expect(row).toEqual(["pick@1"]),
+    at: { fight: 3, deck: ["temper", "pick"], pile: RUN, foes: [{ hp: 2, does: "Strike" }], rime: 3 },
+    unhurt: true,
   },
 );
 
@@ -364,7 +397,7 @@ describe("the forge raises the Raise the Fold that counts, never the other (rule
     const offered = folds.map((c) => ({ key: `mech:${COURSE}:raise:${c.uid}`, action: { t: "mech", id: COURSE, payload: `raise:${c.uid}` } }) as unknown as LegalAction);
     return { run: s.run, offered };
   }
-  const plan: RunPlan = { road: "mason", grants: [], forge: ["fold", "wall"], workedCap: null };
+  const plan: RunPlan = { road: "mason", grants: [], forge: ["fold", "wall"], raisedCap: null };
 
   it("plainly right: the forks' run player raises the Fold at bluesilver, the one the Work counts", () => {
     const { run, offered } = twoFolds();

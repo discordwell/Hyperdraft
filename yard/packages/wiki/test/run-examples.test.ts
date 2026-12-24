@@ -3,14 +3,34 @@
 // `step`, and checks that report what they found.
 
 import { describe, expect, it } from "vitest";
-import type { RunExample } from "@yard/core";
+import type { CardDef, CardId, Game, RunExample } from "@yard/core";
 import { buildRunExampleState, caseId, leadId, observe, runRunExample, starterEntries } from "@yard/core";
+import * as noirContent from "@yard/content-noir";
 import { noir } from "@yard/content-noir";
 import { card, endTurn, inCase } from "../src/examples/dsl.ts";
-import { rags } from "../src/examples/case.ts";
+import { hitsMoveOn, rags } from "../src/examples/case.ts";
+import { drinkThenScry, formExamples, habitHearsItsOwnText, scryMoreWhenDrunk } from "../src/examples/forms.ts";
+import { wikiExamples } from "../src/examples/index.ts";
 import { fence, morning } from "../src/examples/run.ts";
+import { viewExample } from "../src/examples.ts";
+import { contentExamples } from "../src/game.ts";
+
+/** The first game with shop-only copies of two of its cards and a second shelf of two (LN538). */
+function shelved(): Game {
+  const c = noir.content;
+  const own = Object.fromEntries(["canvass", "peephole"].map((id): [string, CardDef] => [`shelf_${id}`, { ...c.cards[id as CardId]!, id: `shelf_${id}` as CardId, name: `Shelf ${c.cards[id as CardId]!.name}`, fenceOnly: true } as CardDef]));
+  return { ...noir, content: { ...c, cards: { ...c.cards, ...own }, economy: { ...c.economy, fence: { ...c.economy.fence, secondShelf: { cards: 2 } } } } } as Game;
+}
 
 const board = (day: number): RunExample["setup"] => ({ difficulty: "regular", seed: 1, start: { at: "board", day }, board: [{ lead: leadId("a1_midpoint_the_jungle_under_the_viaduct"), lastDay: 11, soured: false }], offDutyLeft: 2 });
+
+// Each worked example by its own name, in seconds: what the wiki's build checks in two minutes. A card, a foe or a table that
+// changes breaks the examples that play it (2026-12-22: five were red on the trunk, found by another game's lead).
+describe("every worked example holds as the game stands", () => {
+  it.each([...contentExamples(noirContent), ...wikiExamples].map((e) => [e.id, e] as const))("%s", (_, e) => {
+    expect(viewExample(noir, e).failures.map((f) => `step ${f.at}: ${f.check === null ? "" : `${JSON.stringify(f.check)} -> `}${f.actual}`)).toEqual([]);
+  });
+});
 
 describe("run examples", () => {
   it("label the starter deck by name, numbering repeats", () => {
@@ -30,10 +50,21 @@ describe("run examples", () => {
     expect(report.start?.events.length).toBeGreaterThan(0);
   });
 
-  it("pass through the Fence and report a wrong check with what was found", () => {
+  it("pass through the shop and report a wrong check with what was found", () => {
     expect(runRunExample(noir, fence).ok).toBe(true);
-    const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 3, removal: 75 }, { check: "day", is: 9 }] }] };
+    const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 4, removal: 75 }, { check: "day", is: 9 }] }] };
     expect(runRunExample(noir, wrong).failures.map((f) => f.actual)).toEqual(["Fence: 6 cards, removal 100", "day 6"]);
+  });
+
+  // An example buys by place, both shelves in one row (core `cardsForSale`): the seventh card is the second shelf's first.
+  it("buy a second-shelf card by its place after the first shelf's, and name it on the page", () => {
+    const g = shelved();
+    const ex: RunExample = { ...fence, id: "shelf", script: [{ act: { do: "fence" } }, { act: { do: "buyCard", at: 6, label: "Shelf" } }, { expect: [{ check: "card", card: "Shelf", inDeck: true }] }] };
+    const report = runRunExample(g, ex);
+    expect(report.ok, JSON.stringify(report.failures)).toBe(true);
+    expect(report.cards.get("Shelf")?.card).toMatch(/^shelf_/);
+    const said = viewExample(g, ex).steps.flatMap((st) => (st.kind === "act" ? [st.text] : []));
+    expect(said[1]).toMatch(/^Buy the shop's seventh card \(Shelf [A-Za-z ]+, \d+ gold\)\.$/);
   });
 
   it("stop at an action with nothing at that place, saying so", () => {
@@ -45,6 +76,26 @@ describe("run examples", () => {
     const report = runRunExample(noir, rags);
     expect(report.ok, JSON.stringify(report.failures)).toBe(true);
     expect(report.cards.get("Bruise")?.card).toBe("bruise");
+  });
+
+  // The doubled pool's forms F0 to F6 (2026-12-19): each has a worked example on the wiki, and each example reads the
+  // form, so the reading the game had before it fails.
+  it("show each of the doubled pool's seven forms, and fail on the reading the game had before the form", () => {
+    const forms = [hitsMoveOn, ...formExamples];
+    expect(forms.map((x) => x.id)).toEqual(["hits-move-on", "scry-more-when-drunk", "a-wild-is-a-boot-card", "damage-equal-to-your-block", "whenever-you-gain-grit", "a-habit-answers-its-own-text", "a-drink-that-scries"]);
+    for (const ex of forms) {
+      expect(wikiExamples.some((x) => x.id === ex.id), ex.id).toBe(true);
+      expect(ex.teaches.length, ex.id).toBeGreaterThan(0);
+      const report = runRunExample(noir, ex);
+      expect(report.ok, `${ex.id}: ${JSON.stringify(report.failures)}`).toBe(true);
+    }
+    const with_ = (ex: RunExample, at: number, step: RunExample["script"][number]): RunExample => ({ ...ex, script: ex.script.map((x, i) => (i === at ? step : x)) });
+    // F1 without its condition's bonus: Snoop at Drunk 2 would reveal 3.
+    expect(runRunExample(noir, with_(scryMoreWhenDrunk, 7, { expect: [{ check: "scry", window: ["DuckB", "DuckC"], revealed: ["JabB", "JabC", "SweetTalk"] }] })).ok).toBe(false);
+    // F5 with the Habit in play only after its text: its own Grit would deal nothing.
+    expect(runRunExample(noir, with_(habitHearsItsOwnText, 2, { expect: [{ check: "enemyHp", enemy: "Mugger", is: 32 }] })).ok).toBe(false);
+    // F6 with the scry after the watchers: Bar Tab would have drawn before the scry showed.
+    expect(runRunExample(noir, with_(drinkThenScry, 1, { expect: [{ check: "hand", is: ["Jab", "DuckA", "Snoop", "SweetTalk", "CaseFile"] }] })).ok).toBe(false);
   });
 
   it("name a card taken from an offer by its label", () => {

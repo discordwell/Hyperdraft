@@ -1,12 +1,19 @@
 /** What breaks, breaks into pieces: the frame lays a copy of what is gone where it stood (`data-gone`), and it falls apart here. */
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { chips, dust, footOf, rays } from './grit';
+import { gulp, swallow } from './maw';
+import { ready } from './paintings';
+import { panOf, useCourt, type Tone } from './Slab';
+import { STONE } from './stone';
+import type { DuelBoard } from './types';
 
-const LONG = 900;
+const LONG = 760;
 
 /** Pieces of a stone, as polygons in hundredths of it, round the point where it was struck. */
-function pieces(): { cut: string; at: [number, number] }[] {
-  const n = 7, [cx, cy] = [46 + Math.random() * 8, 50 + Math.random() * 10], out: { cut: string; at: [number, number] }[] = [];
+function pieces(): { points: [number, number][]; at: [number, number] }[] {
+  const n = 7, [cx, cy] = [46 + Math.random() * 8, 50 + Math.random() * 10], out: { points: [number, number][]; at: [number, number] }[] = [];
   const point = (a: number, r: number): [number, number] => [Math.min(100, Math.max(0, cx + Math.cos(a) * r)), Math.min(100, Math.max(0, cy + Math.sin(a) * r))];
   const lean = Math.random() * 6, turn = Array.from({ length: n + 1 }, (_, i) => lean + ((i + (i < n ? (Math.random() - 0.5) * 0.5 : 0)) / n) * Math.PI * 2);
   turn[n] = turn[0] + Math.PI * 2;
@@ -15,13 +22,46 @@ function pieces(): { cut: string; at: [number, number] }[] {
   for (let i = 0; i < n; i++) {
     const [a, b, m] = [turn[i], turn[i + 1], (turn[i] + turn[i + 1]) / 2];
     for (const ring of [[[cx, cy], point(a, near[i]), point(b, near[i + 1])], [point(a, near[i]), point(a, 150), point(m, 150), point(b, 150), point(b, near[i + 1])]] as [number, number][][]) {
-      out.push({ cut: `polygon(${ring.map((p) => `${p[0].toFixed(1)}% ${p[1].toFixed(1)}%`).join(',')})`, at: [ring.reduce((s, p) => s + p[0], 0) / ring.length - cx, ring.reduce((s, p) => s + p[1], 0) / ring.length - cy] });
+      out.push({ points: ring, at: [ring.reduce((s, p) => s + p[0], 0) / ring.length - cx, ring.reduce((s, p) => s + p[1], 0) / ring.length - cy] });
     }
   }
   return out;
 }
 
-function fall(copy: HTMLElement) {
+const RIM = 1.4, IN = 8; // of a stone's top, in units of the court (yugioh.css)
+
+/** The top of a stone as one picture, with what is painted on it: pieces cut from it are whole at once, however many. */
+function pictureOf(top: HTMLElement): HTMLCanvasElement {
+  const w = Math.max(1, top.offsetWidth), h = Math.max(1, top.offsetHeight), dense = Math.min(2, window.devicePixelRatio || 1), out = document.createElement('canvas');
+  Object.assign(out, { width: Math.round(w * dense), height: Math.round(h * dense) });
+  const to = out.getContext('2d');
+  if (!to) return out;
+  const own = getComputedStyle(top), s = parseFloat(own.getPropertyValue('--s')) || 1, colour = (name: string) => own.getPropertyValue(name).trim();
+  to.scale(dense, dense);
+  to.fillStyle = colour('--top');
+  to.fillRect(0, 0, w, h);
+  to.strokeStyle = colour('--edge');
+  to.lineWidth = RIM * 2 * s;
+  to.strokeRect(0, 0, w, h);
+  const img = top.querySelector('img'), art = img && (ready(img.getAttribute('src') ?? '') ?? (img.complete && img.naturalWidth ? img : null)), paint = top.querySelector<HTMLElement>('.yg-paint');
+  if (art && paint) {
+    const x = IN * s, pw = w - 2 * x, ph = h - 2 * x, k = Math.max(pw / art.naturalWidth, ph / art.naturalHeight), cw = pw / k, ch = ph / k;
+    to.drawImage(art, (art.naturalWidth - cw) * 0.5, (art.naturalHeight - ch) * 0.3, cw, ch, x, x, pw, ph);
+  } else {
+    to.strokeStyle = colour('--cut');
+    to.lineWidth = w * 0.045;
+    to.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const a = (i / 90) * Math.PI * 6.2, r = 0.01 + (i / 90) * 0.36;
+      to.lineTo(w * (0.5 + r * Math.cos(a)), h * (0.5 + r * Math.sin(a)));
+    }
+    to.stroke();
+  }
+  return out;
+}
+
+/** Hides this block and lets a copy of it fall to pieces in its place, away from what struck it. */
+export function fall(copy: HTMLElement) {
   const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
   const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof top.animate !== 'function') return;
@@ -29,31 +69,162 @@ function fall(copy: HTMLElement) {
   copy.style.visibility = 'hidden';
   copy.after(node);
   body.style.transition = 'none';
-  const whole = top.cloneNode(true) as HTMLElement;
-  whole.querySelector('.yg-crack')?.remove();
+  const lay = top.style.transform, [w, h] = [top.offsetWidth, top.offsetHeight], whole = pictureOf(top), k = whole.width / Math.max(1, w);
   top.remove();
-  for (const { cut, at: [x, y] } of pieces()) {
-    const bit = whole.cloneNode(true) as HTMLElement, lay = bit.style.transform;
-    bit.style.clipPath = cut;
-    bit.style.transformOrigin = '0 0';
+  const monster = node.classList.contains('yg-mon'), away = !monster ? 0 : node.dataset.side === 'foe' ? -1 : 1, down = 0.55 + h / 330;
+  for (const { points, at: [x, y] } of pieces()) {
+    const px = points.map(([a, b]) => [(a / 100) * w, (b / 100) * h]), left = Math.min(...px.map((p) => p[0])), up = Math.min(...px.map((p) => p[1]));
+    const wide = Math.max(...px.map((p) => p[0])) - left, high = Math.max(...px.map((p) => p[1])) - up;
+    if (wide < 2 || high < 2) continue;
+    const bit = document.createElement('canvas');
+    Object.assign(bit, { width: Math.ceil(wide * k), height: Math.ceil(high * k) });
+    const to = bit.getContext('2d');
+    if (!to) continue;
+    to.beginPath();
+    px.forEach(([a, b]) => to.lineTo((a - left) * k, (b - up) * k));
+    to.closePath();
+    to.save();
+    to.clip();
+    to.drawImage(whole, -left * k, -up * k);
+    to.restore();
+    to.strokeStyle = 'rgb(20 16 28 / .55)';
+    to.lineWidth = 2 * k;
+    to.stroke();
+    bit.className = 'yg-shard';
+    Object.assign(bit.style, { width: `${wide}px`, height: `${high}px` });
     body.append(bit);
-    const far = 0.5 + Math.random() * 0.9, spin = (Math.random() - 0.5) * 70;
+    const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 260, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
     bit.animate([
-      { transform: lay, opacity: 1 },
-      { transform: `translate(${x * 0.05}px, ${y * 0.05}px) ${lay}`, opacity: 1, offset: 0.16, easing: 'cubic-bezier(.3,.1,.8,.6)' },
-      { transform: `translate(${x * far}px, ${y * 0.5 * far + 46 + Math.random() * 60}px) ${lay} rotate(${spin}deg) scale(.82)`, opacity: 0 },
+      { transform: `translate(${(x * 0.09).toFixed(1)}px, ${(y * 0.07).toFixed(1)}px)${own} rotate(${(spin * 0.02).toFixed(1)}deg)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
+      { transform: `translate(${x * 0.95 * far}px, ${y * 0.6 * far + away * 40 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
+      { transform: `translate(${x * 1.75 * far}px, ${y * 1.05 * far + away * 66 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
+      { transform: `translate(${x * 1.85 * far}px, ${y * 1.1 * far + away * 68 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },
     ], { duration: LONG, fill: 'forwards' });
   }
-  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 110, fill: 'forwards' });
+  const foot = footOf(body), tone = (node.dataset.tone ?? 'you') as Tone;
+  dust(foot, monster ? 0.75 : 0.25);
+  if (foot) chips(foot.x, foot.y, [0, away || 1], monster ? 0.45 : 0.15, STONE[tone] ?? STONE.you);
   setTimeout(() => node.remove(), LONG);
 }
 
+const RISES = 620;
+
+/** What is given up for a greater one does not break: it turns to light and goes up. */
+function rise(copy: HTMLElement) {
+  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  if (!body || !top || typeof body.animate !== 'function') return;
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  const white = document.createElement('i'), high = body.offsetHeight;
+  white.className = 'yg-white yg-light';
+  top.append(white);
+  white.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], { duration: RISES, fill: 'forwards' });
+  body.animate([
+    { translate: '0 0', scale: '1 1', opacity: 1, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { translate: `0 ${-high * 0.1}px`, scale: '1.03 1.03', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+    { translate: `0 ${-high * 1.1}px`, scale: '.28 1.7', opacity: 0 },
+  ], { duration: RISES, fill: 'forwards' });
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+  rays(footOf(body));
+  setTimeout(() => node.remove(), RISES);
+}
+
+const LEAVES = 620;
+
+/** What is banished does not break: the light is drawn out of it until it is a shadow, and that is wrung to a thread and gone. */
+function leaves(copy: HTMLElement) {
+  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  if (!body || !top || typeof body.animate !== 'function') return;
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  const night = document.createElement('i'), rift = document.createElement('i'), time = { duration: LEAVES, fill: 'forwards' } as const;
+  night.className = 'yg-white yg-night';
+  rift.className = 'yg-rift';
+  top.append(night);
+  node.prepend(rift);
+  night.animate([{ opacity: 0 }, { opacity: 0.94, offset: 0.4 }, { opacity: 1 }], time);
+  rift.animate([{ transform: 'scale(0, .2)', opacity: 0 }, { transform: 'scale(1, 1)', opacity: 1, offset: 0.34, easing: 'ease-in' }, { transform: 'scale(.5, 1.25)', opacity: 1, offset: 0.78 }, { transform: 'scale(0, 1.7)', opacity: 0 }], time);
+  body.animate([{ scale: '1 1', opacity: 1 }, { scale: '1.03 1', opacity: 1, offset: 0.34, easing: 'cubic-bezier(.6, 0, .9, .4)' }, { scale: '.03 1.25', opacity: 1, offset: 0.78 }, { scale: '0 1.7', opacity: 0 }], time);
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+  setTimeout(() => node.remove(), LEAVES);
+}
+
+const SPENT = 380;
+
+/** A spell or trap that has done its work is not broken: it goes to the graveyard. */
+function spend(copy: HTMLElement) {
+  const side = copy.dataset.side, pile = document.querySelector(`.yg-pile[data-of=grave][data-side=${side}]`)?.getBoundingClientRect(), node = copy.cloneNode(true) as HTMLElement, r = copy.getBoundingClientRect();
+  if (!pile?.width || !r.width) return;
+  delete node.dataset.gone;
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  node.animate([
+    { translate: '0 0', scale: '1', opacity: 1, easing: 'cubic-bezier(.3, 0, .3, 1)' },
+    { translate: `${pile.left + pile.width / 2 - r.left - r.width / 2}px ${pile.top + pile.height / 2 - r.top - r.height / 2}px`, scale: String(Math.min(1, pile.width / r.width)), opacity: 0.9 },
+  ], { duration: SPENT, fill: 'forwards' });
+  setTimeout(() => node.remove(), SPENT);
+}
+
+const SINKS = 440;
+
+/** The mouth over the court that is nearest to this block, while one is open. */
+function mouth(copy: HTMLElement): { x: number; y: number } | null {
+  const r = copy.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const all = [...document.querySelectorAll('.yg-weather[data-kind=hole] span')].map((e) => e.getBoundingClientRect()).map((at) => ({ x: at.left - x, y: at.top - y }));
+  return r.width ? all.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] ?? null : null;
+}
+
+/** What a hole takes does not break either: it is drawn in, turning, the nearest first. */
+function sink(copy: HTMLElement, to: { x: number; y: number }) {
+  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  if (!body || !top || typeof node.animate !== 'function') return;
+  delete node.dataset.gone;
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  const dark = document.createElement('i'), far = Math.hypot(to.x, to.y), delay = Math.min(140, far * 0.16), time = { duration: SINKS, delay, fill: 'both' } as const, turn = to.x > 0 ? 1 : -1;
+  dark.className = 'yg-white yg-night';
+  top.append(dark);
+  dark.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 0.9 }], time);
+  node.style.transformOrigin = '50% 50%';
+  node.animate([
+    { translate: '0 0', rotate: '0deg', scale: '1', easing: 'cubic-bezier(.4, 0, .7, .4)' },
+    { translate: `${to.x * 0.22 - to.y * 0.16 * turn}px ${to.y * 0.22 + to.x * 0.16 * turn}px`, rotate: `${28 * turn}deg`, scale: '.86', offset: 0.45, easing: 'cubic-bezier(.4, .2, .8, .6)' },
+    { translate: `${to.x}px ${to.y}px`, rotate: `${190 * turn}deg`, scale: '.04' },
+  ], time);
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+  setTimeout(() => node.remove(), SINKS + delay);
+}
+
+/** It was held up, and goes from there (Passing.tsx). */
+const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
+
+/** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
+const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : what === 'banish' ? leaves : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
+
 export function Shards() {
+  const { table, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: 'you' | 'foe' } | null, beat = useRef<string>();
+  beat.current = now?.what;
+  const eats = now?.what === 'swallow' && now.card ? { id: now.card, el, ms: table.beatMs } : null, eater = useRef(eats);
+  eater.current = eats;
+  useLayoutEffect(() => {
+    if (eats) gulp(eats.ms, panOf(court, footOf(el(`thing:${eats.id}`))?.x ?? court.W / 2), now!.who === 'foe');
+  }, [eats && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
     const watch = new MutationObserver((list) => {
-      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone === 'dies' && node.classList.contains('yg-block')) fall(node);
+      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone && node.classList.contains('yg-block')) {
+        const eats = eater.current, by = eats?.el(`thing:${eats.id}`)?.querySelector<HTMLElement>('.yg-body');
+        if (by) {
+          swallow(node, eats!.id, by, eats!.ms);
+          continue;
+        }
+        const hole = /^(destroy|banish)$/.test(beat.current ?? '') && mouth(node);
+        if (hole) sink(node, hole);
+        else if (node.dataset.gone === 'dies') goes(beat.current, node);
+      }
     });
     watch.observe(over, { childList: true });
     return () => watch.disconnect();

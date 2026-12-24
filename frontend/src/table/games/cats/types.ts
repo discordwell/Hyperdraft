@@ -11,16 +11,16 @@ export type Part = [string, number];
 
 export interface CatCard {
   name: string;
-  /** `cat` has a number and a breed; `head` is the head of a house; `place` is one of its three places, its points or the hedge. */
-  kind: 'cat' | 'head' | 'place';
+  /** `cat` has a number and a breed; `head` is the head of a house; `place` is one of its three places, its points or the hedge, its number in its name; `sign` is one of the table.
+   *  What a sign says stands here once, for whoever points at it or at its number (`useSaid`, Signs.tsx). */
+  kind: 'cat' | 'head' | 'place' | 'sign';
   key: string;
   text: string;
-  short: string;
+  /** Of a cat and a head: `text` with a sign before the words it stands for, "{plate:+4}4 points" (Marks.tsx). "You" is who reads: of a cat that works for the other house it is told the other way round. */
+  says?: string;
   number: number;
   breed: Breed;
   breed_text: string;
-  /** The same in a few words, for the label of a cat that fights. */
-  breed_short: string;
   flavor: string;
   [key: string]: unknown;
 }
@@ -30,6 +30,8 @@ export interface House extends Record<PlaceName, string[]> {
   hand: string[];
   hand_size: number;
   library: number;
+  /** How many cats of its basket still come to its hand. */
+  comes: number;
   counts: Record<PlaceName, number>;
   /** By where they come from; `more` lies nowhere: what cats did, and what they are worth by being there. They add up to `score`. */
   points: Record<PlaceName | 'more', number>;

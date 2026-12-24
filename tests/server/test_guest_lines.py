@@ -141,3 +141,28 @@ def test_a_line_that_wins_much_less_often_is_asked_about_once_before_it_is_playe
         await guests.play(seated.guest.guest.code, [fair.id])
         assert fair.id in seated.match.log
     asyncio.run(visit())
+
+
+def test_a_move_is_played_in_seconds_however_many_lines_of_others_are_looked_at(tmp_path, monkeypatch):
+    """With 150 guests trying lines, the move of another waited 46 seconds for a look at it before it was made (2026-12-22)."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "GLANCE_S", 0.5)
+    monkeypatch.setattr(guests, "WAIT_S", 0.0)
+    monkeypatch.setattr(guests, "CALL_S", 12.0)
+    let_go = threading.Event()
+    monkeypatch.setattr(Seat, "attempt", lambda self, moves: str(let_go.wait(30)))
+
+    async def visit():
+        seats = [await _seated() for _ in range(6)]
+        *others, mine = seats
+        trying = [asyncio.create_task(guests.try_moves(s.guest.guest.code, ["any"])) for s in others]
+        try:
+            await asyncio.sleep(0.3)
+            before = len(mine.match.log)
+            playing = asyncio.create_task(guests.play(mine.guest.guest.code, [mine.match.legal(mine.guest.seat)[0].id]))
+            await asyncio.sleep(4)
+            assert len(mine.match.log) > before
+        finally:
+            let_go.set()
+            await asyncio.gather(*trying, playing)
+    asyncio.run(visit())

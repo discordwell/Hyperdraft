@@ -1,0 +1,118 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Link, MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { needs, turnTo, useCovered, useTurningLinks } from './turning';
+
+vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
+
+let bring: () => void;
+let asked = 0;
+needs(/^\/slow\/(\w+)$/, () => new Promise<void>((then) => {
+  asked += 1;
+  bring = then;
+}));
+needs(/^\/broken$/, () => Promise.reject(new Error('gone')));
+
+const later = (ms = 30) => act(() => new Promise<void>((then) => setTimeout(then, ms)));
+const doc = document as unknown as { startViewTransition?: unknown };
+
+beforeEach(() => {
+  asked = 0;
+  history.replaceState(null, '', '/here');
+});
+afterEach(() => {
+  cleanup();
+  document.body.innerHTML = '';
+  delete doc.startViewTransition;
+});
+
+describe('from page to page', () => {
+  it('stays on this page until what the next one needs is here', async () => {
+    const go = vi.fn();
+    void turnTo('/slow/one', go);
+    await later();
+    expect(go).not.toHaveBeenCalled();
+    bring();
+    await later();
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not take along who has gone elsewhere in the meantime', async () => {
+    const go = vi.fn(), other = vi.fn();
+    void turnTo('/slow/two', go);
+    void turnTo('/quick', other);
+    await later();
+    bring();
+    await later();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('goes even when what it needs cannot be fetched: the page itself says so', async () => {
+    const go = vi.fn();
+    await turnTo('/broken', go);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the old page over the new one until that has arrived', async () => {
+    const skip = vi.fn();
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: skip };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    const board = document.createElement('div');
+    board.setAttribute('data-arriving', '');
+    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>; // a match began to deal and to tell behind the door (2026-12-23)
+    render(<Told />);
+    expect(screen.getByText('seen')).toBeInTheDocument();
+    void turnTo('/quick', () => document.body.append(board));
+    await later(300);
+    expect(board.isConnected).toBe(true);
+    expect(skip).not.toHaveBeenCalled();
+    expect(screen.getByText('behind it')).toBeInTheDocument();
+    board.removeAttribute('data-arriving');
+    await later(100);
+    expect(skip).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('seen')).toBeInTheDocument();
+  });
+
+  // The picture was let go when the shelf had faded, halfway on its way to the door, and jumped there (2026-12-23).
+  it('lets a picture of the shelf open all the way into its door', async () => {
+    const skip = vi.fn();
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: skip };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    let open = () => {};
+    const had = document.getAnimations;
+    document.getAnimations = () => [{ effect: { pseudoElement: '::view-transition-group(page-picture)' }, finished: new Promise<void>((then) => { open = then; }) }] as never;
+    void turnTo('/quick', () => {});
+    await later(500);
+    expect(skip).not.toHaveBeenCalled();
+    open();
+    await later(20);
+    expect(skip).toHaveBeenCalledTimes(1);
+    document.getAnimations = had;
+  });
+
+  it('fetches where a link leads as soon as it is pointed at, once, and leaves a new tab to the browser', async () => {
+    const Page = () => {
+      useTurningLinks();
+      return <Link to="/slow/three">There</Link>;
+    };
+    render(<MemoryRouter><Page /></MemoryRouter>);
+    const link = screen.getByText('There');
+    fireEvent.pointerOver(link);
+    fireEvent.pointerDown(link);
+    expect(asked).toBe(1);
+    // A plain press is ours, one with a key held is the browser's (jsdom would go there: it is stopped behind us).
+    const stop = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener('click', stop);
+    expect(fireEvent.click(link, { metaKey: true })).toBe(false);
+    expect(stop.mock.calls[0]![0].defaultPrevented).toBe(true);
+    bring();
+    await later();
+  });
+});

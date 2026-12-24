@@ -47,6 +47,15 @@ describe("the shell's words", () => {
     expect(tagsWith(at(false), { "data-label-of": "hit" })).toHaveLength(0);
   });
 
+  // Regression (mothlight on a phone, 2026-12-22): Names on changed nothing in a fight whose intents are joined rows.
+  it("writes the names of a joined row's chips with Names on, where the row asks for them", () => {
+    const { store } = testStore();
+    store.setSettings({ labels: true });
+    const row = (named: boolean) => render(store, createElement(IntentRow, { figure: "e1", intent: { unread: false, chips: [{ glyph: "hit", n: "9", times: 1, tip: "" }] } as never, u: 1, joined: {}, named }));
+    expect(row(true)).toMatch(/data-label-of="hit"[^>]*>Hit</);
+    expect(tagsWith(row(false), { "data-label-of": "hit" })).toHaveLength(0);
+  });
+
   // Regression (ask T7-unread-name, the second game's slice, 2026-12-09): the unread stamp printed no name with Names
   // on, so on a hall where every foe's intent was the stamp no intent had one.
   it("writes the unread stamp's name under it with Names on, as every other chip, and none with Names off", () => {

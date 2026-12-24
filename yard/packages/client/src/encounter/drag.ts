@@ -7,15 +7,25 @@
 //
 // Positions are in design pixels: the app box is scaled to the window, so a
 // pointer's client position is divided back by the box's scale.
+//
+// By touch (DESIGN 1.1 rule 3): a card a finger presses takes no pan
+// (`touch-action: none`, styles.ts `.enc-hand-card`, the clip's cards), the
+// finger is captured to it, and a drag the browser or the page takes away (a
+// turned phone, a hidden page, a lost pointer) springs back and drops nothing.
+// The shell's ui/drag.ts does the same for its games.
 
-import type { CardUid } from "@yard/core";
+import type { CardUid, EnemyUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
+import { tips } from "../shared/ui/Tip.tsx";
 import { plainWhy } from "./why.ts";
+import { answerKey, answerTakes } from "./answer.ts";
+import { optionalTakes } from "./optional.ts";
 
-export type Zone = "play" | "spend";
+/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers (AnswerSlot.tsx). */
+export type Zone = "play" | "spend" | "optional" | "answer";
 
 export type DragState = {
   readonly uid: CardUid;
@@ -26,7 +36,7 @@ export type DragState = {
   /** Where on the card it was grabbed, so the card does not jump to the pointer. */
   readonly grab: { readonly x: number; readonly y: number };
   readonly zone: Zone | null;
-  /** The enemy under the pointer that the card can be played on. */
+  /** The enemy under the pointer that the card can be played on, or whose answer slot it is over. */
   readonly target: number | null;
 };
 
@@ -66,11 +76,31 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
     const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
     for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
   }
+  for (const d of m.lying) if (targets.has(d.uid as EnemyUid) && (inside(d.plate, x, y, SLOP) || inside(d.slot, x, y, SLOP))) return { zone: "play", target: d.uid };
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
   if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
   if (targets.size > 0 && m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
   if (inside(l.stage, x, y)) return { zone: "play", target: null };
   return { zone: null, target: null };
+}
+
+/** How near an answer slot or the optional step a card let go still lands in it, on the glass. */
+const ANSWER_SLOP = 10;
+
+/** What lies under a pointer at `client`, a card's answer slot first: it stands in an enemy's row, inside the stretch that plays on him. The optional step stands in the band, which stages. */
+function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): { readonly zone: Zone | null; readonly target: number | null } {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-answer-of]")) {
+    const enemy = Number(el.dataset["answerOf"]);
+    if (!answerTakes(m, enemy, uid)) continue;
+    const r = el.getBoundingClientRect();
+    if (inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, ANSWER_SLOP)) return { zone: "answer", target: enemy };
+  }
+  if (optionalTakes(m, uid)) {
+    const r = document.querySelector("[data-control=optional-first]")?.getBoundingClientRect();
+    if (r !== undefined && inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, ANSWER_SLOP)) return { zone: "optional", target: null };
+  }
+  const p = designPoint(client.x, client.y);
+  return hitTest(m, m.playsOf(uid), p.x, p.y);
 }
 
 /** How far an aimed card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
@@ -82,9 +112,9 @@ export const AIM_LIFT = 16;
  * over the target's plate, bar or chips. Null while it follows the pointer: a card with no target, or one carried to
  * the case or the clip. `home` is the card's place in the hand, or its spend slot.
  */
-export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[]): Rect | null {
-  if (s.zone === "spend" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
-  const home = s.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === s.uid)] : m.layout.clipSlots[spend.indexOf(s.uid)];
+export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[], hand: ReadonlyMap<CardUid, Rect>): Rect | null {
+  if (s.zone === "spend" || s.zone === "optional" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
+  const home = s.from === "hand" ? hand.get(s.uid) : m.layout.clipSlots[spend.indexOf(s.uid)];
   return home === undefined ? null : { ...home, y: home.y - AIM_LIFT * m.layout.u };
 }
 
@@ -150,10 +180,15 @@ export function dragOf(store: Store): DragStore {
  */
 export function drop(store: Store, m: EncounterModel, s: DragState): "played" | "staged" | "aim" | "refused" | "none" {
   if (s.zone === null) return "none";
-  if (s.zone === "spend") {
-    if (s.from === "clip") return "none";
-    store.stage(s.uid);
+  if (s.zone === "spend" || s.zone === "optional") {
+    if (s.zone === "optional") store.stageOptional(s.uid);
+    else if (s.from === "clip") return "none";
+    else store.stage(s.uid);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
+  }
+  if (s.zone === "answer") {
+    if (s.from === "clip") store.unstage(s.uid);
+    return store.press(answerKey(s.target!, s.uid)) === null ? "played" : "refused";
   }
   const options = m.playsOf(s.uid);
   const face = m.faceOf(s.uid);
@@ -182,23 +217,54 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   const start = designPoint(e.clientX, e.clientY);
   const grab = { x: start.x - cardRect.x, y: start.y - cardRect.y };
   let dragging = false;
+  /** The pointer's last place on the window, which a resize leaves where it was. */
+  let client = { x: e.clientX, y: e.clientY };
+  const follow = (p: { readonly x: number; readonly y: number }) => {
+    const m = model();
+    if (m === null) return;
+    const hit = under(m, uid, client);
+    dragStore.set({ uid, from, x: p.x, y: p.y, grab, zone: hit.zone, target: hit.target });
+  };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    client = { x: ev.clientX, y: ev.clientY };
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
       dragging = true;
+      // A card lifted is no press to read: a finger's hold that opened its words is over, and one still to come never
+      // comes (Tip.tsx `lifted`; on a busy phone the hold's timer can run before the first move comes in).
+      tips.lifted(e.pointerId);
     }
-    const m = model();
-    if (m === null) return;
-    const hit = hitTest(m, m.playsOf(uid), p.x, p.y);
-    dragStore.set({ uid, from, x: p.x, y: p.y, grab, zone: hit.zone, target: hit.target });
+    follow(p);
+  };
+  // A new window size lays the page out again before this frame: the card follows the pointer in the new layout. A
+  // finger's card whose window turns between wide and tall is taken away, as on orientationchange, which WebKit need not
+  // send with the resize (unit hermark-phone, verify r1: released under the turn ask, it played).
+  let frame: number | null = null;
+  const wide = typeof window === "undefined" ? true : window.innerWidth >= window.innerHeight;
+  const resized = () => {
+    if (e.pointerType !== "mouse" && window.innerWidth >= window.innerHeight !== wide) {
+      cancel(new Event("turned"));
+      return;
+    }
+    if (!dragging || frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      if (dragging && dragStore.get() !== null) follow(designPoint(client.x, client.y));
+    });
   };
   const stop = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("pointermove", move, { capture: true });
+    window.removeEventListener("pointerup", up, { capture: true });
+    window.removeEventListener("pointercancel", cancel, { capture: true });
+    window.removeEventListener("pointerdown", other, { capture: true });
     window.removeEventListener("blur", cancel);
+    window.removeEventListener("orientationchange", cancel);
+    window.removeEventListener("resize", resized);
+    document.removeEventListener("visibilitychange", hidden);
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
   };
   const up = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
@@ -212,16 +278,39 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null || store.interceptsInput()) return;
     const point = designPoint(ev.clientX, ev.clientY);
-    const released = { ...s, ...point, ...hitTest(m, m.playsOf(uid), point.x, point.y) };
+    const released = { ...s, ...point, ...under(m, uid, { x: ev.clientX, y: ev.clientY }) };
     if (drop(store, m, released) === "none") dragStore.springBack(released);
   };
+  /** The drag is taken away (a turned phone, a hidden page, a lost pointer): the card springs back, nothing drops. */
   const cancel = (event: Event) => {
     if ("pointerId" in event && event.pointerId !== e.pointerId) return;
     stop();
+    const s = dragStore.get();
     dragStore.set(null);
+    if (dragging && s !== null) dragStore.springBack(s);
   };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", cancel);
+  const hidden = (event: Event) => {
+    if (document.visibilityState === "hidden") cancel(event);
+  };
+  // A press of another pointer, while this one's release never came (a finger lifted off the glass's edge): over.
+  const other = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
+  };
+  // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips stay as they were).
+  if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
+    try {
+      e.target.setPointerCapture(e.pointerId);
+    } catch {
+      // A pointer the browser no longer knows (a script's event): its moves still come to the window.
+    }
+  }
+  // On the window, in its capture: nothing on the page under the pointer can keep its moves and release from the drag.
+  window.addEventListener("pointermove", move, { capture: true });
+  window.addEventListener("pointerup", up, { capture: true });
+  window.addEventListener("pointercancel", cancel, { capture: true });
+  window.addEventListener("pointerdown", other, { capture: true });
   window.addEventListener("blur", cancel);
+  window.addEventListener("orientationchange", cancel);
+  window.addEventListener("resize", resized);
+  document.addEventListener("visibilitychange", hidden);
 }

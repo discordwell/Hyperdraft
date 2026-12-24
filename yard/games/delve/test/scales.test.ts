@@ -1,14 +1,14 @@
 // What each card the course fires grows with: the module's `scales` (LN57; docs/yard/delve/mechanic/synthesis.md 6.1,
 // 16.0 item 7, 16.1 items 2 and 8; docs/yard/harness/X4-contract.md, "What HJ added"), which the routes measure (`pnpm
 // discover:routes`) and the gate's `mechanic.scales` read. T4 round 3, unit course; T4 round 4 states each road's own
-// count (round 5: the Cairns, the drystone walls, the worked edges; LN44, LN71). Each break is run through the same
+// count (round 5: the Cairns, the drystone walls, the edges Temper counts; LN44, LN71). Each break is run through the same
 // example as the module and shown caught.
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
-import check from "../../../harness/checks/mechanic/scales.check.ts";
-import plant from "../../../harness/plants/mechanic/scales-unstated.plant.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
+import check from "../../../packages/lint/src/mechanic/scales.ts";
+import plant from "../../../packages/lint/src/mechanic/scales-unstated.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -40,13 +40,13 @@ const ownOps = (g: Game): CardDef[] => laid(g).filter((c) => !(cardData(g, c.id)
 
 /**
  * What section 3's kinds grow with (16.0 item 7; LN57): Drive Home the Cairns, Raise the Fold the drystone walls, Temper
- * the worked edges, Burst the Vein the ore, Topple the walls' health, the two spikes that grow the turns, and nothing
+ * the edges, Burst the Vein the ore, Topple the walls' health, the two spikes that grow the turns, and nothing
  * for every other kind.
  */
 const GROWS: Readonly<Partial<Record<KindKey, readonly string[]>>> = {
   drive: [SCALES.cairn],
   fold: [SCALES.wall],
-  temper: [SCALES.worked],
+  temper: [SCALES.edges],
   topple: [SCALES.toppled],
   lode: [SCALES.turns],
 };
@@ -54,7 +54,7 @@ const GROWS: Readonly<Partial<Record<KindKey, readonly string[]>>> = {
 /**
  * Where a statement disagrees with the cards' parsed course data: a card that reads a count and does not state it, or
  * states one it does not read. A card states the Cairns for an op that counts them (Drive Home's `hitStanding`), the
- * drystone walls for an op that counts them (the Fold's `foldMend`), the worked edges for Temper's `edgeTier`, the ore
+ * drystone walls for an op that counts them (the Fold's `foldMend`), the edges for Temper's `edgeTier`, the ore
  * dug for a `hitPer` of `oreDug`, the walls' health for a `topple`, and the turns for a spike that grows. Empty when
  * they agree.
  */
@@ -68,7 +68,7 @@ function disagreements(g: Game, scales: Scales): string[] {
     const reads = new Set<string>();
     for (const o of data.ops) {
       if (o.op === "hitStanding" || o.op === "foldMend") reads.add(SCALES[o.count]);
-      else if (o.op === "edgeTier") reads.add(SCALES.worked);
+      else if (o.op === "edgeTier") reads.add(SCALES.edges);
       else if (o.op === "hitPer" && o.count !== "own") reads.add(SCALES[o.count]);
       else if (o.op === "topple") reads.add(SCALES.toppled);
     }
@@ -82,7 +82,7 @@ function disagreements(g: Game, scales: Scales): string[] {
 }
 
 describe("scales: what each course card grows with (LN57; round 5's three counts)", () => {
-  it("the course cards T3 and T5 built that the pool left on the course's own ops: Drive Home the Cairns, Raise the Fold the drystone walls, Temper the worked edges, Topple the walls' health, Struck Lode the turns, every other card nothing", () => {
+  it("the course cards T3 and T5 built that the pool left on the course's own ops: Drive Home the Cairns, Raise the Fold the drystone walls, Temper the edges, Topple the walls' health, Struck Lode the turns, every other card nothing", () => {
     expect(laid(game).map((c) => c.id).sort()).toEqual((Object.keys(KINDS) as KindKey[]).map(kindId).sort());
     // A3 r1 (the contract seat, 2026-12-12; P-roads): the kinds T3 and T5 built, less Hone, Burst the Vein and Light the
     // Room, which the pool moved onto its own ops; each pool card's counts are held by its part's own test
@@ -112,18 +112,34 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
 
   it("break: Drive Home still stated by the fires before it (round 2's count), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:fires before it this Work" : w));
-    expect(disagreements(game, old)).toEqual(["Drive Home: reads course:Cairns standing on the course", "Drive Home: states course:fires before it this Work, which no card's data reads"]);
+    // ADDENDUM-12 (2026-12-19; LN538): the trader's Cairn Hammer counts the Cairns too, and the break catches it as well; so
+    // does Rocking Stone, a Cairn that hits for each (2026-12-22).
+    expect(disagreements(game, old)).toEqual([
+      "Drive Home: reads course:Cairns standing on the course",
+      "Drive Home: states course:fires before it this Work, which no card's data reads",
+      "Rocking Stone: reads course:Cairns standing on the course",
+      "Rocking Stone: states course:fires before it this Work, which no card's data reads",
+      "Cairn Hammer: reads course:Cairns standing on the course",
+      "Cairn Hammer: states course:fires before it this Work, which no card's data reads",
+    ]);
   });
 
   // Round 5 (16.3): the three roads' old statements, each run through the same agreement example.
   it("break: Drive Home stated by every thing standing (round 4's count), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:things standing on the course" : w));
-    expect(disagreements(game, old)).toEqual(["Drive Home: reads course:Cairns standing on the course", "Drive Home: states course:things standing on the course, which no card's data reads"]);
+    expect(disagreements(game, old)).toEqual([
+      "Drive Home: reads course:Cairns standing on the course",
+      "Drive Home: states course:things standing on the course, which no card's data reads",
+      "Rocking Stone: reads course:Cairns standing on the course",
+      "Rocking Stone: states course:things standing on the course, which no card's data reads",
+      "Cairn Hammer: reads course:Cairns standing on the course",
+      "Cairn Hammer: states course:things standing on the course, which no card's data reads",
+    ]);
   });
 
   it("break: Temper stated as growing with the turns (round 4's Temper), caught by the agreement example", () => {
-    const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.worked ? SCALES.turns : w));
-    expect(disagreements(game, old)).toEqual(["Temper: reads course:worked edges laid this Work", "Temper: states turns, which no card's data reads"]);
+    const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.edges ? SCALES.turns : w));
+    expect(disagreements(game, old)).toEqual(["Temper: reads course:edges laid this Work", "Temper: states turns, which no card's data reads"]);
   });
 
   it("break: Raise the Fold stated as growing with the turns (round 4's Fold), caught by the agreement example", () => {

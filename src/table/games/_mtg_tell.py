@@ -54,6 +54,8 @@ class _Teller:
             said.append(f"loyalty {value(c['loyalty'])}")
         if c.get("counters"):
             said.append(value(c["counters"]) + " counters")
+        if c.get("warped"):
+            said.append("warped: exiled at end of turn, its owner may cast it from there on a later turn")
         if c.get("on"):
             said.append(f"on {self.name(c['on'])}")
         said += [words for key, words in _MARKS.items() if c.get(key) is True]
@@ -75,7 +77,9 @@ class _Teller:
                 out += [f" {your} {title}:", *(f"  {self.permanent(i)}" for i in _list(side[zone]))]
         if side["hand"]:
             out.append(f" {your} hand:" if who == "you" else " Cards you have seen in their hand:")
-            out += [f"  {self.name(i)} {value(self.card(i).get('cost') or 'land')}" for i in _list(side["hand"])]
+            out += [f"  {self.name(i)} {value(self.card(i).get('cost') or 'land')}"
+                    + "".join(f", or {a.get('name') or a['how']} {a['cost']}" for a in _list(self.card(i).get("also")) if a["cost"])
+                    for i in _list(side["hand"])]
         if side.get("top"):
             out.append(f" On top of {your.lower()} library, the next one first: {', '.join(self.name(i) for i in _list(side['top']))}")
         for zone in ("graveyard", "exile"):

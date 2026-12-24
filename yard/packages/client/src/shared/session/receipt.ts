@@ -32,6 +32,8 @@ export type CaseReceipt = {
    * Ball's tile, never on that fight's receipt.
    */
   readonly flags?: readonly FlagId[];
+  /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
+  readonly grudges?: number;
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
@@ -44,11 +46,25 @@ function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlo
   return null;
 }
 
-function* walk(entries: readonly LogEntry[]): Generator<LogEntry> {
+/** Every entry, depth first; `but`, a block to leave out whole. */
+function* walk(entries: readonly LogEntry[], but: EventBlock | null = null): Generator<LogEntry> {
   for (const x of entries) {
+    if (x === but) continue;
     yield x;
-    if ("block" in x) yield* walk(x.children);
+    if ("block" in x) yield* walk(x.children, but);
   }
+}
+
+/** What became of the case's find once a full kit's piece to leave was picked, after the case closed (rule 191); null where the step put no piece in or out. */
+export function findSettled(events: readonly EventBlock[]): NonNullable<CaseReceipt["find"]> | null {
+  let refused: FindDef | null = null;
+  for (const x of walk(events)) {
+    if ("block" in x) continue;
+    if (x.e === "piece") return { took: x.piece, replaced: x.replaced };
+    if (x.e === "pieceRefused") refused = x.find;
+    else if (x.e === "gold" && refused !== null) return { refused, gold: x.delta };
+  }
+  return null;
 }
 
 /** The receipt of a step that closed a case with a victory, or null. */
@@ -82,14 +98,23 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
     }
   }
   if (!victory) return null;
+  // What the closing step paid as it filled, before the close: the Tin Derby's odds are all it pays, and its slip said
+  // nothing of them. An optional step's pay has a place of its own on the slip.
+  let ofOptional = false;
+  for (const x of walk(events, end)) {
+    if ("block" in x) continue;
+    if (x.e === "stepFilled") ofOptional = x.optional;
+    else if (x.e === "gold" && x.delta > 0 && !ofOptional) gold += x.delta;
+  }
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
   const filledNow = events.some((b) => [...walk([b])].some((x) => !("block" in x) && x.e === "stepFilled" && x.optional));
-  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts } } : {};
+  // What it did in the room (20 more in the pot, which the case then paid) is no pay of its own: the slip adds up.
+  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts.filter((p) => p.part !== "mech") } } : {};
   // Written by this step (the close's, or the optional step filled by it), or by the optional step on an earlier turn.
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }) };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

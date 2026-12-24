@@ -1,0 +1,120 @@
+// Hearing: a thing that happens is counted for the turn and the fight as it does, and once it has happened every listener
+// of it answers (language.ts `Hears`, `Which`): the carriages front to back, then what cards played have left, then the
+// fittings.
+//
+// - A carriage that sits out the pass under way hears nothing in it but its own loss, which `leave` (run.ts) asks of it
+//   with the side it had as it went; and one a foe climbs onto hears that foe climb.
+// - Each answer has a chain of its own, in the pass it is heard in: it counts to that pass, and what it activates it may
+//   activate once. While an answer is under way its listener is deaf, so nothing it sets off comes round to it.
+// - An answer of a carriage that dealt damage is itself heard, as damage a carriage dealt.
+
+import type { Act, Hears, Lasting, Listen, TrainCtx } from "../types.ts";
+import { at, hearsOf } from "../types.ts";
+import type { ActAt, Doing } from "./acts.ts";
+import { doActs, holdsTrue } from "./acts.ts";
+import type { Chain } from "./run.ts";
+import { newChain, sitsOut } from "./run.ts";
+import { sideOf } from "./side.ts";
+import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
+
+/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. */
+export type About = { readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number };
+
+/** Which time this is that it has happened, from the turn's start and from the fight's. */
+export type Nth = { readonly turn: number; readonly fight: number };
+
+/** A thing has happened `n` times more: counted now, heard later. Returns which times they were, the first of them. */
+export function tallied(ctx: TrainCtx, what: Hears, n = 1): Nth {
+  const { turn, fight } = ctx.s;
+  const nth = { turn: (turn.count[what] ?? 0) + 1, fight: (fight.count[what] ?? 0) + 1 };
+  turn.count[what] = nth.turn + n - 1;
+  fight.count[what] = nth.fight + n - 1;
+  return nth;
+}
+
+/** A thing has happened once: counted, and heard. */
+export function happens(ctx: TrainCtx, what: Hears, about: About, chain: Chain): void {
+  hear(ctx, what, about, tallied(ctx, what), chain);
+}
+
+/** Whether nothing is heard any more: the fight is over. The fall that wins it is still heard, for what it pays (rows.ts `outlives`). */
+const silent = (ctx: TrainCtx, what: Hears): boolean => ctx.port.over() && !(what === "felled" && ctx.port.health() > 0);
+
+/** Every listener of a thing answers it, the `nth` time it happened. */
+export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: Chain): void {
+  const { s, port } = ctx;
+  if (!port.uses(what)) return;
+  // By its card, as it stood when the thing happened: what one car does as it hears can move or take off the next.
+  for (const uid of coupledFlatcars(ctx).map((f) => s.cars[at(f)]!)) {
+    if (silent(ctx, what)) return;
+    const f = flatcarOf(ctx, uid);
+    if (f === null || (sitsOut(ctx, f, chain.how) && !(what === "boarded" && about.card === uid))) continue;
+    const side = sideOf(ctx, uid);
+    if (side === null) continue;
+    const dealt = answer(ctx, side, { face: "coupled", card: uid, flatcar: f, activated: false, by: null, root: uid, heard: true }, String(uid), what, about, nth, chain);
+    if (dealt > 0 && what !== "dealt") happens(ctx, "dealt", { card: uid, flatcar: flatcarOf(ctx, uid), n: dealt }, chain);
+  }
+  for (const l of [...s.lasting]) if (l.rule.do === "on" && s.lasting.includes(l) && l.left !== 0) answerLasting(ctx, l, l.rule, what, about, nth, chain);
+  for (const b of port.bolted()) answer(ctx, b.rules, { face: "bolted", key: b.key }, b.key, what, about, nth, chain);
+}
+
+/** The fight is won: what is bolted on hears it, though every act of the fight has stopped. */
+export function hearWon(ctx: TrainCtx): void {
+  if (!ctx.port.uses("won")) return;
+  const after: TrainCtx = { ...ctx, port: { ...ctx.port, over: () => false } };
+  const nth = tallied(after, "won");
+  for (const b of after.port.bolted()) answer(after, b.rules, { face: "bolted", key: b.key }, b.key, "won", {}, nth, newChain("hand"));
+}
+
+/** Whether anything hears a thing now: a carriage, what a card played left, or what is bolted on. */
+export function listens(ctx: TrainCtx, what: Hears): boolean {
+  if (!ctx.port.uses(what)) return false;
+  const rules = [...coupledFlatcars(ctx).map((f) => sideOf(ctx, ctx.s.cars[at(f)]!) ?? []), ctx.s.lasting.map((l) => l.rule), ...ctx.port.bolted().map((b) => b.rules)].flat();
+  return rules.some((a) => a.do === "on" && hearsOf(a).includes(what));
+}
+
+/** The listening acts of one side answer a thing; returns the health their hits took. `by`: whose they are, for their keys. */
+export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: string, what: Hears, about: About, nth: Nth, chain: Chain): number {
+  let dealt = 0;
+  side.forEach((a, i) => {
+    if (a.do !== "on" || silent(ctx, what) || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
+    dealt += doActs(ctx, a.then, here, answering(chain, `${by}/${i}`), about);
+  });
+  return dealt;
+}
+
+/** A listener a card played has left answers, and has an answer less. */
+function answerLasting(ctx: TrainCtx, l: Lasting, rule: Listen, what: Hears, about: About, nth: Nth, chain: Chain): void {
+  const here: ActAt = { face: "played", card: l.by, target: null };
+  if (silent(ctx, what) || !answers(ctx, rule, l.key, here, what, about, nth, chain)) return;
+  if (l.left !== undefined) l.left -= 1;
+  doActs(ctx, rule.then, here, answering(chain, l.key), about);
+}
+
+/** An answer's own chain: the pass it is heard in, nothing activated in it yet, and its listener deaf to what it sets off. */
+const answering = (chain: Chain, key: string): Chain => ({ ...chain, pairs: new Set(), deaf: new Set([...chain.deaf, key]) });
+
+/** Whether a listener answers this time (language.ts `Which`). One that answers only some of the times counts those it was asked. */
+function answers(ctx: TrainCtx, a: Listen, key: string, here: ActAt, what: Hears, about: About, nth: Nth, chain: Chain): boolean {
+  if (!hearsOf(a).includes(what) || chain.deaf.has(key)) return false;
+  if (a.who !== undefined && !isAbout(ctx, a.who, here, about)) return false;
+  if (a.atLeast !== undefined && (about.n ?? 0) < a.atLeast) return false;
+  const d: Doing = { at: here, chain, about, dealt: 0, took: 0 };
+  if (a.when !== undefined && !holdsTrue(ctx, d, a.when)) return false;
+  if (a.first === undefined && a.nth === undefined && a.every === undefined) return true;
+  const span = a.inFight === true ? ctx.s.fight : ctx.s.turn;
+  let k = a.inFight === true ? nth.fight : nth.turn;
+  if (a.who !== undefined || a.atLeast !== undefined || a.when !== undefined || hearsOf(a).length > 1) {
+    k = (span.asked[key] ?? 0) + 1;
+    span.asked[key] = k;
+  }
+  return (a.first === undefined || k <= a.first) && (a.nth === undefined || a.nth.includes(k)) && (a.every === undefined || k % a.every === 0);
+}
+
+/** Whether a thing heard is about the carriage a listener asks for. */
+function isAbout(ctx: TrainCtx, who: NonNullable<Listen["who"]>, here: ActAt, about: About): boolean {
+  if (here.face !== "coupled") return who === "others";
+  if (who === "self") return about.card === here.card;
+  if (who === "others") return about.card !== here.card;
+  return about.flatcar !== null && about.flatcar !== undefined && about.flatcar === carAt(ctx, "ahead", here.flatcar);
+}

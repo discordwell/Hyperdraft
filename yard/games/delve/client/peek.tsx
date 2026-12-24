@@ -1,9 +1,10 @@
 // A card's next tier on its peek (the G2 architect, 2026-12-12; G2's standing affordances: "Any card anywhere shows its
 // upgraded face"; screens.json, Deck view: "Every card, each with its next tier on a peek"; Card reward: "the raised
 // face can be seen"). Wherever a card is drawn (the hand, a reward, the bench, the trader, the deck and the piles, the
-// forge), the page wraps it in `Peekable`: a right-click or a long press on it (L118, the owner: "when I right-click on a
-// card, I should be able to see the upgraded version") or a frame's `peek:<uid>` tag opens its peek (`Local.peek`, msg
-// `peek`): the card one tier up beside it, drawn as `faceOf` draws any card, in its new metal, with its words a tooltip.
+// forge), the page wraps it in `Peekable`: a frame's `peek:<uid>` tag opens its peek (`Local.peek`, msg `peek`): the
+// card one tier up beside it, drawn as `faceOf` draws any card, in its new metal, with its words a tooltip. A right-click
+// or a hold on a card is the shell's now (the YARD kit's GRAMMAR.md rule 7; LN528, the owner: "right clicking on a card
+// selection should show upgrades"): it holds the card's explanation with its upgrades (client/wiki.tsx `upgradesOf`).
 // Escape, a press elsewhere or a step closes it, and so does the card leaving the page. The card's tooltip says how to
 // open it. A forge's raise is read this way before it is taken (L119). Opening a peek changes nothing: no card laid moves
 // (L143), no action is taken, the card stays the control it was. The peek stands beside the card inside the window,
@@ -12,31 +13,48 @@
 //
 // The unit `bar` writes it (G2, 2026-12-12). Every unit that draws a card wraps it here.
 
-import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createContext, createElement, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { tierName } from "../mechanics/course/words.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Card } from "./card.tsx";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
+import { cardText, tierName } from "../mechanics/course/words.ts";
+import type { Raised, SheetNote } from "./phone/sheet.tsx";
+import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import type { Model, Msg } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
-import { faceFor, faceOf, raisesTo } from "./table.tsx";
+import { faceFor, faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
+
+/** The forge's raise of a card that rises more than a tier (`CardFaceView.upgrade` is one tier's); undefined for any other. */
+function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; readonly text: string } | undefined {
+  const g = playedGame(o);
+  const def = g.content.cards[c.card];
+  const tier = raisedTier(c, o);
+  if (def === undefined || tier === c.tier + 1) return undefined;
+  const text = cardText(g, def, tier, o.run.relics.map((r) => r.relic));
+  return text === null ? undefined : { tier, text };
+}
 
 /**
  * The card one tier up as `faceOf` draws it, or null for a card with no next tier: junk, and a card at the game's top
  * tier (core `CardFaceView.upgrade`, its words at this tier and the next, null for both). Its tooltip's title says the
- * metal it would be raised to; its line is the raised card's words.
+ * metal it would be raised to; its line is the raised card's words. `to`: the tier and words of the raise on offer; with
+ * none, the forge's own (Keld's Heirloom rises two tiers).
  */
-export function nextFace(c: CardFaceView, uid: number, o: Observation): Faced | null {
+export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { readonly tier: number; readonly text: string }): Raised | null {
   if (c.upgrade === null || !raisesTo(c)) return null;
-  const tier = c.tier + 1;
-  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + 1 }, upgrade: null };
-  const f = faceOf(up, uid, o);
-  return { face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
+  to ??= risesPast(c, o);
+  const tier = to?.tier ?? c.tier + 1;
+  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier }, upgrade: null };
+  // The card the forge would make, without the tiers it keeps in this fight (A4 r2 fixer, 2026-12-19).
+  const f = faceOf(up, uid, o, undefined, undefined, undefined, null, undefined, false);
+  return { tier, face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
 }
 
 /** Where a peek stands by its card. */
@@ -55,11 +73,24 @@ export const PEEK_LIFT = 0.25;
 /** The size of the chip over a raised face's top edge that marks it as the card raised, in design px. */
 export const PEEK_BADGE = 28;
 
-/** A press held still this far, in px, is a long press; one that moves further is a drag. */
-const PRESS_SLOP = 8;
-
 /** The design box the page is drawn in (packages/shell/src/app/App.tsx `App`): a peek is drawn over it, in its px. */
 const APP = '[data-region="app"]';
+
+/** The layers of the app's box a sheet over all of it leaves live: the words a hold opens, and what is read aloud. */
+export const KEPT_LIVE = "[role=tooltip], [aria-live], [role=status], [role=log]";
+
+/** What `inertBeside` reads and writes of a layer. */
+export type Layer = { hasAttribute(k: string): boolean; setAttribute(k: string, v: string): void; removeAttribute(k: string): void; matches(sel: string): boolean };
+
+/**
+ * Makes inert every layer of the app's box beside a sheet over all of it but those kept live (`KEPT_LIVE`) and those
+ * inert already; what it gives back makes them live again, and only them.
+ */
+export function inertBeside(layers: readonly Layer[], sheet: Layer): () => void {
+  const made = layers.filter((el) => el !== sheet && !el.hasAttribute("inert") && !el.matches(KEPT_LIVE));
+  for (const el of made) el.setAttribute("inert", "");
+  return () => made.forEach((el) => el.removeAttribute("inert"));
+}
 
 /** Where an open peek stands, in the app box's design px; `side` is the side it took, `rel` where it stood from its card. */
 type At = { readonly x: number; readonly y: number; readonly side: PeekSide; readonly host: HTMLElement; readonly rel: Rel };
@@ -135,12 +166,12 @@ export function peekAt(card: Box, size: { readonly w: number; readonly h: number
 
 /**
  * What a peek stands clear of: a control, a card, anything that takes a press, what the course shows to read (a block
- * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), a first-time hint
- * (hints.tsx `HintMark`), which stands clear of them too, and what a fight's turn is read by: each plate, its marks, and
+ * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), the shell's first-fight
+ * guide (its region `guide`), and what a fight's turn is read by: each plate, its marks, and
  * each foe's intent over its head (G2 r2, looker-screen 7: a hand card's peek stood over the front wolf's health and
  * statuses). An empty block is none.
  */
-export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-hint], [data-plate-of], [data-marks-of], [data-head-of]';
+export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-region="guide"], [data-plate-of], [data-marks-of], [data-head-of]';
 
 /**
  * The boxes a peek of the card in `el` stands clear of, in `host`'s design px (`k` its scale): the controls and cards
@@ -257,15 +288,21 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * false: a card laid in its block, whose frame is the block's own (course.tsx `LAID_WINDOW`).
  *
  * In a page drawn in the app's box (a browser) the open peek is drawn over the whole box, beside where the card stands;
- * drawn alone (a test's markup), it stands beside the card in the wrapper.
+ * drawn alone (a test's markup), it stands beside the card in the wrapper. `note`: the words of the thing the card is
+ * drawn as where it is more than the card (a forge's tile: the raise's price and what the card will read), which the
+ * desk gives as the thing's tooltip and a phone's sheet shows, since the hold that opens the sheet is the tooltip's.
  */
-export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
   const store = useStore();
   // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
   const size = props.face ?? { w: props.w, h: props.h };
   const snap = useSnap();
   const drawn = useContext(InDrawer);
+  // On a phone a held card opens its sheet (phone/sheet.tsx): its face, its words and its raised face, in the page's room.
+  const phone = useForm() === "phone";
+  const room = useContext(SheetRoom);
+  const box = useDesignBox();
   const model = snap.model as unknown as Model;
   const open = (model.peek ?? null) === props.uid;
   const faced = open ? nextFace(props.card, props.uid, props.o) : null;
@@ -277,16 +314,6 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   };
   const sendRef = useRef(send);
   sendRef.current = send;
-
-  // A long press with a finger or a pen opens it (a mouse's right press opens it by its menu); its release clicks nothing.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const from = useRef<{ readonly x: number; readonly y: number } | null>(null);
-  const pressed = useRef(false);
-  const stop = (): void => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => stop, []);
 
   // Open: Escape closes it first, a press off the card and its peek closes it (`closesOn`). The card leaving the page
   // closes it.
@@ -301,7 +328,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
 
   // Where it stands, over the app's box: measured before the page is painted, so it never shows in a wrong place.
   useLayoutEffect(() => {
-    const el = open && faced !== null ? wrap.current : null;
+    const el = open && (faced !== null || phone) ? wrap.current : null;
     const host = el?.closest<HTMLElement>(APP) ?? null;
     if (el === null || host === null) {
       if (at !== null) setAt(null);
@@ -317,59 +344,36 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host, rel: { dx: p.x - card.x, dy: p.y - card.y } });
   });
 
-  const onContextMenu = (e: MouseEvent<HTMLElement>): void => {
-    e.preventDefault();
-    e.stopPropagation();
-    // A long press that opened it already: the menu a finger's hold also fires adds nothing.
-    if (pressed.current) return;
-    send(open ? null : props.uid);
-  };
-  const onPointerDown = (e: PointerEvent<HTMLElement>): void => {
-    stop();
-    pressed.current = false;
-    if (e.pointerType === "mouse" || e.button !== 0) return;
-    from.current = { x: e.clientX, y: e.clientY };
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      pressed.current = true;
-      // The card's own tooltip, timed by the same press, gives way to the peek (Tip.tsx `takePress`).
-      tips.clear();
-      tips.takePress();
-      sendRef.current(props.uid);
-    }, TIP_PRESS_MS);
-  };
-  const onPointerMove = (e: PointerEvent<HTMLElement>): void => {
-    const f = from.current;
-    if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
-  };
-  const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
-    if (!pressed.current) return;
-    pressed.current = false;
-    e.stopPropagation();
-    e.preventDefault();
-  };
+  // A sheet over the whole box (any page but the fight's, whose room leaves the course and the hand live) is the one live
+  // part of the box while it is open: every layer under it is inert, so no finger and no key reaches what it covers. The
+  // words a hold opens and the lines read aloud stay as they are.
+  useEffect(() => {
+    const sheet = peek.current;
+    if (!phone || !open || room !== null || at === null || sheet === null) return undefined;
+    return inertBeside(Array.from(at.host.children), sheet);
+  }, [phone, open, room, at]);
 
   // While a drawer is open, a card of the page under it draws no peek over the drawer. Where the card is drawn is read
   // from the view that draws it (`inDrawer`), which every render knows, not from its element, which the first lacks.
   const under = snap.shell.drawer !== null && !drawn;
-  const tier = props.card.tier + 1;
-  const face =
-    faced === null || under ? null : at !== null ? (
-      createPortal(<RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
+  // Drawn alone (a test's markup), the sheet stands in the wrapper, in the room of the box the page is drawn in.
+  const sheet = (r: Rect) => <PhoneSheet room={r} uid={props.uid} tier={props.card.tier} faced={faceOf(props.card, props.uid, props.o)} raised={faced} close={() => send(null)} box={(el) => (peek.current = el)} {...(props.note === undefined ? {} : { note: props.note })} />;
+  const face = phone ? (
+    !open || under ? null : at !== null ? (
+      createPortal(sheet(room ?? { x: 0, y: 0, w: at.host.offsetWidth, h: at.host.offsetHeight }), at.host)
     ) : (
-      <RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, size)} box={(el) => (peek.current = el)} close={() => send(null)} />
+      sheet(room ?? { x: 0, y: 0, w: box?.size.w ?? 0, h: box?.size.h ?? 0 })
+    )
+  ) : faced === null || under ? null : at !== null ? (
+      createPortal(<RaisedFace faced={faced} uid={props.uid} tier={faced.tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
+    ) : (
+      <RaisedFace faced={faced} uid={props.uid} tier={faced.tier} w={size.w} h={size.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, size)} box={(el) => (peek.current = el)} close={() => send(null)} />
     );
   return (
     <span
       ref={wrap}
       data-peekable={String(props.uid)}
       data-peek-open={open ? "true" : undefined}
-      onContextMenu={onContextMenu}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onClickCapture={onClickCapture}
       style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
     >
       {props.children}

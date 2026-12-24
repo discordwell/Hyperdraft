@@ -3,8 +3,8 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import type { Action, CardId, CaseId, Example, FlagId, Game, GameState, JobId, RunExample } from "@yard/core";
+import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, FALLS_MOST, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -20,7 +20,7 @@ import { REFERENCES, STAGE_STATES, referenceGame, referenceState } from "./refer
 const REFERENCE_IDS: readonly ReferenceId[] = [...REFERENCES, ...STAGE_STATES].map((r) => r.id);
 
 export type FixtureSpec =
-  | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
+  | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string; readonly tuning?: string } }
   | {
       readonly example: string;
       readonly at: "start" | "end" | number;
@@ -31,8 +31,8 @@ export type FixtureSpec =
       readonly order?: readonly number[];
     }
   | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } }
-  /** An Act 1 case on its first turn (firstTurnSession): screen M3's picture of every case. */
-  | { readonly firstTurn: string }
+  /** A case on its first turn (firstTurnSession), with the starting deck and any `cards` beside it, on Hard where asked. */
+  | ({ readonly firstTurn: string } & FirstTurn)
   /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
   | { readonly reference: ReferenceId }
   /** The last act's boss won on day 12, at its reward (seamSession): the step into `act` is the seam (rule 186). */
@@ -141,20 +141,24 @@ export function exampleState(game: Game, id: string, at: "start" | "end" | numbe
  * Court closed, so the Ragman's Debtors wear faces the run has met (rule 146) as a run that reaches him has. Built by
  * the engine's own run and encounter start, so everything on the screen is the engine's (screen M3's pictures).
  */
-export function firstTurnSession(game: Game, id: string, seedValue = 1): Session {
-  return new Session(game, firstTurnState(game, id, seedValue), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+export function firstTurnSession(game: Game, id: string, how: FirstTurn = {}): Session {
+  return new Session(game, firstTurnState(game, id, how), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
 
+export type FirstTurn = { /** One of its men left, one blow from won. */ readonly oneBlow?: true; readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number; /** The kind of lead it came as (content-noir/src/jobs.ts), "quiet_job". */ readonly job?: string; /** What the run has done, for the men who come of it. */ readonly flags?: readonly string[] };
+
 /** The state firstTurnSession opens on. */
-export function firstTurnState(game: Game, id: string, seedValue = 1): GameState {
+export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): GameState {
   const caseId = id as CaseId;
-  const run = initialRun(game, { seed: seed(seedValue), difficulty: "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [] });
+  const run = initialRun(game, { seed: seed(how.seed ?? 1), difficulty: how.hard === true ? "hard" : "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: (how.flags ?? []) as FlagId[] });
   run.closed = [NIGHT_COURT];
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
-  startEncounter(sim, { caseId, soured: false, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
+  if (how.day !== undefined) run.day = how.day;
+  for (const card of how.cards ?? []) createCard(run, card as CardId, 0, "run", "start");
+  startEncounter(sim, { caseId, soured: false, job: how.job === undefined ? undefined : { id: how.job as JobId, since: run.day }, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
   finishEndedEncounters(sim);
-  return state;
+  return how.oneBlow === true ? oneBlowLeft(state) : state;
 }
 
 const NIGHT_COURT = "night_court" as CaseId;
@@ -173,18 +177,23 @@ export function seamState(game: Game, act: 2 | 3, hp?: number): GameState {
   return state;
 }
 
+/** A fight one blow from won: one of its men left, at 1 HP, fallen as often as he gets up again, and every wave come in as often as it can (rule 182). */
+export function oneBlowLeft(state: GameState): GameState {
+  if (state.screen.screen !== "encounter") throw new Error("not in a fight");
+  const enc = state.screen.enc;
+  enc.enemies = [{ ...enc.enemies[0]!, hp: 1, falls: FALLS_MOST }];
+  enc.waves = enc.waves.map((w) => ({ ...w, due: null, came: LAST_WAVE_AGAIN + 1 }));
+  return state;
+}
+
 /**
- * The last act's boss case one blow from won: its fallback form on its first turn, one of its men left, at 1 HP, and
- * every wave come in as often as it can (rule 182), so clearing the room wins. A hit on him wins the run (rule 102), and
- * that step's events carry the ending's pictures (R9), so a test plays the ending as a player meets it (story v2 K7).
+ * The last act's boss case one blow from won, its fallback form on its first turn. A hit on the man left wins the run
+ * (rule 102), and that step's events carry the ending's pictures (R9), so a test plays the ending as a player meets it
+ * (story v2 K7).
  */
 export function endingState(game: Game, hp?: number): GameState {
   const { state } = bossCase(game, game.content.acts[game.content.acts.length - 1]!.act, hp);
-  if (state.screen.screen !== "encounter") throw new Error("the last boss case did not start");
-  const enc = state.screen.enc;
-  enc.enemies = [{ ...enc.enemies[0]!, hp: 1 }];
-  enc.waves = enc.waves.map((w) => ({ ...w, due: null, came: LAST_WAVE_AGAIN + 1 }));
-  return state;
+  return oneBlowLeft(state);
 }
 
 /** Act `act`'s boss case started on day 12, its fallback form, by the engine's own run and encounter start. */

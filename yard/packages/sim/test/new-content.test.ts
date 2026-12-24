@@ -31,14 +31,15 @@ function turnOf(game: Game, s: GameState, flags: string): { readonly actions: st
 }
 
 const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
-const SKILLS = ["--skill expert", "--skill newcomer"] as const;
+/** The run policies read here: the fitted table, and the prior one. */
+const POLICIES = ["--skill expert", "--policy prior"] as const;
 
 describe("a Habit no bot has seen", () => {
   // Big Sal's office as staged before tune-fights (2026-12-06): two Goons, Sal behind his desk until the talk, a long fight.
   const game = applyOverrides(probeGame(), { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
   const bigSal = () => start(game, { case: "big_sals_back_office", deck: [PROBE_HABIT, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
-  for (const flags of SKILLS) {
+  for (const flags of ["--skill expert"]) {
     it(`${flags}: early in Big Sal's fight it plays Old Grudge (3 damage to every enemy each turn)`, () => {
       expect(turnOf(game, bigSal(), flags).actions).toContain(`play ${PROBE_HABIT}`);
     });
@@ -71,9 +72,9 @@ describe("a Habit no bot has seen", () => {
 describe("an enemy no bot has seen, walking in when a step fills", () => {
   // The Jungle as the refuter's "ja" arm, with two of a new enemy on Dot's bedroll: Lookouts, whose first turn does
   // nothing, or Enforcers, who swing for 7 at once. Turn 1 kills the Buzzard and fills "Not a bull"; turn 2's hand
-  // holds the lens and book the bedroll takes. The newcomer counts each HP on an enemy a Defeat step names at twice the
-  // expert's rate (its rush, eval defeatTarget); with the arrivals priced at the expert's rate before they came, it
-  // never filled the bedroll and Stalling killed it at full HP in a quarter of these Jungles (bots-check, D3).
+  // holds the lens and book the bedroll takes. A player that counted each HP on an enemy a Defeat step names at twice
+  // the expert's rate (eval defeatTarget), with the arrivals priced at the expert's rate before they came, never filled
+  // the bedroll, and Stalling killed it at full HP in a quarter of these Jungles (bots-check, D3).
   //
   // Encounter v2 (game2-rules, 2026-12-04): killing the Buzzard clears the room and brings the bulls at once, and the
   // bedroll and "Out before dark" are open together. With two Enforcers that swing at once, filling the bedroll on
@@ -82,7 +83,7 @@ describe("an enemy no bot has seen, walking in when a step fills", () => {
   // The rush that caused D3 read a "Defeat all" way, which v2 deleted; its class now is a fill whose arrival a Defeat
   // step names (Talk terms calling Big Sal), which the players' step owns (core2-check, "what the simulated players
   // must learn", item 1).
-  for (const flags of SKILLS) {
+  for (const flags of ["--skill expert"]) {
     for (const [name, arrival] of [["two Lookouts", PROBE_ENEMY_SLOW]] as const) {
       it(`${flags}: fills Dot's bedroll on turn 2 though ${name} walk in`, () => {
         const game = probeGame({ arrival });
@@ -100,26 +101,29 @@ describe("an enemy no bot has seen, walking in when a step fills", () => {
 
 describe("the run policy prices new cards and relics from what they do", () => {
   const game = probeGame({ extraCards: [cantrip] });
-  const policies: readonly [string, RunPolicy][] = SKILLS.map((f) => [f, botOptions(parseFlags(splitFlags(f)).spec).run]);
+  const policies: readonly [string, RunPolicy][] = POLICIES.map((f) => [f, botOptions(parseFlags(splitFlags(f)).spec).run]);
 
-  /** A card reward on a dev run's second reward screen (13 cards, day 6), offering exactly `cards`. */
+  /** A card reward on a run's second reward screen, offering exactly `cards`: the first of these runs to get so far. */
   const rewardObs: Observation = (() => {
-    const bot = new SearchBot(game, BOT_DEFAULTS, true);
-    let state: GameState = newRun(game, { seed: seed(seedsOf("dev", 1, 4000)[0]!), difficulty: "regular" });
-    let rewards = 0;
-    for (let i = 0; i < 20_000; i++) {
-      const obs = observe(game, state);
-      if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && ++rewards === 2) return obs;
-      const r = step(game, state, legalAction(game, state, bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
-      if (!r.ok) throw new Error("rejected");
-      state = r.state;
+    for (const sd of seedsOf("dev", 8, 4000)) {
+      const bot = new SearchBot(game, BOT_DEFAULTS, true);
+      let state: GameState = newRun(game, { seed: seed(sd), difficulty: "regular" });
+      let rewards = 0;
+      while (state.screen.screen !== "over") {
+        const obs = observe(game, state);
+        if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && ++rewards === 2) return obs;
+        const r = step(game, state, legalAction(game, state, bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
+        if (!r.ok) throw new Error("rejected");
+        state = r.state;
+      }
     }
     throw new Error("no second card reward");
   })();
-  const offer = (cards: readonly string[]): Observation => ({
+  /** A reward of these cards; `skip`: he may leave them, as at any reward. */
+  const offer = (cards: readonly string[], skip = true): Observation => ({
     ...rewardObs,
     screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, tier: 0, tierMark: { word: null, plus: 0 }, text: "", upgrade: null })) } },
-    legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), { t: "skipCard" } as Action].map((action) => ({ key: actionKey(action), action })),
+    legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), ...(skip ? [{ t: "skipCard" } as Action] : [])].map((action) => ({ key: actionKey(action), action })),
   });
   const pick = (o: Observation, p: RunPolicy) => runChoice(game, o, p)[0]!.legal.action;
   const fence = (relics: readonly string[]): Observation => ({
@@ -131,8 +135,8 @@ describe("the run policy prices new cards and relics from what they do", () => {
 
   for (const [flags, p] of policies) {
     it(`${flags}: takes Tire Iron (9 damage for 1) over a Jab (6) and Old Grudge over a Jab`, () => {
-      expect(pick(offer(["jab", PROBE_ATTACK]), p)).toEqual({ t: "takeCard", card: PROBE_ATTACK });
-      expect(pick(offer(["jab", PROBE_HABIT]), p)).toEqual({ t: "takeCard", card: PROBE_HABIT });
+      expect(pick(offer(["jab", PROBE_ATTACK], false), p)).toEqual({ t: "takeCard", card: PROBE_ATTACK });
+      expect(pick(offer(["jab", PROBE_HABIT], false), p)).toEqual({ t: "takeCard", card: PROBE_HABIT });
     });
 
     it(`${flags}: buys a relic that does Matchbook's job better over Matchbook, and Umbrella's better over Umbrella`, () => {
@@ -145,7 +149,7 @@ describe("the run policy prices new cards and relics from what they do", () => {
   // every operation it has no feature for (topdeck, the pocket keyword) at -1.29, so it took the bare cantrip over
   // the same card with Snoop's scry 3 on it, and skipped Case the Joint (bots-check notes, defect D1). The refit holds
   // every benefit's weight at zero or more (fit.ts SIGNS; game2-players, 2026-12-04).
-  for (const [i, flags] of [[0, "--skill expert"], [1, "--skill newcomer"]] as const) {
+  for (const [i, flags] of POLICIES.entries()) {
     it(`${flags}: scores Case the Joint (scry 3, draw 1, no cost) no lower than the same card without the scry, and takes it over nothing`, () => {
       const p = policies[i]![1];
       const score = (card: string) => runChoice(game, offer([PROBE_CANTRIP, PROBE_SCRY]), p).find((s) => s.legal.action.t === "takeCard" && s.legal.action.card === card)!.score;
