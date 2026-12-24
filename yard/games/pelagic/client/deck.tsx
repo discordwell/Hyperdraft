@@ -8,7 +8,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CardView, MapView } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, MapView } from "../../../packages/core/src/index.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -18,11 +18,15 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../content/index.ts";
+import { sourcesWith } from "../mechanics/fall/button.ts";
 import { bodyWord } from "../mechanics/fall/observe.ts";
+import { COLOUR_WORD } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { Bank } from "./bank.tsx";
 import { byHerCards } from "./frame.ts";
-import type { Model } from "./shape.tsx";
+import { called } from "./meant.ts";
+import type { Model, PgObs } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
 
 /** "Nip", "Nip and Scraps", "Nip, Scraps and Whisk". */
@@ -118,6 +122,28 @@ export function Sources(props: { readonly plain: readonly { readonly uid: number
   );
 }
 
+/**
+ * The sources that would come into her deck with a card offered, of a colour she has none of yet. (A stranger's run,
+ * 2026-12-23: two of three cards asked for Heat, "I do not know if I can ever get a Heat source", and all three were passed.)
+ */
+export function comesWith(o: PgObs | null, face: Pick<CardFaceView, "card" | "tier">): ReturnType<typeof sourcesWith> {
+  if (o === null || o.deck === null) return [];
+  const home = new Set(o.deck.cards.flatMap((c) => (c.home ? [c.uid] : [])));
+  return sourcesWith(game, o.run.deck.filter((c) => !home.has(c.uid as number)), face);
+}
+export const comesSaid = (all: ReturnType<typeof comesWith>): string =>
+  all.map(({ colour, n }) => `${COLOUR_WORD[colour]}: You have no source of it yet. ${n === 1 ? "One comes" : `${n} come`} into your deck with this card.`).join("\n");
+
+/** By the price of a card offered: how many sources come with it. */
+export function ComesWith(props: { readonly all: ReturnType<typeof comesWith>; readonly size: number }) {
+  const { size } = props;
+  return props.all.length === 0 ? null : (
+    <span data-comes-with={props.all.map((x) => `${x.colour}:${x.n}`).join()} className="ink display" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 7px 2px 9px", borderRadius: 99, border: "1.6px solid var(--line)", fontSize: Math.round(size * 0.8), fontWeight: 800, lineHeight: 1, whiteSpace: "nowrap" }}>
+      {props.all.map(({ colour, n }) => <span key={colour} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>+{n}<Glyph name={colour} size={size} /></span>)}
+    </span>
+  );
+}
+
 /** On a card offered for practice: that it stays home, so what is paid for it goes down with nobody. */
 export function StaysHome(props: { readonly uid: number }) {
   const o = pageObs(useSnap().model as Model);
@@ -175,10 +201,10 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
     <div key={`${uids(out)}:${uids(back)}:${uids(grew)}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : 4, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
       <style>{"@keyframes pg-bank{from{transform:translateY(110%)}}@keyframes pg-swim{from{translate:-110% 0;opacity:0}}"}</style>
       <Bank o={o} w={wide} h={high} open={map} />
-      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck!.least)}</span>}
+      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map(called), o.run.act, o.deck!.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
-        return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
+        return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(called(c), bodyWord(body))}</span>;
       })}
       {out.map((c) => (
         <OneOut key={c.uid} c={c} phone={phone} after={after} />
@@ -190,7 +216,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
 /** One card that stays home: its picture swimming in, its name, and PUT BACK. */
 function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly after: number }) {
   const { c, phone, after } = props;
-  const tip = useTip(DECK_WORDS.putBackTip(c.name));
+  const tip = useTip(DECK_WORDS.putBackTip(called(c)));
   const pic = { w: 46, h: 32 };
   return (
     <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", minHeight: 38, pointerEvents: "auto" }}>
@@ -200,7 +226,7 @@ function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly
             <Art artKey={ART.card(c.card)} w={pic.w} h={pic.h} fit="cover" />
           </span>
         </span>
-        <span style={{ fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: "nowrap" }}>{DECK_WORDS.stays([c.name])}</span>
+        <span style={{ fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: "nowrap" }}>{DECK_WORDS.stays([called(c)])}</span>
       </span>
       <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 36, padding: "0 14px", fontSize: phone ? 16 : NOTE_WORDS }}>
         {DECK_WORDS.putBack}

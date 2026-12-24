@@ -48,14 +48,18 @@ const offersOf = (book: Book): Offers => {
 /**
  * The cards after a fight, all different, and one at least of a build the deck holds least of: an offer always points
  * somewhere the deck has not been. Where the Book `leans`, a deck that holds so many of one build is shown one more of it
- * instead. The chance of a rare starts low, climbs with every card shown and starts over when
+ * instead. The first of a run come from `offers.first`, where the Book has it. The chance of a rare starts low, climbs with every card shown and starts over when
  * one comes. After a boss they are all of the rarity the Book says, and the chance is left alone.
  */
 export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "boss", n: number): CardOffer[] {
   const d = die(s.dice, "rewards");
-  const { rare, uncommon, boss = "rare", leans = Infinity } = offersOf(book);
-  const ids: string[] = [];
+  const { rare, uncommon, boss = "rare", leans = Infinity, first } = offersOf(book);
   const held = builds(book, s);
+  if (first !== undefined && rank !== "boss" && SOLD.every((r) => s.tally.seen[r] === 0)) {
+    const ways = some(d, [...held.keys()].filter((b) => first.some((id) => book.cards[id]?.build === b)), n);
+    return show(book, s, d, ways.map((b) => pick(d, first.filter((id) => book.cards[id]?.build === b))));
+  }
+  const ids: string[] = [];
   const most = Math.max(...held.values());
   const asked = most >= leans ? most : Math.min(...held.values());
   const toward = [...held.keys()].filter((b) => held.get(b) === asked);
