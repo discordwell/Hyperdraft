@@ -56,7 +56,7 @@ export const END_CSS = `
 /* A win on Hard: a paper before each of those who tell it next. */
 .end-won .end-his { position: static; flex-direction: column; align-items: flex-start; width: 205px; }
 .end-won .end-relics { width: auto; flex-wrap: wrap; }
-.end-calls { margin: 0; top: 24px; max-width: 590px; }
+.end-calls { margin: 0; top: 24px; }
 .end-calls .end-kept, .end-calls .end-call { display: block; }
 .end-calls .end-kept { font-size: 24px; line-height: 32px; }
 .end-bench { position: absolute; bottom: 44px; display: flex; align-items: stretch; }

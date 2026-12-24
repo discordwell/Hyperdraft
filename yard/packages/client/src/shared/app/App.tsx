@@ -360,7 +360,7 @@ export function App() {
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
       // Nor are the game's wiki, the corner's signs, what they open over the page, and UNDO, which takes back what is being told.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside], [data-region=way-back], .undo-press") !== null) return;
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-beside], [data-region=way-back], .undo-press") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
