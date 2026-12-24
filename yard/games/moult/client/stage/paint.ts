@@ -8,6 +8,7 @@ import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
 import type { Look, Made, Seen } from "./company.ts";
 import { stillOf } from "../../../../packages/shell/src/art/coming.ts";
+import { smallComes } from "../../../../packages/shell/src/art/small.ts";
 import { imageOf, sheetOf } from "./fetched.ts";
 import { onPins } from "./limbs.ts";
 import { PICTURES } from "./pictures.ts";
@@ -16,6 +17,8 @@ import { standIn } from "./outline.ts";
 import { clamp } from "./shape.ts";
 
 const COLS = 18, ROWS = 26;
+/** So long is a picture looked for before its small copy stands in for it, ms. */
+const SLOW_MS = 160;
 /** How much larger than its picture a leaf's figure is drawn; and one that is finished, and whole. */
 const PAD = 0.08;
 /** The line round one that a card can go to, round the one pointed at, and the dark hair about both. */
@@ -415,11 +418,12 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       if (!pic.startsWith("ground/")) upload(tex, standIn(pic).canvas);
       return tex;
     }
-    // On a slow line its small copy is painted with until it is here, where the page was opened with one (pages/title.tsx).
-    const still = stillOf(url, 0);
-    if (still !== null) void imageOf(still).decode().then(() => {
-      if (tex.ready || dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
-      upload(tex, imageOf(still));
+    // On a slow line its small copy is painted with until it is here: the one the page was opened with (pages/title.tsx), or the build's.
+    // One that comes at once is not painted twice.
+    const still = stillOf(url, 0), small: Promise<TexImageSource | null> = still !== null ? imageOf(still).decode().then(() => imageOf(still)) : new Promise((late) => setTimeout(late, SLOW_MS)).then(() => (tex.ready || dead ? null : smallComes(url)));
+    void small.then((copy) => {
+      if (copy === null || tex.ready || dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
+      upload(tex, copy);
       again();
     }, () => undefined);
     const wait: Promise<void> = sheetOf(url).catch(() => imageOf(url).decode().then(() => imageOf(url))).then((sheet) => {

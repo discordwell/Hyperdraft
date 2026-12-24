@@ -44,5 +44,5 @@ export const signed: RoomRule = {
   },
   value: (es) => -PAPER * papers(es),
   // Until he offers it there is nothing to sign, and a player told to looks for the card.
-  observe: (es) => (offered(es) ? null : { short: papers(es) === 0 ? "He'll bring you a paper" : "He'll bring you another paper", sign: { off: true } }),
+  observe: (es) => (offered(es) ? null : { short: papers(es) === 0 ? "He'll bring you a paper" : "He'll bring you another paper" }),
 };

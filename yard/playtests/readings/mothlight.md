@@ -1,9 +1,10 @@
-# Mothlight: Round She Goes costs nothing (live since 13:26, 54451fff8), read by 13:27 UTC on 24 December 2026
+# Mothlight: a gentler start on Hard (live since 18:53, 210c32ca6), read by 19:53 UTC on 24 December 2026
 
-- **It is about as hard as before.** Our test player that keeps the lantern lit won 4 of 20 on Hard, 3 of the same 20 on the build before. A strong human should win about one run in four.
-- **Moth-Eaten is a card one plays.** A foe without Block gets 1 Exposed from it. It is played in about seven of ten turns that open with it in the hand. A deck with it wins no more often than one without.
-- **Look Over There is taken nearly every time it is offered,** and does not carry a run either: one of the five runs that had it was won.
-- **Round She Goes is a card one takes now.** Our test player took it 6 of the 7 times it was offered, and 4 of 7 when it cost 1. It is laid on turn 1 or 2 in seven fights of ten. In most turns it lies there only one foe is left, so that nothing goes round.
-- **What to change first:** nothing in the cards.
-- **Two sets of cards go on for ever:** Reef Knot with Wick Trimmer in a deck of five cards, and Lantern Spark, Red Buoy and Drink the Lamp Dry in one of eight. No deck of a real run is that small.
-- How: twenty whole runs on Hard with free choice, and twenty more from the same starts in which Round She Goes was taken whenever it was offered. Moth-Eaten and Look Over There were read the same way on the build before. The player sees only what a player sees. Regular was not played.
+- **A strong human should win up to half of the runs on Hard.** Our strongest test player won 10 of 20, and the one that chooses as people do 5 of 20. Part of the strongest one's gain is its own: it now rests when it is nearly dead, where it used to improve a card.
+- **Act 1 can be got through by somebody new.** Half of a beginner's 200 runs end there, 104, where 35 of 40 did. Nobody new wins on Hard: all the others end in Act 2.
+- **The first room of Act 2 is the step now.** A beginner comes in with 52 health and the room takes 34. It ends two runs in five there. The Cistern, The Drowned Choir and The Porch are the gentle ones to open on; Choir Stalls, The Pulpit and The Stoup the hard ones. In Act 1 an ordinary room takes 8.
+- **Somebody good comes through that room for 8 or 9 health.** What wears them down is the way: they stand before the last fight of Act 2 with 31 to 40 health of about 60.
+- **Candlemas is the hard fight of Act 2 to go round when you are low.** It takes 15 to 20 health in two or three turns and ended three of the 13 runs that met it.
+- **No last fight of Act 3 was lost.** Both players won all 15 they came to. The runs end before it, in rooms entered with little health.
+- **What to change first:** the first room of Act 2, so that it is always one of the gentle ones.
+- How: twenty runs on Hard by each of the two strong players and 200 by the beginner on this build. The players see only what a player sees. Regular was not played.

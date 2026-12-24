@@ -1,5 +1,5 @@
-// Why the same card is worth less: its stamp and its share on the page, the reason under the pointer (mechanics/line/stale.ts
-// `againLine`). Run from yard/:
+// Why the same card is worth less: its number is what it brings now, paler, with no other figure on it, and the reason is
+// under the pointer (mechanics/line/stale.ts `againLine`). Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/again.test.tsx
 
 import { createElement } from "react";
@@ -16,7 +16,7 @@ import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { AGAIN } from "../../mechanics/line/stale.ts";
-import { stampOf } from "../fight.tsx";
+import { handNote, stampOf } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
@@ -58,10 +58,14 @@ describe("the reason a card done again is worth less", () => {
     const store = opened(toDraw(when));
     playScout(store);
     const { screen, mech } = pageOf(store);
-    expect(screen.hand.map((h) => stampOf(h, mech))).toEqual(screen.hand.map(() => ({ glyph: "stale", says: "\u00bd", line: `${AGAIN[when]} It counts half.` })));
+    expect(screen.hand.map((h) => stampOf(h, mech))).toEqual(screen.hand.map(() => null));
+    expect(screen.hand.map((h) => handNote(h, mech, null))).toEqual(screen.hand.map(() => `${AGAIN[when]} It counts half.`));
     expect(screen.hand.length).toBe(2);
     const page = drawn(store, phone);
-    expect(page.match(/data-stale=""/g)).toHaveLength(2);
+    // A stranger (2026-12-24) could make nothing of the "½" that lay on it.
+    expect(page).not.toMatch(/data-stale|\u00bd/);
+    expect(page.match(/<div data-scuffed="1"/g)).toHaveLength(2);
+    if (!phone) expect(page.match(/data-lowered=""[^>]*>\+3</g)).toHaveLength(2);
     expect(page.replace(/<[^>]*>/g, " ")).not.toContain("already");
   });
 });

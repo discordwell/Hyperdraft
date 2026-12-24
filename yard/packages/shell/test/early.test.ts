@@ -390,8 +390,8 @@ describe("the app's script", () => {
     vi.spyOn(performance, "getEntriesByType").mockReturnValue(o.slow === true ? [SLOW] : []);
     const started: string[] = [];
     let painted = (_name: string) => {};
-    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true }, onload: () => {} };
-    const other = { onload: () => {}, onerror: () => {} };
+    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true }, getAttribute: () => "400", onload: () => {} };
+    const other = { getAttribute: () => "450", onload: () => {}, onerror: () => {} };
     const builds = vi.fn(() => Promise.resolve("build.json" as unknown as Response));
     vi.stubGlobal("yardBuild", undefined);
     vi.stubGlobal("fetch", builds);
