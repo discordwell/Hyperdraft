@@ -41,6 +41,17 @@ describe("Breastbone", () => {
     expect(says(two, "c0")[2]).toBe("loose f1");
     expect([caught(two), caught(press(two, "put:c0:2")), at]).toEqual([true, false, 0]);
   });
+  // The bay asked for the whole pull before it gave half: the ship had to be caught first (2026-12-24).
+  it("brings the ship it holds to the middle before that is caught, where half the pull does it; till then the ship strikes, and past itself", () => {
+    const s = on({ hand: ["breastbone:3", "palm:1"], foes: [{ hull: 60, pull: 8, acts: [{ t: "shot", rib: 2, n: 7 }] }], on: { a0: "f1" } });
+    expect(says(s, "f1")).toEqual(["", "", "Pull 8 to 4", "", ""]);
+    const there = press(s, "put:f1:2"), both = press(there, "grab:a1:f1");
+    expect([caught(there), night(there).wounds[2]!.n, lost(there)]).toEqual([false, 7, 3]);
+    expect([caught(both), night(both).wounds[2]!.n, lost(both)]).toEqual([true, 0, 4]);
+    expect(press(there, "drop:a0").foes[0]!.rib).toBeNull();
+    const wide = on({ hand: ["breastbone+own:3"], foes: [{ pull: 8 }], on: { a0: "f1" } });
+    expect(says(wide, "f1")).toEqual(["", "Pull 8 to 4", "Pull 8 to 4", "Pull 8 to 4", ""]);
+  });
   it("has no middle bay with Fourth Gate aboard, and nothing says that it has", () => {
     const s = on({ hand: ["breastbone", "palm:8"], foes: [{ pull: 8 }], on: { a0: "f1", a1: "f1" }, people: ["warden"] });
     expect(says(s, "f1")).toEqual(["stands", "stands", "", "stands", "stands"]);

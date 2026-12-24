@@ -11,7 +11,7 @@ import { PARTS } from "../content/cards.ts";
 import { SAVES } from "../content/worths.ts";
 import { bestFurther, HABITS, partWorth, worst } from "../players/captain.ts";
 import type { CardInDeck, Way } from "../rules/types.ts";
-import { board, K, press } from "./board.ts";
+import { ask, board, K, press } from "./board.ts";
 
 const DECK = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "sling", "greatArm", "whip", "coatHooks", "hug"];
 const against = (group: string, seed: number): State => {
@@ -59,6 +59,16 @@ it("sees that a ship can be caught and thrown at another in one turn, whichever 
   while (s.turn === 1 && s.over === null) { const key = play(s); did.push(key); s = press(s, key); }
   expect(did.some((key) => /^throw:f\d:f\d$/.test(key))).toBe(true);
   expect(s.over).toBe("won");
+});
+
+// 2026-12-24: to take a ship and to set it down were two moves, each worth little by itself, and a hand that asks where a ship stands had it there one turn in four.
+it("sees that a ship set down where a hand asks for it is caught there by hands that could not catch it otherwise", () => {
+  for (const [hand, there] of [["breastbone:3", true], ["palm:3", false]] as const) {
+    let s = board({ hand: [hand, "palm:3"], crates: 4, deck: ["palm", "palm", "palm"], foes: [{ hull: 60, pull: 7, acts: [{ t: "shot", rib: 2, n: 6 }] }, { hull: 40, pull: 9, acts: [{ t: "shot", rib: 0, n: 8 }] }], turn: 1 });
+    const play = player(K, PLAYERS.QUICK, 1), did: string[] = [];
+    for (let key = play(s); key !== "end"; key = play(s)) { did.push(key); s = press(s, key); }
+    expect([did.includes("put:f2:2"), s.foes.some((f) => ask(s).caught(f))]).toEqual([there, there]);
+  }
 });
 
 it("sees that somebody aboard gives what she lets go of to another hand, which throws it in the turn it was taken", () => {

@@ -184,6 +184,55 @@ const idle = (f: Fight, key: string, answers: boolean, handsOn: boolean): boolea
   return a?.acted === true && !(handsOn && f.thing(a.on) !== undefined);
 };
 
+/**
+ * A hand whose words ask where a ship stands, in one move: it takes the ship, as many hands more take hold as catch it, and it is set down in
+ * such a bay, or set down first where the hand can do that. Taking and setting down were two moves, each worth little by itself, and a ship stood where the words want it one turn in
+ * four (asked for so, 2026-12-24). Where the words speak of no bay before the ship stands in one, it goes where they speak of the most, the worst
+ * blow first, and a container is set down in each of those that hands are free for. A ship that is moved so may have stood before a blow: then
+ * a container goes there in the same move.
+ */
+function seatings(k: Known, s: State): readonly (readonly string[])[] {
+  const f = new Fight(k, s), asks = [...new Map(s.arms.filter((a) => a.stuck === null && a.out <= 0 && !a.limp && [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.seat !== undefined)).map((a) => [alike(a), a])).values()], out = new Map<string, readonly string[]>();
+  if (asks.length === 0) return [];
+  const press = (from: State, keys: readonly string[]): State | null => { let t = from; for (const key of keys) { if (!can(k, t, key)) return null; t = step(k, t, key, true).state; } return t; };
+  const free = (t: State): Arm[] => t.arms.filter((b) => b.on === null && !b.acted && !b.limp && b.stuck === null && b.out <= 0), put = (move: readonly string[]): void => void (move.length > 0 && out.set(move.join(" "), move));
+  /** What is told to come to this bay as the turn ends. */
+  const comes = (t: State, r: number): number => { const g = new Fight(k, t); return t.foes.reduce((n, x) => n + (g.caught(x) ? 0 : x.acts.reduce((m, act) => m + (act.rib === r && (act.in ?? 0) <= 0 ? (act.n ?? 0) : 0), 0)), 0) + t.things.reduce((n, x) => n + (x.land === r ? x.n : 0), 0); };
+  type At = { readonly keys: readonly string[]; readonly s: State };
+  /** The weakest free hand takes a container out and sets it down there. */
+  const box = ({ s: u, keys }: At, r: number): At | null => {
+    const b = free(u).sort((p, q) => p.grip - q.grip)[0], one = u.things.filter((q) => q.kind === "crate" && q.home !== null).sort((p, q) => q.n - p.n)[0]; if (b === undefined || one === undefined || new Fight(k, u).front(r) !== undefined) return null;
+    const lift = [`grab:${b.id}:${one.id}`], up = press(u, lift); if (up === null) return null;
+    const there = up.things.find((q) => q.id === one.id)?.rib === r ? up : press(up, [`put:${one.id}:${r}`]); return there === null ? null : { s: there, keys: [...keys, ...lift, ...(there === up ? [] : [`put:${one.id}:${r}`])] };
+  };
+  const add = (at: At): void => {
+    put(at.keys);
+    const [open] = at.s.wounds.map((_, r) => ({ r, n: comes(at.s, r) })).filter(({ r, n }) => n > 0 && new Fight(k, at.s).front(r) === undefined).sort((p, q) => q.n - p.n), all = open === undefined ? null : box(at, open.r); if (all !== null) put(all.keys);
+  };
+  for (const a of asks) for (const x of s.foes) for (const take of [...(a.on !== null && s.arms.some((b) => holds(b, x.id)) ? [[]] : []), ...(a.on === null && !a.acted ? [[`grab:${a.id}:${x.id}`]] : [])]) {
+    const held = press(s, take), mine = held?.arms.find((b) => b.id === a.id); if (held === null || mine === undefined) continue;
+    const is = (at: At): boolean => { const g = at.s.foes.find((q) => q.id === x.id); return g !== undefined && new Fight(k, at.s).caught(g); };
+    /** As many hands more as catch it where it is, the strongest first; null where all of them do not. */
+    const caught = (from: At): At | null => {
+      let at = from;
+      for (const b of free(from.s).sort((p, q) => q.grip - p.grip)) { if (is(at)) break; const more = `grab:${b.id}:${x.id}`, u = press(at.s, [more]); if (u !== null) at = { s: u, keys: [...at.keys, more] }; }
+      return is(at) ? at : null;
+    };
+    const down = (at: At, r: number): At | null => { if (at.s.foes.find((g) => g.id === x.id)?.rib === r) return at; const u = press(at.s, [`put:${x.id}:${r}`]); return u === null ? null : { s: u, keys: [...at.keys, `put:${x.id}:${r}`] }; };
+    const first: At = { s: held, keys: take }, bays = new Fight(k, held).baysOf(mine);
+    // Some hands set a ship down that is not caught yet, and there it may take fewer to catch it. With all others it is caught first.
+    for (const r of bays) { const early = down(first, r), all = early === null ? caught(first) : caught(early), at = early !== null || all === null ? all : down(all, r); if (early !== null) add(early); if (at !== null) add(at); }
+    const t = caught(first), hand = t?.s.arms.find((b) => b.id === a.id); if (bays.length > 0 || t === null || hand === undefined || !holds(hand, x.id)) continue;
+    const now = t.s, there = (r: number): At | null => down(t, r);
+    const sides = [0, 1, 2, 3, 4].flatMap((r) => { const at = there(r), b = at?.s.arms.find((q) => q.id === a.id); return at === null || b === undefined ? [] : [{ r, at, by: new Fight(k, at.s).baysOf(b) }]; }).filter((q) => q.by.length > 0);
+    for (const { at, by } of sides.sort((p, q) => q.by.length - p.by.length || comes(now, q.r) - comes(now, p.r)).slice(0, 2)) {
+      let all = at; add(all);
+      for (const r of [...by].sort((p, q) => comes(at.s, q) - comes(at.s, p))) { const more = box(all, r); if (more !== null) add((all = more)); }
+    }
+  }
+  return [...out.values()];
+}
+
 /** Hands that are alike in all that matters now. */
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
 /**
@@ -205,7 +254,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   for (const x of s.things) if (typeof x.land === "number") comes[x.land] = (comes[x.land] ?? 0) + x.n;
   const bare = comes.flatMap((n, r) => (n > 0 && f.front(r) === undefined ? [r] : [])).sort((p, q) => (comes[q] ?? 0) - (comes[p] ?? 0));
   // And the free bays that the words of her hands speak of: what stands there may be worth more than before a blow (asked for so, 2026-12-24).
-  const worst = bare.slice(0, 2), spoken = [...new Set(s.arms.flatMap((a) => f.baysOf(a)))].filter((r) => !worst.includes(r) && f.front(r) === undefined).slice(0, 2);
+  const worst = bare.slice(0, 2), spoken = [...new Set(s.arms.flatMap((a) => f.baysOf(a)))].filter((r) => !worst.includes(r) && f.front(r) === undefined);
   const out: string[][] = [];
   const crated = new Set<string>();
   const answers = answersDrops(k, f), handsOn = answersDrift(k, s);
@@ -239,6 +288,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (handsOn) for (const g of s.foes) out.push([key, drop, `throw:${to}:${g.id}`]);
   }
+  out.push(...seatings(k, s).map((move) => [...move]));
   const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
   /** As many hands on a foe as catch it, the strongest first, or this one before all others; and how much grip is wanting still. */
   const lay = (x: Foe, first?: Arm): { readonly gang: string[]; readonly need: number } => {
@@ -454,6 +504,7 @@ const ahead = (o: Look): Player => (k, s, d) => {
   const first = moves(k, seen).filter((move) => move.length === 1).map(([key = "end"]) => { const r = step(k, seen, key, true); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
   for (const t of first.slice(0, o.first)) add(greedy(k, t));
   for (const t of openings(k, at)) add(greedy(k, t));
+  for (const t of seatings(k, seen).map((move) => replay(k, seen, move)).sort((a, b) => b.v - a.v).slice(0, o.first)) add(greedy(k, t));
   for (let i = 0; i < o.random; i++) add(greedy(k, wander(k, at, 2, d)));
   for (const t of best(o.trim)) for (let i = 0; i < t.keys.length; i++) add(greedy(k, replay(k, seen, t.keys.filter((_, j) => j !== i))));
   const few = best(o.few);

@@ -29,6 +29,15 @@ const pays = (s: State): number => resultOf(K, { ...s, over: "won" }).wrecks.len
 
 export const PROOFS: Proofs = {
   // ---- where a caught ship stands ------------------------------------------------------------------------------------
+  "breastbone-uncaught": {
+    says: "no", shows: "A ship of pull 8 that is not caught: a Breastbone that holds it brings it to the middle bay and to no other, and 4 catch it there. A Palm on it and the Breastbone on a container can't.",
+    run: () => {
+      const s = (a0: string, a1: string): State => on({ hand: [a0, a1, "palm:1"], foes: [{ pull: 8 }], crates: 1, on: { a0: "f1", a1: "c0" } }), bays = (t: State): boolean[] => [0, 1, 2, 3, 4].map((r) => allowed(t, `put:f1:${r}`));
+      expect([bays(s("breastbone:3", "palm")), bays(s("palm:3", "breastbone"))]).toEqual([[false, false, true, false, false], [false, false, false, false, false]]);
+      const led = press(s("breastbone:3", "palm"), "put:f1:2");
+      expect([caught(led), caught(press(led, "grab:a2:f1"))]).toEqual([false, true]);
+    },
+  },
   "breastbone-other-hand": {
     says: "no", shows: "Breastbone on a container and a Palm on a ship in front of the middle bay; without Breastbone the ship is loose there.",
     run: () => {
