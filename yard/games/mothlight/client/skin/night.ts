@@ -109,7 +109,7 @@ const HEAVEN = /* glsl */ `
     float r = moonAway(d), gone = smoothstep(.55, 1., cover);
     float disc = 1. - smoothstep(.985, 1.012, r);
     vec2 on = (d - moon.xy) / moon.z;
-    vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (.76 - .12 * r * r) * mix(1., .55, blood) * mix(vec3(1.), vec3(.5, .6, .68), hushed);
+    vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (.6 - .1 * r * r) * mix(1., .55, blood) * mix(vec3(1.), vec3(.5, .6, .68), hushed);
     vec2 shade = on - vec2(.8, .6) * 2.12 * (1. - cover);
     float covered = 1. - smoothstep(.97, 1.03, length(shade));
     vec3 shadow = mix(vec3(.014, .008, .020), vec3(.0), gone * .95);
@@ -202,7 +202,7 @@ const SEA = /* glsl */ `
     vec3 toMoon = normalize(vec3(moon.x, moon.y, -1.));
     float along = max(dot(r, toMoon), 0.);
     float full = shine * (1. - .97 * cover) * (1. - .9 * dark);
-    c += mix(moonTint(), vec3(.62, .84, 1.), .4 * (1. - blood)) * full * (1. - .8 * glass) * (pow(along, 900.) * 1.05 + pow(along, 90.) * .11 * (.3 + crest)) * (1. - .3 * calm);
+    c += mix(moonTint(), vec3(.62, .84, 1.), .4 * (1. - blood)) * full * (1. - .8 * glass) * (pow(along, 900.) * .72 + pow(along, 90.) * .11 * (.3 + crest)) * (1. - .3 * calm);
     // What stands over the water, upside down in it.
     vec2 at = gl_FragCoord.xy / pixels;
     // By the long water only: small water this near would tear the picture to crumbs.
@@ -236,7 +236,7 @@ const SEA = /* glsl */ `
     // The beacon: its road to you, and the beam going over the water like a hand.
     if (lit > .003) {
       vec3 to = beamAt - p;
-      c += lampColor * lit * pow(max(dot(r, normalize(to)), 0.), 130.) * 1.3 * (.4 + crest);
+      c += lampColor * lit * pow(max(dot(r, normalize(to)), 0.), 130.) * .85 * (.4 + crest);
       vec2 o = p.xz - beamAt.xz; float d = length(o);
       float facing = dot(o / d, beamWay);
       c += lampColor * beam * (smoothstep(.93, 1., facing) * .10 + smoothstep(.988, .9995, facing) * .5) * (.25 + 1.5 * crest * crest) * exp(-d * .028);

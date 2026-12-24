@@ -190,18 +190,18 @@ Files: `encounter/EncounterScreen.tsx`, `Says.tsx`, `durations.ts`.
 
 **13. Several blows of one card (4 a run, 16 blows).**
 Was: the arm stood out and he slid a little with each number, the numbers lay on each other, and with the first man down he struck the air where that man had stood.
-Is: one fist and then the other. After each blow he steps back 20 and draws the arm, and is in again on the number. When the next blow is on another man he strides on to him. The numbers of one card on one man fan out from the first and none lies on another. No longer than before.
+Is: one fist and then the other. After each blow he steps back 20 and draws the arm, and is in again on the number. When the next blow is on another man he strides on to him. The numbers of one card on one man fan out from the first and none lies on another, nor on what he is about to do, on a phone either. No longer than before.
 How: `boot` and `other` (the body of his blow to the left, seen the other way round, so his bandaged left stays his left); `Rig.arm` draws the arm back by the joints of his standing body (`cast/augie.json` `idle.acts`). A blow counts in `Rig.blows`, and the body starts anew with each.
 Files: `stage/director.ts` (`strike`, `AGAIN`), `stage/actors.ts`, `stage/standing.ts`, `encounter/fx/fx.ts` (`FAN`).
 
 **14. What he strikes with (`THING_OF` in `shared/theme/poses.ts`).**
 Was: the sound of a gun, a club, a bottle, a book, and his bare fist.
-Is: the thing its card shows is in his hand from the card on. The gun comes out of his coat, comes level in 160, is held still for 80 and speaks from where he stands, with the star, the dark and the smoke of anybody's shot. The sap, the plank, the book, the bottle and the chair are carried in, drawn back over his shoulder and brought down, and he stops as much shorter as the thing is long. The bottle and the chair go to pieces on the last man. The cue is pointed at the man whose blow comes a turn later. The lit stick is thrown.
+Is: the thing its card shows is in his hand from the card on. The gun comes out of his coat, comes level in 160, is held still for 80 and speaks from where he stands, with the star, the dark and the smoke of anybody's shot. The sap, the plank, the book, the bottle and the chair are carried in, drawn back over his shoulder and brought down, and he stops as much shorter as the thing is long. The bottle and the chair go to pieces on the last man. The cue is pointed at the man whose blow comes a turn later. The lit stick is thrown. A thing comes round from behind him and goes back there with its far end last, never out along itself through his coat. With motion off it is seen in the body of its blow and in no other.
 How: a thing is a small solid with its grip at nought (`public/things`, made by `tools/relief/things.py` from the card's painting or drawn there). `stage/things.ts` says how each is carried, drawn back and brought down; `standing.ts` puts it into the hand of the body he stands in. A new one: a line in `things.json`, a line in `USES`, its card in `THING_OF`.
 
 **15. What he does that is no blow (`stage/gestures.ts`).**
 Was: every card with Block the same guard, every other the same book, every drink the same glass.
-Is: he ducks under it and comes half up behind his forearms; backs off in quick steps; turns and runs; folds up as if he had enough; holds his chin out; steps back to have all of it before him; goes down on his heels and then writes; stands a man one; takes a drink in one, or two; and a habit is his coat set right by the lapels.
+Is: he ducks under it and comes half up behind his forearms; backs off in quick steps; turns and runs; folds up as if he had enough; holds his chin out; steps back to have all of it before him; goes down on his heels and then writes; stands a man one; takes a drink in one, or two; and a habit is his coat set right by the lapels. Where such a card has a blow in it all the same (The Big Picture's on a Hunch), he does what the card says and then goes to the man and strikes him, in the time the blow had anyway (`playCard`, `goesIn`): he slid at him with his hand at his chin.
 How: a gesture is a list of his bodies with times, one pose of his joints over them and one under, and how far his feet go. The most played cards have one of their own, by count and not by taste.
 
 ## Ways

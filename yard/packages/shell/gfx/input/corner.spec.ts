@@ -204,3 +204,22 @@ test("the foes' turn stands still under the map and the deck, and goes on from t
     await expect.poll(busy, { timeout: 20_000 }).toBe(false);
   }
 });
+
+// Regression (a won fight turning into its three cards, 2026-12-24): a sign that is a picture of its own while the page
+// turns took no press, though it stood there all the while, and what lay beneath had it (test/kept-press.test.ts).
+test("a press on a sign while a drawer goes from over the page is the sign's", async ({ page }) => {
+  await withMap(page, /reward/, "");
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  await sign(page, "deck").click();
+  await expect.poll(() => over(page)).not.toBeNull();
+  await settled(page);
+  await page.waitForTimeout(450);
+  const map = (await sign(page, "map").boundingBox())!;
+  await page.addStyleTag({ content: ":root { --turn-ms: 4000ms !important; }" });
+  await page.keyboard.press("Escape");
+  await expect.poll(() => over(page)).toBeNull();
+  test.skip(await page.evaluate(() => document.documentElement.dataset["turnFrom"] === undefined), "this game's drawer goes at once");
+  await page.waitForTimeout(300);
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await expect.poll(() => over(page), { timeout: 3000 }).toBe("map");
+});
