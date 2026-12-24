@@ -2,7 +2,7 @@
 // That is what the plan adds to what the card is worth by itself (VALUES below); a card that no plan names is worth OTHER more. (At -1.5 they turned nearly every card down and never built anything: 13 cards at the end, and 13 of 80 runs won.) `sailor.mjs` chooses at the stops by it.
 export const PLANS = {
   swarm: { cards: { fighters: 1.2, bombers: 1.8, drones: 1.4, lead: 2, guard: 1, scramble: 1.2, aboard: 1.2, hitrun: 1.4, again: 1.6, seam: 1.2, tender: 1.2 }, parts: { deck2: 5, patrol: 4, rail: 4, catapult: 3, bunkers: 2 } },
-  escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, burglar: 1.2, hauler: 0.8, hitrun: 1.2, again: 1.8, seam: 1.2, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
+  escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, burglar: 1.2, hitrun: 1.2, hauler: 0.8, again: 1.8, seam: 1.2, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
   torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, mine: 0.8, hauler: 1, seam: 0.8, grapple: 0.6, jettison: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
   ram: { cards: { tug: 1.6, grapple: 1.8, ball: 1.6, ahead: 2, side: 2, call: 1.2, seal: 1, mine: 0.6, jettison: 1 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
   side: { cards: { gun: 1.6, side: 1.4, long: 2, loose: 2, close: 1.8, hold: 1.8, roll: 1.8, seal: 1, grapple: 0.8, tug: 0.6, jettison: 1 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
