@@ -1,10 +1,9 @@
-# Mothlight: five cards made stronger and three new first lanterns (abd9c1527, not yet live), read by 04:40 UTC on 24 December 2026
+# Mothlight: six cards with a plain use of their own (5609ee7970), read by 06:03 UTC on 24 December 2026
 
-- **It is as hard as before.** A strong human who keeps the lantern lit wins about one run in three or four on Hard. Our test player that does so won 5 of 20, the very same five starts as on the live build.
-- **The five changed cards are still left lying.** Offered 56 times to the player that chooses freely, they were taken twice, both times Cold Current.
-- **Taking them blindly costs runs.** Made to take the five wherever they were offered, the same player won 1 of 20. Round the Lamp stood in twelve of those decks and none of them won.
-- **They do some good in the Brine.** With the Brine's cards first the player won 2 of 20, 1 before. Both winning decks held three or more of the seven new cards.
-- **Keelhaul stays the one to take.** It is good in any deck, and stood in three of the five winning ones.
-- **Twin Flint is still the first lantern to take.** Runs with it won 5 of 27, runs with one of the three new ones 1 of 24. They began from different starts, so this is a hint and no more.
-- **What to change first:** give Round the Lamp, then the other four, a small plain use without a second kind, as Keelhaul has.
-- How: sixty whole runs on Hard, three times from the same twenty starts. Twin Flint was taken whenever it was offered. The player sees only what a player sees and rates cards by the health they save in the game's own trial fights. Regular was not played. St. Elmo's Fire is left out, since it changes again.
+- **It is as hard as before.** Our test player that keeps the lantern lit won 3 of 20 on Hard, 5 of 20 on the build before from the same starts. Twenty runs cannot tell those apart; a strong human should win about one run in four.
+- **Five of the six cards are taken now.** Offered and taken: Round the Lamp 17 and 9, Cold Current 15 and 8, Sandbar 7 and 6, Sandflies 7 and 4, Rock Salt 10 and 3. On the build before the five were offered 56 times and taken twice.
+- **St. Elmo's Fire is still left lying:** offered 11 times, taken once.
+- **Sandbar stood in all three winning decks,** Round the Lamp in two. Three runs are a hint and no more.
+- **Keelhaul and Twin Flint stay the ones to take.** Keelhaul is good in any deck, and runs that began with Twin Flint won more often than runs with one of the three newer first lanterns.
+- **What to change first:** a better reason to take St. Elmo's Fire.
+- How: twenty whole runs on Hard with free choice, on the starts of the page before. Twin Flint was taken whenever it was offered. The player sees only what a player sees and rates cards by the health they save in the game's own trial fights. Regular was not played.
