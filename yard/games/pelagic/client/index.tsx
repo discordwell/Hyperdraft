@@ -102,4 +102,6 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   ...(dress === null ? {} : { frame: dress.frame }),
 });
 
+hadTheGuide(client.ns, () => globalThis.localStorage);
+
 export default defineGame<Shape>(clientWith(DRESS));
