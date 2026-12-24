@@ -19,7 +19,9 @@ type Fn = (...args: readonly unknown[]) => unknown;
 /** Has `draw` draw on `ctx`, and gives the page a turn between two parts of what it lays (`turn`). */
 export async function spread(ctx: BaseAudioContext, draw: (ctx: BaseAudioContext) => void | Promise<void>, turn: () => Promise<void> = () => new Promise((go) => setTimeout(go))): Promise<void> {
   const calls: (() => void)[] = [], stands = new WeakMap<object, () => Real>();
-  let made = 0;
+  let made = 0, through = false;
+  /** Written down until all is made; what is laid later (a loop that holds its context and goes on from there) is made at once. */
+  const lay = (call: () => void) => void (through ? call() : calls.push(call));
   const makeAll = () => {
     while (made < calls.length) calls[made++]!();
   };
@@ -34,7 +36,7 @@ export async function spread(ctx: BaseAudioContext, draw: (ctx: BaseAudioContext
     const it: object = new Proxy({}, {
       get: (_, name) => {
         if (CALLS.has(name)) return (...args: readonly unknown[]) => {
-          calls.push(() => void (own(of(), name) as Fn)(...args.map(real)));
+          lay(() => void (own(of(), name) as Fn)(...args.map(real)));
           return name === "connect" ? args[0] : it;
         };
         if (PARAMS.has(name)) {
@@ -46,7 +48,7 @@ export async function spread(ctx: BaseAudioContext, draw: (ctx: BaseAudioContext
         return own(of(), name);
       },
       set: (_, name, value) => {
-        calls.push(() => void (of()[name] = real(value)));
+        lay(() => void (of()[name] = real(value)));
         return true;
       },
     });
@@ -60,7 +62,7 @@ export async function spread(ctx: BaseAudioContext, draw: (ctx: BaseAudioContext
       if (typeof name !== "string" || !name.startsWith("create") || name === "createBuffer" || name === "createPeriodicWave") return what;
       return (...args: readonly unknown[]) => {
         let node: Real | null = null;
-        calls.push(() => void (node = (what as Fn)(...args.map(real)) as Real));
+        lay(() => void (node = (what as Fn)(...args.map(real)) as Real));
         return standIn(() => node!);
       };
     },
@@ -72,4 +74,5 @@ export async function spread(ctx: BaseAudioContext, draw: (ctx: BaseAudioContext
     await turn();
     end = performance.now() + PART;
   }
+  through = true;
 }

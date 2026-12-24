@@ -2,6 +2,7 @@
 // makes it a page of our paper, as a card is: an ink frame, the card's letters, a line to write on in the place of the
 // browser's white box, and each card it names a row with its picture, its name and its words.
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { p } from "../skin/palette.ts";
 import { grains, sand } from "../skin/sand.ts";
 import { STONE, STONE_LIT, crestOver, url } from "./stone.ts";
@@ -33,8 +34,8 @@ ${DRAWER} { --line: ${p.ink}; ${SAND_LIT} ${BANK} top: 14px !important; right: 0
 [data-form="phone"] ${DRAWER} { top: 4px !important; border-width: 3px 0 0 3px !important; border-radius: 44px 0 0 0 / 30px 0 0 0; }
 ${DRAWER} :is(h2, .display) { font-family: var(--font-display); color: ${p.ink}; }
 ${DRAWER} > .row button { ${STONE} width: 46px; height: 46px; padding: 0 !important; border-radius: 50% 48% 52% 50% / 52% 50% 50% 48%; font-size: 20px; }
-${DRAWER} [data-region="keepsakes"] [data-words="rules"] { font-size: 16px; line-height: 1.26; }
-${DRAWER} [data-region="keepsakes"] .display { font-size: 19px; line-height: 1.1; }
+${DRAWER} [data-region="keepsakes"] [data-words="rules"] { font-size: ${asText(16)}; line-height: 1.26; }
+${DRAWER} [data-region="keepsakes"] .display { font-size: ${asText(19)}; line-height: 1.1; }
 ${DRAWER} [data-scroll-more] { background: none !important; border: none !important; color: ${p.ink}; }
 ${DRAWER} [data-scroll-more] button { ${STONE} }
 `;
@@ -61,8 +62,8 @@ ${PAGE} input { color: ${p.ink}; caret-color: ${p.ink}; background: linear-gradi
 ${PAGE} input::placeholder { color: ${p.ink}; opacity: .8; }
 ${PAGE} input:focus { background: ${sand.lit}; box-shadow: 0 0 0 3px ${p.ink}; }
 ${PAGE} [data-wiki-body] { scrollbar-width: thin; scrollbar-color: ${p.ink} transparent; padding-right: 14px; }
-[data-form="desk"] ${PAGE} [data-wiki-body] { font-size: 18px !important; line-height: 1.34 !important; }
-[data-form="phone"] ${PAGE} [data-wiki-body] { font-size: 14px !important; }
+[data-form="desk"] ${PAGE} [data-wiki-body] { font-size: ${asText(18)} !important; line-height: 1.34 !important; }
+[data-form="phone"] ${PAGE} [data-wiki-body] { font-size: ${asText(14)} !important; }
 ${PAGE} .wiki-row { border-top: 2px dotted ${faint(38)}; font-family: var(--font-card); padding-block: 9px; }
 ${PAGE} .wiki-row .kw { font-family: var(--font-display); }
 ${LINK} { display: block; width: 100%; padding: 0 !important; text-align: left; }

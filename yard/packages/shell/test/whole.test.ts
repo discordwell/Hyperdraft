@@ -124,7 +124,7 @@ describe("what a page still lacks", () => {
 });
 
 describe("what a game names", () => {
-  it("is fetched in its order, a few at a time, and is nothing once it is here", async () => {
+  it("is fetched in its order, eight at a time, and is nothing once it is here", async () => {
     const asked: string[] = [], come = new Map<string, () => void>();
     vi.stubGlobal("Image", class {
       private url = "";
@@ -133,16 +133,16 @@ describe("what a game names", () => {
       }
       decode = (): Promise<void> => new Promise((on) => come.set(this.url, on));
     });
-    const urls = ["w-1.webp", "w-2.webp", "w-3.webp", "w-4.webp", "w-5.webp"];
+    const urls = Array.from({ length: 10 }, (_, i) => `w-${i + 1}.webp`), first = urls.filter((u) => u !== "w-2.webp").slice(0, 8);
     hasLanded("w-2.webp");
     let [read, all] = [() => {}, false];
     const here = fetchNeeded([...urls, new Promise<void>((on) => (read = on)), null])!;
     void here.then(() => (all = true));
-    expect(asked).toEqual(["w-1.webp", "w-3.webp", "w-4.webp"]);
+    expect(asked).toEqual(first);
     come.get("w-3.webp")!();
     await settled();
-    expect(asked).toEqual(["w-1.webp", "w-3.webp", "w-4.webp", "w-5.webp"]);
-    for (const url of ["w-1.webp", "w-4.webp", "w-5.webp"]) come.get(url)!();
+    expect(asked).toEqual([...first, "w-10.webp"]);
+    for (const url of asked) come.get(url)!();
     await settled();
     expect(all).toBe(false);
     read();

@@ -11,6 +11,7 @@ import { FoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
+import { asItIs } from "./cards.tsx";
 import { DRAWERS } from "./drawers.ts";
 import { called } from "./meant.ts";
 import type { PgObs } from "./shape.tsx";
@@ -19,10 +20,10 @@ import { ART, THING } from "./shape.tsx";
 /** Who a run was lost to (`PgObs.beatBy`), and its name. */
 export type Beater = { readonly foe: string; readonly name: string };
 /** One of her followers. */
-export type Own = { readonly card: string; readonly name: string };
+export type Own = { readonly card: string; readonly tier: number; readonly name: string };
 
 /** Her gang as a run ended with it: every follower of her deck, each as often as she had it. */
-export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.flatMap((c) => (cardOf(game, c.card)?.kind === "follower" ? [{ card: c.card as string, name: called(c) }] : []));
+export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.flatMap((c) => (cardOf(game, c.card)?.kind === "follower" ? [{ card: c.card as string, tier: c.tier, name: called(c) }] : []));
 
 type Form = "desk" | "phone";
 /** How large one of hers is drawn and the room it keeps, how large she is, and how large who beat her is and how far off it hangs. */
@@ -97,8 +98,8 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
   const tip = useTip({ title: props.name, line: "" }, { page: THING.card(props.card), acts: true, focusable: false });
   const vars = { "--late": `${props.late}ms`, "--swim": `${props.swim}ms`, "--dx": `${end.x - at.x}px`, "--dy": `${end.y - at.y}px`, "--beat": `${-610 * i}ms` } as CSSProperties;
   return (
-    <span {...tip} role="img" aria-label={props.name} style={{ position: "absolute", left: at.x - w / 2, top: at.y - h / 2, width: w, height: h, ...vars }}>
-      <span data-by="way" style={{ display: "block" }}>
+    <span {...asItIs(props)} style={{ position: "absolute", left: at.x - w / 2, top: at.y - h / 2, width: w, height: h, ...vars }}>
+      <span data-by="way" {...tip} role="img" aria-label={props.name} style={{ display: "block" }}>
         <span data-by="join" style={{ display: "block" }}>
           <span data-by="turn" style={{ display: "block", scale: `${props.face} 1` }}>
             <span data-by="hang" style={{ display: "block", width: w, height: h }}>

@@ -8,6 +8,7 @@ import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, topTier } from "../../../../packages/core/src/index.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
+import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -85,7 +86,7 @@ type Page = {
   readonly browser: () => () => Tab;
   readonly shown: (tab: Tab) => string;
 };
-type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly steps?: readonly { readonly kind: string; readonly at: string }[] } };
+type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly at?: string; readonly via?: readonly string[] } };
 
 const YARD = join(import.meta.dirname, "../../../..");
 const from = (file: string): string => JSON.stringify(join(YARD, file));
@@ -481,7 +482,7 @@ export const PROOFS: Proofs = {
   // ---- between the fights -------------------------------------------------------------------------------------------------
   "tray-press-twice": {
     says: "fact",
-    shows: "Every tray is bought by two presses in the same place, the first of which takes it up; the button that ends his stay takes one. Bought, its trophy and its card are both his.",
+    shows: "Every tray is bought by the button that pays, and the press before it is on the tray itself, which only takes it up; the button that ends his stay takes one press. Bought, its trophy and its card are both his.",
     run: async () => {
       const { client } = await page();
       const shop = onto("shop", (run) => void (run.gold = 200));
@@ -490,11 +491,11 @@ export const PROOFS: Proofs = {
       expect(trays.length).toBeGreaterThan(1);
       for (const l of trays) {
         const how = client.gestures({ key: l.key, action: l.action }, obs);
-        expect([how.kind, how.steps?.map((x) => x.kind)]).toEqual(["steps", ["click", "click"]]);
-        expect(how.steps![0]!.at).toBe(how.steps![1]!.at);
+        expect([how.kind, how.at, how.via]).toEqual(["click", sel.action(l.key), [sel.goods(l.key)]]);
       }
       const leave = legalActions(game, shop).find((l) => l.action.t === "leaveFence")!;
-      expect(client.gestures({ key: leave.key, action: leave.action }, obs).kind).toBe("click");
+      const go = client.gestures({ key: leave.key, action: leave.action }, obs);
+      expect([go.kind, go.via]).toEqual(["click", undefined]);
       const bought = take(shop, (a) => a.t === "buyRelic");
       expect([bought.run.relics.length - shop.run.relics.length, Object.keys(bought.run.deck).length - Object.keys(shop.run.deck).length]).toEqual([1, 1]);
     },
