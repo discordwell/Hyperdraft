@@ -71,11 +71,11 @@ const steps = (): readonly Told[] => [
     points: '[data-scale="0"], [data-end="0"], [data-breath="0"], [data-card-uid]',
     moves: /^(?:play:c1|lift:0=[1-7])/,
     given: (now) => now.hold[0] > 0 && now.tips === 0,
-    asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 4 rungs, then play BRACE: it costs one of the 2 black keys he has each turn.",
-    then: [(now) => (START - now.h[0] > 4 ? "One arrow has no dot: that rung breaks. Press END TURN and see." : "Now all of it has a dot. Press END TURN.")],
+    asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 4 rungs, then play BRACE.",
+    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "Now all of it has a dot. Press END TURN.")],
     good: (now, was) => health(now) === health(was),
-    answer: "Nothing broke. Rungs are your health. Whoever fell off gets on again: throw them until they all go home.",
-    wrong: () => "One rung broke: it hung too low for his strength. Pull it down 4 rungs at most.",
+    answer: "Nothing broke: rungs are your health. BRACE cost one of the 2 black keys he has each turn. Whoever fell off gets on again: throw them until they all go home.",
+    wrong: () => "It hung too low for his strength, and that broke a rung. Pull it down 4 rungs at most.",
   },
 ];
 

@@ -1,0 +1,44 @@
+// What a player may be told beside the rules: how to play, ways to win, a beginner's mistakes, a line against each foe. Every line is true of the
+// rules as they are; numbers are read from them where a line has one (test/hints.test.ts).
+
+import { BOX, PLAYS } from "../fight/beam.ts";
+
+export const hints = {
+  play: [
+    "On every floor people stand on the piano and want it put down. The number over a head says how much. At 0 he goes home, and when all of them have, you go on up.",
+    "In a turn you play keys to put people and crates where you want them. Then you pull one end down, and they slide. Each place takes off as much as the piano slopes.",
+    "You have one pull a turn that moves somebody. While everybody holds on, pulling is free.",
+    "When the turn ends whoever fell gets on again, most of them where they fell. All that weighs on an end has to be carried there, and so has each rung it hangs low. What nobody carries breaks a rung.",
+    "Rungs are your health for the whole run. Minutes are your money: open doors, resting and offers take them.",
+    "After a floor you take a new key. At the top of the way waits the lift, which goes down when enough people have fallen into it.",
+  ],
+  ways: [
+    { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then the ones that pay for the second slide."], cards: ["andup", "seesaw", "foot", "geton", "again", "rock"], relics: [] },
+    { name: "Crates", lines: [`Put a crate at one end and pull the other down. It rolls through everybody, and takes ${BOX} and its way off each.`], cards: ["upstairs", "through", "longway", "counter", "round"], relics: [] },
+    { name: "Music", lines: ["Get everybody on the lid and keep them there. The more of them sit on it, the more it takes off each."], cards: ["three", "play", "tune", "quiet", "middle"], relics: [] },
+    { name: "One deep pull", lines: ["Pull an end down to its last rung, with a key that has it taken up again for nothing."], cards: ["heave", "hoist", "drop", "near", "straps"], relics: ["oil"] },
+    { name: "Rungs to spend", lines: ["Break your own rungs for more black keys and deeper pulls, end the floor quickly, and mend where nobody is home."], cards: ["myback", "second", "allgot", "ease", "worn"], relics: ["rice"] },
+  ],
+  mistakes: [
+    "You pull first and look at your keys afterwards. Play them first: a pull that moves somebody is your throw for this turn.",
+    "You pull as deep as it goes. Watch END TURN while you drag: from some rung on, each one more costs you one of yours.",
+    "You throw all of them off the same end. They get on again there, and together they are too heavy.",
+    "You throw somebody off the end he stands at. That is two places. Send him over the whole lid.",
+    "You shove somebody into an empty place. Shove him into the next one, and both of them lose.",
+    "You put the crate at the end you pull down. It drops off and hits nobody on the lid. Put it at the other end.",
+    "You keep black keys for later. What is not spent when the turn ends is gone.",
+    "You want everybody off the piano. Somebody who sits in the middle weighs on neither end.",
+    "You take no new keys. The first ten alone seldom get to the lift: take one after nearly every floor, and most of them for the same way to win.",
+    "You forget UNDO. It takes back pulls and keys until you draw a key or end the turn.",
+  ],
+  helps: {
+    sitter: "Throw him off early. He grows heavier each turn he sits, and is as light as he came once he has fallen.",
+    aunt: "She brings a crate each time a turn ends. Roll it through her and the others before the next one comes.",
+    boy: "Any slope takes him. Fallen off, he gets on at the other end, so look what stands there.",
+    widow: `Have her off the lid when the turn ends, or everybody else wants it ${PLAYS} more. A slope of 3 takes her.`,
+    keeper: "While he hangs from an end, pull the other one down: that pulls him onto the lid, and he slides with the rest.",
+    sailor: "Throw him off, and he ties nothing. An end that he has tied can't be pulled, and nobody has to carry it.",
+    night: "He holds on up to a slope of 3, and lies in the middle. Let others run into him: he loses as much as they do.",
+    lift: "Pull her end down. Whoever falls off there lights as many squares as he weighs, so send the heavy ones.",
+  },
+} as const;
