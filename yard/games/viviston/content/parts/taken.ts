@@ -166,31 +166,30 @@ export const doorstop = part({
   metal: { name: "Sealed Off", grip: 4, n: { dry: 1 }, text: "A wound behind it does not bleed." },
 });
 
-/** One blow a turn is all it takes: grip alone is no price, for a tired hand goes and a fresh one comes (asked for so, 2026-12-23). Of two on one thing, the first pays. */
-const plated = (c: C, a: Hand, h: Hit): boolean => {
-  if (passes(h) || (h.loss === 0 && h.through === 0) || a.memo["plated"] === c.s.turn) return false;
-  c.memo(a, "plated", c.s.turn);
-  h.loss = h.through = 0;
-  return true;
-};
+/** It stops so many blows a turn on what it holds, whole, and remembers how hard they were until it throws (`ram`). Of two such hands on one thing, one stops the first blow and the other the second. */
+const rammed = (a: Hand): number => Number(a.memo["ram"] ?? 0);
 export const frontDoor = part({
-  id: "frontDoor", name: "Ram Plate", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { cost: 1 },
-  text: "The first blow each turn on a ship, container, wreck or missile it holds costs this hand {cost} grip, and harms nothing else.",
-  job: "stops one blow, however hard",
-  on: { stop: (c, a, n, h) => { if (plated(c, a, h)) c.grip(a, -n.cost); } },
-  own: {
-    name: "Thicker Plate", grip: 4, text: "A blow smaller than its grip takes no grip.",
-    on: { stop: (c, a, n, h) => { if (plated(c, a, h) && h.n >= c.power(a)) c.grip(a, -n.cost); } },
-  },
-  metal: {
-    name: "Shared Load", grip: 4, text: "If other hands are on it, the strongest of them loses that grip instead.",
-    on: {
-      stop: (c, a, n, h) => {
-        if (!plated(c, a, h)) return;
-        const pays = c.holders(h.id).filter((b) => b.id !== a.id).reduce<Hand | undefined>((p, q) => (p !== undefined && p.grip >= q.grip ? p : q), undefined);
-        c.grip(pays ?? a, -n.cost);
-      },
+  id: "frontDoor", name: "Ram Plate", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { blows: 1 },
+  // What it stops it gives back (asked for so, 2026-12-24).
+  text: "The first blow each turn on what it holds harms nothing. Its next throw is harder by that blow.",
+  job: "gives a blow back as a throw",
+  now: { text: "Its next throw is {sum} harder.", n: (_c, a) => (rammed(a) > 0 ? { sum: rammed(a) } : null) },
+  on: {
+    stop: (c, a, n, h) => {
+      const had = a.memo["plated"] === c.s.turn ? Number(a.memo["stopped"] ?? 0) : 0;
+      if (passes(h) || (h.loss === 0 && h.through === 0) || had >= n.blows) return;
+      h.loss = h.through = 0;
+      c.memo(a, "plated", c.s.turn);
+      c.memo(a, "stopped", had + 1);
+      c.memo(a, "ram", rammed(a) + h.n);
     },
+    weight: (_c, a, _n, w) => w + rammed(a),
+    threw: (c, a) => c.memo(a, "ram", 0),
+  },
+  own: { name: "Thicker Plate", grip: 4, n: { blows: 2 }, text: "The second blow, too." },
+  metal: {
+    name: "Shared Load", grip: 4, text: "Or the next throw of any other hand.",
+    on: { weightOther: (_c, a, _n, w) => w + rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
   },
 });
 
@@ -411,22 +410,21 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { more: 7 },
+  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
-  text: "Can throw a container, wreck or missile in the turn it grabs it. It lands as the turn ends, {more} larger for every other throw of this turn.",
+  text: "Can throw what it grabs at once. It lands as the turn ends, larger by the number of every other throw of this turn.",
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    hurls: (c, a, n, id, to) => {
+    hurls: (c, a, _n, id, to, own) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      // This throw has been counted already.
-      c.grow(x, n.more * (c.s.now.threw - 1), a.id);
+      c.grow(x, (c.s.now.flung ?? 0) - own, a.id);
       c.loft(x, to);
       return true;
     },
-    alsoThrown: (c, x, n) => c.grow(x, n.more),
+    alsoThrown: (c, x, _n, t) => c.grow(x, t.n),
   },
   own: {
     name: "Breaks Up", grip: 4, text: "It hits every ship.",
@@ -439,17 +437,17 @@ export const bigLoudOne = part({
 });
 
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: { less: 1 },
-  // One throw at the whole row (asked for so, 2026-12-24): a hand that only throws harder decides nothing.
-  text: "Can throw a container, wreck or missile in the turn it grabs it. It hits every ship from there to the right, each for its full number.",
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: { more: 7, less: 1 },
+  // One throw at the whole row, harder with each ship it goes through (asked for so, 2026-12-24).
+  text: "Can throw what it grabs at once, through every ship to the right, each {more} harder than the last.",
   job: "one throw through the whole row",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    pierces: (c, _a, _n, id) => c.thing(id) !== undefined,
+    pierces: (c, _a, n, id) => (c.thing(id) ? n.more : undefined),
     fliesOn: (c, _a, _n, id, done) => (c.thing(id) ? behind(c, done.at(-1) ?? null)?.id : undefined) ?? null,
   },
   own: {
-    name: "Comes Round", grip: 7, text: "After the last ship it comes back to this hand, {less} smaller for each ship it hit.",
+    name: "Comes Round", grip: 7, text: "Then it comes back to this hand, {less} smaller for each ship.",
     on: {
       comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
       threw: (c, a, n, t) => { const x = c.thing(t.id); if (x && c.held(a).includes(x.id)) c.grow(x, -n.less * t.hit.length, a.id); },

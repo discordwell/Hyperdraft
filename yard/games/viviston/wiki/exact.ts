@@ -26,9 +26,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Grown, common.
   thickSkin: {
-    as: "A bay with a wound can be unguarded too. The plate stands at that bay, in this hand, and can be moved and thrown like a container. Let go of, it drifts.",
+    as: "What is shown at that bay at that moment, drawn there by a Lure Magnet or not, and the missiles on their way to it. A ship that is caught adds nothing. Where nothing is aimed it cannot grab, and a bay with a wound can be unguarded too. The plate stands at that bay, in this hand, and can be moved and thrown like a container. Let go of, it drifts.",
     own: "As large as the wound was at its largest. The plate stays in this hand, and stands at that bay if the bay is unguarded.",
-    metal: "All blows that are shown at that bay at that moment, added up. Never less than the plate it grows otherwise.",
+    metal: "One of those bays is covered only while nothing stands there itself. Moved to another bay, the plate covers the ones beside that.",
   },
   everybodyPull: {
     as: "A Finger, a Slender Hand, a hand that a Perch holds and a Phantom Limb that has slipped take no place. It changes at every moment with what those hands do. Limp and empty hands add nothing.",
@@ -117,9 +117,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {
-    as: "Nothing goes through to her either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. It costs the grip also while another hand holds this one. A blow at a wound it holds goes in as always.",
-    own: "The grip it has at that moment, with all that is added to it.",
-    metal: "The one with the most grip pays. If there is no other hand on it, this one does.",
+    as: "Nothing goes through to her either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. What it stops adds up until something with this hand on it is thrown, and is lost when this hand is spent. A blow at a wound it holds goes in as always.",
+    own: "What it stops of both adds up.",
+    metal: "Only the next throw, whichever hand throws. It takes all of it along.",
   },
   bootScraper: {
     as: "It is limp after. It cannot take hold of anything. The ship it hits is not one of the others, caught or not. A ship that is caught with no hand on it is caught, too.",
@@ -163,14 +163,14 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, uncommon.
   bigLoudOne: {
-    as: "You name the ship when it throws, and on its way no hand is on it. Every other throw of that turn makes it larger, before it or after it, of any hand and by the words of a part too. A hit is no throw. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
+    as: "You name the ship when it throws, and on its way no hand is on it. Every other throw of that turn makes it larger by what that throw could hurt for, before it or after it, of any hand and by the words of a part too. A ship that is thrown adds its hull. A hit is no throw. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
     own: "Its whole number on each of them, also if the ship you named is gone. Nothing is left of it.",
     metal: "If it lives.",
   },
   longNose: {
-    as: "Ships to the left of the first one are not hit, and one that nothing can reach is passed over. After the last ship it is gone, as after any throw. A ship is thrown as by any hand: at one ship, and not in the turn of the grab.",
-    own: "Also when every ship it hit has broken. What other parts add to the throw does not come back. The hand has not let go, and can throw it again next turn.",
-    metal: "The ships behind are hit for the larger number. Those wrecks are gone, and pay nothing.",
+    as: "The first one is hit for the number as it is. A ship that breaks takes nothing off it. Ships to the left of the first one are not hit, and one that nothing can reach is passed over and adds nothing. After the last ship it is gone, as after any throw. A ship it holds is thrown as by any hand: at one ship, and not in the turn of the grab.",
+    own: "As large as it was in the hand, less what the ships took. Also when every ship it hit has broken. What the ships and other parts add to the throw does not come back. The hand has not let go, and can throw it again next turn.",
+    metal: "The ships behind are hit for that much more. Those wrecks are gone, and pay nothing.",
   },
   niceGun: {
     as: "This is what it does instead of a squeeze, so whatever makes it squeeze makes it strike. The wreck does not get smaller.",
@@ -240,7 +240,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // One place of their own.
   paperweight: {
-    as: "Drawn, it lies in her hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand she draws next turn, that much larger. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
+    as: "Drawn, it lies in her hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand she draws next turn, that much larger. It grows for every ship on its way, whoever threw it. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
     metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
