@@ -334,8 +334,8 @@ numbers are (`PUNCH`); his health is in `content/act2.ts`.
 - **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
   His size on the page is how much is off him.
 - **Landing never makes it worse.** A line hits her back while it lies there as much as once it has landed, so there is no
-  hiding from him by riding on, and nothing against a landing: it even stops them closing in. 100 health is 1 or 2 more in
-  his blow, less than one trick's Block.
+  hiding from him by riding on, and nothing against a landing: it even stops them closing in. Only a line that stays after it has landed
+  (Run It Back) counts again. 100 health is 1 or 2 more in his blow, less than one trick's Block.
 - **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** to be quick: every turn between
   the first big line and the one that fells him costs her that line's blow.
 - **A turn-1 kill** is a line of 3,400 on turn 1.
@@ -356,6 +356,10 @@ These three had his blow go by what he had lost and nothing else. Then half of t
 took nothing from him at any health: they rode behind their Block, which stopped his 8 every turn, and one landing had him
 down, so his blow had never grown. Since then what waits in her line is in it (`waits`). He hits for 8 at the start and not
 10, since many a deck can do nothing about the first turn's blow.
+
+Counted again as he is, by the careful player before twelve other decks that came to his door: 4.0 turns, 15.3 health, 1 of 12
+lost. Two or three strong decks still pay nothing, since their Block grows as fast as his blow; one with little Block
+paid 38.
 
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
