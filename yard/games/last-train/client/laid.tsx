@@ -10,8 +10,8 @@
 
 import type { ReactNode, PointerEvent } from "react";
 import { useSyncExternalStore } from "react";
-import type { ActionKey, Point, Rect } from "../../../packages/shell/src/game.ts";
-import { HELD_TOP, drags, heldAt, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import { drags, heldAt, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import type { Held } from "./ahead.tsx";
 import { ZONE, layKey, liftKey } from "./shape.tsx";
 
@@ -59,27 +59,6 @@ const heldNow = (): string | null => {
   const coupled = d?.from.startsWith(COUPLED) === true;
   return d === null || !(coupled || d.from.startsWith(LAID)) ? null : `${d.uid}|${d.over ?? NAMES.back}|${coupled ? COUPLED : LAID}`;
 };
-
-/**
- * How far the middle of the hand's card lies from the pointer that drags it, as one string: the same all through a drag, but
- * where the page's top holds it down. None of one that hangs clear of a finger: the shell reads there what the finger is on.
- */
-let hung: string | null = null;
-const hangsNow = (): string | null => {
-  const d = drags.get();
-  if (d === null || d.from !== ZONE.hand || d.carried === true || d.at === undefined) return (hung = null);
-  const [x, y] = [Math.round(d.x - d.at.x), Math.round(d.y - d.at.y)];
-  if (d.y - d.grab.y <= HELD_TOP) return hung;
-  return (hung = Math.abs(y) > d.h / 2 + 1 ? null : `${x}|${y}`);
-};
-
-/** How far the middle of a card dragged out of the hand lies from the pointer that has it on the card; null while none is. */
-export function useHangs(): Point | null {
-  const now = useSyncExternalStore(drags.subscribe, hangsNow, hangsNow);
-  if (now === null) return null;
-  const [x, y] = now.split("|").map(Number) as [number, number];
-  return { x, y };
-}
 
 /** The laid card or the coupled one in the air, and where it would go; null for none. */
 export function useLaidHeld(): { readonly card: number; readonly to: LaidTo; readonly coupled: boolean } | null {
