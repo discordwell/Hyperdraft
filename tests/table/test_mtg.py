@@ -12,9 +12,12 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
+from src.cards.mtg import CARDS
+from src.engine.priority import parse_optional_cost
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games._as_cast import as_cast
 from src.table.games._mtg_board import SAID
 from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
@@ -711,6 +714,41 @@ def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
     assert aimed["kind"] == "trigger" and [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
     do(match, "Cast Shock on your Hired Claw")
     assert names(match, "you", "creatures") == ["Demon Wall"]
+
+
+def _waits(cast: str, land: str = "Mountain", foe=("Bear Cub",), **mine) -> tuple[dict, dict, dict]:
+    """(what waits on the stack, its card, the board after it) of a spell cast with six lands of one kind and more."""
+    match = table({"board": [land] * 6 + ["Forest"], **mine}, {"board": list(foe)})
+    since = len(match.steps)
+    do(match, cast)
+    board = next(s.board for s in match.steps[since:] if s.kind == "cast")
+    return board["stack"][0], board["cards"][board["stack"][0]["card"]], match.board()
+
+
+def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
+    """Reported 2026-12-24: the X of a Nature's Rhythm that waited for an answer stood nowhere; nor did a kicker."""
+    item, card, _ = _waits("Cast Nature's Rhythm with X = 2", "Forest", hand=["Nature's Rhythm"], library=["Bear Cub", "Forest"])
+    assert (item["x"], card["cost"], card["printed"]) == (2, "{2}{G}{G}", "{X}{G}{G}")
+    assert "mana value 2 or less" in card["text"] and "mana value 2 or less" in item["text"]
+    for name in ("Burst Lightning", "Firebending Lesson"):
+        for how, cost in (("", "{R}"), (" (kicker {4})", "{4}{R}")):
+            item, card, after = _waits(f"Cast {name}{how} on their Rune-Scarred Demon", hand=[name], foe=["Rune-Scarred Demon"])
+            hurt = next(c for c in after["cards"].values() if c["name"] == "Rune-Scarred Demon")["damage"]
+            assert (card["cost"], re.search(r"deals (\d+) damage", item["text"])[1]) == (cost, str(hurt)), name + how
+            assert item["text"] == card["text"] and "kick" not in card["text"].lower()
+    item, card, _ = _waits("Cast Three Steps Ahead: Draw two", "Island", hand=["Three Steps Ahead"])
+    assert (card["cost"], card["text"]) == ("{2}{U}", "Draw two cards, then discard a card.")
+
+
+def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
+    offers = [c for c in CARDS.values() if parse_optional_cost(c.text) is not None]
+    assert {"Burst Lightning", "Requiting Hex", "Analyze the Pollen", "Deadly Cover-Up"} <= {c.name for c in offers}
+    for card in offers:
+        paid, not_paid = (as_cast(card.text, None, was) for was in (True, False))
+        assert paid != not_paid and not re.search(r"[Kk]ick|\bif (evidence|this spell)|you may pay|instead", paid + not_paid, re.I), card.name
+    for card in CARDS.values():
+        if "{X}" in (card.mana_cost or ""):
+            assert not re.search(r"(?<!\{)\bX\b", as_cast(card.text, 3)), card.name
 
 
 def test_one_attack_with_two_lizards_goes_off_once_for_each_claw():

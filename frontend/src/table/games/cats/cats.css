@@ -337,7 +337,7 @@
 .t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: 0 -5px; box-shadow: 0 0 0 3px #fff6e2, 0 0 0 7px var(--t-accent), 0 10px 16px rgb(15 10 50 / .5); }
 .t-table[data-game=cats] .t-door-foot { align-self: end; color: #fff6e2; }
 .t-table[data-game=cats] .t-door-foot .t-button { background: #2d3a86; color: #fff6e2; border-radius: 12px; outline: 2px dashed rgb(255 246 226 / .5); outline-offset: -5px; box-shadow: 0 3px 7px rgb(15 10 50 / .45); }
-.t-table[data-game=cats] .t-door-foot .t-button:is([aria-checked=true], .t-start) { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
+.t-table[data-game=cats] .t-door-foot .t-button.t-main { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
 .t-table[data-game=cats] .t-door-foot .t-button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 @media (max-height: 880px) { .cats-door > .cats-door-lap { display: none; } }
 @media (min-width: 701px) { .t-table[data-game=cats] .t-seat-decks { grid-template-columns: repeat(6, minmax(0, 1fr)); } } /* six houses, in one row */

@@ -12,6 +12,7 @@ from src.ai.draft.value import value
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 from src.table.game import Happening
+from src.table.games._as_cast import as_cast, bullets
 from src.table.games._blows import blows
 
 STEP = {"mulligan": "mulligan", "untap": "upkeep", "draw": "draw", "main1": "main1", "to combat": "main1", "combat": "begin",
@@ -43,7 +44,7 @@ def board(game: DraftGame, seat: str) -> dict[str, Any]:
     out = {
         "turn": max(1, g.turn), "active": "you" if g.active == me else "foe", "step": STEP[g.step],
         "you": side(game, me, me, show), "foe": side(game, 1 - me, me, show),
-        "stack": [item(g, it, me, show) for it in reversed(g.stack)],
+        "stack": [item(g, it, me, show, cards) for it in reversed(g.stack)],
         "combat": fight(game, me, show), "ask": ask(game, me, show),
         "stops": None if me not in game.people else {"hold": bool(g.wary >> me & 1), "you": [], "foe": []},
     }
@@ -137,12 +138,35 @@ def words_of(cost: D.Cost) -> str:
     return ("{X}" * cost.x) + (f"{{{cost.generic}}}" if cost.generic or not (pips or cost.x) else "") + pips
 
 
-def item(g: D.Game, it: D.Item, me: int, show: Any) -> dict[str, Any]:
-    spell = it.kind == "spell"
-    text = it.label or ("" if not spell else it.card.modes[it.mode].label if len(it.card.modes) > 1 else "")
-    return {"id": it.src if spell else it.id, "card": show(it.src) if it.src in g.obj else None, "name": it.card.name,
+def item(g: D.Game, it: D.Item, me: int, show: Any, cards: dict[str, Any]) -> dict[str, Any]:
+    spell, there, text = it.kind == "spell", it.src in g.obj, it.label or it.card.text
+    if there:
+        show(it.src)
+    if spell:
+        so = _cast_so(g, it)
+        text = so["text"]
+        if there:
+            cards[it.src] = {**cards[it.src], **so}
+    return {"id": it.src if spell else it.id, "card": it.src if there else None, "name": it.card.name,
             "by": "you" if it.ctl == me else "foe", "kind": it.kind if it.kind in ("spell", "ability") else "trigger",
-            "text": text or it.card.text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x or None}
+            "text": text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x if spell and it.card.cost.x else it.x or None}
+
+
+def _cast_so(g: D.Game, it: D.Item) -> dict[str, Any]:
+    """What the card of a spell says and cost with all that was chosen as it was cast: an answer hangs on it."""
+    c, said = it.card, bullets(it.card.text)
+    text = c.text if len(c.modes) < 2 else said[it.mode] if len(said) == len(c.modes) else c.modes[it.mode].label
+    cost = {"flashback": c.flashback, "evoke": c.evoke}.get(it.how) or c.cost
+    if it.kick:
+        cost = cost.plus(c.kicker)
+    x = it.x if cost.x else None
+    out = {"text": as_cast(text, x, None if c.kicker is None else bool(it.kick))}
+    if it.how != "free" and (paid := words_of(cost.with_x(x or 0))) != words_of(c.cost):
+        out.update(cost=paid, printed=c.printed_cost)
+    if x and c.creature and c.enters is not None:       # it comes with so many counters
+        plus = c.enters(g, g.obj[it.src], x)
+        out.update(power=c.p + plus, toughness=c.t + plus)
+    return out
 
 
 def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:

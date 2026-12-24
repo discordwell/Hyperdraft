@@ -113,6 +113,10 @@ class TableGame:
         move). Never a choice the rules give the player."""
         return None
 
+    def tells(self, move: Action) -> bool:
+        """Whether a ``forced`` move is a step of its own, seen like one the person made."""
+        return False
+
     def during(self, game: Any, seat: str) -> list[Happening]:
         """What happened inside the move just applied, in order, as ``seat`` sees it: each is a step of its own after
         the move's (a spell put on the stack and then resolved; blocks, then damage). The first may be of kind "move": it
