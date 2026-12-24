@@ -83,8 +83,12 @@ const SIGNS: NonNullable<OwnPlan["signs"]> = {
   [LAST_STOP]: `${line("M2 20h20M6 20v-8h12v8M4 12h16")}${line("M9 12V8h6v4", 1.8)}`,
 };
 
+/** The cards that have left the offers: a run saved before then plays on with them. */
+const gone = Object.values(game.content.cards).filter((d) => d.type !== "junk" && d.rarity === "special");
+
 export const own: OwnPlan = {
   signs: SIGNS,
+  from: Object.fromEntries(gone.map((d) => [d.id, "No stop has it any more. A run that already had it keeps it."])),
   page: () => ({ note: `Once you've found ${numberWord(LEAN.from)} cards, those of the ${numberWord(LEAN.builds)} builds you hold most come up ${times} times as often as others of their rarity.` }),
   pools,
   stops: {
