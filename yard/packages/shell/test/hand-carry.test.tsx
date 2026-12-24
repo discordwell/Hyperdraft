@@ -38,12 +38,13 @@ beforeEach(() => {
   cancelDrags();
 });
 
-type Kind = "attack" | "skill" | "aimed" | "marks";
-/** A hand of three on a page with these foes: its cards go to either of them, to the table, are aimed at a foe, or mark any number of them. */
+type Kind = "attack" | "skill" | "both" | "aimed" | "marks";
+/** A hand of three on a page with these foes: its cards go to either of them, to the table, to all of these, are aimed at a foe, or mark any number of them. */
 const cardsOf = (kind: Kind, foes: readonly Place[]): HandCard[] =>
   [1, 2, 3].map((uid) => {
     const at = (name: string) => ({ key: `play:${uid}:${name}` as ActionKey, at: name });
     if (kind === "skill") return { uid, face: face(uid), ways: [at(TABLE)] };
+    if (kind === "both") return { uid, face: face(uid), ways: [at(TABLE), ...foes.map((f) => at(f.name))] };
     if (kind === "marks") return { uid, face: face(uid), ways: [], any: { of: foes.map((f) => f.name), go: (marked) => `play:${uid}:${marked.join("+")}` as ActionKey } };
     return { uid, face: face(uid), ...(kind === "aimed" ? { aims: true } : {}), ways: foes.map((f) => at(f.name)) };
   });
@@ -220,6 +221,16 @@ describe("a card a click of the mouse takes up", () => {
     expect(drags.get()).toMatchObject({ uid: 2, from: "hand" });
     await h.page.tells("pointerup", pointer(ON_LEFT, { timeStamp: 2000 }));
     expect(drags.get()).toBeNull();
+  });
+
+  // The stub page gives a card in the row no size, at the page's corner: its middle is as far from the pointer as the press was from there.
+  it("dragged, shows where it goes before it is let go, and goes there: the lit place under the pointer, not the ground its middle hangs over", async () => {
+    const h = await hand("both"), from = { x: 160, y: 700 }, on = { x: 200, y: 390 };
+    await h.page.press("data-hand-card", "1", pointer(from, { buttons: 1 }));
+    await h.page.tells("pointermove", pointer(on, { buttons: 1 }));
+    expect([drags.get(), handNow.get()]).toMatchObject([{ x: 40, y: 6, over: "left" }, { over: "left", key: "play:1:left" }]);
+    await h.page.tells("pointerup", pointer(on, { timeStamp: 2000 }));
+    expect([sent(), drags.get()]).toEqual([["play:1:left"], null]);
   });
 
   it("does not go with the mouse where the game did not take it up", async () => {

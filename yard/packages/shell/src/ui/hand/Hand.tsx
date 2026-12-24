@@ -575,7 +575,7 @@ export function Hand(props: HandProps) {
       away: true,
       blocked: () => latest.current.blocked,
       aims: aims(held),
-      over: (x, y, low, reach) => latest.current.under(uid, x, y, low, reach),
+      over: (x, y, low, reach, pointer) => latest.current.under(uid, x, y, low, reach, pointer),
       stands: (over) => latest.current.stands(uid, over),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held.at ?? held),
       onLost: () => latest.current.lost(uid),
@@ -585,12 +585,12 @@ export function Hand(props: HandProps) {
   };
   const now = {
     blocked,
-    under: (uid: number, x: number, y: number, low: number | null, reach: number): string | null => {
+    under: (uid: number, x: number, y: number, low: number | null, reach: number, pointer: Point): string | null => {
       const card = cardAt(uid);
       if (card === null) return null;
       const o = designRect(root.current);
       const spots = spotsOf(card, wanted(card), markedOf(uid));
-      const over = spotUnder(spots, row, props.table.rect, x - o.x, y - o.y, low === null ? null : low - o.y, reach);
+      const over = spotUnder(spots, row, props.table.rect, x - o.x, y - o.y, low === null ? null : low - o.y, reach, { x: pointer.x - o.x, y: pointer.y - o.y });
       return aims(card) ? aimedOver(spots, over) : over;
     },
     stands: (uid: number, over: string): Rect | null => {
@@ -691,7 +691,7 @@ export function Hand(props: HandProps) {
     const from = designPoint(now.at.clientX, now.at.clientY), aimed = aims(up), reach = aimed ? SEAM : nearMiss(now.card);
     // It is over nothing as near as this to the click that took it up, so the second of two quick ones never plays it (`CLICK`).
     const over = (x: number, y: number): string | null => {
-      const on = Math.hypot(x - from.x, y - from.y) < CLICK.near ? null : latest.current.under(now.uid, x, y, null, reach);
+      const on = Math.hypot(x - from.x, y - from.y) < CLICK.near ? null : latest.current.under(now.uid, x, y, null, reach, { x, y });
       return on === null || latest.current.onControl(now.uid, on, { x, y }) ? null : on;
     };
     carrying.current = { uid: now.uid, stop: carry({ uid: now.uid, from: "hand", card: now.card, at: now.at, aims: aimed, over, onLost: () => latest.current.lost(now.uid) }) };
