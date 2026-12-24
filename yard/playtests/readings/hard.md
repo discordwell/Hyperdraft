@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 19:13 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 19:14 UTC. Renewed whenever a game is counted again.
 
 **How many of a beginner's runs end in Act 1:** Last Train 12 of 40, Harrow 15 of 40, Pelagic 33 of 40, Mothlight 16 of 40, Only Skating 9 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40, Moult 72 of 72. A beginner wins 0 to 30 of 100 runs.
 
@@ -9,7 +9,7 @@ Whole runs on Hard, 24 December 2026, 19:13 UTC. Renewed whenever a game is coun
 | Last Train | 15 of 20 (0 / 2 / 3) | 13 of 20 (3 / 4 / 0) | 5 of 40 (12 / 16 / 7) | `a8ee41b7e`, 24 Dec |
 | Harrow | 9 of 20 (0 / 3 / 8) | 9 of 20 (1 / 3 / 7) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest), 24 Dec; `339ec23b7` (by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
 | Pelagic | 9 of 20 (1 / 2 / 8) | 7 of 20 (2 / 7 / 4) | 0 of 40 (33 / 7 / 0) | `aa7fa108f` (strongest, by habit), 24 Dec; `2f8cee671` (beginner), 24 Dec |
-| Mothlight | 10 of 20 (1 / 3 / 6) | 4 of 20 (1 / 8 / 7) | 0 of 40 (16 / 24 / 0) | `210c32ca6` (strongest, beginner), 24 Dec; `4286d7673` (by habit), 24 Dec |
+| Mothlight | 10 of 20 (1 / 3 / 6) | 5 of 20 (1 / 8 / 6) | 0 of 40 (16 / 24 / 0) | `210c32ca6`, 24 Dec |
 | Only Skating | 14 of 20 (0 / 1 / 4 / 1) | 11 of 20 (2 / 2 / 4 / 1) | 12 of 40 (9 / 15 / 3 / 1) | `4dd27c423` (strongest, beginner), 24 Dec; `ab75af653` (by habit), 24 Dec |
 | Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 38 (5 / 31 / 2) \* | `826ff2068`, 24 Dec |
 | Delve! | 12 of 20 (0 / 6 / 2) | 12 of 20 (0 / 4 / 4) | 0 of 40 (11 / 25 / 4) | `1be741fbc` (strongest), 24 Dec; `826ff2068` (by habit, beginner), 24 Dec |
