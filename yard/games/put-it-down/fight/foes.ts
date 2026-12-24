@@ -48,7 +48,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   running: { act: 1, rank: "fight", foes: ["boy", "widow"] }, // 2.6, 15.5 (80% won)
   noon: { act: 1, rank: "fight", foes: ["night", "widow"] }, // 5.2, 12.8 (90% won)
   recital: { act: 1, rank: "fight", foes: ["sailor", "widow"] }, // 4.4, 15.9 (80% won)
-  shore: { act: 1, rank: "fight", foes: ["sailor", "boy"] }, // 3.5, 8.7
+  shore: { act: 1, rank: "fight", foes: ["sailor", "boy"] },
   night: { act: 1, rank: "hard", foes: ["night", "keeper", "aunt"] }, // 8.3, 22.4 (18% won)
   party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.8, 23.1 (8% won)
   meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.3, 22.6 (15% won)

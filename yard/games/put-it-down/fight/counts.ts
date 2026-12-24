@@ -27,8 +27,6 @@ function paysOf(f: Fight, uid: string): readonly [once: number, each: number] {
   const { id, level } = cardOf(f, uid);
   for (const u of words.face(id, level).does as readonly { readonly v: string; readonly n: number; readonly each?: number; readonly more?: number }[]) {
     if (u.each !== undefined) return [u.n, u.each];
-    if (u.v === "tune") return [u.n, u.more!];
-    if (u.v === "worn") return [u.n, u.n];
   }
   return [0, 0];
 }
