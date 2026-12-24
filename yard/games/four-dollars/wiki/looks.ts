@@ -75,7 +75,7 @@ export const RELIC_LOOKS: Looks = {
 const WORN: Readonly<Record<string, readonly string[]>> = {
   sewer_rat: ["in_a_pack", "in_the_dark"], the_new_man: ["his_coffee"], stumpy_regan: ["holds_the_glass"], the_doorman: ["holds_the_glass"], man_with_a_bag: ["has_the_money"], cyril_voss: ["on_the_line"],
   breakwater_bootlegger: ["in_the_light", "in_the_dark"], breakwater_torpedo: ["in_the_light", "in_the_dark"], roxy_dick: ["cant_see_you"], roxy_torpedo: ["cant_see_you"], julian_voorhees: ["hand_in_his_pocket"],
-  soldier_dace: ["numb"], ferry_bootlegger: ["on_the_crate"], narrows_man: ["wont_go_first"], the_owls_doorman: ["hard_head"], alden_rooke: ["hates_long_answers"],
+  deep_shift: ["nells_man"], sandhog: ["nells_man"], soldier_dace: ["numb"], ferry_bootlegger: ["on_the_crate"], narrows_man: ["wont_go_first"], the_owls_doorman: ["hard_head"], alden_rooke: ["hates_long_answers"],
   the_colonel: ["alive"], the_widow: ["alive"], the_typist: ["alive"], the_banker: ["alive"], the_priest: ["alive"],
 };
 
