@@ -309,7 +309,7 @@ describe("the wiki", () => {
     const to = (text: string) => leadsTo(text, undefined, true);
     expect(to("It hits the next ship.")).toContain("t:next");
     for (const other of ["Caught through the next turn.", "Filled at the next draw.", "It stays so until the next."]) expect(to(other), other).not.toContain("t:next");
-    expect(to("Grow one part further.")).toContain("t:further");
+    expect(to("Make one part better.")).toContain("t:further");
     expect(to("Of two as large, the one further left.")).not.toContain("t:further");
     expect(to("A wound gets smaller.")).toContain("t:number");
     for (const other of ["Can't be hurt while a smaller one stands.", "It makes its blows 2 larger."]) expect(to(other), other).not.toContain("t:number");

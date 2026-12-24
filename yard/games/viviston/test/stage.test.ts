@@ -1337,6 +1337,21 @@ test("the first time a container of hers is gone it says what they are for, besi
   stage.dispose(); Made = usual;
 });
 
+// "End the turn" is no press on the board: a hand's way to a ship, begun before it, went on beside the next turn's words about a container, and came from beyond the page, for that hand was gone (2026-12-24).
+test("a movement that is shown ends with the turn, and beside a line that has one of its own only that one is shown, from a hand that is there", async () => {
+  vi.resetModules(); const usual = Made; ({ Stage: Made } = await import("../client/fight/stage.ts")); const { learnt } = await import("../client/fight/teach.ts");
+  try {
+    for (const what of ["fling", "half", "caught", "idle", "slips", "full", "drifts"]) learnt(what);
+    const s = board({ hand: ["palm", "palm"], deck: Array.from({ length: 8 }, () => "palm"), foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 9, rib: 1, in: 1 }] }], crates: 3, turn: 1 }), stage = up(), at = (x: State): Fight => x as unknown as Fight, seen = stage as unknown as { p(id: string): Spot; lesson: { readonly move: { readonly key: string; readonly who: string } } | null };
+    const page = (x: State, more: Partial<Shown> = {}): Shown => ({ see: at(x), next: at(x), played: null, clock: () => null, legal: new Set(keys(K, x)), ...more }); let t = 0; const sits = (until: () => boolean, most = 15000): void => { for (const end = t + most; t < end && !until(); ) frame?.((t += 50)); };
+    stage.show(page(s)); await opens(stage); sits(() => seen.lesson !== null); expect(seen.lesson?.move.key).toMatch(/^grab:a\d+:f1$/);
+    const ended = step(K, s, "end"), after = ended.state, played = { n: 1, key: "end", events: ended.events as readonly Ev[] }, legal = keys(K, after); expect(after.arms.some((a) => a.id === seen.lesson!.move.who)).toBe(false);
+    stage.show(page(s, { next: at(after), played, clock: () => 0, legal: new Set() })); frame?.((t += 50)); stage.show(page(after, { played })); const shown = new Set<string>();
+    sits(() => { if (seen.lesson !== null) { const { key, who } = seen.lesson.move, { x, y } = seen.p(who); shown.add(key); expect(legal).toContain(key); expect(x > 0 && x < 1728 && y > 0 && y < 934, `${key} begins on the page`).toBe(true); } return false; }, 9000);
+    expect(noted).toMatch(/^This blow is 9\. A container held in front of its bay takes/); expect([...shown]).toEqual([expect.stringMatching(/^grab:a\d+:c\d+$/)]); stage.dispose();
+  } finally { Made = usual; }
+});
+
 test("her wounds are red when they take all she has left in the turn after, and not before", async () => {
   for (const [blood, red] of [[60, false], [17, true]] as const) {
     const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], wounds: { 1: 4, 2: 5 }, blood, turn: 2 }), stage = up();

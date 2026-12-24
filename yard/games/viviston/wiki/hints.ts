@@ -51,7 +51,7 @@ export const hints: Hints = {
   ways: [
     {
       name: "One great hand of Palms", cards: ["palm"],
-      lines: ["Grow your Palms into Paired ones: each has more grip for every other Palm you have.", "Send none of them home. All on one ship, they catch nearly any, and they are at their best against prison ships and great ships."],
+      lines: ["Grow your Palms into Paired ones: each has more grip for every other Palm you have.", "Leave none of them behind. All on one ship, they catch nearly any, and they are at their best against prison ships and great ships."],
     },
     {
       name: "Throw at everybody", cards: ["bigLoudOne", "letterbox", "sling"],
@@ -75,7 +75,7 @@ export const hints: Hints = {
     "You only hold a caught ship. Next turn throw it at another, and both lose hull. Until then it can take a blow in front of a bay.",
     "You end the turn as soon as the last ship breaks. A free hand can still grab its wreck, and what drifts is lost.",
     "You graft every part you see. Each takes a cubicle, and your best hands come less often. If none fits, eat the wreck or strip it.",
-    "You put off growing. A part grown further helps far more than one more plain part, so do it in the drift or at a dock.",
+    "You put off making parts better. A better part helps far more than one more plain part, so do it in the drift or at a dock.",
     "You go round every prison ship. The fight is harder, but it frees somebody who can come aboard and help for the rest of the run.",
   ].map(say),
   helps: Object.fromEntries(Object.entries(HELPS).map(([id, text]) => [id, fill(text, KINDS[id]?.n ?? {})])),

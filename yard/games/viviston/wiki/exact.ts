@@ -7,7 +7,7 @@ export type Exact = { /** As it comes, and grown further too. */ readonly as?: s
 export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
-    own: "A third Palm on that ship ends it for all of them, until one lets go. Other hands make no difference. A Palm that has grown further is still a Palm.",
+    own: "A third Palm on that ship ends it for all of them, until one lets go. Other hands make no difference. A Palm that was made better is still a Palm.",
     metal: "By the grip it has at that moment, all in one hit. It has then let go.",
   },
   seam: {
@@ -383,7 +383,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is asked each time the ship is hurt or loses pull while this hand is on it.",
   },
   growingPains: {
-    as: "It has grown further the same way, has the grip printed there, and still holds that hand. Words that begin with \"When it grabs\" do not happen now. For this, an empty hand can be taken hold of too.",
+    as: "It was made better the same way, has the grip printed there, and still holds that hand. Words that begin with \"When it grabs\" do not happen now. For this, an empty hand can be taken hold of too.",
     own: "It must hold something as the fight ends.",
     metal: "While it holds that ship, caught or not, the blows it showed. If the ship is not caught, it still strikes its own as well.",
   },
@@ -398,7 +398,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
   colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. Of two as large, the one further left. A wound that closes so in a hand has closed in that hand.",
-  esperanza: "As she comes aboard, you choose a hand and the way it grows, before anything else is asked. If no hand of yours can grow further, nothing is asked. When a part grows further, the same part joins once more, as it was before: not grown further, or, where Doctor Weight opens a grown one, grown the first way. If no cubicle is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
+  esperanza: "As she comes aboard, you choose a hand and the way it gets better, before anything else is asked. If no hand of yours can be made better, nothing is asked. When a part gets better, the same part joins once more, as it was before: not made better, or, where Doctor Weight opens a second way, made better the first way. If no cubicle is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
   szabo: "At each wreck you then have two choices: graft it, or eat and strip it. The half is rounded up.",
   petty: "A wound opens when a blow, or something of ours, gets through to that bay for the first time in the fight. A wound that is there and gets larger is not a new one, and a bay that has paid once pays no more. The container is one like any other until the fight ends: it can be held, thrown and moved.",
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
@@ -413,7 +413,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   wiebke: "One in each of the two strongest hands. Half of the number, rounded up. Each of them pays like a whole one.",
   norm: "Each hand gives what it would give as the turn ends, and gives it again then. A hand that holds more than one ship or wound squeezes them all. Every throw and every hit that takes hull off a ship shoves it, and so does whatever else hurts it. A ship whose card says that nothing shoves it stays where it is.",
   bernadette: "From the grab on. As soon as a second hand holds the ship, its pull is what it always was, for all of them; once that one lets go, it is caught again.",
-  obuya: "In the drift, for that many days more than growing a part further takes there. The part then has the words of both ways.",
+  obuya: "In the drift, for that many days more than it takes there to make a part better. The part then has the words of both ways.",
   usher: "It has its printed grip again with all it gained for the fight, and as many new hands come as if it had gone. A Hauling Hook is no use for a turn.",
   wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",
   maud: "Every hand that is empty as the turn ends, also one that threw, hit or let go. One hurt for each, before anything bleeds, and half of an odd grip is rounded up. After that they go among the spent like any empty hand.",

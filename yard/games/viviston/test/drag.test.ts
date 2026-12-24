@@ -222,7 +222,7 @@ test("that a full hand can go over to something else is said once, when no empty
 test("where a shot comes to an open rib, a container is said to stop it, once", () => {
   for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
-  const said = { what: "cover", at: "w1", text: "This bay is struck for 9. A container held in front of it takes 7 of it." };
+  const said = { what: "cover", at: "w1", text: "This blow is 9. A container held in front of its bay takes 7 of it." };
   expect(line(at(70), rules, null)).toEqual(said);
   expect(line(at(70, 5), rules, null)?.text).toContain("takes all of it.");
   // Not with no hand for it, no container, or something there already.
@@ -355,9 +355,9 @@ test("a lesson stands by the thing it was said of, for its time, and no longer",
   // Nobody has seen it yet: there was no room for it.
   expect(stays({ ...ours, turn: null }, ours, 6)).toBe(true);
   // Its numbers are those of this moment, not those it was first said with.
-  const rib = { what: "cover", at: "w1", text: "This bay is struck for 19.", turn: 3 };
-  expect(asNow(rib, { what: "cover", at: "w1", text: "This bay is struck for 13." })).toEqual({ ...rib, text: "This bay is struck for 13." });
-  expect(asNow(rib, { what: "cover", at: "w2", text: "This bay is struck for 7." })).toBe(rib);
+  const rib = { what: "cover", at: "w1", text: "This blow is 19.", turn: 3 };
+  expect(asNow(rib, { what: "cover", at: "w1", text: "This blow is 13." })).toEqual({ ...rib, text: "This blow is 13." });
+  expect(asNow(rib, { what: "cover", at: "w2", text: "This blow is 7." })).toBe(rib);
 });
 
 test("a Duellist that has had its one hand this turn says so, to a hand and to what is thrown", () => {

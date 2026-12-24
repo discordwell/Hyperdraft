@@ -8,7 +8,7 @@ import { PEOPLE } from "../story/people.ts";
 import { SIGNALS } from "./signals.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
-const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", grown further our way" : ", grown further the metal's way");
+const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", made better your own way" : ", made better the metal's way");
 
 // Short, for they stand on the chart while they are so, where all else is a mark and its number (asked for so, 2026-12-23).
 export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
@@ -43,12 +43,12 @@ const inShort = (u: Use): string => {
     case "heal": return `${n} blood`;
     case "lights": return `${many(n, "light")} of the city`;
     case "card": return CALLED[id]?.name ?? id;
-    case "gain": return `${CALLED[id]?.name ?? id} aboard`;
-    case "person": return "somebody aboard";
-    case "further": return "one part grown further";
+    case "gain": return `${CALLED[id]?.name ?? id} comes aboard`;
+    case "person": return "somebody comes aboard";
+    case "further": return "one part made better";
     case "parts": return `a ${u["rarity"] ?? "new"} part`;
     case "next": return "a first turn on which they do nothing";
-    case "promise": return `${brings(id)[0]} an act later`;
+    case "promise": return `${brings(id)[0]} one act later`;
     default: throw new Error(`a promise has no words for "${u.v}"`);
   }
 };
@@ -80,9 +80,9 @@ export const RUN_WORDS: RunWords = {
   },
   card: (name, way, came) => `${name}${further(way)} joins us${(now(came)?.over ?? 0) > 0 ? `: no cubicle is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
   lose: (name) => `${name} leaves us`,
-  further: () => "One part grows further",
-  twin: () => "It has a twin, as it was before",
-  home: () => "One of our parts goes home, and we say which",
+  further: () => "One part gets better",
+  twin: () => "You also keep the old one",
+  home: () => "You leave one part here, and choose which",
   parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of our own"}`,
   person: (came) => {
     const it = now(came);
@@ -95,7 +95,7 @@ export const RUN_WORDS: RunWords = {
   know: (what) => KNOW_WORDS[what],
   // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
   // It read two ways, as if some of it came by itself: it is a choice, and says so (asked for so, 2026-12-23). What has an "and" in it stands last.
-  promise: (id) => `Next act, at the first signal, we choose: ${brings(id).toSorted((a, b) => Number(a.includes(" and ")) - Number(b.includes(" and "))).join(", or ")}`,
+  promise: (id) => `At the first signal of the next act you choose: ${brings(id).toSorted((a, b) => Number(a.includes(" and ")) - Number(b.includes(" and "))).join(", or ")}`,
   shown: (n) => `A wreck shows ${many(n, "part")} more`,
   eats: (percent) => `Eating a wreck gives ${percent}% more blood`,
   strips: (n) => `Stripping a wreck gives ${many(n, "container")} more`,
@@ -103,5 +103,5 @@ export const RUN_WORDS: RunWords = {
   prices: (n) => (n < 0 ? `Everything at a dock costs ${many(-n, "container")} less` : `Everything at a dock costs ${many(n, "container")} more`),
   grows: (n) => `We have ${many(n, "part")} more to choose from when we grow one`,
   feasts: () => "A wreck we eat is stripped as well",
-  bothWays: (n) => `In the drift a part that has grown further can grow its other way, too, for ${many(n, "day")} more, and then has both upgrades at once`,
+  bothWays: (n) => `In the drift a part that was made better can be made better the other way too, for ${many(n, "day")} more, and then has both upgrades at once`,
 };

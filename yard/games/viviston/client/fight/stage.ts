@@ -312,7 +312,7 @@ export class Stage {
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
   /** When somebody last did anything, and the movement being shown to one who has not. */
-  private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. Nobody sits while a turn plays: what is shown to one who does began at a hand that had no place yet (2026-12-23). */ private sat = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: (Line & { readonly turn: number | null }) | null = null;
+  private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. Nobody sits while a turn plays: what is shown to one who does began at a hand that had no place yet (2026-12-23). */ private sat = 0; /** The movement that is shown, since when, and the line it belongs to (null: to none). */ private lesson: { readonly move: Move; readonly from: number; readonly of: string | null } | null = null; private said: (Line & { readonly turn: number | null }) | null = null;
   /** Why something did not go where it was put, until the next press; and where the pointer was left after a drop: until it moves it points at nothing. */
   private refusal: (Line & Refusal & { readonly spot?: Spot }) | null = null; /** Since when it stands there. */ private refusedAt = 0; private rested: Spot | null = null;
   private readonly vista: HTMLImageElement | null;
@@ -3261,7 +3261,7 @@ export class Stage {
   private teach(t: CanvasRenderingContext2D, v: Fight): void {
     const s = this.shown as Shown;
     // No word stands on a board whose ships are still coming, or going.
-    if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); return; }
+    if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); this.lesson = null; return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
     const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo, s.act);
@@ -3277,11 +3277,13 @@ export class Stage {
     }
     // The movement, once, to one who sits still. The lesson shows each one it asks for, as long as it waits for it.
     // Not beside a line that has a movement of its own: that one is shown, or the words said one thing and the hand did another (2026-12-24).
-    const { said } = this, own = said !== null && /^(fling|cover|wound|wreck)/.test(said.what);
+    const { said } = this, own = said !== null && /^(fling|cover|wound|wreck)/.test(said.what), of = own ? said.what : null;
+    // One that was begun beside another line, or for a hand that has gone since, stops: a turn ended by its button left it running, and it came from beyond the page to a ship while the words spoke of a container (2026-12-24).
+    if (this.lesson !== null && (this.lesson.of !== of || !s.legal.has(this.lesson.move.key))) this.lesson = null;
     if ((leads() ? s.legal.size > 0 && !s.legal.has(END) : !known("move") && !own) && this.lesson === null && this.grab === null && this.sat > (!leads() ? 8 : /* what comes after the last word */ [...s.legal].every((k) => k.startsWith("stow:")) ? 0.8 : 1.6)) {
       const key = this.o.rules.best(s.see, [...s.legal]) ?? (leads() ? [...s.legal][0] ?? null : null), move = key === null ? null : moveOf(key);
       this.sat = 0;
-      if (move !== null) this.lesson = { move, from: this.now };
+      if (move !== null) this.lesson = { move, from: this.now, of };
     }
     // What a line speaks of is shown, once, to one who sits before it: the first ship that can be thrown, a container for the rib that is hit, a hand for a wound, and a wreck into a cubicle.
     const shown = said === null ? "" : `${said.what} shown`, fights = this.o.rules.over(v) === null;
@@ -3289,7 +3291,7 @@ export class Stage {
       const all = [...s.legal].map((q) => ({ q, to: thingOf(v, q.split(":")[2] ?? "") })), crates = all.filter(({ q, to }) => q.startsWith("grab:") && to?.kind === "crate" && to.home !== null), near = crates.filter(({ to }) => `w${to?.home}` === said.at);
       const key = this.o.rules.best(s.see, (said.what === "fling" ? all.filter(({ q }) => q.startsWith(`throw:${said.at}:`)) : said.what === "wreck" ? all.filter(({ q }) => q.startsWith(`stow:${said.at}:`)) : said.what.startsWith("wound") ? all.filter(({ q }) => q.startsWith("grab:") && q.endsWith(`:${said.at}`)) : near.length > 0 ? near : crates).map(({ q }) => q)), move = key === null ? null : moveOf(key);
       this.sat = 0;
-      if (move !== null) { learnt(shown); this.lesson = { move, from: this.now }; }
+      if (move !== null) { learnt(shown); this.lesson = { move, from: this.now, of }; }
     }
     // Whatever is done meanwhile is what one looks at: the line ran on over a breaking ship.
     if (this.busy || !fights) this.lesson = null;

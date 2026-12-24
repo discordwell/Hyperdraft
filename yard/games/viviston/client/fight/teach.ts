@@ -73,7 +73,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
   say("ship", calls, "Break the three ships it sends, and it breaks with them. Nothing else hurts it.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
-  say("light", rules.dims(f) ? END : undefined, `Every turn we end from now on puts out a light. That's one mirror fewer to burn them with${(f.city ?? 0) > 0 ? "" : " in the last fight"}.`);
+  say("light", rules.dims(f) ? END : undefined, `Every turn from now on puts out a light. Each light left helps${(f.city ?? 0) > 0 ? "" : " in the last fight"}.`);
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
   const free = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null);
   say("wound", rib < 0 ? undefined : `w${rib}`, `Bleeds ${f.wounds[rib]?.n ?? 0} a turn, less the grip of a hand on it.`);
@@ -89,7 +89,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It strikes from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes.
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null);
-  say("cover", hit !== null && crate !== undefined && free ? `w${hit.rib}` : undefined, `This bay is struck for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
+  say("cover", hit !== null && crate !== undefined && free ? `w${hit.rib}` : undefined, /* it stands beside the way of the blow, far from the bay */ `This blow is ${hit?.n ?? 0}. A container held in front of its bay takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
   say("late", f.foes.find((x) => x.kind === "usualChannels" && !rules.caught(f, x)), "Until it is caught, what our first two hands do comes a turn late. Only hits come at once.");
   const more = harderAt(f.lights ?? Infinity);

@@ -158,7 +158,7 @@ export const PEOPLE = {
     tier: "ship", looks: "gland",
     // The words, and that the first one comes as she does: asked for so by the lead, 2026-12-23. By name, since "she" is the ship.
     run: {
-      n: {}, text: "When Esperanza comes aboard, a hand of yours grows further. Each time one does, you get a second one, as it was before.", asks: { text: "The second one takes the room of a container." },
+      n: {}, text: "When Esperanza comes aboard, a hand of yours gets better. Each time a hand gets better, you also keep the old one.", asks: { text: "The old one takes the room of a container." },
       when: [{ on: "gained", does: [{ v: "further" }] }, { on: "furthered", does: [{ v: "twin" }] }],
     },
   },
@@ -383,7 +383,7 @@ export const PEOPLE = {
   },
   obuya: {
     tier: "ship", looks: "gland", great: true,
-    run: { n: { days: 2 }, text: "A hand that has grown further can grow its other way, too. It then has both upgrades at once.", asks: { text: "The other way takes {days:word} days more." }, always: [{ v: "bothWays", n: 2 }] },
+    run: { n: { days: 2 }, text: "A hand that was made better can be made better the other way, too. It then has both upgrades at once.", asks: { text: "The other way takes {days:word} days more." }, always: [{ v: "bothWays", n: 2 }] },
   },
   usher: {
     tier: "signal", looks: "bell", great: true,
