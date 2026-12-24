@@ -15,7 +15,7 @@ export const INTRO: IntroData = {
     { picture: "scene/open-1", lines: ["When you outgrow your shell you climb out of it, and for three days you’re soft. Somebody has to mind the door."] },
     { picture: "scene/open-2", lines: ["Perkin Loy minded mine. He unlocked it, and walked out in my shell."] },
     { picture: "scene/open-3", lines: ["He’s been Dame Gunnora Tull for eleven years. They say I’ve improved."] },
-    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Dame Gunnora Tull minds the door."] },
+    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Perkin Loy will be minding the door."] },
   ],
 };
 

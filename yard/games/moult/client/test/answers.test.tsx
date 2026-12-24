@@ -163,12 +163,12 @@ it("the Moult button says that the Thumb-splitter's arm comes down on a bare bod
     if (state.screen.screen !== "encounter") throw new Error("no fight");
     state.screen.enc.player.block = 20;
     const o = engine.observe(state) as Tried;
-    return climbWords(viewOf(encounterOf(o)!)!, { then: o.climb!, hit: undefined, ends: null });
+    return climbWords(viewOf(encounterOf(o)!)!, { then: o.climb!, hit: undefined });
   };
-  expect(says(start)).not.toContain("folded back");
+  expect(says(start)).not.toContain("arm");
   const turn = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
   if (!turn.ok) throw new Error("no second turn");
-  expect(says(turn.state)).toContain("The Thumb-splitter's arm is still folded back: the next card you play brings it down on a bare body.");
+  expect(says(turn.state)).toContain("Your next card brings the Thumb-splitter's arm down on a bare body.");
 });
 
 // Whom the Headsman cuts is no word in his sign: the hatchet and its number lie with whoever it is (2026-12-23).
