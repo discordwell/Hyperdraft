@@ -169,7 +169,7 @@ SAYS: dict[str, Says] = {
         "You took a Prize card for the Knock Out, and with six of them you win.": lambda o: o.you["prizes_taken"] >= 1,
         "A Knock Out gives you a Prize card, and with six of them you win.": lambda o: o.you["prizes_taken"] == 0,
         "Choose who begins, because whoever does cannot attack at once.": lambda o: {m.label for m in o.lit} == {"Go first", "Go second"},
-        "Give the Energy you found to a Pokémon on your Bench.": lambda o: o.all("pick") and all(set(m.targets) <= {*o.you["bench"]} for m in o.lit),
+        "Touch a Pokémon on your Bench to give it the Energy, then press Attach.": lambda o: o.all("pick") and all(set(m.targets) <= {*o.you["bench"]} for m in o.lit),
         "Take two, and they come straight to your Bench.": lambda o: o.board["ask"]["source"] == "Tandem Unit",
     },
     "depths": {
@@ -188,7 +188,7 @@ SAYS: dict[str, Says] = {
         "Their cat is hidden, so answer with a cat you do not mind losing.": lambda o: o.all("answer") and o.board["trick"]["covered"],
         "The smaller number wins this time, so answer with {card}.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
         "They played first, so answer with {card}, who takes both cats home.": lambda o: o.all("answer") and o.both(),
-        "They played first, so answer with {card}, because the bigger number takes both cats home.": lambda o: o.all("answer") and o.both(),
+        "Answer their cat with {card}, because the bigger number takes both cats home.": lambda o: o.all("answer") and o.both(),
         "They played first, so answer with {card}, who has the bigger number.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
         "None of your cats can win this, so answer with one you do not mind losing.": lambda o: o.all("answer") and not any(o.wins(m) for m in o.open),
         "They played first, so answer with any cat you like.": lambda o: o.all("answer") and o.board["leader"] == "foe",
@@ -212,7 +212,7 @@ SAYS: dict[str, Says] = {
         "That was a lie, which burned your cards, so end your turn and then draw.": lambda o: o.all("end_turn") and o.lied(),
     },
     "draft": {
-        "Drag a land onto the table, because lands pay for your cards.": lambda o: o.all("land"),
+        "Drag a land onto the table, because lands pay for your cards.": lambda o: o.all("land") and {m.source for m in o.lit} == {*o.you["first_lands"]},
         "Keep this hand if two or more of its cards are lands.": lambda o: o.all("keep"),
         "Drag {card} onto the table, and your lands pay for it.": lambda o: o.all("cast") and o.body(),
         "Play a land first, because you may play one each turn.": lambda o: o.all("land") and o.you["land_drop"],

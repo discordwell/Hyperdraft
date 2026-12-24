@@ -22,7 +22,7 @@
   ],
   "else": [
     { "say": "Choose who begins, because whoever does cannot attack at once.", "do": { "kind": "pick" }, "if": { "ask.options.0": "first" } },
-    { "say": "Give the Energy you found to a Pokémon on your Bench.", "do": { "kind": "pick" }, "if": { "ask.source": "Electric Generator" } },
+    { "say": "Touch a Pokémon on your Bench to give it the Energy, then press Attach.", "do": { "kind": "pick" }, "if": { "ask.source": "Electric Generator" } },
     { "say": "Take two, and they come straight to your Bench.", "do": { "kind": ["pick", "part"] }, "if": { "ask.source": "Tandem Unit" } },
     { "say": "Drag the attack of {you.active} onto their Pokémon last, because it ends your turn.", "do": { "kind": "attack" } }
   ]
