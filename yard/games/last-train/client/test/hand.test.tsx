@@ -201,6 +201,8 @@ describe("the signs on a card too small for its words", () => {
     expect(only(stub, 1)).toMatchObject({ price: "1", more: true });
     expect(layPrice("Play for 0, or couple for 1: Double your Heat.")).toBe("1");
     expect(layPrice(words("headbutt"))).toBeUndefined();
+    // One that came back to the hand and lays for nothing (Knuckle Coupler); and a Cinder, whose lay the gauge said nothing of.
+    expect([layPrice("Play: Deal 6 damage. Couple for 0: Deal 2 damage."), layPrice(cinderWords()), layPrice(cinderWords(undefined, undefined, 1, null, 0))]).toEqual(["0", "1", "0"]);
   });
 
   // Regression (a stranger's look at a hand of ten, 2026-12-23): Graze said "10 Block" for what comes with every third card.

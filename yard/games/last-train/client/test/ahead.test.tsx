@@ -31,6 +31,8 @@ import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { highballLine, wideLine } from "../words.tsx";
 import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
+import { elements as treeOf } from "./elements.ts";
+import { drawnAt } from "./page-at.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -338,6 +340,17 @@ describe("the turn the page shows", () => {
     expect(sightOn(1, [foe(1, 0, "wire_stringer"), foe(2, 9, "fence"), foe(3, 7, "wire_stringer")]), "one in the way first").toBe(2);
     expect(sightOn(1, [foe(1, 0, "fence_rider")])).toBe(null);
     expect([sightOn(null, [foe(1, 3, "fence_rider")]), sightOn(1, null)]).toEqual([null, 1]);
+  });
+
+  // Regression (a stranger's fight, 2026-12-24): in the piles' row, the cards kept for next turn pushed the discard pile's
+  // number under the first card of a hand of six.
+  it("keeps what comes next turn under the draw pile, so that neither pile's count moves for it", () => {
+    const els = treeOf(drawnAt("fight-next-turn", { w: 1728, h: 934 }, "desk").markup);
+    const kept = els.find((e) => e.attrs["data-next-turn"] === "draw")!;
+    const row = els.find((e) => e.kids.some((k) => k.attrs["data-tip"] === "Discard pile"))!;
+    const moves = row.kids.filter((k) => !(k.attrs["style"] ?? "").includes("position:absolute"));
+    expect(kept.parent!.parent).toBe(row);
+    expect(moves.map((k) => k.attrs["data-tip"])).toEqual(["Draw pile", "Discard pile"]);
   });
 
   it("clicks as it shuts: 100 ms after a press at Normal, 260 ms later from a foe who fell, at once with Motion off", () => {
