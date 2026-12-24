@@ -257,7 +257,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         }}
         onAway={(away) => {
           carryParts(away);
-          store.setAlong(new Set(away.keys()));
+          store.setAlong(new Set([...away].flatMap(([who, how]) => (how.steps === true ? [] : [who]))));
         }}
       />
       <PartsStood scene={props.scene} />

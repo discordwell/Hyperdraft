@@ -9,7 +9,7 @@
 // Browser-safe: it imports types only.
 
 import type { GameState } from "@yard/core";
-import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, Pic, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
 
 /** A foe as a person tells it. */
 export type OwnFoe = {
@@ -29,6 +29,8 @@ export type OwnFoe = {
 export type OwnEntries = {
   readonly say?: Say;
   readonly sections?: Readonly<Partial<Record<SectionId, Section>>>;
+  /** The pictures its dress draws itself (the shell's `WikiFrame.Pic`), by the names the page asks for them: no table of pictures has them. */
+  readonly drawn?: readonly Pic[];
   readonly how?: NonNullable<Entries["how"]>;
 
   /** A word said to somebody who knows none of the others: one or two sentences, by the word's id. */

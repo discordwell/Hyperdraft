@@ -67,7 +67,7 @@ import { ownSign, wornBy } from "../plate-signs.ts";
 import { rodsOf, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
 import { blowOf, blowOn, withSteps } from "../from-far.ts";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
-import { atTheDoor, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder } from "../table.tsx";
+import { atTheDoor, sprungNow, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, offFilm, withHarder, endPaid, hisLamps, signGoes } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
@@ -101,7 +101,9 @@ import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
 import { HisLights } from "../his-lights.tsx";
+import { Films } from "../filming.tsx";
 import { Lamps } from "../lamps.tsx";
+import { comesInDark } from "../all-along.ts";
 import { Palm } from "../palm.tsx";
 import { TheFurnace } from "../furnace.tsx";
 import { awaited, useAwaited } from "../quiet.ts";
@@ -325,7 +327,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
   const hero = l.stands.get(HERO)!;
   const cut = fightCut(m, l);
-  const chained = chainedNow(b.m, b.cage), beside = insideOf(l).length > 0;
+  const chained = chainedNow(b.m, b.cage), beside = insideOf(l).length > 0, opens = sprungNow(b.m) === "still";
   const backdrop = look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage);
   const sheetCard = inHand(sheet);
   const heldCard = inHand(heldOn);
@@ -407,12 +409,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           <CageBars size={{ w: l.cage.w, h: l.cage.h }} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} tight={b.tight} burst={b.burst} {...rodsOf(b.cage)} more={b.cage === null ? 0 : barsMore(b.cage, b.preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} attrs={{ "data-open-cage": String(b.inCage) }} />
         )}
       </div>
-      {chained !== null && chained.goes !== true && !shutting && door !== "there" && (
+      {chained !== null && (opens || (chained.goes !== true && !shutting && door !== "there")) && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-          <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} theatre={b.theatre} beside={beside} bow={cageBow(b.tight, b.burst)} />
+          <Chains x={chained} opens={opens} cage={l.cage} top={BAR_H} u={0.8} theatre={b.theatre} beside={beside} bow={cageBow(b.tight, b.burst)} />
         </div>
       )}
-      {b.theatre && <InFront stage={l.stage} />}
+      {b.theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
       <HisLights m={m} l={l} />
       {/* Under every number of the page. */}
       {aiming !== null && aimsFrom.current !== null && <CardArrow uid={aiming} card={aimsFrom.current} goes={(over) => thingCol(goesFrom(m.legal, aiming, over, false))} small />}
@@ -424,7 +426,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {b.cage.oneHand !== undefined && <Mores cage={b.cage} turn={b.shownTurn} plays={b.heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
           {b.cage.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={b.cage} preview={b.preview} rect={l.cage} things={l.things} />}
-          <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
+          {!comesInDark(m) && <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />}
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
           {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} cage={l.cage} stage={l.stage} u={0.6} />}
@@ -450,7 +452,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const stood = l.stands.get(t.figure);
         return (
           <div key={uid}>
-            {ir !== undefined && uid !== he && <IntentRow figure={t.figure} intent={blowOn(x, m.told) !== null ? null : idleSign(b.room, uid, b.preview?.oneHand, b.aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview), signsThen, uid), x, b.aimedAt(uid))} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
+            {/* As it steps out to strike its sign goes with it, as on the desk (as asked, 2026-12-24). */}
+            {ir !== undefined && uid !== he && (
+              <div {...signGoes(m, t.figure)} style={{ position: "absolute", left: 0, top: 0, zIndex: "var(--z-live)" }}>
+                <IntentRow figure={t.figure} intent={blowOn(x, m.told) !== null ? null : idleSign(b.room, uid, b.preview?.oneHand, b.aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview), signsThen, uid), t.stand === "loose" ? x : null, b.aimedAt(uid))} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />
+              </div>
+            )}
             {b.missed.includes(uid) && x !== null && ir !== undefined && <Misses who={x.name} uid={uid} at={{ x: ir.x + ir.w / 2 - 50, y: ir.y - 24, w: 100, h: 24 }} u={0.8} />}
             {x !== null && t.stand === "loose" && ir !== undefined && <Due x={x} after={b.aimedAt(uid)} at={{ x: ir.x + ir.w / 2 - 70, y: ir.y - 26, w: 140, h: 26 }} u={0.8} />}
             {x !== null && <PhoneLine thing={thingNow(x, shown)} rises={uid === he} onBody={wornBy(x, { in3D: b.theatre, phone: true })} turn={m.view?.encounter?.turn ?? b.enc.turn} held={b.heldPlays.length > 0} page={foePage(e.enemy as string)} box={rect} preview={b.aimedAt(uid)} gives={b.doors?.on === uid ? b.doors.gives : 0} chips={chipsFor(b, uid, blockWords)} />}
@@ -478,6 +485,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <GateSays m={m} l={l} px={14} w={230} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      <Films m={m} />
       <Palm m={m} l={l} />
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: l.phone.rail.y + 3, pointerEvents: "none", zIndex: 1 }}><Rail w={l.phone.rail.w} h={10} /></div>
       <Tape m={m} kase={enc.case.id as string} />
@@ -497,7 +505,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} then={daresLost(b.heldPlays)} waits={awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
+        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} then={daresLost(b.heldPlays)} waits={endPaid(m) ? "nobody" : awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
       )}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
@@ -567,6 +575,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         size={l.size}
         bar={bar}
         live={heroModel.hp > 0}
+        off={offFilm(props.bits.m)}
         channel={props.bits.barDress === null ? [] : channelOf(props.bits.barDress, props.bits.barObs, bar.folds)}
         plate={{ ...heroModel, statuses: [] }}
         variant={o.run.tuning?.name ?? null}
@@ -1270,7 +1279,7 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** The ends that l
   }
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...(props.held ? { "data-tip-clear": "" } : {})} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
-      {over !== null && <EndButton o={over} then={then(over)} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
+      {over !== null && <EndButton o={over} then={then(over)} waits={props.waits} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
       {press !== null && <EndButton o={press} then={then(press)} waits={props.waits} noHold={props.noHold} free={props.free} lit={props.lit} r={over === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
     </div>
   );

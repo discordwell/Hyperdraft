@@ -21,6 +21,7 @@ import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { Small } from "./art/small.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { PicLook } from "./wiki/frame/draw.ts";
 import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
@@ -894,7 +895,13 @@ export type ReplayerDeps<G extends GameShape> = {
 export type FigureId = string;
 
 /** How far a figure on its way to a new place still is from it, in px of the stage, and what share of its way that is (1 as it sets out). */
-export type Away = { readonly x: number; readonly y: number; readonly left: number };
+export type Away = {
+  readonly x: number;
+  readonly y: number;
+  readonly left: number;
+  /** It has stepped out of its place to strike and comes home to it: only what is marked to go with that does (page.ts `ATTR.stepsWith`). */
+  readonly steps?: true;
+};
 
 /** How heavy a figure moves: its breath, its wind-up, its reach, how it takes a hit and how it falls (BRIEF 5.16). */
 export type Weight = "small" | "medium" | "heavy" | "boss";
@@ -1235,9 +1242,11 @@ export type StageScene = {
   readonly hidden?: true;
   /**
    * The picture stands quiet behind a page (a room just won, under what it paid): the figures and the place hold still as
-   * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
+   * they were (one in a move of its own, as soon as it is home from it), but for those `alive`, which go on slowly
+   * (breathing) on a stage of the game's own, and those that `end`, which play what they do of their own (cinema/
+   * `Animate`) out at its own speed. Absent: it is played on.
    */
-  readonly quiet?: { readonly alive: readonly FigureId[] };
+  readonly quiet?: { readonly alive: readonly FigureId[]; readonly end?: readonly FigureId[] };
   /**
    * How far the place goes on under the stage's foot, in stage px, on a stage drawn in 3D (cinema/): the same picture
    * from the same place, with more of its ground, for a page that has room where the fight has its hand. Absent: 0.
@@ -1330,8 +1339,9 @@ export type StageTable = {
     readonly enters?: EnterLook;
     /**
      * It is never seen on its way: where the scene has it in another place, or at another size, it stands there on that
-     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways (Beast's SCP-1471,
-     * 2026-12-24: "it stands there, and then it stands here"). Absent: it walks, or rolls, there.
+     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways nor leans (Beast's SCP-1471,
+     * 2026-12-24: "it stands there, and then it stands here"). Where the scene has it no more it is gone on that frame,
+     * and back on the frame the scene has it again. Absent: it walks, or rolls, there.
      */
     readonly goes?: "at once";
     /** A blow its Block stops whole leaves it standing: no knock and no lean, and whoever struck it is thrown back. Absent: it braces. */
@@ -1522,9 +1532,10 @@ export type CardFace = {
    * that is not the same. Absent, as everywhere but there: nothing is marked. `inPlace`: each change is written where it
    * is, what it was and what it is now ("Deal 5 ▸ 7 damage"), on a page that shows the card once and not both. `now`: the
    * same card, whose numbers are others at this moment: each such number is drawn in the colour of more or of less (style.ts
-   * `.card-now`), not marked.
+   * `.card-now`), not marked. `of`: that card itself, where the shell read the one against the other, for a sign of the
+   * game's own on its faces (the Beast's noise).
    */
-  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true };
+  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true; readonly of?: CardFace };
   /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
@@ -1651,6 +1662,8 @@ export type CardSlots = {
    * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
+  /** On a phone each upgrade of a held card says its pluses alone: they stand under the card's name in large, and in cards that small a long name was in letters no one reads. */
+  readonly upgradePlus?: true;
 };
 
 export type IntentChip = {
@@ -2193,8 +2206,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
   event?(e: EventOf<G>): string | null;
   /** The sound a beat plays; null for none. */
   beat?(b: Beat): string | null;
-  /** Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. */
-  at?(obs: ObsOf<G>): BedAt;
+  /**
+   * Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. `model`: the
+   * page's own, for one that still shows what the run has left: an act's closing, over the next act's first page. Absent
+   * where no page asks (the wiki's).
+   */
+  at?(obs: ObsOf<G>, model?: ModelOf<G>): BedAt;
   /**
    * The bed under a page; null for none; a list plays together (the sea, and the music over it). The first is the page's
    * ground: the last page's plays on until it is there, so no page falls silent. The others are its tunes: they leave
@@ -2226,9 +2243,9 @@ export type GameAudio<G extends GameShape = GameShape> = {
   page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
-   * null for nothing over it.
+   * null for nothing over it. `model`: the page's own, as `page` has it.
    */
-  over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
+  over?(from: string | null, to: string | null, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
@@ -2697,6 +2714,10 @@ export type WikiFrame = {
   readonly Placed?: ComponentType<{ readonly card: string }>;
   /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
   readonly bare?: readonly string[];
+  /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
+  readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
+  readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */

@@ -923,7 +923,7 @@ const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
  * Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. By the
  * picture, never by its scene: the next one of Act 2's close has Ruth's head there (2026-12-23).
  */
-const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.205 };
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.205, "scene/a2-close-1471": 0.205, "scene/a2-close-3199": 0.205 };
 
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
 function onHisLens(scene: Scene | undefined, view: View, left = 0.03): string {
@@ -1752,6 +1752,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_watchtower: "watchtower",
   beast_a3_gatehouse: "gatehouse",
   beast_a2_boss: "brass_lift",
+  // 2026-12-24, asked for so: a deep one, its seven steps seen at a glance.
+  beast_a2_boss_1471: "garage",
   beast_a3_mask: "curtain",
   beast_a2_nets: "shadow_board",
   beast_a2_rats: "rat_hole",

@@ -96,8 +96,8 @@ describe("what is heard as things change hands", () => {
 
   it("all at once with motion off, and away from a stall", () => {
     expect(heard(s, first(s, "tradeCard"), "off").every(([, after]) => after === 0)).toBe(true);
-    // The tinker's cups take gold, and may give a keepsake for it.
-    const cups = eventAt("cups", { act: EVENTS.find((e) => e.id === "cups")!.acts[0]!, gold: 300, hp: 20 }), all = heard(cups, choiceKey(engine.observe(cups), 0)!);
+    // The pan carried up from the old camp brings gold, and nobody there is paid.
+    const camp = eventAt("camp", { act: EVENTS.find((e) => e.id === "camp")!.acts[0]!, gold: 300, hp: 20 }), all = heard(camp, choiceKey(engine.observe(camp), 1)!);
     expect(all.length).toBeGreaterThan(0);
     for (const [, after] of all) expect(after).toBe(0);
   });

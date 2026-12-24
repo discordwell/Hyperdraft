@@ -28,7 +28,7 @@ export const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly
   "scene/a1-close-939": { page: "scene/a1-close", drawn: scp939ShutIn },
   "scene/a1-close-2006": { page: "scene/a1-close", drawn: scp2006ShutIn },
   "scene/a2-close-1471": { page: "scene/a2-close", drawn: scp1471ShutIn },
-  // Its second half has a painting to come of its own (2026-12-24), and is the first half's page until then.
+  // Its second half is the first half's page wherever its own painting is not there.
   "scene/a2-close-1471-lens": { page: "scene/a2-close-1471", drawn: () => "" },
   "scene/a2-close-3199": { page: "scene/a2-close", drawn: scp3199ShutIn },
 };

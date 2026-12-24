@@ -618,7 +618,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     }
   });
 
-  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its price at rest", () => {
+  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its signs and its sentence", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
     if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
@@ -629,11 +629,11 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const choices = tagsWith(markup, { "data-choice": null });
       expect(choices.length, at(size)).toBe(ev.choices.length);
       for (const t of choices) expect(Number(/min-height:([\d.]+)px/.exec(t)?.[1] ?? 0), `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
+      expect(tagsWith(markup, { "data-signs": null }).length, at(size)).toBe(ev.choices.length);
       for (const c of ev.choices) {
-        expect(markup, c.label).toContain(html(c.label));
-        if (!c.walk) expect(markup, c.label).toContain(html(choiceLine(c)));
-        // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
-        if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
+        expect(markup, c.label).toContain(`data-tip="${html(c.label)}"`);
+        // One that cannot be taken says why as well: a finger held on it reads the same as a mouse over it.
+        expect(markup, c.label).toContain(`data-tip-line="${html(`${choiceLine(c)}${c.short === null ? "" : ` ${c.short}`}`)}"`);
       }
     }
   });
@@ -748,16 +748,16 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {
-    const words = new Map<string, number>();
+    const signs = new Map<string, number>();
     for (const ev of EVENTS)
       for (const act of ev.acts)
         for (const gold of [0, 200]) {
           const buttons = buttonsOf(onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup);
           expect(buttons.map(pressing).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
-          words.set(ev.id, (words.get(ev.id) ?? 0) + buttons.join("").split('class="kw"').length - 1);
+          signs.set(ev.id, (signs.get(ev.id) ?? 0) + buttons.join("").split("data-signs=").length - 1);
         }
-    // Each event with choices to read has a marked word in them, so the page was drawn and looked at.
-    expect(EVENTS.filter((e) => e.choices.length > 0 && words.get(e.id) === 0).map((e) => e.id)).toEqual([]);
+    // Each event with choices has their signs in them, so the page was drawn and looked at.
+    expect(EVENTS.filter((e) => e.choices.length > 0 && signs.get(e.id) === 0).map((e) => e.id)).toEqual([]);
   });
 
   // Regression (the stall by finger, 2026-12-23): a tap on a marked word of a keepsake for sale bought it.

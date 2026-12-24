@@ -27,8 +27,8 @@ export const COSTS: Readonly<Record<Dug, number>> = { anvil: 140, tin: 0, stones
 /** How long she stays with what came of it, and how long she takes to go. */
 export const STAYS = { ms: 700, goes: 240 } as const;
 
-/** Whether the step from one page to the next paid for what it took, at a place where one pays: into the stonecutter's box, the tinker's hand, or the forge's fire and its pot. */
-export const paysAt = (before: EventPage | undefined, after: EventPage | undefined): boolean => (before?.id === "bench" || before?.id === "tinker" || before?.id === "melt") && before.chose === null && after != null && after.chose !== null;
+/** Whether the step from one page to the next paid for what it took, at a place where one pays: into the stonecutter's box, the tinker's bowl, or the forge's fire and its pot. */
+export const paysAt = (before: EventPage | undefined, after: EventPage | undefined): boolean => (before?.id === "bench" || before?.id === "tinker" || before?.id === "melt" || before?.id === "cups") && before.chose === null && after != null && after.chose !== null;
 
 /** Whether the step from one page to the next took a choice at an event. */
 export const choseAt = (before: EventPage | undefined, after: EventPage | undefined): boolean => before?.chose === null && after !== undefined && after.chose !== null;

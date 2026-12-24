@@ -82,7 +82,7 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
-  // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.
+  // Its first steps, which are what its move says: they get twice as hard with every turn from then on.
   kinghouse: { Step: (n, rise) => 2 * (n + rise) },
   // His number, whatever his move says: what he hangs on after each of his moves in it, and nothing she knocked off.
   kinggold: { "First Blow": (_n, _rise, on, turn) => worn(on, turn), "Two Blows": (_n, _rise, on, turn) => 2 * worn(on, turn), "The Great Blow": (_n, _rise, on, turn) => worn(on, turn) },

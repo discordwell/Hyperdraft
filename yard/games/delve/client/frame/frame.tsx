@@ -73,11 +73,12 @@ const inBelt = (phone: boolean): CSSProperties => ({ height: BELT[phone ? "phone
 
 /** Her gold: what a stall is paid runs out of it as its coins fall into the honesty box (stall-moves.tsx; 2026-12-23, as asked: "the bar's gold runs down"), and what a fight won pays comes in as its coins land (`short`: how much is still on its way). */
 function Gold(props: { readonly n: number; readonly short: number; readonly paid: PaidNow | null; readonly phone: boolean; readonly h: number; readonly back: boolean }) {
-  const { n, short, paid, phone, back } = props, pace = usePace(), tip = useTip({ title: `${n} gold`, line: GOLD_LINE });
+  const { n, short, paid, phone, back } = props, pace = usePace(), again = useSnap().shell.back === true, tip = useTip({ title: `${n} gold`, line: GOLD_LINE });
   const at = useRef<HTMLSpanElement | null>(null), [shown, show] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = at.current, gold = paid?.gold ?? 0;
-    if (el === null || gold === 0 || pace === 0 || typeof el.animate !== "function") return;
+    // A page gone back to stands finished: nothing is paid a second time.
+    if (el === null || again || gold === 0 || pace === 0 || typeof el.animate !== "function") return;
     const runs = hurried(el.animate([{ color: "var(--game-lit)" }, { color: "var(--game-lit)", offset: 0.8 }, {}], { duration: coinsIn(gold) * pace }));
     let frame = 0;
     const count = (): void => {

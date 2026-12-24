@@ -79,6 +79,8 @@ export const ATTR = {
   intentOf: "data-intent-of",
   /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
   goesWith: "data-goes-with",
+  /** What goes along with a figure that steps out of its place to strike, and home again with it, by the figure's id (ui/presence.ts `carryParts`). */
+  stepsWith: "data-steps-with",
   chipGlyph: "data-chip-glyph",
   chipN: "data-chip-n",
   chipTimes: "data-chip-times",
