@@ -4,8 +4,8 @@
 export const squeezed = (places: readonly number[]): boolean => places.some((p) => places.some((o) => o < p && p - o <= 2) && places.some((o) => o > p && o - p <= 2));
 
 /** What one says, and how much room it takes. */
-export type Says = { readonly uid: string; readonly x: number; /** Where his head ends. */ readonly head: number; readonly w: number; readonly h: number; /** What it may not go past: the page's edge, a ladder. */ readonly from: number; readonly to: number; /** How far up they may stand, where that is not as far as everybody's. */ readonly top?: number; /** The side on which he says it beside his head, where that is not told by who stands there. */ readonly away?: -1 | 1 };
-/** Where one's words stand: moved to a side, held up, or beside his head where the page ends over him. */
+export type Says = { readonly uid: string; readonly x: number; /** Where his head ends. */ readonly head: number; readonly w: number; readonly h: number; /** What it may not go past: the page's edge, a ladder. */ readonly from: number; readonly to: number; /** The page itself ends there: past it nothing is seen. */ readonly ends?: true; /** How far up they may stand, where that is not as far as everybody's. */ readonly top?: number; /** The side on which he says it beside his head, where that is not told by who stands there. */ readonly away?: -1 | 1 };
+/** Where one's words stand: moved to a side, held up, or beside his head where the page ends over him, or there is room only there. */
 export type Talk = { readonly aside: number; readonly up: number; readonly beside: -1 | 0 | 1; readonly w: number; readonly h: number };
 /** Between two who talk, and the farthest one's words go to a side of him. */
 export const APART = 5;
@@ -16,7 +16,52 @@ export const OVER = 8;
  * One rule for every number over a head: it stands whole, whatever is beside or over it. Those who stand near each other make room to the
  * sides; where that is not enough one is held up over the other; and where the page ends over somebody he says it beside his head.
  */
-export function talks(all: readonly Says[], most: number, q = 1): ReadonlyMap<string, Talk> {
+export function talks(all: readonly Says[], most: number, q = 1, /** What stands there already and is read as well. */ taken: readonly Box[] = []): ReadonlyMap<string, Talk> {
+  const out = first(all, most, q), boxes = all.map((w) => boxOf(w, out.get(w.uid)!, most));
+  if (boxes.every((b, i) => taken.every((o) => !lies(b, o)) && boxes.every((o, k) => k <= i || !lies(b, o)))) return out;
+  // Somebody's words lie on another's: those who say it beside their heads were set down without a look at the rest, and one stood on his neighbour's number (a stranger, 12-24).
+  const best = orders(all).map((order) => cleared(order, all, out, most, q, taken)).reduce((a, b) => (b.cost < a.cost ? b : a));
+  return new Map(best.at.map(({ w, talk }) => [w.uid, talk]));
+}
+
+/** A piece of the page: from its left and upper edge to its right and lower one. */
+export type Box = readonly [left: number, top: number, right: number, low: number];
+const lies = (a: Box, b: Box): boolean => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+/** How far from the middle of him his words begin that stand beside his head, and how far under its top their middle is. */
+export const BESIDE = 36, CHEEK = 30;
+/** Where the words lie on the page: board.tsx draws them there. */
+export function boxOf(w: Says, t: Talk, most: number): Box {
+  if (t.beside === 0) return ((foot) => [w.x + t.aside - w.w / 2, foot - w.h, w.x + t.aside + w.w / 2, foot])(w.head - OVER - t.up);
+  const mid = Math.max(w.head + CHEEK, most + w.h / 2) - t.up, from = w.x + t.aside + (t.beside > 0 ? BESIDE : -BESIDE - w.w);
+  return [from, mid - w.h / 2, from + w.w, mid + w.h / 2];
+}
+type Put = { readonly w: Says; readonly talk: Talk; readonly box: Box; /** From his head up to words that are held over it. */ readonly tail: Box | null };
+/** One after the other, each where it costs him least: over his head or beside it, and over, under or beside what stands there already. */
+function cleared(order: readonly Says[], all: readonly Says[], was: ReadonlyMap<string, Talk>, most: number, q: number, taken: readonly Box[]): { readonly at: readonly Put[]; readonly cost: number } {
+  const at: Put[] = [];
+  let cost = 0;
+  for (const w of order) {
+    const there = [...taken, ...at.map((o) => o.box)], tries: Talk[] = [was.get(w.uid)!], plain = { w: w.w, h: w.h };
+    for (const beside of [0, 1, -1] as const) {
+      const [left, top, right, low] = boxOf(w, { ...plain, aside: 0, up: 0, beside }, most);
+      const asides = [0, ...there.flatMap((b) => [b[2] + APART - left, b[0] - APART - right])].filter((x) => Math.abs(x) <= ASIDE_MOST * q && (beside === 0 || x * beside >= 0));
+      const ups = [0, ...there.flatMap((b) => [low - b[1] + APART, top - b[3] - APART])].filter((y) => (beside === 0 ? y >= 0 : Math.abs(y) <= w.h + ASIDE_MOST * q));
+      for (const aside of asides) for (const up of ups) tries.push({ ...plain, aside, up, beside });
+    }
+    const one = tries.map((talk) => {
+      const box = boxOf(w, talk, most), tail: Box | null = talk.beside === 0 && talk.up > 4 ? [w.x - 4, box[3], w.x + 4, w.head] : null, over = (talk.beside === 0 ? (w.top ?? most) : most) - box[1];
+      const faces = all.filter((o) => o !== w && lies(box, [o.x - 22, o.head, o.x + 22, o.head + 44])).length, crossed = at.filter((o) => (tail !== null && lies(tail, o.box)) || (o.tail !== null && lies(o.tail, box))).length;
+      const past = Math.max(0, w.from - box[0]) + Math.max(0, box[2] - w.to);
+      return { w, talk, box, tail, cost: Math.abs(talk.aside) + Math.abs(talk.up) + (talk.beside === was.get(w.uid)!.beside ? 0 : 20) + there.filter((b) => lies(box, b)).length * 4000 + faces * 150 + crossed * 400 + Math.max(0, over) * 100 + past * (w.ends === true ? 40 : 1) };
+    }).reduce((a, b) => (b.cost < a.cost ? b : a));
+    at.push(one);
+    cost += one.cost;
+  }
+  return { at, cost };
+}
+
+/** Each by himself: over his head and beside each other, or beside his head where the page ends over him. */
+function first(all: readonly Says[], most: number, q: number): ReadonlyMap<string, Talk> {
   const topOf = (w: Says): number => w.top ?? most;
   const out = new Map<string, Talk>();
   // Whoever is taller and stands close keeps his face: what a boy says beside him stands over his head too.
