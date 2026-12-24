@@ -7,17 +7,24 @@ import type { ActionKey, Did, Engine, GameShape, ObsOf } from "../engine.ts";
 
 /** The verbs names begin with that end in "ed" once done. */
 const REGULAR: ReadonlySet<string> = new Set(
-  ("add aim answer ask attack balance block bolt burn call carry change charge chop claim climb close collect cook copy crack crawl crush cure dance dare discard donate drag drain dress drop dry duck dump empty end enter exhaust " +
-    "file finish fire fish fix flip fold follow grab guard guess hand haul heal help highball hire hum hurry ignore ink join jump kick kill knock land launch learn lick lift listen load lock look lower mark melt mend mind mix move name offer open pack paint pass pick place plant play " +
-    "polish pour practise press promise pull push raise reach refuse release remove repair rescue rest return risk rob roll row sail save search shuffle sift sign skip smash smell sort spare stay step stop store strap strip stuff swallow swap talk taste tie touch trade train trap trust try tuck turn " +
-    "upgrade use visit wait walk warm wash watch whistle work wrap wrestle").split(" "),
+  (
+    "add aim answer ask attack balance bargain beg block bolt burn bury call carry change charge chop claim climb close collect cook copy count cover crack crawl crush cure dance dare discard donate drag drain dress " +
+    "drop dry duck dump empty end enter exhaust file finish fire fish fix flip fold follow free gather grab guard guess hand haul heal help highball hire hum hurry ignore ink join jump kick kill knock land launch " +
+    "lean leap learn lick lift listen load lock look lower mark melt mend mind mix move name offer open pack paint park pass peel pick place plant play plug polish pour practise press promise pull push raise reach " +
+    "refuse release remove repair rescue rest return rip risk rob roll row sail save scrape search shout shove shuffle sift sign skip smash smell sort spare stay step stop store strap strip stuff swallow swap talk " +
+    "tame taste thank tie tip touch trade train trap trust try tuck turn upgrade use visit wade wait walk warm wash watch whistle wish work wrap wrestle"
+  ).split(" "),
 );
 /** And the others: what one did, and what one had done. */
 const ODD: Readonly<Record<string, readonly [did: string, done: string]>> = {
+  bend: ["bent", "bent"],
   bet: ["bet", "bet"],
+  bind: ["bound", "bound"],
   bite: ["bit", "bitten"],
+  blow: ["blew", "blown"],
   break: ["broke", "broken"],
   bring: ["brought", "brought"],
+  build: ["built", "built"],
   buy: ["bought", "bought"],
   catch: ["caught", "caught"],
   choose: ["chose", "chosen"],
@@ -29,19 +36,26 @@ const ODD: Readonly<Record<string, readonly [did: string, done: string]>> = {
   drink: ["drank", "drunk"],
   drive: ["drove", "driven"],
   eat: ["ate", "eaten"],
+  fall: ["fell", "fallen"],
   feed: ["fed", "fed"],
+  feel: ["felt", "felt"],
   fight: ["fought", "fought"],
   find: ["found", "found"],
   fly: ["flew", "flown"],
   get: ["got", "got"],
   give: ["gave", "given"],
   go: ["went", "gone"],
+  grow: ["grew", "grown"],
+  hang: ["hung", "hung"],
   have: ["had", "had"],
+  hear: ["heard", "heard"],
   hide: ["hid", "hidden"],
   hit: ["hit", "hit"],
   hold: ["held", "held"],
   keep: ["kept", "kept"],
+  kneel: ["knelt", "knelt"],
   lay: ["laid", "laid"],
+  lead: ["led", "led"],
   leave: ["left", "left"],
   lend: ["lent", "lent"],
   let: ["let", "let"],
@@ -49,19 +63,24 @@ const ODD: Readonly<Record<string, readonly [did: string, done: string]>> = {
   light: ["lit", "lit"],
   lose: ["lost", "lost"],
   make: ["made", "made"],
+  meet: ["met", "met"],
   pay: ["paid", "paid"],
   put: ["put", "put"],
   read: ["read", "read"],
   ride: ["rode", "ridden"],
   ring: ["rang", "rung"],
+  rise: ["rose", "risen"],
   run: ["ran", "run"],
   say: ["said", "said"],
+  seek: ["sought", "sought"],
   sell: ["sold", "sold"],
   send: ["sent", "sent"],
   set: ["set", "set"],
   shake: ["shook", "shaken"],
+  shoot: ["shot", "shot"],
   shut: ["shut", "shut"],
   sing: ["sang", "sung"],
+  sink: ["sank", "sunk"],
   sit: ["sat", "sat"],
   sleep: ["slept", "slept"],
   speak: ["spoke", "spoken"],
@@ -70,10 +89,13 @@ const ODD: Readonly<Record<string, readonly [did: string, done: string]>> = {
   stand: ["stood", "stood"],
   steal: ["stole", "stolen"],
   strike: ["struck", "struck"],
+  sweep: ["swept", "swept"],
   swim: ["swam", "swum"],
   take: ["took", "taken"],
+  teach: ["taught", "taught"],
   tear: ["tore", "torn"],
   tell: ["told", "told"],
+  think: ["thought", "thought"],
   throw: ["threw", "thrown"],
   wake: ["woke", "woken"],
   wear: ["wore", "worn"],
