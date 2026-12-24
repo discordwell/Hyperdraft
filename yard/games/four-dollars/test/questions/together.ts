@@ -381,6 +381,19 @@ export const TOGETHER: Proofs = {
       script: [play("Two", "Mugger"), act(does === "choose" ? { do: "choose", card: "File" } : { do: "doneChoosing" }), endTurn("Talk", "J1"), check({ check: "case", steps: does === "choose" ? ["done", [on, 5]] : [[on, 2], [0, 5]] })],
     })),
   },
+  "come-act": {
+    says: "no",
+    shows: "Mack and a Mugger, due on Ninth Street later, are let in on turn 1. As it ends the two who were there hit you, and those two don't.",
+    plays: [
+      { setup: ninth([card("Door", "come_on_in"), ...jabs(4)]), script: [play("Door"), endTurn(), after(hp(HP - SWING - JOSTLE))] },
+      { setup: ninth([card("Door", "come_on_in"), ...jabs(4)]), script: [endTurn(), after(hp(HP - SWING - JOSTLE))] },
+    ],
+  },
+  "come-none": {
+    says: "fact",
+    shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
+    plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
+  },
   "crack-who": {
     says: "fact",
     shows: "The Yard Bull lifts his lantern for 8 Block. After Crack Wise he shows his Club and has no Block; with a Bluff on him first he does nothing at all.",

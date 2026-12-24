@@ -147,6 +147,8 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
       return "the enemy on its left";
     case "allEnemies":
       return "all enemies";
+    case "cameIn":
+      return "each of them";
     case "named":
       return namedPhrase(tc, sel, "each");
   }
@@ -220,6 +222,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "taken":
       return "card of yours he holds";
     case "torn":
+    case "cameIn":
       return "of them";
     case "goaded":
       return "that does";
@@ -314,6 +317,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "taken":
       return "the number of your cards he holds";
     case "torn":
+    case "cameIn":
       return "the number of them";
     case "goaded":
       return "the number that do";
@@ -395,6 +399,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if you took ${n} ${more} of them`;
     case "goaded":
       return `if ${n} ${more} of them do`;
+    case "cameIn":
+      return `if ${n} ${more} of them come in`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":

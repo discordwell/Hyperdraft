@@ -1533,6 +1533,7 @@ const CARD_ROWS: readonly CatalogRow[] = [
   {"key":"card/closing_in","kind":"card","contentId":"closing_in","file":"card.closing_in","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/coffee_royale","kind":"card","contentId":"coffee_royale","file":"card.coffee_royale","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/combination","kind":"card","contentId":"combination","file":"card.combination","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
+  {"key":"card/come_on_in","kind":"card","contentId":"come_on_in","file":"card.come_on_in","parent":"card/plant_a_tail","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/company_credit","kind":"card","contentId":"company_credit","file":"card.company_credit","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/con_artist","kind":"card","contentId":"con_artist","file":"card.con_artist","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/connections","kind":"card","contentId":"connections","file":"card.connections","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},

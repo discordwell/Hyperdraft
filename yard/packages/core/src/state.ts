@@ -524,6 +524,8 @@ export type TurnState = {
   torn?: Readonly<Record<StepKey, number>>;
   /** How many the card being played has made attack you (`goad`), until its play finishes. Absent where it does no such thing. */
   goaded?: number;
+  /** Whom the card being played has called in (`call`), until its play finishes: all of them, also one who fell in the doorway. Absent where it calls nobody. */
+  cameIn?: readonly EnemyUid[];
   /** Where the card being played goes as its play finishes (the `comeBack` operation; "free": to the hand, and it costs nothing, as a step it filled brings it). Absent: where it goes by itself. */
   comesBack?: "hand" | "drawTop" | "free";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
