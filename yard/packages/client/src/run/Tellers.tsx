@@ -1,13 +1,16 @@
-// The faces under REGULAR and HARD on the new-run page: everybody who tells the case another way. A file of its own, for
-// the new-run page comes with the title and the ends of a run (Bench.tsx, Over.tsx) long after it.
+// The first page of a run on Hard for whoever has won on Hard: Augie tells it, or somebody he has called before who tells
+// it another way. A press on one of them begins it. For anybody else there is nothing to choose, and HARD begins at once.
 
 import type { DealMark } from "@yard/core";
 import { dealTable } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Store } from "../shared/app/store.ts";
+import { useForm } from "../shared/layout/phone.ts";
 import type { Statement } from "../shared/session/profile.ts";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { frontChoice } from "./TitlePage.tsx";
 
 /** What a witness signed, in one line, or null for one who has not. */
 export function statementSaid(s: Statement | undefined): string | null {
@@ -15,7 +18,7 @@ export function statementSaid(s: Statement | undefined): string | null {
   return `${s.cases} cases, ${s.byHand === 0 ? "none" : s.byHand} by hand, ${s.cards} cards${s.mostly === undefined ? "" : `, mostly ${s.mostly}`}.`;
 }
 
-/** One of the folder's faces: a press tells a run their way again; one never called is a dark outline that says nothing. */
+/** One of the faces: a press tells a run their way again; one never called is a dark outline that says nothing. */
 function Filed(props: { readonly mark: DealMark; readonly signed: Statement | undefined }) {
   const store = useStore();
   const { mark } = props;
@@ -50,17 +53,33 @@ function Signature(props: { readonly name: string }) {
   );
 }
 
-/** Everybody who tells the case another way, small, for a browser that has won on Hard: a run on Hard as any of them who has been called tells it. */
-export function Folder() {
-  const store = useStore();
-  const snap = useSnap();
+/** Everybody who tells the case another way, or nobody where he has yet to win on Hard or to call one of them. */
+export function tellersOf(store: Store): readonly DealMark[] {
+  const { past, profile } = store.getSnapshot();
   const table = dealTable(store.pageGame);
-  if (table === undefined || !(snap.past.streaks.hard.wins > 0 || snap.profile.deals?.open === true)) return null;
+  if (table === undefined || !(past.streaks.hard.wins > 0 || profile.deals?.open === true)) return [];
+  const wall = table.wall(table.opened(profile));
+  return wall.some((m) => m.seen) ? wall : [];
+}
+
+export function Tellers() {
+  const store = useStore();
+  const { profile } = useSnap();
+  const phone = useForm() === "phone";
   return (
-    <div className="folder" data-region="folder">
-      {table.wall(table.opened(snap.profile)).map((m) => (
-        <Filed key={m.deal.id} mark={m} signed={snap.profile.signed?.[m.deal.id]} />
-      ))}
+    <div {...(phone ? { className: "col", style: { gap: 14, marginTop: "auto", maxWidth: 400 } } : { className: "front-menu" })}>
+      <div className="kicker tellers-ask">Who tells it?</div>
+      <button type="button" data-control="teller-augie" onClick={() => store.startRun("hard")} {...(phone ? { className: "spot-fill", style: { padding: "0 16px", fontSize: "var(--fs-xl)", textAlign: "left", borderColor: "var(--spot)" } } : frontChoice(true))}>
+        AUGIE SLOANE
+      </button>
+      <div className="folder" data-region="folder">
+        {tellersOf(store).map((m) => (
+          <Filed key={m.deal.id} mark={m} signed={profile.signed?.[m.deal.id]} />
+        ))}
+      </div>
+      <button type="button" data-control="back" onClick={() => store.toTitle()} {...(phone ? { style: { alignSelf: "flex-start" } } : frontChoice(false, true))}>
+        BACK
+      </button>
     </div>
   );
 }

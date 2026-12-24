@@ -124,7 +124,7 @@ test("the lesson points at its first move", async ({ page }) => {
 
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
-  await page.locator("[data-control=guided]").click();
+  await page.locator("[data-control=tutorial]").click();
   await waitIdle(page);
   await expect(page.locator("[data-region=guide]")).toContainText("Drag Jab onto it.");
   await expect(page.locator('[data-guide="play"]')).toHaveCount(1);

@@ -65,11 +65,8 @@ export type TipWords = {
    * Absent, that press does nothing else.
    */
   readonly through?: boolean;
-  /**
-   * Opens below its anchor when there is room, for an anchor whose neighbour above is the choice beside it: HARD's tip
-   * above it covered REGULAR at 1024, where a pointer resting from the title's NEW RUN opened it (the 4d look).
-   */
-  readonly below?: boolean;
+  /** Opens at its anchor's side, for one of a column of choices: above or below, it lay over the choice beside it (HARD's over REGULAR, the 4d look). */
+  readonly side?: boolean;
 };
 
 /**
