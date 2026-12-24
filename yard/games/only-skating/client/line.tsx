@@ -241,6 +241,17 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
 
 /** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
 const NEXT_IN = { off: 14, down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
+/** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
+const LOWERS = 10, AIR = 4;
+/**
+ * Where a foe's row of signs has its foot: a row that is in the way of who is next in by no more than `LOWERS` stands that
+ * much lower (2026-12-23, The Brooms and the Oathless at 1024 by 768: 3 px of a row sent who is next in onto the place's
+ * sentence).
+ */
+export function clearOfNext(y: number, asks: boolean): number {
+  const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
+  return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
+}
 /**
  * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
  * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
@@ -367,7 +378,7 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`) and what of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** A foe has just taken it off the line. */ readonly wiped?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -598,8 +609,10 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
     </>
   );
 }
+/** One a foe takes off it: knocked off the iron to his side, and gone. */
+const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38deg", transition: "translate var(--short) ease-in, rotate var(--short) ease-in, opacity var(--short) ease-in" };
 /** How a card stuck on the iron lies: its edge, and which way it leans. `same`: the very card lies in her hand again, and she looks at it there: this is where it was used. */
-export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}) });
+export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 /** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number; readonly same: boolean }) {
   const t = props.card;

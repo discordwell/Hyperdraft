@@ -85,18 +85,6 @@ const overRect = (props: Props): Rect => under(props);
  * save taken on it opens on it again.
  */
 export function SceneOver(props: Props) {
-  return (
-    <>
-      <style>{HEADS_IN}</style>
-      <ScenePage {...props} />
-    </>
-  );
-}
-
-/** A desk's window is wider than a scene's picture: what it cannot show is cut from the ground under them, never from their heads. */
-const HEADS_IN = `[data-region="scene-picture"] > img { object-position: 50% 10%; }`;
-
-function ScenePage(props: Props) {
   const m = props.model;
   const pictures = overPictures(m);
   const n = Math.min(m.scene, pictures.length - 1);

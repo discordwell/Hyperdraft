@@ -70,7 +70,7 @@ const ways = playTo(11, (_, o) => o.screen.view === "board" && o.legal.filter((l
 const hard = playTo(5, (_, o) => o.screen.view === "board" && (o.run.map?.stops ?? []).some((s) => s.kind === "hard" && (o.run.map?.next ?? []).includes(s.id)), walkOn);
 
 describe("the run page's view of the act ahead", () => {
-  it("draws every stop and road ahead, each stop its kind with the kind's word in its tooltip", () => {
+  it("draws every stop and road ahead, each stop its kind with the kind's word in its tooltip, and the last its boss's name", () => {
     for (const s of [ways, hard]) {
       const map = mapOf(s);
       const ahead = aheadOf(map);
@@ -84,7 +84,7 @@ describe("the run page's view of the act ahead", () => {
           const tags = tagsWith(html, { "data-stop": id });
           expect(tags, `stop ${id}`).toHaveLength(1);
           expect(attr(tags[0]!, "data-stop-kind")).toBe(stop.kind);
-          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(map.kinds[stop.kind]!);
+          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(stop.kind === LAST_STOP ? stop.name! : map.kinds[stop.kind]!);
         }
         // React writes a road's ">" as "&gt;" in its attribute.
         for (const [a, b] of ahead.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}` }), `road ${a}>${b}`).toHaveLength(1);
@@ -291,7 +291,9 @@ describe("the run page's view of the act ahead", () => {
   // The owner, 2026-12-24: who waits stands on the map from the first step, and in every act how Lord Alabaster fights.
   it("ends each act's road on whoever this run was dealt, with what he does, and has Lord Alabaster before his dome on the way there", () => {
     for (const [key, open] of Object.entries(DOORS)) {
-      const html = renderState(client, open(1), [1728, 934]), act = BOSSES[key]!.act;
+      const act = BOSSES[key]!.act;
+      if (act === 4) continue; // its one road's page is the Rest before her
+      const html = renderState(client, open(1), [1728, 934]);
       const does = tagsWith(html, { "data-region": "at-the-end" }).length === 1 ? [...html.matchAll(/data-does="([^"]*)"/g)].map((m) => m[1]) : null;
       const last = html.slice(html.indexOf('data-region="at-the-end"'));
       expect(attr(tagsWith(last, {}).find((t) => t.includes("data-stands="))!, "data-stands"), key).toBe(cutOut(bossFoe(fight(key))!));

@@ -154,8 +154,8 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     s.anchor = at;
     s.t += tm.gap;
   }
-  // Cards on their way behind what comes next hold up nothing, nor one who goes off behind it, but the replay is not over before they are there.
-  const goesBehind = (b: Beat): boolean => b.beat === "defeat" && b.by?.behind === true;
+  // Cards on their way behind what comes next hold up nothing, nor one who goes off or comes in behind it, but the replay is not over before they are there.
+  const goesBehind = (b: Beat): boolean => (b.beat === "defeat" || b.beat === "arrive") && b.by?.behind === true;
   const behind = beats.length > 0 && beats.every((b) => (b.beat === "card" && b.behind === true) || goesBehind(b) || b.beat === "sound");
   // Nor does the last of a blow whose attacker nobody waits for: the next one is on his way under it.
   const under = behind || struck.some((b) => b.last && b.overlaps);
@@ -195,6 +195,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   for (const b of beats) {
     if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : pauseOf(b) });
     if (b.beat === "arrive") s.low.delete(b.who);
+    if (goesBehind(b)) s.gone = Math.max(s.gone, at + tm.dur);
     // A going the stage runs past its beat: at off nothing waits for a fall (stage/timing.ts, ask T7-off-pace).
     if (b.beat !== "defeat" || d.timing.level === "off" || lying(b)) continue;
     if (b.how === "down") {
@@ -205,7 +206,6 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     const h = s.lastHit.get(b.who);
     const going = d.timing.going?.(b.who, b.how, h !== undefined && Math.abs(h.at - at) < 1 ? h.pause : null) ?? null;
     if (going !== null) s.gone = Math.max(s.gone, at + going);
-    if (goesBehind(b)) s.gone = Math.max(s.gone, at + tm.dur);
   }
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home (one that `stays` is there).
   for (const b of struck) {

@@ -116,6 +116,16 @@ describe("a figure the shell carries", () => {
     expect(moves.animate(0, 0, 0, null, 0.5)).toEqual([0.5, 0]);
   });
 
+  it("stands whole in its place as a move ends that it was in when it was built and does not have", () => {
+    const root = new Group();
+    const moves = mover({ root, animate: () => {} });
+    const act: Act = { name: "surfaces", began: 5, at: 0, to: null, blows: { landed: 0, of: 0, next: 0 } };
+    moves.animate(0, 0, 0, act, 0);
+    moves.animate(0, 0, 0, null, 0);
+    moves.animate(0, 0, 0, null, 0.8);
+    expect([...root.position.toArray(), ...root.scale.toArray()]).toEqual([0, 0, 0, 1, 1, 1]);
+  });
+
   // Regression (2026-12-23): where a page stood still for the whole of a move, the way home from it was divided by the
   // none left of the one before, and the figure was drawn nowhere until it was over.
   it("stands in its place after a move that began and ended between two frames", () => {
