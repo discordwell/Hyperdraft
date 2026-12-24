@@ -224,7 +224,9 @@ export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
 /** Where one more finds a place among those who stand, and nobody moves for it: at the free end, where somebody has gone, before two larger ones a little
  *  smaller, or behind them; what is least in the way, and nothing written ever lies on what is written. Null: there is none. */
 export function joins(b: Body, stood: readonly (readonly [Body, Spot])[], row: Row): Spot | null {
-  const isFar = (s: Spot) => row.rise > 0 && s.y < row.y - row.rise / 2, crowded = stood.some(([, s]) => s.close), gap = Math.max(0, ...stood.map(([, s]) => (s.close && s.room) || 0)) || (row.x1 - row.x0) / 5;
+  const isFar = (s: Spot) => row.rise > 0 && s.y < row.y - row.rise / 2, crowded = stood.some(([, s]) => s.close);
+  // Over a row that is no crowd there is room for one as large as the largest in it (2026-12-24: on a phone a dragon was half as large as the goblin it flew over).
+  const gap = Math.max(0, ...stood.map(([, s]) => (s.close && s.room) || 0)) || Math.max((row.x1 - row.x0) / 5, ...stood.map(([o, s]) => o.w * s.k));
   const air = b.air ?? 0, k0 = Math.max(...stood.map(([, s]) => s.k)), end = Math.max(...stood.map(([o, s]) => s.x + (o.w * s.k) / 2)), numbers = (o: Body, s: Spot) => (s.bare ? o.bare : o.tag);
   let best: { cost: number; spot: Spot } | null = null;
   for (const far of row.rise > 0 ? [false, true] : [false]) {
