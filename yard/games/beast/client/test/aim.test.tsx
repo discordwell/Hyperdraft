@@ -37,13 +37,16 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { landsAt, plateUnder, roomOf } from "../aim.ts";
-import { dropKey, figureBox } from "../fight.tsx";
+import { HEAD } from "../corners.ts";
+import { dropKey, figureBox, goesFrom, goesOn } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
+import { fatesOf } from "../signs.tsx";
 import client from "../index.tsx";
-import type { BeastState, Model, Shape } from "../shape.tsx";
+import type { BeastState, FoeSign, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
+import { BAR_H } from "../phone/rect.tsx";
 import { fightLayout } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
@@ -306,7 +309,7 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
   // Regression (a first-time player, 2026-12-22): a full copy of the card dragged stayed in the hand.
   it.each(["desk", "phone"] as const)("leaves its place in the hand empty while it is dragged, on a %s", (form) => {
     const s = oneThing();
-    const [card, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const [card, other] = [cardIn(s, "duck"), cardIn(s, "surprise")];
     const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(712, 300, "phone"));
     const place = (uid: number) => (form === "desk" ? handCard(uid) : `[data-hand-card="${uid}"][data-tab=""]`);
     const empty = (uid: number) => pathTo(t.draw(), place(uid))!.some((tag) => /[";]opacity:0[";]/.test(tag));
@@ -321,16 +324,34 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(empty(card)).toBe(false);
   });
 
-  // On a phone the finger that drags it lies on the plate that says what it does (Act 1 by finger, 2026-12-23).
-  it("says over the finger what it does to the thing it is held on, on a phone", () => {
+  // As asked, 2026-12-24.
+  it.each(["desk", "phone"] as const)("that goes to a thing stays up in the hand while it is aimed, with none of it in the air, on a %s", (form) => {
+    const s = oneThing();
+    const card = cardIn(s, "surprise");
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(844, 390, "phone"));
+    drags.set({ uid: card, from: "hand", x: 700, y: 100, grab: { x: 0, y: 0 }, w: 120, h: 170, over: null, aims: true });
+    try {
+      const drawn = t.draw(), place = pathTo(drawn, form === "desk" ? handCard(card) : `[data-hand-card="${card}"][data-tab=""]`)!;
+      expect(place.some((tag) => /[";]opacity:0[";]/.test(tag))).toBe(false);
+      expect(drawn).not.toContain("data-drag-ghost");
+      if (form === "phone") return;
+      expect(place.some((tag) => tag.includes('data-up=""'))).toBe(true);
+      expect(drawn).toContain(`data-arrow="${card}"`);
+    } finally {
+      drags.set(null);
+    }
+  });
+
+  // On a phone the hand that aims it lies on the plate that says what it does (Act 1 by finger, 2026-12-23).
+  it("says over the arrow's point what it does to the thing that is on, on a phone", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
     const card = cardIn(s, "surprise");
     const t = table(s, boxAt(844, 390, "phone"));
     const says = (over: string | null): string | undefined => {
-      drags.set({ uid: card, from: "hand", x: 500, y: 200, grab: { x: 0, y: 0 }, w: 84, h: 119, over });
+      drags.set({ uid: card, from: "hand", x: 500, y: 200, grab: { x: 0, y: 0 }, w: 84, h: 119, over, aims: true });
       try {
-        return /data-ghost-says=""[^>]*>(.*?)<\/span><\/span>/.exec(t.draw().replace(/<!-- -->/g, ""))?.[1]?.replace(/<[^>]*>/g, "");
+        return /data-arrow-says=""[^>]*>(.*?)<\/span><\/span>/.exec(t.draw().replace(/<!-- -->/g, ""))?.[1]?.replace(/<[^>]*>/g, "");
       } finally {
         drags.set(null);
       }
@@ -339,7 +360,7 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     const then = t.model().obs!.turn!.previews[playOn(card, moth!) as string]!.things[String(moth)]!.fright;
     expect(then).toBeGreaterThan(fright);
     expect(says(DROP.thing(moth!))).toBe(`→${then}/${nerve}`);
-    expect(says(DROP.stage)).toBeUndefined();
+    expect(says(DROP.stage), "the floor, which sends it to the one thing").toBe(`→${then}/${nerve}`);
     expect(says(null)).toBeUndefined();
   });
 
@@ -351,6 +372,9 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(pathTo(t.draw(), `[data-drop="${DROP.stage}"]`), "the stage takes a drop").not.toBeNull();
     expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ key: playOn(card, moth!) });
     expect(dropKey(t.model().legal, card, DROP.thing(moth!))).toEqual({ key: playOn(card, moth!) });
+    // Its arrow is lit over the floor as it is over the thing; taken up by a click, a press on the floor puts it back.
+    const on = (over: string, carried: boolean) => goesFrom(t.model().legal, card, over, carried);
+    expect([on(DROP.stage, false), on(DROP.thing(moth!), false), on(DROP.stage, true), on(DROP.thing(moth!), true)]).toEqual([moth, moth, null, moth]);
     // Off the stage (over the hand, the bar) nothing takes it.
     expect(dropKey(t.model().legal, card, null)).toBeNull();
   });
@@ -370,7 +394,104 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
   });
 });
 
+// As asked, 2026-12-24: what is picked up shows every place that takes it.
+describe("a card picked up, before it is over anything", () => {
+  /** The card dragged over `over`, on the page as it is drawn then. */
+  const dragged = (t: ReturnType<typeof table>, card: number, over: string | null, aims = true): string => {
+    drags.set({ uid: card, from: "hand", x: 700, y: 300, grab: { x: 0, y: 0 }, w: 120, h: 170, over, ...(aims ? { aims: true } : {}) });
+    try {
+      return t.draw();
+    } finally {
+      drags.set(null);
+    }
+  };
+  const ringOf = (page: string, on: string): string | undefined => pathTo(page, `[data-aim-at="${on}"]`)?.at(-1);
+
+  it.each(["desk", "phone"] as const)("rings each thing it can go to, and whole the one it would get into the cage, whose gate is lit, on a %s", (form) => {
+    const s = fightOf("moths", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
+    encOf(s).enemies[0]!.hp = 6;
+    const [one, two, three] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(844, 390, "phone"));
+    expect(t.draw()).not.toMatch(/data-aim-at|data-gate="lit"/);
+    const page = dragged(t, card, null);
+    expect([one, two, three].map((uid) => /border:var\(--stroke(?:-heavy)?\) (\w+)/.exec(ringOf(page, thingFigure(uid!)) ?? "")?.[1])).toEqual(["solid", "dashed", "dashed"]);
+    expect(page.match(/data-gate="lit"/g)).toHaveLength(1);
+    // Over the other, it says what it does to that one.
+    const on = dragged(t, card, DROP.thing(two!));
+    expect(on).not.toContain('data-gate="lit"');
+    expect(ringOf(on, thingFigure(two!))).toContain('data-aim-over="true"');
+    expect(ringOf(on, thingFigure(one!))).toContain("data-aim-runs");
+  });
+
+  it.each(["desk", "phone"] as const)("lights the bare stage where that takes it, for the one thing there is, and with two of them no more than their rings, on a %s", (form) => {
+    /** Whether the stage is lit, and how many things are. */
+    const lit = (s: BeastState, over: string | null) => {
+      const page = dragged(table(s, form === "desk" ? boxAt(1728, 934) : boxAt(844, 390, "phone")), cardIn(s, "surprise"), over);
+      return [/data-room-lit="(\w+)"/.exec(page)?.[1], page.match(/data-aim-over/g)?.length ?? 0];
+    };
+    const [one, two] = [oneThing(), twoThings()];
+    expect([lit(one, null), lit(one, DROP.stage), lit(two, null), lit(two, DROP.stage)]).toEqual([["false", 0], ["true", 1], [undefined, 0], [undefined, 0]]);
+  });
+
+  it("knows whom its plays get in, whom they miss, and which follower none of them takes along", () => {
+    const pv = (runsIn: readonly number[], does: readonly FoeSign[] = []) => ({ runsIn, shutsIn: [], does }) as unknown as PlayPreview;
+    const misses = (uid: number) => ({ kind: "misses", foe: uid, on: { thing: uid } }) as unknown as FoeSign;
+    expect(fatesOf([{ target: 1, pv: pv([1, 3]) }, { target: 2, pv: pv([], [misses(2)]) }, { target: 5, pv: pv([]) }], [3, 4])).toEqual({ runs: [1], misses: [2], stays: [4] });
+    // Nothing goes in, so nothing stays behind.
+    expect(fatesOf([{ target: 1, pv: pv([]) }, { target: null, pv: pv([3]) }], [3, 4])).toEqual({ runs: [], misses: [], stays: [] });
+    // One that walks straight out again is not got in.
+    expect(fatesOf([{ target: 1, pv: pv([], [{ kind: "walksOut", foe: 1, on: { thing: 1 } } as unknown as FoeSign]) }], []).runs).toEqual([]);
+  });
+
+  it("with no thing to go to, marks the cage for its bars and him for the Block it gives with them", () => {
+    const cage = { bars: 3, push: 2, things: [] };
+    const then = (bars: number, block: number, hp = 50) => goesOn({ bars, block, hp, push: 2, things: {} } as unknown as PlayPreview, cage, { block: 4, hp: 50 });
+    expect(then(5, 4)).toEqual({ cage: true, him: false, things: [] });
+    expect(then(5, 9)).toEqual({ cage: true, him: true, things: [] });
+    expect(then(3, 9)).toEqual({ cage: false, him: true, things: [] });
+    expect(then(5, 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [] });
+  });
+});
+
 describe("a card in the air, and a click on the hand", () => {
+  // Regression (2026-12-24): two quick moves along the hand and a press, with no drawing in between. The card read first stood
+  // up over its neighbour's place still, and that card was lifted.
+  it.each(["drag", "click"] as const)("is the one whose place the mouse is on as it presses, though another's face lies there (%s)", (by) => {
+    const s = oneThing();
+    const [first, second] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s, boxAt(1728, 934));
+    const page = t.draw(), l = fightLayout(DRESS, t.model(), t.box)!;
+    const middle = (uid: number): { x: number; y: number } => {
+      const place = pathTo(page, handCard(uid))!.find((tag) => tag.includes("touch-action:none"))!;
+      const n = (k: string) => Number(new RegExp(`[";]${k}:([\\d.-]+)px`).exec(place)![1]);
+      return { x: l.hand.x + n("left") + n("width") / 2, y: l.hand.y + 40 };
+    };
+    const tell = (on: string, uid: number, at: { x: number; y: number }) => {
+      const id = / data-hit="(\d+)"/.exec(pathTo(page, handCard(uid))!.filter((tag) => (hits.props.get(/ data-hit="(\d+)"/.exec(tag)?.[1] ?? "") ?? {})[on] !== undefined).at(-1)!)![1]!;
+      const native = Object.assign(new Event("pointer"), { pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: at.x, clientY: at.y });
+      (hits.props.get(id)![on] as (e: unknown) => void)({ type: "pointermove", pointerType: "mouse", movementX: 9, movementY: 0, clientX: at.x, clientY: at.y, currentTarget: {}, target: {}, nativeEvent: native, relatedTarget: null });
+    };
+    for (const uid of [first, second]) tell("onPointerMove", first, middle(uid));
+    if (by === "click") {
+      press(page, handCard(first), MOUSE, middle(second));
+      expect(t.model().aim).toBe(second);
+      return;
+    }
+    const win = new EventTarget();
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] }));
+    try {
+      tell("onPointerDown", first, middle(second));
+      win.dispatchEvent(Object.assign(new Event("pointermove"), { pointerId: 1, pointerType: "mouse", buttons: 1, clientX: middle(second).x, clientY: 500 }));
+      expect(drags.get()?.uid).toBe(second);
+    } finally {
+      win.dispatchEvent(new Event("blur"));
+      drags.set(null);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("goes back to its own place, and gives way to another card, with nothing played", () => {
     const s = oneThing();
     const [one, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
@@ -430,14 +551,15 @@ describe("a card that takes a thing, with two things standing", () => {
     }
   });
 
-  it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both leaves it picked up", () => {
+  it("is picked up by Enter, which cannot choose the thing, and let go on the stage away from both it lies as before", () => {
     const s = twoThings();
     const card = cardIn(s, "surprise");
     const t = table(s);
     press(t.draw(), handCard(card), KEY);
     expect(t.model().aim).toBe(card);
     expect(t.acts()).toEqual([]);
-    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ up: true });
+    expect(dropKey(t.model().legal, card, DROP.stage)).toBeNull();
+    expect(goesFrom(t.model().legal, card, DROP.stage, false)).toBeNull();
   });
 });
 
@@ -494,7 +616,10 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
       const room = roomOf(l as PhoneFightLayout, box === DESK ? l.bandTop : l.hand.y, enemyOf, game);
       expect(landsAt(room, mid(own))).toBe(DROP.thing(uid));
       expect(landsAt(room, { x: own.x + own.w / 2, y: own.y - 20 })).toBe(DROP.thing(uid));
-      expect(landsAt(room, { x: l.stage.x + 2, y: l.stage.y + 2 })).toBe(DROP.stage);
+      const bar = box === DESK ? HEAD : BAR_H;
+      expect(landsAt(room, { x: l.stage.x + 2, y: l.stage.y + bar + 2 })).toBe(DROP.stage);
+      // The bar's controls take no card.
+      expect(landsAt(room, { x: l.stage.x + 2, y: l.stage.y + bar - 2 })).toBeNull();
       expect(landsAt(room, { x: own.x, y: l.hand.y + 4 })).toBeNull();
       press(t.draw(), '[data-region="fight"]', MOUSE, mid(own));
       expect(t.acts()).toEqual([playOn(card, uid)]);
@@ -525,11 +650,9 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
           const room = roomOf(l as PhoneFightLayout, box.form === "phone" ? l.hand.y : l.bandTop, enemyOf, game), plate = l.lines.get(uid)!;
           for (let y = Math.max(l.stage.y, own.y - 30); y < plate.y + plate.h; y += 6) {
             const p = { x: plate.x + plate.w / 2, y };
-            for (const [on, all] of [[uid, null], [null, { cage: false, things: [uid] }]] as const) {
-              const foot = plateUnder(l, room, p, on, all);
-              if (on === null && landsAt(room, p) !== DROP.thing(uid)) continue;
-              for (const held of [0.1, 0.5, 0.9]) expect(ghostTop({ ...card, y, grab: { x: card.w / 2, y: card.h * held } }, foot) + card.h, `${key} at ${y}, held at ${held}`).toBeLessThan(plate.y);
-            }
+            if (landsAt(room, p) !== DROP.thing(uid)) continue;
+            const foot = plateUnder(l, room, p, { cage: false, things: [uid] });
+            for (const held of [0.1, 0.5, 0.9]) expect(ghostTop({ ...card, y, grab: { x: card.w / 2, y: card.h * held } }, foot) + card.h, `${key} at ${y}, held at ${held}`).toBeLessThan(plate.y);
           }
         }
       }

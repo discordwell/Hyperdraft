@@ -67,7 +67,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunCorner } from "./frame/corner.tsx";
+import { LastCorner, RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -582,6 +582,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
+      {props.region === "ending" && <LastCorner />}
     </>
   );
 }
@@ -1150,9 +1151,12 @@ function Ending(props: Props) {
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
+  // Three wagers side by side take a phone's whole width. Regression (a phone's pages looked through, 2026-12-24): at 667 by
+  // 331 her plate lay on the first one's rule.
+  const wide = phone && offer;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
+      <Page {...props} region="ending" {...(wide ? { her: null } : { body: pastPlate, her: { plateOnly: true } })}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}

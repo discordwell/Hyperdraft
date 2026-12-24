@@ -20,7 +20,7 @@ import type { Model } from "../shape.tsx";
 import { DRAWER } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { stone } from "./draw.ts";
-import { STONE, WALL, cornerFoot } from "./room.ts";
+import { STONE, cornerFoot } from "./room.ts";
 
 const DECK: TipWords = { title: "Your deck", line: "Every card you own." };
 const MAP: TipWords = { title: "The map", line: "This act, and the ways still open to you." };
@@ -61,7 +61,9 @@ function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly c
 /** Between fights UNDO is one more stone under those four, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
 function StopUndo() {
   const snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
-  if (!undoStands(snap) || (shown ?? obs)?.inner.screen.view === "encounter") return null;
+  const at = (shown ?? obs)?.inner.screen.view;
+  // On a run's last page only where it leads back, as the shell's own stands there (its app/App.tsx).
+  if (!undoStands(snap) || at === "encounter" || (at === "over" && snap.shell.undoDepth === 0)) return null;
   return (
     <span style={snap.shell.drawer === null ? {} : { visibility: "hidden" }}>
       <OnStone i={CORNER.length}>
@@ -70,15 +72,6 @@ function StopUndo() {
     </span>
   );
 }
-
-/**
- * A run's last page has no corner, and the shell's own key to the rules, which stands down beside any run bar (its
- * theme/css.ts), stands there: hers has the pack and the gold in it, and no rules. Left of the rock at the right edge.
- * Regression (gfx/input/rules-reach.touch.spec.ts, 2026-12-24): no way led from any ending to the rules.
- */
-export const ENDING_CSS = `body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"][data-region] { display: flex; right: ${WALL.desk + 12}px !important; }
-body[data-page-kind="ending"] [data-form="phone"] [data-region="page-rules"][data-region] { right: ${WALL.phone + 8}px !important; }
-`;
 
 /** The four stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
 export function Stones(props: { readonly shuts?: () => void }) {
@@ -111,4 +104,15 @@ export const RunCorner = () => (
     <style>{DRAWERS_CSS(STONE[useForm() === "phone" ? "phone" : "desk"].w)}</style>
     <Stones />
   </>
+);
+
+/**
+ * The same stones on a run's last page, where the shell lays no corner (its app/corner.ts `hasCorner`) and its own key to
+ * the rules stands down beside any run bar. Regression (gfx/input/rules-reach.touch.spec.ts, 2026-12-24): no way led from
+ * any ending to the rules.
+ */
+export const LastCorner = () => (
+  <div data-region="corner" style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}>
+    <RunCorner />
+  </div>
 );
