@@ -744,7 +744,7 @@
 .yg-door { position: absolute; inset: 0; overflow: clip; background: #1c2140; }
 .yg-door-floor { width: 100%; height: 100%; object-fit: cover; opacity: .5; }
 .yg-mural { position: absolute; right: 0; top: 0; width: min(68%, 116vh); height: 100%; }
-.yg-mural[data-plain] { object-fit: cover; object-position: 50% 42%; mask: linear-gradient(90deg, transparent 4%, #000 34%); }
+.yg-mural[data-plain] { object-fit: cover; object-position: 50% 10%; mask: linear-gradient(90deg, transparent 4%, #000 34%); }
 .yg-fan { position: fixed; z-index: 20; pointer-events: none; animation: yg-in .1s; }
 .yg-fan .yg-deck-stone { position: absolute; left: calc(var(--w) * -.5); top: calc(var(--w) * -.64); width: var(--w); height: calc(var(--w) * 1.28); box-shadow: 0 calc(var(--w) * .05) 0 var(--front), 0 calc(var(--w) * .1) calc(var(--w) * .12) rgb(14 14 40 / .5); transform: translate(calc(var(--i) * var(--w) * .8), calc(var(--far) * var(--far) * var(--w) * .055)) rotate(calc(var(--i) * 6deg)); animation: yg-fans .34s calc(var(--far) * 38ms) backwards cubic-bezier(.2, .8, .3, 1.08); }
 .t-seat-face .yg-deck-stone { animation: yg-set .3s cubic-bezier(.3, 0, .3, 1); }

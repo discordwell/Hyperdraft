@@ -103,7 +103,7 @@ export function paintWall(canvas: HTMLCanvasElement): Wall | null {
       g.activeTexture(g.TEXTURE0 + i);
       g.bindTexture(g.TEXTURE_2D, own);
     }
-    lays(wall, w, h, null, [['L', ...light], ['t', t], ['m', turned ? Math.min(1, Math.max(0, (time - turned) / TURNS)) : 1], ['F', phone ? 0.2 : 0.42]]);
+    lays(wall, w, h, null, [['L', ...light], ['t', t], ['m', turned ? Math.min(1, Math.max(0, (time - turned) / TURNS)) : 1], ['F', 0.1]]);
     g.activeTexture(g.TEXTURE0);
   };
   const dot = new Uint8Array(4);
