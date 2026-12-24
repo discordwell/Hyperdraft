@@ -123,13 +123,13 @@ export function lit(c: CanvasRenderingContext2D, some: readonly Light[], s: numb
     c.globalAlpha = 1;
   }
 }
-/** The lamps beyond the quarters that are `lit` which still have some of their light, less and less of it the farther they are: so the light runs out along the branches into the dark and has no edge (asked for so, 2026-12-23). */
+/** The lamps beyond the quarters that are `lit` which still have some of their light, less and less of it the farther they are: so the light has no edge (asked for so, 2026-12-23). Not far, or a city with few lights left looks full: few are to look few (asked for so, 2026-12-24). */
 export function beyond(lit: (q: number) => boolean): ReadonlyMap<Light, number> {
   const on = lights().filter((l) => lit(l.quarter)), all = new Map<Light, number>();
   for (const one of lights()) { if (lit(one.quarter)) continue; let far = RUNS; for (const l of on) far = Math.min(far, Math.hypot(l.x - one.x, l.y - one.y)); if (far < RUNS) all.set(one, (1 - far / RUNS) ** 1.6); }
   return all;
 }
-const RUNS = 70;
+const RUNS = 30;
 export const disc = (c: CanvasRenderingContext2D, { x, y }: Spot, r: number, ink: string): void => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 /** From far off: what a quarter's one light shines on. `strong`: how much of that each of its small ones has, 0 to 1. */
 function shone(c: CanvasRenderingContext2D, some: readonly Light[], strong: (one: Light) => number = () => 1): void {
