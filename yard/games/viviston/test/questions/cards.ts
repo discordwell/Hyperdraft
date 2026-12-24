@@ -79,6 +79,29 @@ export const PROOFS: Proofs = {
       expect([lostAtNight(s("doorstop")), lostAtNight(s("palm"))]).toEqual([8 + CRATE, 8]);
     },
   },
+  "keelhaul-way": {
+    says: "fact", shows: "A ship set down at the head, and dragged from there to the tail by two hands of 9 grip.",
+    run: () => {
+      const s = on({ hand: ["keelhaul:9", "palm:9"], foes: [{ pull: 4 }], on: { a0: "f1", a1: "f1" } }), set = press(s, "put:f1:0"), far = press(set, "put:f1:4");
+      expect([hull(s, "f1") - hull(set, "f1"), hull(set, "f1") - hull(far, "f1"), far.foes[0]!.rib]).toEqual([0, 18 + 16 + 14 + 12, 4]);
+      expect([arm(far, "a0").grip, arm(far, "a1").grip]).toEqual([5, 5]);
+    },
+  },
+  "keelhaul-loose": {
+    says: "fact", shows: "Two hands of 4 on a ship of pull 6, dragged from the head to the tail, and one bay only.",
+    run: () => {
+      const s = (to: number): State => press(on({ hand: ["keelhaul:4", "palm:4"], foes: [{ pull: 6 }], on: { a0: "f1", a1: "f1" } }), "put:f1:0", `put:f1:${to}`);
+      expect([caught(s(4)), hull(s(4), "f1")]).toEqual([false, 100 - 8 - 6 - 4 - 2]);
+      expect([caught(s(1)), hull(s(1), "f1")]).toEqual([true, 100 - 8]);
+    },
+  },
+  "keelhaul-guards": {
+    says: "no", shows: "A ship dragged from the head to the tail past a container at the third bay, to one at the last.",
+    run: () => {
+      const s = press(on({ hand: ["keelhaul:9", "palm", "palm"], foes: [{ pull: 4 }], crates: 2, on: { a0: "f1", a1: "c0", a2: "c1" } }), "put:f1:0", "put:c0:2", "put:c1:4", "put:f1:4"), rib = (id: string) => (s.things.find((x) => x.id === id) ?? s.foes.find((f) => f.id === id))?.rib;
+      expect([rib("f1"), rib("c0"), rib("c1"), s.things.find((x) => x.id === "c0")!.n]).toEqual([4, 2, 0, CRATE]);
+    },
+  },
   "tow-loose": {
     says: "fact", shows: "Two hands of just enough grip on a ship at the tail, and the same with one grip more in each.",
     run: () => {
