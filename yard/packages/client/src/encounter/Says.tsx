@@ -14,11 +14,11 @@ import { paced } from "../shared/app/pace.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { faceUpAt } from "./FaceUp.tsx";
-import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
-import { tuneBox } from "./Tune.tsx";
+import { faceBox, speakerHead } from "./LineBubble.tsx";
+import { tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
-import { waysAt } from "./ways.ts";
+import { rowsAt, waysAt } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -37,7 +37,7 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
     ...(him === null ? [] : [faceBox(him.x, him.top, him.h)]),
     ...m.extras.map((e) => stands(e.feet, e.box.y, e.box.h)),
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
-    ...chips.map((c) => chipBox(c, u)),
+    ...rowsAt(m),
     ...[tuneBox(m)].filter((r) => r !== null),
     ...faceUpAt(m).map((c) => c.rect),
     // And what the room does, at its own place in the picture, who comes next, over the heads that wait, and who comes in
@@ -56,7 +56,9 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
   const under = [from, ...SLIP.widths.map((w) => w * u).filter((w) => w > from && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w }));
   // Or from further along the file's foot, right of a head that stands under it: tall men at a table (2026-12-23: over both Sloanes).
   const past = faces.map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - SLIP.widths[0] * u * 0.5);
-  const along = past.flatMap((at) => SLIP.widths.map((w) => w * u).filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
+  // As wide as one of its widths, or up to the next head or row of chips, where that leaves it room.
+  const upTo = (at: number): number => Math.min(...faces.map((f) => f.x - band.x - at - SLIP.in * u).filter((w) => w >= least * 0.75), SLIP.widths.at(-1)! * u);
+  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), upTo(at)].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
@@ -153,7 +155,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const under = band.x + (drawn?.w ?? band.w) + wide > runBar.x - 8;
   // On a phone the figures' signs stand close under the file's end (a crowd in a mine, 2026-12-23): there it is a tag of its own beside his health.
   const health = m.layout.health;
-  const apart = under && health !== undefined ? { left: (health.x + health.w + 8 - band.x) / fit, top: ((drawn?.h ?? band.h) + 6) / fit } : null;
+  const apart = under && health !== undefined ? { left: (Math.max(health.x + health.w, tuneEnd(m)) + 8 - band.x) / fit, top: ((drawn?.h ?? band.h) + 6) / fit } : null;
   return (
     <>
       {slip !== null && at !== null && (
