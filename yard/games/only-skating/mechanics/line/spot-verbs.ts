@@ -51,8 +51,8 @@ export const bad = (says: string): BadNews => ({ bad: says });
 /** Two marks many rows have: he does not hit her, and the fight is over. */
 export const SPARES: SpotMark = { does: "spares" };
 export const OVER: SpotMark = { does: "over" };
-/** What it costs her, always with its minus; and what it hits them for. */
-export const costs = (n: number): SpotMark => ({ does: "costs", n: `\u2212${n}` });
+/** What it costs her, with its minus where that is anything; and what it hits them for. */
+export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
 /** Half of what her landing comes to. */
 export const HALF = "1/2";
 export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
