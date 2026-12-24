@@ -40,6 +40,7 @@ import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid
 import { CONTROL, DROP, KEY, VALUE, ZONE, scaleNumber } from "./shape.tsx";
 import { blockEdge } from "./answers.ts";
 import { Den } from "./den.tsx";
+import { saysEachGo } from "./face-words.ts";
 import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
@@ -1286,6 +1287,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const stays = new Set([...laidNow, ...row.built.map((x) => x.uid), ...course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands.uid]))]);
   const counted = (uid: number): boolean => {
     const first = laidNow.has(uid) ? (rowFace(o, uid)?.face.first ?? "") : "";
+    // Regression (a run by mouse, 2026-12-24): a Hammer on the block a Counting Stones names felled one foe and then another, under
+    // "Hit 12 twice", and nothing on the row said that it went twice.
+    if (first.startsWith("Hit ") && !saysEachGo(o.turn?.dealt[uid] ?? [])) return false;
     return /^(?:Hit|Guard|Dig) /.test(first) && (!isPhone(l) || first.endsWith(` ${raisedTo(o, uid)?.n}`));
   };
   const marks: ReadonlyMap<number, FireMark> = new Map([...marksByBlock(fireMarks((shownTurn?.fires ?? []).filter((f) => f.guards !== true)))].filter(([, x]) => x.times > 1 && stays.has(x.uid) && !counted(x.uid)));

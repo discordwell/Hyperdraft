@@ -45,7 +45,11 @@ export function wordsNow(c: Stands): FaceWords {
   }
   const said = standing(data, c), { first } = said;
   // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Throw Ore with too little ore).
-  if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) return turned(said, c.dealt.length > 0 ? `Hit ${hits(c.dealt, said)}` : "Hit 0");
+  if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) {
+    const now = turned(said, c.dealt.length > 0 ? `Hit ${hits(c.dealt, said)}` : "Hit 0");
+    // What hits that differ come to is said once: a Hammer on what is left of a piece is "Hit 14", and not twice that.
+    return differ(mostOf(c.dealt)) ? { ...now, rest: now.rest.filter((x) => !/^(?:twice|\d+ times)\.$/.test(x)) } : now;
+  }
   // None of the kind its first thing names is there (Ambush with nobody new, Dazzle in the dark).
   const kind = data.ops[0] === undefined ? null : kindNamed(data.ops[0]);
   if (kind !== null && c.counted?.[kind] === 0) return { ...said, first: first.replace(/\d+/, "0") };
@@ -74,6 +78,7 @@ function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
 }
 
 const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);
+const differ = (dealt: readonly Struck[]): boolean => dealt.some((d) => d.amount !== dealt[0]!.amount);
 /** Of some hits, those on the foe, or the piece of one, that takes the most of them. */
 const mostOf = (dealt: readonly Struck[]): readonly Struck[] => byStruck(dealt).reduce((a, b) => (sum(b) > sum(a) ? b : a), []);
 /**
@@ -86,10 +91,13 @@ export function hitsSay(dealt: readonly Struck[]): string {
   return most.length < 2 || most.some((d) => d.amount !== n) ? `${sum(most)}` : `${n}\u00d7${most.length}`;
 }
 
+/** Whether a face's "Hit" counts every go of a card: the one it reads takes hits of each. Where a go lands on another, its block says how often it goes. */
+export const saysEachGo = (dealt: readonly Struck[]): boolean => new Set(mostOf(dealt).map((d) => d.fire)).size === new Set(dealt.map((d) => d.fire)).size;
+
 /** The hits of the Work as laid, on the one that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
 function hits(dealt: readonly Struck[], { first, rest }: FaceWords): string {
   const most = mostOf(dealt), n = most[0]!.amount;
-  if (most.some((d) => d.amount !== n)) return `${sum(most)}`;
+  if (differ(most)) return `${sum(most)}`;
   // Hammer's words say "twice"; how often Landslide hits goes by its Cairns, and its words say the rule.
   const fires = new Set(most.map((d) => d.fire)).size, says = first !== "" && !first.includes("\u00d7") && !/\bwith (?:one|two)\b/.test(rest[0] ?? "");
   const times = says ? fires : most.length;
