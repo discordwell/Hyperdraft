@@ -51,6 +51,9 @@ const less = (n: number): string => (n === 0 ? "0" : `−${n}`);
 const owed = (own: Own, n: number): Partial<Part> => ({ n: `${own.owes ?? 0}${n > 1 ? ` ×${n}` : ""}` });
 const more = (n: number): string => (n === 1 ? "one strike more" : `${n} strikes more`);
 const isOf = (k: Kin, key: string): boolean => k.foe.enemy === idOf(key);
+/** So many of its kin that are there as her next turn begins: those the plan leaves, and who joins then. Regression (a sign that counted only the first, 2026-12-24): "3 shine now, and 1 after this turn", and two shone. */
+const andWhoJoins = (b: Board, left: number, key?: string): number =>
+  left + b.comes.filter((x) => x.turn === b.turn + 1).flatMap((x) => x.kin).filter((k) => key === undefined || k.name === enemyDef(game.content, idOf(key)).name).length;
 
 type Of<W extends OwnWord> = Extract<OwnRule, { readonly word: W }>;
 const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null } = {
@@ -70,11 +73,17 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   tires: null,
   // ---- what keeps a strike of hers from it
   cap: ({ b, n, rule }) => ({ left: [], right: [hers("strike", { n: `≤${rule.most}` })], lit: b.fish.some((f) => f.cut !== null), now: `So it is beaten by ${n} hits at the least.` }),
-  wards: ({ b, rule, n, to }) => ({ left: [kin(rule.kin)], right: [hers("strike", goes(n, to, less))], lit: b.fish.some((f) => f.cut !== null), now: `Now each hit on it loses ${n}${to === n ? "" : `, and ${to} after this turn`}.` }),
+  wards: ({ b, rule, n, to }) => {
+    const next = to + rule.each * andWhoJoins(b, 0, rule.kin);
+    return { left: [kin(rule.kin)], right: [hers("strike", goes(n, next, less))], lit: b.fish.some((f) => f.cut !== null), now: `Now each hit on it loses ${n}${next === n ? "" : `, and ${next} next turn`}.` };
+  },
   tall: ({ b, rule }) => ({ left: [], right: [hers("strike", goes(reachOf(rule, b.turn), reachOf(rule, b.turn + 1), (n) => `≥${n}`))], lit: b.fish.some((f) => f.lost), now: `It takes a strike of ${reachOf(rule, b.turn)} now, and ${reachOf(rule, b.turn + 1)} next turn.` }),
   jets: ({ n, to, rule, own }) => ({ left: [hers("strike", { ...goes(n, to), most: rule.most })], right: [its("guard")], lit: to >= rule.most, now: own.now ?? `It has taken ${n} this turn${to === n ? "" : `, and will have taken ${to}`}.` }),
   curls: ({ own }) => ({ left: [hers("strike", own.wears > 0 ? { n: "0" } : {})], right: [its("guard")], lit: own.wears > 0 || own.will > 0, now: own.now }),
-  lights: ({ n, to, rule }) => ({ left: [kin("kin-drawn-2", goes(n, to, times))], right: [its("guard")], lit: n >= rule.from && to >= rule.from, now: n >= rule.from ? `${n} shine now${to === n ? "" : `, and ${to} after this turn`}.` : `${n === 0 ? "None shines" : "One shines"} now, so you can find it.` }),
+  lights: ({ b, n, to, rule }) => {
+    const next = andWhoJoins(b, to);
+    return { left: [kin("kin-drawn-2", goes(n, next, times))], right: [its("guard")], lit: n >= rule.from && to >= rule.from, now: n >= rule.from ? `${n} shine now${next === n ? "" : `, and ${next} next turn`}.` : `${n === 0 ? "None shines" : "One shines"} now, so you can find it.` };
+  },
   buried: ({ b }) => ({ left: [hers("strike", { not: true })], right: [hers("guard"), hers("strike")], lit: b.lanes.some((l) => l.foe === b.hunter?.uid && l.guards.length > 0), now: null }),
   carries: ({ b, rule, own }) => {
     const met = b.fish.filter((f) => b.kin.some((k) => k.holds?.fish === f.id && isOf(k, rule.kin)));
@@ -113,7 +122,9 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   bites: ({ b }) => {
     const bit = b.lanes.filter((l) => l.bites !== null && l.comes);
     const who = b.fish.filter((f) => bit.some((l) => l.bites === f.id));
-    return { left: [kin("kin-cookie-2", many(bit.length))], right: [hers("biggest", bit.length === 0 ? {} : { n: less(bit.reduce((n, l) => n + l.lands, 0)) })], lit: bit.length > 0, now: who.length === 0 ? null : `Now that is ${names(who)}.` };
+    // Each by itself, and no more than there is of it. Regression (2026-12-24): one number for all of them, also past the last of their toughness.
+    const lost = who.map((f) => Math.min(Math.max(f.plate.toughness, f.then?.toughness ?? 0), bit.reduce((n, l) => (l.bites === f.id ? n + l.lands : n), 0)));
+    return { left: [kin("kin-cookie-2", many(bit.length))], right: [hers("biggest", lost.length === 0 ? {} : { n: lost.map(less).join(", ") })], lit: bit.length > 0, now: who.length === 0 ? null : `Now that is ${names(who)}.` };
   },
   barrels: ({ b, rule }) => {
     const [now, over] = [b.kin.filter((k) => isOf(k, rule.kin)).length, b.fish.filter((f) => f.goes === "over")];
