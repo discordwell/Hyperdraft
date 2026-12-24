@@ -1,4 +1,4 @@
-// The Fence Walker (2026-12-22): it is as tall as a fence, so only a tall wall holds it, however little it pushes.
+// SCP-3008-2 (2026-12-22): it is as tall as a fence, so only a tall wall holds it, however little it pushes.
 
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";

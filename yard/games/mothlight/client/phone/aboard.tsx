@@ -13,6 +13,7 @@ import { Trader, lies } from "../road/trader.tsx";
 import { berthOf } from "../berth.ts";
 import { topOf } from "../table.tsx";
 import { overWindow, windowIn } from "./edges.ts";
+import { grows } from "../skin/grows.ts";
 
 const { w: CLOTH, hem, card, foot } = CLOTHS.phone;
 /** From the first cloth to the last, in her own px, with the lean of both. */
@@ -57,7 +58,7 @@ export function Aboard(props: { readonly box: DesignBox; readonly act: number; r
   return (
     <>
       <div ref={scrolls} className="ph-aboard" data-scrolls="" style={{ ...ROAD, ...overWindow(box) }}>
-        <style>{roadStyle}</style>
+        <style>{grows(roadStyle)}</style>
         <div style={{ position: "relative", width: at.w, height: at.h }}>
           <div style={{ overflow: "hidden", ...(open ? { position: "sticky", left: 0, top: 0, width: w, height: h } : { position: "absolute", inset: 0 }) }}>
             <div ref={rolls} style={{ position: "absolute", left: 0, top: 0, width: at.w, height: at.h }}>
@@ -78,7 +79,7 @@ export function Stern({ box, act, stop, aboard: hers, goods }: { readonly box: D
   useLayoutEffect(() => lies(box, at), [scale, w, h]);
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(box), overflow: "hidden" }}>
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       <Sea act={act} aboard={hers} {...at} />
       <Trader act={act} stop={stop} aboard={hers} goods={goods} form="phone" stern {...at}>{null}</Trader>
       <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at ${at.x + (FIRE.x + 40) * scale}px ${h - 40}px, transparent 60px, ${night(0.72)} 210px)` }} />

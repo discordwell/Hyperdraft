@@ -4,6 +4,7 @@
 //
 // - What it can name takes it: one asked for, or the last of several, and it is played there; before that the thing is marked.
 // - One that may name nothing stays up at its first drop on open water, what it could name lit, and goes at a second.
+// - Where the open water takes a follower, each empty place does, and there it stands (`withSeats`).
 // - A guest goes to one of hers that has room for it, or swims by itself.
 // - A card that may come whole or young, and can be paid for both ways, has a place for each; else all the water is its place.
 // - On a full floor a follower takes the place of the one of hers it is let go on, and the water takes none (`playsFull`). One
@@ -40,6 +41,11 @@ export function namesOf(view: Pick<HandView, "aims">): readonly string[] {
 /** What a card can do now: the play at each place that takes it at once, and, for one that may stay up, what it marks and how it goes. */
 export type Plays = { readonly at: ReadonlyMap<string, ActionKey>; readonly any?: AnyNumber };
 
+/** Her six places. */
+const HOLLOWS: readonly string[] = [1, 2, 3, 4, 5, 6].map(DROP.hollow);
+/** Whether it may come both ways, so that an empty place stands for the choice. */
+export const eitherWay = ({ at, any }: Plays): boolean => any?.of === HOLLOWS && at.has(DROP.way("whole"));
+
 /** `takes`: whether the engine takes a key now; `marked`: what the card has named already, by its drops. */
 export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, marked: readonly string[] = []): Plays {
   const { card, asks } = view;
@@ -57,6 +63,9 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
   if (view.young !== null && alone === null && takes(young)) {
     put(DROP.way("whole"), playKey(card));
     put(DROP.way("young"), young);
+    // An empty place may mean either: let go there it is up, and the two are asked for at that place (ways.tsx `waysAt`). Played,
+    // 2026-12-24: it sprang back from the place it was put on, and only two bubbles far to the right took it.
+    if (at.size === 2) return { at, any: { of: HOLLOWS, most: 1, go: () => null } };
     // Whole it would name somebody, and can be paid for: the water means neither, and it waits there till one is pressed (naming.tsx).
   } else if (alone !== null && names.some((d) => at.has(d))) put(DROP.way("young"), alone);
   else if (alone !== null || names.length === 0) put(DROP.stage, alone ?? playKey(card));
@@ -64,11 +73,16 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
     const go = (named: readonly string[]): ActionKey | null => (takes(playKey(card, named)) ? playKey(card, named) : null);
     // As many of her places as can close, and no more: the last stays open.
     const of = last ? marked : asks?.of !== "place" ? names : names.filter((d) => marked.includes(d) || go([...marked, d]) !== null);
+    putDone(at, go(marked));
     return { at, any: { of, most, go } };
   }
   if (view.kind === "source") put(DROP.pool, playKey(card));
+  if (view.hushes === "stops") put(DROP.rule, playKey(card));
   return { at };
 }
+
+/** One that takes several things goes with what it has named where the water says so, as on the open water itself (done.tsx). */
+const putDone = (at: Map<string, ActionKey>, key: ActionKey | null): void => void (key !== null && at.set(DROP.done, key));
 
 /**
  * The same on a full floor, for a follower that must take the place of one of hers. The water takes it nowhere: let go there
@@ -111,11 +125,27 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
     const now = split(all);
     return now.place === undefined ? null : key(now.told, now.place);
   };
+  putDone(at, go(marked));
   return { at, any: { of, ...(one ? { most: 1 } : {}), go } };
 }
 
 /** Those of hers whose place it takes, let go on them: a guest goes aboard who has room for it. */
 export const takesPlace = (view: Pick<HandView, "places" | "aboard">): readonly number[] => view.places.filter((id) => !view.aboard.includes(id));
+
+/**
+ * The same with her empty places, by their drops: a follower that the open water takes joins there. `waits`: of one that has
+ * still to be told more, those it can be let go on to wait till it is (naming.tsx). None on a full floor, where it is one of
+ * hers whose place it takes; and one that may come whole or young has them already.
+ */
+export function withSeats(plays: Plays, view: Pick<HandView, "kind" | "places">, open: readonly string[]): { readonly plays: Plays; readonly waits: readonly string[] } {
+  if (view.kind !== "follower" || view.places.length > 0 || eitherWay(plays)) return { plays, waits: [] };
+  const key = plays.at.get(DROP.stage);
+  if (key === undefined) return { plays, waits: plays.at.size > 0 || plays.any !== undefined ? open : [] };
+  return { plays: { ...plays, at: new Map([...plays.at, ...open.map((d) => [d, key] as const)]) }, waits: [] };
+}
+
+/** The empty place of her floor a drop is, from 0, or null for any other. */
+export const seatAt = (drop: string | null | undefined): number | null => (drop != null && HOLLOWS.includes(drop) ? HOLLOWS.indexOf(drop) : null);
 
 /** Whether a card has a place under this drop now: played there, or marked there. */
 export const offers = ({ at, any }: Plays, drop: string): boolean => at.has(drop) || any?.of.includes(drop) === true;
@@ -187,14 +217,28 @@ export function placesAsked(fall: Inking, arms: readonly InkCard[]): { readonly 
   return { given, more: want - given.length };
 }
 
-/** The same arms, with one more place given to a ghost. */
-export const givePlace = (arms: readonly InkCard[], id: number): readonly InkCard[] => arms.map((c, i) => (i === arms.length - 1 ? { ...c, places: [...(c.places ?? []), id] } : c));
+/** The same arms, with one more place given to a ghost, or with one that was given taken back. */
+export const givePlace = (arms: readonly InkCard[], id: number): readonly InkCard[] => arms.map((c, i) => (i === arms.length - 1 ? { ...c, places: c.places?.includes(id) === true ? c.places.filter((x) => x !== id) : [...(c.places ?? []), id] } : c));
 
 /** The ink the cards in her arms make; null while they want one more, a colour, or a place for a ghost. The game picks neither (a stranger's run, 2026-12-23: "The game chose for me without a word. Misread for a whole fight."). */
 export function inkOf(fall: Inking, arms: readonly InkCard[]): ActionKey | null {
   if (arms.length < fall.ink.takes || arms.some((c) => isOpen(fall, c))) return null;
   const { given, more } = placesAsked(fall, arms);
   return more > 0 ? null : inkKey(arms, given);
+}
+
+/**
+ * What the ink in her arms has been told so far, to be shown before it is made: every arm that knows what it does, and the
+ * ghosts that have a place, one that lacks it left out. Null where no arm knows. The other arms stay unsaid and are not
+ * filled with the colour pointed at: one Heat may do all there is to do, and then it is to be seen that two arms are free.
+ */
+export function inkSoFar(fall: Inking, arms: readonly InkCard[]): ActionKey | null {
+  const told = arms.filter((c) => !isOpen(fall, c));
+  if (told.length === 0) return null;
+  const { given } = placesAsked(fall, arms);
+  // Every arm is written out: `actText` says one colour once, which is a card that fills them all.
+  const cards = [...new Set(told.map((c) => c.card))].map((card) => `c${card}${told.flatMap((c) => (c.card === card && c.colour !== undefined ? [c.colour[0]] : [])).join("")}`);
+  return `mech:${FALL}:ink:${cards.join(".")}${given.length === 0 ? "" : `;in=${given.map((id) => `f${id}`).join(".")}`}` as ActionKey;
 }
 
 /** The colour a place of Maren's gives a card: one held up for a card of no colour, or null for her own place. Undefined off her. */

@@ -151,6 +151,10 @@ button.enc-block { --tick: 1.05; }
 .enc-sign[data-under] > .enc-sign-paper { background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); padding-top: 0.42em; animation-name: enc-sign-down; }
 @keyframes enc-sign-out { from { transform: translateX(calc(-100% - 8px)); } }
 @keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
+/* The same at the head of the slip's own words, standing in their first row. */
+.enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.4em; padding: 0 0.28em; border: 1.5px solid currentColor; border-radius: 0.2em; vertical-align: -0.2em; line-height: 0.85; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
+/* What a first fight is told before its rule. */
+.enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }
 .enc-sign-n { display: inline-flex; align-items: center; gap: 0.12em; font-variant-numeric: tabular-nums; }
 .enc-sign-n[data-won="false"] { opacity: 0.75; }
@@ -306,6 +310,7 @@ button.enc-block { --tick: 1.05; }
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */
 .enc-tile-piece { position: absolute; left: calc(4 * var(--u)); bottom: calc(3 * var(--u)); display: inline-block; pointer-events: none; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 60%, transparent)); }
+.enc-tile-piece[data-tile-relic] { left: calc(-10 * var(--u)); bottom: calc(-9 * var(--u)); }
 /* A step that would tell him something (story/found.ts), while it has not: the end of a written page sticks up from behind it. */
 .enc-tile-asks {
   position: absolute; left: calc(7 * var(--u)); bottom: calc(100% + 2px); width: calc(25 * var(--u)); height: calc(12 * var(--u)); pointer-events: none;

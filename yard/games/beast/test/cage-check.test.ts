@@ -43,7 +43,7 @@ describe("cage.check on the fixture and the pack", () => {
     expect(cageCheck(fixture)).toEqual([]);
   });
 
-  it("promise 18: cage.check on the pack finds no card that may be played on one loose thing and not on another, and no other fault", () => {
+  it("promise 18: cage.check on the pack finds no card aimed at a thing for a word whose thing the cage picks, and no other fault", () => {
     expect(cageCheck(pack)).toEqual([]);
   });
 
@@ -116,10 +116,10 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
     expect(found(g, "card", "lowers a thing's health by a core damage")).toBeDefined();
   });
 
-  it("break: a card that may be played on one loose thing and not on another (Last One In aimed at its thing), caught by cage.check", () => {
+  it("break: a card aimed at a thing the cage would pick itself (Last One In aimed at its thing), caught by cage.check", () => {
     const aimed = { op: "mech", id: CAGE, ev: "aimed", n: 0, target: { sel: "chosen" } } as Op;
     const g = withCard("last_one", (d) => ({ ...faces(d, (e) => [aimed, ...e.map((o) => (o.op === "mech" && o.ev === "runNow" ? ({ ...o, target: { sel: "chosen" } } as Op) : o))]), type: "attack" }));
-    expect(found(g, "card", "may be played on one loose thing and not on another")).toBeDefined();
+    expect(found(g, "card", "would not be the one it is for")).toBeDefined();
   });
 
   it("break: a status that lasts two turns, caught by cage.check (promise 25)", () => {
@@ -132,7 +132,7 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
   it("break: a thing that mends its whole nerve each turn, caught by cage.check (promise 24)", () => {
     const mends = (amount: number): Op => ({ op: "mend", amount, target: { sel: "self" } }) as Op;
     // The moth mends its 8 of nerve: within the starter's 28, and still its whole nerve.
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [mends(8)])), "thing", "mends Hall Moth's whole nerve (8)")).toBeDefined();
+    expect(found(withThing("moth", (d) => firstMoveAdds(d, [mends(8)])), "thing", "mends D-Class's whole nerve (8)")).toBeDefined();
     // The Counting Man mends 40: more than the starter lands on one thing in a turn.
     expect(found(withThing("counting", (d) => firstMoveAdds(d, [mends(40)])), "thing", "mends 40 nerve, more than the starter lands on one thing in a turn (28)")).toBeDefined();
     // A little mending is the thing's own to have.
@@ -193,7 +193,7 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
   });
 
   it("a thing with no push or class, and a card with no cage data, caught by cage.check", () => {
-    expect(found(withThing("moth", (d) => ({ ...d, mech: {} })), "thing", "Hall Moth's cage data is missing")).toBeDefined();
+    expect(found(withThing("moth", (d) => ({ ...d, mech: {} })), "thing", "D-Class's cage data is missing")).toBeDefined();
     const bare = withCard("put_up_bars", (d) => {
       const { mech: _m, ...rest } = d;
       return rest as ActionCardDef;

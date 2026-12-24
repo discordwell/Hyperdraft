@@ -4,10 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cards } from "../content/cards/index.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { BLOW, blowSaid, cardWords } from "../mechanics/words.ts";
+import { BLOW, blowSaid, cardWords, perCrack, wordsOver } from "../mechanics/words.ts";
 import { begin, game } from "../players/things.ts";
 
 const both = (type: string): readonly string[] => cards.filter((c) => c.type === type).flatMap((c) => [String(c.id), `${c.id}+`]);
@@ -85,6 +85,15 @@ describe("a card says what a plain foe loses", () => {
       }
     }
   });
+  // Cut said 14 to a foe that was Cracked and did 21, three fights long (player 10, 2026-12-24).
+  it.each([{}, { relics: ["sledge"] }, { relics: ["trap", "steel"] }].map((w) => [named(w), w] as const))("and what a Cracked one loses, with %s", (_name, w) => {
+    for (const stand of Object.keys(STANDS)) for (const card of ATTACKS) {
+      const state = ready(w, stand)!;
+      encOf(state).enemies[0]!.statuses.exposed = 2;
+      const done = plays(state, card), said = done === null ? null : blowSaid(done.text);
+      if (done !== null && said !== null && !perCrack(done.text)) expect(said.n * said.times, `${card}, ${stand}: ${done.text}`).toBe(done.lost);
+    }
+  });
   it("all but a few of them could be played", () => expect(played / (THINGS.length * ATTACKS.length * Object.keys(STANDS).length)).toBeGreaterThan(0.9));
 });
 
@@ -109,6 +118,23 @@ function alone(fight: string, hand: string, relics: readonly string[]) {
   if (screen.view !== "encounter") throw new Error("no fight");
   return { text: screen.hand[0]!.text, lost };
 }
+
+it("held over one of two foes a card says what that one loses", () => {
+  for (const card of ["cut", "crusher", "room"]) {
+    const state = begin("t_two", card, [], []), enc = encOf(state), { uid } = enc.piles.hand[0]!;
+    for (const e of enc.enemies) Object.assign(e, { hp: 9999, maxHp: 9999, block: 0 });
+    enc.enemies[1]!.statuses.exposed = 2;
+    Object.assign(enc.player, { energy: 9, block: 10 });
+    const loses = enc.enemies.map((e, i) => {
+      const said = blowSaid(wordsOver(encSim({ game, state, log: createLog(false) }), uid, e.uid)!)!;
+      const act = legalActions(game, state).find(({ action }) => action.t === "play" && action.card === uid && action.target === e.uid)!, went = step(game, state, act.action);
+      if (!went.ok) throw new Error(card);
+      expect(said.n * said.times, `${card} at ${i}`).toBe(9999 - encOf(went.state).enemies[i]!.hp);
+      return said.n * said.times;
+    });
+    expect(loses[1]!, card).toBeGreaterThan(loses[0]!);
+  }
+});
 
 it("a face too small for the words finds a number in all that name a blow", () => {
   const words = cards.flatMap((c) => [0, 1].flatMap((tier) => cardWords(game, c, tier) ?? []));

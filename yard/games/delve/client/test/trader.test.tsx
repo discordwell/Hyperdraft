@@ -40,6 +40,7 @@ import type { Place } from "../shape.tsx";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
 import { script } from "./scripted.ts";
+import { goodsOf } from "./control-of.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -170,10 +171,10 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       expect(def !== undefined && def.type !== "junk" && def.fenceOnly === true, c.card.name).toBe(true);
     }
     expect(zone(page, 'data-zone="shop"')).not.toContain(html(fence.secondShelf![0]!.card.name));
-    // Each is bought with its own key, a control of its own.
+    // Each is bought with its own key, by the button a press on it brings.
     const keys = engine.observe(withGold(base, 999)).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && fence.secondShelf!.some((c) => l.action.t === "inner" && l.action.action.t === "buyCard" && c.card.card === l.action.action.card));
     expect(keys).toHaveLength(2);
-    for (const l of keys) expect(own).toContain(`data-action-key="${html(l.key)}"`);
+    for (const l of keys) expect(own).toContain(goodsOf(l.key));
   });
 
   it("draws every keepsake with its price, in reach or not, and says why one is out of reach", () => {
@@ -194,7 +195,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       const key = legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyRelic" && l.action.action.relic === r.relic)?.key;
       if (r.price <= gold) {
         expect(key, r.name).toBeDefined();
-        expect(one, r.name).toContain(`data-action-key="${html(key as ActionKey)}"`);
+        expect(one, r.name).toContain(goodsOf(key!));
         expect(one, r.name).toContain(html(stockLine("open", r.price, gold, "keepsake")));
       } else {
         expect(key, r.name).toBeUndefined();
