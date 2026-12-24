@@ -65,7 +65,7 @@ export function Stones(props: { readonly w: number; readonly phone: boolean; rea
   return CORNER.map((name, i) => {
     const { sign, opens: Button } = SIGNS[name], lit = open?.name === name || (here && name === "map");
     return (
-      <span key={name} data-region="stone" style={{ position: "absolute", left: props.w - w - (i % 2 === 0 && !phone ? 5 : 0), top: (phone ? 1 : 6) + i * h, width: w, height: h, zIndex: "var(--z-live)" }}>
+      <span key={name} data-region="stone" data-stone={name} style={{ position: "absolute", left: props.w - w - (i % 2 === 0 && !phone ? 5 : 0), top: (phone ? 1 : 6) + i * h, width: w, height: h, zIndex: "var(--z-live)" }}>
         <span aria-hidden="true" style={{ position: "absolute", right: 0, bottom: phone ? 2 : 0, ...(lit ? { filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` } : {}) }}>
           <Cells of={stone(`${cells(phone ? 40 : w)}:${cells(phone ? 40 : h)}:${i + 2}${lit ? ":lit" : ""}`)} cell={cell} />
         </span>
