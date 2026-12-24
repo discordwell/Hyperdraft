@@ -622,10 +622,10 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       jaws?.opens(lerp(jaws.now() + ready * (blow?.waits?.open ?? 0), jaws.by.gape ?? 0, Math.min(1, far.holds)));
       pose(bentOutOf(stood, far), false, Math.max(most(far), ready), 0, 0, 1 - ready, ready === 0 || blow?.takes === undefined ? null : { thing: blow.takes, pulls: 0 }, most(far));
     },
-    sinks(ends, { legs: sits, trunk, head, hands }, far, stood) {
+    sinks(ends, { legs: sits, trunk, head, hands, holds = 0 }, far, stood) {
       settle(root);
       jaws?.opens(lerp(stood.far * (stood.blow?.waits?.open ?? 0), jaws.by.gape ?? 0, Math.min(1, far.holds)));
-      const from = bentOutOf(stood, far), share = { hips: sits, front: sits, back: sits, trunk, head, hand: hands, other: hands, holds: 0, bears: 0 } satisfies Record<Part, number>;
+      const from = bentOutOf(stood, far), share = { hips: sits, front: sits, back: sits, trunk, head, hand: hands, other: hands, holds, bears: 0 } satisfies Record<Part, number>;
       leaves = borne !== null;
       // All of the way down is his here, whatever his coat takes of a blow's.
       pose(between(from, { ...ends, hips: { ...ends.hips, down: ends.hips.down / (crouch || 1) } }, (name) => share[name]), sits > 0, Math.max(most(far), sits, stood.far), 0, 0, 1 - stood.far);
