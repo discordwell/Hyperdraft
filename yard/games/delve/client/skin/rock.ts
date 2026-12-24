@@ -10,7 +10,7 @@ import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BLOW, STILL, fallsBy } from "./foes.ts";
 import { poseAt } from "./motions.ts";
 import { shadow, surface } from "./paint.ts";
-import { remainsOf, type Edge, type Left } from "./remains.ts";
+import { partsOf, remainsOf, type Edge, type Left } from "./remains.ts";
 import { APART, BY_HER, lastOfIt } from "./tor.ts";
 import { Raster, cached, noise } from "./voxels.ts";
 
@@ -142,10 +142,13 @@ export function liesAcross(art: string, tall: number): { readonly w: number; rea
 }
 /** `her`: where Wren stood as it fell, and the floor there. */
 export function drawLies(stamp: Stamp, { art, x, y, tall, edge }: Lies, her: { readonly x: number; readonly y: number }) {
-  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, -1), floor = shadow(String(Math.round(tall*figureAspect(art)*.8)));
+  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, -1);
   if (plain(art) === APART) {
     const small = surface(lastOfIt(String(Math.max(1, Math.round(tall))/tallOf(art))));
     stamp(small, Math.round(her.x+tall*BY_HER-small.width/2), Math.round(her.y+tall*.05-small.height), small.width, small.height);
-  } else stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
+  } else for (const p of partsOf(art, left.raster) ?? [{ x: left.x, up: 0, w: tall*figureAspect(art) }]) {
+    const floor = shadow(String(Math.round(p.w*.8)));
+    stamp(floor, Math.round(x-left.x+p.x-floor.width/2), Math.round(y-p.up-floor.height*.7), floor.width, floor.height, .54);
+  }
   stamp(body, Math.round(x-left.x), Math.round(y-body.height+left.foot+SUNK), body.width, body.height);
 }

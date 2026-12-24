@@ -19,6 +19,23 @@ export type Edge = { readonly at: number; readonly free: number };
 /** Its picture, where in it the middle of what lies there is, from its left, and how far up from its bottom the foot of that is: under it is what hangs over the edge. */
 export type Left = { readonly raster: Raster; readonly x: number; readonly foot: number };
 
+/** One of several things that lie there: its middle from the left of the picture, how far its foot is up from the bottom of it, and how wide it is. */
+export type Part = { readonly x: number; readonly up: number; readonly w: number };
+/** Who lies in more than one piece, each from here to there of the picture's width: the Geode's bowl and its lid (2026-12-24: one shadow lay between the two, and both hung over it). */
+const PIECES: Readonly<Record<string, readonly (readonly [number, number])[]>> = { "enemy/delve_geode": [[0, .45], [.62, 1]] };
+export const partsOf = (art: string, { w, h, pixels }: Raster): readonly Part[] | null =>
+  PIECES[plain(art)]?.map(([from, to]) => {
+    let left = w, right = 0, low = 0;
+    pixels.forEach((ink, i) => {
+      const x = i % w;
+      if (!ink || x < from * w || x >= to * w) return;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      low = Math.max(low, Math.floor(i / w) + 1);
+    });
+    return { x: (left + right) / 2, up: h - low, w: right - left };
+  }) ?? null;
+
 const whole = (raster: Raster): Left => ({ raster, x: raster.w / 2, foot: 0 });
 const LEFT: Readonly<Record<string, (k: number, edge: Edge) => Left>> = {
   [APART]: (k) => whole(remains(String(k))),
