@@ -279,12 +279,16 @@ export function Choice(props: { readonly way: Way; readonly page: string; readon
   );
 }
 
-/** A ticket lit under the pointer or the keyboard, and who stands over it with it; all of them dim while the way past them is pointed at. */
-const LIT = `
+/**
+ * A ticket lit under the pointer or the keyboard, and who stands over it with it; all of them dim while the way past them
+ * is pointed at, and as the page goes by it: the copy of the page that goes has nothing on it a reader finds a thing by
+ * (going.ts `NAMES`), so that rule reads none of those.
+ */
+export const LIT = `
 [data-region="stop"] button[data-way="road"]:hover [data-ticket], [data-region="stop"] button[data-way="road"]:focus-visible [data-ticket] { background: var(--game-lamp); }
 [data-region="stop"] button[data-way="road"]:hover [data-stood], [data-region="stop"] button[data-way="road"]:focus-visible [data-stood] { filter: brightness(1.1); }
-[data-region="stop"] [data-leaves] > :is(button[data-way="road"], [data-way-shut]) { filter: brightness(.55) saturate(.75); }
-[data-region="stop"] :is(button[data-way="road"], [data-way-shut]) { transition: filter 160ms ease-out; }
+[data-ways][data-leaves] > :is(button, [data-way-shut]) { filter: brightness(.55) saturate(.75); }
+[data-ways] > :is(button, [data-way-shut]) { transition: filter 160ms ease-out; }
 `;
 // ---- his bill on a card -----------------------------------------------------------------------------------------------------
 
@@ -372,7 +376,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         </span>
         {post !== null && <Milepost next={next} act={o.run.act} bosses={lt.bosses} at={post} phone={phone} />}
         {/* Under the rail: what is said, over the choices. */}
-        <div data-leaves={leaves ? "" : undefined} style={{ position: "absolute", left: L.pad, right: props.box.size.w - leverAt(props.box).r.x + L.gap, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
+        <div data-ways="" data-leaves={leaves ? "" : undefined} style={{ position: "absolute", left: L.pad, right: props.box.size.w - leverAt(props.box).r.x + L.gap, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
           {stop.kind === "pickup" ? (
             choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} column={i + 1} phone={phone} />)

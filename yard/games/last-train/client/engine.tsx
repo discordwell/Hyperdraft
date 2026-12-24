@@ -43,7 +43,7 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { BOXCAR, fight } from "../content/keys.ts";
+import { BOXCAR, CINDER, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
@@ -293,7 +293,11 @@ const flatcarOf = (e: Train): number | null => (e.about?.block === undefined ? n
 /** What a car's own acts tell of the train, as Heat and cows. */
 const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy"]);
 
-/** An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, and what `CAR_ACTS` names. */
+/**
+ * An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, a
+ * Cinder taken and burned or thrown away, and what `CAR_ACTS` names. Regression (2026-12-23): a carriage that burned three
+ * Cinders began its act at the third, and the first two were burned and hit before it was seen to do anything.
+ */
 function isAct(x: LogEntry): boolean {
   if ("block" in x) return false;
   switch (x.e) {
@@ -305,8 +309,12 @@ function isAct(x: LogEntry): boolean {
       return true;
     case "energy":
       return x.delta > 0;
+    case "cardGained":
+      return x.def === CINDER;
+    case "cardMoved":
+      return x.to === "exhausted" || (x.from === "deck" && x.to === "discard");
     case "mech":
-      return x.by === TRAIN && CAR_ACTS.has(x.ev);
+      return x.by === TRAIN ? CAR_ACTS.has(x.ev) : x.by === ASH && x.ev === "out";
     default:
       return false;
   }
