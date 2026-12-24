@@ -570,6 +570,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .t-table[data-game=kindling] .t-seat-deck { background: #7e8f86; }
 @media (max-width: 700px), (max-height: 880px) { .t-table[data-game=kindling] .t-door-foot { background: #1f2b3b; } }
 @media (min-width: 701px) { .t-table[data-game=kindling] .t-seat-decks { grid-template-columns: repeat(6, 1fr); } }
+@media (min-width: 701px) and (max-height: 500px) { .kin-door-candles { scale: .56; } } /* a phone on its side: between the two decks, and not through what is written */
 .kin-puppet { position: relative; display: block; }
 .kin-puppet > * { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
 .kin-puppet-shade { height: 114%; background: var(--tint); opacity: .72; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
