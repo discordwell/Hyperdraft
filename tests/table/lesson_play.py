@@ -36,7 +36,7 @@ def _listed(one: Any) -> list[str]:
 def _at(board: dict[str, Any], path: str) -> Any:
     here: Any = board
     for key in path.split("."):
-        here = here.get(key) if isinstance(here, dict) else None
+        here = here.get(key) if isinstance(here, dict) else len(here) if key == "length" and isinstance(here, (list, tuple)) else None
     return here
 
 
