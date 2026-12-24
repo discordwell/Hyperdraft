@@ -480,6 +480,18 @@ describe("what the page promises, played", () => {
     }
   });
 
+  // Regression (the turns above, 2026-12-24): which cards came off the draw pile was read from the train, and a play that wins
+  // leaves none, so what a card nobody knows had not done by then, and the win, were said as sure.
+  it("a card that couples one nobody knows and then wins says neither the Block nor the win as sure", () => {
+    const own = gameWith({ chuck_wagon: { cost: 0, played: [{ do: "couple", from: "draw", n: 1 }, { do: "hit", n: 999, to: "all" }] } });
+    const { s: dealt, hand } = fightWith(own, { hand: ["chuck_wagon"], draw: ["brace"] });
+    const s = unseen(own, dealt, 0);
+    const key = `play:${hand[0]!}`;
+    const said = playAhead(own, s, key, "")!;
+    expect([said.now.block, said.won]).toEqual([{ n: 0, gained: 0, sure: false }, false]);
+    expect(encOf(playsAsSaid(own, s, key))).toBeNull();
+  });
+
   // Regression (random trains, 2026-12-22): a card that drew was read on more than one draw only while the fight went on, so
   // one that won it on the page's own draw was said to win.
   it("a card that wins on what it draws is not said to", () => {

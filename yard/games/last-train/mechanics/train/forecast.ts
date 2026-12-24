@@ -854,8 +854,9 @@ function taken(game: Game, state: GameState, draw: Draw, act: string): { readonl
   const next = a === null ? null : step(game, copy, a.action);
   if (next === null || !next.ok) return null;
   const events = flat(next.events);
-  const blind = trainOn(next.state)?.blind ?? [];
-  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && blind.includes(e.about?.card as number));
+  // Read off the events and not the train's own `blind`, for a play that ends the fight leaves no train.
+  const offPile = new Set(events.flatMap((e) => (e.e === "cardMoved" && (e.from === "window" || e.from === "unseen") ? [e.card as number] : [])));
+  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && offPile.has(e.about?.card as number));
   const known = at < 0 ? events : events.slice(0, at);
   return {
     state: next.state,
@@ -864,7 +865,7 @@ function taken(game: Game, state: GameState, draw: Draw, act: string): { readonl
       guess: at < 0 ? null : healthAfter(state, known),
       mixed: events.some((e) => e.e === "shuffled" && hidesCinder(next.state, e)),
     },
-    drew: events.some((e) => e.e === "cardMoved" && (e.from === "window" || e.from === "unseen")),
+    drew: offPile.size > 0,
   };
 }
 
