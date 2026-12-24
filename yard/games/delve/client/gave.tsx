@@ -21,7 +21,7 @@ import { Named, namedIn } from "./named.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { hurried } from "./hurry.ts";
-import { cameBack, usePace } from "./lively.ts";
+import { useFilms, usePace } from "./lively.ts";
 import type { DelveObs, GivenNow, Model } from "./shape.tsx";
 import { CONTROL, keepsakeArt } from "./shape.tsx";
 import { FLY, WARE } from "./stall-times.ts";
@@ -256,13 +256,13 @@ export function Flights(props: { readonly model: Model }): ReactNode {
   const pace = usePace();
   const [air, setAir] = useState<{ readonly host: HTMLElement; readonly all: readonly Flight[] } | null>(null);
   // At each draw until it is sent: a step's page may stand as it was for a moment before it shows what came.
-  const back = cameBack(props.model);
+  const films = useFilms();
   useLayoutEffect(() => {
     // What UNDO took back flies no further.
-    if (back) return setAir(null);
+    if (!films) return setAir(null);
     if (given === null || o === null || flown.has(given)) return;
     const host = wholePage();
-    if (host === null || pace === 0) return;
+    if (host === null) return;
     const all = flights(given, o, host, pace, swungNow(props.model)?.has ?? 0);
     if (all.length === 0) return;
     flown.add(given);
