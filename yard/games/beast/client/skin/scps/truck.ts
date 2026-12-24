@@ -173,7 +173,7 @@ export const truck: Build = kit => {
   const air = new Air(stage, 57), light = new Air(stage, 8, { lit: true }), beam = beams(all);
   kit.reaches(-62);
 
-  const clock = new Clock(), dips = new Spring(), folds = new Spring(), lifts = new Spring(), from = new THREE.Vector3(), bright = sides.map(() => 1);
+  const clock = new Clock(), dips = new Spring(), folds = new Spring(), lifts = new Spring(), from = new THREE.Vector3(), lensward = new THREE.Vector3(), bright = sides.map(() => 1);
   let was = 0, rolled = 0, struck = -9, breaks = 0, wasHit = 0, wasBlow = 0, stops = -9, ran = 0, which = 1;
   kit.move((raw, attack, hit) => {
     const time = clock.at(raw), dt = max(0, min(.1, time - was)), t = time; was = time;
@@ -211,8 +211,10 @@ export const truck: Build = kit => {
     beam.group.visible = bright[0]! > .3 && all.visible; beam.group.scale.set(.7 + .8 * full + .02 * sin(t * 40), 1, 1); beam.much.value = (.16 + .5 * max(first, which === 1 ? blow : 0)) * (1 - off);
 
     stage.updateMatrixWorld(true);
+    lensward.set(0, 0, 1).applyQuaternion(Q.invert());
+    // What glows round them is before all of its nose: a pane of light that steel stuck through had an edge there.
     light.begin();
-    eyes.forEach((e, k) => { from.set(-76, 33, sides[k]! * 24.6).applyMatrix4(all.matrix); const on = all.visible ? bright[k]! : 0, big = 1 + .8 * first + 1.1 * (which === 1 ? blow : 0); light.put(k * 3, from.x - 1, from.y, from.z + 6, 30 * big, .5 * on, 0xffe2b0); light.put(k * 3 + 1, from.x - 1, from.y, from.z + 7, 13 * big, 1 * on, 0xfff6e0); light.put(k * 3 + 2, from.x - 1, from.y, from.z + 6, 60 * big, .1 * on * (.4 + full), 0xffd9a0, 0, 1.8); });
+    eyes.forEach((e, k) => { from.set(-76, 33, sides[k]! * 24.6).applyMatrix4(all.matrix); const on = all.visible ? bright[k]! : 0, big = 1 + .8 * first + 1.1 * (which === 1 ? blow : 0); from.addScaledVector(lensward, 7); light.put(k * 3 + 1, from.x, from.y, from.z, 13 * big, 1 * on, 0xfff6e0); from.addScaledVector(lensward, 42); light.put(k * 3, from.x, from.y, from.z, 30 * big, .46 * on, 0xffe2b0); light.put(k * 3 + 2, from.x, from.y, from.z, 60 * big, .1 * on * (.4 + full), 0xffd9a0, 0, 1.8); });
     from.set(4, 72, 24).applyMatrix4(all.matrix); light.put(6, from.x, from.y, from.z + 8, 40, .3 * max(off, caged), 0xffb765); light.none(7);
     light.end();
 
