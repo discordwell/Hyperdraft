@@ -32,6 +32,8 @@ const PAGES = [
 type Job = { readonly file: string; readonly keep_in_px: Readonly<Record<string, Box>>; readonly the_game_writes_over_it: string | null };
 const JOBS = (JSON.parse(readFileSync(new URL("asks/2026-12-23-the-beast-anew.json", RUN), "utf8")) as { subjects: readonly Job[] }).subjects;
 const nameOf = (file: string): string => file.split("/").at(-1)!.replace(/\.webp$/, "");
+/** The pages painted by now, with those a later order brought. */
+const THERE = existsSync(new URL("final/gloss/", RUN)) ? readdirSync(new URL("final/gloss/", RUN)).filter((f) => f.startsWith("whole.")) : [];
 /** The table as it is with these files there. */
 const lying = (files: readonly string[]) => wholesIn(Object.fromEntries(files.map((f) => [nameOf(f), `/${nameOf(f)}.webp`])));
 const keyOf = (file: string): string => Object.keys(lying([file]))[0]!;
@@ -51,13 +53,11 @@ describe("a story's page painted whole", () => {
     const keys = JOBS.map((j) => keyOf(j.file));
     expect(new Set(keys).size).toBe(JOBS.length);
     expect(keys.filter((key) => !PAGES.includes(key))).toEqual([]);
-    const there = new URL("final/gloss/", RUN);
-    const files = existsSync(there) ? readdirSync(there).filter((f) => f.startsWith("whole.")) : [];
-    expect(files.filter((f) => !f.endsWith(".webp") || !PAGES.includes(keyOf(f)))).toEqual([]);
+    expect(THERE.filter((f) => !f.endsWith(".webp") || !PAGES.includes(keyOf(f)))).toEqual([]);
   });
 
-  it("is ordered for every page with the old painted Beast on it that isn't another's painting drawn on", () => {
-    const ordered = JOBS.map((j) => keyOf(j.file));
+  it("is ordered or there for every page with the old painted Beast on it that isn't another's painting drawn on", () => {
+    const ordered = [...JOBS.map((j) => j.file), ...THERE].map(keyOf);
     expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(BEFORE.get(key)!) && !ordered.includes(under(key)))).toEqual([]);
   });
 
@@ -82,14 +82,14 @@ describe("a story's page painted whole", () => {
       expect(page, key).not.toMatch(OLD);
       // Fetched ahead as every picture is, and held: nothing but the painting itself.
       expect(filesOf(one, key), key).toEqual([`/${nameOf(file)}.webp`]);
-      // A paper or a page the painter leaves empty has its words; the lesson's tag is its page's own (lesson-end.tsx).
+      // A paper or a page the painter leaves empty has its words; the lesson's cage has its bears, and its tag is its page's own (lesson-end.tsx).
       if (key !== ART.together) expect(/<path/.test(wholeOf(key, lying([file]), PLATE)!), `${key}: ${words}`).toBe(words !== null);
       for (const other of PAGES) if (other !== key && other !== DAY_ONE) expect(drawn(one, other) === BEFORE.get(other), `${other} beside ${key}`).toBe(under(other) !== key);
     }
   });
 
   it("leaves no old Beast on any page once all of them are there", () => {
-    const wholes = lying(JOBS.map((j) => j.file)), all = artWith(wholes);
+    const wholes = lying([...JOBS.map((j) => j.file), ...THERE]), all = artWith(wholes);
     expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(drawn(all, key)))).toEqual([]);
     expect(dayOneCell(wholes)).toContain('href="/whole.panel.day_one.webp"');
   });
@@ -99,6 +99,14 @@ describe("a story's page painted whole", () => {
     const morning = dayOneCell(lying(["whole.scene.a3-end-morning.webp"]))!;
     expect(morning).toContain('href="/whole.scene.a3-end-morning.webp"');
     expect(morning).toContain("M700 150L690 268");
+  });
+
+  // Regression (a player, 2026-12-24): he had shut two Little Bears in, and two eggs with eyes sat in the cage of the page after it.
+  it("has the two Little Bears he shut in behind the bars of the lesson's last picture", () => {
+    const bears = [...drawn(artWith(lying(["whole.panel.together.webp"])), ART.together).matchAll(/data-who="little-bear" transform="translate\((\d+) (\d+)\)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+    const [left, top, right] = PAGE_KEPT[ART.together]!["the cage's upper rail"]!;
+    expect(bears).toHaveLength(2);
+    for (const [x, foot] of bears) expect(x > left && x < right && foot > top, `${x} ${foot}`).toBe(true);
   });
 
   it("hangs the lesson's tag on the painted cage wherever its frame has it", () => {

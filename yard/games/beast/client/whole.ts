@@ -7,9 +7,8 @@
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { classWords, firstMark, warningWords } from "./skin/day_one.ts";
 import { scp2006ShutIn } from "./skin/shut_in_2006.ts";
-import { scp1471ShutIn } from "./skin/shut_in_1471.ts";
 import { scp3199ShutIn } from "./skin/shut_in_3199.ts";
-import { scp939ShutIn } from "./skin/shut_in_939.ts";
+import { bearsShutIn } from "./skin/shut_in_bears.ts";
 
 /** The paintings there are, each file's address by its page's key. */
 export type Wholes = Readonly<Record<string, string | undefined>>;
@@ -25,20 +24,19 @@ export const DAY_ONE = "panel/day_one";
 /** A page with no painting of its own that is another's with something drawn on it: day one is the morning with one stroke on the wall. */
 export const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly drawn: () => string } | undefined>> = {
   [DAY_ONE]: { page: "scene/a3-end-morning", drawn: firstMark },
-  "scene/a1-close-939": { page: "scene/a1-close", drawn: scp939ShutIn },
   "scene/a1-close-2006": { page: "scene/a1-close", drawn: scp2006ShutIn },
-  "scene/a2-close-1471": { page: "scene/a2-close", drawn: scp1471ShutIn },
   // Its second half has a painting to come of its own (2026-12-24), and is the first half's page until then.
   "scene/a2-close-1471-lens": { page: "scene/a2-close-1471", drawn: () => "" },
   "scene/a2-close-3199": { page: "scene/a2-close", drawn: scp3199ShutIn },
 };
 
-/** What the game writes over a painting: a painter leaves those places empty. */
+/** What the game puts on a painting: words, where a painter leaves the place empty, and the two bears of the lesson's cage. */
 const WRITTEN: Readonly<Record<string, (() => string) | undefined>> = {
   "scene/a3-end-room-open": () => warningWords("open"),
   "scene/a3-end-room-shut": () => warningWords("shut"),
   "scene/a3-end-kept": () => warningWords("shut"),
   "scene/a3-end-page": classWords,
+  "panel/together": bearsShutIn,
 };
 
 /** A page's painting, with what the game writes on it, in the paintings' measure; null for one with none. */
