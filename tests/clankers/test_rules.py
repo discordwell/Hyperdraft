@@ -395,7 +395,7 @@ def test_a_turn_as_the_wiki_tells_it():
         s.seats[s.active].hand[:] = s.seats[s.active].hand[:2]
         C.do(s, ("end",))
         given.append(s.seats[s.active].compute)
-        assert len(s.seats[s.active].hand) == C.HAND
+        assert len(s.seats[s.active].hand) == (C.HAND + 1 if s.turn == 2 else C.HAND)  # who held six already draws one
     first = C.compute_on(1)
     assert given == [first, first + 1, first + 1, first + 2, first + 2, first + 2, first + 3]  # the second one is a turn ahead, twice
     s.seats[s.active].hand.clear()
@@ -404,6 +404,25 @@ def test_a_turn_as_the_wiki_tells_it():
     C.do(s, ("end",))
     C.do(s, ("end",))
     assert s.seats[s.active].life == left and not s.seats[s.active].hand  # an empty deck costs nothing
+
+
+@pytest.mark.parametrize("seat", (0, 1))
+def test_six_parts_and_no_robot_is_no_end(seat):
+    """Whoever held six parts and had no robot drew nothing any more, so none came: from their third turn on they could only end the
+    turn, and nothing said so (critic-14e in the match d640ca0db784415a, 2026-12-24)."""
+    s = begun(3, "forge", "forge")
+    me = s.seats[seat]
+    while s.active != seat:
+        C.do(s, ("end",))
+    parts = [x for x in me.hand + me.lib if s.names[x].kind in C.PARTS and not s.names[x].drone][:C.HAND]
+    robot = next(x for x in me.hand + me.lib if s.names[x].name == "Foundryman")
+    me.hand, me.lib = parts[:], [x for x in me.lib if x not in (*parts, robot)] + [robot]
+    me.compute = 1
+    assert C.moves(s) == [("end",)]
+    C.do(s, ("end",)), C.do(s, ("end",))
+    assert me.hand == [*parts, robot] and ("build", robot) in C.moves(s)
+    C.do(s, ("end",)), C.do(s, ("end",))
+    assert len(me.hand) == C.HAND + 2  # and every turn brings one more
 
 
 def test_a_program_and_a_machine_as_the_wiki_tells_it(s):
