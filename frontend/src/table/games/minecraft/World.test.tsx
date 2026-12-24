@@ -208,6 +208,30 @@ it('a Bed that breaks is gone up to as the blow begins, and the world stands sti
   }
 });
 
+it('whoever falls for good is gone up to as the blow begins, falls when the world has stood still, and is heard to fall then; who wakes in a Bed has none of it', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  for (const by of ['foe', 'you'] as const) for (const wakes of [false, true]) {
+    const who = by === 'foe' ? 'you' as const : 'foe' as const;
+    const before: McBoard = {
+      ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, [by]: { ...l[by], mobs: ['g'] } } : l)), cards: { ...world.cards, g: { ...golem, side: by } },
+      [who]: { ...world[who], health: 2, bed: wakes ? world[who].bed : null },
+    };
+    const after: McBoard = { ...before, [who]: { ...before[who], health: wakes ? 10 : 0, bed: null } };
+    const beats = [{ is: 'strike', id: 'g', target: 'base', n: 5 }, { is: 'player', side: who, n: 5, left: 0 }, ...(wakes ? [{ is: 'wake', side: who, now: 10 }] : [])];
+    const step = { ...page.steps[0], n: 1, by, kind: 'strike', source: 'g', board: after, beats };
+    const told = tellingOf([{ ...page.steps[0], board: before }, step] as unknown as Step[], 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    const [strikes, met] = told.inside.map(({ beat }) => beat);
+    expect([strikes.ends, met.ends, !!met.last]).toEqual(wakes ? [undefined, undefined, false] : [who, who, true]);
+    if (wakes) continue;
+    const heard = sound.hears({ is: 'beat', step: step as never, beat: met, before, after, theirs: by === 'foe', usual: [] })!;
+    expect(heard.map((c) => c.voice)).toEqual([by === 'foe' ? 'hurt' : 'slam', 'last']);
+    const still = (heard[1].after ?? 0) * 1000, lasts = told.beats[1] * 1300;
+    expect(still).toBeGreaterThan(400);
+    expect(lasts - still).toBeGreaterThan(800); // time to fall and lie there
+    expect(lasts).toBeLessThan(1500);
+  }
+});
+
 it('whom a Skinwalker becomes takes one press of the mouse, and a finger sees first what comes of it', async () => {
   const mob = (name: string, side: 'you' | 'foe') => ({ name, kind: 'monster' as const, side, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
   const board: McBoard = {

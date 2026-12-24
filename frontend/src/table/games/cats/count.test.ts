@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { PACE_MS, tellingOf } from '../../pace';
-import type { Beat, Step } from '../../types';
+import type { Step } from '../../types';
 import { beatOf, landsMs, roomNow, type CatBeat } from './beats';
-import { countMs, countedIn, countsAt, sharesOf, uncounted, type Gains } from './count';
+import { countMs, countsAt, grownBy, sharesOf, uncounted, type Gains } from './count';
 import type { CatsBoard, House, Who } from './types';
 
 const gains: Gains = { foe: [['a', { couch: 2 }], ['b', { couch: 2, more: 1 }], ['c', { sunbeam: 2 }]] };
@@ -13,6 +13,13 @@ it('counts cat by cat from what a house had to what it has', () => {
   expect(stood.map((h) => h.score)).toEqual([5, 7, 10, 12]);
   expect(stood[0].points).toEqual({ couch: 0, sunbeam: 4, bowl: 0, more: 1 });
   expect(stood[3]).toBe(house);
+});
+
+it('counts what a bowl costs whose cats are sick in the same way, down to what the house has then', () => {
+  const now = { score: -5, points: { couch: 0, sunbeam: 0, bowl: -5, more: 0 } } as unknown as House, costs: Gains = { you: [['a', { bowl: -4 }], ['b', { bowl: -4 }], ['guest', { bowl: -1 }]] };
+  const shares = sharesOf(costs), stood = shares.map((_, i) => uncounted(now, shares.slice(i))).concat(now);
+  expect(stood.map((h) => [h.score, h.points.bowl])).toEqual([[4, 4], [0, 0], [-4, -4], [-5, -5]]);
+  expect([grownBy(9), grownBy(0), grownBy(-9)].map((size) => Math.sign(size - 1))).toEqual([1, 0, -1]);
 });
 
 it('takes little more than a second for however many cats, one after another, and leaves a moment for the sum', () => {
@@ -42,10 +49,4 @@ it('begins when the cat that brings it is down, and has its time, whoever moved 
     expect(waits, `${by} ${cat} ${side}`).toBeLessThan(130);
     expect(Math.abs(counts - countMs(3)), `${by} ${cat} ${side}`).toBeLessThan(5);
   }
-});
-
-it('is remembered with the cat that came to make it so', () => {
-  const beats = [{ kind: 'lies', cat: 'a', side: 'foe', place: 'couch' }, { kind: 'counts', side: 'foe', gains }] as unknown as Beat[];
-  expect(countedIn(beats)).toMatchObject({ who: 'foe', cats: ['a', 'b', 'c'], points: 7, came: 'a', side: 'foe', place: 'couch' });
-  expect(countedIn(beats.slice(0, 1))).toBeNull();
 });

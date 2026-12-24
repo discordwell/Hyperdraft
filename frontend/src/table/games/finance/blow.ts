@@ -62,6 +62,27 @@ export function bangsOf(beat: Beat | null | undefined, beatMs: number): number[]
   return Array.from({ length: n }, (_, i) => (SWELLS + i * apartOf(n, pair)) * k);
 }
 
+/** Who is sent back to a hand goes in the water: in the `wave` of somebody who comes down in it, one after another, or in what `rises` at his feet. In ms at the
+ *  usual pace: the one who sends them is up, and down again in the water; from then on it takes them, closer together where they are many; and the last is well on his way. */
+export type Water = 'wave' | 'rises';
+export const HEAVES = 210, CRASHES = 320;
+const TAKES = { wave: CRASHES + 50, rises: 300 }, EACH = 105, RUNS = 600, AWAY = 170, PAYS = 240;
+const eachOf = (n: number): number => (n < 2 ? 0 : Math.min(EACH, RUNS / (n - 1)));
+export const sentMs = (n: number, water: Water | undefined, owes: boolean): number => (water ? TAKES[water] : 60) + (n - 1) * eachOf(n) + (water ? (owes ? PAYS : water === 'wave' ? AWAY : 240) : owes ? 560 : 440);
+/** How much faster than that all of it goes in this beat. */
+export const hasteOf = (beat: Beat, beatMs: number): number => {
+  const n = [beat.targets, beat.burst].reduce<number>((sum, ids) => sum + (Array.isArray(ids) ? ids.length : 0), 0);
+  return Math.min(1, beatMs / sentMs(n, beat.water as Water | undefined, Array.isArray(beat.owes) && beat.owes.length > 0));
+};
+/** When each of those who go back in this beat is taken, in ms from its beginning: from the side on which the one who sends them stands. `at`: where somebody stands, from the left. */
+export function takenAt(beat: Beat | null | undefined, beatMs: number, at: (id: string) => number): Map<string, number> {
+  if (beat?.kind !== 'home') return new Map();
+  const ids = [beat.targets, beat.burst].flatMap((all) => (Array.isArray(all) ? all as string[] : [])).sort((a, b) => at(a) - at(b)), water = beat.water as Water | undefined;
+  if (typeof beat.sends === 'string' && ids.length > 1 && at(beat.sends) * 2 > at(ids[0]) + at(ids[ids.length - 1])) ids.reverse();
+  const k = hasteOf(beat, beatMs);
+  return new Map(ids.map((id, i) => [id, ((water ? TAKES[water] : 60) + i * eachOf(ids.length)) * k]));
+}
+
 /** What an order throws has got there after this long at the usual pace. */
 export const FLIES_MS = 350;
 /** How long a Trader that comes is filled with air, by what it costs; and from when on it hangs there and may act, its way down with it. */
