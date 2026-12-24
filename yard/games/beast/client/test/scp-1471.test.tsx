@@ -31,7 +31,7 @@ import { wonModel } from "../room-behind.tsx";
 import type { CageTold, Model, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { carriedOff, lastShut, layoutOf, sceneOf } from "../table.tsx";
+import { carriedOff, cellBox, lastShut, layoutOf, sceneOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
 const HAND = ["duck", "put_up_bars", "surprise"] as const;
@@ -191,7 +191,7 @@ describe("SCP-1471 in the cage", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.loadFixture(f.s as Shape["state"]);
     store.send({ kind: "act", key: "endTurn:press" as never });
-    let slammed = 0, off = 0, cell: number | null = null;
+    let slammed = 0, off = 0, where = 0, cell: number | null = null;
     for (let t = 0; store.replayer.busy() && t < 6000; t += 100, clock.advance(100)) {
       const m = store.getSnapshot().model, l = layoutOf(m, boxOf([w, h])) as FightLayout | null;
       if (l === null || l.stands === undefined) break;
@@ -201,9 +201,14 @@ describe("SCP-1471 in the cage", () => {
         expect(l.cage.y, `${t} ms`).toBeLessThan(s!.feet.y - s!.height);
         expect(l.cage.y, `${t} ms`).toBeGreaterThanOrEqual(l.stage.y);
         cell = l.cage.h;
+        where = (s!.feet.x - l.cage.x) / l.cage.w;
       } else if (carriedOff(m)) {
         off++;
         expect(l.stood!.h, `${t} ms`).toBe(cell);
+        // As in the cage, a bar between its eyes and none over them; and all of the cell in the window.
+        const b = cellBox({ stands: [s!], enemies: ["scp_1471"], g: f.game });
+        expect((s!.feet.x - b.x) / b.w, `${t} ms`).toBeCloseTo(where, 1);
+        expect(b.x + b.w, `${t} ms`).toBeLessThanOrEqual(l.window.x + l.window.w);
       }
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf([w, h]) })));
       expect(markup, `${t} ms`).not.toContain('data-chip-glyph="steps"');
