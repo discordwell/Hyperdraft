@@ -30,7 +30,7 @@ import type { NowRun } from "./diff.ts";
 import { newIn } from "./diff.ts";
 import { setCardFace, wordsOf } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
-import { glyphGroups, textParts } from "./keywords.ts";
+import { STOPS_ON, glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
 import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
@@ -408,7 +408,7 @@ export function RulesText(props: { readonly text: string; readonly size: number;
       <>
         {runs.map((run, i) => (
           <Fragment key={i}>
-            {i > 0 && (/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{") ? "\u00a0" : " ")}
+            {i > 0 && ((/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{")) || STOPS_ON.test(run[0]!.text) ? "\u00a0" : " ")}
             {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
           </Fragment>
         ))}
