@@ -13,6 +13,7 @@ The plan of the round that began on 2026-12-22. It sets the direction and the se
 - Every card is a piece of a combo in waiting, with a job no other card has. Commons enable. There are cards that change how you play at every rarity. No near-copies. Most pairings are left for the player to find: a card never names its partner.
 - An upgrade changes what a card scales with, not only a flat number.
 - Power is paid for by giving something up. Trades are of unlike things. No caps put there only for safety; stop only a true endless loop.
+- Nothing that is kept past a fight gets better by staying in a fight that is won. No card or Power heals, pays or grows for the run. What a win gives (a light, health from the lights that go out, a relic's 3 health) is worth the same on every turn (2026-12-24).
 - A preview is exactly what will happen. No hit on turn 1 that nothing can be done about. No foe that punishes a long fight for being long.
 - Words: say only the result, in words a person would say, as few as will do. No "encounter", no "if it is turn 1", no rule numbers. Explanations come when asked for (point at the word).
 - Story: who you are and what you want, in a line. No new cutscenes.
