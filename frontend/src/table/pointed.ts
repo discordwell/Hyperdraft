@@ -11,7 +11,7 @@ const CARD = 56;
 
 /** What is shown and lies nowhere, to be chosen or made or grown into, stands under what the page says over it: `data-under`, else the name of its dialog or group. */
 const shownAs = (el: HTMLElement): string | null =>
-  el.closest<HTMLElement>('[data-under]')?.dataset.under ?? el.closest('[role=dialog], [role=group]')?.getAttribute('aria-label') ?? null;
+  el.closest<HTMLElement>('[data-under]')?.dataset.under ?? el.parentElement!.closest('[role=dialog], [role=group]')?.getAttribute('aria-label') ?? null;
 
 export function onTable(game: GameModule, board: Board, table: Parameters<typeof whyNot>[1]): OnPage {
   const all = (which: string) => [...document.querySelectorAll<HTMLElement>(`.t-play ${which}`)];

@@ -9,6 +9,7 @@ import { Face } from './Face';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
 import { Slip } from './signs';
+import { together } from './Stroke';
 import { withSigns } from './Told';
 import { anchorSlug } from '../../../wiki/anchors';
 import type { Beat } from '../../types';
@@ -84,6 +85,7 @@ export default defineGame<FinanceBoard>({
   endWord,
   // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
   atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
+  together,
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)

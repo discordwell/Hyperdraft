@@ -65,6 +65,8 @@ export type Place<B extends Board = Board> = { page: 'door' | 'run' } | { page: 
 export interface Moment<B extends Board = Board> {
   is: 'move' | 'beat';
   step: Step<B>;
+  /** The match, of which it is one. */
+  steps: readonly Step<B>[];
   beat: Beat | null;
   before: B;
   after: B;

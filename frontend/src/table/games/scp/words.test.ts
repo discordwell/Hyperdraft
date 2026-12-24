@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { played } from '../../beats';
 import type { Beat, Move, Step } from '../../types';
-import { SAYS, aboutCard, asksFor, beat, cameBack, isThrough, sayWay, span, spanOf, type Shown } from './words';
+import { SAYS, aboutCard, asksFor, beat, cameBack, fallsOf, isThrough, sayWay, span, spanOf, type Shown } from './words';
 import { breaksIn, type Card, type Lie, type Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
@@ -165,4 +165,15 @@ it('speaks to whoever reads it, on a card, at the curtain and of a lie', () => {
 it('knows the monster that has just gone back to the guards, until something else is done', () => {
   const step = (...beats: object[]) => ({ beats }) as unknown as Step<Scp>, slips = step({ what: 'open', card: 'k1' }, { what: 'slips', card: 'k1', place: 'cell/2' });
   expect([cameBack({ coming: null, step: slips }), cameBack({ coming: {}, step: slips }), cameBack({ coming: null, step: step({ what: 'open', card: 'k1' }) })]).toEqual(['k1', undefined, undefined]);
+});
+
+// What the Wrecking Crew does to a door looked like any other break: it slid aside (critic-14a, 2026-12-24).
+it('lets the halves of a door fall that is wrecked by the blow, and of no other', () => {
+  const at = { ...board(['a']), run: { door: 'k1', at: 0, path: ['k1'], place: 'cell/1' } } as unknown as Scp;
+  const goes = (...more: object[]) => {
+    const beats = [{ what: 'break', card: 'k1', by: 'a', n: 1 }, ...more] as unknown as Beat[];
+    const told = played({ n: 1, by: 'you', kind: 'break', label: '', source: 'a', targets: [], undoes: null, beats, board: at } as unknown as Step<Scp>, at, beat).map((b) => b.beat);
+    return told.map((_, i) => fallsOf(told.slice(0, i + 1), beats, 'k1'));
+  };
+  expect([goes(), goes({ what: 'wreck', card: 'k1' }), goes({ what: 'wreck', card: 'b' })]).toEqual([[undefined], ['loose', 'down'], [undefined, undefined]]);
 });

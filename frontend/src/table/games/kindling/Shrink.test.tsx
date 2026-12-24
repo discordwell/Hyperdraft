@@ -34,6 +34,6 @@ it('burns as the small one', async () => {
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
   await waitFor(() => expect(document.querySelector('[data-thing=b1]')).toBeTruthy(), { timeout: 9000 });
   comes();
-  await waitFor(() => expect(document.querySelector('.kin-ash[data-burns]')).toBeTruthy(), { timeout: 9000 });
+  await waitFor(() => expect(burnt.size).toBeGreaterThan(0), { timeout: 9000 }); // its picture, which is noted a moment after the ash stands there
   expect([...burnt]).toEqual(['mossling']);
 }, 30_000);

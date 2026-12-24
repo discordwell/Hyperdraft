@@ -1008,7 +1008,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const begins = useRef(false);
   const covered = useCovered();
   useEffect(() => {
-    if (!stage || !standing || covered || !begins.current) return;
+    if (!stage || !ready || covered || !begins.current) return;
     begins.current = false;
     stage.enter([board.you.id, board.foe.id], false);
     if (still()) return;
@@ -1016,9 +1016,9 @@ export function World({ board }: BoardProps<McBoard>) {
     const go = () => stage.met(), presses = ['pointerdown', 'keydown'] as const;
     for (const press of presses) window.addEventListener(press, go, { capture: true, once: true });
     return () => { for (const press of presses) window.removeEventListener(press, go, true); };
-    // once, when the page can be seen
+    // once, when the page can be seen and the land lies there (`GameModule.opening` counts from the same moment)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, standing, covered]);
+  }, [stage, ready, covered]);
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
     made.onStanding = () => {
@@ -1090,7 +1090,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const near = last.current && places.cam.project(last.current);
   const question = wanted(board), soon = useSoon();
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={ready || (stage && !stage.works) ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />

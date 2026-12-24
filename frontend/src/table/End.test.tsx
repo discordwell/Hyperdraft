@@ -58,7 +58,7 @@ it.each(games)('%s: won, it says so and why, and Again deals the match again', a
   still = undefined;
   await later();
   expect(it_is.getByRole('button', { name: 'Other decks' })).toBeInTheDocument();
-  expect(it_is.queryByLabelText(/^Your last/)).toBeNull(); // the first match: it would only say its own result again
+  expect(it_is.queryByLabelText(/^The newest at the end/)).toBeNull(); // the first match: it would only say its own result again
   answers = 500;
   fireEvent.click(again);
   expect(await screen.findByText('The server did not answer. Try again.')).toBeInTheDocument();

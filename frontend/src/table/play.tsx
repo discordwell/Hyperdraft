@@ -145,7 +145,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
-  const pressedAt = useRef<{ x: number; y: number; at?: number }>({ x: -999, y: -999 });
+  const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
   const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
@@ -684,6 +684,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (at - markedAt.current > TWICE_MS) make(twice);
       return;
     }
+    const all = id === null || !s.board || s.hold?.picked.length || s.asked.spots.has(thing(id)) ? [] : game.together?.(id, s.hold?.source ?? null, s.moves, s.board) ?? [];
+    if (all.length) {
+      usedAt.current = { id, at };
+      all.forEach(make);
+      return;
+    }
     if (s.ways || s.again) {
       const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
       if (other) take(id);
@@ -841,7 +847,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
-    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now() }; };
+    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined }; };
     const down = (e: PointerEvent) => {
       const s = live.current;
       if (s.by === 'drag' && s.table.yours && !s.sent) {
@@ -1101,15 +1107,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPanels(el);
   }, [bind]);
 
+  const { open: could } = table;
+  const going = useMemo(() => [...(made ? [made] : []), ...early.flatMap((e) => (e.as === 'move' && could.find((m) => m.id === e.id)) || [])], [made, early, could]);
   const lit = useMemo(() => (table.yours && !made ? NONE : staysLit(table, made)), [table, made]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, raised, looking, readAt, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
 
   return (
     <Here.Provider value={value}>

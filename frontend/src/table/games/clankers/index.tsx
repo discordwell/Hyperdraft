@@ -7,7 +7,8 @@ import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { foresee } from './foresee';
-import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
+import { DoorHall, DoorRobot } from './Hall';
+import { DeckFace, HitScreen, WeldScreen } from './Screens';
 import { allDown } from './Smash';
 import lesson from './lesson.json';
 import SAID from './said.json';
@@ -15,6 +16,7 @@ import { shopOf, type Card, type Clankers, type Robot } from './types';
 import './clankers.css';
 import './lesson.css';
 import './read.css';
+import './door.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
 
@@ -86,6 +88,7 @@ export default defineGame<Clankers>({
   Face,
   Picture: DoorHall,
   DeckFace,
+  DeckStands: DoorRobot,
   Ending,
   terms: SAID.terms,
   plain: ['Drone'], // what one is stands in one line on each; the rest comes when the word is touched
@@ -112,6 +115,7 @@ export default defineGame<Clankers>({
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
+  goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
   atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card

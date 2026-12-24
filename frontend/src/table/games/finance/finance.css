@@ -197,6 +197,7 @@
 .fi .fi-half::after { display: none; }
 .fi-half-word { position: absolute; left: 50%; z-index: 26; padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(7 * var(--u)); border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translateX(-50%); animation: t-in .15s; transition: scale .12s, background-color .12s, color .12s; }
 .fi-half-word[data-on] { background: var(--gold); color: var(--ink-dark); scale: 1.18; box-shadow: 0 0 calc(26 * var(--u)) rgb(255 226 120 / .8); } /* let go now, it is done */
+.fi-again { position: absolute; z-index: 27; font: 700 max(13px, calc(17 * var(--u))) / 1.25 var(--t-font); white-space: nowrap; pointer-events: none; animation: t-in .15s; }
 .fi-half::before { content: ''; position: absolute; inset: -12% 0; opacity: 0; background: radial-gradient(48% 50% at 50% 50%, rgb(255 238 180 / .55), transparent); transition: opacity .15s; pointer-events: none; }
 .fi-half[data-can=spot]::before { opacity: .5; }
 .fi-half[data-can=spot][data-aimed]::before { opacity: 1; }
@@ -225,9 +226,10 @@
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }
 /* It strains at its rope towards the banner it will strike. */
 .fi-trader[data-lined] .fi-air { transform: rotate(5deg) scale(1.09); } .fi-trader[data-who=foe][data-lined]:not([data-turned]) .fi-air { transform: rotate(-6deg) scale(1.09); }
-.fi-trader[data-can=use] .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
-.fi-trader:is([data-can=spot], [data-takes]) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
-.fi-trader:is([data-aimed], [data-takes=over]) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
+/* The glow wins over how a spent one looks (its rule is three lines on): one that can be struck did not light up. */
+.fi-trader[data-can=use]:is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
+.fi-trader:is([data-can=spot], [data-takes]):is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
+.fi-trader:is([data-aimed], [data-takes=over]):is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
 .fi-trader[data-struck] .fi-body { animation: fi-struck .3s; }
 .fi-trader[data-rest]:not([data-fresh]) .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.76) brightness(.95); } .fi-trader[data-rest=new]:not([data-fresh]) .fi-air { filter: saturate(.86) brightness(.97); }
 .fi-trader[data-ghost] { opacity: .45; }
@@ -450,6 +452,12 @@ button.fi-pin { cursor: pointer; }
   [data-game=finance] .t-seat-words { flex: 1; min-width: 0; margin: 4px 0 0; padding: 9px 14px 20px; } [data-game=finance] .t-seat-words p { margin-top: 5px; font-size: 14px; line-height: 1.27; }
   [data-game=finance] .t-seat-words::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%); } [data-game=finance] .t-seat-words::after { left: -8px; right: -8px; }
 }
+@media (min-width: 701px) and (max-height: 500px) { /* a phone on its side: both banners whole on the page, and nobody hangs over what is written */
+  [data-game=finance] .t-door { --face: 92px; } [data-game=finance] .t-door-v { display: none; } [data-game=finance] .t-door-seats { grid-template-columns: 1fr 1fr; gap: 14px; } [data-game=finance] .t-seat { gap: 2px; } [data-game=finance] .t-seat-deck > .fi-deck { padding: 0; }
+  [data-game=finance] .t-seat-now { gap: 12px; } [data-game=finance] .t-seat-face { flex: none; width: 92px; } .fi-leads .fi-string { height: calc(52% + 30px); }
+  [data-game=finance] .t-seat-words { flex: 1; min-width: 0; margin: 4px 0 0; padding: 7px 14px 16px; } [data-game=finance] .t-seat-words strong { font-size: 22px; } [data-game=finance] .t-seat-words p { margin-top: 3px; font-size: 14px; line-height: 1.22; }
+  [data-game=finance] .t-seat-words::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%); } [data-game=finance] .t-seat-words::after { left: -8px; right: -8px; }
+}
 .fi-deck { display: block; width: 100%; height: 100%; padding: 6%; background: linear-gradient(#59b2ee, #cfe8f8); }
 .fi-deck img { opacity: 0; scale: .86; transition: opacity .22s, scale .3s cubic-bezier(.2, .8, .3, 1.3); } .fi-deck[data-there] img { opacity: 1; scale: 1; }
 .fi-screen { --u: .62px; container-type: size; display: flex; align-items: flex-end; justify-content: space-evenly; }
@@ -534,6 +542,7 @@ button.fi-pin { cursor: pointer; }
   .fi-flag-slips { gap: 2px; margin-top: -3px; }
   .fi-pays .fi-slip { width: calc(32 * var(--u)); } .fi-pays .fi-slip b { font-size: calc(14 * var(--u)); }
   .fi-pays[data-who=foe] .fi-slip { width: calc(25 * var(--u)); } .fi-pays[data-who=foe] .fi-slip b { font-size: calc(11 * var(--u)); }
+  .fi-banner[data-who=you] { z-index: 13; } /* before the balloons: the tail of a full one lay over the 5 of -15 */
   .fi-pays[data-who]::before { height: 3px; } .fi-pays em { top: calc(100% - 5 * var(--u)); padding-block: 0 1px; font-size: calc(14 * var(--u)); } .fi-pays[data-who=foe] em { top: calc(100% - 3 * var(--u)); font-size: calc(11 * var(--u)); } .fi-flag-cloth s { position: absolute; right: calc(3 * var(--u)); top: 0; margin: 0; font-size: calc(15 * var(--u)); } .fi-tape { z-index: 15; }
   .fi-pays .fi-star { left: calc(50% - 11px); width: 22px; height: 22px; bottom: -17px; }
   .fi-banner[data-who=you] { left: calc(7 * var(--u)); top: 44%; width: calc(46 * var(--u)); }

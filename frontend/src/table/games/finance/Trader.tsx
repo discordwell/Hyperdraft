@@ -200,8 +200,8 @@ function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean
   }, [blocks]);
 }
 
-/** `along`: the stroke that holds another one has taken it, and it goes with him. */
-export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; along?: boolean }) {
+/** `goes`: it is on its way into the attack (true) or home (false), and the board does not say so yet. */
+export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; goes?: boolean }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
   const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
@@ -209,7 +209,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: 
   useSwing(air, comes !== null && comes !== who, who === 'you' || !LOOKS_LEFT.test(card?.draw ?? '') ? 1 : -1);
   const then = preview?.board as FinanceBoard | undefined;
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
-  const lined = along || (!!attack && list(attack.line).includes(id));
+  const lined = goes ?? (!!attack && list(attack.line).includes(id));
   const rest = !!card && !lined && !table.over && !!(card.spent || (card.just_came && board.active === who && !card.can_attack)) && !ghost;
   const signs = [...(card?.keywords ?? []), ...(card?.cannot_block_this_turn ? ['no_block'] : []), ...(card?.dies_at_end_of_turn ? ['one_day'] : [])];
   useChanges(own, air, id, ghost || !card, signs, rest, !!card?.just_came && !!card.can_attack, lay.u); // who has just come and may attack all the same

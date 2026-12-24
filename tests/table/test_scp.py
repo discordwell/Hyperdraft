@@ -153,6 +153,18 @@ def test_a_question_says_how_many_cards_it_takes(key, gone, takes):
     assert left == list(range(takes, 0, -1))
 
 
+# The Press Conference asked with two cards out of nowhere, so the page held no strip up for it (2026-12-24).
+def test_only_a_question_for_a_card_comes_with_cards():
+    s = site("nightshift", "wreckers")
+    laid(s, hold(s, GUARDS, lambda card: card.kind == ORDER), 1, 0)
+    s.money[GUARDS] = 9
+    s.do(("play", hold(s, THIEVES, lambda card: card.key == "press"), 1))
+    assert s.to_move() == (GUARDS, "press")
+    asked = seen(s)["question"]
+    assert asked["kind"] == "press" and asked["cards"] == [] and seen(s, "thieves")["question"]["cards"] == []
+
+
+
 # The Mirror That Interviews You lay in the guards' office, and the thieves read "It has gone back to your hand once" (2026-12-24).
 def test_every_card_speaks_to_the_side_that_reads_it():
     """Of a card of the other side nothing says "you", and whoever is told to do something is named."""

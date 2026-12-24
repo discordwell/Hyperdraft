@@ -118,6 +118,32 @@ describe.each(['desk', 'phone'] as const)('at a %s', (at) => {
     expect((await stroke(name, 1, (row, edge) => [row[0].left + row[0].width / 2, edge - 60])).made).toEqual([`Line up ${name} to attack`]);
   }, 30_000);
 
+  // The second one pressed let go of the first (2026-12-24).
+  it.each(['mouse', 'touch'])('pressed one after another they all attack, and one of them pressed again goes home, with a %s', async (by) => {
+    const press = async (...names: string[]) => {
+      for (const name of names) {
+        const it = document.querySelector<HTMLElement>(`.fi-trader[data-thing="${idOf(name, 'ready')}"]`)!, r = styled(it), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        for (const [type, on] of [['pointerdown', it], ['pointerup', window]] as const) point(type, on, x, y, by);
+      }
+      await later(60);
+    };
+    const forward = () => [...document.querySelectorAll<HTMLElement>('.fi-trader[data-who=you][data-lined]')].length;
+    await sit('ready');
+    await press('Stag');
+    expect([sent, forward()]).toEqual([[], 0]); // held, as before: it may be for the pump
+    await press('Bear Cub', 'Bear Cub'); // a double click is one
+    await waitFor(() => expect(sent).toEqual(['Line up Stag to attack', 'Line up Bear Cub to attack']), { timeout: 5000 });
+    cleanup();
+    sent = [];
+    await sit('lined');
+    expect(forward()).toBe(1);
+    await press('Bear Cub');
+    await waitFor(() => expect(sent).toEqual(['Line up Bear Cub to attack']), { timeout: 5000 });
+    await later(400);
+    await press('Stag');
+    await waitFor(() => expect(sent).toEqual(['Line up Bear Cub to attack', 'Call Stag back']), { timeout: 5000 });
+  }, 30_000);
+
   it('one that is only moved aside stays where it is', async () => {
     expect(await pull('ready', 'Stag', 'mouse', () => 0, 90)).toEqual({ lit: null, made: [] });
   });

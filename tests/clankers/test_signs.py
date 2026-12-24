@@ -7,7 +7,7 @@ import pytest
 
 from src.ai.clankers.port import ClankersGame
 from src.engine import clankers_core as C
-from src.table.games.clankers import GAME
+from src.table.games.clankers import FIVES, GAME
 from src.wiki import clankers as wiki
 from tests.clankers.test_rules import begun, stand
 
@@ -103,3 +103,10 @@ def test_the_programs_that_change_a_whole_side_are_known_by_what_they_say():
     cards = {c.name: c for d in core.decks().values() for c in map(core.card, d.cards) if c.kind == core.PROGRAM}
     assert sorted(n for n, c in cards.items() if c.cost > 1 and FOR_ALL.search(core.says(c))) == [
         "Burnout Protocol", "Joybomb", "Repair Subroutine", "Subroutine Cascade", "Swarm Surge"]
+
+
+def test_the_five_that_come_forward_on_the_door_are_in_their_deck():
+    """The door shows what a deck plays with: a card that left the deck must not stay there."""
+    for deck in C.decks().values():
+        assert deck.face == FIVES[deck.id][2]
+        assert set(FIVES[deck.id]) <= {*deck.cards, deck.core}, deck.id

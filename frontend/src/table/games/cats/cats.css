@@ -342,40 +342,11 @@
 @keyframes cats-intro-walks { 0%, 14% { transform: translate(-24px, 0); opacity: 1; } 30% { transform: translate(14px, -30px); opacity: 1; } 38% { transform: translate(44px, -18px); opacity: 1; } 39%, 96% { transform: translate(44px, -18px); opacity: 0; } 97%, 100% { transform: translate(-24px, 0); opacity: 1; } }
 @keyframes cats-intro-lies { 0%, 38% { opacity: 0; } 39%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cats-intro-walks { display: none; } }
-.cats-door { background: #1b3f45; }
-.cats-door > canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cats-door > .cats-door-lap { position: absolute; left: 0; bottom: 0; z-index: 1; width: 100%; height: auto; }
-.cats-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(34 28 74 / .5), rgb(34 28 74 / .3) 45%, rgb(34 28 74 / .42)); }
-.cats-portrait { width: 100%; height: 100%; }
-/* The door is the room, an hour before the match: its words are lettered as those of the last page, its decks are patches, and what one presses is sewn to the blanket. */
-.t-table[data-game=cats] .t-door :is(h1, strong) { color: #fff; font-weight: 800; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
-.t-table[data-game=cats] .t-door :is(.t-door-nav, .t-door-head > :not(h1), .t-seat-words > :not(strong)) { color: #fff6e2; opacity: 1; font-weight: 700; text-shadow: 0 1px 2px #2a2236, 0 0 5px #2a2236, 0 0 12px rgb(42 34 54 / .8); }
-.t-table[data-game=cats] .t-door-nav a:not(.t-button) { color: inherit; }
-.t-table[data-game=cats] .t-door-v { color: #fff; opacity: 1; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
-.t-table[data-game=cats] .t-seat-face { position: relative; border-radius: 18px; box-shadow: 0 8px 22px rgb(15 10 50 / .5); }
-.t-table[data-game=cats] .t-seat-face::after { content: ''; position: absolute; inset: 7px; width: auto; height: auto; border: 2px dashed rgb(255 246 226 / .8); border-radius: 12px; pointer-events: none; }
-.t-table[data-game=cats] .t-seat-face .cats-cat { animation: cats-picked .42s cubic-bezier(.2, .8, .3, 1); }
-@keyframes cats-picked { 0% { translate: 0 46px; scale: .92 .7; } 55% { translate: 0 -9px; scale: .97 1.05; } 80% { translate: 0 0; scale: 1.03 .95; } }
-@media (prefers-reduced-motion: reduce) { .t-table[data-game=cats] .t-seat-face .cats-cat { animation: none; } }
-.t-table[data-game=cats] .t-seat-deck { border-radius: 12px; box-shadow: 0 3px 8px rgb(15 10 50 / .45); }
-.t-table[data-game=cats] .t-seat-deck > span { inset: auto 5px 5px; padding: 2px 3px 4px; border-radius: 5px; background: #fdf6e4; color: #3a2d45; font: italic 700 13.5px/1.05 var(--t-display); letter-spacing: -.02em; }
-.t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: 0 -5px; box-shadow: 0 0 0 3px #fff6e2, 0 0 0 7px var(--t-accent), 0 10px 16px rgb(15 10 50 / .5); }
-.t-table[data-game=cats] .t-door-foot { align-self: end; color: #fff6e2; }
-.t-table[data-game=cats] .t-door-foot .t-button { background: #2d3a86; color: #fff6e2; border-radius: 12px; outline: 2px dashed rgb(255 246 226 / .5); outline-offset: -5px; box-shadow: 0 3px 7px rgb(15 10 50 / .45); }
-.t-table[data-game=cats] .t-door-foot .t-button.t-main { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
-.t-table[data-game=cats] .t-door-foot .t-button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
-@media (max-height: 880px) { .cats-door > .cats-door-lap { display: none; } }
-@media (min-width: 701px) { .t-table[data-game=cats] .t-seat-decks { grid-template-columns: repeat(6, minmax(0, 1fr)); } } /* six houses, in one row */
-@media (max-width: 700px), (max-height: 880px) { /* there it stays at the foot of the window while the page slides under it: the blanket's border, and wool */
-  .t-table[data-game=cats] .t-door-foot { padding-top: 24px; background: linear-gradient(#f4ecdf 0 4px, #d4607a 4px 10px, #f4ecdf 10px 14px, transparent 14px), repeating-linear-gradient(62deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 5px), repeating-linear-gradient(-62deg, rgb(20 20 70 / .12) 0 2px, transparent 2px 5px), #4159ae; box-shadow: 0 40px 0 #4159ae, 0 -6px 14px rgb(15 10 50 / .4); }
-}
-@media (max-width: 700px) {
-  .t-table[data-game=cats] .t-seat-decks { margin-block: -5px; padding-block: 9px; }
-  .t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: none; box-shadow: 0 0 0 2px #fff6e2, 0 0 0 5px var(--t-accent); }
-  .t-table[data-game=cats] .t-seat-deck > span { inset: auto 4px 4px; font-size: 12.5px; }
-  .t-table[data-game=cats] .t-seat-face { border-radius: 12px; }
-  .t-table[data-game=cats] .t-seat-face::after { inset: 4px; border-width: 1.5px; border-radius: 9px; }
-}
+/* Your record: a paw for every match, full where you have won, the larger ones on Hard (the frame's sign for it is a square). */
+.t-table[data-game=cats] :is(.t-record, .t-record-deck) i { --size: 21px; width: var(--size); height: var(--size); border: 0; border-radius: 0; background: linear-gradient(to top, currentColor calc(var(--won, 1) * 100%), color-mix(in srgb, currentColor 34%, transparent) 0); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Cpath d='M0 -6C30 -6 46 22 38 42C30 58 14 46 0 46S-30 58 -38 42C-46 22 -30 -6 0 -6Z'/%3E%3Cellipse cx='-42' cy='-14' rx='13' ry='18' transform='rotate(-24 -42 -14)'/%3E%3Cellipse cx='-17' cy='-38' rx='13' ry='18' transform='rotate(-8 -17 -38)'/%3E%3Cellipse cx='17' cy='-38' rx='13' ry='18' transform='rotate(8 17 -38)'/%3E%3Cellipse cx='42' cy='-14' rx='13' ry='18' transform='rotate(24 42 -14)'/%3E%3C/svg%3E") center / contain no-repeat; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Cpath d='M0 -6C30 -6 46 22 38 42C30 58 14 46 0 46S-30 58 -38 42C-46 22 -30 -6 0 -6Z'/%3E%3Cellipse cx='-42' cy='-14' rx='13' ry='18' transform='rotate(-24 -42 -14)'/%3E%3Cellipse cx='-17' cy='-38' rx='13' ry='18' transform='rotate(-8 -17 -38)'/%3E%3Cellipse cx='17' cy='-38' rx='13' ry='18' transform='rotate(8 17 -38)'/%3E%3Cellipse cx='42' cy='-14' rx='13' ry='18' transform='rotate(24 42 -14)'/%3E%3C/svg%3E") center / contain no-repeat; }
+.t-table[data-game=cats] :is(.t-record, .t-record-deck) i[data-level=regular] { --size: 16px; }
+.t-table[data-game=cats] .t-record-last { gap: 3px; align-self: center; align-items: center; }
+.t-table[data-game=cats] .t-record-deck { padding: 0; background: none; color: #fff6e2; filter: drop-shadow(0 1px 1px #2a2236) drop-shadow(0 0 2px #2a2236); }
 .cats-deck { --rise: 120px; --from: 1; min-height: 96px; background: radial-gradient(120% 90% at 70% 0, #5aa596, #2f716c 70%); }
 .cats-deck[data-of=karen] { background: radial-gradient(120% 90% at 70% 0, #d98a86, #7d3450 72%); }
 .cats-deck[data-of=reginald] { background: linear-gradient(#e9b864 0 78%, #c98a48 78%); }
