@@ -119,7 +119,8 @@
 @media (max-width: 699.98px) {
   [data-game=minecraft] .t-door {
     --u: min(100vw / 4.58, (100dvh - var(--t-strip)) / 9.3); --wide: calc(7.516 * var(--u)); --high: calc(11.274 * var(--u)); --top: calc(var(--t-strip) + (100dvh - var(--t-strip) - var(--high)) * .402); --down: calc(1.2 * var(--u));
-    --land: calc(var(--top) + var(--down)); --one: calc(.98 * var(--u)); --side: 10px; --edge: max(8px, env(safe-area-inset-bottom)); --row: 60.4%; --step: 2.55%;
+    --land: calc(var(--top) + var(--down)); --one: calc(.98 * var(--u)); --side: 10px; --edge: max(8px, env(safe-area-inset-bottom)); --step: 2.55%;
+    --under: 143px; --row: min(60.4%, 100dvh - var(--under) - var(--edge) + 8px - var(--land) - 2 * var(--step)); /* the lowest names, two lines of them, end over the buttons */
   }
   .mc-door-land::after { content: ''; position: absolute; left: 0; right: 0; top: 70.5%; height: 100dvh; background: linear-gradient(transparent, #1d1838 56px); } /* there the hand lies in the match (`.mc-foot`) */
   .mc-door-name { top: 50px; }
@@ -157,7 +158,8 @@
   [data-game=minecraft] .t-door :is(.t-door-ai .t-button, .t-watch) { min-height: 42px; font-size: 15px; }
 }
 @media (max-width: 699.98px) and (max-height: 760px) { /* its browser's bars are open */
-  [data-game=minecraft] .t-door { --down: calc(.98 * var(--u)); --row: 55.8%; }
+  [data-game=minecraft] .t-door { --down: calc(.98 * var(--u)); --under: 133px; } /* as low as the buttons let them: the board lies over the row */
+  [data-game=minecraft] .t-door .t-continue { top: 97px; min-height: 38px; padding-block: 0 4px; }
   [data-game=minecraft] .t-door-head p { font-size: 12.5px; }
   [data-game=minecraft] .t-seat-words p { font-size: 12.5px; line-height: 1.14; }
   [data-game=minecraft] .t-door-foot { gap: 6px; }
