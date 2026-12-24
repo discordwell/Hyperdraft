@@ -3,7 +3,7 @@
 // always was. The page asks it who is ahead, before any 3D is here, so nothing of the 3D library's is imported.
 
 import type { HowDone } from "../../../packages/core/src/index.ts";
-import type { BlowBy, Falls, GoesBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
+import type { BlowBy, Falls, GoesBy, HurtBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
 import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
@@ -23,11 +23,13 @@ type ByItself = {
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many";
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
-  readonly plate?: "foe.plate";
-  readonly lies?: "foe.door";
+  readonly plate?: "foe.plate" | "foe.frame";
+  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
+  /** How he takes a blow where he is not thrown back off it (the shell's cinema/figure/strike.ts `HURTS`). */
+  readonly hurt?: HurtBy;
   /** How far his front is turned to the side he goes off to, degrees: little for one whose file is guessed work from the side on. */
   readonly away?: number;
   /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
@@ -42,6 +44,8 @@ type ByItself = {
   readonly breaks?: string;
   /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
   readonly top: number;
+  /** He holds something up before his head as he stands: where there is no room over that, what he will do stands behind his head. */
+  readonly raises?: true;
 };
 /** One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she is through every trick of hers. */
 type Posed = { readonly posed: true };
@@ -68,13 +72,15 @@ export const BODIES = {
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
-  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, hurt: "folds", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "boot" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "tread" } },
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
-  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.13, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
+  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.14, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
+  // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
+  cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // Scuff, on a board of her own file's.
@@ -105,7 +111,7 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.4, right: 0.52 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.4, right: 0.53 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** The Attendants of three acts are one man. His coat is a little cooler than in his file, for beside blue stone the grey of it looks brown. */
 const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, coat: 0xe6edf8 };
 /** Whose body each foe has, and she (`player`). */
@@ -132,6 +138,8 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   oathless: { body: "oathless", tall: 1, reach: { left: 0.33, right: 0.52 } },
   // His own crown is as high as he was drawn; the frame stands over it.
   framer: { body: "framer", tall: 1 },
+  // The largest man of his act: over the height he was drawn at, and the cleaver stands over that.
+  cook: { body: "cook", tall: 1.13 },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
   swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.3 }, top: 1.07 },
@@ -173,6 +181,12 @@ export const fleesBy = (foe: string): { readonly pose: string; readonly ms: numb
 export const fallsFor = (foe: string): number => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(row.falls);
+};
+
+/** Whether a foe holds something up before his head as he stands (`ByItself`). */
+export const raisesOf = (foe: string): boolean => {
+  const row = whoseBody(foe), body: Body | null = row && BODIES[row.body];
+  return body !== null && !body.posed && body.raises === true;
 };
 
 /** What a foe wears, as it is heard where he is struck and as he lies (`ByItself`); nothing for one who stands in no body of his own. */

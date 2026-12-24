@@ -53,6 +53,8 @@ export type Copying = {
   readonly other: { readonly to: Pose["other"]; readonly far: number } | null;
   /** How much of how he stands is this, 0 to 1. */
   readonly on: number;
+  /** The face he makes for it, by its name in his file (features.ts). */
+  readonly face?: string;
 };
 /** What he is at: he stands free, he goes, he sets out in a blow, or he is struck or has struck. */
 export type Does = "stands" | "goes" | "strikes" | "done";

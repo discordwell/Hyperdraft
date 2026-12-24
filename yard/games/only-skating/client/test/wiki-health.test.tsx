@@ -1,8 +1,10 @@
 // The wiki's page of a fight gives each foe the health it stands at there. Regression (2026-12-23): it gave the three
 // Bailiffs of their own fight 20 health each, and they stood at 160, since a fight's room sizes them. The same day it said
 // nothing of the sign that stands in front of Old No as his fight starts: his place puts it there, and no list has it.
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { foesOf } from "../../../../packages/wiki/src/cases.ts";
+import { finalsIn } from "../../../../packages/wiki/src/pictures.ts";
 import { game } from "../../content/index.ts";
 import { wikiData } from "../../wiki/index.ts";
 import { fightOf, read } from "../../test/helpers/fight.ts";
@@ -28,4 +30,13 @@ describe("the health a fight's page gives", () => {
       expect(wrong).toEqual([]);
     });
   }
+});
+
+describe("the paintings a foe's page shows", () => {
+  it("are there, every one", () => {
+    const finals = finalsIn(fileURLToPath(new URL("../../../../../art-runs/yard-only-skating/final/vigil/", import.meta.url)));
+    const shown = Object.keys(game.content.enemies).flatMap((e) => (wikiData.own!.enemyParts!(e) ?? []).flatMap((p) => p.painted ?? []));
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.filter((p) => !finals.has(p.art.replaceAll("/", "."))).map((p) => p.art)).toEqual([]);
+  });
 });

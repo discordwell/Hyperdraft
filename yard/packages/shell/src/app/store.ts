@@ -21,7 +21,6 @@ import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import { CLEARS } from "../stage/timing.ts";
-import { lessonDue } from "../lesson/play.ts";
 import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { Settling } from "../ui/settle.ts";
@@ -896,6 +895,8 @@ export class Store<G extends GameShape> {
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
+    // Out of the first lesson at any moment of it, a turn that plays too, as by its own Skip.
+    else if (this.under !== null) return this.saying?.buttons.find((b) => b.is === "skip")?.go();
     else if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
@@ -1216,14 +1217,14 @@ export class Store<G extends GameShape> {
   }
 
   /**
-   * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
-   * screen `at` (from 0, held to the screens it has); nothing for a game with none. Read on the new-run page, what the
-   * story has shown since follows it (GameClient.storySince).
+   * Draws the run's introduction over the page (a new run, a press on the title or the new-run page, or a frame tagged
+   * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run,
+   * what the story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
     const first = this.game.words.intro;
-    if (first === undefined || this.screen === "title") return;
-    const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
+    if (first === undefined) return;
+    const since = this.screen !== "game" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
     const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
     this.intro = this.introduced = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
@@ -1244,7 +1245,7 @@ export class Store<G extends GameShape> {
     if (this.intro === null) return;
     this.intro = null;
     this.introAt = 0;
-    // Read on the new-run page, it leads back there.
+    // Read before a run, it leads back there.
     if (this.screen !== "game") return this.emit();
     if (this.boardsNext) this.openBoards();
     else if (this.coachedDue()) this.openCoached();
@@ -1260,9 +1261,9 @@ export class Store<G extends GameShape> {
     return this.opens?.session === session && levelOf(this.settings.motion) !== "off" ? this.opens.begins() : undefined;
   }
 
-  /** The same, for a page that shows it every time (`GameClient.comesIn`): but where its lesson is about to lie over it. */
+  /** The same, for a page that shows it every time (`GameClient.comesIn`). */
   private comesIn(session: Session<G>): Opening<G> | undefined {
-    return this.game.comesIn !== true || (session.mode === "run" && lessonDue(this as unknown as Store<GameShape>, session.obs())) ? undefined : this.openingOf(session);
+    return this.game.comesIn !== true ? undefined : this.openingOf(session);
   }
 
   // -------------------------------------------------------------------------

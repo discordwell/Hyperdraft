@@ -63,7 +63,7 @@ export type Stance = {
   readonly rail: number;
   /** The touch-down, 1 as the wheels hit and gone in a moment. */
   readonly thud: number;
-  /** How far her head is back to look up, and how far her front hand is closed to a fist, 0 to 1. */
+  /** How far her head is back to look up, and how far her front hand is closed to a fist, 0 to 1; below 0 it is held out flat (`PALM`). */
   readonly look: number;
   readonly clench: number;
 };
@@ -408,6 +408,8 @@ function stomp(t: Trick, u: number): Stance {
 
 /** The golden hand's moment: the two hands meet at `MEET` of it and come apart at `PART`, still between (its half is what motion off shows). */
 export const FIVE_PARTS = { MEET: .4, PART: .6 } as const;
+/** A hand held out flat (`Stance.clench`). */
+const PALM = -.2;
 const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 4], fist_bump: [13, 11] };
 /** Where they meet, in her units from her place: the top of her leap and the reach of her front hand. */
 export const FIVE_AT: Readonly<Record<Five, Pt>> = {
@@ -423,7 +425,7 @@ function meets(five: Five, u: number): Stance {
   // The weight of it goes through her: a shudder while the hands are together.
   const jar = u > MEET && u < PART ? Math.exp(-(u-MEET)*42)*Math.sin((u-MEET)*260)*2.4 : 0;
   return { ...REST, ride, at: [x*past(u, .24, MEET)-(x+13)*past(u, PART, DOWN)+13*past(u, .8, 1), u < PART ? top*rise+jar : top*(1-fall*fall)],
-    look: held(u, .04, .16, .6, .78), clench: five === 'fist_bump' ? held(u, .1, .2, .8, .92) : 0, thud: u < DOWN ? 0 : 1-clamp((u-DOWN)/.2) };
+    look: held(u, .04, .16, .6, .78), clench: (five === 'fist_bump' ? 1 : PALM)*held(u, .1, .2, .8, .92), thud: u < DOWN ? 0 : 1-clamp((u-DOWN)/.2) };
 }
 
 /** She comes off, goes down, and gets back on. */

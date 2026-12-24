@@ -11,6 +11,7 @@ import { LEVEL } from "../content/level.ts";
 import { CLOCK, COLLECTION, GUN, LORD, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { hitsOn } from "./helpers/proof.ts";
 import { viewOf } from "./helpers/spots.ts";
 
 const start = (key: string, difficulty: Difficulty = "hard"): GameState => fightOf(game, fight(key), ["kickflip", "kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty });
@@ -288,6 +289,11 @@ describe("Lord Alabaster, The Collection", () => {
     return (intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.hits, p.perHit] : []));
   };
   const pieces = (s: GameState): readonly number[] => viewOf(s).spot.trick!.on;
+  /** What stands on him of getting up. */
+  const lordSays = (s: GameState): string | undefined => {
+    const { screen } = observe(game, s);
+    return screen.view === "encounter" ? screen.enemies[0]!.traits?.find((t) => t.id === "hang_it_again")?.says : undefined;
+  };
   const played = (s: GameState, ...keys: readonly string[]): GameState => keys.reduce((at, k) => play(game, at, inHand(game, at, k)[0]!).state, s);
   const dealt = (...keys: readonly string[]): GameState => plantHand(game, fightOf(game, fight("a3-collection"), [...keys, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty: "hard" }), [...keys]);
 
@@ -327,16 +333,26 @@ describe("Lord Alabaster, The Collection", () => {
     const next = plantHand(game, ride(having(played(dealt("kickflip", "heelflip", "five_o"), "kickflip"), 200)), ["heelflip", "five_o"]);
     expect([lands(next), lands(played(next, "heelflip")), lands(played(next, "five_o"))]).toEqual([2 * kick!, 2 * kick! + 2 * heel!, 2 * kick! + grind!]);
   });
-  it("drops nothing on her once a landing has felled him", () => {
-    const s = edit(game, played(dealt("kickflip"), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
-    const land = viewOf(s).lands[0]!;
-    expect([land.landing.endsFight, land.landing.trick]).toEqual([true, undefined]);
-    const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
-    expect([after.run.lastEncounter?.result, after.run.hp]).toEqual(["victory", s.run.hp]);
+  it("gets up once when he falls, says so before, and hangs all four up again, the one over her head too; and the second time he is down for good", () => {
+    const first = ride(having(played(dealt("smith", "kickflip"), "smith"), 200));
+    const s = edit(game, played(having(plantHand(game, first, ["kickflip"]), 200), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, COLLECTION.own + PIECE]]);
+    const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
+    expect([land.landing.endsFight, land.landing.trick!.says, lordSays(s)]).toEqual([false, "Then he hangs all of it up again.", `When he falls he gets up once more with ${up} health, and hangs all four pieces up again.`]);
+    // His own blow is all that comes: her Block was for that and the piece.
+    const after = endTurn(game, having(s, COLLECTION.own), land.payload.replace("endTurn:", "")).state;
+    expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([0, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 0], [1, COLLECTION.own], undefined]);
+    // The kinds that were down count once again, and bring their pieces with them.
+    const again = played(plantHand(game, after, ["smith"]), "smith");
+    expect([pieces(again), viewOf(again).lands[0]!.landing.trickPoints]).toEqual([[1, 1, 0, 0], viewOf(played(dealt("smith"), "smith")).lands[0]!.landing.trickPoints]);
+    const last = edit(game, again, (es) => void (es.enc.enemies[0]!.hp = 1)), ends = viewOf(last).lands[0]!;
+    expect([ends.landing.endsFight, ends.landing.trick]).toEqual([true, undefined]);
+    const won = endTurn(game, last, ends.payload.replace("endTurn:", "")).state;
+    expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", last.run.hp]);
   });
   it("is half as heavy on Regular", () => {
     const s = plantHand(game, fightOf(game, fight("a3-collection"), ["kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "regular" }), ["kickflip"]);
-    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp * 0.65, [1, COLLECTION.piece.regular], [1, COLLECTION.own / 2]]);
+    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp[0] * 0.65, [1, COLLECTION.piece.regular], [1, COLLECTION.own / 2]]);
   });
 });
 
@@ -411,7 +427,7 @@ describe("the Prizefighter", () => {
   const land = (s: GameState) => viewOf(s).lands[0]!;
   const landed = (s: GameState): GameState => endTurn(game, s, `land:${he(s).uid}`).state;
 
-  it("hits her once as her turn ends, for more by what she has taken off him, this landing too; LAND says how hard, and that is what comes", () => {
+  it("hits her once as her turn ends, for more by what she has taken off him and what waits in her line: over his head, on LAND and as it comes it is one number", () => {
     for (const [d, difficulty] of [[0, "regular"], [1, "hard"]] as const) {
       let s = start("a2-ring", difficulty), off = 0;
       expect(shown(s)).toBe(PUNCH.whole[d]);
@@ -419,17 +435,20 @@ describe("the Prizefighter", () => {
         off += points;
         const before = edit(game, having(s, 0, points), (es) => void (es.enc.player.block = 0));
         const comes = PUNCH.whole[d] + Math.floor(off / PUNCH.each[d]);
-        expect(land(before).landing.trick?.mark, `${difficulty}, ${points}`).toEqual({ does: "harder", n: `${comes}`, most: true });
+        expect([shown(before), land(before).landing.trick?.mark], `${difficulty}, ${points}`).toEqual([comes, { does: "harder", n: `${comes}`, most: true }]);
         const after = landed(before);
         expect([he(after).maxHp - he(after).hp, before.run.hp - after.run.hp, shown(after)], `${difficulty}, ${points}`).toEqual([off, comes, comes]);
         s = edit(game, after, (es) => void (es.run.hp = 90));
       }
     }
   });
-  it("hits her for what he has now when she rides, and no harder for the turn gone by", () => {
+  // Half the strong decks gathered behind their Block and had him down with one landing: his blow had never grown (2026-12-24).
+  it("hits her for what waits as well when she rides on with it, and for all of him where it would fell him", () => {
     const hurt = edit(game, start("a2-ring"), (es) => void (es.enc.enemies[0]!.hp -= 10 * PUNCH.each[1]));
-    const rode = ride(having(hurt, 0));
-    expect([90 - rode.run.hp, shown(rode)]).toEqual([PUNCH.whole[1] + 10, PUNCH.whole[1] + 10]);
+    for (const [waiting, comes] of [[0, PUNCH.whole[1] + 10], [5 * PUNCH.each[1], PUNCH.whole[1] + 15], [9000, PUNCH.whole[1] + Math.floor(he(hurt).maxHp / PUNCH.each[1])]] as const) {
+      const s = having(hurt, 0, waiting);
+      expect([shown(s), hitsOn(s).at(-1)], `${waiting} waiting`).toEqual([comes, comes]);
+    }
   });
   it("gives nothing back for the landing that brings him down, and says so", () => {
     const s = edit(game, having(start("a2-ring"), 0, 5000), (es) => void (es.enc.player.block = 0));
@@ -442,7 +461,7 @@ describe("the Prizefighter", () => {
     for (let i = 0; i < 3; i++) s = landed(having(s, 14, 100));
     expect([he(s).maxHp - he(s).hp, s.run.hp]).toEqual([300, 90]);
   });
-  // LAND said the whole blow (20) where Yank had him hit her for half of it.
+  // LAND said the whole blow (20) where Disarm had him hit her for half of it.
   it("has LAND say the blow as it comes, halved by a card that halves it as she lands or before", () => {
     for (const card of ["yank", "hush_money"] as const) {
       const dealt = plantHand(game, fightOf(game, fight("a2-ring"), [card, ...Array.from({ length: 11 }, () => "brace")], { hp: 90, difficulty: "hard" }), [card]);
