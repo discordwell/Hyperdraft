@@ -193,6 +193,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
 
 /** Where the tags of her cards in play stand (`PhoneSheet`), from the top. */
 export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
+/** The top of the picture from her side on; as far as an order that hangs there (`PhoneSheet`), if one does. */
+export const skyOf = (size: DesignBox["size"], order: boolean): Rect => (({ hero, foes }) => ({ x: hero.x - 4, y: hero.y - 2, w: (order ? foes.x - 20 : foes.x + foes.w) - hero.x + 4, h: hero.h }))(partsOf(size));
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
@@ -299,8 +301,6 @@ ${F} [data-region="orders"] { left: ${p.foes.x - (p.upright ? 0 : 16)}px !import
 ${F} [data-region="orders"] > span:first-child { font-size: 17px !important; }
 ${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${props.box.size.h - p.hero.y - EDGE}px !important; --fs-sm: 14px; --lh-body: 1.22; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] :is([data-tip-wiki], [data-tip-terms]) { display: none !important; }
 `}</style>
   );
 }

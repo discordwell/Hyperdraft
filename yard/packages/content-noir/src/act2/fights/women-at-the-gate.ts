@@ -36,7 +36,7 @@ const people: readonly EnemyDef[] = [
 export const womenAtTheGate: Fight = {
   kase: {
     id: WOMEN_AT_THE_GATE, name: "The Women at the Gate", act: 2, tier: "normal", street: false,
-    mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`),
+    mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`, { pic: "his_wife_is_there", n: NAME }),
     place: { plate: "bg/case/the_women_at_the_gate", mirror: false, ways: [] },
     opening: null,
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],

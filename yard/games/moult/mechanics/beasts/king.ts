@@ -213,10 +213,11 @@ export const KING: Table<KingRule> = {
     },
     acted: (a, r, move) => void (move !== r.on && (a.mine.in = false)),
     marks(a, r) {
-      const next = a.order(1), { n, times } = a.hitsNext();
+      // It has seen her for one run: the run after that one is as it was. 26 stood there, three times, and 17 came (2026-12-23).
+      const next = a.order(1), runs = shows(a.e) !== null && shows(a.e) !== r.on, { each } = runs ? a.opens(a.e.enemy as string, next, { in: false }) : a.hitsNext();
       return [
         ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
-        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : comesNext("Runs you down", n, times),
+        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : comesNext("Runs you down", each),
       ];
     },
   },
@@ -248,13 +249,14 @@ export const KING: Table<KingRule> = {
   },
   // n: turns it has loaded.
   loads: {
-    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn. With ${r.n * r.full} in the claw, or when you moult, it fires all of it.` },
+    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn, and fires all of it with ${r.n * r.full} in the claw or when you moult.` },
     // It has loaded once before she came.
     from: () => 1,
     put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
     size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
-    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }, ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
+    // "What it fires if you moult now" had no number, and 20 was read off the rule where 40 came (2026-12-23).
+    marks: (a, r) => [((n) => ({ id: "loaded", name: "In the claw", n, says: shows(a.e) === r.on ? `Moult now and it fires ${n}.` : `It fires ${n} now.` }))(r.n * (a.mine.n + 1)), ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
     worth: (a, r) => -0.4 * r.n * a.mine.n,
   },
   // done: it has gone off. 2026-12-23: it was always dead on the turn its shot was to come, so nobody had to ask when to kill it.

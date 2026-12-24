@@ -77,7 +77,7 @@ export function serve(port: number, dir: string): Promise<{ readonly url: string
 }
 
 // `node gfx/serve.ts <port> <dir>`: the input specs' web server.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const [port, dir] = process.argv.slice(2);
   if (port === undefined || dir === undefined) throw new Error("usage: node gfx/serve.ts <port> <dir>");
   await serve(Number(port), dir);
