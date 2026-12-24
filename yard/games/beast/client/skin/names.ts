@@ -13,6 +13,12 @@ export const PORTER = "enemy/villain";
 /** The door of SCP-3125's room (../room-door.ts; scp_3125.ts builds it), open; with the stance `closed`, shut. */
 export const ROOM_DOOR_ART = "enemy/beast_a3_door";
 
+/** SCP-2317 in the open cage (scp_2317.ts), and its hand as it hits, a figure of its own so that it is drawn over the bars. */
+export const HUGE_ONE = "enemy/beast_a3_scp_2317", HUGE_HAND = `${HUGE_ONE}_hand`;
+
+/** SCP-457 in the Doorman's furnace (scp_457.ts), arch and door with him. */
+export const BURNING = "enemy/beast_a3_scp_457";
+
 /** The side door one more waits behind on Hard (../side-door.ts; side_door.ts builds it). */
 export const SIDE_DOOR = "enemy/beast_side_door";
 

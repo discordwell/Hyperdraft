@@ -10,14 +10,9 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
-import { SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SORT } from "../../../packages/shell/src/ui/sort.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { pagesNow } from "../../../packages/shell/src/wiki/pages.ts";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import { placeNow } from "./bar.tsx";
 import { CardPicture, smallCard } from "./card-plus.tsx";
 import { PaperOf } from "./cost.tsx";
@@ -26,26 +21,8 @@ import { KerbSign, STENCIL } from "./kerb.tsx";
 import type { CornerSizes } from "./margins.ts";
 import { SIGNS, cornerSizes } from "./margins.ts";
 import type { Kind, Shape, SkateObs } from "./shape.tsx";
-import { CONTROL, DRAWER, TERM, VALUE, pageObs } from "./shape.tsx";
+import { DRAWER, VALUE, pageObs } from "./shape.tsx";
 import { debtCracks } from "./skin/flat.ts";
-import { leadOf } from "./stop-figure.tsx";
-
-/** The wiki's page on what stands in front of her: the largest of her foes, the shop, the rest, the stash; null where its first page serves her best. */
-export function wikiPage(o: SkateObs): string | null {
-  const s = o.screen;
-  switch (s.view) {
-    case "encounter": {
-      const lead = leadOf(s.enemies);
-      return lead === null ? null : `e:${lead}`;
-    }
-    case "fence":
-      return termPage(TERM.stop.shop);
-    default: {
-      const at = o.run.map?.stops.find((x) => x.id === o.run.map?.at)?.kind as string | undefined;
-      return at === "rest" || at === "stash" ? termPage(TERM.stop[at]) : null;
-    }
-  }
-}
 
 /** A sign bare of the shell's button: its picture is the whole of it. */
 const bare = (phone: boolean, gap = 0): CSSProperties => ({ ...ROW, gap, padding: 0, border: "none", background: "none", color: "inherit", textTransform: "none", height: "100%", minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : 0, justifyContent: "center" });
@@ -94,20 +71,6 @@ function Zine(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-/** The wiki, opened at the page that fits, its first page a step back. */
-function WikiButton(props: { readonly page: string | null; readonly s: CornerSizes }) {
-  const tip = useTip({ title: "Wiki", line: "Every card, foe, part and rule. Ask it anything." });
-  const open = (): void => {
-    openWiki();
-    if (props.page !== null && pagesNow().ids.has(props.page)) openWiki(props.page);
-  };
-  return (
-    <UiButton control={CONTROL.wiki} tip={tip} label="Wiki" onClick={open} style={bare(useForm() === "phone")}>
-      <Zine w={props.s.sign * SIGNS.wiki} h={props.s.sign * SIGNS.paper} />
-    </UiButton>
-  );
-}
-
 /** A look at the draw pile (the shell's Sort.tsx) stands at a phone's top, up to `LOOK_SIDE` from its right edge, and its PEEK and DONE at the right of its first row: they end before the signs, which stand over it. */
 const LOOK_SIDE = 12;
 export const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
@@ -130,7 +93,9 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
       <MapButton opens={DRAWER.map} here={isMap && m.shell.drawer === null} tip={{ title: `Map of Act ${o.run.act}${placeNow(o) === null ? "" : `, ${placeNow(o)}`}`, line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key("map")}` }} style={bare(phone)}>
         <FoldedMap w={s.sign * SIGNS.map} h={s.sign * SIGNS.paper} />
       </MapButton>
-      <WikiButton page={wikiPage(o)} s={s} />
+      <RulesButton style={bare(phone)}>
+        <Zine w={s.sign * SIGNS.wiki} h={s.sign * SIGNS.paper} />
+      </RulesButton>
       <SettingsButton style={bare(phone)}>
         <KerbSign of="radio" w={phone ? 38 : s.sign * SIGNS.radio} h={s.sign * SIGNS.high} />
       </SettingsButton>

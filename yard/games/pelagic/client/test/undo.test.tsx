@@ -354,10 +354,13 @@ describe("UNDO on the page", () => {
       }
   });
 
-  it("is off at a turn's start, on after a step, and back off once each is taken back", () => {
+  it("is off at a turn's start and on after a step, and once each is taken back it opens the way, which still leads forward", () => {
+    // Regression (the shell's UNDO builder, 2026-12-24): it had a press alone, and the way back opened from every UNDO but this one.
     const store = storeOf(turn);
     const box = boxOf(1440, 900, "desk");
+    const opens = () => { const html = page(store, box); return [undoIn(html).tag.includes('aria-haspopup="menu"'), html.includes("data-way-arrow")]; };
     expect(undoIn(page(store, box)).tag).toContain("disabled");
+    expect(opens()).toEqual([false, false]);
     const step = store.getSnapshot().legal.find((l) => {
       const r = engine.step(turn, l.key);
       return r.ok && r.action.t !== "pack" ? true : r.ok && r.action.t === "pack" && r.action.action.t === "play" && keptBy(r.action, blocksOf(r.log)) === null;
@@ -368,8 +371,11 @@ describe("UNDO on the page", () => {
     expect(on.tag).not.toContain("disabled");
     // Its face names what a press takes back (the owner's page, 2026-12-21).
     expect(on.words).toBe(`UNDO ${engine.name(engine.observe(turn), step.key).replace(/^Play /, "").replace(/\.$/, "")}`);
+    expect(opens()).toEqual([true, true]);
     expect(store.send({ kind: "undo" })).toBeNull();
-    expect(undoIn(page(store, box)).tag).toContain("disabled");
+    expect(undoIn(page(store, box)).tag).not.toContain("disabled");
+    expect(undoIn(page(store, box)).words).toBe("UNDO");
+    expect(opens()).toEqual([true, true]);
   });
 
   it("says on its face why a step that drew or showed a card stays, and not at a turn's start", () => {

@@ -19,7 +19,7 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
-import { PLAN_TIP, RULES_TIP, SETTINGS_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { PLAN_TIP, SETTINGS_TIP, WIKI_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -161,7 +161,7 @@ function Quiet() {
           {won.label}
         </TipButton>
       )}
-      <TipButton words={{ ...RULES_TIP, title: "Wiki" }} data-control="rules" onClick={() => openWiki()}>
+      <TipButton words={WIKI_TIP} data-control="rules" onClick={() => openWiki()}>
         WIKI
       </TipButton>
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>

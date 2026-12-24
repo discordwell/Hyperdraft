@@ -125,7 +125,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
   });
 
-  // Looker-first-timer F3: Peer Pressure on an empty cage, and The Unboxing at no Hype, did nothing and said nothing.
+  // Looker-first-timer F3: Peer Pressure on an empty cage, and Worth the Hype at no Hype, did nothing and said nothing.
   it("F3: a reader that reads nothing says why", () => {
     expect(playKind(handOf(packFight([...STARTER, "peer_pressure"]), ["peer_pressure"]), "peer_pressure").lines).toContain("The cage is empty: there is nothing in it to read.");
     expect(playKind(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), "unboxing").lines).toContain("You have no Hype to read.");
@@ -214,9 +214,9 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(open).toContain("lands at the start of next turn");
   });
 
-  // Looker-rules 5 (LN250): the Show's lead over plain decks was Turn It Up's flat draw (13 acts of 40 at fork gate's
+  // Looker-rules 5 (LN250): the Show's lead over plain decks was Trending's flat draw (13 acts of 40 at fork gate's
   // closed arm, 4 with a Found You! in its place); its draw now reads the Show's own count.
-  it("finding 5: Turn It Up draws a card for every 4 Hype, its own gain counted, and none at no Hype", () => {
+  it("finding 5: Trending draws a card for every 4 Hype, its own gain counted, and none at no Hype", () => {
     const hand = (s: GameState): number => read(s, pack).enc.piles.hand.length;
     const cold = handOf(packFight([...STARTER, "turn_it_up"]), ["turn_it_up", "surprise"]);
     expect(hand(playKind(cold, "turn_it_up").state)).toBe(hand(cold) - 1);
@@ -225,8 +225,8 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("turn_it_up")]!, 0)).toBe("Gain 3 Hype. Draw a card for every 4 Hype. Loud 1.");
   });
 
-  // Looker-first-timer F6: a Stores room offered one trophy at no cost, which no player leaves (LN319).
-  it("F6: a Stores room offers a choice of two trophies", () => {
+  // Looker-first-timer F6: a Lockers room offered one trophy at no cost, which no player leaves (LN319).
+  it("F6: a Lockers room offers a choice of two trophies", () => {
     const stores = PLAN.kinds["stores"]!.does;
     expect(stores).toMatchObject({ does: "prize", relics: 2 });
   });
