@@ -136,7 +136,8 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
       return;
     }
     // The last part runs only for the hits a damage part lands: nothing after it reads it.
-    if (i === effect.length - 1 && op.op !== "damage" && op.op !== "if") {
+    const hitsIn = op.op === "damage" || op.op === "if" || op.op === "repeat";
+    if (i === effect.length - 1 && !hitsIn) {
       at.push({ game: es.game, combat: { es: sim, ctx } });
       return;
     }
@@ -145,7 +146,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
     hitUnseen = false;
     // The damage operation whose hits this part lands, read before it runs as the `if` reads its condition.
     const by = landedBy(sim, op, ctx);
-    landed = op.op === "damage" || op.op === "if" ? [] : null;
+    landed = hitsIn ? [] : null;
     runEffect(sim, [op], ctx, null);
     const hits: readonly LandedHit[] = landed ?? [];
     landed = null;
@@ -165,13 +166,14 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
 
 /**
  * The damage operation a part's hits come from: the part, or the one damage operation of the branch an `if` part runs
- * now (By the Book's second 8, Blackjack's Paired three). Null for any other part, and for a branch with more than one
- * damage operation, or an `if` of its own, whose hits the list could not tell apart.
+ * now (By the Book's second 8, Blackjack's Paired three) or of what a `repeat` part does again and again (Sucker Punch,
+ * upgraded). Null for any other part, and for a branch with more than one damage operation, or an `if` of its own, whose
+ * hits the list could not tell apart.
  */
 function landedBy(es: EncSim, op: Op, ctx: EffectCtx): Op | null {
   if (op.op === "damage") return op;
-  if (op.op !== "if") return null;
-  const branch = evalCondition(es, op.cond, ctx) ? op.then : op.else;
+  if (op.op !== "if" && op.op !== "repeat") return null;
+  const branch = op.op === "repeat" ? op.effect : evalCondition(es, op.cond, ctx) ? op.then : op.else;
   const damage = branch.filter((o) => o.op === "damage");
   return damage.length === 1 && !branch.some((o) => o.op === "if") ? damage[0]! : null;
 }

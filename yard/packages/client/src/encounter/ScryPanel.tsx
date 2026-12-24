@@ -290,7 +290,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
             </div>
           ))}
         </Tray>
-        {inHand !== null && <Carried key={inHand.uid} g={g} took={inHand.took} lies={inHand.to} belongs={() => belongs(inHand)} face={face.get(inHand.uid)!} act={props.m.act} floor={floor} />}
+        {/* Its key is not the card's own, which its place in the row has beside it. Regression (2026-12-24): a card taken out of the tray and let go in the row stood in it twice. */}
+        {inHand !== null && <Carried key={`held:${inHand.uid}`} g={g} took={inHand.took} lies={inHand.to} belongs={() => belongs(inHand)} face={face.get(inHand.uid)!} act={props.m.act} floor={floor} />}
       </div>
     </>
   );

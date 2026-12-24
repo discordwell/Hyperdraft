@@ -77,7 +77,7 @@ const OTHER_SEED = seed(0x5eed_0002);
 
 /** Whether two samples end the turn alike in all the page says of it beforehand. */
 function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null): boolean {
-  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.total, p.afterBlock, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
+  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.total, p.afterBlock, p.gold ?? 0, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
   return JSON.stringify(said(a)) === JSON.stringify(said(b));
 }
 
