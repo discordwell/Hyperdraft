@@ -159,6 +159,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-100, 0.5, 0.04) },
     hangs: { hips: { ahead: -0.08, down: 0.04 }, trunk: { bent: -22, turned: -14 }, hand: { at: -12, out: -0.25 }, holds: 6 },
     slides: 0.138,
+    waits: { pose: { hips: { ahead: 0, down: 0.06, faces: 46 }, trunk: { bent: 15, turned: -9 }, head: { faces: 20, down: -8 }, front: foot(0.2), back: foot(-0.16), hand: hand(20, 0.64, 0.04), holds: 160, other: hand(-14, 0.92) }, open: 0 },
   },
   /** Two boards on a hinge, one in either hand: he waits for her with them as wide as they go, all of him leant back from between them, and claps them shut on her, level. */
   cue: {
@@ -207,6 +208,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.06, down: 0.08, faces: 60 }, trunk: { bent: 24, turned: -6 }, head: { faces: 34, down: 2 }, front: foot(0.13), back: foot(-0.03, 26), hand: hand(-34, 0.95), holds: -21, other: hand(-60, 0.6) },
     hangs: { hips: { ahead: -0.07, down: 0.01 }, trunk: { bent: -13 }, hand: { at: -26, out: -0.34 }, holds: 0 },
     drags: 1, tips: 0.8, at: 0.05,
+    waits: { pose: { hips: { ahead: -0.06, down: 0.05, faces: 56 }, trunk: { bent: 24, turned: -8 }, head: { faces: 36, down: 16 }, front: foot(0.09), back: foot(-0.07), hand: hand(-42, 0.78), holds: -65, other: hand(-20, 0.7) }, open: 0 },
   },
   /** The scraper in one fist, the other hand gone to the coil of rope on his shoulder. */
   rope: {
@@ -214,6 +216,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.04, down: 0.05, faces: 62 }, trunk: { bent: 9, turned: -4 }, head: { faces: 34, down: -4 }, front: foot(0.11), back: foot(-0.03, 20), hand: hand(-40, 0.92), holds: -4, other: hand(-60, 0.6) },
     hangs: { hips: { ahead: 0.01 }, trunk: { bent: -7 }, head: { down: -4 }, holds: 4 },
     drags: 1, tips: 0.8, takes: "hang-rope",
+    waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 60 }, trunk: { bent: -7, turned: -10 }, head: { faces: 34, down: -4 }, front: foot(0.08), back: foot(-0.07), hand: hand(-37, 0.8), holds: -73, other: hand(-40, 0.5) }, open: 0 },
   },
   /** One who stands in a frame as high as he is, a hand on its side, a mallet in the other: he has it hanging crooked till then and his eye along it; the mallet comes up from low behind him at her, and it hangs straight as that lands. */
   straighten: {

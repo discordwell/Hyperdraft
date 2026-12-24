@@ -1212,9 +1212,10 @@ function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
   return chips.filter((c) => c.glyph !== "spares" || c === kept);
 }
 
-/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */
+/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. One whose hit is held back this turn stands as ever, and gets ready as soon as something she does brings it on. */
 function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
   if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
+  if (e.intent.parts.some((p) => p.part === "hit" && p.hits === 0)) return undefined;
   const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
   return act && withOf(act);
 }
