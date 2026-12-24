@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardUid } from "@yard/core";
 import { answerKey } from "../../src/encounter/answer.ts";
-import { UP, dragOf, drop, hitTest, placeTakes, pressedAt } from "../../src/encounter/drag.ts";
+import { UP, dragOf, drop, hitTest, placeTakes, pressedAt, under } from "../../src/encounter/drag.ts";
 import { placesOf } from "../../src/encounter/places.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { raisedPlayOn } from "../../src/encounter/targeting.ts";
@@ -38,6 +38,23 @@ describe("dragging a card", () => {
     expect(hitTest(m, jab, m.layout.band.x + 20, m.layout.caseBand.y + 20).zone).toBeNull();
     const end = center(m.layout.endTurn);
     expect(hitTest(m, jab, end.x, end.y)).toEqual({ zone: null, target: null });
+  });
+
+  // Regression (2026-12-24): a Shot of Rye let go over the edge of the window was drunk, and held a little above the room's
+  // frame it went to the room everywhere but over a man's head.
+  it("goes home from outside the window, and to the room over a man's head as beside him", () => {
+    const { store } = s1();
+    const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
+    const duck = placesOf(store, m, uidOf(store, "Duck"));
+    const { stage, enemySlots, backdrop } = m.layout;
+    vi.stubGlobal("window", { innerWidth: backdrop.w, innerHeight: backdrop.h });
+    vi.stubGlobal("document", { querySelector: () => null, querySelectorAll: () => [] });
+    const y = stage.y + stage.h / 2;
+    expect([1, -1, backdrop.w - 1, backdrop.w + 1].map((x) => under(m, duck, { x, y }).zone)).toEqual(["play", null, "play", null]);
+    vi.unstubAllGlobals();
+    const he = { ...enemySlots[0]!, y: stage.y - 60, h: 200 };
+    const tall = { ...m, layout: { ...m.layout, enemySlots: [he, ...enemySlots.slice(1)] } };
+    expect([he.x - 80, he.x + he.w / 2].map((x) => hitTest(tall, duck, x, stage.y - 10).zone)).toEqual(["play", "play"]);
   });
 
   it("stages on a spend drop and plays on a stage drop", () => {

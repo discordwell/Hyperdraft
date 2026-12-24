@@ -31,9 +31,10 @@ import { spotFight } from "../../test/helpers/spots.ts";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
-import { ON_PHONE, beforeHisDome, layerOf, zineGeometry } from "../grid.tsx";
+import { ON_PHONE, beforeHisDome, layerOf, startOf, zineGeometry } from "../grid.tsx";
 import { OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { position } from "../lesson.ts";
+import { DOORS } from "../doors.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
@@ -361,6 +362,18 @@ describe("every page of a run on a phone", () => {
     }
   });
 
+  // Regression (2026-12-24): how often Lord Alabaster gets up lay across his shins, and his first line across the first piece of his collection.
+  it("has Lord Alabaster's own signs before his feet, and his first line under what hangs over it", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
+      const { html, store } = phoneMarkup(spotFight(k), [w, h], null), box = phoneBox(w, h), l = phoneLayoutFor(store.getSnapshot().model as never, box)!, lord = l.foes.at(-1)!, at = `${k} at ${w}x${h}`;
+      const right = Number(new RegExp(`data-status-row="e${lord.uid}" style="[^"]*?right:calc\\(50% \\+ (-?\\d+)px\\)`).exec(html)?.[1]);
+      expect(lord.plate.x + lord.plate.w / 2 - right, at).toBeLessThanOrEqual(lord.feet.x - lord.height / 5);
+      const labels = [...html.matchAll(/data-hung-is="up" style="[^"]*?top:([\d.]+)px/g)].map((m) => Number(m[1]) + 18);
+      expect(labels, at).toHaveLength(k === "a3-collection" ? 4 : 0);
+      expect(Number(/data-spoken="" style="[^"]*?top:([\d.]+)px/.exec(html)![1]) + besideHer(l, box).y, at).toBeGreaterThanOrEqual(Math.max(0, ...labels));
+    }
+  });
+
   // Regression (2026-12-23): two Styles in play lay over the heat on Suet's pot and the button that tips it.
   it("hangs the Styles in play clear of the number on Suet's pot, on every phone", () => {
     const styles = ["muscle_memory", "ambidextrous"];
@@ -452,6 +465,18 @@ describe("the act's page on a phone", () => {
       const last = Math.max(...street), column = Math.max(...street.filter((x) => x < last));
       expect(him, `seed ${n}`).toBeGreaterThan(column + g.figure.broad / 2);
       expect(him, `seed ${n}`).toBeLessThanOrEqual(last);
+    }
+  });
+
+  // Regression (played by thumb, 2026-12-24): Act 2 opened with nobody on its map, so it did not say where she was.
+  it.each([[1, 932, 430], [1, 844, 390], [2, 932, 430], [2, 844, 390]])("has her before act %d's first stops at %d by %d, under them and on the page", (act, w, h) => {
+    for (let n = 1; n <= 24; n++) {
+      const stops = (act === 1 ? newRun(game, { seed: seed(n), difficulty: "hard" }) : DOORS["a2-boss"]!(n)).run.map!.stops;
+      const map = { stops, kinds: {}, paths: [] } as unknown as MapFacts, size = zineSize(map, { w, h: h - 52 }), g = zineGeometry(map, size.w, size.h, game, true);
+      const first = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => g.at(s.id)), her = startOf(first, g, size.h);
+      expect(her, `seed ${n}`).not.toBeNull();
+      expect(her!.y - her!.tall, `seed ${n}`).toBeGreaterThan(Math.max(...first.map((p) => p.y)) - g.stop / 2);
+      expect(her!.y, `seed ${n}`).toBeLessThan(size.h - g.stop * 0.34);
     }
   });
 

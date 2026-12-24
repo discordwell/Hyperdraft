@@ -76,8 +76,8 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
   expect(SYMBOLS[name].svg, `${name} is still drawn as its question says`).toContain(piece);
   expect(markup, `${name} is on the screen`).toContain(piece);
 }
-const DIAMOND = "M12 3.2L20.8 12L12 20.8L3.2 12z";
-const LEMON = "M3 13.6C3 8.6 7 4.6 12.4 4.6";
+const JOKER = "M5.6 14.6C5.6 10.2 5 7.6 3 7.8C3.8 3.2 9 2.2 12 7.2C15 2.2 20.2 3.2 21 7.8C19 7.6 18.4 10.2 18.4 14.6z";
+const LEMON = "M.6 14.2c1.2-.2 2-.9 2.6-2.2";
 const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
 
 // ---- a fight or a map on the page --------------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ const page = (store: Store, what: ReactElement): string => renderToStaticMarkup(
 
 describe("the questions the wiki answers about what is on the screen", () => {
   proves("wild-look", () => {
-    drawn(renderToStaticMarkup(createElement(Symbols, { symbols: ["wild"] })), "wild", DIAMOND);
+    drawn(renderToStaticMarkup(createElement(Symbols, { symbols: ["wild"] })), "wild", JOKER);
     // A Bathtub Gin's wild goes on the first step of every case that opens with one step for symbols, whichever it asks for.
     const gins = ["G1", "G2", "G3", "G4", "G5"];
     const asked = new Set<string>();
