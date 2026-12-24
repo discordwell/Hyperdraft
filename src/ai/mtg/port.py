@@ -170,7 +170,8 @@ _watch = threading.local()
 @contextmanager
 def watching(told: Callable[..., None]) -> Iterator[None]:
     """Inside, ``told(game, kind, source, **facts)`` is called in this thread after each thing that happens: an action
-    taken, before anything it sets off ("did"), a spell or ability put on the stack ("stack") or resolved ("resolve"), a turn begun ("turn"), attackers and blockers
+    taken, before anything it sets off ("did"), a spell or ability put on the stack ("stack") or resolved ("resolve", and before it
+    "part" after each of its parts but the last, where it has several), a turn begun ("turn"), attackers and blockers
     declared ("attack", "block"), combat damage dealt ("damage"). What it kills is dead by then."""
     before = getattr(_watch, "told", None), getattr(_watch, "due", None)
     _watch.told, _watch.due = told, []
@@ -188,6 +189,22 @@ def _happened(kind: str, source: Optional[str] = None, **facts: Any) -> None:
 def _did(game: Any, source: Optional[str] = None) -> None:
     if getattr(_watch, "told", None) is not None:
         _watch.told(game, "did", source)
+
+
+_GIVES = (EventType.CREATE_TOKEN, EventType.DRAW, EventType.LIFE_CHANGE)
+
+
+def _part_ends(top: Any, events: list) -> list[int]:
+    """Where somebody watches: after which events a part of a spell is over and the next begins. What it does where it is
+    aimed is one, and so is each kind of thing it gives. Nowhere for a spell of no more than two parts."""
+    if getattr(_watch, "told", None) is None or top.type is not StackItemType.SPELL:
+        return []
+    kinds = [e.type if e.type in _GIVES else None for e in events]
+    for i, kind in enumerate(kinds):    # what comes with a part, or after the last, belongs to it
+        if kind is None and i:
+            kinds[i] = kinds[i - 1]
+    ends = [i for i in range(len(kinds) - 1) if kinds[i] is not kinds[i + 1]]
+    return ends if len(ends) > 1 else []
 
 
 def _tell(game: Any) -> None:
@@ -722,8 +739,12 @@ def _take(game: Any, action: PlayerAction, legal: list) -> tuple[bool, str]:
                 return True, ""
             if ps.stack:
                 top, since = ps.stack.top(), len(game.state.event_log)
-                for event in ps.stack.resolve_top():
+                events = ps.stack.resolve_top()
+                ends = _part_ends(top, events)
+                for i, event in enumerate(events):
                     ps._emit_event(event)
+                    if i in ends:
+                        _watch.told(game, "part", None)
                 _happened("resolve", _source_of(top), item=top, since=since, by=stops.controller_of(top))
                 if game.state.turn_data.pop("end_the_turn", False):
                     _end_the_turn(game, top)
