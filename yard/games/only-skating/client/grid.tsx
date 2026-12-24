@@ -565,13 +565,14 @@ const UP = (how: string, where = ""): string => `${where}[data-region="map"] [da
 /**
  * Whoever stands at a stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of
  * his colour and his light, a little less so on a phone, where he is half as large. His base keeps all of its red. A stop pointed at is picked up off the paper. One she has
- * left behind is print: whoever stood there is on the paper and no longer on it.
+ * left behind is print: whoever stood there is on the paper and no longer on it. One she has marked has her marker round it
+ * (`Planned`) and no edge as a chosen control has: that one is in the colour of the ring she stands in.
  */
 const QUIET = `[data-region="map"] [data-far] img { filter: saturate(.5) brightness(.85) } [data-form="phone"] [data-region="map"] [data-far] img { filter: saturate(.7) brightness(.95) }
 [data-region="map"] :is([data-stop], [data-trick-of], [data-region=at-the-end], g) { transition: opacity .15s ease-out, translate .12s ease-out }
 [data-region="map"] [data-pale]:not([aria-current]) { opacity: .3 } [data-region="map"] [data-led][data-led] img { filter: none } [data-region="map"] g[data-led] line[data-road="ahead"] { stroke: ${MAP.open} }
 ${UP(":is(:active, :focus-visible)")} @media (hover: hover) { ${UP(":hover", `${WENT_THERE} `)} }
-[data-region="map"] [data-off] { opacity: .45 } [data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
+[data-region="map"] button[data-selected="true"]:not(:focus-visible) { outline: none } [data-region="map"] [data-off] { opacity: .45 } [data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
 
 /** Whether a stop is on the ways that lead on from the one pointed at, or off them. */
 type Shade = { readonly "data-led"?: ""; readonly "data-pale"?: "" };
@@ -767,6 +768,8 @@ function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
 export const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
+/** What his base and a mark round it go by, that no other stop's do. */
+const AT_END = { wide: BOSS_BASE, foot: BOSS_IN_RINGS.foot } as const;
 /**
  * Where he whose dome it is stands before it: so many stops tall and broad, and off the last stop so many stops to the left
  * and rings up, between the roads' last column and the head of whoever waits there (`beforeHisDome`).
@@ -942,8 +945,8 @@ function ZineStop(props: {
   const more = props.finger === null ? 0 : Math.max(0, (Math.min(props.press, PHONE.tap) - size) / 2);
   const face = (
     <>
-      {s.been === "passed" ? <Worn size={size} stop={props.plain} /> : <Base rim={rim} hard={props.hard || end} size={size} stop={props.plain} {...(end ? { wide: BOSS_BASE, foot: BOSS_IN_RINGS.foot } : {})} />}
-      {props.planned && <Planned size={size} stop={props.plain} />}
+      {s.been === "passed" ? <Worn size={size} stop={props.plain} /> : <Base rim={rim} hard={props.hard || end} size={size} stop={props.plain} {...(end ? AT_END : {})} />}
+      {props.planned && <Planned size={size} stop={props.plain} {...(end ? AT_END : {})} />}
       {/* Pressed and pointed at on whoever stands there too, and not only at his feet (2026-12-23, of Brother Many). */}
       {props.finger === null && !hole && s.been === undefined && <span data-body="" style={{ position: "absolute", left: `calc(50% - ${size * 0.5}px)`, top: `calc(50% + ${size * FEET - props.stands.tall}px)`, width: size, height: props.stands.tall, pointerEvents: "auto" }} />}
       <StopFace stop={s} glyph={props.glyph} here={props.here} size={size} stands={props.stands} word={props.word} drawn={s.case !== undefined} />
