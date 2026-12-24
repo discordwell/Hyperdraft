@@ -918,6 +918,26 @@ def _fired_at(target: str, guard: str | None, extra: int, loaded: bool = False) 
     return match, to
 
 
+@pytest.mark.parametrize("given_up", [False, True])
+def test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over(given_up):
+    """On 2026-12-24 three of four shapes stayed black, and the person wanted to know what had lain there for 3 Torpedoes."""
+    match = Match("0" * 16, Setup("depths", ("deep", "carrier"), None, "regular", 3, guest=0))
+    s, foe = match.game.sea, 1
+    if s.active != 0:
+        C.do(s, Move("end"))
+    s.put(foe, CARDS["Light Carrier"], CRUSH, "deep one")
+    assert match.board()["cards"]["deep one"]["name"] == "Contact 1"
+    if given_up:
+        match.concede()
+    else:
+        s.boats["f1"].damage, s.boats["f1"].depth, s.boats["f1"].found = 24, s.boats["f0"].depth, True
+        match.now = replace(match.now, mover=match.you, moves=PORT.legal(match.game, PORT.decision(match.game)))
+        assert match.act("fire:f0:f1") is None
+    last = match.steps[-1]
+    lies = last.board["cards"]["deep one"]
+    assert (last.kind, lies["name"], lies["seen"], last.board["light"]) == ("over", "Light Carrier", True, CRUSH)
+
+
 def test_an_order_to_dive_is_told_as_one():
     """On 2026-12-23 Dive Order took two and a half seconds: each boat waited for all that came of the one before it."""
     s = sea({"Black Demon": MID, "Pressure Hull Veteran": PERISCOPE, "Wolf Cub": SURFACE}, hand=("Dive Order",))

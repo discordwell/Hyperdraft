@@ -55,6 +55,8 @@
 .fi-bit[data-kind=gold] { background: #f7b52e; clip-path: polygon(0 20%, 90% 0, 100% 60%, 20% 100%); }
 .fi-bit[data-kind=blue] { background: #3459cf; clip-path: polygon(0 20%, 90% 0, 100% 60%, 20% 100%); }
 .fi-bit[data-kind=rubber] { clip-path: polygon(8% 0, 100% 34%, 62% 100%, 0 70%); }
+.fi-rings { position: absolute; left: 0; top: 0; aspect-ratio: 1; opacity: 0; }
+.fi-rings path { fill: none; stroke: #fff6cf; stroke-width: 5; stroke-linecap: round; paint-order: stroke; filter: drop-shadow(0 1px 2px rgb(20 10 40 / .6)); }
 .fi-throws .fi-bit { opacity: 0; } .fi-bit[data-kind=quill] { border-radius: 40% 100% 100% 40% / 50%; box-shadow: 0 0 0 calc(2 * var(--u)) #fff6e2, 0 4px 10px rgb(20 10 40 / .5); }
 .fi-bit[data-kind=dust] { border-radius: 50%; background: radial-gradient(#fff3df, rgb(255 243 223 / .4) 50%, transparent 70%); }
 .fi-bit[data-kind=paper] { height: 60% ; background: #fff6e2; } .fi-bit[data-kind=paper]:nth-child(3n) { background: #ffd23e; } .fi-bit[data-kind=paper]:nth-child(3n + 1) { background: #ff7a5c; }
