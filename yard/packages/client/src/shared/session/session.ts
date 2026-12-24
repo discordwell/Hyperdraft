@@ -864,8 +864,12 @@ export class Session {
     if (way !== null) redrawOtherwise(sample, way);
     const r = andThrown(this.game, step(this.game, sample, action));
     if (!r.ok || r.state.run.hp <= 0) return null;
-    const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
-    if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };
+    const events = [...eventsOf(r.events)].map((x) => x.e);
+    // Regression (2026-12-24): Captain Toomey's favor ends the fight and pays nothing, and on the eve of a boss's day his
+    // fight begins at once: with the favor in hand the page said how the first turn against him would end.
+    const over = events.findIndex((e) => e.e === "encounterEnded");
+    const reveals = (over < 0 ? events : events.slice(0, over)).some((e) => revealOf(e) !== null);
+    if (over >= 0 || r.state.screen.screen !== "encounter") return { plan: "over", reveals };
     if (r.state.screen.enc.pending !== null && spend.length > 0) return null;
     // A slot that closes with it gives its card back, the newest first (store.ts `reconcileStaging`).
     for (let n = spend.length; n >= 0; n--) {

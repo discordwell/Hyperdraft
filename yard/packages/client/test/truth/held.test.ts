@@ -4,11 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { gameForRun, observe } from "@yard/core";
+import type { GameState } from "@yard/core";
+import { SCHEMA, caseId, contentHash, createLog, favorId, gameForRun, initialRun, observe, seed, startEncounter } from "@yard/core";
 import { wideStates } from "../../../protocol/test/truth/wide.ts";
 import { checkHeld, checkUndo, sessionAt } from "./held.ts";
 
-const FOUND = [90000000, 90000007, 90000022, 90000044];
+const FOUND = [90000000, 90000007, 90000022, 90000044, 93000183];
 
 describe("a card held over the room", () => {
   it("says what letting it go does, and taken back leaves every promise as it was", () => {
@@ -31,4 +32,20 @@ describe("a card held over the room", () => {
     expect(undone).toBeGreaterThan(5);
     expect(bad.slice(0, 20)).toEqual([]);
   }, 60_000);
+
+  // The favor ends the case and pays nothing, so on the eve of a boss's day his fight begins with the same press.
+  it("says the case is over where the next one begins at once", () => {
+    const run = initialRun(noir, { seed: seed(5), difficulty: "regular", forced: {}, deck: Array.from({ length: 8 }, () => ({ card: "jab" as never, upgraded: false })), hp: 60, gold: 0, relics: [], flags: [] });
+    run.favors = [favorId("captain_toomey")];
+    run.day = 11;
+    const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+    startEncounter({ game: noir, state, log: createLog(false) }, { caseId: caseId("stop_press"), soured: false, street: null });
+    const session = sessionAt(noir, state);
+    const favor = session.obs().legal.find((l) => l.action.t === "play" && l.action.card === (state.screen.screen === "encounter" ? state.screen.enc.rack![0]!.card : null))!;
+    expect(session.planAfter(favor.key, [], false)).toBe("over");
+    session.act(favor.key);
+    const { screen } = session.obs();
+    expect([screen.view, screen.view === "encounter" ? screen.case.id : null]).not.toEqual(["encounter", "stop_press"]);
+    expect(screen.view).toBe("encounter");
+  });
 });
