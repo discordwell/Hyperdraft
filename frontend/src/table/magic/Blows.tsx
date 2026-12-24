@@ -249,10 +249,15 @@ export function Blows() {
     bits.current?.add([ring(at.x, at.y + at.h * 0.48, at.w * 0.62, '#fff6e2', 0, 340), ...burst(scrap, { x: at.x, y: at.y + at.h * 0.4, dx: 0, dy: -1, wide: 1.5, n: 3 + heavy * 9, speed: 260 + heavy * 160, colours: ['#fff6e2', ...paper(id)], size: 0.6, falls: 900, lives: 460 })]);
     if (heavy >= 0.5) jolts(lying(), 0, 1, heavy * 6, 0, false);
   };
-  const stir = useRef(stirs);
-  stir.current = stirs;
+  const byHand = (id: string, heavy: number, at: { x: number; y: number }) => {
+    const big = great(card(id)) && [...board.you.creatures, ...board.foe.creatures].includes(id);
+    if (big) say('arrives', { pan: pan(at.x) * 0.5 });
+    stirs(id, big ? 1.8 : heavy, at);
+  };
+  const comesDown = useRef(byHand);
+  comesDown.current = byHand;
   useEffect(() => {
-    const table = own.current?.parentElement, lands = ({ detail: { id, heavy, x, y } }: HTMLElementEventMap['t-lands']) => { stir.current(id, heavy, { x, y }); };
+    const table = own.current?.parentElement, lands = ({ detail: { id, heavy, x, y } }: HTMLElementEventMap['t-lands']) => { comesDown.current(id, heavy, { x, y }); };
     table?.addEventListener('t-lands', lands);
     return () => table?.removeEventListener('t-lands', lands);
   }, []);

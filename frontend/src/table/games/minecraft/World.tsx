@@ -19,6 +19,7 @@ import { Face } from './Face';
 import { useFront } from './front';
 import { BREAKS, Stage, fallsFor, inPurse } from './scene/stage';
 import { useCovered } from '../../../turning';
+import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
@@ -175,7 +176,7 @@ function standsSo(who: Who, side: Side): string {
 }
 
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
-  const { table } = usePlay<McBoard>();
+  const { table, hold, preview } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
@@ -186,10 +187,13 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   const says = standsSo(who, side);
+  // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
+  const costs = who === 'you' && hold?.source === side.id && !!preview && isBoard(preview.board) && (preview.board.you.health < side.health || armored(board, preview.move, preview.board).you);
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
       <i className="mc-hit" />
-      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
+      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat>
+        {costs && <Stat of="you.health" className="mc-num mc-health" floats={false}><Sign of="heart" />{(preview!.board as McBoard).you.health === side.health && <span className="t-then">{side.health}</span>}</Stat>}</span>
     </Thing>
   );
 }
@@ -408,8 +412,14 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
     const step = -least / Math.max(1, cards - SEEN);
     x.current = Math.max(least, Math.min(0, rests && step ? Math.round(to / step) * step : to));
     el.style.setProperty('--slide', `${x.current}px`);
-    el.toggleAttribute('data-before', x.current < -1);
-    el.toggleAttribute('data-after', x.current > least + 1);
+    const before = step ? Math.round(-x.current / step) : 0;
+    for (const [side, n] of [['before', before], ['after', Math.max(0, cards - SEEN) - before]] as const) {
+      const more = el.querySelector<HTMLButtonElement>(`.mc-more[data-side=${side}]`);
+      if (!more) continue;
+      more.hidden = !n;
+      more.querySelector('b')!.textContent = String(n);
+      more.setAttribute('aria-label', `${n} more ${n === 1 ? 'card' : 'cards'}`);
+    }
   };
   useLayoutEffect(() => {
     put(on ? (cards > had.current ? -1e4 : x.current) : 0); // a card just drawn is brought into sight
@@ -454,7 +464,16 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
     window.addEventListener('pointerup', up);
     return () => { el.removeEventListener('focusin', show); el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
   }, [on, cards]);
-  return <div ref={box} className="mc-slide" style={{ '--cards': cards, '--seen': SEEN } as CSSProperties}>{children}</div>;
+  return (
+    <div ref={box} className="mc-slide" style={{ '--cards': cards, '--seen': SEEN } as CSSProperties}>
+      {children}
+      {on && (['before', 'after'] as const).map((side) => ( // so many lie further on there: a hand of eight looked like one of four (2026-12-24)
+        <button key={side} type="button" className="mc-more" data-side={side} hidden onClick={() => put(side === 'before' ? 0 : -1e4)}>
+          <svg viewBox="0 0 3 5" aria-hidden shapeRendering="crispEdges"><path d="M2 0h1v5h-1zM1 1h1v3h-1zM0 2h1v1h-1z" fill="currentColor" /></svg><b />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function Crafts({ side }: { side: Side }) {
@@ -825,8 +844,12 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   // Read while the next picture is made, before the frame takes the card away: from here the figure goes on, wherever the card was on its way.
   const up = document.querySelector<HTMLElement>('.t-announce-card'), face = up?.querySelector('.t-announce-face')?.getBoundingClientRect(), home = face?.width ? document.querySelector('.mc')?.getBoundingClientRect() : undefined;
   if (face && home) card.current = { id: up!.dataset.card!, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top };
-  useEffect(() => { // the skull over a figure goes with it
-    if (stage) stage.onAway = (id, x, y) => el(`thing:${id}`)?.querySelector<HTMLElement>('.t-fate')?.style.setProperty('translate', `${x.toFixed(1)}px ${y.toFixed(1)}px`);
+  useEffect(() => { // the skull over a figure goes with it, and what the blow costs whoever is held (minecraft.css)
+    if (stage) stage.onAway = (id, dx, dy, x) => {
+      const own = el(`thing:${id}`);
+      own?.style.setProperty('--away', `${dx.toFixed(1)}px ${dy.toFixed(1)}px`);
+      own?.style.setProperty('--beside', x < 120 ? '70px' : '-56px'); // under a finger they hang beside it, where there is room
+    };
   }, [stage, el]);
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
@@ -940,12 +963,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
       const home = own.current.getBoundingClientRect(), figure = el(`thing:${board[who].id}`), stands = figure && laid(figure);
       const now = beat.last ? figure?.getBoundingClientRect() : undefined; // the world is close to them
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : typeof beat.into === 'number' ? places.cam.project(places.square(who, beat.into)) : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
-      const says = document.createElement('span');
-      Object.assign(says, { className: 't-float', textContent: `${by > 0 ? '+' : '−'}${Math.abs(by)}`, onanimationend: () => says.remove() });
-      says.dataset.way = by > 0 ? 'good' : 'bad';
-      Object.assign(says.style, { left: `${home.left + x}px`, top: `${home.top + y}px` });
-      says.style.setProperty('--much', Math.min(1, Math.abs(by) / 6).toFixed(2));
-      own.current.append(says);
+      flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
     }
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -103,6 +103,18 @@ it('who struck last comes out of where it stood to the last page, number and all
   expect(await out()).toEqual(['g']);
 });
 
+// Two struck one after another, and the second "−1" lay on the first: one blow was read where there were two (2026-12-24).
+it('of two blows on a player the second number takes the place of the first', async () => {
+  const seen: string[] = [], there: number[] = [], numbers = () => [...document.querySelectorAll<HTMLElement>('.t-float')];
+  new MutationObserver((all) => { for (const n of all.flatMap((m) => [...m.addedNodes])) if (n instanceof HTMLElement && n.matches('.t-float')) { seen.push(n.textContent!); there.push(numbers().length); } }).observe(document.body, { childList: true, subtree: true });
+  await open(page);
+  const after = { ...world, you: { ...world.you, health: 18 } }, beats = [19, 18].map((left) => ({ is: 'player', side: 'you', n: 1, left }));
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, steps: [{ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: after, beats }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(seen).toEqual(['−1', '−1']), { timeout: 6000 });
+  expect(there).toEqual([1, 1]);
+});
+
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
   const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
   const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
@@ -565,4 +577,35 @@ it('whoever is pointed at, by figure or by numbers, stands out with both, and no
   await waitFor(() => expect(lit()).toEqual(['c']));
   over(document.querySelector('.mc')!, 'pointerleave');
   await waitFor(() => expect(lit()).toEqual([]));
+});
+
+// Wolf Pack came back with 1 of 3, and nothing had said so while it hung over the Zombie (the critic, 2026-12-24).
+it('whoever is held over somebody who strikes back has what that costs with it: a mob, and you too, also when the armor takes it all', async () => {
+  const mob = (side: 'you' | 'foe', health = 3) => ({ name: 'Zombie', kind: 'monster' as const, side, attack: 2, health, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const lanes = world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['a'] }, foe: { ...l.foe, mobs: ['z'] } } : l));
+  const armor = { name: 'Iron Armor', kind: 'gear' as const, side: 'you' as const, health: 9, keywords: [], says: '', text: '' };
+  const board = { ...world, lanes, you: { ...world.you, gear: { ...world.you.gear, armor: 'g' }, armor: 9 }, cards: { ...world.cards, a: mob('you'), z: mob('foe'), g: armor } } as unknown as McBoard;
+  const strikes = [move('strike', { kind: 'strike', source: 'a', targets: ['z'] }), move('hit', { kind: 'hit', source: 'p1', targets: ['z'] })];
+  const after: Record<string, McBoard> = {
+    strike: { ...board, cards: { ...board.cards, a: mob('you', 1), z: mob('foe', 1) } },
+    hit: { ...board, you: { ...board.you, health: 18 }, cards: { ...board.cards, z: mob('foe', 2) } },
+    held: { ...board, you: { ...board.you, armor: 7 }, cards: { ...board.cards, z: mob('foe', 2) } },
+  };
+  const costs = async (id: string, then: McBoard) => {
+    show({ ...page, steps: [{ ...page.steps[0], board }], moves: [...page.moves, ...strikes] });
+    const served = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board: then })) : served(url, init)));
+    await waitFor(() => expect(document.querySelector(`[data-thing=${id}]`)?.getAttribute('data-can')).toBe('use'));
+    const own = document.querySelector(`[data-thing=${id}]`)!, theirs = document.querySelector('[data-thing=z]')!;
+    const point = (type: string, at: Element | Window, clientX: number, clientY: number) => fireEvent(at, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX, clientY }));
+    document.elementFromPoint = () => theirs;
+    point('pointerdown', own, 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(theirs.querySelector('.t-then')).not.toBeNull());
+    const said = own.querySelector('.mc-plate .mc-health .t-then')?.textContent;
+    cleanup();
+    return said;
+  };
+  expect([await costs('a', after.strike), await costs('p1', after.hit), await costs('p1', after.held)]).toEqual(['1', '18', '20']);
 });

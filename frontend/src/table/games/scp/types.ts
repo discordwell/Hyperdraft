@@ -47,6 +47,8 @@ export type SideState = {
   money: number;
   actions: number;
   actions_each: number;
+  /** While the other side is at it: what the next turn begins with, as things stand. */
+  actions_next?: number;
   boss: string;
   hand: string[];
   hand_size: number;

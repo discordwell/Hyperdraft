@@ -16,7 +16,7 @@ import recorded from '../../recorded/kindling.json';
 
 type Row = [string, string, string | null, string[], number[], string | null];
 type Held = Record<string, { card: { kind: string; gives: string[]; acts_on?: string[] }; moves: Row[] }>;
-type Where = 'body' | 'cups' | 'wall' | 'frame';
+type Where = 'body' | 'cups' | 'wall' | 'frame' | 'bench';
 const all = recorded as unknown as Record<string, Held>;
 
 beforeAll(async () => { await loadGame('kindling'); }, 30_000);
@@ -63,11 +63,10 @@ async function sit(name: string, hand: string[], also: { cards?: Record<string, 
 
 /** What is uppermost on a creature, on its body or on its cups: how far up the place where one feeds reaches is read from the page itself. */
 function under(id: string, where: Where): Element {
-  if (where === 'wall' || where === 'frame') return document.querySelector(where === 'wall' ? '.kin' : '.kin-frame')!;
+  if (where === 'wall' || where === 'frame' || where === 'bench') return document.querySelector({ wall: '.kin', frame: '.kin-frame', bench: '.kin-over-bench' }[where])!;
   const being = document.querySelector<HTMLElement>(`[data-thing=${id}]`)!, spot = being.closest<HTMLElement>('.kin-spot')!, y = where === 'cups' ? -8 : parseFloat(spot.style.getPropertyValue('--h').slice('calc('.length)) * 0.6;
   const mouth = spot.querySelector<HTMLElement>('.kin-mouth'), part = mouth?.querySelector<HTMLElement>('.kin-part');
-  if (part && Number(mouth!.style.getPropertyValue('--up')) > y) return part;
-  return where === 'body' ? being.querySelector('.kin-part') ?? being : being;
+  return part && Number(mouth!.style.getPropertyValue('--up')) > y ? part : being;
 }
 
 const pointer = (on: Element, type: string, [clientX, clientY]: readonly [number, number]) => fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'mouse', pointerId: 1, isPrimary: true }));
@@ -88,7 +87,7 @@ async function drop(card: string, on: string, where: Where) {
   fireEvent.pointerOver(at);
   pointer(at, 'pointermove', THERE);
   const verbs = [...document.querySelectorAll('.kin-spot .kin-verb')], lets = document.querySelector<HTMLElement>('.kin')!.dataset.lets;
-  const says = [...(lets ? [lets === 'feed' ? 'Feed' : 'Play'] : []), ...verbs.filter((e) => e.hasAttribute('data-on')).map((e) => e.textContent!)];
+  const says = [...(lets ? [{ feed: 'Feed', play: 'Play', lay: 'Lay' }[lets]!] : []), ...verbs.filter((e) => e.hasAttribute('data-on')).map((e) => e.textContent!)];
   const else_ = verbs.filter((e) => !e.hasAttribute('data-on')).map((e) => e.textContent!);
   pointer(at, 'pointerup', THERE);
   await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
@@ -104,7 +103,7 @@ const aimless = (held: Held[string]) => held.moves.some(([, kind, placement, tar
 
 const CREATURES = { some: ['x0', 'y00', 'y01'], none: ['x0'], full: ['x0', 'y03'] };
 const HAND_OF = 6; // so many cards at a time: a hand of all of them is slow to draw
-const FULL = 'The bench is full', FED = 'You have fed this turn';
+const FED = 'You have fed this turn';
 
 describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench) => {
   /** What each card does, let go there, before and after its side has fed. */
@@ -124,6 +123,9 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
         if (cups.made === 'feed') expect([card, id, cups.says]).toEqual([card, id, ['Feed']]);
         (both[`${card} on ${id}`] ??= []).push(body);
       }
+      // An aimed charm says it at one of theirs as well: that was the one place where letting go did something without a word (2026-12-24).
+      const theirs = all[name][card].moves.filter(([, kind, , targets, , why_not]) => kind === 'play' && why_not === null && targets.join() === 'x1').length; // several: it asks for what
+      if (theirs) expect([card, await drop(card, 'x1', 'body')]).toMatchObject([card, { made: theirs > 1 ? null : 'play', says: ['Play'] }]);
       const wall = await drop(card, '', 'wall');
       if (bench === 'none') expect([card, wall.made]).not.toEqual([card, 'feed']); // the only one there is to feed
       if (!aimless(all[name][card])) continue;
@@ -135,7 +137,6 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
   it('the same drop is never two different acts', () => {
     expect(Object.keys(both).length).toBeGreaterThan(9);
     for (const [what, [before, after]] of Object.entries(both)) if (after?.made && before.made) expect([what, after.made]).toEqual([what, before.made]);
-    for (const [what, [before, after]] of Object.entries(both)) if (after?.made && !before.made) expect([what, before.note]).toEqual([what, FULL]);
   });
 });
 
@@ -163,10 +164,46 @@ it('its cups are fed and are never the creature itself, also where their light r
   expect(passed()).toBe(true);
 });
 
-it('a creature let go on one of a full bench is not burnt', async () => {
-  await sit('full, not fed', ['twiglet']);
-  expect(await drop('twiglet', 'y03', 'body')).toMatchObject({ made: null, note: FULL });
-  expect(await drop('twiglet', 'y03', 'cups')).toMatchObject({ made: 'feed' });
+it('the card of a creature is fed to the creature it is let go on, wherever on it, and laid beside those who sit there: the word for it stands at the card', async () => {
+  await sit('some, not fed', ['twiglet']);
+  for (const on of ['x0', 'y00']) for (const where of ['body', 'cups'] as const) expect(await drop('twiglet', on, where)).toMatchObject({ made: 'feed', says: ['Feed'] });
+  expect(await drop('twiglet', '', 'bench')).toMatchObject({ made: 'lay', says: ['Lay'] });
+  cleanup();
+  await sit('some, fed', ['twiglet']);
+  expect(await drop('twiglet', 'y00', 'body')).toMatchObject({ made: null, note: FED });
+  expect(await drop('twiglet', '', 'bench')).toMatchObject({ made: 'lay', says: ['Lay'] });
+});
+
+it('Lamplighter asks whom it lights only where there are two', async () => {
+  await sit('none, not fed', ['lamplighter']);
+  expect(await drop('lamplighter', '', 'bench')).toMatchObject({ made: 'lay' });
+  cleanup();
+  await sit('some, not fed', ['lamplighter']);
+  expect(await drop('lamplighter', '', 'bench')).toMatchObject({ made: null, says: ['Lay'] });
+});
+
+it.each([['the word on the wall', 'button.kin-verb'], ['with a finger also the shadow under it', 'button.kin-cast']])('%s is pressed itself, for whoever can grow stands before it', async (_, what) => {
+  const grown = { ...creature('twinbough', 'grown'), form: 'twinbough', needs: ['leaf', 'sun'] };
+  const x0 = { ...creature('x0', 'small'), lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] };
+  await sit('none, fed', ['temper'], { cards: { x0, twinbough: grown }, moves: [{ id: 'grow:x0:twinbough', label: 'Twiglet grows into Twinbough', kind: 'grow', source: 'x0', targets: [], placement: 'form_twinbough' }] });
+  expect(document.querySelector<HTMLElement>('[data-thing=x0] .kin-hit')!.style.clipPath).toContain('polygon'); // past his head one touches the wall
+  /** As a browser does it: what is pressed takes the focus, unless it says no to that. */
+  const touch = (on: HTMLElement) => {
+    const event = (type: string) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 620, clientY: 300, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', pointerId: 1, isPrimary: true, detail: 1 });
+    lies = on;
+    fireEvent(on, event('pointerdown'));
+    fireEvent(on, event('pointerup'));
+    if (fireEvent.mouseDown(on)) act(() => on.focus());
+    if (on.isConnected) fireEvent(on, event('click'));
+  };
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 700)); }); // the button on the wall is not new any more
+  touch(document.querySelector<HTMLElement>('.kin-step-in')!);
+  await waitFor(() => expect(document.querySelector('button.kin-verb')).toHaveTextContent('Grow'));
+  touch(document.querySelector<HTMLElement>(what)!); // the second of two quick ones is not meant for it
+  expect(sent).toEqual([]);
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); });
+  touch(document.querySelector<HTMLElement>(what)!);
+  await waitFor(() => expect(sent).toEqual(['grow:x0:twinbough']));
 });
 
 it('pressing the finger over a creature with a power takes it up, and the cards it asks for are lit', async () => {

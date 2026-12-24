@@ -690,6 +690,56 @@ def test_who_keeps_a_card_in_exile_shows_it():
     assert priest["held"] == [t.named("Wall of Omens")] == t.board["foe"]["exile"]
 
 
+@pytest.mark.parametrize("name, mine, hand, colours, least, some, more", [
+    ("Verdurous Gearhulk", ["Conclave Mentor"], (), "G", 1, 4, 1),
+    ("Faithless Looting", [], ("Fling", "Lightning Bolt", "Mogg Fanatic"), "R", 1, 2, 0),
+    ("Rishkar, Peema Renegade", ["Conclave Mentor"], (), "G", 0, 2, 1),
+])
+def test_what_takes_several_answers_is_one_question(name, mine, hand, colours, least, some, more):
+    """Verdurous Gearhulk asked four times where one counter goes (2026-12-24)."""
+    s = Scene(hand=[name, *hand], mine=mine, colours=colours).cast(name)
+    t, got = Table(s), []
+    for k in range(some):
+        ask = t.board["ask"]
+        assert (ask["least"], ask["lay"]) == (least, {"of": some, "got": got, "again": name == "Verdurous Gearhulk", "more": more})
+        assert ask["picked"] == ([] if ask["lay"]["again"] else got)
+        got = got + [next(a for a in t.moves().values() if a.targets and (ask["lay"]["again"] or a.targets[0] not in got)).targets[0]]
+        assert t.board["you"]["graveyard"] == [], "nothing is thrown away before all of it is chosen"
+        D.apply(t.game.g, ("pick", got[-1]))
+    assert (t.board["ask"] or {}).get("lay") is None
+
+
+def test_a_hand_too_large_and_a_hand_drawn_anew_ask_once():
+    s = Scene(hand=["Fling"] * 4 + ["Lightning Bolt"] * 5)
+    D.apply(s.g, D.PASS)
+    while s.g.ask.kind != "choice":
+        s.end() if s.g.ask.seat == 0 and s.g.ask.kind == "main" else D.apply(s.g, D.PASS)
+    first, second = s.g.ask.options[0], s.g.ask.options[-1]
+    assert (s.g.ask.of, s.g.ask.got) == (2, ())
+    D.apply(s.g, ("pick", first))
+    assert (s.g.ask.of, s.g.ask.got, len(s.g.hand[0])) == (2, (first,), 9) and first not in s.g.ask.options
+    D.apply(s.g, ("pick", second))
+    assert s.g.grave[0] == [first, second] and len(s.g.hand[0]) == 7
+
+
+def test_what_is_alike_is_not_asked_for_and_a_second_land_of_a_name_can_be_found():
+    s = Scene(mine=["Whirler Rogue", "Thopter", "Thopter"], colours="U")
+    s.g.obj[s.id("Thopter")].plus = 0
+    act = next(m for m in D.moves(s.g) if m[0] == "act" and m[1] == s.id("Whirler Rogue"))
+    D.apply(s.g, act)
+    assert all(s.g.obj[s.id(n)].tapped for n in ("Thopter", "Thopter#2"))
+    h = Scene(mine=["Burnished Hart"], library=("Island", "Island", "Plains"), colours="W")
+    D.apply(h.g, next(m for m in D.moves(h.g) if m[0] == "act" and m[1] == h.id("Burnished Hart")))
+    h._unblocked()
+    while h.g.ask.kind != "choice":
+        D.apply(h.g, D.PASS)
+    islands = [i for i in h.g.ask.options if h.g.obj[i].card.name == "Island"]
+    assert len(islands) == 2 and h.g.ask.of == 2
+    for i in islands:
+        D.apply(h.g, ("pick", i))
+    assert all(h.g.obj[i].zone == "bf" and h.g.obj[i].tapped for i in islands)
+
+
 def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
     """Reported 2026-12-24 of Magic, whose steps the draft shares: what a spell brought in stood there unread."""
     t = Table(Scene(hand=("Reanimate", "Phyrexian Rager"), grave=("Vorstclaw",), theirs=("Hypnotic Specter",), colours="B"))

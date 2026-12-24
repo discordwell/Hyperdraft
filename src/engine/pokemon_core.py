@@ -182,6 +182,7 @@ class Ask:
     idle: bool = False  # ``stop`` is allowed and never better than an option
     source: str = ""  # the card, attack or Ability that asks
     secret: bool = False  # the other seat is not told what is chosen
+    comes_to: Optional[tuple[int, int]] = None  # damage the attack that asks would do now, and at the most: the page shows it in place of ``prompt``
 
 
 class Game:

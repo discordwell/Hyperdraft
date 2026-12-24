@@ -90,7 +90,10 @@
     "easiest deck",
     "which deck should i start with",
     "is it better to be the thief or the guards",
-    "which deck is best for a beginner"
+    "which deck is best for a beginner",
+    "is it better to be the guards",
+    "which side is stronger",
+    "who should i play"
    ]
   },
   {
@@ -102,7 +105,10 @@
     "should i break in now",
     "when is the right time to break in",
     "is now a good time to break in",
-    "is it too early to break in"
+    "is it too early to break in",
+    "is it good to break in every turn",
+    "when is it safe to break in",
+    "should i draw first or break in"
    ]
   },
   {
@@ -115,7 +121,11 @@
     "the office or a cell",
     "which room should i go to",
     "rob the office or the cell first",
-    "should i run the office or a room with a number"
+    "should i run the office or a room with a number",
+    "they have 4 cells full what do i open",
+    "which cell is the best",
+    "which card should i open",
+    "where do i break in"
    ]
   },
   {
@@ -142,7 +152,12 @@
     "they never open my lies",
     "should i heat everything the same",
     "how do i hide which one is the monster",
-    "nobody falls for my lies"
+    "nobody falls for my lies",
+    "why do they never open anything",
+    "they do not break in",
+    "how do i get them to open my trap",
+    "how do i lie well",
+    "how do i set a trap"
    ]
   },
   {
@@ -161,7 +176,10 @@
     "how do the guards stop me",
     "how do i stop the thieves",
     "how do i defend",
-    "protect my monster"
+    "protect my monster",
+    "how do i stop them from stealing",
+    "they steal everything",
+    "how do i keep my monsters safe"
    ]
   },
   {
