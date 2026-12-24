@@ -6,7 +6,7 @@ import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, inOrder, onHard, says, step, stoppedBy, symbols, wave } from "../../dsl.ts";
+import { action, attack, cycle, nextTurn, onHard, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 import { GETS_UP, USHER } from "../enemies.ts";
 
 const CASE = caseId("the_midnight_reading");
@@ -31,10 +31,13 @@ export const midnightReading: Fight = {
     enemies: [slot(USHER), slot(MERRILL)],
     waves: [wave([slot(CALLER)], 4, undefined, { hardFromTheStart: true })],
     scene: { name: "Station WHRW", pattern: null },
-    beats: inOrder(
-      step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),
-      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the mast", at: 0.42 } }),
-    ),
+    // On Hard there is a step more, and each opens the turn after the one before it, so it lasts three turns at least: a deck
+    // quick with symbols had the two of them in two, before anybody here had cost it a thing.
+    beats: [
+      together(step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" })),
+      nextTurn(step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the mast", at: 0.42 } })),
+    ],
+    hardBeats: [nextTurn(step("take_the_list", "Take the list from him", [symbols(3, "book", "lips")], { at: 0.5, pose: "lips" }))],
     optional: null, rival: null, onClose: [], followUps: [],
     find: { kind: "chant", name: "The last hymn on the air" },
   },

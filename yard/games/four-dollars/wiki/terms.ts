@@ -580,7 +580,7 @@ export const terms: GameTerms = {
       name: "Open steps",
       forms: ["open steps?", "(?<!walk(?:ing)? the )(?<=the (?:next|open|first|last) )beats?"],
       short: "The steps you can fill now. Those joined by a plus are open together, and the next ones open when they are all done.",
-      page: ["Fill steps that are open together in any order.", "When the last of them fills, symbols you have left over go on to the next steps at once.", "Something may happen as the next steps open."],
+      page: ["Fill steps that are open together in any order.", "When the last of them fills, symbols you have left over go on to the next steps at once, unless the next one says it opens the turn after.", "Something may happen as the next steps open."],
     }),
     row({
       id: "defeat",
