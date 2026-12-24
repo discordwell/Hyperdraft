@@ -594,7 +594,7 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 - **What it asks.** What to spend on. A deck of one colour has every other turn dark. A deck of two spends as much on one as on the other and loses nothing, or all on one this turn and all on the other the next. Cards of no colour are free of it, and so is a card of two colours when nothing else is played.
 - **What she can do every turn.** The order of her cards does not matter, the sum does: one more card of the second colour, or one left in the hand, and another colour goes dark or none. That is said before END TURN on the sources themselves.
 - **How it turns.** At half her health the second lamp opens and she takes two colours at a time, even ones too. So the way that was safe is shut, and the rest of the hunt is won with what is on the floor, with mana of any colour, and with a third colour.
-- **What it does besides.** Strikes in twos and threes. No kin.
+- **What it does besides.** Strikes three times every turn from turn 2 on. No kin.
 - **Why it is not what was paid.** Whose mana pays the part of a cost without a colour is the game's own choice, so by the mana spent the game would have chosen for her what goes dark. By the colour on the card it is hers.
 
 ## What the numbers rest on
