@@ -88,7 +88,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   slag_ladle: { ...MACHINE, voice: "voice.ladle", by: "by.fire" },
   tuba: { voice: "voice.tuba", on: "iron", falls: "falls.machine" },
   drum: { voice: "voice.drum", on: "hide", falls: "falls.man" },
-  cold_front: { voice: "voice.cold", on: "flesh", falls: "falls.man" },
+  cold_front: { voice: "voice.cold", on: "wood", falls: "falls.machine", by: "by.club" },
   model_two: { ...MACHINE, rate: 0.8, by: "by.hammer" },
   auditor: { ...CLERK, rate: 0.92 },
   turntable: { ...MACHINE, voice: "voice.horn", by: "by.steam" },
