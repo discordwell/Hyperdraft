@@ -10,11 +10,11 @@
 import type { ReactNode } from "react";
 import type { DesignBox, MapFacts, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { type Reads, layerOf, readsOf } from "./grid.tsx";
-import { KERB, KERB_H, KerbStone, PHONE_KERB_H } from "./kerb.tsx";
+import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { DRAWER, type Shape, pageObs } from "./shape.tsx";
 
 /** The room the act's map has on every page: across the page, down to the kerb. */
-export const mapRoom = (box: DesignBox): Size => ({ w: box.size.w, h: box.size.h - (box.form === "phone" ? PHONE_KERB_H : KERB_H) });
+export const mapRoom = (box: DesignBox): Size => ({ w: box.size.w, h: box.size.h - kerbH(box) });
 /** Where it lies over a page (game.ts `Views.full`). */
 export const mapPlace = (box: DesignBox): Rect => ({ x: 0, y: 0, ...mapRoom(box) });
 
@@ -24,7 +24,7 @@ type Drawn = { readonly map: MapFacts; readonly open: Readonly<Record<string, ne
 export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Drawn) => ReactNode }) {
   const m = props.model, o = pageObs(m), map = layerOf(m).map;
   if (o === null || map === undefined) return null;
-  const room = mapRoom(props.box), kerb = KERB[props.box.form ?? "desk"];
+  const room = mapRoom(props.box), kerb = kerbOf(props.box);
   return (
     <>
       {props.children({ map, open: {}, looked: true, act: o.run.act, reads: readsOf(o.run, m.came), room })}

@@ -373,7 +373,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   const rests = lowest();
   // The board he hangs in the air on, where it is as he stands.
   const board = ((bone) => (bone === undefined ? null : { bone, stood: standsOf(bone, root) }))(figure.rides === null ? undefined : model.getObjectByName(figure.rides));
-  let lies = 0;
+  let lies = 0, sunk = 0;
   /** How big the blow was that he took last. */
   let big = 0.5;
   const felt = feels(as.hurt ?? "thrown");
@@ -507,6 +507,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     if (jaws !== null && late !== undefined && !falls.keeps?.test(jaws.bone.name)) breaks_((jaws.by.shut ?? 0) * clamp((gone_ - late) / BREAKS) ** 0.6 * left);
     if (fallen.rolls) rollsOff(fallen.rolls, left);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
+    sunk = clamp(fallen.sinks?.legs ?? 0) * left;
   }
 
   /** What he has let go of: which way of its joint it is longest and which way it is thinnest, and points of it to lay it down by. */
@@ -662,6 +663,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     falls: forGood, fallsBack: forNow,
     ...(forNow.rises === undefined || body === null || !kneed ? {} : { rises: forNow.rises.ms }),
     lies: () => lies,
+    sunk: () => sunk,
     ...(body === null ? {} : { strikes: true as const, answers: true as const, reach, tip }),
     ...(copies === null ? {} : { watches: true as const }),
     animate(time, attack, hit, _act, told?: Told | null) {
@@ -700,7 +702,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         settle(root);
         body?.holdsOn(soft(heldOut.far));
       }
-      lies = 0;
+      lies = sunk = 0;
       let up = 0;
       if (stride && steps) {
         // His side to the one who plays as he goes.
