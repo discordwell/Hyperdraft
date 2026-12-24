@@ -336,7 +336,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     const far = grip === null || weaponBone === null ? null : farOf(grip.at, first);
     if (far === null || says === undefined) return { weapon: far, shaft: 0 };
     const along = new THREE.Vector3(...says).normalize().applyQuaternion(about(Y, is.front)), under = -far.end.dot(along);
-    return under <= 0 ? { weapon: far, shaft: 0 } : { weapon: { ...far, end: along.clone().multiplyScalar(farOf(grip!.at, first, along)!.end.dot(along)) }, shaft: under };
+    return under < 0.5 * far.end.length() ? { weapon: far, shaft: 0 } : { weapon: { ...far, end: along.clone().multiplyScalar(farOf(grip!.at, first, along)!.end.dot(along)) }, shaft: under };
   })();
   const second = gripOf(idle), both = idle !== null && idle.as === "bends" && (hidden !== null || (weaponRest !== null && near(idle) < 0.07 * tall)) ? idle : null;
   /** He stands with it set on the floor before him, and holds on to it. */
