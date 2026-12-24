@@ -69,6 +69,7 @@ button.front-choice, a.front-choice {
 .front-face { position: relative; flex: none; display: block; width: calc(var(--row, ${ROW.high}px) * var(--k, 1)); aspect-ratio: 1; background: var(--ink); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); }
 .front-called[data-faces] > button { justify-content: center; }
 .front-called[data-faces] .front-face { flex: 0 1 auto; box-shadow: none; }
+.front-face .filed-signed { bottom: 2%; }
 /* With a run to go on with above them, every row is a little lower, so that the first still stands under the name. */
 .front-menu[data-tight] { --row: 54px; }
 .front-menu[data-tight] .front-choice:not([data-small]) { min-height: calc(var(--row) * var(--k)); }

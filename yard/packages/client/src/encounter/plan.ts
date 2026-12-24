@@ -89,8 +89,7 @@ export function fireAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
  */
 export function asLetGo(now: ScreenPlan, then: Then): ScreenPlan {
   const gone = (a: PlanActor): PlanActor => ({ ...a, acts: false, hits: 0 });
-  const { along: _, ...rest } = now.plan;
-  if (then.over) return { plan: { ...rest, ...(then.along === undefined ? {} : { along: then.along }), lost: 0, falls: false, closes: true, total: 0, afterBlock: 0, bleedNext: 0, unknown: [], actors: now.plan.actors.map(gone) }, staged: true };
+  if (then.over) return { plan: { ...now.plan, lost: 0, falls: false, closes: true, total: 0, afterBlock: 0, bleedNext: 0, unknown: [], actors: now.plan.actors.map(gone) }, staged: true };
   if (then.plan === null) return now;
   const { actors } = then.plan;
   const stays = new Set(actors.flatMap((a) => (a.uid === null || a.arrival !== null ? [] : [a.uid])));

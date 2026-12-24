@@ -8,7 +8,11 @@ import { CLEAR, act, fight, firstClear, list, morningsOf, noir, says, seen, won 
 
 const morning = morningsOf(2, leadId("a2_44_bread_over_the_wall"));
 const men = (id: string, relics: readonly string[]): number => seen(fight(id, relics, { act: 2 })).enemies.length;
-const filled = (id: string, relics: readonly string[]): number => seen(fight(id, relics, { act: 2 })).beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0);
+/** The symbols on the case as it starts, and those that wait for the first card you play. */
+const filled = (id: string, relics: readonly string[]): number => {
+  const v = seen(fight(id, relics, { act: 2 }));
+  return v.beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0) + (v.given ?? []).reduce((n, g) => n + g.n, 0);
+};
 
 const ORDINARY = "crates_off_the_molly_b";
 const HARD = "the_deacons_furnace";
