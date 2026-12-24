@@ -674,13 +674,13 @@ export const LINE_EV = {
   hand: "hand",
   /** Four or more of a kind landed: an Ultimate (LN509); n: the kind's index in `KINDS`. */
   ultimate: "ultimate",
-  /** A ride; n: the closing-in hit dealt (0 when held). */
+  /** They close in as she rides, or after her lap; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
   /** They have had enough: from this turn on they close in even when she lands. */
   enough: "enough",
   /** They closed in after a landing; n: the hit. */
   closedIn: "closedIn",
-  /** Her line did a lap (Lap of Honour); n: how many times over what it says of a ride happens. They close in after it (`closedIn`). */
+  /** Her line did a lap (Lap of Honour); n: how many times over what it says of a ride happens. They close in after it (`rode`). */
   lapped: "lapped",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",

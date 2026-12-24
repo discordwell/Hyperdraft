@@ -207,7 +207,7 @@ export function lapEnds(es: EncSim, s: LineState): void {
   if (es.enc.outcome !== null) return;
   const hit = closesFor(es, s);
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
-  closeIn(es, s, null, hit, LINE_EV.closedIn);
+  closeIn(es, s, null, hit, LINE_EV.rode);
   pitPays(es, hit);
 }
 

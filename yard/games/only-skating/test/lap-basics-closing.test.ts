@@ -74,7 +74,7 @@ describe("Lap of Honour", () => {
     const { state, events } = cast(bare, "lap_of_honour");
     expect([points(bare, "slow_grind"), points(state, "slow_grind")]).toEqual([4, 12]);
     expect(hp(bare) - hp(state)).toBe(2);
-    expect(mechEvents(events).filter((e) => e.ev === LINE_EV.lapped || e.ev === LINE_EV.closedIn).map((e) => [e.ev, e.n])).toEqual([[LINE_EV.lapped, 1], [LINE_EV.closedIn, 2]]);
+    expect(mechEvents(events).filter((e) => e.ev === LINE_EV.lapped || e.ev === LINE_EV.rode).map((e) => [e.ev, e.n])).toEqual([[LINE_EV.lapped, 1], [LINE_EV.rode, 2]]);
     const [was, is] = [read(game, bare).enc, read(game, state).enc];
     expect([is.turn, is.player.energy, is.enemies.map((e) => e.intent)]).toEqual([was.turn, was.player.energy, was.enemies.map((e) => e.intent)]);
     expect([line(state).bar, line(state).grip, line(state).rides, line(state).ridden]).toEqual([line(bare).bar, line(bare).grip, line(bare).rides, line(bare).ridden]);

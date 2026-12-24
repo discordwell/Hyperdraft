@@ -11,13 +11,15 @@
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { movesOf } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
 import { andList, enemyMaxHp } from "../../../packages/core/src/index.ts";
 import { signRows, thingGlyph } from "../client/place-marks.ts";
-import { card, fight, foe as foeId } from "../content/keys.ts";
+import { LIES_ON, card, fight, foe as foeId } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
@@ -112,7 +114,14 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${c.id.replaceAll("_", "-")}`])),
 };
 
+/** Where the art run's finals are, from the repository's root. */
+const FINALS = "art-runs/yard-only-skating/final/vigil";
+const painted = (key: string): boolean => existsSync(fileURLToPath(new URL(`../../../../${FINALS}/card.${key}.webp`, import.meta.url)));
+/** The picture of a card that is not painted yet, as its face has it. */
+const files = Object.fromEntries(Object.entries(LIES_ON).flatMap(([key, on]) => (painted(key) ? [] : [[`card/${key}`, `${FINALS}/card.${on}.webp`]])));
+
 export const wikiData: PackWikiData = {
+  files,
   drawn: "glyphs",
   look: LOOK,
   pictures: PICTURES,
