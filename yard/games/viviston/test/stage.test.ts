@@ -3284,6 +3284,12 @@ test("as she dies the feet of her arms go dark with her hands", async () => {
   (stage as unknown as { arms: { feet: () => unknown } }).arms.feet = () => feet; expect(feet.style["opacity"]).toBe(undefined);
   stage.dies(); expect(feet.style["opacity"]).toBe("0"); expect(feet.style["filter"]).toContain("brightness"); stage.dispose();
 });
+// As a fight was won the board went out and they did not: a hand was gone, and its arm still stood there (2026-12-24).
+test("as a fight ends the feet of her arms go out with the board", async () => {
+  const it = await breaking(board({ hand: ["palm:3"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], turn: 2 }), "end"), feet = { style: {} as Record<string, string> }, of = it.stage as unknown as { arms: { feet: () => unknown }; host: { style: { opacity: string } } }; of.arms.feet = () => feet;
+  const seen: number[] = []; for (let ms = 0; ms < 6000 && seen.at(-1) !== 0; ms += 16) { it.until(ms); if (of.host.style.opacity) { expect(feet.style["opacity"]).toBe(of.host.style.opacity); seen.push(Number(of.host.style.opacity)); } }
+  expect(seen.some((n) => n > 0.2 && n < 0.8), "it goes softly").toBe(true); it.stage.dispose();
+});
 
 // On a phone the third block from the right was gone, and the hand there reached up to the one over it: it lay under what this turn makes of the hull, its number after the dots of the blow (2026-12-24).
 test("hands hold Sentence by its lowest blocks, beside what is said of it or under that, however little of it is left", async () => {

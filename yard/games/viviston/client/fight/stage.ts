@@ -424,7 +424,7 @@ export class Stage {
   /** How much is seen of what is written about the ships: as a fight begins they fly in with none of it, and it comes all at once when they are there. Her hands and what she has are there from the start (asked for so by the lead, 2026-12-23). */
   private legible = 1;
   private cleared: Promise<unknown> | null = null;
-  putAway(): Promise<unknown> { return (this.cleared ??= this.o.calm || this.cameAt === null ? Promise.resolve() : this.host.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 480, fill: "forwards" }).finished); }
+  putAway(): Promise<unknown> { return (this.cleared ??= this.o.calm || this.cameAt === null ? Promise.resolve() : Promise.all([this.host, this.arms.feet?.() ?? null].map((el) => el?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 480, fill: "forwards" }).finished))); }
   /** A boss comes in its own way (`entry.ts`). Null: none does, or it is there. */
   private entry: Entry | null = null; /** When somebody cut that short: then they are all in their places at once. */ private hurried = -9;
   private greets(v: Fight): void {
@@ -2041,7 +2041,7 @@ export class Stage {
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
     if (this.playing?.begun === true && !undone && !this.o.calm) this.relieves(this.view as Fight, s.see);
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
-    if (s.see.over === null) this.host.style.opacity = "";
+    if (s.see.over === null) this.ebbs("");
     this.shaken?.cancel(); this.o.her.tell({ struck: null });
     /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) { this.bringing.clear(); for (const id of this.quarried.keys()) this.quarried.set(id, 0); }
     this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
@@ -2145,8 +2145,10 @@ export class Stage {
     // A new object each time something has changed: what the rules were asked about the old one no longer holds.
     if (t !== null && p.to(t, this, this.view as Fight)) this.view = { ...(this.view as Fight) };
     // The board goes out as its last turn ends, and the page after it comes.
-    if (t !== null && p.last && !this.o.calm) this.host.style.opacity = `${Math.max(0, Math.min(1, (p.ms - t) / EBBS))}`;
+    if (t !== null && p.last && !this.o.calm) this.ebbs(`${Math.max(0, Math.min(1, (p.ms - t) / EBBS))}`);
   }
+  /** How much of the board is seen, and of the feet of her arms, which are drawn behind her: a hand went, and its arm stood there without it (found 2026-12-24). */
+  private ebbs(seen: string): void { const feet = this.arms.feet?.() ?? null; for (const el of feet === null ? [this.host] : [this.host, feet]) el.style.opacity = seen; }
   /** How far under a thing (or over it) a word can stand that no hand lies on. */
   private freeAt(v: Fight, p: Spot, more: number, at: (id: string) => Spot): number { const { z } = this, by = v.arms.map((a) => at(a.id)); return ([43 + more, -44 - more, 66 + more, -62 - more].find((y) => !by.some((o) => Math.abs(o.x - p.x) < 56 * z && Math.abs(o.y - p.y - y * z) < 28 * z)) ?? 86 + more) * z; }
   /** Where something will be when it has arrived. */
