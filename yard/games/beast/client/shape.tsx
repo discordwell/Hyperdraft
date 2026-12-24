@@ -403,6 +403,8 @@ export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   readonly counted?: true;
   /** The fight paid the room's bonus as it was won. */
   readonly bonus?: true;
+  /** The step being told goes on from the last of what it paid: the room is that page's till then, and nothing more is told in it. */
+  readonly leaves?: true;
 };
 
 /**

@@ -25,8 +25,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CaseDef, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
+import { andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -71,6 +71,7 @@ import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
+import { bossOf } from "./boss-says.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
@@ -200,7 +201,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const { o } = props;
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
-  const deck = useDeckSays(useDeckNow(props.model, o));
+  const deck = useDeckSays(useDeckNow(props.model, o), stopNow(props.model) !== null);
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   return (
@@ -700,8 +701,11 @@ export function Heading(props: PageHead) {
   );
 }
 
+/** A page as the engine sees it, or a test's with no word of the fight before it. */
+type Won = Observation & Partial<Pick<BeastObs, "wonLast" | "bosses">>;
+
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Lockers' trophy (no fight's). */
-export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
+export function rewardHeading(o: Won | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // The run's own first choice (LN125, content `firstChoice`): the game's words for it, never a fight's reward's or the
   // Lockers'. A trophy's words name the page to what reads it; the lockers' sign is all it shows (`lockerSign`).
@@ -733,11 +737,14 @@ export function lockerSign(o: BeastObs): string {
   return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
 }
 
-/** The boss just beaten, by name: the fight the reward follows (`wonLast`), else the act's last stop as the plan names it. */
-function bossRoom(o: Observation & { readonly wonLast?: string | null }): string | null {
-  const won = o.wonLast ?? null;
-  const name = won === null ? undefined : (gameAt(o).content.cases as Readonly<Record<string, { readonly name?: string } | undefined>>)[won]?.name;
-  return name ?? o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name ?? null;
+/**
+ * The boss just beaten, by its own name: the fight the reward follows (`wonLast`), else the act's last one. A fight's name
+ * is its story's title. Regression (2026-12-24): the sign over a boss's lockers read "SOMETHING NEW'S ROOM".
+ */
+function bossRoom(o: Won): string | null {
+  const g = gameAt(o);
+  const won = o.wonLast == null ? undefined : (g.content.cases as Readonly<Record<string, CaseDef | undefined>>)[o.wonLast];
+  return bossOf(g, won ?? lastCaseOf(g, o))?.name ?? null;
 }
 
 /** A tier that pays on top of the cells, in a sentence (the map's word for the Hard room's kind). */

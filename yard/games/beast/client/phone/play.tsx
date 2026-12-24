@@ -103,6 +103,7 @@ import { RoomLight } from "../room-light.tsx";
 import { HisLights } from "../his-lights.tsx";
 import { Films } from "../filming.tsx";
 import { Lamps } from "../lamps.tsx";
+import { comesInDark } from "../all-along.ts";
 import { Palm } from "../palm.tsx";
 import { TheFurnace } from "../furnace.tsx";
 import { awaited, useAwaited } from "../quiet.ts";
@@ -425,7 +426,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {b.cage.oneHand !== undefined && <Mores cage={b.cage} turn={b.shownTurn} plays={b.heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
           {b.cage.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={b.cage} preview={b.preview} rect={l.cage} things={l.things} />}
-          <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
+          {!comesInDark(m) && <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />}
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
           {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} cage={l.cage} stage={l.stage} u={0.6} />}

@@ -2279,7 +2279,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && cage?.oneHand !== undefined && !shutting && door === null && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
-      {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
+      {/* It hangs under the picture the lamps darken, so it waits for the light (seen on film, 2026-12-24: the one lit thing in the Grey Man's dark). */}
+      {dealt && !comesInDark(m) && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       <TheFurnace m={m} at={l.furnace} cage={cage} now={signsNow} then={ends} played={shownTurn?.played ?? []} small={smallCard} u={1} />
       {things.map((e) => {
         const uid = e.uid as unknown as number;

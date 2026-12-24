@@ -212,15 +212,19 @@ export function healedOf(step: Pick<Committed<Shape>, "key" | "action" | "before
 }
 
 /** The pages a won fight's room stands behind: what it pays, and a card made better for it. */
-const OVER_THE_ROOM: ReadonlySet<BeastObs["screen"]["view"]> = new Set(["reward", "study"]);
+export const OVER_THE_ROOM: ReadonlySet<BeastObs["screen"]["view"]> = new Set(["reward", "study"]);
 
 /**
  * The room just won, as a step leaves it (`Local.won`): the one this step wins, its last picture still to be told
- * (`onCue`); the same one while what it pays is taken; none once the run is anywhere else.
+ * (`onCue`); the same one while what it pays is taken, and till the last of that is told, for its page stands that long
+ * (`onSettle`); none once the run is anywhere else.
+ * Regression (seen on film, 2026-12-24): it went at the press that took the card, so the room behind the offer was black
+ * and the cards sprang to the page's middle before the one taken had left it.
  */
 export function wonAfter(step: Pick<Committed<Shape>, "before" | "after" | "shown">, won: WonRoom | undefined): WonRoom | undefined {
-  if (!OVER_THE_ROOM.has(step.after.screen.view)) return undefined;
-  return step.before.screen.view === "encounter" ? { shown: step.before, obs: step.after, view: null, told: null, ...(paidBonus(step.shown) ? { bonus: true as const } : {}) } : won;
+  const paid = OVER_THE_ROOM.has(step.after.screen.view);
+  if (step.before.screen.view !== "encounter") return paid || won === undefined ? won : { ...won, leaves: true };
+  return paid ? { shown: step.before, obs: step.after, view: null, told: null, ...(paidBonus(step.shown) ? { bonus: true as const } : {}) } : undefined;
 }
 
 /** Whether a won fight paid its room's bonus (mechanics/cage/steps.ts `pay`). */
@@ -366,12 +370,12 @@ export const slice: Slice<Shape> = {
     const told = toldAfter(filmed(local.told), d);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
-    const won = local.won === undefined ? undefined : healedWon(roomTold(local.won, view, told), d, view);
+    const won = local.won === undefined || local.won.leaves === true ? local.won : healedWon(roomTold(local.won, view, told), d, view);
     const lost = local.lost === undefined ? undefined : roomTold(local.lost, view, told);
     return told === local.told && cuts === was && won === local.won && lost === local.lost ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }), ...(lost === undefined ? {} : { lost }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
-  onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, { won, ...local }) => ({ ...local, ...(won === undefined || won.leaves === true ? {} : { won }), told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // G2: the plans of the acts this run has left, over a reload (`Local.plans`); a save with none reads as none, and a
   // plan that does not read whole is dropped (history.tsx `readPlans`).
