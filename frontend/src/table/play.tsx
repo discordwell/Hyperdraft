@@ -1165,14 +1165,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const { open: could } = table;
   const going = useMemo(() => [...(made ? [made] : []), ...early.flatMap((e) => (e.as === 'move' && could.find((m) => m.id === e.id)) || [])], [made, early, could]);
   const lit = useMemo(() => (table.yours && !made ? NONE : staysLit(table, made)), [table, made]);
+  /** Whether a press on it takes it along with what is held (`game.together`). */
+  const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
     game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
-    standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : null)) ?? (lit.has(id) ? 'use' : null),
+    standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy, along]);
 
   return (
     <Here.Provider value={value}>

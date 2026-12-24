@@ -4,7 +4,7 @@
  */
 import type { Play } from '../here';
 import { GONE, zonesOf } from './compare';
-import { still } from './motion';
+import { deckOf, still } from './motion';
 import { thing } from './acting';
 import type { Drifts, Point, Way } from './drift';
 import type { Board } from '../types';
@@ -21,8 +21,8 @@ export interface From {
   seen?: boolean;
 }
 
-/** Where the card lies that is about to be held up. `w`: how wide it will be. */
-export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: string, by: 'you' | 'foe', w: number): From {
+/** Where the card lies that is about to be held up. `w`: how wide it will be. `to`: where it is once it has been: one of yours that goes into the hand and is nowhere to be seen was in the deck. */
+export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: string, by: 'you' | 'foe', w: number, to?: string): From {
   const seen = (r: DOMRect | undefined): r is DOMRect => !!r?.width;
   const middle = (r: DOMRect, size: number, hidden: boolean): From => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: size, hidden });
   const letGo = play.landed.current;
@@ -31,6 +31,8 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   if (seen(lies)) return middle(lies, lies.width, false);
   const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
   if (seen(pile)) return middle(pile, Math.min(pile.width, pile.height * 0.72), false);
+  const deck = by === 'you' && !/hand/i.test(zone ?? '') ? deckOf(play, to) : undefined;
+  if (seen(deck)) return { ...middle(deck, Math.min(deck.width, deck.height * 0.72), true), seen: true };
   const leaves = by === 'foe' ? document.querySelector('.t-table [data-leaves]')?.getBoundingClientRect() : undefined;
   if (seen(leaves)) return { ...middle(leaves, Math.min(leaves.width, leaves.height * 0.72), true), seen: true };
   const holds = play.el(`zone:${by}.hand`) ?? (by === 'foe' ? document.querySelector('.t-table [data-their-hand]') : null);

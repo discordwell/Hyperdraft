@@ -268,16 +268,16 @@ describe('what they do again and again', () => {
     floor.forEach((id, i) => all.push({ by: 'foe', kind: 'send', source: id, board: board(floor.slice(0, i + 1), Object.fromEntries(floor.map((c) => [c, 1]))) }));
     return all.map((s, n) => ({ n, label: '', source: null, targets: [], placement: null, undoes: null, beats: [], ...s }) as unknown as Step<FinanceBoard>);
   };
-  const told = (steps: Step<FinanceBoard>[], kind: string) => {
+  const told = (steps: Step<FinanceBoard>[], kind: string, others = (x?: Step<FinanceBoard>) => x?.by === 'foe') => {
     let waited = 0, ms = 0;
     for (const s of steps.slice(1)) {
-      const { before: b, stands, beats } = tellingOf(steps, s.n, finance, { others: (x) => x?.by === 'foe', read: () => true, waited }), all = b + stands + beats.reduce((sum, x) => sum + x, 0);
+      const { before: b, stands, beats } = tellingOf(steps, s.n, finance, { others: (x) => others(x as Step<FinanceBoard>), read: () => true, waited }), all = b + stands + beats.reduce((sum, x) => sum + x, 0);
       waited += all;
       if (s.kind === kind) ms += all * PACE_MS;
     }
     return Math.round(ms);
   };
-  const heard = (steps: Step<FinanceBoard>[], kind: string) => steps.filter((s) => s.kind === kind).flatMap((s) => sound.hears!({ is: kind === 'borrow' ? 'beat' : 'move', step: s, steps, beat: { kind: 'air', much: 1 }, before: s.board, after: s.board, theirs: true, usual: [] } as never) ?? []).map((cue) => cue.voice);
+  const heard = (steps: Step<FinanceBoard>[], kind: string, watched?: boolean) => steps.filter((s) => s.kind === kind).flatMap((s) => sound.hears!({ is: kind === 'borrow' ? 'beat' : 'move', step: s, steps, beat: { kind: 'air', much: 1 }, before: s.board, after: s.board, theirs: s.by === 'foe', told: watched, usual: [] } as never) ?? []).map((cue) => cue.voice);
   it('one after another in their first two attacks, each with its drum; then in one movement, with one roll', () => {
     expect(heard(match(1), 'send')).toEqual(['drum', 'drum', 'drum', 'drum']);
     expect(heard(match(2), 'send')).toEqual(['drum', 'roll']);
@@ -293,5 +293,14 @@ describe('what they do again and again', () => {
     }
     expect(heard(steps, 'borrow')).toEqual(['pump2', 'pump3', 'pump4', 'pump5']);
     expect(goesOn(them[1], { ...them[0], by: 'you' }, steps)).toBeUndefined();
+  });
+  // While your AI plays, only the other side had the quicker pace (2026-12-24).
+  it('your side has the same pace and the same sounds while your AI plays it; what you do yourself is heard each time', () => {
+    const turned = (steps: Step<FinanceBoard>[]) => steps.map((s) => ({ ...s, by: s.by === 'foe' ? 'you' : s.by && 'foe' }) as Step<FinanceBoard>);
+    const yours = (x?: Step<FinanceBoard>) => x?.by === 'you';
+    expect(told(turned(match(2)), 'send', yours)).toBeLessThan(told(turned(match(1)), 'send', yours) * 0.8);
+    expect(told(turned(match(0)), 'borrow', yours)).toBeLessThan(1500);
+    for (const kind of ['send', 'borrow']) expect(heard(turned(match(2)), kind, true)).toEqual(heard(match(2), kind));
+    expect(heard(turned(match(2)), 'send', false)).toEqual(['drum', 'drum', 'drum', 'drum']);
   });
 });

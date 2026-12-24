@@ -37,6 +37,13 @@ function clatter(s: Synth, at: number, span: number, count: number, f: number, p
   }
 }
 
+/** How one hears the trolley run after `played` matches: so far from one tooth of its rail to the next, no sooner than after so many ms, and by so many
+ * dB quieter. Under one's own hand it was heard 187 to 275 times a match, ten times as often as anything else, and louder than the lift and the drop
+ * (a critic, 2026-12-24): now it says that it runs, and to whoever knows the hall hardly that. */
+export const runsHeard = (played: number, theirs: boolean): { tooth: number; quick: number; gain: number } =>
+  theirs ? (played < 2 ? { tooth: 88, quick: 110, gain: 0 } : { tooth: 260, quick: 300, gain: -5 })
+    : played < 2 ? { tooth: 260, quick: 260, gain: -8 } : { tooth: 900, quick: 900, gain: -14 };
+
 const voices = {
   // Under your hands.
   press: v(120, -13, (s) => {
