@@ -5,7 +5,7 @@
 export const HULL = { hard: 12, regular: 24 }
 /** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
 export const PLACES = 6
-export const REGULAR = { mended: 2, crew: 1 }
+export const REGULAR = { mended: 2, crew: 1, mends: 1 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
@@ -47,9 +47,10 @@ export const TAKEN = { steel: 1 }
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".)
  *  (The crew mended 4, and a captain takes 3 on the way: every match began whole, no hit was ever carried on, and Cover was empty. The lead, 2026-12-23.) */
 export const CAPTAIN = { steel: 3, crew: 0.5, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
-/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+/** The captain at the end of an act: the gap is open, whoever comes up through it mends so much of what she lacks, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+ *  (It mended all of it: 3.1 hull behind act 1 and 2.3 behind act 2, more than anything else on the way but his crews, and no wound ever came over from one act into the next. Act 2 ended none of forty Hard runs, and 24 were won. The count of `players`, 24 December 2026.)
  *  (His own stood alone there and was taken 61 times of 61, so that every run that saw act 3 had the same two. The lead, 2026-12-23: "he holds out THREE parts and she takes one".) */
-export const END = { steel: 5, mends: 1 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
+export const END = { steel: 5, mends: 0.5 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */

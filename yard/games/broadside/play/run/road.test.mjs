@@ -217,9 +217,9 @@ test('what is for a later act is met in none before it', () => {
   const T = full.ROAD, late = Object.fromEntries([...Object.keys(T.cards).filter((_, i) => i % 3 === 0), Object.keys(R.PARTS)[0]].map((id) => [id, 2])), D = road({ ...full, ROAD: { ...T, from: late } })
   for (let seed = 1; seed <= 40; seed++) goes(D, D.start(seed), (v) => v.act === 1, dice(seed, 'from'), (s) => { if (s.act) return; const h = s.here ?? {}; for (const id of [...(h.offer ?? []).map(D.plain), h.part]) assert.notEqual(late[id], 2, `${id} in act 1`) })
 })
-test('behind the end of an act the next chart lies open: she is whole again, the rarest of his deck lie there, and two stops are ordered', () => {
+test('behind the end of an act the next chart lies open: half of what she lacks is mended, on Regular all of it, the rarest of his deck lie there, and two stops are ordered', () => {
   for (const act of [0, 1]) {
-    const s = to(R, 'end', 5, act), t = ends(R, s, 3); assert.equal(s.fighting, s.chart.end); assert.deepEqual([t.act, t.at, t.way, t.place, t.end], [act + 1, 0, [], 'stop', null]); assert.equal(t.hull, t.of); assert.equal(t.steel - s.steel, END.steel); assert.equal(t.chart.rows.length, ACTS[act + 1].rows)
+    const s = to(R, 'end', 5, act), t = ends(R, s, 3); assert.equal(s.fighting, s.chart.end); assert.deepEqual([t.act, t.at, t.way, t.place, t.end], [act + 1, 0, [], 'stop', null]); assert.equal(t.hull, 3 + Math.ceil((t.of - 3) * END.mends)); assert.equal(ends(R, { ...s, hard: 'regular' }, 3).hull, s.of); assert.equal(t.steel - s.steel, END.steel); assert.equal(t.chart.rows.length, ACTS[act + 1].rows)
     const him = R.captain(s.fighting); const rank = (c) => ['plain', 'seldom', 'old'].indexOf(full.ROAD.cards[R.plain(c)][1]); assert.equal(rank(t.here.offer[0]), Math.max(...him.deck.filter((c) => full.ROAD.cards[R.plain(c)]).map(rank))); assert.equal(R.see(t).asks, 'card'); assert.deepEqual(has(R, t, 'crew'), []); assert.equal(R.see(press(R, t, 'card:none', ...has(R, t, 'none'))).asks, 'course')
   }
   const last = ends(R, to(R, 'end', 5, 2), 4); assert.deepEqual([last.end, last.hull, last.log.at(-1).left], ['won', 4, 4]); assert.deepEqual(R.legal(last), [])

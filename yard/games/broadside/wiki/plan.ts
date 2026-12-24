@@ -259,7 +259,7 @@ export const plan: RunPlan = {
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
-  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`],
+  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`, ...(END.mends < REGULAR.mends ? ["The end of an act mends half of the hull you lack, not all of it."] : [])],
   taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 
