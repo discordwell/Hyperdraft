@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Painting } from '../../kit';
 import type { Deck } from '../../types';
 import { isTurning } from '../../../turning';
+import { gamesHere } from '../../ahead';
 import { ahead, say } from '../../audio';
 import { still } from '../../kit/motion';
 import { bake, useBaked, type Job } from './bake';
@@ -22,8 +23,8 @@ import './door.css';
 
 type Who = 'you' | 'foe';
 interface Box { x: number; y: number; w: number; h: number }
-/** Where the door's things stand on its page (`door.css` says it), px from its corner; the stone is cut after them. */
-interface Stands { W: number; H: number; you: Box; foe: Box; name: Box | null; niches: Box[]; table: number; /** Each button that begins. */ begins: { w: number; h: number }[]; upright: boolean; /** Nothing of the page is under the ways to begin. */ fits: boolean }
+/** Where the door's things stand on its page (`door.css` says it), px from its corner; the stone is cut after them. `fine`: less than 1 where all of it is shown small. `alone`: in the wiki, where nobody waits for it. */
+interface Stands { fine: number; alone: boolean; W: number; H: number; you: Box; foe: Box; name: Box | null; niches: Box[]; table: number; /** Each button that begins. */ begins: { w: number; h: number }[]; upright: boolean; /** Nothing of the page is under the ways to begin. */ fits: boolean }
 /** An arch is this much of its window's width high (`FORMS.hero` in paint/pane.ts). */
 const RISE = 0.42;
 /** How far the light goes round a window, in its width and height. */
@@ -34,9 +35,10 @@ const NIGHT = [[0, 'rgb(150 138 134)'], [0.55, 'rgb(118 108 110)'], [1, 'rgb(66 
 
 /** The paintings of the heroes, by their deck: what the door has shown, it can make ready for the table. */
 const heroes = new Map<string, string>();
+const heroOf = (deck: string): string | undefined => heroes.get(deck) ?? gamesHere()?.find((g) => g.id === 'hearthstone')?.decks.find((d) => d.id === deck)?.art ?? undefined;
 /** Both parts of a great window: its glass, and the figure that stands before the fire. */
-const greatOf = (art: string, who: Who, { w, h }: { w: number; h: number }): [Job, Job] => {
-  const k = Math.min(1.5, SCREEN), size = { art, shape: 'hero', w: Math.round(w * k), h: Math.round(h * k) } as const;
+const greatOf = (art: string, who: Who, { w, h }: { w: number; h: number }, fine = 1): [Job, Job] => {
+  const k = Math.min(1.5, SCREEN) * fine, size = { art, shape: 'hero', w: Math.round(w * k), h: Math.round(h * k) } as const;
   return [{ what: 'pane', edge: who === 'you' ? 'warm' : 'cool', ...size }, { what: 'figure', ...size }];
 };
 const STEP = 16, HIGH = 283 / 190;
@@ -216,7 +218,7 @@ const flutter = (s: number): number => 0.84 + 0.07 * Math.sin(s * 5.3) + 0.05 * 
 /** One window: its glass in the frame's face of the deck, the fire behind it, and its light on the wall. */
 function Window({ who, deck, wall, stands, box, going }: { who: Who; deck: string; wall: HTMLCanvasElement | null; stands: Stands; box: RefObject<HTMLElement>; going: boolean }) {
   const glow = useRef<HTMLCanvasElement>(null), was = useRef<HTMLCanvasElement>(null), glass = useRef<HTMLCanvasElement>(null), at = stands[who];
-  const art = heroes.get(deck), [pane, before] = art ? greatOf(art, who, at) : [null, null], got = useBaked(pane), figure = useBaked(before);
+  const art = heroOf(deck), [pane, before] = art ? greatOf(art, who, at, stands.fine) : [null, null], got = useBaked(pane), figure = useBaked(before);
   const face = faceOf(box.current, who), [fire] = useState(() => sheetOf(LOOKS[0], LOOKS[1])), hot = useRef<HTMLCanvasElement | null>(null);
   const caught = useRef(-Infinity), roars = useRef(0), last = useRef(0), turns = useRef(who === 'you' ? 0 : 2), first = useRef(deck);
   // Another deck: its fire catches, from below, with what that hero strikes with.
@@ -250,7 +252,7 @@ function Window({ who, deck, wall, stands, box, going }: { who: Who; deck: strin
   }, [got, wall, deck, stands, at]);
   // The match takes the window from where it stands as the door is left.
   useEffect(() => {
-    const now = () => { if (face) leaveWindow(who, face.getBoundingClientRect()); };
+    const now = () => { if (face && !stands.alone) leaveWindow(who, face.getBoundingClientRect()); };
     now();
     window.addEventListener('scroll', now, { capture: true, passive: true });
     return () => window.removeEventListener('scroll', now, true);
@@ -281,7 +283,7 @@ function Window({ who, deck, wall, stands, box, going }: { who: Who; deck: strin
   return (
     <>
       <canvas ref={was} width={0} height={0} aria-hidden />
-      <canvas ref={glow} data-arriving={got === undefined || figure === undefined ? 'unseen' : undefined} aria-hidden />
+      <canvas ref={glow} data-arriving={!stands.alone && (got === undefined || figure === undefined) ? 'unseen' : undefined} aria-hidden />
       {face && got && createPortal(<span className="hs-door-glass"><Picture of={got.off} /><Picture of={got.on} className="hs-on" /><canvas ref={glass} width={got.on.width} height={got.on.height} aria-hidden /></span>, face)}
     </>
   );
@@ -293,24 +295,25 @@ const beginsOf = (picture: HTMLElement | null): HTMLElement[] => [...picture?.cl
 /** A button that begins, as the pane of the last page that is pressed there. */
 const plateOf = ({ w, h }: { w: number; h: number }): Job => ({ what: 'plain', of: 'bar', mood: 'won', w, h, k: SCREEN });
 
-/** Reads from the page where everything stands, and again when that is another. Undefined: not looked yet. Null: no seats stand round it (its picture in the wiki). */
-function useStands(own: RefObject<HTMLElement>): Stands | null | undefined {
+/** Reads from the page where everything stands, and again when that is another. Undefined: not looked yet. Null: no seats stand round it
+ *  (its small picture in the wiki), until the door has put its own there (`alone`). */
+function useStands(own: RefObject<HTMLElement>, alone: boolean): Stands | null | undefined {
   const [stands, set] = useState<Stands | null>();
   useLayoutEffect(() => {
     const door = own.current, page = door?.closest<HTMLElement>('.t-door');
     if (!door || !page) return set(null);
     let known = '';
     const look = () => {
-      const p = door.getBoundingClientRect();
+      const p = door.getBoundingClientRect(), z = door.offsetWidth ? p.width / door.offsetWidth : 1;
       const box = (e: Element | null | undefined): Box | null => {
         const r = e?.getBoundingClientRect();
-        return r?.width ? { x: Math.round(r.left - p.left), y: Math.round(r.top - p.top), w: Math.round(r.width), h: Math.round(r.height) } : null;
+        return r?.width ? { x: Math.round((r.left - p.left) / z), y: Math.round((r.top - p.top) / z), w: Math.round(r.width / z), h: Math.round(r.height / z) } : null;
       };
       const you = box(faceOf(door, 'you')), foe = box(faceOf(door, 'foe')), seats = [...page.querySelectorAll('.t-seat')], table = box(door.querySelector('.hs-door-table')), upright = innerWidth <= innerHeight;
       const slides = page.closest('.t-table'), foot = box(page.querySelector('.t-door-foot')), fits = !!slides && slides.scrollHeight <= slides.clientHeight + 1;
       if (!you || !foe) return set((had) => had ?? null);
       const now: Stands = {
-        W: Math.round(p.width), H: Math.round(p.height), you, foe, name: box(door.querySelector('.hs-door-name')), table: upright && fits && foot ? foot.y : table?.y ?? p.height, upright, fits,
+        fine: Math.min(1, z * 2), alone, W: Math.round(p.width / z), H: Math.round(p.height / z), you, foe, name: box(door.querySelector('.hs-door-name')), table: upright && fits && foot ? foot.y : table?.y ?? p.height / z, upright, fits,
         begins: beginsOf(door).map((b) => ({ w: b.offsetWidth, h: b.offsetHeight })), // not the box: a mouse on it moves that
         niches: getComputedStyle(seats[0]).getPropertyValue('--niche').trim() ? seats.map(box).filter((b) => b !== null) : [],
       }, key = JSON.stringify(now);
@@ -321,7 +324,7 @@ function useStands(own: RefObject<HTMLElement>): Stands | null | undefined {
     const watch = new ResizeObserver(look), settles = setTimeout(look, 700); // letters that came late have moved it
     for (const e of [door, ...page.querySelectorAll('.t-seat, .t-seat-face, .t-door-foot, .t-start')]) watch.observe(e);
     return () => { watch.disconnect(); clearTimeout(settles); };
-  }, [own]);
+  }, [own, alone]);
   return stands;
 }
 
@@ -329,10 +332,10 @@ function useStands(own: RefObject<HTMLElement>): Stands | null | undefined {
 const unitOf = ({ W, H, upright }: Stands): number => (upright ? W / 390 : H / 934);
 /** The wall of the match, cut for what the door has in it. In units, so that its stones are as large. */
 function wallOf(stands: Stands): Job {
-  const { W, H, you, foe, name, niches, table, upright } = stands, u = unitOf(stands), round = (v: number) => Math.round(v * 10) / 10;
+  const { fine, W, H, you, foe, name, niches, table, upright } = stands, u = unitOf(stands), round = (v: number) => Math.round(v * 10) / 10;
   const cut = ({ x, y, w, h }: Box, more: Omit<Opening, keyof Box>): Opening => ({ x: round(x / u), y: round(y / u), w: round(w / u), h: round(h / u), ...more });
   return {
-    what: 'room', w: Math.ceil(W / u), h: Math.ceil(H / u), k: Math.round(Math.min(1.25, u * (upright ? 1.4 : 1)) * 100) / 100, table: Math.round(table / u), phone: upright,
+    what: 'room', w: Math.ceil(W / u), h: Math.ceil(H / u), k: Math.round(Math.min(1.25, u * (upright ? 1.4 : 1)) * fine * 100) / 100, table: Math.round(table / u), phone: upright,
     openings: [
       ...[you, foe].map((b) => cut(b, { frame: 'arch', rise: round((b.w * RISE) / u) })), ...(name ? [cut(name, { frame: 'arch', rise: round((name.h * 0.13) / u), lip: 0.8 })] : []),
       ...niches.map((b) => cut(b, { frame: 'rect', lip: 0.55 })),
@@ -342,10 +345,11 @@ function wallOf(stands: Stands): Job {
 
 const NAME = 'Nine Fires', NAME_WIDE = 490; // drawn as for this width, whatever it has, so that its letters fill it
 export function DoorWindow({ you, foe, going = false }: { you: string; foe: string; going?: boolean }) {
-  const own = useRef<HTMLSpanElement>(null), shown = useRef<HTMLCanvasElement>(null), [wall, night] = useState<HTMLCanvasElement | null>(null), stands = useStands(own);
+  const own = useRef<HTMLSpanElement>(null), shown = useRef<HTMLCanvasElement>(null), [wall, night] = useState<HTMLCanvasElement | null>(null), [alone, isAlone] = useState(false), stands = useStands(own, alone);
+  useLayoutEffect(() => { if (stands === null) isAlone(true); }, [stands]);
   useEffect(() => {
     const table = own.current?.closest('.t-table');
-    if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40, { you: heroes.get(you), foe: heroes.get(foe) });
+    if (table && faceOf(own.current, 'you')) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40, { you: heroOf(you), foe: heroOf(foe) });
   }, [you, foe]);
   const [gone, leave] = useState(false), out = going || gone;
   useEffect(() => {
@@ -367,11 +371,12 @@ export function DoorWindow({ you, foe, going = false }: { you: string; foe: stri
     own.current?.toggleAttribute('data-late', !isTurning() && !document.querySelector('.t-cover:not([data-goes])'));
   }, [stone]);
   const over = stands?.name;
-  const sign: Job | null = over ? { what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((over.h / over.w) * NAME_WIDE), k: Math.round((over.w / NAME_WIDE) * SCREEN * 100) / 100 } : null, named = useBaked(sign), begins = stands ? beginsOf(own.current) : [];
+  const sign: Job | null = over ? { what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((over.h / over.w) * NAME_WIDE), k: Math.round((over.w / NAME_WIDE) * SCREEN * stands.fine * 100) / 100 } : null, named = useBaked(sign), begins = stands ? beginsOf(own.current) : [];
   return (
-    <span ref={own} className="hs-door" data-ready={got ? '' : undefined} data-arriving={stands === undefined || got === undefined || named === undefined ? 'unseen' : undefined} data-going={out ? '' : undefined} data-fits={stands?.fits ? '' : undefined}>
+    <span ref={own} className="hs-door" data-ready={got ? '' : undefined} data-arriving={!alone && (stands === undefined || got === undefined || named === undefined) ? 'unseen' : undefined} data-going={out ? '' : undefined} data-fits={stands?.fits ? '' : undefined}>
       <canvas ref={shown} className="hs-door-wall" aria-hidden />
       <i className="hs-door-table" />
+      {alone && <span className="hs-door-alone">{['you', 'foe'].map((who) => <span key={who} className="t-seat"><span className="t-seat-face" /></span>)}</span>}
       {stands && <Window who="you" deck={you} wall={wall} stands={stands} box={own} going={out} />}
       {stands && <Window who="foe" deck={foe} wall={wall} stands={stands} box={own} going={out} />}
       {stands?.begins.map((size, i) => begins[i] && createPortal(<span className="hs-door-begins"><Lit job={plateOf(size)} /></span>, begins[i], String(i)))}

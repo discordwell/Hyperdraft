@@ -56,6 +56,7 @@
   .pk-screen-rays { left: calc(60 * var(--p)); width: calc(760 * var(--p)); margin: calc(-380 * var(--p)) 0 0 calc(-380 * var(--p)); }
   .pk-screen-says { gap: calc(5 * var(--p)); }
   .pk-screen h2 { font-size: calc(46 * var(--p)); }
+  .pk-final[data-mood=lost] .pk-screen h2:not([data-long]) { font-size: calc(37 * var(--p)); }
   .pk-screen-head { column-gap: calc(12 * var(--p)); }
   .pk-screen-score { gap: calc(2 * var(--p)); font-size: calc(26 * var(--p)); }
   .pk-screen-score > :first-child { width: calc(15 * var(--p)); margin-right: calc(3 * var(--p)); }

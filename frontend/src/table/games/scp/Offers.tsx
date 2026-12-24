@@ -22,23 +22,23 @@ export const offers = (board: Scp): Question | null => {
 
 const GOES_MS = 200;
 /** Cards alike are one, with how many there are. Each keeps its place until the card has asked its last, so that nothing comes to lie under the pointer. */
-function usePlaces(board: Scp, q: Question | null): [name: string, ids: string[]][] {
-  const kept = useRef<{ of: string; names: string[] }>({ of: '', names: [] });
-  if (!q) return [];
+function usePlaces(board: Scp, q: Question | null): { places: [name: string, ids: string[]][]; all: number } {
+  const kept = useRef<{ of: string; names: string[]; all: number }>({ of: '', names: [], all: 0 });
+  if (!q) return { places: [], all: 0 };
   const of = `${q.card} ${q.kind}`, by = new Map<string, string[]>();
   for (const id of q.cards) by.set(board.cards[id].name ?? id, [...(by.get(board.cards[id].name ?? id) ?? []), id]);
-  kept.current = { of, names: [...new Set([...(kept.current.of === of ? kept.current.names : []), ...by.keys()])] };
-  return kept.current.names.map((name) => [name, by.get(name) ?? []]);
+  const was = kept.current.of === of ? kept.current : { names: [], all: 0 }, { names, all } = (kept.current = { of, names: [...new Set([...was.names, ...by.keys()])], all: Math.max(was.all, q.left ?? 1) });
+  return { places: names.map((name) => [name, by.get(name) ?? []]), all };
 }
 
 /** What a press on it does: "Take", "Take back", "Hire". */
 const verb = (label: string) => /^[A-Z][a-z]+( back)?/.exec(label)?.[0];
 
 export function Offers({ s, row }: { s: Site; row: Row }) {
-  const { board, table, bind, el } = usePlay<Scp>(), { shown: q, gone } = useLeaving(offers(board), GOES_MS), last = useRef({ board, title: '' }), moves = useRef(new Map<string, Move>());
-  if (!gone) last.current = { board, title: asksFor(board, table.steps[(table.step?.n ?? 0) - 1]?.board) ?? 'Choose one' };
+  const { board, table, bind, el } = usePlay<Scp>(), { shown: q, gone } = useLeaving(offers(board), GOES_MS), last = useRef(board), moves = useRef(new Map<string, Move>());
+  if (!gone) last.current = board;
   for (const m of table.moves) for (const id of [m.source, ...m.targets]) if (id) moves.current.set(id, m); // it lies there as it was while your answer is on its way
-  const { board: { cards }, title } = last.current, places = usePlaces(last.current.board, q), n = places.length, spread = useRef<HTMLDivElement>(null);
+  const { cards } = last.current, { places, all } = usePlaces(last.current, q), title = asksFor(q?.left ?? 1, all), n = places.length, spread = useRef<HTMLDivElement>(null);
   const [x, y, width] = row.hand, [across, up, gap] = s.phone ? [66, 0, 6] : [128, 42, 12], wide = width / s.u;
   const step = n > 1 ? Math.min(across + gap, (wide - across) / (n - 1)) : 0, left = (wide - across - step * (n - 1)) / 2;
   useLayoutEffect(() => { // out of the pile they lie in
@@ -60,7 +60,7 @@ export function Offers({ s, row }: { s: Site; row: Row }) {
         {places.map(([name, ids], i) => {
           const [id] = ids, move = moves.current.get(id), card = id !== undefined && <><Face id={id} card={cards[id]} size="hand" />{ids.length > 1 && <em>×{ids.length}</em>}</>;
           return (
-            <div key={name} className="scp-offer" style={{ left: unit(left + i * step), '--strip': unit(i < n - 1 ? step : across) } as CSSProperties} data-look={id}>
+            <div key={name} className="scp-offer" style={{ left: unit(left + i * step), '--strip': unit(i < n - 1 ? step : across), '--along': n > 1 ? `${Math.round((left + i * step) / (wide - across) * 100)}%` : '50%' } as CSSProperties} data-look={id}>
               {ids.map((one) => <i key={one} ref={bind(`thing:${one}`)} aria-hidden />)}
               {move && card ? <MoveButton move={move} twice className="scp-take">{card}<b className="scp-tape">{verb(move.label)}</b></MoveButton> : card}
             </div>

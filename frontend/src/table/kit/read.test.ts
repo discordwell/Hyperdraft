@@ -1,47 +1,56 @@
 import { describe, expect, it } from 'vitest';
-import { amongOf, besideOf, goesTo, makesWay, roomsBeside } from './read';
+import { meantOf } from '../reading';
+import { amongOf, besideOf, makesWay, overRow, roomsBeside } from './read';
 import { covered, type Box } from './clear';
 
-/** How much of each card of a hand is still seen beside the one that has come up: each lies over the one to its left. */
+/** What is seen of each card of a hand while one is up, from where to where: each lies over the one to its left, and the one that is up over all. */
 function seen({ n, up, wide, card, box }: { n: number; up: number; wide: number; card: number; box: number }) {
   const step = n > 1 ? Math.min(card * 0.93, (box - card) / (n - 1)) : 0, { at, middle } = makesWay({ n, up, wide, card, box, step });
-  const from = middle - wide / 2, to = middle + wide / 2, slot = (up - (n - 1) / 2) * step;
-  const bits = at.map((x, i) => {
-    if (i === up) return to - from;
-    const left = x - card / 2, right = x + card / 2, under = i + 1 < n && i + 1 !== up ? at[i + 1] - card / 2 : Infinity;
-    return i < up ? Math.min(right, under, from) - left : Math.min(right, under) - Math.max(left, to);
+  const lies = at.map((_, i) => (i - (n - 1) / 2) * step), from = middle - wide / 2, to = middle + wide / 2;
+  const bits = at.map((x, i): [number, number] => {
+    if (i === up) return [from, to];
+    const left = x - card / 2, right = Math.min(x + card / 2, i + 1 < n && i + 1 !== up ? at[i + 1] - card / 2 : Infinity);
+    return i < up ? [left, Math.min(right, from)] : [Math.max(left, to), right];
   });
-  return { bits, inside: at.every((x) => Math.abs(x) + card / 2 <= Math.max(box / 2, (n * card) / 2) + 1), covers: from <= slot - card / 2 + 1 && to >= slot - card / 2 + (up < n - 1 ? Math.min(card, step) : card) - 1, step };
+  return { bits, at, lies, step, inside: at.every((x) => Math.abs(x) + card / 2 <= Math.max(box / 2, (n * card) / 2) + 1) };
 }
 
-describe('a hand makes way for the card that is read', () => {
-  for (const n of [1, 2, 3, 5, 7, 10, 14]) for (const box of [700, 1050]) {
-    it(`${n} cards on ${box} px: of each other one a strip is seen, and none leaves the hand`, () => {
+describe('a hand with one of its cards up', () => {
+  // One went to a card one saw beside it, another came up on the way and was laid (the Archivist instead of the Answer Box, SCP, 2026-12-24).
+  for (const n of [1, 2, 3, 5, 7, 10, 14]) for (const box of [700, 1050]) for (const wide of [200, 264]) {
+    it(`${n} cards on ${box} px, read ${wide} px wide: what is seen of another lies at its own place, and none leaves the hand`, () => {
       for (let up = 0; up < n; up++) {
-        const { bits, inside, covers, step } = seen({ n, up, wide: 260, card: 146, box });
-        expect(covers).toBe(true); // what is read lies over what was seen of it: the mouse is still on it
+        const { bits, inside, lies, step } = seen({ n, up, wide, card: 146, box });
         expect(inside).toBe(true);
-        bits.forEach((bit) => expect(bit).toBeGreaterThanOrEqual(Math.min(30, step * 0.4)));
+        bits.forEach(([from, to], i) => {
+          if (i === up || to - from < 2) return;
+          for (const x of [from + 1, (from + to) / 2, Math.min(to - 1, from + step - 1)]) expect(overRow(lies, 146, x)).toBe(i);
+        });
       }
     });
   }
+  it('stands over its own place, where the mouse is, and in the middle of it where there is room', () => {
+    for (let up = 0; up < 6; up++) {
+      const { bits: { [up]: [from, to] }, lies, step } = seen({ n: 6, up, wide: 264, card: 157, box: 694 }), left = lies[up] - 157 / 2, right = left + (up < 5 ? step : 157);
+      expect([from <= left + 0.01, to >= right - 0.01]).toEqual([true, true]);
+      if (up > 0 && up < 4) expect((from + to) / 2).toBeCloseTo((left + right) / 2);
+    }
+  });
 });
 
-describe('the mouse goes along a hand while one card of it is up', () => {
-  const lies = [-300, -200, -100, 0, 100, 200, 300], card = 160, to = (up: number, from: number, x: number) => goesTo({ lies, card, up, x, from });
-  it('each card comes up at its own place in the row, as far from the one before in both directions', () => {
-    const over = (from: number, by: number) => { // where along the way the next one comes
-      let up = by < 0 ? 6 : 0, since = from; const came: number[] = [];
-      for (let x = from; Math.abs(x) <= 360; x += by) { const next = to(up, since, x); if (next !== up) { up = next; since = x; came.push(x); } }
-      return came;
-    };
-    const left = over(360, -4), right = over(-360, 4);
-    expect([left.length, right.length]).toEqual([6, 6]);
-    for (const all of [left, right]) all.slice(1).forEach((x, i) => expect(Math.abs(x - all[i])).toBe(100));
+describe('the card that is meant by the place the mouse is over', () => {
+  const lies = [-300, -200, -100, 0, 100, 200, 300];
+  it('is the same wherever the mouse came from', () => {
+    expect([-600, -380, -281, -279, -181, 19, 121, 379, 600].map((x) => overRow(lies, 160, x))).toEqual([0, 0, 0, 1, 1, 3, 5, 6, 6]);
   });
-  it('one that was pointed at beside its place stays up until the mouse has gone on', () => {
-    expect([to(3, -190, -200), to(3, -190, -230), to(3, -190, -245)]).toEqual([3, 3, 1]); // it lay where 1 lies while nothing is up
-    expect(to(3, -190, -120)).toBe(3); // back towards its own place
+  it('is found under the one that is up, which lies over it', () => {
+    const hand = document.createElement('div'), rect = (el: Element, left: number, width: number) => { el.getBoundingClientRect = () => new DOMRect(left, 700, width, 220); };
+    rect(hand, 0, 1000);
+    const cards = lies.map((x) => { const c = hand.appendChild(document.createElement('div')); c.className = 't-hand-card'; c.dataset.lies = String(x); Object.defineProperty(c, 'offsetWidth', { value: 160 }); rect(c, 500 + x - 80, 160); return c; });
+    hand.dataset.hand = '';
+    expect([425, 519, 521, 625].map((x) => cards.indexOf(meantOf(cards[3], x)))).toEqual([3 - 1, 3, 4, 5]);
+    const other = document.createElement('div');
+    expect(meantOf(other, 425)).toBe(other);
   });
 });
 
