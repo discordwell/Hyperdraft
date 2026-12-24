@@ -579,6 +579,8 @@ export function playNow(cage: CageView | null, pick: CardPick | null, preview: P
   const out = preview?.does.filter((s) => s.kind === "walksOut") ?? [];
   if (out.length > 0) return `The door is ${out[0]!.n} ${out[0]!.n === 1 ? "bar" : "bars"} short, so ${numberWord(out.length)} of them ${out.length === 1 ? "walks" : "walk"} straight out.`;
   if (preview?.does.some((s) => s.kind === "shutsDoor") === true) return `It gets ${numberWord(preview.shutsIn.length)} of them shut in at once.`;
+  const back = preview?.returns?.length ?? 0;
+  if (back > 0) return `${numberWord(back).replace(/^./, (x) => x.toUpperCase())} of them ${back === 1 ? "steps" : "step"} back into your cage.`;
   const n = preview?.runsIn.length ?? 0;
   return n === 0 ? null : `It runs ${numberWord(n)} of them into your cage.`;
 }

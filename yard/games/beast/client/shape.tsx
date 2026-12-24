@@ -157,13 +157,14 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
   return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind === undefined ? null : { behind });
 }
 /**
- * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another). Five spiders
+ * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another), and the small
+ * house over its own head (signs.tsx `Houses`). Five spiders
  * stand side by side in SCP-3125's room, and on a phone the chips under one covered the next (2026-12-22). With a card held,
  * whether it would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it. `onBody`: those its
  * figure wears as it is drawn now (the Doorman's keys on his belt), which need no second sign.
  */
 export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
-  const marks = x.marks.filter((m) => m.id !== "behind" && !onBody.includes(m.id));
+  const marks = x.marks.filter((m) => m.id !== "behind" && m.id !== "moved" && !onBody.includes(m.id));
   return after === null ? marks : [...(after.pair === undefined ? [] : [after.pair]), ...marks.filter((m) => !isPairing(m))];
 }
 
@@ -188,7 +189,7 @@ export type PlayPreview = {
   /** What the loose things then pull for at the door (`CageView.pull`). */
   readonly pull?: number;
   readonly push: number;
-  /** What the cage pays after the play (`CageView.pays`). */
+  /** What the cage pays after the play (`CageView.pays`); of each cell that stands shut now, in its place, 0 for one the play empties. */
   readonly pays: CageView["pays"];
   /** What a one-hand room's signs would say after the play (`CageView.oneHand`). */
   readonly oneHand?: CageView["oneHand"];
@@ -209,6 +210,10 @@ export type PlayPreview = {
   readonly runsIn: readonly number[];
   /** The things a door shuts on in the middle of the turn, as this play is done. */
   readonly shutsIn: readonly number[];
+  /** The things shut in in this fight that step back into the cage (Group Photo, 2026-12-24), by the uids they were shut in under. Absent where none does. */
+  readonly returns?: readonly number[];
+  /** Who moves out into his next fight (You Won a House!, 2026-12-24), and whether it waits in the cage there. */
+  readonly moves?: { readonly uid: number; readonly caged: boolean };
   /** Who changes places, of a card that swaps two: the one that runs in and the one that gets out for it (mechanics/cage/index.ts `swapsAt`). */
   readonly swaps?: { readonly in: number; readonly out: number };
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */

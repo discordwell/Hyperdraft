@@ -83,7 +83,7 @@ import { useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
-import { AtTheDoor, ComesBack, Due, GetsOut, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, Threads, WayHome, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
+import { AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, Threads, WayHome, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, channelOf } from "./views.tsx";
@@ -148,6 +148,8 @@ export type PhoneFightBits = {
   readonly stays: readonly number[];
   /** What each loose thing asks of the card held, where that pays one to come in, by the one it is aimed at (`CageTurn.asked`). */
   readonly asked: Readonly<Record<string, Asked>>;
+  /** Whoever steps back into the cage with the card held, each where it stands in its cell. */
+  readonly back: readonly Rect[];
   /** The bare stage, where it takes the card dragged for the one loose thing there is (fight.tsx). */
   readonly takesAll: { readonly rect: Rect; readonly over: boolean } | null;
   /** SCP-914 where it stands loose, and a card of his small, for its booths (signs.tsx `Machine`). */
@@ -436,7 +438,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         {b.dealt && b.dare !== null && <DareChips dare={b.dare} things={b.enc.enemies} owed={owedStill(o, m.view?.encounter?.turn ?? enc.turn)} box={daresR} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
       </div>
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-        <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} cage={b.dealt ? b.cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={b.tally} burns={endingOf("burns", signsThen, signsNow)} />
+        <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} cage={b.dealt ? b.cage : null} preview={b.preview} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={b.tally} burns={endingOf("burns", signsThen, signsNow)} />
       </div>
       {chained !== null && !b.theatre && <ChainedBody x={chained} cage={l.cage} top={BAR_H} strains={b.tight} beside={beside} />}
       <div style={{ ...box(l.cage), zIndex: 1, pointerEvents: "none", ...(door === "there" ? { opacity: 0 } : {}) }}>
@@ -472,7 +474,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {!comesInDark(m) && <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />}
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
           {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={l.stage} u={0.7} />}
-          {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} cage={l.cage} stage={l.stage} u={0.6} />}
+          {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} back={b.back} cage={l.cage} stage={l.stage} u={0.6} />}
+          {!shutting && door !== "there" && <Houses things={b.signed} preview={b.preview} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <Prices things={b.signed} asked={b.asked} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <GetsOut things={b.signed} preview={b.preview} cage={l.cage} stage={l.stage} u={0.7} card={44} />}
           {!shutting && door !== "there" && <OtherDoorway things={b.signed} out={doorwayOf(endingOf("stepsOut", signsThen, signsNow))} door={b.preview?.door ?? b.cage.door} held={b.preview !== null} cage={l.cage} u={0.7} />}

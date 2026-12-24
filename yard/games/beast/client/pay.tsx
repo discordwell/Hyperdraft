@@ -172,12 +172,13 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
   const { at, rungs: now } = props.pays;
   const words = payTip(props.pays);
   const tip = useTip(words, { focusable: false });
-  if (now.length === 0) return null;
   const after = props.preview?.pays;
   const then = after?.at ?? at;
-  const same = (k: number, p: Pay): boolean => p.least === now[k - 1]!.least && p.most === now[k - 1]!.most;
-  const rungs = after === undefined || then === 0 ? now : now.map((p, i) => after.rungs[i] ?? p);
-  const from = phone ? Math.max(0, Math.min(at === 0 ? 0 : at - 1, rungs.length - PHONE_RUNGS)) : 0;
+  const same = (k: number, p: Pay): boolean => p.least === now[k - 1]?.least && p.most === now[k - 1]?.most;
+  // More of them can be in it than now: what steps back out of the cells has its price on the tag too (Group Photo, 2026-12-24).
+  const rungs = after === undefined || then === 0 ? now : [...after.rungs, ...now.slice(after.rungs.length)];
+  if (rungs.length === 0) return null;
+  const from = phone ? Math.max(0, then - PHONE_RUNGS, Math.min(at === 0 ? 0 : at - 1, rungs.length - PHONE_RUNGS)) : 0;
   const shown = rungs.slice(from, phone ? from + PHONE_RUNGS : undefined);
   const r = props.rect;
   // Where the drawing hangs it (skin/cage.ts `openCage`): from the middle of the cage's top rail.
@@ -248,15 +249,21 @@ export function CountPay(props: { readonly tally: Tally; readonly at: { readonly
   );
 }
 
-/** A shut cell's tag: what it pays. `i`: its place among the fight's cells; `at`: the tag's middle. */
-export function CellPay(props: { readonly i: number; readonly pays: number; readonly at: { readonly x: number; readonly y: number } }) {
+/**
+ * A shut cell's tag: what it pays. `i`: its place among the fight's cells; `at`: the tag's middle. `then`: what it pays with
+ * the card held played, where that is not the same: dashed, and what is gone struck through, so nobody counts a head there
+ * and in the cage too (Group Photo; as asked, 2026-12-24).
+ */
+export function CellPay(props: { readonly i: number; readonly pays: number; readonly then?: number | undefined; readonly at: { readonly x: number; readonly y: number } }) {
   const phone = useForm() === "phone";
-  const tip = useTip({ title: `This cell pays ${props.pays}`, line: PAID }, { focusable: false });
+  const { pays, then = pays } = props, drops = then !== pays;
+  const tip = useTip({ title: `This cell pays ${pays}`, line: drops ? "This card empties it. The next door pays for whoever was in it." : PAID }, { focusable: false });
   return (
-    <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} {...(drops ? { "data-preview": "", "data-cell-then": String(then) } : {})} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2, ...(drops ? { outline: `1.5px dashed ${PALETTE.ink}`, outlineOffset: -1.5 } : {}) }}>
       <Strip small />
       <Glyph name="prize" size={phone ? 12 : 18} />
-      <span data-value-of={VALUE.cellPays(props.i)}>{props.pays}</span>
+      <span data-value-of={VALUE.cellPays(props.i)} style={drops ? { textDecoration: "line-through", textDecorationThickness: phone ? 2 : 3 } : undefined}>{pays}</span>
+      {drops && then > 0 && <span>{then}</span>}
     </div>
   );
 }
