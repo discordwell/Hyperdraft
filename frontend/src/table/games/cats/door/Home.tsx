@@ -24,7 +24,7 @@ import { panOf } from '../scene';
 import type { Who } from '../types';
 import type { Act, Actor, Cast } from './cast';
 import { covers, leaves as leavesCover, uncovers } from './cover';
-import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './home';
+import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './places';
 import { follows, isAwake, lives } from './life';
 import { bows, type Way } from './runs';
 import './door.css';

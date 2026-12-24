@@ -2,7 +2,7 @@
 import type { PoseName } from '../paint/poses';
 import type { Face } from '../paint/cat';
 import type { Who } from '../types';
-import type { Lies } from './home';
+import type { Lies } from './places';
 
 /** What one does for a while instead of lying there. */
 export interface Act { pose?: PoseName; flip?: boolean; face?: Face; does?: 'yawns' | 'washes'; walks?: boolean }

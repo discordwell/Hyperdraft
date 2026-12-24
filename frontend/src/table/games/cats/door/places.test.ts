@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { layoutOf } from '../layout';
 import { frameOf } from '../paint/cat';
-import { HOMES, basketAt, chinAt, livesIn, placesOf, type Lies } from './home';
+import { HOMES, basketAt, chinAt, livesIn, placesOf, type Lies } from './places';
 
 /** The board under the strip: desks, phones, one in the bars of its browser, one on its side. */
 const ROOMS = [[1728, 894], [1280, 680], [2560, 1260], [390, 800], [390, 620], [360, 596], [844, 350]];

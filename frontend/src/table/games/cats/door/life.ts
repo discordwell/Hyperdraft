@@ -11,7 +11,7 @@ import type { Layout } from '../layout';
 import { coatOf } from '../paint/coats';
 import { POSE } from '../paint/poses';
 import type { Actor, Cast } from './cast';
-import { eatsAt, zOf, HOMES } from './home';
+import { eatsAt, zOf, HOMES } from './places';
 import { bows, goes, type Way } from './runs';
 
 const AT_ONCE = 3, WALKS_MS = 9000, STIRS_MS = 2400;

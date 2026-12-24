@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { turnsBehind } from '../../../../turning';
 import type { Deck } from '../../../types';
 import { DoorPicture } from './Home';
-import { HOMES } from './home';
+import { HOMES } from './places';
 
 vi.mock('../../../../turning', async (real) => ({ ...(await real<object>()), turnsBehind: vi.fn() }));
 const decks = Object.keys(HOMES).map((id) => ({ id, name: id, line: '', makes: [] }) as unknown as Deck);

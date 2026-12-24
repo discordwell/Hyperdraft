@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { layoutOf } from '../layout';
 import type { Actor, Cast } from './cast';
 import { covers, leaves, uncovers } from './cover';
-import { livesIn } from './home';
+import { livesIn } from './places';
 import { lives } from './life';
 
 vi.mock('../bake', async (real) => ({ ...(await real<object>()), bake: () => Promise.resolve(null) }));
