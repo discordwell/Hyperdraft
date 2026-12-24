@@ -71,7 +71,7 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
   const way = wayOf(key);
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
 /** What is on its way now, by its address. */
@@ -101,10 +101,10 @@ export async function fetchFirstCopy(id: BodyId): Promise<void> {
 const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
 /** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
 const AGAIN = { first: 1000, most: 15_000 } as const;
-/** A body somebody stands on the stage without: asked for once the line is free of others, and again until it is here. */
+/** A body somebody stands on the stage without: asked for once the line is free of others, and again until it is here. Those of a fight, or their first copies, come one behind the other (site.tsx `wantBodiesSoon`), the next asked for as the last is here and before this one looks. */
 async function fetchUntilHere(id: BodyId): Promise<void> {
   for (let again: number = AGAIN.first; !here.has(id);) {
-    if (under.size > 0 && !under.has(wholeOf(id))) await Promise.race(under.values()).catch(() => {});
+    if (under.size > 0 && !under.has(wholeOf(id))) await Promise.race(under.values()).catch(() => {}).then(() => pause(0));
     else await fetchBody(id).catch(() => pause(again).then(() => { again = Math.min(AGAIN.most, again*2); }));
   }
 }
