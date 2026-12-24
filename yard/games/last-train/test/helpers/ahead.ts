@@ -58,18 +58,22 @@ export function done(game: Game, before: GameState, payload: string) {
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
   const came = new Map<number, number>();
-  /** As the foes begin to act, or the fight is over: the health taken of them so far, and Daisy's Block; and how many carriages the lever set alight. */
+  const stood = encOf(before)!.enemies.map((e) => [e.uid as number, e.hp] as const);
+  /** The health her side has taken of all who stood, so far. */
+  const damage = (): number => stood.reduce((n, [uid, had]) => n + had - hp.get(uid)!, 0) - paid;
+  /** What of it nothing of hers took: what the Town pays of its own health, and what one that leaves takes with it. */
+  let paid = 0;
+  /** As the foes begin to act, or the fight is over: that, and Daisy's Block; and how many carriages the lever set alight. */
   const by = { damage: 0, block: encOf(before)!.player.block };
   let theirs = false;
   let lit = 0;
   for (const e of fightEvents) {
     if (e === "foes") {
       theirs = true;
+      by.damage = damage();
       continue;
     }
     if (e !== "act" && !theirs) {
-      // Not what the Town pays of its own health.
-      if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && e.by?.src !== "enemy") by.damage -= e.delta;
       if (e.e === "block" && e.unit.unit === "player") by.block = e.after;
       if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
     }
@@ -80,19 +84,22 @@ export function done(game: Game, before: GameState, payload: string) {
     }
     if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
     if (e.e === "mech" && e.ev === "standsUp") stands = e.n;
+    if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && e.by?.src === "enemy" && hp.has(e.unit.uid as number)) paid -= e.delta;
     if (e.e === "hp" && e.unit.unit === "enemy" && hp.has(e.unit.uid as number)) hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "arrived") came.set(e.enemy as number, e.hp);
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
     if (e.e === "defeated" && hp.has(e.enemy as number)) {
+      if (e.how === "fled") paid += hp.get(e.enemy as number)!;
       hp.set(e.enemy as number, 0);
       felled.set(e.enemy as number, !acted.has(e.enemy as number) ? "before" : e.how === "fled" ? "leaves" : "after");
     }
   }
+  if (!theirs) by.damage = damage();
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, lit, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, damage: damage(), lit, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -109,11 +116,17 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
     sure &&= f.sure;
   }
+  // One draw's number, or the least of what the draws played come to.
+  const gains = (at: "foes" | "next", k: "damage" | "block"): { readonly n: number; readonly sure: boolean } => {
+    const ns = a.gains.on.map((x) => x[at][k]);
+    return { n: Math.min(...ns), sure: a.gains.sure[at] && ns.every((n) => n === ns[0]) };
+  };
   for (const [k, n] of Object.entries(d.by) as ["damage" | "block", number][]) {
-    const f = a.byFoes[k];
+    const f = gains("foes", k);
     if (f.sure) expect(`${where}: by the foes' turn ${k} ${n}`).toBe(`${where}: by the foes' turn ${k} ${f.n}`);
     else expect(n, `${where}: by the foes' turn ${k} at least ${f.n}`).toBeGreaterThanOrEqual(f.n);
   }
+  if (gains("next", "damage").sure) expect(`${where}: by the next turn damage ${d.damage}`).toBe(`${where}: by the next turn damage ${gains("next", "damage").n}`);
   expect(`${where}: set alight ${d.lit}`).toBe(`${where}: set alight ${a.lit}`);
   // One that came in by the card played first stood there as the turn was ended.
   if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.filter((x) => !d.hp.has(x.foe)).map((x) => [x.foe, x.hp]))}`);

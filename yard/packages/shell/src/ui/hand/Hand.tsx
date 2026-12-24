@@ -407,6 +407,8 @@ export function Hand(props: HandProps) {
   /** Where a raised card is drawn: at the hand's end, over the table (`RaisedCard`). */
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
+  /** The card a key put back, until the focus goes to one anew (now.ts `HandNow.back`). */
+  const [back, setBack] = useState<number | null>(null);
   const [finger, setFinger] = useState<number | null>(null);
   /** A card that can go nowhere, tapped, or slid where the game has a look of its own: read until the next press. */
   const [pinned, setPinned] = useState<number | null>(null);
@@ -635,7 +637,7 @@ export function Hand(props: HandProps) {
     setMarks(standing(marks, upWas.current, props.up, cardAt(marks.uid) !== null));
   });
   const holding = held === null ? null : outcome(held, spots, dragged ? dragOver : pointed, { up: props.up === held.uid, marked }, dragged);
-  const said: HandNow | null = held !== null && holding !== null ? { uid: held.uid, by: dragged ? "drag" : "up", ...holding, marked } : cardAt(readUid) === null ? null : { uid: readUid!, by: "read", over: null, key: null, marked: [] };
+  const said: HandNow | null = held !== null && holding !== null ? { uid: held.uid, by: dragged ? "drag" : "up", ...holding, marked } : cardAt(readUid) === null ? null : { uid: readUid!, by: "read", over: null, key: null, marked: [], ...(readUid === back && finger === null && kept.on === null ? { back: true } : {}) };
   useLayoutEffect(() => handNow.set(said));
 
   // What a sign of the corner opens lies over the page, which stands under it as it was.
@@ -656,7 +658,10 @@ export function Hand(props: HandProps) {
   useLayoutEffect(() => {
     if (toPlaces.current && up !== null && focusPlace(null)) toPlaces.current = false;
     // Put back by the keys while a place had them: the card has them again.
-    if (up === null && upWas.current !== null && inputKind() === "keys" && document.activeElement === document.body) focusQuietly(control(upWas.current));
+    if (up === null && upWas.current !== null && inputKind() === "keys") {
+      if (document.activeElement === document.body) focusQuietly(control(upWas.current));
+      setBack(upWas.current);
+    }
     upWas.current = props.up;
   }, [props.up]);
 
@@ -972,6 +977,7 @@ export function Hand(props: HandProps) {
               onFocus={(e) => {
                 if (!e.target.matches(":focus-visible")) return;
                 setFocus(c.uid);
+                setBack(null);
                 kept.left();
               }}
               onBlur={() => setFocus((f) => (f === c.uid ? null : f))}
