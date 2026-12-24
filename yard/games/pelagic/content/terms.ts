@@ -338,7 +338,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.glow, "Glow", "term", ["Glow"], "The colour of small followers. In the ink it Dazzles: a strike of the hunter's is halved, and the small ones do nothing this turn.", idle.has("dark") ? [] : ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
     row(TERM.drift, "Drift", "term", ["Drift"], `The colour of food, and of followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
     row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the small ones. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
-    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: with Glow the small ones stop and a strike is halved, Heat burns, Drift makes a guard.", [
+    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the small ones and halves a strike, Heat burns, Drift guards.", [
       "The first ink of a fight takes one card, the second two, and so on.",
       "Two cards of one colour in an ink do twice what that colour does.",
       "The cards you ink with go to your spent pile.",
