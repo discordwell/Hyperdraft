@@ -43,6 +43,12 @@
   "{crossed}": ["It does not happen.", "the crossed out fire", "a red line through a sign"]
  },
  "called": {
+  "d:corridor": ["the door deck", "the wall deck"],
+  "d:blackfiles": ["the trap deck", "the lie deck"],
+  "d:nightshift": ["the small monster deck"],
+  "d:redrite": ["the burning deck"],
+  "d:wreckers": ["the wrecking deck"],
+  "d:serpent": ["the looking deck"],
   "t:lie": ["trap", "a bluff", "what does lie mean", "what does lie mean here", "a trap", "a fake"],
   "t:lock-up": ["score a monster"],
   "c:captain-nora-rem": ["the blue lady with her hand up", "nora rem", "the captain of the night shift"],

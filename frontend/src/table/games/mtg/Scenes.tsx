@@ -1,19 +1,18 @@
-/** The two pictures of the introduction, and the cloth behind the door. */
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+/** The two pictures of the introduction. */
+import type { CSSProperties, ReactNode } from 'react';
 import { Skull } from '../../kit';
 import type { Card } from '../../magic';
-import { introSeen } from '../../memory';
 import { bake, useBaked, type Job } from './cloth/bake';
 import { crownOf } from './cloth/plants';
 import type { Dye } from './cloth/dye';
-import { Ground, plant, Ribs, Sheet, Tree, u } from './Cloth';
-import { dyesOf, sizeOf } from './cut';
+import { plant, Ribs, Sheet, Tree, u } from './Cloth';
+import { sizeOf } from './cut';
 import { Face } from './Face';
 import { Body, figureOf, tuftOf } from './Figure';
-import { cluster, layout } from './layout';
+import { cluster } from './layout';
 import { Blade, Blossom, Standard } from './Signs';
 
-const known = (name: string, cost: string, colors: Card['colors'], power: number, toughness: number): Card =>
+export const known = (name: string, cost: string, colors: Card['colors'], power: number, toughness: number): Card =>
   ({ name, cost, colors, power, toughness, line: '', text: '', types: ['Creature'], art: `/api/pic/mtg/art/${encodeURIComponent(name)}`, face: '' });
 const ELVES = known('Llanowar Elves', '{G}', ['G'], 1, 1), CUB = known('Badgermole Cub', '{1}{G}', ['G'], 2, 2), CURATOR = known('Keen-Eyed Curator', '{G}{G}', ['G'], 3, 3);
 
@@ -65,16 +64,4 @@ export function FightScene() {
 }
 
 /** Both pictures, woven while the door is looked at: whoever has not seen them yet gets them with the first match. */
-const ahead = () => Promise.all([LAND, FIGHT, ...[ELVES, CURATOR, CUB].flatMap((card) => [figureOf(card, GREEN, 2), tuftOf(card, GREEN, 2)])].map((job) => job && bake(job)).concat(plant(290, GREEN, 31) as Promise<null>));
-
-/** The bar over the board of a match. */
-const bar = () => (innerWidth < 700 ? 44 : 40);
-
-/** Behind the door: the cloth of the match to come, dyed by both decks, so that it is woven by the time it begins. */
-export function Door({ you, foe }: { you: string; foe: string }) {
-  const l = layout(innerWidth, innerHeight - bar());
-  useEffect(() => {
-    if (!introSeen('mtg')) void ahead();
-  }, []);
-  return <div className="ty-door" style={{ '--u': `${l.u}px` } as CSSProperties}><Ground l={l} dyes={{ you: dyesOf(you), foe: dyesOf(foe) }} /></div>;
-}
+export const scenesAhead = () => Promise.all([LAND, FIGHT, ...[ELVES, CURATOR, CUB].flatMap((card) => [figureOf(card, GREEN, 2), tuftOf(card, GREEN, 2)])].map((job) => job && bake(job)).concat(plant(290, GREEN, 31) as Promise<null>));

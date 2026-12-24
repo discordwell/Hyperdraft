@@ -2,7 +2,7 @@
  *  is fed they stay there, card after card and as it grows, and go back only for somebody else who is given light or comes to the front, or as the blow is struck. */
 import type { Beat, Step, Who } from '../../types';
 import { sideOf } from './beat';
-import type { KinBoard, Told } from './types';
+import { list, type KinBoard, type Told } from './types';
 
 const GIVEN = /^(feed|eat|light|unlight|dye|grow|shrink)$/;
 const begins = (step: Step<KinBoard>): boolean => step.beats.some((b) => b.kind === 'turn');
@@ -42,4 +42,15 @@ export function keepsTheWall({ steps, step, coming, beats }: {
     if (!beats.some(comes)) given((coming.beats.find(comes) as Told | undefined)?.id, step.board);
   }
   return kept;
+}
+
+/** Whose shadows stand on a side's part of the wall. First whoever is `meant`: held, fed or pointed at. While something is told, whoever was fed last keeps
+ *  it and the pointer comes after that, for then it may lie anywhere. At rest it belongs to whoever can grow now, the one in front before one on the bench,
+ *  and only then to whoever was fed last, else to the one in front: a creature stood ready to grow and the wall told of another one (2026-12-24).
+ *  Who becomes nothing more casts no shadow, and leaves the wall to the others: once Petal had been fed it was bare (2026-12-24). */
+export function hasTheWall(board: KinBoard, who: Who, kept: string | null, now: { rests: boolean; meant: readonly (string | null | undefined)[]; pointed: string | null }): string | null {
+  const { front, bench } = board[who];
+  const forms = (id: string | null | undefined) => (id && (id === front || bench.includes(id)) && list(board.cards[id]?.can_become)) || [];
+  const grows = [front, kept, ...bench].find((id) => forms(id).some((b) => b.ready === true));
+  return [...now.meant, ...(now.rests ? [now.pointed, grows, kept] : [kept, now.pointed, grows])].find((id) => forms(id).length) ?? front;
 }

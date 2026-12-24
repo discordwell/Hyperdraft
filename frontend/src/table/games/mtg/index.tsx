@@ -11,7 +11,9 @@ import { Face } from './Face';
 import { PULL, SPELL } from './flights';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
-import { Door, FightScene, LandScene } from './Scenes';
+import { DeckStands, Door } from './Doorway';
+import { FightScene, LandScene } from './Scenes';
+import { UNDONE_MS } from './unrolls';
 import './cord.css';
 import './tapestry.css';
 import './read.css';
@@ -72,6 +74,8 @@ export default defineGame<MagicBoard>({
     return magic.ends!(steps);
   },
   Picture: Door,
+  DeckStands,
+  opening: UNDONE_MS,
   intro: [
     { title: 'Play one land each turn', text: 'Each land gives you 1 mana every turn, and with mana you pay for creatures and spells. Drag a card onto the table and your lands pay for it by themselves.', picture: <LandScene /> },
     { title: 'Attack and block', text: 'Drag your creatures to the middle to attack, or onto an attacker to block it. You see which creatures would die before you agree. Bring them from 20 life to 0 to win.', picture: <FightScene /> },

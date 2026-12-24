@@ -62,6 +62,35 @@ describe.each(['draft', 'mtg'])('%s, a hand on a phone', (game) => {
   });
 });
 
+// Found on 2026-12-24 in a match played on a phone: the second way to cast a card ("Warp") took no press, neither by a finger nor by a mouse; a card had to be drawn on to it.
+describe.each(['draft', 'mtg'])('%s, a card with a second way to be cast', (game) => {
+  it.each(['mouse', 'touch'])('is cast that way by a press on it, with a %s', async (by) => {
+    const sent: string[] = [], had = fetch, cast: Move = { ...PASS, id: 'cast', kind: 'cast', label: 'Cast Nova Hellkite', source: 'kite' };
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/move$/.test(String(url))) sent.push(JSON.parse(String(init!.body)).move);
+      return had(url, init);
+    });
+    await sit(game, board({ stack: [], ask: null, active: 'you', you: side('p1', { creatures: ['seer'], hand: ['kite'], hand_size: 1 }), cards: { ...board().cards, kite: card('Nova Hellkite', { power: 4, toughness: 5 }) } }),
+      [cast, { ...cast, id: 'warp', label: 'Warp {2}{R}: it leaves when the turn ends', placement: 'use:warp' }]);
+    const press = (el: Element, x: number, y: number) => {
+      document.elementFromPoint = () => el;
+      const at = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: by, isPrimary: true };
+      fireEvent(el, new PointerEvent('pointerdown', at));
+      fireEvent(window, new PointerEvent('pointerup', at));
+    };
+    press(document.querySelector('.t-hand-card[data-thing=kite]')!, 300, 500);
+    const warp = () => document.querySelector<HTMLElement>('.mx-uses[data-open] .mx-use:not([data-off])');
+    await waitFor(() => expect(warp()?.textContent).toContain('Warp'), { timeout: 4000 });
+    press(warp()!, 500, 700);
+    if (by === 'touch') {
+      expect(sent).toEqual([]); // a finger's first press shows what it does
+      await new Promise((done) => { setTimeout(done, 400); });
+      press(warp()!, 500, 700);
+    }
+    await waitFor(() => expect(sent).toEqual(['warp']), { timeout: 4000 });
+  });
+});
+
 // The critic, 2026-12-23: Splinterfright counts the creatures in your graveyard. Held over the table it was a 0/0, and it arrived as a 1/1.
 describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => {
   it('stands there with the numbers it will have, and not with those it has in the hand', async () => {

@@ -325,7 +325,7 @@
 @keyframes ty-closes { 0%, 12% { transform: none; opacity: 1; } 30%, 84% { transform: rotate(90deg) scale(.8); opacity: .5; } 100% { transform: none; } }
 @keyframes ty-folds { 0%, 12% { transform: none; opacity: 1; } 30%, 84% { transform: scale(.55); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes ty-paid { 0%, 10% { translate: 0 40%; } 30%, 84% { translate: 0 0; } 100% { translate: 0 40%; } }
-.ty-door { position: relative; opacity: .38; } .ty-door > * { position: absolute; }
+
 
 /* ---- the frame's own, in thread */
 .t-table .t-line g path, .t-table .t-line circle { fill: #e8655f; stroke: #21172a; }
@@ -422,6 +422,9 @@
 
 /* A phone on its side (844 by 390): a unit is small, letters and buttons are not. What is asked keeps to the right of the rows, or to their side of the cloth, off the numbers of your own row. */
 @media (max-height: 500px) and (min-width: 701px) {
+  /* What cannot be read at this size is not there (a finger held on a card says its name), and what can be pressed is as large as a finger. */
+  .ty-called { display: none; } .ty-more { font-size: 11px; min-width: 14px; } .ty-count, .ty-piles .t-pile-count { font-size: 13px; } .ty-piles .t-pile-count { bottom: -14px; }
+  .ty-turn { bottom: 76px; } .ty-buttons { width: 128px; bottom: 4px; gap: 4px; } .ty .t-controls { gap: 4px; } .t-table .ty .t-controls > .t-button, .t-table .ty .ty-small { min-height: 32px; padding: 0 3px; font-size: 14.5px; } .t-table .ty .t-controls > .t-undo { width: 50px; font-size: 13px; }
   .ty .mx-asked p, .ty-asks { font-size: 14px; } .ty .mx-asked .t-button, .t-table .ty-offer .mx-answers .t-button { min-height: 44px; padding: 4px 10px; font-size: 15px; }
   .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) { right: 6px; top: 6px; width: 170px; max-width: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 9px; transform: none; } .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) > div { gap: 5px; } .ty .mx-asked:not(.mx-ends) .mx-answers { margin: 0; } .ty .mx-asked:not(.mx-ends) .mx-answers > .t-button { flex: 1 1 auto; }
   .ty-ask:not([data-stands=middle]) .mx-asked > .mx-asked-from { width: 100%; height: 34px; } .ty .mx-asked[data-about] > span { width: 62px; margin: auto; }
