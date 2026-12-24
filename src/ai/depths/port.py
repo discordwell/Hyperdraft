@@ -222,7 +222,8 @@ def _turns_up(sea: Sea, move: Move) -> bool:
 
 
 def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
-    """For every card, boat and dark shape the seat can do nothing with, one disabled action that says why."""
+    """For every card, boat and dark shape the seat can do nothing with, one disabled action that says why; and for a boat that can do
+    something, the dive it has not the Sonar for."""
     if sea.shot is not None:
         return []
     me, side = sea.active, sea.sides[sea.active]
@@ -245,8 +246,14 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
                    "own boat below or empty": "You have no other boat that could rise or load",
                    "own boat at Crush": "You have no boat at Crush"}.get(card.aim, "It needs a boat of yours and an enemy you can see")
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
+    dear = f"Diving costs {sea.dive_price(me)} Sonar. You have {side.sonar}" if side.sonar < sea.dive_price(me) else ""
     for boat in sea.boats.values():
+        dives = (dear and boat.side == me and boat.card.kind == C.BOAT and not boat.fresh and not boat.moved
+                 and boat.depth < boat.card.floor and sea.has_room(me, boat.depth + 1))
         if boat.id in able:
+            if dives:
+                down = Move("dive", boat.id, depth=boat.depth + 1)
+                out.append(Action(move_id(down), words(sea, down, me), "dive", source=boat.id, placement=f"depth_{down.depth}", disabled_reason=dear))
             continue
         name = _capital(named(sea, boat, me))
         if boat.side == me and boat.card.kind == C.BOAT:
@@ -258,7 +265,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
                 why = "You see no enemy boat"
             else:
                 why = "What you see is out of its reach"
-            out.append(Action(f"fire:{boat.id}", name, "fire", source=boat.id, disabled_reason=why))
+            out.append(Action(f"fire:{boat.id}", name, "fire", source=boat.id, disabled_reason=f"{why}. {dear}" if dives else why))
         elif boat.side != me and not sea.seen(boat):
             why = f"Looking costs {sea.price(boat)} Sonar. You have {side.sonar}"
             out.append(Action(f"look:{boat.id}", f"Look at {named(sea, boat, me)}", "look", targets=(boat.id,), disabled_reason=why))

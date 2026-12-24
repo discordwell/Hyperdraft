@@ -76,6 +76,20 @@ it.each([60, 180, 230, 330, 380])('a boat let go at a depth it can go to goes th
   await waitFor(() => expect(sent).toEqual(['rise:f0']));
 });
 
+// On 2026-12-24 a player whose Sonar was spent saw only the way up, and thought that there was no way down.
+it('shows the way down with its price where the Sonar for it is missing, and says so to who goes there', async () => {
+  const sea = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, dive: 1 } } }, why = 'Diving costs 1 Sonar. You have 0';
+  const sent = open(sea, [rise, { ...dive, why_not: why as never }]);
+  const boat = await flagship(), down = () => document.querySelector<HTMLElement>('[data-place=depth_3]')!;
+  tap(boat, 100, height(2));
+  await waitFor(() => expect(down().querySelector('.dp-step [data-is=sonar]')?.textContent).toBe('1'));
+  expect(down().dataset.poor).toBeDefined();
+  expect(document.querySelector('[data-place=depth_1] .dp-step [data-is=sonar]')).toBeNull();
+  await act(async () => tap(document.querySelector('.dp')!, 200, height(3)));
+  expect(document.querySelector('.t-note')?.textContent).toBe(why);
+  expect(sent).toEqual([]);
+});
+
 // On 2026-12-23 a player took the dive that a first tap shows for done, ended the turn, and had not dived.
 it('says on a phone that what is shown is not done yet, until the second tap does it', async () => {
   const sent = open(dealt, [rise, dive]);

@@ -515,6 +515,24 @@ def test_a_boat_held_over_what_it_cannot_fire_at_hears_why():
     assert "far" in why["Triton"] and "see" in why["Deep Lurker"]
 
 
+def test_a_dive_that_nobody_can_pay_for_says_what_it_costs():
+    """On 2026-12-24 a player whose Sonar was spent saw only the way up, and thought that there was no way down."""
+    def dives(s: C.Sea) -> dict[str, Any]:
+        return {a.source: a for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.kind == "dive"}
+
+    s = sea({"Wolf Cub": MID, "Hammerhead": DEEP}, sonar=0)
+    assert dives(s)["Wolf Cub"].placement == "depth_3" and "costs 1 Sonar" in dives(s)["Wolf Cub"].disabled_reason
+    assert "Hammerhead" not in dives(s)  # it can go no deeper, whatever is paid
+    s.boats["Wolf Cub"].moved = True
+    assert "Wolf Cub" not in dives(s)
+    s = sea({"Wolf Cub": MID}, sonar=1)
+    assert dives(s)["Wolf Cub"].disabled_reason is None
+    s = sea({"Coastal Raider": SURFACE}, sonar=0)
+    s.boats["Coastal Raider"].loaded = False  # nothing else is open to it: one reason, with both
+    why, = {a.disabled_reason for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.source == "Coastal Raider"}
+    assert "next turn" in why and "costs 1 Sonar" in why
+
+
 def test_a_quick_boat_is_not_told_that_it_has_to_wait():
     """2026-12-24: launched and with no enemy in sight, Wolf Admiral said "It fires and moves from your next turn on"."""
     s = sea({"Wolf Admiral": MID, "Wolf Cub": MID}, {"Triton": DEEP})

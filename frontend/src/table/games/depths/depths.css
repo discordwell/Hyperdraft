@@ -10,14 +10,14 @@
 .dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: var(--dp-sea); color: var(--dp-salt); }
 .dp-sea { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
-.dp-depth[data-can] { pointer-events: auto; }
+.dp-depth:is([data-can], [data-poor]) { pointer-events: auto; }
 .dp .dp-depth::after { display: none; }
 /* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
    what lies in the other half is fired at, or says why it cannot be. */
 .dp-open { position: absolute; inset: 0 auto 0 0; }
 .dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
-.t-play[data-holding] .dp-depth[data-can] .dp-depth-name { opacity: .75; }
+.t-play[data-holding] .dp-depth:is([data-can], [data-poor]) .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }
 .dp-mark { position: absolute; width: 34px; height: 54px; margin: -28px 0 0 -6px; }
 .dp-step { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(rgb(12 34 42 / .8), rgb(12 34 42 / 0) 70%); animation: t-in .15s; }
@@ -25,6 +25,8 @@
 .dp-step[data-down] svg:first-child { transform: scaleY(-1); }
 .dp-step .dp-again { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 74px; height: 74px; stroke-width: 4; } .dp-step .dp-again circle:not(:last-child) { display: none; } .dp-step .dp-again circle:last-child { stroke-width: 4; opacity: 1; } /* the arrow is in its middle */
 .dp-depth[data-aimed] .dp-step svg { stroke: #ffe2a0; }
+.dp-step > .dp-plate { position: absolute; left: 74%; top: 50%; translate: 0 -50%; } /* what it costs */
+.dp-depth[data-poor] .dp-step > * { opacity: .5; }
 .dp-boat > .dp-again, .dp-boat + .dp-again, .dp-sea-tap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .dp-boat:not([data-told], [data-lensed]) > .dp-again, .dp-boat + .dp-again { top: calc(var(--s0) * -.72); } /* over its numbers, where they are not over the finger */
 .dp-sea-tap { z-index: 21; pointer-events: none; }
