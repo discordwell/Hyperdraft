@@ -4,6 +4,7 @@ import { coldstart } from './coldstart.mjs'
 import { fall } from './fall.mjs'
 import { onecable } from './onecable.mjs'
 import { rake } from './rake.mjs'
+import { shuts } from './shuts.mjs'
 
 /** A rule is an object with any of these. Each gets the state with her in the chair, `s.him` is he, and changes the state it gets; `them(s, fn)` of ../duel.mjs does something in his chair.
  *  begins(s)              the match begins: everybody lies there, nobody has ordered.
@@ -22,6 +23,6 @@ import { rake } from './rake.mjs'
  *  armor: so much more on every side, firm: nobody pushes it, until: the turn in which it is free of all this, for whoever looks ahead
  *  (the rule itself takes `bound` away then), and whatever else the rule wants to remember }. The first five work by themselves, in what is done and in what is told.
  *  A bay sleeps while `shut[b]` is a number, set anew in `turns`: so many turns until it is awake. Nothing leaves it, nothing goes in, and a gun in it is silent. */
-const all = () => ({ coldstart, fall, onecable, rake })
+const all = () => ({ coldstart, fall, onecable, rake, shuts })
 const NONE = {}
 export const rule = (s) => (s.captain?.end ? all()[s.captain.end] : null) ?? NONE

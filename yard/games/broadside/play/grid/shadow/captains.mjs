@@ -101,13 +101,14 @@ export const CAPTAINS = [[
     does: 'He sends all of it in one turn from one side, and two Launchers send from the other. Wait, and he comes for you.',
     asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only. Do not wait either: after a few turns he comes for you.',
     deck: [...n(3, 'torpedo2', 'slow2'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'destroyer', 'grapple2')] },
-  { id: 'onecable', name: 'One Cable', hull: 15, parts: ['gundeck', 'bowTugs'], temper: like('wall', { near: 7, pull: 3, guns: 4, stern: 24, bow: 2, care: 10, wish: { closed: 10, along: 8 } }), far: 3, at: [14, -8, 2], rubble: [...rock(6, 6), ...rock(18, 2)], stays: 1, last: LAST,
-    end: 'onecable',
-    ...comes(8, like('wall', { near: 5, pull: 4, care: 7, bite: 12, guns: 4, stern: 24, ram: 20, wish: { closed: 10, along: 12 } })),
+  { id: 'onecable', name: 'One Cable', hull: 20, parts: ['gundeck', 'bowTugs', 'bulkheads'] /* the cable takes the ships that would stop his torpedoes, and drags her until his guns see a side without armor. With guns alone he cost 0.7 to 1.2 of 12, with these torpedoes 3.9 (The Salvo 4.4). With a Magazine 4.5, but 13 turns of 8 or more in 100 matches and no answer the turn before to 5 of them; so none in 34 (24 December 2026) */,
+    temper: like('salvo', { near: 8, pull: 2, salvo: 8, alone: 0, guns: 3, stern: 20, hunt: 2, wish: { along: 10, closed: 6 } }) /* hunt: he swings and goes so that the cable comes over what she has out (letter 51 of the lead: "so that the cable is his weapon and not only the ground"): it cuts 1.5 of her ships a match, and 1.0 when he does not care */,
+    far: 3, at: [14, -8, 2], rubble: [...rock(6, 6), ...rock(18, 2)], stays: 1, last: LAST, end: 'onecable',
+    ...comes(7, like('salvo', { near: 6, pull: 4, care: 7, bite: 12, salvo: 8, alone: 1, guns: 4, stern: 20, hunt: 2, wish: { along: 12 } })),
     // the owner's side, 24 December 2026; "whatever is between you" in their words: torpedoes are not cut
     does: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you.',
     asks: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you. Swing, and he stays where he is for that turn: then your torpedoes find him. Send small ships to his far side.',
-    deck: [...n(3, 'gun2'), ...n(2, 'gun', 'close2', 'corvette2', 'hold2'), ...n(1, 'over', 'torpedo2', 'seal2', 'grapple2')] },
+    deck: [...n(3, 'torpedo2', 'gun2'), ...n(2, 'slow2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'close2', 'grapple2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
   { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult', 'rail', 'patrol', 'bunkers'], brings: ['bombers'] /* what works twice is out from the start, and with Long Tanks it reaches her: without them 1.7 of 12. His Bombers are plain, all of them: bettered ones cost her 3.9, these 3.5 (23 December, the same 90 decks) */, temper: like('hangar', { near: 9, hunt: 1.6, care: 11, wish: { guarded: 10 } }), far: 3, at: [20, -9, 2], mass: [11, -5],
@@ -140,9 +141,15 @@ export const CAPTAINS = [[
     deck: [...n(3, 'corvette2'), ...n(2, 'gun2', 'bombers2', 'frigate2'), ...n(1, 'destroyer', 'fighters2', 'lead2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
 /** The Other One with the ship she lost last: the same body and the same mind, and his cards and parts are hers (left.mjs). He stands at the end only in a run that was begun with a lost ship. What he has, in the lead's words. (Letters 46 and 47 of the lead, 24 December 2026.) */
-CAPTAINS[2].push({ ...CAPTAINS[2].find(({ id }) => id === 'other'), id: 'otherLost', heir: 1,
+CAPTAINS[2].push({ ...CAPTAINS[2].find(({ id }) => id === 'other'), id: 'otherLost', great: 'other' /* in the same ship */, heir: 1,
   does: 'A ship like yours, with the deck and the parts of the last ship you lost, two ships already out. On turn five his Bulkheads close, and he is the faster one.',
   asks: 'A ship like yours, a Frigate and Fighters already out, with the deck and the parts of the last ship you lost. On turn five his Bulkheads close, and from then on he is the faster one: hurt him before that, or have the ships for a long match.' })
+/** His third way: he shuts (ends/shuts.mjs), as on every map. The same ship without the Ram, and a deck of his own for near fights. (The lead, 24 December 2026.) */
+CAPTAINS[2].push({ id: 'shuts', great: 'other' /* as the map has shown him */, name: 'The Other One', way: 'Ice Wall', end: 'shuts', hull: 16, parts: ['crew', 'bowTugs', 'rail', 'deck2'] /* with the Ram, and with bettered ships, he cost 7.8 to 8.4 and beat her in 28 to 30 of 40: she could not get at him from far off, and near him he rammed */, temper: like('ram', { care: 10, ram: 8, stern: 12, salvo: 4, ships: 1.1, guns: 1.2, nerve: 0.5, wish: { facing: 6 } }), far: 3, at: [24, 6, 2], stays: 1, last: LAST,
+  ...comes(5, like('ram', { near: 4, pull: 5, care: 7, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2, wish: { facing: 6, meet: 6 } })), later: { from: 5, parts: ['bulkheads'] }, brings: ['frigate', 'fighters'],
+  does: 'Every turn he pushes more ice between you. Only her bow opens a way through it.',
+  asks: 'Every turn he pushes more ice between you, and no shot and no torpedo gets through. Only her bow opens a way, and that way stays open; his own bow is worn from pushing, so hit him there.',
+  deck: [...n(2, 'corvette2', 'torpedo', 'bombers', 'fighters'), ...n(1, 'corvette', 'frigate2', 'frigate', 'destroyer', 'grapple', 'ahead', 'slow2')] })
 /** Whoever is met an act later than his own has grown, as she has: `again` of him, { now, parts, deck } and what else is different. He is the same captain with the same trick, and `now` says in a sentence what he has that he had not. His id is his own and a 2, with a hull of its own in tuning.mjs. (Letter 24, 23 December 2026: with the deck and the hull of act 1 four of the seven cost her under 1 of 12 in act 2.) */
 export const AGAIN = CAPTAINS.flat().filter((c) => c.again).map(({ again: { now, ...more }, ...c }) => ({ ...c, ...more, id: `${c.id}2`, first: c.id, now, does: `${c.does} ${now}`, asks: `${c.asks} ${now}` }))
 for (const c of [...CAPTAINS.flat(), ...AGAIN]) c.hull = HULL[c.id] ?? c.hull
