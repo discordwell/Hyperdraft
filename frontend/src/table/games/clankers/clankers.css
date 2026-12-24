@@ -40,6 +40,7 @@
 .clk-will[data-side='-1'].t-then { transform: translate(-1.44em, -1.14em) scale(.76); }
 .clk-will[data-gone].t-then { scale: 1.2; }
 .clk-ring { animation: clk-ring .16s; }
+.clk-below { animation: clk-ring .16s; }
 .clk-sign .clk-ring { inset: -.6em; width: 3.6em; height: 3.6em; }
 .clk-ring > * { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
@@ -411,9 +412,9 @@
   .clk-plate[data-order] > b { font-size: 1.35em; } .clk-plate[data-order] > b > .clk-sign { font-size: .7em; }
   .clk-plate[data-order] > p { -webkit-line-clamp: 4; }
   .clk-core[data-side=you] .clk-if { right: -1.16em; }
-  .clk-core .clk-will.t-then { transform: translate(1.16em, -1.34em) scale(.76); } /* whole, at the edge of the screen */
+  .clk-core .clk-will.t-then { transform: translate(.98em, -1.42em) scale(.76); } /* whole, at the edge of the screen */
   .clk-core .clk-will[data-gone].t-then { scale: 1; }
-  .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-1.16em, -1.34em) scale(.76); }
+  .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-.98em, -1.42em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
   .clk-item .clk-does { right: auto; left: 0; }
