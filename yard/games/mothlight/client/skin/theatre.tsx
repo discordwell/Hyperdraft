@@ -300,6 +300,7 @@ export function Crossing(props: StageProps) {
     if (failed || surface === null || host === null) return;
     const { clock, replay, table } = latest.current;
     const stay = makeStay();
+    let here: readonly Place[] = [];
     /** The page's own place, once it can be stood in. */
     const saidNow = (): Said | null => {
       const { [AT]: at, [DOES]: does, [WARMED]: warmed, [DEED]: deed, [PACE]: pace } = latest.current.scene.scenery ?? {};
@@ -344,7 +345,7 @@ export function Crossing(props: StageProps) {
     /** Who has fallen since the fight last stood still. */
     const out = new Set<string>();
     /** Who can still come into this fight, or stand in the next, as the show knows them; and whether their bodies are all built. */
-    let coming: readonly string[] = [], places: readonly Place[] = [], here: readonly Place[] = [], met = false, stepped = 0;
+    let coming: readonly string[] = [], places: readonly Place[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe, coveredAt = NEVER, slept = true;
 
