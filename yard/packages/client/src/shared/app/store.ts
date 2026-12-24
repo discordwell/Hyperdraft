@@ -28,7 +28,7 @@ import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timelin
 import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent, stageSettled } from "./stage.ts";
-import { castFigure } from "../assets/resolve.ts";
+import { castFigure, wearing } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -58,9 +58,11 @@ export type EndGuard = "kills" | "ask";
 /**
  * `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. `figure`: the
  * person a cast enemy is drawn as (art top-up 3: the Debtor as June Lacey or one of three yard men), fixed as it comes
- * in (resolve.ts `castFigure`), or null for its own kind's art.
+ * in (resolve.ts `castFigure`), or null for its own kind's art. `coat`: how many in this fight wore that picture before him,
+ * the beaten among them (stage/coats.ts). `floor`: how many lots of them had come into an emptied room before his
+ * (layout/encounter.ts `enemyCentres`).
  */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null; readonly coat: number; readonly floor: number };
 
 
 /** A card's reference is its held explanation (shared/ui/TipLayer.tsx), which every card face opens. */
@@ -610,37 +612,58 @@ export class Store {
     let fresh = false;
     for (const o of obs)
       if (o.screen.view === "encounter") {
-        const standing = o.screen.enemies.map((e) => e.uid);
         // In the order they came in (uids rise as enemies arrive), so the first of three yard men takes the first figure.
         for (const e of [...o.screen.enemies].sort((a, b) => a.uid - b.uid)) {
           const had = this.enemies.get(e.uid);
           if (had !== undefined && had.maxHp === e.maxHp) continue;
-          this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy, figure: had?.figure ?? castFigure(e.enemy, e.cast, this.figuresOf(standing, e.uid)) });
+          const seen = had ?? this.seen(e.uid, e.enemy, e.cast, o.screen.enemies.map((x) => x.uid));
+          this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy, figure: seen.figure, coat: seen.coat, floor: seen.floor });
           fresh = true;
         }
       }
     if (fresh) this.known = new Map(this.enemies);
   }
 
-  /** The figures the enemies `standing` are drawn as, `except` one of them. */
-  private figuresOf(standing: readonly number[], except: number): readonly string[] {
-    return standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? [])));
+  /**
+   * What tells enemy `uid`, new here, from those before him in this fight: a figure none of them has, while his kind has one
+   * left, else the coat of the next to wear it. Regression (2026-12-24): of the beaten nothing was counted,
+   * and the next man was the same man.
+   */
+  private seen(uid: number, enemy: string, cast: string | null, standing: Iterable<number>): Pick<KnownEnemy, "figure" | "coat" | "floor"> {
+    const before = [...this.enemies].flatMap(([u, k]) => (u === uid ? [] : [k]));
+    const figures = (them: readonly KnownEnemy[]): readonly string[] => them.flatMap((k) => k.figure ?? []);
+    const there = new Set(standing);
+    // One with a name of his own who comes back is the same man.
+    const figure = castFigure(enemy, cast, figures(before)) ?? (cast === null ? null : castFigure(enemy, cast, figures([...this.enemies].flatMap(([u, k]) => (u !== uid && there.has(u) ? [k] : [])))));
+    return { figure, coat: wearing(before, figure ?? enemy), floor: Math.max(0, ...before.map((k) => k.floor)) };
   }
 
   /**
    * An enemy no screen shows: one that comes in during a spend that also closes the case (held symbols filling the next
    * beat as the Jungle's bull walks in). Its event says its kind, so it is named as the log names it ("Yard Bull 3"),
-   * never "Enemy 3" (game2-check, 2026-12-04).
+   * never "Enemy 3" (game2-check, 2026-12-04). Whoever comes into a room his mates before him have been cleared out of is
+   * of the next lot (`KnownEnemy.floor`).
    */
-  private learnArrivals(events: readonly LogEntry[], after: Observation): void {
+  private learnArrivals(events: readonly LogEntry[], before: Observation): void {
     let fresh = false;
-    const standing = after.screen.view === "encounter" ? after.screen.enemies.map((e) => e.uid) : [];
+    const standing = new Set<number>(before.screen.view === "encounter" ? [...before.screen.enemies, ...(before.screen.down ?? [])].map((e) => e.uid) : []);
+    let floor = Math.max(0, ...[...standing].map((uid) => this.enemies.get(uid)?.floor ?? 0));
+    let been = standing.size > 0;
     const walk = (list: readonly LogEntry[]) => {
       for (const x of list) {
         if ("block" in x) walk(x.children);
-        else if (x.e === "arrived" && !this.enemies.has(x.enemy)) {
+        else if (x.e === "encounterStarted") {
+          standing.clear();
+          floor = 0;
+          been = false;
+        } else if (x.e === "defeated" && x.up === undefined) standing.delete(x.enemy);
+        else if (x.e === "arrived") {
+          if (been && standing.size === 0) floor++;
+          standing.add(x.enemy);
+          been = true;
           const name = this.game.content.enemies[x.def]?.name ?? x.def;
-          this.enemies.set(x.enemy, { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, figure: castFigure(x.def, x.cast, this.figuresOf(standing, x.enemy)) });
+          const known = this.enemies.get(x.enemy) ?? { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, ...this.seen(x.enemy, x.def, x.cast, standing) };
+          this.enemies.set(x.enemy, { ...known, floor });
           fresh = true;
         }
       }
@@ -1317,7 +1340,7 @@ export class Store {
       this.known = new Map();
       this.learnEnemies(r.after);
     } else this.learnEnemies(r.before, r.after);
-    this.learnArrivals(r.replay.events, r.after);
+    this.learnArrivals(r.replay.events, r.before);
     this.before = r.before;
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
@@ -1680,6 +1703,7 @@ export class Store {
     if (this.selected !== null) {
       this.caseName = null;
       this.status = null;
+      this.timeline.comeOn();
     }
     this.emit();
   }
@@ -1689,11 +1713,13 @@ export class Store {
    * was up lies down. Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice.
    */
   carries(): void {
+    this.timeline.comeOn();
     if (this.status !== null) this.setStatus(null);
     if (this.selected !== null) this.select(null);
   }
 
   aim(uid: CardUid, stops = false): void {
+    this.timeline.comeOn();
     this.selected = uid;
     this.caseName = null;
     this.aiming = uid;
@@ -1773,8 +1799,13 @@ export class Store {
     if (back.uncounts !== null) writePast(this.deps.storage, (this.pastNow = withoutRun(storedPast(this.deps.storage) ?? this.pastNow, back.uncounts)));
     const obs = s.obs();
     const sameTurn = was.screen.view === "encounter" && obs.screen.view === "encounter" && was.screen.turn === obs.screen.turn && was.run.day === obs.run.day && was.run.act === obs.run.act;
-    if (sameTurn) this.timeline.reset(s.view());
-    else this.standsAgain(s, back.place);
+    if (sameTurn) {
+      this.timeline.back(s.view());
+      // Whoever had not come in yet is nobody again, and his number may be another's.
+      this.enemies = new Map(back.place?.known ?? this.enemies);
+      this.known = new Map(this.enemies);
+      this.learnEnemies(obs);
+    } else this.standsAgain(s, back.place);
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);

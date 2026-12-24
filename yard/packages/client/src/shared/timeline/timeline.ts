@@ -17,7 +17,7 @@ import { blowsIn } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { CARD_TO_HAND, HAND_OUT_EVERY, LAST_CONTACT, beatTimings, blockTiming, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { CARD_TO_HAND, HAND_OUT_EVERY, LAST_CONTACT, LIES_SEEN, beatTimings, blockTiming, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
@@ -59,7 +59,7 @@ export type Replay = {
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
 
-type MutCue = { cue: Cue; at: number; dur: number; seq: number; view: View };
+type MutCue = { cue: Cue; at: number; dur: number; seq: number; view: View; waits?: number };
 
 type LayoutState = {
   t: number;
@@ -93,6 +93,8 @@ type LayoutState = {
   closes: number | null;
   /** When the last card of the old hand has left it: the new one is not dealt before. */
   handOut: number;
+  /** When the last man to leave the fight in a play of his began to. */
+  fell: number | null;
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -117,6 +119,8 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     s.t = Math.max(s.t, p.from + p.need);
     p.need = 0;
   }
+  const comes = (e.e === "waveIn" || e.e === "arrived") && s.fell !== null ? Math.max(0, s.fell + LIES_SEEN - s.t) : 0;
+  s.t += comes;
   const attach = tm.attach === true;
   const at = attach ? s.anchorAt : s.t;
   if (attach) s.t = Math.max(s.t, at + tm.gap);
@@ -129,6 +133,8 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   if (blow?.fells === "last") s.closes = e.e === "hit" ? at + LAST_CONTACT : Math.max(s.closes ?? 0, at + tm.gap);
   s.view = foldOne(s.view, e, s.statuses);
   push(s, { t: "event", event: e, within, actor, ...(blow === undefined ? {} : { blow }) }, at, tm.dur);
+  if (comes > 0) s.cues.at(-1)!.waits = comes;
+  if (e.e === "defeated" && e.up === undefined && (within.includes("play") || within.includes("spend"))) s.fell = at;
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
   s.afterHit = e.e === "hit" || (attach && s.afterHit);
   s.prev = e;
@@ -240,7 +246,7 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null, handOut: 0 };
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null, handOut: 0, fell: null };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);
@@ -251,7 +257,7 @@ export function layoutReplay(from: View, events: readonly EventBlock[], beats: r
   layoutEntries(events, [], null, s);
   const f = speedFactor[speed];
   const total = Math.max(s.t, s.busyUntil) * f;
-  const cues = s.cues.map((c): TimedCue => ({ cue: c.cue, at: c.at * f, dur: c.dur * f, seq: c.seq, view: c.view }));
+  const cues = s.cues.map((c): TimedCue => ({ cue: c.cue, at: c.at * f, dur: c.dur * f, seq: c.seq, view: c.view, ...(c.waits === undefined ? {} : { waits: c.waits * f }) }));
   return { cues, total };
 }
 
@@ -288,6 +294,7 @@ export class Timeline {
   private readonly listeners = new Set<(d: Delivered) => void>();
   private readonly settleListeners = new Set<(s: Settled) => void>();
   private readonly dropListeners = new Set<() => void>();
+  private readonly backListeners = new Set<() => void>();
   speed: Speed = "normal";
   /** The last replay's fold check (SPEC §14.2 foldOk). */
   lastFoldOk = true;
@@ -343,6 +350,12 @@ export class Timeline {
     return () => this.settleListeners.delete(fn);
   }
 
+  /** `fn` is called whenever a step of the turn he is in is taken back (`back`), before the page shows it: no cue says so. */
+  onBack(fn: () => void): () => void {
+    this.backListeners.add(fn);
+    return () => this.backListeners.delete(fn);
+  }
+
   /** `fn` is called whenever what was told is taken back (`drop`): no cue says so. */
   onDrop(fn: () => void): () => void {
     this.dropListeners.add(fn);
@@ -354,6 +367,12 @@ export class Timeline {
     this.end();
     this.presented = view;
     this.lastFoldOk = true;
+  }
+
+  /** Snaps to `view`, where the table stood before a step of this turn. */
+  back(view: View): void {
+    this.reset(view);
+    for (const fn of this.backListeners) fn();
   }
 
   /** Snaps to `view` with the running replay's rest untold: the step it tells was taken back. */
@@ -395,6 +414,16 @@ export class Timeline {
     this.skips++;
     if (this.skips === 1) this.rate = 4;
     else this.finish();
+  }
+
+  /** He takes up his next card: whoever waits until the fallen has been seen (`LIES_SEEN`) comes in at once. */
+  comeOn(): void {
+    if (!this.running) return;
+    const i = this.cues.findIndex((c, n) => n >= this.next && (c.waits ?? 0) > 0);
+    if (i === -1) return;
+    const early = Math.min(this.cues[i]!.waits!, this.cues[i]!.at - this.t);
+    this.cues = this.cues.map((c, n) => (n < i ? c : { ...c, at: c.at - early, ...(n === i ? { waits: 0 } : {}) }));
+    this.total -= early;
   }
 
   /** Jumps the running replay to its end, or to where it stops: the rest folds at once, as snaps. */

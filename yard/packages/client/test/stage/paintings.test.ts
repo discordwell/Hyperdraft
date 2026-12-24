@@ -378,10 +378,11 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
       expect(rig(d, 1).squash.at(land), id).toBeCloseTo(0.07, 3);
       expect(d.fx.some((f) => f.kind === "dust" && f.who === 1 && f.t0 === land), id).toBe(true);
       expect(d.punchDownAt(land), id).toBeCloseTo(CLASS.heavy.punch, 3);
-      // He lies there in his colours for half a second, then ink and the drain.
-      expect(look(d, 1, land + 460), id).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
-      expect(look(d, 1, land + 500).ink, id).toBe(true);
-      expect(rig(d, 1).leaveAt, id).toBeGreaterThan(land + 700);
+      // He lies there in his colours for half a second, then in the dark, as long as the fight goes on.
+      expect(look(d, 1, land + 460), id).toMatchObject({ pose: "defeat", ink: false, drain: 0, value: 1 });
+      d.prune(60_000);
+      expect(look(d, 1, 60_000), id).toMatchObject({ pose: "defeat", ink: false, drain: 0, alpha: 1 });
+      expect(look(d, 1, 60_000).value, id).toBeLessThan(0.6);
     }
   });
 

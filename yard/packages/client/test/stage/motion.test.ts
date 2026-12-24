@@ -790,14 +790,14 @@ describe("a hit taken", () => {
     expect(look(b, 4, 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
     expect(rig(b, 4).value.at(1000 + BOSS_LANDS_MS)).toBe(1);
     expect(rig(b, 4).value.at(3000)).toBeLessThan(0.5);
-    expect(rig(b, 4).leaveAt).toBeGreaterThan(10_000);
-    // Where the fight goes on he clears the floor for the next one; where it ends after all (he bled out) he stays lying.
+    // Where the fight goes on he lies there all the same, and is as dark as the last man once it ends.
     const c = stage([{ uid: 4, id: "ragman", role: "boss" }]);
     c.defeat(4, "killed", 1000);
-    expect(rig(c, 4).alpha.at(3000)).toBe(0);
-    c.encounterEnded("victory", 1400);
-    expect(rig(c, 4).alpha.at(3000)).toBe(1);
-    expect(rig(c, 4).leaveAt).toBeGreaterThan(10_000);
+    c.prune(60_000);
+    expect(look(c, 4, 60_000)).toMatchObject({ pose: "defeat", alpha: 1 });
+    expect(c.moving(60_000)).toBe(false);
+    c.encounterEnded("victory", 60_000);
+    expect(rig(c, 4).value.at(62_000)).toBe(rig(b, 4).value.at(3000));
   });
 
   it("tells a buff, a brace, a stagger and a tremble apart", () => {
@@ -922,7 +922,8 @@ describe("a hit taken", () => {
     d.place(scene([{ uid: 1, id: "goon", x: 900 }]), 0);
     d.defeat(1, "killed", 1000, false, true);
     expect(d.foot(1, 1000)!.light).toBe(1);
-    expect(d.foot(1, 2100)!.light).toBe(0);
+    expect(d.foot(1, 600 + 1000)?.light ?? 0).toBeCloseTo(0, 3);
+    expect(d.foot(1, 2100)).toBeNull();
     expect(look(d, 1, 2100).alpha).toBe(1);
   });
 

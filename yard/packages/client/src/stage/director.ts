@@ -281,8 +281,13 @@ const BEAM_MS = 420;
 
 /** The last man of a fight lies where he fell as the case closes over him: the light goes off him in this, and he is there till the page is gone. */
 const LIGHT_OFF = 300;
-const LIES_ON = 20000;
 const CLOSED_VALUE = 0.3;
+/**
+ * While a fight goes on its beaten lie where they fell, this dark, behind whoever stands: so many at once, and then the one
+ * who has lain longest is gone, in `fades`. Regression (2026-12-24): a man was gone a second after he fell, and
+ * another of his trade stood in his place with all his health.
+ */
+const FALLEN = { value: 0.42, most: 4, fades: 400 } as const;
 /** Whoever gives up at what was laid before him bows his head this long before he goes down; a boss has the time of his reeling for it. */
 const GIVES_UP_MS = 420;
 /** A boss with a painting of it goes down into it over this long. */
@@ -295,8 +300,8 @@ const FIST_STAYS = 400;
  */
 export const FALL_MS = KNEE_MS;
 /**
- * One who falls and is not the last lies there in his colours this long, then his light goes over the drain, on under
- * whatever comes next (durations.ts `defeated`); then those who stand close up beside him.
+ * One who falls and is not the last lies there in his colours this long, then the light goes off him in `FALLEN_DRAIN`, on
+ * under whatever comes next (durations.ts `defeated`); then those who stand close up beside him.
  */
 const FALLEN_HOLD = 470;
 /**
@@ -361,6 +366,8 @@ export type Rig = {
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
+  /** Which coat he has on (coats.ts), 0 as he is painted. */
+  coat: number;
   /** The opening a figure is seen through (a way's, the cab's window), on the canvas: it is drawn clipped to it; null for none. */
   clip: readonly { readonly x: number; readonly y: number }[] | null;
   /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
@@ -427,6 +434,8 @@ export type Rig = {
   walk: Walk | null;
   /** When it leaves the stage (killed or fled), or null while it stays. */
   leaveAt: number | null;
+  /** Beaten, he lies where he fell for as long as the fight stays in this place: from when nothing of him moves and nobody waits for him. Null for whoever does not. */
+  lain: number | null;
   /** When he turned to run out of the fight, or null. */
   flees: number | null;
   /** What was laid before him has beaten him, and not a blow. */
@@ -623,6 +632,8 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     flash: null,
     walk: null,
     leaveAt: null,
+    lain: null,
+    coat: 0,
     flees: null,
     gaveUp: false,
     way: null,
@@ -708,6 +719,11 @@ export class Director {
   private picture = { x: 0, y: 0, w: 1440, h: 810 };
   /** The picture the last scene stood on: a beat that names it again cuts to nothing. */
   private placeNow: { readonly plate: string; readonly mirror: boolean } = { plate: "", mirror: false };
+  private caseNow = "";
+  /** Who lay beaten when he went back (`anew`): whoever had fallen by then lies there again. */
+  private layThere: Rig[] = [];
+  /** A step of this turn was taken back (`stepsBack`), and no scene has been laid out since. */
+  private tookBack = false;
   /** Waves that have come in (`waveIn`): their waiting figures are the enemies now. */
   private readonly cameIn = new Set<number>();
   /**
@@ -776,6 +792,11 @@ export class Director {
     this.width = scene.width;
     this.height = scene.height;
     this.picture = scene.picture;
+    if (scene.plateKey !== this.placeNow.plate || scene.caseId !== this.caseNow) this.leavesThem(t);
+    this.caseNow = scene.caseId;
+    for (const r of this.layThere.splice(0)) if (scene.gone?.has(r.who as number) === true) this.rigs.set(r.who, r);
+    if (this.tookBack) for (const [who, r] of this.rigs) if (r.lain !== null && scene.gone?.has(who as number) !== true) this.rigs.delete(who);
+    this.tookBack = false;
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
     const live = new Set<Who>(["augie"]);
     this.putAugie(scene, t);
@@ -784,7 +805,7 @@ export class Director {
       live.add(e.uid);
       const known = this.rigs.has(e.uid);
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
-      this.rigs.get(e.uid)!.sits = e.sits === true;
+      Object.assign(this.rigs.get(e.uid)!, { sits: e.sits === true, coat: e.coat ?? 0 });
       this.lay(e.uid, e.down === true, known ? t : null);
       this.darken(e.uid, e.dark === true, known ? t : null);
       if (e.rests !== undefined) this.settle(e.uid, e.rests, known ? t : null);
@@ -801,9 +822,11 @@ export class Director {
       if (this.cameIn.has(w.wave)) continue;
       const key = w.key as Who;
       live.add(key);
+      // He keeps the coat he waits in: as he comes the store has counted himself among those who wore his picture.
+      const coat = this.rigs.get(key)?.coat ?? w.coat ?? 0;
       // A cast enemy painted waiting as a person (the Forty-First) stands as that painting (scene.ts `drawn`).
       this.putExtra(key, "waiting", w.drawn ?? w.id, w.drawn !== undefined ? "person" : w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t, w.up === true);
-      Object.assign(this.rigs.get(key)!, { clip: w.clip, face: w.face });
+      Object.assign(this.rigs.get(key)!, { clip: w.clip, face: w.face, coat });
     }
     for (const [who, r] of this.rigs) {
       if (live.has(who) || r.leaveAt !== null) continue;
@@ -846,6 +869,18 @@ export class Director {
       r.height = to?.height ?? r.height * ky;
     }
     this.entries = this.entries.map((e) => ({ ...e, x: now.x + (e.x - was.x) * kx, y: now.y + (e.y - was.y) * ky, height: e.height === null ? null : e.height * ky }));
+  }
+
+  /** The fight goes on in another place: who lies beaten stays behind in the old one. */
+  private leavesThem(t: number): void {
+    const swap = this.swapAt(t);
+    this.layThere = [];
+    for (const r of this.rigs.values()) {
+      if (r.lain === null) continue;
+      r.lain = null;
+      r.leaveAt = swap ?? t;
+      r.alpha.set(r.leaveAt, 0);
+    }
   }
 
   /** When a cut now under way swaps the picture, or null: what changes place unseen waits for it. */
@@ -915,6 +950,7 @@ export class Director {
         this.arrivals.delete(who as number);
         this.walkIn(r, x, arrival.t, arrival.from);
       }
+      this.clears(r, x, t, r.standsAt);
     } else if (r.slot.final() !== x && r.leaveAt === null) {
       // The row changed: slide to the new slot (§8.5 `arrived`: the others slide left to make room); the row's
       // scale follows the slots as they slide (app.ts `rowFit`). After a snap the row is already where it ends. A
@@ -922,8 +958,7 @@ export class Director {
       const shift = Math.abs(r.slot.final() - x);
       if (this.reduced || this.snapped) {
         r.slot.place(x);
-        // With no motion he stands there at once: one who was beaten there is gone, never lying in him.
-        if (this.reduced) for (const f of this.rigs.values()) if (f.leaveAt !== null && Math.abs(f.slot.at(t) - x) < f.height / 2) f.leaveAt = Math.min(f.leaveAt, t);
+        this.clears(r, x, t, t);
       }
       // A hair's shift (the page laying the row out again for the row's new scale) ends the move under way there, or
       // lands at once: never a new eased slide, which restarted many times a second crept the row for seconds (defect 10).
@@ -936,10 +971,25 @@ export class Director {
         const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
         r.slot.to(at, ms, x, gaitOf(r, steps));
         this.stride(r, at, ms, steps);
+        this.clears(r, x, t, at + ms);
       }
     }
     r.height = height;
     r.feetY = y;
+  }
+
+  /** `r` stands at `x` from `at` on: one who was beaten there is gone by then, never lying in him. */
+  private clears(r: Rig, x: number, t: number, at: number): void {
+    for (const f of this.rigs.values()) {
+      if (f === r || f.kind !== "fighter" || f.leaveAt === null || f.flees !== null || Math.abs(f.slot.at(t) - x) >= f.height / 2) continue;
+      if (this.reduced || this.snapped || at <= t) f.leaveAt = Math.min(f.leaveAt, t);
+      else if (f.lain !== null) {
+        const from = Math.max(at - FALLEN.fades, f.lain, t);
+        f.alpha.to(from, FALLEN.fades, 0, ease.inOut);
+        f.leaveAt = from + FALLEN.fades;
+      } else continue;
+      f.lain = null;
+    }
   }
 
   /**
@@ -1103,7 +1153,7 @@ export class Director {
   private exitsEnd(): number {
     let end = Number.NEGATIVE_INFINITY;
     // One who runs has left his place as soon as he has turned.
-    for (const r of this.rigs.values()) if (r.leaveAt !== null && r.kind === "fighter") end = Math.max(end, r.flees === null ? r.leaveAt : r.flees + beat.walk);
+    for (const r of this.rigs.values()) if (r.leaveAt !== null && r.kind === "fighter") end = Math.max(end, r.lain ?? (r.flees === null ? r.leaveAt : r.flees + beat.walk));
     return end;
   }
 
@@ -2647,21 +2697,23 @@ export class Director {
     // Whoever is painted beaten goes down into that painting on his own legs, by the joints of the body he stands in: he
     // stood upright and sat there in the next frame (2026-12-24).
     const sinks = falls && !jointed && this.env.jointed?.(uid, "goes") === true;
-    // The last man of a fight, and a boss, stay lying: no ink and no wipe, the light goes.
-    const lies = how === "killed" && (last || boss) && (falls || jointed);
+    const paint = falls && !jointed && mannerOf(r.id) !== null;
+    const lies = how === "killed" && (falls || jointed) && !paint;
     if (this.reduced) {
       if (how === "killed") r.pose.cut(t, falls || jointed ? "defeat" : "hit");
-      if (lies) r.value.place(CLOSED_VALUE);
-      r.leaveAt = t + (!lies ? beat.reducedHold : last ? LIES_ON : FALLEN_HOLD);
+      if (lies) {
+        r.value.place(last ? CLOSED_VALUE : FALLEN.value);
+        this.stays(r, t);
+      } else r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && falls && !jointed && mannerOf(r.id) !== null) {
+    if (how === "killed" && paint) {
       // One who is paint runs down off his own picture in his own colours: there is no man in him to go dark.
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
       r.drain.to(t + RUN.from, RUN.ms, 1, ease.in);
       r.leaveAt = t + RUN.from + RUN.ms;
-    } else if (lies) {
+    } else if (lies && (last || boss)) {
       const ms = jointed || sinks ? FALL_LANDS_MS : boss ? BOSS_FALL : FALL_MS;
       const goes = boss ? t + BOSS_LANDS_MS - ms : r.gaveUp ? t + GIVES_UP_MS : t;
       if (r.gaveUp) r.knock.set(t, r.knock.at(t));
@@ -2673,23 +2725,15 @@ export class Director {
         r.tilt.to(t, 140, -this.lv(5 * DEG), ease.out).to(t + 140, goes - t - 140, this.lv(4 * DEG), ease.inOut).to(goes, 90, 0, ease.in);
       }
       this.goesDown(r, goes, ms, sinks);
-      r.value.to(goes + ms, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
-      // The fight goes on without him: the floor is clear again before the next one stands on it.
-      const clears = goes + ms + LIGHT_OFF + FALLEN_HOLD;
-      if (!last) r.alpha.to(clears, FALLEN_DRAIN, 0, ease.inOut);
-      r.leaveAt = last ? t + LIES_ON : clears + FALLEN_DRAIN;
-    } else if (how === "killed" && (falls || jointed)) {
+      r.value.to(goes + ms, LIGHT_OFF, last ? CLOSED_VALUE : FALLEN.value, ease.inOut);
+      this.stays(r, goes + ms + LIGHT_OFF + (last ? 0 : FALLEN_HOLD + FALLEN_DRAIN));
+    } else if (lies) {
       const ms = jointed || sinks ? FALL_LANDS_MS : FALL_MS;
       this.goesDown(r, t, ms, sinks);
-      // Held in colour on the floor, then ink and the drain, which runs on past the 400 ms beat (it holds no press).
-      // A body is let through whole: the drain wipes from the top down, and lying it has no height to wipe.
-      const ink = t + ms + FALLEN_HOLD;
-      if (jointed || sinks) r.alpha.to(ink + 30, FALLEN_DRAIN, 0, ease.inOut);
-      else {
-        r.ink.cut(ink, true);
-        r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
-      }
-      r.leaveAt = ink + 30 + FALLEN_DRAIN;
+      // Held in colour on the floor, then the light goes, on past the 400 ms beat (it holds no press).
+      const dims = t + ms + FALLEN_HOLD + 30;
+      r.value.to(dims, FALLEN_DRAIN, FALLEN.value, ease.inOut);
+      this.stays(r, dims + FALLEN_DRAIN);
     } else if (how === "killed") {
       r.pose.cut(t, "hit");
       r.knock.set(t, r.knock.at(t));
@@ -2702,6 +2746,28 @@ export class Director {
     } else {
       this.runsOff(r, t);
     }
+  }
+
+  /** He lies there from `lain` on. */
+  private stays(r: Rig, lain: number): void {
+    r.leaveAt = Number.POSITIVE_INFINITY;
+    r.lain = lain;
+    const all = [...this.rigs.values()].filter((f) => f.lain !== null).sort((a, b) => a.lain! - b.lain!);
+    for (const f of all.slice(0, -FALLEN.most)) {
+      const from = Math.max(lain, f.lain!);
+      f.lain = null;
+      f.leaveAt = this.reduced ? from : from + FALLEN.fades;
+      if (!this.reduced) f.alpha.to(from, FALLEN.fades, 0, ease.inOut);
+    }
+  }
+
+  /** Beaten in what a press jumped over: he lies there with no fall seen. */
+  lies(uid: number): void {
+    const r = this.rigs.get(uid);
+    if (r === undefined || r.leaveAt !== null || mannerOf(r.id) !== null || !(this.has(r, "defeat") || this.env.jointed?.(uid, "defeat") === true)) return;
+    if (this.lamp === uid) this.lamp = null;
+    r.value.place(FALLEN.value);
+    this.stays(r, Number.NEGATIVE_INFINITY);
   }
 
   /**
@@ -2802,11 +2868,11 @@ export class Director {
     const a = this.rigs.get("augie");
     if (result === "victory") {
       this.light("augie", t);
-      // A boss no blow felled (he bled out) was to clear the floor for the next one: nobody comes, and he stays lying.
+      // The case closes over all who lie there.
       for (const r of this.rigs.values()) {
-        if (r.role !== "boss" || r.kind !== "fighter" || r.leaveAt === null || r.pose.final() !== "defeat") continue;
-        r.alpha.set(t, r.alpha.at(t));
-        r.leaveAt = t + LIES_ON;
+        if (r.lain === null || r.value.final() === CLOSED_VALUE) continue;
+        if (this.reduced) r.value.place(CLOSED_VALUE);
+        else r.value.to(t, LIGHT_OFF, CLOSED_VALUE, ease.inOut);
       }
       // Those a step's stamp has put in the dark stay there (`stamped`); the stamp on the file is felt (`CLOSED_AT`).
       for (const r of this.rigs.values()) if (r.value.final() === CLOSED_VALUE) r.pool.to(t, 0, 0);
@@ -2838,8 +2904,10 @@ export class Director {
     if (r === undefined) return null;
     // The bar of one who runs stays where he stood, and goes out as he turns.
     if (r.flees !== null) return { off: 0, comes: false, light: Math.max(0, 1 - (t - r.flees) / (2 * RUNS.turns)), runs: true };
-    // One who stays lying keeps his body and loses the light.
-    const lit = r.value.final() === CLOSED_VALUE ? (r.value.at(t) - CLOSED_VALUE) / (1 - CLOSED_VALUE) : 1;
+    // One who stays lying keeps his body and loses the light, and his bar goes out with it.
+    if (r.lain !== null && t >= r.lain) return null;
+    const dark = r.value.final();
+    const lit = r.lain === null ? 1 : (r.value.at(t) - dark) / (1 - dark);
     return { off: r.slot.at(t) - r.slot.final(), comes: t < r.standsAt, light: r.leaveAt === null ? 1 : Math.max(0, Math.min(r.alpha.at(t), 1 - r.drain.at(t), lit)) };
   }
 
@@ -2892,7 +2960,7 @@ export class Director {
     if (this.punches.some((p) => t < p.t0 + PUNCH_MS)) return true;
     if (!this.row.still(t)) return true;
     for (const r of this.rigs.values()) {
-      if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
+      if ((r.leaveAt !== null && t < (r.lain ?? r.leaveAt)) || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
       // A blend into its last painting still under way moves it too.
       if (r.pose.settledAt() > t || r.ink.lastAt() > t) return true;
       for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha, r.lie]) if (!c.still(t)) return true;
@@ -2905,17 +2973,24 @@ export class Director {
    * be somebody else there under the same number, and the dark of a loss does not go by itself.
    */
   anew(): void {
-    this.rigs.clear();
     this.cameIn.clear();
     this.fx = [];
     this.snap();
+    this.layThere = [...this.rigs.values()].filter((r) => r.lain !== null);
+    this.rigs.clear();
     this.placedOnce = false;
     this.rowKnown = false;
   }
 
+  /** He took back a step of this turn: in the scene laid out next, a man that step felled stands again, and nobody lies there who had not come. */
+  stepsBack(): void {
+    this.cameIn.clear();
+    this.tookBack = true;
+  }
+
   /**
    * A snap (a skip to the end, or Instant): show the end state with no motion.
-   * Every figure stands in its slot in its pose at rest, a leaving one is gone,
+   * Every figure stands in its slot in its pose at rest, a leaving one is gone, one beaten lies there,
    * no cut, mark, punch or pause is under way, and the lamp is back on Augie.
    */
   snap(): void {
@@ -2929,13 +3004,15 @@ export class Director {
     this.row.place(this.row.final());
     this.fx = this.fx.filter((f) => f.kind === "iris");
     for (const [who, r] of this.rigs) {
-      if (r.leaveAt !== null) {
+      const lies = r.lain !== null;
+      if (r.leaveAt !== null && !lies) {
         this.rigs.delete(who);
         continue;
       }
+      if (lies) r.lain = Number.NEGATIVE_INFINITY;
       r.slot.place(r.slot.final());
       for (const c of [...moves(r), r.drain, r.dy, r.grow]) c.reset();
-      r.value.place(r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : r.lie.final() === 1 ? LYING_VALUE : r.dark ? DARK_VALUE : 1);
+      r.value.place(lies ? r.value.final() : r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : r.lie.final() === 1 ? LYING_VALUE : r.dark ? DARK_VALUE : 1);
       r.lie.place(r.lie.final());
       r.rim.place(r.rim.final());
       r.alpha.place(1);
@@ -2950,7 +3027,7 @@ export class Director {
       r.arm = null;
       r.holds = null;
       r.fall = null;
-      r.pose.place(r.rest);
+      r.pose.place(lies ? "defeat" : r.rest);
       r.ink.reset();
       r.shake = null;
       r.flash = null;
@@ -2959,6 +3036,6 @@ export class Director {
       r.hits = 0;
     }
     this.lamp = "augie";
-    for (const r of this.rigs.values()) r.pool.place(r.who === "augie" ? 1 : r.kind === "fighter" && r.lie.final() === 0 ? POOL_REST : 0);
+    for (const r of this.rigs.values()) r.pool.place(r.who === "augie" ? 1 : stands(r) && r.kind === "fighter" ? POOL_REST : 0);
   }
 }

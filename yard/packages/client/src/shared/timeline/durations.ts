@@ -58,6 +58,12 @@ export const coinsHome = (gold: number): number => COIN.fly + COIN.apart * (coin
 
 /** From the contact that ends a fight to the quiet: the stop and the fall, or as long after the last step's stamp. */
 export const LAST_CONTACT = 540;
+/**
+ * Whoever comes in because one has fallen in your play comes no sooner than this after the fall begins: first he
+ * is seen lying there. It holds up no card (timeline.ts `comeOn`). Regression (2026-12-24): the next man was in
+ * the picture as the first one's back touched the floor.
+ */
+export const LIES_SEEN = FALL_LANDS_MS + 620;
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue

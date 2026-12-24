@@ -19,6 +19,8 @@ import type { Body as Solid } from "./body.ts";
 import { bodyOf, down, JOINTS, lastOf, lyingOf, pose, reversed, sinking, turnsOf } from "./body.ts";
 import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
+import { artIdOf } from "../shared/assets/catalog.ts";
+import { CLOTHS, DYE_GLSL, coatOf, dyesOf } from "./coats.ts";
 import { Diver } from "./diver.ts";
 import { USES, inHand, thingBody, turnOf } from "./things.ts";
 import type { Air } from "./scene.ts";
@@ -163,6 +165,8 @@ type Uniforms = {
   readonly uTint: { value: THREE.Vector4 };
   readonly uKeep: { value: number };
   readonly uHue: { value: number };
+  /** The coat he has on (coats.ts), as it is painted where the first is empty. */
+  readonly uDyes: { value: THREE.Vector4[] };
   readonly uSelf: { value: number };
   /** A waiting figure's rim: its colour, how lit, and its width across and up in the painting's share. */
   readonly uRim: { value: THREE.Vector4 };
@@ -202,6 +206,7 @@ const SEEN = `
   uniform vec2 uRimWide, uClip[${CORNERS}];
   uniform int uCorners;
   ${TIE_GLSL}
+  ${DYE_GLSL}
   bool seen() {
     if (vUp > uKeep || vAt.y < uFloor) return false;
     if (uCorners == 0) return true;
@@ -235,6 +240,7 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         if (paint.a + rim < 0.02) discard;
         vec3 shown = paint.rgb / max(paint.a, 0.001);
         if (uHue >= 0.0) shown = tieTurned(shown, uHue);
+        if (uDyes[0].y > 0.0) shown = dyed(shown);
         diffuseColor.rgb *= pow(shown, vec3(2.2));
         diffuseColor.a *= paint.a + rim;`,
       )
@@ -319,6 +325,7 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         if (uWet > 0.0 && vUp + min(1.6 * (uFigure - uKeep), 0.6 * uFigure) * ahead(vPaint.x) > uKeep) discard;
         vec3 shown = running(texture2D(map, vMapUv).rgb);
         if (uHue >= 0.0) shown = tieTurned(shown, uHue);
+        if (uDyes[0].y > 0.0) shown = dyed(shown);
         shown = pow(shown, vec3(2.2));
         diffuseColor.rgb *= shown;`,
       )
@@ -431,6 +438,8 @@ export type Shown = {
   /** How much of the lamp he holds, 0 to 1. */
   readonly lamp: number;
   readonly act: number;
+  /** Which coat of his picture's he has on (coats.ts), 0 or none as he is painted. */
+  readonly coat?: number;
   /** Which way he faces: 1 right, -1 left. */
   readonly side: 1 | -1;
   /** His breath's turn, -1 to 1. */
@@ -498,6 +507,9 @@ function darkMaterial(u: Uniforms): THREE.ShaderMaterial {
   });
 }
 
+/** No cloth dyed. */
+const undyed = (): THREE.Vector4[] => Array.from({ length: CLOTHS * 3 }, () => new THREE.Vector4());
+
 const REST: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
 
 const Q = new THREE.Quaternion();
@@ -524,6 +536,7 @@ export class Standing {
     uTint: { value: new THREE.Vector4() },
     uKeep: { value: 1e6 },
     uHue: { value: -1 },
+    uDyes: { value: undyed() },
     uSelf: { value: 0.4 },
     uRim: { value: new THREE.Vector4() },
     uRimWide: { value: new THREE.Vector2() },
@@ -557,6 +570,7 @@ export class Standing {
   /** When the light began to come up on him, on the stage's clock: once his body has come where his outline stood. */
   private since: number | null = null;
   private wasDark = false;
+  private wears = "";
   /** When the folds of the body he stands in came (`o.time`), so they come up and do not jump; null while they have not. */
   private folds: { file: string; since: number | null } = { file: "", since: null };
   /** How far the light has come up on him, 0 to 1. */
@@ -642,6 +656,7 @@ export class Standing {
     else if (this.folds.since === null) this.folds.since = o.time;
     this.u.uCarved.value = relief === null ? 0 : o.still === true ? 1 : Math.min(1, (o.time - this.folds.since!) / LIGHTS_UP);
     this.u.uKeep.value = o.drain > 0 ? tall * (1 - o.drain) : 1e6;
+    this.dress(s.id, o.coat ?? 0);
     this.u.uHue.value = s.id === "augie" ? (TIE_HUE[o.act] ?? -1) : -1;
     this.u.uSelf.value = 0.4 + 0.14 * o.lamp;
     const t = o.tint;
@@ -715,6 +730,14 @@ export class Standing {
     this.pool.material.uniforms["uAlpha"]!.value = 0.3 * o.lamp * o.alpha;
   }
 
+  /** Puts him in the `nth` coat of his picture. */
+  private dress(id: string, nth: number): void {
+    const wears = `${id} ${nth}`;
+    if (this.wears === wears) return;
+    this.wears = wears;
+    for (const [i, v] of dyesOf(coatOf(artIdOf(id), nth)).entries()) this.u.uDyes.value[i]!.set(...v);
+  }
+
   /** What drifts and runs on him this frame. A blow makes wet paint run further, and beaten he runs all the way down. */
   private stir(body: Solid, file: string, does: string, o: Shown): void {
     this.u.uNow.value = o.now;
@@ -740,6 +763,7 @@ export class Standing {
         uCarved: { value: 0 },
         uKeep: { value: 1e6 },
         uHue: { value: -1 },
+    uDyes: { value: undyed() },
         uWet: { value: 0 },
         uStirs: { value: own(STIRS * 2) },
         uRuns: { value: own(STIRS * 2) },

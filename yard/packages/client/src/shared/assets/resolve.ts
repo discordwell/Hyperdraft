@@ -210,6 +210,9 @@ export function wayOpening(key: string, way: string): Polygon | null {
  */
 const STRANGERS = "a yard man";
 
+/** How many of these foes are drawn in the painting `id` is. */
+export const wearing = (foes: Iterable<{ readonly figure: string | null; readonly enemy: string }>, id: string): number => [...foes].filter((f) => artIdOf(f.figure ?? f.enemy) === artIdOf(id)).length;
+
 /**
  * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
  * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)

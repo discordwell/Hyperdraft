@@ -195,6 +195,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     pose: augie.pose,
     rowK,
     ...(near === undefined ? {} : { near }),
+    floor: Math.max(0, ...row.map((e) => snap.knownEnemies.get(e.uid)?.floor ?? 0)),
     kit: obs.run.kit !== undefined,
     purse: (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold",
     pays: payLines(enc),
