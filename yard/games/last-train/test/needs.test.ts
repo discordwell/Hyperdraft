@@ -50,6 +50,11 @@ describe("the sign of what a card works with", () => {
     expect(said("stampede", { fittings: ["old_flatcar"], riders: ["ezra"] })).toEqual(["cows: dark, nothing makes it"]);
   });
 
+  it("names a card with its upgrade as the pages do", () => {
+    const [plain, better] = [0, 1].map((tier) => signsOf({ card: "stampede", tier: 0 }, holdsOf([{ card: "cowhand", tier }], [], [])));
+    expect([plain, better]).toEqual([[{ need: "cows", lit: true, makes: ["Cowhand"], uses: [] }], [{ need: "cows", lit: true, makes: ["Cowhand+"], uses: [] }]]);
+  });
+
   it("names a card held twice once, and is lit beside both halves of a pair where it needs both", () => {
     expect(said("steam_hammer", { cards: ["coal_shovel", "coal_shovel", "hot_box"] })).toEqual(["heat: lit by Coal Shovel, Hot Box"]);
     expect(said("runaway_boiler", { cards: ["coal_shovel", "steam_hammer"] })).toEqual(["heat: lit by Coal Shovel, Steam Hammer"]);
