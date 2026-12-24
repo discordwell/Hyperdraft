@@ -81,6 +81,8 @@ import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
+import { listAsked } from "./card-now.ts";
+import { PickPage } from "./pick-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { RunCorner } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
@@ -2027,7 +2029,16 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     fight: (p) => {
       useCardsNext(p.model);
       useTapePictures(p.model);
-      return <Fight {...p} dress={dress} />;
+      const list = listAsked(p.model.obs);
+      // Under the page a card opens to pick from, the fight stands as it is, out of reach.
+      return (
+        <>
+          <div inert={list !== null} style={{ display: "contents" }}>
+            <Fight {...p} dress={dress} />
+          </div>
+          {list !== null && <PickPage model={p.model} list={list} top={p.box.form === "phone" ? PHONE.bar : 0} send={p.send} />}
+        </>
+      );
     },
     reward: inPlace(Reward, PhoneReward),
     rest: inPlace(RestPage, PhoneRest),
