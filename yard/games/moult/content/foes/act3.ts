@@ -233,6 +233,13 @@ export const beasts3: EnemyDef[] = [
     ],
     rules: [{ is: "runs" }, ...thing()],
   }),
+  // Card for card: the same shell, and Loy in it from the start.
+  beast("loy_you", "Loy in your old shell", {
+    acts, hp: 1500, role: "boss",
+    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
+    moves: [move("follows", "Card for card", "hatchet", strikes(18, 2), does("dons", 12))],
+    rules: [{ is: "follows" }], grows: { follows: 3 },
+  }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
@@ -260,5 +267,7 @@ export const fights3: CaseDef[] = [
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
   fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"),
   fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"),
-  fight(3, "a3_loy", "Perkin Loy", "boss", "loy_king"),
+  // A run draws one of these for its end. On the map it goes by its name, so each has its own.
+  fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
+  fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),
 ];

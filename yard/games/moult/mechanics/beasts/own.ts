@@ -25,6 +25,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
+  /** What no hit takes it below this turn, for one whose health goes by steps. */
+  stop?: number;
 };
 export type Beasts = {
   foes: Record<string, Own>;
@@ -223,7 +225,7 @@ export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
 /** What a rule has done, in two to five words: the page puts those that change something for her on a plate over the beast (client/beats.tsx `PLATES`). */
-export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words, { foe: a.e.uid });
+export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words ?? "", { foe: a.e.uid });
 /** Said just before a foe rises by a rule and not by the move it shows; the rule's `is` follows, and what comes to the foe by every fight's own rule is "drags". */
 export const BY = "by:";
 /** Which rule, by its `is`. */
@@ -232,7 +234,7 @@ export type Why = Rule["is"] | "drags";
  * What comes to a foe by a rule: the page has the rule's title stand with the number (client/beats.tsx `titled`). "The Slater's health rose
  * from 167 to 174 and I had no idea why; I think it ate the shell I had left lying" (a stranger, 2026-12-23).
  */
-const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => null, { foe: e.uid });
+const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => "", { foe: e.uid });
 export const might = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
   if (n <= 0) return;
   by(es, e, why);

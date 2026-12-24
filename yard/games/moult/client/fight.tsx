@@ -201,6 +201,8 @@ function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; reado
 }
 /** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
 const MAN = "loy";
+/** The rules by which what a foe will do hangs on the cards she plays (mechanics/beasts/loy.ts). */
+const BY_CARDS: ReadonlySet<string> = new Set(["follows"]);
 
 /** What it does if the turn ends now, all of it in one sign: three men carried a dozen between them (a player, 2026-12-23). */
 function Means(props: { readonly plate: PlateModel; readonly intent: Intent | null; readonly name: string; readonly style: CSSProperties }) {
@@ -533,7 +535,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const bare = (v?.block ?? enc.block) === 0;
     const now = nowIn(e), plate = enemyPlate(foeShown(now.e, then), v, enc.intentsHidden, (o as Tried).counts, then ?? now.enc, phone);
     const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
-    return { turned: turned || flips, goes, across, bare, plate, sign, name: now.e.name, ahead: aheadOf(beastsIn(then ?? now.enc)?.loy.next) };
+    // One that answers her cards shows what it would come to with the card she points at.
+    const play = about ?? asks[0], after = told || then !== null || play === undefined || !(e.traits ?? []).some((t) => BY_CARDS.has(t.id)) ? null : (o as Tried).after?.(play as ActionKey) ?? null;
+    const foe = after?.enemies.find((x) => x.uid === e.uid && x.enemy === e.enemy), would = after === null || foe === undefined ? null : enemyPlate(foe, null, after.intentsHidden, [], after, phone).intent;
+    return { turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(beastsIn(then ?? now.enc)?.loy.next) };
   };
   /** The shell he runs for where it stands behind him, as far as the picture goes. */
   const shellAway = (shell: string, f: Placed): Rect => {
