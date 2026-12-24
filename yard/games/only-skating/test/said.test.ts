@@ -9,12 +9,13 @@ import { game } from "../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { lineAmountNow } from "../mechanics/line/observe.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
 import { closesAnyway } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { edit, endTurn, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { edit, endTurn, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
@@ -105,6 +106,36 @@ it("a closing-in hit that Hangtime puts on her line is said to go there, and not
   expect(words).toContain(`They close in for ${hit} all the same: that's ${hit * 5} points on your line, and nothing off you.`);
 });
 
+it("nobody closes in on a landing that leaves only somebody just come", () => {
+  const s = edit(game, late(tricksFor(unhurt(spotFight("a1-first-boots")), [[40, "spin"]])), (es) => {
+    es.enc.enemies = es.enc.enemies.slice(0, 2);
+    es.enc.enemies.forEach((e, i) => Object.assign(e, i === 0 ? { hp: 5 } : { hp: 5000, maxHp: 5000, justIn: true }));
+  });
+  const { uid } = read(game, s).enc.enemies[0]!, to = endTurn(game, s, `land:${uid}`);
+  expect(closesAnyway(read(game, s), lineIn(game, s))).toBeGreaterThan(0);
+  expect(mechEvents(to.events).filter((e) => e.ev === LINE_EV.closedIn)).toEqual([]);
+  expect(landsOn(s, uid as number)).not.toContain("They close in");
+});
+
+it("what is in her comes out on a landing that deals something, and on no other", () => {
+  const at = edit(game, unhurt(spotFight("a4-park")), (es) => void (es.enc.enemies.find((e) => (e.enemy as string) === "velvet")!.hp = 1));
+  for (const [points, comes] of [[4, true], [0, false]] as const) {
+    const s = tricksFor(at, [[points, "spin"]]), her = foeOf(s, "velvet"), l = viewOf(s).lands.find((x) => x.foe === her)!;
+    expect([l.landing.deals > 0, l.brings, l.words.includes("What's in her comes out.")], `${points}`).toEqual([comes, comes, comes]);
+    expect(mechEvents(endTurn(game, s, `land:${her}`).events).some((e) => e.ev === LINE_EV.receiver), `${points}`).toBe(comes);
+  }
+});
+
+it("what pays for the landing that wins a fight pays where the place wins it by that landing", () => {
+  // The Sergeant's men go home once he is down.
+  const s = edit(game, tricksFor(unhurt(spotFight("a1-sacks", { parts: ["hat_on_the_ground", "strongbox"] })), [[40, "spin"]]), (es) => {
+    for (const e of es.enc.enemies) e.hp = e.maxHp = (e.enemy as string) === "sergeant" ? 5 : 4000;
+  });
+  const boss = foeOf(s, "sergeant"), said = Number(/ (\d+) coin in the hat\./.exec(landsOn(s, boss))![1]), to = endTurn(game, s, `land:${boss}`);
+  expect(said).toBe(lineTuning(game).parts.hatWin);
+  expect(to.state.run.gold - s.run.gold).toBe(said + lineTuning(game).parts.strongboxPays);
+});
+
 it("he is said to get back up where a sign of his that falls first is up again before the landing is on him", () => {
   // Under Encore everybody gets up once, his signs as well.
   const encore = gameForRun(game, { tuning: "deal-encore" });
@@ -181,6 +212,25 @@ it("who steps in is said to take his coin out of what this landing leaves in her
   expect(state.run.hp).toBe(s.run.hp);
 });
 
+it("a trick is said to go on the wall only if it is still there to be hung", () => {
+  const at = edit(game, tricksFor(unhurt(spotFight("a3-hook")), [[40, "spin"]]), (es) => {
+    es.enc.enemies = es.enc.enemies.slice(0, 1);
+    es.enc.enemies[0]!.hp = 5;
+  });
+  // One of the Wood Chipper's copies is gone for this fight once it is played.
+  const gone = edit(game, at, (es) => {
+    const p = es.enc.piles, uid = lineIn(game, es.state).cards[0]!.uid;
+    p.hand = p.hand.filter((h) => (h.uid as number) !== uid);
+    for (const k of ["unseen", "window", "discard"] as const) p[k] = p[k].filter((u) => (u as number) !== uid);
+    p.exhausted.push(uid as (typeof p.exhausted)[number]);
+  });
+  for (const [s, hung] of [[at, true], [gone, false]] as const) {
+    const { uid } = read(game, s).enc.enemies[0]!;
+    expect(/ hangs .+ on the wall/.test(landsOn(s, uid as number))).toBe(hung);
+    expect(mechEvents(endTurn(game, s, `land:${uid}`).events).some((e) => e.ev === FOE_EV.seized)).toBe(hung);
+  }
+});
+
 it("whoever has only just come in and gets up again still sits their turn out, as is said of him", () => {
   const encore = gameForRun(game, { tuning: "deal-encore" });
   const s = edit(encore, tricksFor(unhurt(spotFight("a1-first-boots")), [[900, "spin"]]), (es) => {
@@ -226,6 +276,18 @@ describe("what a ride brings about at the place is said as it comes, whatever of
     const him = read(game, s).enc.enemies[0]!.uid as number, { says, state } = rides(s);
     expect(says).toContain(`Every foe takes ${400 - healthIn(state, him)}.`);
   });
+});
+
+it("a ride that mends her is said to cost what it costs", () => {
+  // Ghost Ride does the Salad Grind before it again as she rides, and that heals.
+  const has = plantHand(game, spotFight("a1-first-boots", { hp: 30 }, ["salad_grind", "ghost_ride", ...Array.from({ length: 8 }, () => "ollie")]), ["salad_grind", "ghost_ride"]);
+  const s = edit(game, ["salad_grind", "ghost_ride"].reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, has), (es) => {
+    es.enc.player.block = 0;
+    for (const e of es.enc.enemies) e.justIn = false;
+  });
+  const { state, events } = endTurn(game, s, "ride");
+  expect(flat(events).some((e) => e.e === "hp" && e.cause === "heal")).toBe(true);
+  expect(viewOf(s).ride.takes).toBe(s.run.hp - state.run.hp);
 });
 
 it("Grip a trick of hers spends in their turn is not said to be taken off her", () => {

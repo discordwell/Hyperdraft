@@ -278,6 +278,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "That fight is only chosen as you step in. It may be the one that comes after a fight you've already won.",
       also: ["This fight has no name on the map", "What is in the fight with nothing written on it?", "Can I find out who I'll fight there?", "Why does this fight have no name?"],
     },
+    {
+      id: "got-away",
+      q: "I rode on and the fight ended. Did I win?",
+      a: "Yes. At some spots you can get away with foes still standing, and the sign says how. It pays coin and a card like any fight you win.",
+      also: ["Why did the fight end when I rode on?", "The fight is over and they were still standing", "Did I win if I got away?", "Do I get a reward if I get away?", "What does you're away mean?"],
+    },
   ],
   // ---- the line, landing and riding on ---------------------------------------------------------------------------------------
   "t:line": [
@@ -554,6 +560,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "No. The symbols come off the bar, and the Grip they gave you stays.",
       also: ["Does Grip decay?", "Does decay take my Grip?", "Do I lose Grip when I lose a hand trick?", "Do I lose my Grip when hands come off the bar?"],
     },
+    {
+      id: "where-grip-comes-from",
+      q: "How do I get Grip?",
+      a: `Play hand tricks. Each one that goes on the bar gives 1 Grip, so your ${card("nose_grab")} is good for one ride.`,
+      also: ["How do I get more Grip?", "Where do I get Grip?", "Where does Grip come from?", "What gives Grip?", "What gives me Grip?", "How do I gain Grip?", "I have no Grip, how do I get some?"],
+    },
   ],
   "t:closing-in": [
     {
@@ -699,6 +711,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Is it worth having more than four spins?",
       a: `Yes, but the big step is behind you. Four spins land at ${times(lands(t.seven20))}, and each one after that adds ${lands(t.seven20 + 1) - lands(t.seven20)}. There's no top.`,
       also: ["Do more than four spins do anything?", "Does a fifth spin do anything?", "Does a fifth spin count?", "Is more than four spins worth it?", "What happens past four spins?", "What happens with more than four spins?"],
+    },
+    {
+      id: "which-cards-spin",
+      q: "Which cards are spins?",
+      a: `In your first deck, the ${card("ollie_180")}. Cards in this wiki has all of them under Spins, and grinds, hand tricks and flips each under their own name.`,
+      also: ["Which cards give a spin?", "Which cards have a spin?", "How do I get spins?", "Where do I get spins?", "What cards spin?", "How do I find more spins?"],
     },
   ],
   "t:decay": [
@@ -1229,6 +1247,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: `${numberWord(STARTER.length).replace(/^./, (c) => c.toUpperCase())} cards: ${counted(STARTER)}. On Hard there is a ${game.content.cards[game.content.hardJunk]!.name} as well, and it does nothing.`,
       also: ["What do I start with?", "What cards do I start with?", "What is the starting deck?", "The starting deck", "Starting deck", "Starter deck", "Starter cards", "What is my starting deck?", "What are the starter cards?", "Which cards do I start with?"],
     },
+    {
+      id: "cards-a-turn",
+      q: "How many cards do I draw?",
+      a: `${capital(numberWord(draw))} at the start of every turn, whatever you had left in your hand. When the draw pile is empty, your discard pile is shuffled and becomes the new one.`,
+      also: ["How many cards do I get each turn?", "How many cards do I draw each turn?", "How many cards do I draw a turn?", "How big is my hand?", "When do I draw cards?"],
+    },
   ],
   "t:hard-fight": [
     {
@@ -1757,6 +1781,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does the Bailiff's hit start small again in the next fight?",
       a: `Yes. In every fight he waits out turn 1 and starts over. His hit doubles each turn he stands, up to ${most[0]} in the first two acts and ${most[1]} in the last two; ${gods.spin.name}'s goes half as high again.`,
       also: ["How big can his hit get?", "Does he ever stop doubling?", "What is the most a Bailiff hits for?", "Is there a limit to the Bailiff's hit?"],
+    },
+    {
+      id: "bailiff-hits-harder",
+      q: "Why does the Bailiff hit harder every turn?",
+      a: "His hit doubles each turn he stands. Knock him out and he's gone until the next fight. Pay the debt and he's gone for good.",
+      also: ["Why did the Bailiff's hit double?", "Why does the Bailiff hit so hard?", "Why does the Bailiff's hit go up?", "Why did the Bailiff hit me for so much?", "The Bailiff hits twice as hard now, why?"],
     },
   ],
 };

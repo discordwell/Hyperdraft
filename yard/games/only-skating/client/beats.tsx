@@ -1056,6 +1056,11 @@ function trickHold(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   return [over(HOLD.trick), liftsHerBag(e) ? { beat: "hold", ms: HOLD.lifted, press: "ends" } : nobodyAfter(cue) ? { beat: "hold", ms: HOLD.stays, press: "ends" } : hold(HOLD.trick, at.level)];
 }
 
+/** Whether the step is Scuff's skate with Velvet, which ends the fight and the run. */
+const skatedWith = (cue: EventCue): boolean => placeOf(cue).list.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.skated));
+/** Velvet, and the last of theirs after her, are seen off the stage before the page turns. */
+const ridesOff = (cue: EventCue, at: At): readonly Beat[] => (at.level === "off" || !skatedWith(cue) || !nobodyAfter(cue) ? [] : [{ beat: "hold", ms: HOLD.gone, press: "ends" }]);
+
 /** The last of those a trick sent home has gone: the place as they left it. */
 function trickStands(cue: EventCue, at: At): readonly Beat[] {
   if (!isWon(at) || at.level === "off" || !nobodyAfter(cue)) return [];
@@ -1150,7 +1155,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...(v === null ? [] : [stamp(FIG.foe(v), "debt")]), hold(HOLD.receiver, at.level)];
     }
     case LINE_EV.skated:
-      return [{ beat: "hold", ms: HOLD.letGo, press: "ends" }];
+      return [hold(HOLD.line, at.level)];
     case FOE_EV.seized: {
       const by = actorAt(cue, at) ?? newcomer(e, at);
       return by === null ? [] : [...stepsUp(e, cue, at), stamp(FIG.foe(by), newcomer(e, at) === null ? "kept" : "framed")];
@@ -1323,8 +1328,9 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // One that gets back up went over as its health ran out (`goesDown`), and is off the board only once that has run: a
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
-      // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : e.how !== "fled" && fallsLong(e.enemy as number, at) ? LIES_SO : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
+      // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620). Skated with, she
+      // rides off like the rest.
+      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : e.how !== "fled" && fallsLong(e.enemy as number, at) ? LIES_SO : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && (e.enemy !== velvetIn(at) || skatedWith(cue)) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...ridesOff(cue, at), ...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":

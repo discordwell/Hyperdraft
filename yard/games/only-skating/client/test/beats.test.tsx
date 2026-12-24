@@ -22,7 +22,7 @@ import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
+import { BLESSINGS, DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
 import { HELD, liftsOf, volley } from "../blows.ts";
@@ -1046,6 +1046,22 @@ describe("the Last Park", () => {
     const receiver = read(game, land.state).enc.enemies.find((e) => e.enemy === foe("receiver"));
     expect(receiver).toBeDefined();
     expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
+  });
+
+  // Regression (filmed, 2026-12-24): after "Skate with her" Velvet hung there for three and a half seconds in which nothing
+  // happened, and then went down into her shadow, as where the Receiver takes her.
+  it("has Velvet ride off with the rest where Scuff skates with her, soon, and turns the page when all of them are gone", () => {
+    const eight = (r: Parameters<typeof owing>[0]) => ({ ...owing(r, BLESSINGS.slice(0, 8)), owed: [], letGo: [1, 2, 3, 4, 5, 6, 7, 8] });
+    const s = edit(game, fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 4, debt: eight }), (es) => {
+      es.enc.enemies.find((e) => e.enemy === foe("velvet"))!.hp = 1;
+      lineIn(game, es.state).doubled = true;
+    });
+    const v = foeUid(s, "velvet"), { laid } = take(s, `endTurn:skate:${v}`);
+    const goes = laid.find((c) => beatsOf([c], "defeat").some((b) => b.who === FIG.foe(v)))!, free = laid.find((c) => isMech(c, LINE, LINE_EV.skated))!;
+    expect(beatsOf(laid, "defeat").map((b) => b.how)).toEqual(read(game, s).enc.enemies.map(() => "flee"));
+    expect(goes.at - free.at).toBeLessThanOrEqual(1000);
+    const last = laid.findLast((c) => beatsOf([c], "defeat").length > 0)!;
+    expect(laid.find((c) => beatsOf([c], "cut").length > 0)!.at - last.at).toBeGreaterThanOrEqual(HOLD.gone);
   });
 });
 

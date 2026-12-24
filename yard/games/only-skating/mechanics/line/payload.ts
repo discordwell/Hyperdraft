@@ -357,6 +357,17 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
   const stamped = stampsFor(es, s, landing.deals);
+  // The golden hand answers the blow itself, before anything the landing sets off.
+  if (hand !== null) giveHand(es, hand);
+  // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
+  if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
+    const after = enemyByUid(es, before.uid);
+    if (before.hp <= t.velvetFloor) bringReceiver(es, s, before.uid);
+    else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
+  }
+  // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
+  if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
+  // What pays for the landing that wins a fight pays for one that wins it by the place too.
   if (es.enc.outcome === "victory") {
     s.over = Math.floor(landing.deals / whole);
     if (holds(es, "hat_on_the_ground")) {
@@ -371,16 +382,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
       partDid(es, "strongbox", t.parts.strongboxPays);
     }
   }
-  // The golden hand answers the blow itself, before anything the landing sets off.
-  if (hand !== null) giveHand(es, hand);
-  // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
-  if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
-    const after = enemyByUid(es, before.uid);
-    if (before.hp <= t.velvetFloor) bringReceiver(es, s, before.uid);
-    else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
-  }
-  // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
-  if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;

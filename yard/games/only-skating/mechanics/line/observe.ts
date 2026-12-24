@@ -166,7 +166,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   words.push(...fallenWords(es, s, landing));
   if (landing.trick !== undefined) words.push(landing.trick.says);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
-  const brings = heldUp(es)?.uid === target?.uid && target !== undefined, go = goWith(es, s, landing);
+  // One that deals nothing lands on nobody, and leaves her as she is.
+  const brings = target !== undefined && landing.deals > 0 && heldUp(es)?.uid === target.uid, go = goWith(es, s, landing);
   if (brings) words.push("What's in her comes out.");
   else if (target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
@@ -185,16 +186,18 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const cleared = all || landing.endsFight;
   // A place that ends the fight has said so in its own words.
   if (landing.endsFight && !all && landing.trick?.ends !== true) words.push("Whoever is left goes home.");
-  const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
+  // Nobody closes in where the only one it leaves standing has just come.
+  const closed = goesOn || cleared ? undefined : run().heard.find((h) => h.ev === LINE_EV.closedIn), anyway = closed === undefined ? 0 : closed.n > 0 ? closed.n : closesAnyway(es, s);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
   // One that wins the fight keeps whoever was coming away (The Flyover: "nobody else comes" and "who steps in hits you" stood in one hover).
   // Who steps in takes his coin out of her purse as this landing leaves it, with what the golden hand gave her for it.
   const next = cleared && !landing.endsFight ? nextIn(withPurse(es, run().purse), s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
-  const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does;
+  // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
+  const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
-  if (anyway > 0) words.push(`They close in for ${anyway} all the same${run().heard.some((h) => h.ev === LINE_EV.closedIn && h.n === 0) ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
+  if (anyway > 0) words.push(`They close in for ${anyway} all the same${closed?.n === 0 ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
   if (goesOn) words.push("Your turn goes on.");
   // Where the Receiver is about, what it makes of the Block she has left is as true of a landing as of a ride.
   // So is what those it leaves standing do to the place.
