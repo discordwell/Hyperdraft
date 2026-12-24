@@ -7,11 +7,13 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
 import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { isWikiKey } from "../../../packages/shell/src/wiki/glance.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
@@ -24,6 +26,7 @@ import type { Seen } from "./costs.ts";
 import { KIND_NAME, nextFrom, spotEaten, spotLine } from "./line.tsx";
 import { cornerSizes } from "./margins.ts";
 import { UNSURE, WORSE_INK } from "./num.tsx";
+import { isPileKey } from "./pile.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
 import type { FightLayout, GlyphName, Kind, LineView, Paid } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
@@ -258,7 +261,10 @@ const placeAsked = (): boolean => tips.get()?.el.closest(`[${SAYS_PLACE}]`) != n
 const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="lesson"], [role="dialog"]`;
 /** A press that is none of the fight's: on what lies over it, or on a sign or a pile that only opens such. */
 const besideIt = (at: Element | null): boolean => LIES_OVER.contains(at) || at?.closest?.(`${OVER_THE_FIGHT}, [data-opens-over]`) != null;
-const ALONE: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
+/** Escape puts something away, the rest do nothing by themselves. */
+const NO_PLAY: ReadonlySet<string> = new Set(["Escape", "Shift", "Control", "Alt", "Meta", "CapsLock"]);
+/** A key that opens something over the fight: the deck's and the map's, a pile's, the wiki's. */
+const opens = (key: string): boolean => cornerKey(key) !== null || isPileKey(key) || isWikiKey(key);
 
 /**
  * Whether the sentence stands: from the start of a fight in which nothing has been done yet to the first press in it, which
@@ -275,9 +281,7 @@ function useFirstPress(fresh: boolean): boolean {
       if (!besideIt(e.target as Element | null)) setStands(false);
     };
     const key = (e: KeyboardEvent): void => {
-      if (ALONE.has(e.key) || lies() || (e.key === " " && besideIt(e.target as Element | null))) return;
-      // What the key does is known once the page has heard it: one that opened something was no press of the fight.
-      setTimeout(() => !lies() && setStands(false));
+      if (!NO_PLAY.has(e.key) && !opens(e.key) && !lies() && !(e.key === " " && besideIt(e.target as Element | null))) setStands(false);
     };
     window.addEventListener("pointerdown", pressed, true);
     window.addEventListener("keydown", key, true);

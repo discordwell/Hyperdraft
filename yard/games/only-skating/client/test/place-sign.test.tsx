@@ -185,14 +185,11 @@ describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page 
       return createElement(page, { model: useSnap().model, send: sendOf(store), box } as never);
     }
     const on = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(One))));
-    // What the shell does with a key it does as it hears it, the page's own ears before it.
-    let shell = (): void => undefined;
-    window.addEventListener("keydown", () => shell());
     return {
       stands: () => on.of("span").some((x) => x["data-sentence"] === "stands"),
       /** A press on what stands in `region`, and what it does. */
       press: async (region: string, does: () => void = () => undefined) => (await on.tells("pointerdown", { type: "pointerdown", target: { closest: (what: string) => (what.split(", ").includes(region) ? {} : null) } }), await on.after(does)),
-      key: async (key: string, does: () => void = () => undefined) => (shell = does, await on.tells("keydown", { type: "keydown", key, target: null }), await on.after(() => new Promise((go) => setTimeout(go, 5)))),
+      key: async (key: string, does: () => void = () => undefined) => (await on.tells("keydown", { type: "keydown", key, target: null }), await on.after(does)),
       drawer: (open: string | null) => store.openDrawer(open),
     };
   }
@@ -201,7 +198,7 @@ describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page 
   it("stands on under the map, the deck, the menu and the wiki, and once they are shut again, by a sign or a key", async () => {
     const f = await fight();
     expect(f.stands()).toBe(true);
-    for (const [name, key] of [["map", "m"], ["deck", "d"], ["settings", "Escape"]] as const) {
+    for (const [name, key] of [["map", "m"], ["deck", "d"], ["discard", "s"], ["settings", "Escape"]] as const) {
       await f.press(CORNER, () => f.drawer(name));
       await f.press('[data-drawer-beside]', () => f.drawer(null));
       await f.key(key, () => f.drawer(name));

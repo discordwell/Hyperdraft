@@ -65,9 +65,12 @@ export function PileDoor(props: { readonly of: keyof typeof PILES; readonly n: n
   );
 }
 
+const pileOfKey = (key: string): keyof typeof PILES | undefined => (["draw", "discard"] as const).find((p) => PILES[p].opens.key === key.toUpperCase());
+/** Whether the key is a pile's, whether or not anything lies in it. */
+export const isPileKey = (key: string): boolean => pileOfKey(key) !== undefined;
 /** The two piles by their keys, beside the E that ends the turn; an empty one does not open. */
 export function drawerKey(key: string, m: Model): string | null {
-  const pile = (["draw", "discard"] as const).find((p) => PILES[p].opens.key === key.toUpperCase());
+  const pile = pileOfKey(key);
   return pile === undefined || pileOf(m, pile).length === 0 ? null : PILES[pile].opens.drawer;
 }
 
