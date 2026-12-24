@@ -5,6 +5,7 @@
 import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
+import { wayAt } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
 import type { LitThing, Pile, Reason, Stands } from "../lit-thing.ts";
 import type { WikiForm } from "../room.ts";
@@ -14,8 +15,8 @@ import type { Place, Wiki } from "./made.ts";
 export const SORTS = { group: "by what they're about", cost: "by cost", rarity: "by rarity", name: "by name" } as const;
 export type Sort = keyof typeof SORTS;
 /** What the list of cards is cut down to: "" for no such cut. */
-export type Filter = { readonly group: string; readonly cost: string; readonly rarity: string; readonly does: string; readonly kind: string; readonly q: string };
-export const NO_FILTER: Filter = { group: "", cost: "", rarity: "", does: "", kind: "", q: "" };
+export type Filter = { readonly group: string; readonly cost: string; readonly rarity: string; readonly does: string; readonly kind: string; /** A word of the game, by its id: the cards that have it (find.ts `cardsWith`). */ readonly word: string; readonly q: string };
+export const NO_FILTER: Filter = { group: "", cost: "", rarity: "", does: "", kind: "", word: "", q: "" };
 /** How many cards can be held at once. */
 export const MOST_HELD = 4;
 
@@ -57,6 +58,9 @@ export const reading = {
   },
 };
 export const useReading = (): Reading => useSyncExternalStore(reading.subscribe, reading.get, reading.get);
+
+/** Where a lit thing leads: to its page, or to the one of its ways that it is. */
+export const pageOfLit = (t: Pick<LitThing, "to" | "way">): string => (t.way === undefined ? t.to : wayAt(t.to, t.way));
 
 /** What the page under the wiki tells it. */
 export type LitPage = {

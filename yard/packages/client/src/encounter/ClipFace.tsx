@@ -71,7 +71,7 @@ export function ClipFace(props: Props) {
         <Art assetKey={`card/${props.face.card}`} act={props.act} within={{ w: w - 6, h: h - band }} />
         <Plus face={props.face} corner />
       </span>
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", alignContent: "center", flexWrap: rows === 1 ? "nowrap" : "wrap", gap: 1, ...(rows === 1 ? {} : { paddingInline: Math.max(0, Math.floor((w - Math.ceil(n / 2) * (size + 1) - 1) / 2)) }), background: "var(--band)", color: "var(--on-band)" }}>
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, alignItems: "center", justifyContent: "center", alignContent: "center", gap: 1, ...(rows === 1 ? { display: "flex" } : { display: "grid", gridTemplateColumns: `repeat(${Math.ceil(n / 2)}, ${size}px)` }), background: "var(--band)", color: "var(--on-band)" }}>
         {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--on-band)" /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}
         {dead.map((s, k) => (
           <StruckSymbol key={`dead-${k}`} name={s} size={size} />
