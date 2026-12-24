@@ -55,7 +55,7 @@ function won(difficulty: "regular" | "hard"): Store<Shape> {
   store.loadFixture({ ...s, screen: { screen: "over", result: "won" } } as Shape["state"]);
   store.settleNow();
   for (let m = store.getSnapshot().model; m.scene < overPictures(m).length; m = store.getSnapshot().model) {
-    store.send({ kind: "game", msg: { t: "scene" } });
+    store.send({ kind: "local", msg: { t: "scene" } });
     if (store.getSnapshot().model.scene === m.scene) throw new Error("the pictures do not go on");
   }
   return store;
