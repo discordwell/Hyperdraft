@@ -194,7 +194,7 @@ function shaded(points: Float32Array, normals: Float32Array, index: Uint32Array,
 /**
  * What a figure is made of, in the shader's words: the body of `void made(int kind, vec3 p, vec4 w, float px, inout Made m)`,
  * and before it whatever it needs. `p` is the place on the figure as it was shaped, `w` what the shape says of it (for a rope:
- * round it, along it, which one), `px` how much of the figure one point of the picture covers there; `vTop` is how far it looks up, and `sunk`
+ * round it, along it, which one), `px` how much of the figure one point of the picture covers there; `faces` is which way it looked as it was shaped, and `sunk`
  * how much light reaches it (`shaded`).
  */
 export type Recipe = { readonly before?: string; readonly made: string; readonly uniforms?: Readonly<Record<string, THREE.IUniform>>; /** How much of the cool light about its edges it takes, 1 as the rest of the cast. */ readonly rim?: number };
@@ -217,6 +217,8 @@ const NOISE = `
     }
     return s + a;
   }
+  // What is not flat along one of its axes is an edge, where paint goes first: for what is put together of boxes and plates.
+  float edges(vec3 n) { vec3 a = abs(n); return 1. - smoothstep(.90, .995, max(a.x, max(a.y, a.z))); }
   // Thin lines that run about: 1 on them.
   float veins(vec3 p, float px, float wide) {
     float v = lump(p) * .68 + lump(p * 2.3 + 7.7) * .32;
@@ -226,10 +228,10 @@ const NOISE = `
     float s = .05 + r * .75;
     vec3 c = mix(vec3(.030,.036,.052), vec3(.055,.072,.110), smoothstep(-s, s, d.y));
     float strips = smoothstep(.10 + s, .02 - s * .2, abs(d.z - .30 - .25 * d.x)) * smoothstep(.55 - s, .62 + s * .2, d.y);
-    float warm = smoothstep(.50 + s, .06, length(vec2(d.x + .66, (d.y - .16) * .8))) * smoothstep(-.35, .2, d.z);
+    float warm = smoothstep(.40 + s * .8, .06, length(vec2(d.x + .80, (d.y - .20) * .8))) * smoothstep(-.35, .2, d.z);
     float cold = smoothstep(.1 - s, .9, d.x) * smoothstep(.75 + s, .1, abs(d.y - .15)) * smoothstep(.75, .1, d.z);
     float low = smoothstep(.0, -.9, d.y);
-    return c + (strips * vec3(1.35,1.6,1.8) + warm * vec3(1.9,.98,.40)) * mix(1., .34, r) + cold * vec3(.16,.40,.52) * mix(1., .5, r) + low * vec3(.05,.045,.05);
+    return c + (strips * vec3(1.35,1.6,1.8) + warm * vec3(1.9,.98,.40)) * mix(1., .34, r) + cold * vec3(.13,.32,.42) * mix(1., .5, r) + low * vec3(.05,.045,.05);
   }
 `;
 
@@ -239,9 +241,9 @@ function coatOf(name: string, recipe: Recipe): { readonly material: THREE.MeshSt
   material.customProgramCacheKey = () => `forged ${name}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { flinch, charge }, recipe.uniforms);
-    shader.vertexShader = `attribute vec4 way; attribute vec4 shade; varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying float vTop;\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n rest = position; vWay = way; sunk = shade; vTop = normal.y;');
-    shader.fragmentShader = `varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying float vTop; uniform float flinch, charge;\n${NOISE}\n${recipe.before ?? ''}
+    shader.vertexShader = `attribute vec4 way; attribute vec4 shade; varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying vec3 faces;\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n rest = position; vWay = way; sunk = shade; faces = normal;');
+    shader.fragmentShader = `varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying vec3 faces; uniform float flinch, charge;\n${NOISE}\n${recipe.before ?? ''}
       void made(int kind, vec3 p, vec4 w, float px, inout Made m) {\n${recipe.made}\n}\n${shader.fragmentShader}`
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         Made m = Made(diffuseColor.rgb, .6, 0., 0., vec3(0.), ${(recipe.rim ?? 1).toFixed(2)});
@@ -277,7 +279,7 @@ function coatOf(name: string, recipe: Recipe): { readonly material: THREE.MeshSt
 export type Hold = readonly (readonly [bone: THREE.Bone, share: number])[];
 /** A bead of a rope: where it goes, how thick it is there and what it hangs on. */
 export type Bead = { readonly at: Vec; readonly r: number; readonly on: Hold };
-type Look = { readonly tint?: (x: number, y: number, z: number) => number; readonly id?: number };
+type Look = { readonly tint?: (x: number, y: number, z: number) => number; readonly id?: number; /** It is hidden among the others only as it was shaped, and comes out of there: no shadow of theirs lies on it. */ readonly bare?: true };
 
 /** What is shaped already, by the figure's name: several of a kind, a card's picture and the Site's book all have the one. */
 const SHAPED = new Map<string, THREE.BufferGeometry>();
@@ -310,6 +312,7 @@ export class Forge {
   private readonly ons = new Row(new Uint16Array(1 << 17));
   private readonly shares = new Row(new Float32Array(1 << 17));
   private readonly index = new Row(new Uint32Array(1 << 18));
+  private readonly bares: (readonly [from: number, to: number])[] = [];
   private readonly name: string;
   private readonly turn: number;
 
@@ -322,6 +325,13 @@ export class Forge {
     const { material, flinch, charge } = coatOf(name, recipe);
     this.material = material;
     kit.move((_time, attack) => { flinch.value = kit.mood.pale; charge.value = max(0, attack); });
+  }
+
+  /** Has it stand straight whatever way the stage and the cast lean it for a blow: one whose feet stay on the floor leans by its own parts. Once a frame, before anything of it moves. */
+  static upright({ body }: Kit): void {
+    const root = body.parent?.parent ?? null, stage = root?.parent?.parent ?? null;
+    body.rotation.x = 0;
+    body.rotation.z = -(stage?.rotation.z ?? 0);
   }
 
   /** A bone at a point of another one's, as it stands at rest. */
@@ -337,8 +347,9 @@ export class Forge {
   stands(): void { this.root.updateMatrixWorld(true); }
 
   /** Puts a shape on one bone, in that bone's own measure. */
-  put(on: THREE.Bone, kind: number, color: number, geometry: THREE.BufferGeometry, { tint, id = 0 }: Look = {}): void {
+  put(on: THREE.Bone, kind: number, color: number, geometry: THREE.BufferGeometry, { tint, id = 0, bare }: Look = {}): void {
     if (!this.first) return;
+    if (bare) this.bares.push([this.points.at / 3, this.points.at / 3 + geometry.getAttribute('position').count]);
     const p = geometry.getAttribute('position').array as Float32Array, n = geometry.getAttribute('normal').array as Float32Array, many = p.length / 3, c = new THREE.Color(color);
     const from = this.points.at / 3, m = on.matrixWorld.elements, b = this.bones.indexOf(on), index = geometry.index!.array;
     for (const [row, by] of [[this.points, 3], [this.normals, 3], [this.ways, 4], [this.tints, 3], [this.ons, 4], [this.shares, 4]] as const) row.room(many * by);
@@ -402,7 +413,9 @@ export class Forge {
       geometry.setAttribute('way', new THREE.BufferAttribute(this.ways.done(), 4));
       geometry.setAttribute('skinIndex', new THREE.BufferAttribute(this.ons.done(), 4));
       geometry.setAttribute('skinWeight', new THREE.BufferAttribute(this.shares.done(), 4));
-      geometry.setAttribute('shade', new THREE.BufferAttribute(shaded(points, normals, index, this.turn, cells), 4, true));
+      const shade = shaded(points, normals, index, this.turn, cells);
+      for (const [from, to] of this.bares) shade.fill(225, from * 4, to * 4);
+      geometry.setAttribute('shade', new THREE.BufferAttribute(shade, 4, true));
       geometry.setIndex(new THREE.BufferAttribute(index, 1));
       geometry.computeBoundingBox();
       SHAPED.set(this.name, geometry);

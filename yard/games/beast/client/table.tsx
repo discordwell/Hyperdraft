@@ -92,7 +92,7 @@ export const enemyId = thingFigure;
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.shown ?? m.obs;
 
-/** How SCP-914 stands for the move it makes next: its dial at that setting (skin/elites2.ts), by the moves' names (content/act2/things.ts). */
+/** How SCP-914 stands for the move it makes next: its dial at that setting (skin/big/scp_914.ts), by the moves' names (content/act2/things.ts). */
 const DIAL: Readonly<Record<string, Stance>> = { [EVEN]: "ajar", [COPIES]: "gapes", Fine: "fine", "Very Fine": "veryFine", Rough: "rough", Coarse: "coarse" };
 /** The setting SCP-914 stands on, null with its move lost; undefined for any other thing. */
 export const dialOf = (e: Pick<EnemyView, "enemy" | "intent">): string | null | undefined => {

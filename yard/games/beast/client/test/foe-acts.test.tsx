@@ -449,7 +449,7 @@ describe("how a thing stands while its rule holds it so", () => {
     const knob = (f: ReturnType<typeof makeCast>, time: number): number => {
       f.animate(time, 0, 0);
       const dial: THREE.Object3D[] = [];
-      f.root.traverse((x) => void (x.position.y === -14 && x.position.z === 21 && dial.push(x)));
+      f.root.traverse((x) => void (x.name === "dial" && dial.push(x)));
       return dial[0]!.rotation.z;
     };
     const f = makeCast(stanced(key, "rough"));

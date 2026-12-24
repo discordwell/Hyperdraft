@@ -35,8 +35,8 @@ const short = (to: Aimed | null, by: number, none: number): number => (to === nu
 
 const L = FOE_LEAD;
 
-/** A machine at work: it draws itself up, shakes on its feet and has its door thrown open. */
-const churns: FoeAct = { ms: 700, aim: "none", at: (t) => ({ attack: 0.7 * trip(t, 60, L, 480, 700), tall: 1 + 0.1 * swell(t, 0, 200, 460) + 0.02 * sin(t / 14) * trip(t, 0, 120, 420, 620), wide: 1 - 0.06 * swell(t, 0, 200, 460), tip: 0.05 * sin(t / 17) * trip(t, 0, 120, 420, 620) }) };
+/** SCP-914 at work (big/scp_914.ts): every wheel of it races, it shakes on its feet, and its right door is thrown open. */
+const churns: FoeAct = { ms: 820, aim: "none", at: (t) => ({ own: trip(t, 0, L - 60, 520, 820), up: leap(t, 60, L + 60, 0.055), tip: 0.03 * sin(t / 17) * trip(t, 0, 120, 480, 760) }) };
 
 /** A thing's own act, by the sign the fight gives as its rule works. */
 export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
@@ -102,7 +102,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
   // The Wrong Copy does the card he aimed at another after him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
-  // SCP-914 works on the card in it: it shakes on its feet while its wheels go round, and its output door is thrown open (elites2.ts).
+  // SCP-914 works on the card in it.
   refines: churns,
   doubles: churns,
   wrecks: churns,
@@ -291,9 +291,6 @@ const unlocks: FoeAct = {
 /** How heavy one moves that has halved so many times (mechanics/cage/foes/scp_3199.ts): each half a class lighter, so eight of them are quick. */
 export const halvedWeight = (whole: Weight, halved = 0): Weight => (halved === 0 ? whole : (["heavy", "medium", "small"] as const)[Math.min(halved, 3) - 1]!);
 
-/** SCP-914 on any setting but 1:1. */
-const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
-
 /** A stance each kind of body has its own of. */
 const ofItsBody = (): FoePose => ({});
 
@@ -352,10 +349,8 @@ export const STANCES = {
   // it is up and turned to him, a step nearer, its mouth open (its legs, its arms and its jaw are elites1.ts's).
   sobs: (t: number): FoePose => ({ spin: 2.35 * ease(t, 0, 300), across: 0.05 * ease(t, 0, 300), tall: 1 + 0.012 * sin(t / 260) }),
   seen: (t: number): FoePose => ({ across: -0.12 * ease(t, 0, 200), tall: 1 + 0.05 * swell(t, 60, 200, 380) }),
-  // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
-  // the copy (the door is elites2.ts's). It shuts as the dial turns on.
-  ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),
-  gapes: (t: number): FoePose => ({ tall: 1 + 0.06 * ease(t, 0, 240) + 0.014 * sin(t / 45), wide: 1 + 0.02 * ease(t, 0, 240) }),
+  // SCP-914 on 1:1 (2026-12-22): its right door stands open a crack; once he has aimed at it, wide, for the copy. It shuts as the dial turns on (big/scp_914.ts).
+  ajar: ofItsBody, gapes: ofItsBody,
   // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's.
   bows: (t: number): FoePose => ({ tip: 0.06 * ease(t, 0, 360), tall: 1 - 0.04 * ease(t, 0, 360) }),
   flaps: (t: number): FoePose => ({ tip: 0.05 * ease(t, 0, 300) + 0.03 * sin(t / 100) * ease(t, 200, 400) }),
@@ -363,11 +358,8 @@ export const STANCES = {
   rings: (t: number): FoePose => ({ tip: 0.05 * sin(t / 110) * ease(t, 100, 400), tall: 1 + 0.05 * ease(t, 0, 300) }),
   reaches: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 360) + 0.02 * sin(t / 300), across: -0.05 * ease(t, 0, 360) }),
   opens: (t: number): FoePose => ({ tip: -0.05 * ease(t, 0, 360), wide: 1 + 0.07 * ease(t, 0, 360), tall: 1 - 0.05 * ease(t, 0, 360) }),
-  // Off 1:1 it sits down on its feet with its doors shut, its dial at the setting it is on (elites2.ts turns it there).
-  fine: satDown,
-  veryFine: satDown,
-  rough: satDown,
-  coarse: satDown,
+  // Off 1:1 its dial is at the setting it is on.
+  fine: ofItsBody, veryFine: ofItsBody, rough: ofItsBody, coarse: ofItsBody,
 
   // SCP-2006 before each of its blows: both arms up under the sheet, and shaking (big/scp_2006.ts's; asked for so, 2026-12-24).
   boos: ofItsBody,

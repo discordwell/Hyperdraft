@@ -815,7 +815,7 @@ const MADE: Readonly<Record<MadeSign | "copy", { readonly tag: string; readonly 
 /** What a machine makes of the card in it, by what the turn's end does; null where it does nothing with it. */
 export const makes = (works: Works, dial: string | null, lost: boolean): MadeSign | "copy" | null => works.kind ?? (dial === EVEN && !lost ? "copy" : null);
 
-/** Where the doors of its two booths are in its figure's box (skin/elites2.ts), how wide a card in one is, and the foot of the box, where a tag hides neither door nor dial. */
+/** Where the doors of its two booths are in its figure's box (skin/big/scp_914.ts), how wide a card in one is, and the foot of the box, where a tag hides neither door nor dial. */
 const DOORS = { left: 0.142, right: 0.825, y: 0.7, w: 0.2, foot: 0.9 } as const;
 const COMES_OUT_MS = 1250;
 /** Its card made better has a black bar on, that goes as the card stands before the door: so long from its start (black-bar.tsx). */

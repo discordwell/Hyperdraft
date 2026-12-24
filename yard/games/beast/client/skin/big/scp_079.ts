@@ -22,7 +22,7 @@ const MADE = `
     m.c = mix(m.c, vec3(.120, .066, .034), smoothstep(.50, .80, dirt) * .75);
     m.c = mix(m.c, m.c * .35, bands * .8);
     // The wear on the side one sees from above.
-    m.c += vec3(.050, .040, .032) * smoothstep(.2, 1., vTop) * (.3 + fine);
+    m.c += vec3(.050, .040, .032) * smoothstep(.2, 1., faces.y) * (.3 + fine);
     m.rough = .27 + .36 * dirt - .06 * braid;
     m.high = braid * .045 + fine * .10 - bands * .16;
     m.rim = .55;
@@ -34,7 +34,7 @@ const MADE = `
     if (abs(w.x) > 22. && w.y > -13. && w.y < 13. && w.z > -9.5 && w.z < -0.5) slits = smoothstep(.18, .34, abs(fract(w.y / 3.7) - .5));
     if (abs(w.x) > 26. && w.y < -21.5 && w.y > -28.5 && w.z > -19. && w.z < 3.) slits = smoothstep(.2, .34, abs(fract(w.z / 3.1) - .5));
     float hole = 1. - slits; hole = (slits > 0. || (abs(w.x) > 22. && w.y > -13. && w.y < 13. && w.z > -9.5 && w.z < -0.5) || (abs(w.x) > 26. && w.y < -21.5 && w.y > -28.5 && w.z > -19. && w.z < 3.)) ? hole : 0.;
-    float runs = lumps(vec3(p.x * .55, p.y * .05, p.z * .55), px * .5), top = smoothstep(.3, .95, vTop) * step(-15., w.y);
+    float runs = lumps(vec3(p.x * .55, p.y * .05, p.z * .55), px * .5), top = smoothstep(.3, .95, faces.y) * step(-15., w.y);
     m.c *= .74 + .46 * dirt;
     m.c = mix(m.c, vec3(.230, .105, .035), smoothstep(.40, .68, dirt * .60 + low * .20 + runs * .32 + top * .20) * .9);
     m.c = mix(m.c, vec3(.062, .032, .018), smoothstep(.50, .74, dirt * .42 + low * .26 + fine * .22 + runs * .26 + top * .26) * .94);
@@ -370,7 +370,7 @@ export const oldAI: Build = kit => {
     if (blow > .9) landed = true;
     const slams = which === 3, goes = slams ? 0 : blow, rears = slams ? (landed ? 0 : step(0, .5, blow) * (1 - step(.62, .96, blow))) + ready[2] * .72 : 0, falls = slams ? (landed ? step(.1, .9, blow) : step(.62, .96, blow)) : 0;
     // Its feet stay on the floor: what leans is the heap over them.
-    kit.body.rotation.x = kit.body.rotation.z = 0;
+    Forge.upright(kit);
     const shakes = own * sin(time * 71) + .5 * hit * sin(time * 63), wakes = 1 - sleeps;
     // The floor goes by under it as the stage takes it over there, and as it runs.
     const pace = mood.goes * HIGH - 330 * runs + 260 * leaps;

@@ -203,7 +203,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The machines, whose own parts do it (2026-12-24; big/scp_079.ts, scp_914.ts).
-  scp_079: "small",
+  scp_079: "small", scp_914: "small",
   // The small fry (2026-12-24; fodder/).
   balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
   director: "person",
