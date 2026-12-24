@@ -191,6 +191,8 @@ const LAID = { ms: 460, up: 0.2, gives: 90, by: 0.03 } as const;
 const LIES_ON = { still: 700, fades: 400, clears: 240 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
 const THROWN = { far: 0.6, up: 0.2 } as const;
+/** So long at the most is one thrown by a blow in the air, ms: whoever takes longer to go down does the rest of it on the ground. */
+const TOSSED = 600;
 /** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there: down on the ground he stood on, `down` ms after it leaves him. */
 const PAST = { far: 0.9, ms: 620, down: 420 } as const;
 /**
@@ -575,8 +577,9 @@ export type Rig = {
   shakes: boolean;
   /** When a Block threw its last blow off, or null. */
   thrown: number | null;
-  /** When it is there to stand over one its blow has ended, or null. */
+  /** When it is there to stand over one its blow has ended, or null; and whether the scene has it stand so (game.ts `StageFigure.over`). */
   standsOver: number | null;
+  overThem: boolean;
   /** How long it stands where it struck for its next attack, ms at the most (game.ts Beat "attack" `holds`). */
   holds: number | null;
   /** When it is in its place again after its last blow, ms from it, where its attack says (game.ts Beat "attack" `home`). */
@@ -753,6 +756,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     shakes: false,
     thrown: null,
     standsOver: null,
+    overThem: false,
     holds: null,
     back: null,
     born: Number.NaN,
@@ -1053,6 +1057,7 @@ export class Director {
     r.ready = f.ready ?? null;
     r.mood = f.mood ?? null;
     r.shows = f.shows ?? null;
+    r.overThem = f.over === true;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
@@ -1116,6 +1121,12 @@ export class Director {
     if (due !== undefined && t < due && r.slot.final() !== x) this.brought(r, x, t, due - t);
     const was = r.art, fought = r.kind === "fighter";
     this.name(r, f);
+    // Its place is where its own steps have brought it by now: it stands there, and takes none.
+    if (f.over === true && Math.abs(r.slot.final() + r.side * r.lunge.final() - x) < 1) {
+      r.slot.place(x);
+      r.lunge.reset();
+      r.approach = 0;
+    }
     if (r.kind !== "fighter") {
       // A waiting figure (or a bystander) joins the fight: into the light and to full colour.
       r.kind = "fighter";
@@ -1265,6 +1276,12 @@ export class Director {
   strays(who: FigureId, t: number): number {
     const r = this.rigs.get(who);
     return r === undefined || this.ground === null ? 0 : r.slot.at(t) + r.side * r.lunge.at(t) - r.slot.final();
+  }
+
+  /** How far the blow that has struck it throws it off where its feet stood, px to the right, all of the way as soon as it sets out: where it lies by, when that blow ended it. */
+  thrown(who: FigureId): number {
+    const r = this.rigs.get(who);
+    return r === undefined ? 0 : -r.side * r.knock.final();
   }
 
   /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */
@@ -2444,7 +2461,7 @@ export class Director {
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
-    const over = r.standsOver === null || t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
+    const over = r.standsOver === null ? (r.overThem ? 1 : null) : t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
     const body = r.ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
@@ -2660,13 +2677,15 @@ export class Director {
 
   /**
    * The ground `r` lies on, or comes down on, at `t`: how far of the way down it is, 0 to 1, how far down the stage that ground is where it
-   * is now, and whether it is raised on the floor. Null for one on its feet, and where the scene says nothing of its ground.
+   * is now, and whether it is `narrow`: the top of a thing raised on the floor, or the floor before such a thing, up whose front he
+   * would else lie. Null for one on its feet, and where the scene says nothing of its ground.
    */
-  liesOn(r: Rig, t: number): { readonly down: number; readonly y: number; readonly raised: boolean } | null {
+  liesOn(r: Rig, t: number): { readonly down: number; readonly y: number; readonly narrow: boolean } | null {
     const down = r.down.at(t);
     if (this.ground === null || down <= 0) return null;
     const on = this.standsOn(r);
-    return { down, y: on + r.dy.at(t), raised: on < this.ground.floor };
+    const [left, right] = this.lyingAt(r);
+    return { down, y: on + r.dy.at(t), narrow: on < this.ground.floor || this.ground.raised.some(({ from, to }) => right > from && left < to) };
   }
 
   /** From where to where on the stage `r` lies once it is down, thrown as far as the blow that fells it throws it. */
@@ -3573,7 +3592,8 @@ export class Director {
     const force = struck ? (k.force ?? 0) : 0;
     const up = THROWN.up * force * r.height;
     for (const c of [r.tilt, r.squash]) c.to(t0, 90, 0, ease.out);
-    if (up > 0) r.lift.to(t0, falls * 0.4, r.lift.at(t0) - up, ease.out).to(t0 + falls * 0.4, falls * 0.6, 0, ease.in);
+    const flies = Math.min(falls, TOSSED);
+    if (up > 0) r.lift.to(t0, flies * 0.4, r.lift.at(t0) - up, ease.out).to(t0 + flies * 0.4, flies * 0.6, 0, ease.in);
     else r.lift.to(t0, 90, 0, ease.out);
     // A figure drawn lying falls into that drawing; any other is turned over whole, and gives a little as it lands.
     if (lies) this.fallInto(r, t0);
@@ -3581,7 +3601,7 @@ export class Director {
     // Its length on the floor stays on the stage.
     const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
     const back = r.knock.at(t0);
-    r.knock.to(t0, falls, this.upon(r, Math.min(back + THROWN.far * force * r.height, behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
+    r.knock.to(t0, up > 0 ? flies : falls, this.upon(r, Math.min(back + THROWN.far * force * r.height, behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
     const px = CLASS[r.weight].punch;
     for (const { at, hard } of knocks ?? [{ at: falls, hard: 1 }]) {
       this.dust(r, t0 + at, 1.4 * Math.min(1.5, hard));

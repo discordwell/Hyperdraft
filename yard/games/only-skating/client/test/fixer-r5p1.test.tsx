@@ -30,7 +30,8 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
-import { bibleScene, endingOf, wonOf } from "../slice.tsx";
+import { endingOf, wonOf } from "../diary.ts";
+import { bibleScene } from "../slice.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor } from "../table.tsx";
 import { overPictures, storyEnding, toldAs } from "../over.tsx";
 import { fixWords } from "../views.tsx";
@@ -160,10 +161,10 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
 
 describe("a card held that takes no foe (LN503, LN508)", () => {
   afterEach(() => drags.set(null));
-  const places = (html: string) => tagsWith(html, "data-card-zone").filter((t) => t.includes('data-card-zone="line"'));
   it("lights her and opens its place on the line while it is dragged", () => {
     const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const uid = handUid(s, "ollie");
+    const places = (html: string) => tagsWith(html, "data-card-zone").filter((t) => t.includes('data-card-zone="line"') && t.includes(`data-card-uid="${uid}"`));
     expect(playsOf(client.engine.legal(client.engine.observe(s)), uid)[0]!.target).toBeNull();
     expect(fightOn(s, desk())).not.toContain("data-drop-lit");
     expect(fightOn(s, desk())).toContain('data-her-light="false"');
@@ -205,14 +206,14 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
     expect(m.ending).toBe("a4-free");
     expect(overPictures(m)[0]!.picture).toBe("scene/a4-free");
     expect(scripted.some((x) => x.id === "ending-down" && x.tags.includes(`${ENDING_TAG}:a4-down`))).toBe(true);
-    // The won page under the last picture names the ending; under a picture it draws its place alone, its words not
-    // counted under the panel (the ending's word budget).
+    // The won page comes up after the last picture; under a picture it is its place alone, its words not counted under the
+    // panel (the ending's word budget).
     const lastPage = scripted.find((x) => x.id === `ending-secret-${free.length + 1}`)!;
     for (const box of [desk(), phoneBox(844, 390)]) {
-      expect(pageOf(lastPage.save as GameState, box, lastPage.tags), box.form).toContain('data-ending="a4-free"');
+      expect(pageOf(lastPage.save as GameState, box, lastPage.tags), box.form).toContain('data-control="to-title"');
       const under = pageOf(f.save as GameState, box, f.tags);
       expect(under, box.form).not.toContain('data-control="to-title"');
-      expect(under, box.form).not.toContain('data-ending="a4-free"');
+      expect(under, box.form).toContain('data-region="ending-page"');
     }
   });
 

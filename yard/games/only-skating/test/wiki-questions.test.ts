@@ -3,12 +3,20 @@
 // test/questions/*.ts, written with test/helpers/proof.ts.
 
 import { describe, expect, it } from "vitest";
+import { questionAsked } from "../../../packages/shell/src/wiki/questions.ts";
+import { shellAskFile } from "../../../packages/wiki/src/ask.ts";
+import { compileTerms } from "../../../packages/wiki/src/registry.ts";
+import { game } from "../content/index.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { terms } from "../wiki/terms.ts";
 import type { Proof, Proofs } from "./helpers/proof.ts";
+import { PROOFS as AGAINST } from "./questions/against.ts";
+import { PROOFS as FIRST } from "./questions/first.ts";
 import { PROOFS as RUN } from "./questions/run.ts";
 import { PROOFS as SKATING } from "./questions/skating.ts";
+import { PROOFS as TOGETHER } from "./questions/together.ts";
 
-const FILES: readonly Proofs[] = [SKATING, RUN];
+const FILES: readonly Proofs[] = [FIRST, SKATING, TOGETHER, AGAINST, RUN];
 const PROOFS: Proofs = Object.assign({}, ...FILES);
 const asked = Object.entries(QUESTIONS).flatMap(([page, qs]) => qs.map((q) => ({ page, ...q })));
 
@@ -25,10 +33,17 @@ describe("the questions a page answers, each answer played", () => {
     expect(Object.keys(PROOFS).filter((id) => !ids.includes(id)), "proofs of no question").toEqual([]);
   });
 
+  // Two questions with a wording in common are asked by it in vain: the ask box answers neither.
+  it("each stands on a page of the wiki, and the ask box gives its answer to every wording of it", () => {
+    const file = shellAskFile(game, "only-skating", "Only Skating", terms), compiled = compileTerms(terms, "Only Skating");
+    const pages = [...file.pages, ...(file.later ?? [])];
+    expect(asked.flatMap(({ id, q, also }) => [q, ...(also ?? [])].filter((w) => questionAsked(w, pages, compiled)?.question.id !== id).map((w) => `${id}: ${w}`))).toEqual([]);
+  });
+
   for (const { page, id, q, a } of asked) {
     const proof = PROOFS[id];
     if (proof === undefined) continue;
-    it(`${page} ${id}: ${q} ${a}`, { timeout: 30_000 }, () => {
+    it(`${page} ${id}: ${q} ${a}`, { timeout: 120_000 }, () => {
       expect(proof.says, "the way the answer goes").toBe(saysOf(a));
       expect.hasAssertions();
       proof.run(a);

@@ -20,6 +20,7 @@ import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import { placeNow } from "./bar.tsx";
 import { CardPicture, smallCard } from "./card-plus.tsx";
+import { PaperOf } from "./cost.tsx";
 import { ROW, room } from "./kerb-bar.tsx";
 import { KerbSign, STENCIL } from "./kerb.tsx";
 import type { CornerSizes } from "./margins.ts";
@@ -120,6 +121,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const key = (of: keyof typeof CORNER_KEY): string => (phone ? "" : ` Click it or press ${CORNER_KEY[of]}.`);
   return (
     <div className="display" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
+      <PaperOf />
       {phone && <style>{lookHead(props.box.size.w)}</style>}
       <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={bare(phone, s.off)}>
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />

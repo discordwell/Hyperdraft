@@ -88,7 +88,7 @@ export const hints: Hints = {
     brute: "When he has hold of you he is the only one you can land on. Land on him until he falls, or keep 2 Grip to tear loose and ride. When he shows Bib Up he doesn't hit.",
     crawler: "Each one you leave standing calls another on its second move, so fell all of them in one landing if you can. Two fights are different: at The Teeming let your landing stop in one of them, because that shuts its hole, and at Acquired leave them up.",
     bought: "Pass It On makes your next landing a fifth smaller, and it waits until you land, so bring a little more than you need. At The Bought end your turn on his kind of trick, and he doesn't hit.",
-    privateer: "Collect the Fee costs you coin only if you ride. Land on the turn he shows it.",
+    privateer: "Collect the Fee costs you coin only if you ride, and health if you have none. Land on the turn he shows it.",
     front_trooper: "What gets past your Block when he shows Snatch the Bag costs you as much coin as health. Block that one whole. Each one you fell makes the rest hit softer.",
     crater_attendant: "After Rope It Off you can't play grinds for a turn. Have Block from other cards, and if you ride into his Polish, play your poorest trick last.",
     huntsman: "His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready. Fell him with three kinds of trick, or he gets back up.",

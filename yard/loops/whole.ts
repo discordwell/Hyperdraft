@@ -254,6 +254,8 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         n++;
         act = Math.max(act, player.packState(s).run.act as number);
         if (act > UNTIL) break run;
+        // A pointer left where it pressed rests on whatever comes to lie there: a card of the next hand, and the page then shows what that card would do.
+        await page.mouse.move(1, 1);
         await still(page);
         await pastPanels(page);
         await sawPage();

@@ -20,7 +20,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import type { DragState, DragStore } from "../../../packages/shell/src/ui/drag.ts";
-import { designPoint, designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, designRect, drags, heldAt, middleOf, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphTitle } from "./glyphs.tsx";
@@ -1454,12 +1454,13 @@ export function Fight(props: Props) {
   };
   // Over a place that takes it, a held card is the size it lies there, so the cards beside it are seen; on a phone, whose
   // blocks are too small for a face, it is a small card, as tall as its words (phone/small.tsx), wherever it is held.
+  // It hangs over the finger, which says what block it is let go on (course.tsx `data-drop-by`).
   // Regression (2026-12-23, by finger): it was 80 px tall whatever it said, and the last line of a long one was cut in half.
   const heldSize = (s: DragState) => {
     const on = dropKey !== null && s.over !== null;
     if (isPhone(l)) {
       const w = Math.max(on ? cellAt(l.course, 0, turn?.widths[s.uid] ?? 1).w : 0, HELD_PHONE.w), face = heldFace(s.uid);
-      return { w, h: face === null ? HELD_PHONE.h : smallTall(face, w), above: on ? overPlates(l, s.y) : Math.max(0, s.grab.y - s.h) };
+      return { w, h: face === null ? HELD_PHONE.h : smallTall(face, w), above: middleOf(heldAt(s)).y - s.y + (on ? overPlates(l, s.y) : Math.max(0, s.grab.y - s.h)) };
     }
     if (!on) return null;
     const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1);
