@@ -355,3 +355,36 @@ it.each([[2, true], [5, false]])('what wins is said to a newcomer until the firs
   await sit('fight', { board: { turn, you: { ...recorded.fight.board.you, prizes_left: 6 } } });
   expect(!!screen.queryByText(/and six win/)).toBe(said);
 });
+
+// The two arrows look like a button, stand over one and did nothing (2026-12-24).
+describe.each(['mouse', 'touch'])('with a %s, the sign for retreating', (by) => {
+  const sign = () => document.querySelector<HTMLElement>('.pk-once [aria-label=Retreat]')!, raikou = () => document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!;
+  const click = () => { press(sign(), by); fireEvent.click(sign()); };
+
+  it('takes up the Active: the Bench is lit, what it costs is shown, and who is pressed there comes in', async () => {
+    await sit('fight');
+    expect(document.querySelector('.pk-price')).toBeNull();
+    click();
+    await waitFor(() => expect(raikou().dataset.can).toBe('spot'));
+    expect(document.querySelector('.pk-price')!.textContent).toBe('1');
+    expect(document.querySelector<HTMLElement>('.pk-price .pk-bead')!.dataset.type).toBe('Lightning');
+    click();
+    await waitFor(() => expect([raikou().dataset.can, document.querySelector('.pk-price')]).toEqual([undefined, null]));
+    click();
+    const tap = () => { lies = raikou().querySelector('.pk-scan')!; point('pointerdown', lies, WHERE.bench, by); point('pointerup', lies, WHERE.bench, by); };
+    await waitFor(() => expect(raikou().dataset.can).toBe('spot'));
+    tap();
+    if (by === 'touch') { await later(400); tap(); } // a finger is shown first
+    await waitFor(() => expect(sent).toEqual([`retreat|${raikou().dataset.thing}|c1`]));
+  });
+
+  it('says why where it cannot be done, and its price once', async () => {
+    const why = 'Retreating costs 1 Energy', { board, moves } = recorded.fight, cards = board.cards as unknown as Record<string, object>;
+    await sit('fight', { board: { cards: { ...cards, [board.you.active]: { ...cards[board.you.active], energy: [] } } }, moves: moves.map((m) => (m.kind === 'retreat' ? { ...m, why_not: why } : m)) });
+    expect(sign().dataset.say).toBe('Once a turn, drag your Active Pokémon onto one on the Bench. It costs 1 Energy. Miraidon ex has none.');
+    click();
+    await screen.findByText(why);
+    expect(raikou().dataset.can).not.toBe('spot');
+    expect(sent).toEqual([]);
+  });
+});

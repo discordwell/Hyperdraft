@@ -1,14 +1,14 @@
 {
- "commit": "84ea3088deb038ecf38ad067e4fb2ce0a692a78a",
+ "commit": "078fdcf491a364d73d1ba0d0841ca226810b641d",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-24T00:52:14Z",
+ "moved": "2026-12-24T01:15:00Z",
  "news": {
-  "said": "Five rooms ask for a choice",
-  "at": "2026-12-24T00:52:14Z"
+  "said": "A new build loads faster",
+  "at": "2026-12-24T01:15:00Z"
  }
 }
