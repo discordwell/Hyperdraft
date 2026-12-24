@@ -69,7 +69,8 @@ export function beatenHere(es: EncSim, target: DefeatTarget): boolean {
 /** Lays down a person already off the row, until your next `after` turns are over. Returns the turn he stands on. */
 export function layDown(es: EncSim, e: EnemyState): number {
   const up = es.enc.turn + 1 + (getsUpOf(es, e.enemy)?.after ?? 0);
-  (es.enc.down ??= []).push({ enemy: { ...e, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
+  const { nextStopped: _, ...he } = e;
+  (es.enc.down ??= []).push({ enemy: { ...he, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
   return up;
 }
 

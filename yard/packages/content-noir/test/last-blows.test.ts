@@ -102,7 +102,7 @@ describe("a last swing at somebody you keep, on Hard", () => {
 // step fills was left out at the last one, as if the case were over already.
 describe("what happens whenever a step fills, at the last one, on Hard", () => {
   const steps = [{ key: "one", goals: [symbolsGoal(1, "key")] as never }];
-  const room = (enemies: Parameters<typeof caseOf>[1]["enemies"]) => ({ ...caseOf("lb", { enemies, steps }), lastBlows: true as const });
+  const room = (enemies: NonNullable<Parameters<typeof caseOf>[1]["enemies"]>) => ({ ...caseOf("lb", { enemies, steps }), lastBlows: true as const });
   const beginIn = (g: ReturnType<typeof gameWith>, relics: string[] = [], difficulty: "hard" | "regular" = "hard"): GameState => edit(start(g, { case: "lb", deck: ["lb_key", "closing_argument", "lb_fill"], relics, difficulty }), (s) => { s.run.hp = 50; });
   const lost = (g: ReturnType<typeof gameWith>, s: GameState): number => endTurnPlan(g, s, spendPayload([cardUid(1)], false))!.lost;
 

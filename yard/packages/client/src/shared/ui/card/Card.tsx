@@ -249,6 +249,8 @@ const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 const READ = 16;
 /** A face this tall holds words of that size. */
 const TALL = 200;
+/** Whether a face `h` tall has its words at a size to be read. */
+export const wordsRead = (h: number): boolean => h >= TALL;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
 const PAIRED_TAB = 14;
 /**
@@ -324,7 +326,7 @@ export function Card(props: CardProps) {
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
   const nameWords = f.name.trim().split(" ");
-  const tall = h >= TALL && props.textFloor === undefined;
+  const tall = wordsRead(h) && props.textFloor === undefined;
   const scale = props.scale ?? 1;
   const wordless = props.wordless === true;
   const names = nameSteps(narrow, nameWords.length > 1, tall, scale, wordless);
