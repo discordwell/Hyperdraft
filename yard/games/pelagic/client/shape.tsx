@@ -404,8 +404,11 @@ export type Local = {
   readonly greeted?: string | null;
 };
 
-/** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
-export type Went = { readonly back: readonly number[]; readonly grew: readonly number[] };
+/**
+ * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. `act` and
+ * `least`: the act that asked them back and its least, for the page may still show the act before it.
+ */
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly act: number; readonly least: number };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move
