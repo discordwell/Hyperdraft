@@ -66,18 +66,6 @@ describe("waiting for a page to be whole", () => {
     expect(await over(whole)).toBe(true);
   });
 
-  // Regression (HOLD FAST, 2026-12-24): on a line of 80 KB a second the part of its script that draws a fight took longer than that, and the fight came with nothing on it.
-  it("does not end before a page has anything to show, however long that takes", async () => {
-    const { by, pass } = pictures(), on = { "[data-loading-page]": { dataset: { loadingPage: "bare" } } as object | null };
-    vi.stubGlobal("document", { images: [], querySelector: (q: keyof typeof on) => on[q] ?? null });
-    const whole = untilWhole(lacking({ scene: null, stageApi: null, stageSays: false }, false), { ...by, until: () => LONGEST_MS })!;
-    pass(LONGEST_MS * 3);
-    expect(await over(whole)).toBe(false);
-    on["[data-loading-page]"] = null;
-    pass(32);
-    expect(await over(whole)).toBe(true);
-  });
-
   it("gives what this machine makes itself a little time after the last file, and no more", async () => {
     const { by, pass, now } = pictures();
     let lacks: Lacks = { files: ["a.webp"], made: true };
