@@ -644,6 +644,8 @@ export class Stage {
   private readonly slabs = new Blocks();
   private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, h: this.h, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
   private slabPx(f: Foe): number { return this.phone ? 18 : Math.max(18, 0.62 * 43 * this.small(f) * this.z); }
+  /** So wide is what is said of its blow, as `tokens.ts` lays it: the icon, the number, and all three dots, so that no hand moves when one goes. */
+  private saidWide(f: Foe): number { const n = f.acts.reduce((all, a) => all + (a.t === "shot" ? (a.n ?? 0) : 0), 0); return (2.82 + 0.56 * String(n).length) * this.slabPx(f); }
   /** What is said of it stands on the stone: its hull, as large as the wall lets it be; and under that how much of it falls, and in how many turns. */
   private slab(t: CanvasRenderingContext2D, f: Foe, end: Fight | null, falls: number): void {
     const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.slabPx(f), left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), dots = until(f), blow = f.acts.find((a) => a.t === "shot"), /* in the turn it falls, what this turn leaves of the blow */ all = dots === 0 && end !== null ? falls : f.acts.reduce((n, a) => n + (a.t === "shot" ? (a.n ?? 0) : 0), 0);
@@ -867,9 +869,9 @@ export class Stage {
     // Under Sentence they stand side by side, and lie with their fingers on its lower edge.
     if (f.kind === HANGS) {
       // On both sides of what is said of it, for a tool in a hand lay under its number; where the stone that is left is too narrow for that, side by side under it, and only their fingers are on it.
-      const { from, to, low } = this.slabs.edge(f, this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = 1.35 * this.slabPx(f) + 2.6 * size, least = Math.min(-from, to) - 0.9 * size, beside = least >= gap, step = Math.min(4.6 * size, (least - gap) / Math.max(1, left - 1)), tool = this.tool(a), under = beside ? 0 : /* with a tool only its end is on it */ tool !== null ? (tool.long - 0.6) * size : 1.4 * size;
-      const x = !beside ? from + 0.9 * size + ((to - from - 1.8 * size) * (i + 0.5)) / all.length : i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step;
-      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const pinned = this.pinned(a), p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low(x) + this.slabs.drops - 2.4 * size;
+      const { from, to, low } = this.slabs.edge(f, this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = this.saidWide(f) / 2 + 1.4 * size, least = Math.min(-from, to) - 0.9 * size, beside = least >= gap, step = Math.min(4.6 * size, (least - gap) / Math.max(1, left - 1)), tool = this.tool(a), under = beside ? 0 : /* with a tool only its end is on it */ tool !== null ? (tool.long - 0.6) * size : 1.4 * size;
+      const x = !beside ? (from + to) / 2 + (Math.max(to - from - 1.8 * size, 2.3 * size * all.length) * (i + 0.5 - all.length / 2)) / all.length : i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step;
+      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const pinned = this.pinned(a), p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low + this.slabs.drops - 2.4 * size;
       return { at: { x, y: /* and while it lies on her they are between it and her back, not before her side */ pinned ? Math.min(y, back - 4.4 * size) : y }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: pinned, slim: false };
     }
     const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
@@ -1090,11 +1092,23 @@ export class Stage {
   private readonly fists = new Map<string, number>();
   /** Of the playing turn: what is thrown sets out, with the hands on it, and hits in `takes` seconds. */
   /** `kept`: whoever it is thrown at has a net out and keeps it. */
-  flings(id: string, to: string, takes: number, harm: number, kept = false): void {
+  /** `comes`: it comes back to the hand that threw it. */
+  flings(id: string, to: string, takes: number, harm: number, kept = false, comes = false): void {
+    const first = !this.flights.onward(id, this.now); this.passes.set(id, [...(first ? [] : (this.passes.get(id) ?? [])), { to, at: { x: this.p(to).x, y: this.p(to).y } }]);
     const v = this.view as Fight, by = kept ? foeOf(v, to) : undefined, net = by === undefined || !this.painted(by.kind) ? null : (): Spot => { const p = this.p(to), b = this.bow(by); return { x: p.x + b.x, y: p.y + b.y }; }, { x, y } = this.p(id), from = { x, y }; this.poised = null; if (x < -900 || this.p(to).x < -900) return;
     const grips = new Map(handsOn(v, id).map((a) => { const q = this.p(a.id); return [a.id, { x: q.x - from.x, y: q.y - from.y }] as const; })), side = this.p(to).x < from.x ? -1 : 1;
     if (id[0] === "a") this.fists.set(id, this.now + takes + 0.45);
-    this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm, net); this.enters(to, from, null, Math.max(0, takes - 0.08));
+    if (first) for (const a of handsOn(v, id)) { const q = this.p(a.id); if (comes) this.catches.set(a.id, { x: q.x, y: q.y }); else this.catches.delete(a.id); }
+    this.flights.add(id, to, from, grips, this.now, Math.max(0.05, takes), side * (id[0] === "f" ? 0.6 : 2.2), harm, net, comes); this.enters(to, from, null, Math.max(0, takes - 0.08));
+  }
+  /** Where a hand stands and waits for what comes back to it: where it was as it threw. */
+  private readonly catches = new Map<string, Spot>();
+  /** Whom each throw has hit so far, and where that ship lay. */
+  private readonly passes = new Map<string, readonly { readonly to: string; readonly at: Spot }[]>();
+  /** Of the playing turn: it flies back into the hand that threw it, the way it came, where the ships are or were, and nothing of it fades (asked for so, 2026-12-24). One that hit them all again has only the way from the last to the hand. */
+  comesBack(id: string, takes: number): void {
+    const { x, y } = this.p(id), hits = this.passes.get(id) ?? [], again = new Set(hits.map((h) => h.to)).size < hits.length, over = again ? [] : hits.slice(0, -1).toReversed(); this.passes.delete(id); if (this.o.calm || x < -900) return;
+    this.flights.returns(id, { x, y }, () => [...over.map((h) => { const p = this.p(h.to); return p.x < -900 ? h.at : { x: p.x, y: p.y }; }), this.home.get(id) ?? { x, y }], this.now, Math.max(0.05, takes), 2.2);
   }
   /** The middle of "next turn" for a hand that has to wait: over it, or beside the ring of the ship it holds, for under that nobody could read it, and lower down the grips stand (asked for so, 2026-12-23). To the right, or to the left where the page ends. */
   private wait(v: Fight, a: Hand): Spot & { readonly half: number; readonly px: number } {
@@ -1647,8 +1661,8 @@ export class Stage {
     this.pushes(v, at); this.ducks(v, at); this.pulls(v, at);
     if (this.entry !== null) this.approaches(v, at, this.entry);
     const out: (readonly [id: string, x: number])[] = [], away = this.holdsOff(dt);
-    for (const [id, to] of at) {
-      const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on));
+    for (const [id, lies] of at) {
+      const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, to = (on !== null && this.flights.has(on) ? this.catches.get(id) : undefined) ?? lies, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on, this.now));
       const lands_ = q === undefined ? null : this.landed(id); if (q !== undefined && lands_ !== null) { const { from } = this.landing.get(id)!; Object.assign(q, { x: from.x + (to.x - from.x) * lands_.way, y: from.y + (to.y - from.y) * lands_.way, vx: 0, vy: 0, seen: this.now }); continue; }
       const sent = this.dive(id) ?? this.volley(id, to); if (q !== undefined && sent !== null) { Object.assign(q, sent, { vx: 0, vy: 0, seen: this.now }); continue; }
       // Whoever throws is still swinging when it lets go.
@@ -3546,7 +3560,7 @@ export class Stage {
       else if (e.k === "home") {
         // It comes off the hull, turns over and falls into her; whoever is spared the way sees it where it goes in.
         const u = this.o.calm ? 1 : ease(q), way = e.to.x < e.x ? -1 : 1, by = { x: (e.x + e.to.x) / 2 + way * 90 * z, y: Math.min(e.y, e.to.y) + 0.2 * Math.abs(e.to.y - e.y) }, x = (1 - u) ** 2 * e.x + 2 * u * (1 - u) * by.x + u * u * e.to.x, y = (1 - u) ** 2 * e.y + 2 * u * (1 - u) * by.y + u * u * e.to.y;
-        t.globalAlpha = faint * Math.min(1, (1 - q) * 6); t.save(); t.translate(x, y); t.rotate(way * (this.o.calm ? 0 : 7 * (1 - u))); this.shell(t, 96 * z, false); t.restore(); write(t, `${e.n}`, x, y, 38 * z, C.good);
+        t.globalAlpha = faint * Math.min(1, (1 - q) * 6); t.save(); t.translate(x, y); t.rotate(way * (this.o.calm ? 0 : 7 * (1 - u))); /* as it lay there */ wreck(t, "pike", 54 * z); t.restore(); write(t, `${e.n}`, x, y, 38 * z, C.good);
       }
       else if (e.k === "returns") {
         // Left of her and past the head of the wall, so that nobody loses it out of sight.
