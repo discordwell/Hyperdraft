@@ -4,7 +4,8 @@
 import { rests } from "../content/parts/found.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
 import { SPREAD } from "../rules/returns.ts";
-import type { Rank, StopKind, Use } from "../rules/types.ts";
+import { groupOn, standsIn } from "../rules/reckon.ts";
+import type { Difficulty, Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -75,7 +76,7 @@ export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
 };
 
 /** The groups a kind of foe stands in, and of what rank: a ship that only stands alone and hard is a named one. */
-export const groupsWith = (foe: string): string[] => Object.keys(groups).filter((g) => groups[g]?.foes.includes(foe));
+export const groupsWith = (foe: string): string[] => Object.entries(groups).filter(([, g]) => standsIn(g, foe)).map(([id]) => id);
 export const rankOf = (foe: string): Rank => {
   const ranks = groupsWith(foe).map((g) => groups[g]?.rank);
   return ranks.includes("fight") || ranks.length === 0 ? "fight" : ranks.includes("hard") ? "hard" : "boss";
@@ -99,12 +100,15 @@ const toldOf = (foe: string): string => {
 export const cellOf = (person: string): string | undefined => Object.keys(foes).find((f) => foes[f]?.frees === person);
 /** What the wiki says beside a part's or a person's own words, in one string to look in. */
 const exactly = (x: { readonly as?: string; readonly own?: string; readonly metal?: string } | undefined): string => [x?.as, x?.own, x?.metal].filter((l) => l !== undefined).join(" ");
+export type Crew = readonly { readonly foe: string; readonly n: number }[];
 /** A group as a line: "Two Steps Behind, twice". */
-export const crewOf = (group: string): { readonly foe: string; readonly n: number }[] => {
-  const out = new Map<string, number>();
-  for (const f of groups[group]?.foes ?? []) out.set(f, (out.get(f) ?? 0) + 1);
+export const crewOf = (group: string, difficulty: Difficulty = "regular"): Crew => {
+  const out = new Map<string, number>(), g = groups[group];
+  for (const f of g === undefined ? [] : groupOn(g, difficulty).foes) out.set(f, (out.get(f) ?? 0) + 1);
   return [...out].map(([foe, n]) => ({ foe, n }));
 };
+/** Who stands there on Hard instead; null where they are the same ships. */
+export const hardCrewOf = (group: string): Crew | null => { const crew = crewOf(group, "hard"), same = crewOf(group); return crew.length === same.length && crew.every(({ foe, n }) => same.some((x) => x.foe === foe && x.n === n)) ? null : crew; };
 export const groupName = (group: string): string => crewOf(group).map(({ foe, n }) => `${nameOf(foe)}${n > 1 ? ` ×${n}` : ""}`).join(", ");
 /** The parts that have a page: every one but the words a hand only learns from another (`content/parts/grown.ts`). */
 export const PART_IDS: readonly string[] = Object.keys(cards).filter((id) => id !== "itStuck");

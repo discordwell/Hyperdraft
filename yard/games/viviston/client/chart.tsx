@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { book } from "../content/game.ts";
 import { journeys } from "../rules/chart.ts";
 import type { Observation, SeenStop } from "../rules/observe.ts";
-import type { Begin } from "../rules/types.ts";
+import type { Begin, Difficulty } from "../rules/types.ts";
 import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -178,7 +178,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
   const long = herLong(l.phone);
   // Who ends the act is read from its first day on.
-  const end = stops.find((s) => s.kind === "boss" && !s.been && s.foes.length > 0), called = end === undefined ? null : end.group === null ? nameOf(end.foes[0]!.id) : groupName(end.group);
+  const end = stops.find((s) => s.kind === "boss" && !s.been && s.foes.length > 0), called = end === undefined || obs === null ? null : end.group === null ? nameOf(end.foes[0]!.id) : groupName(end.group, obs.difficulty);
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
   const berthAt = (id: string): Lying => berth(spot(id), [...solidsOf(id, stops, { spots, moored, faces, signs }, l.phone), ...cityIs], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), long, groundOf(box.size, l, feed !== null, local.behind > 0));
@@ -360,9 +360,9 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
 }
 
 /** A stop on the way, as we speak of it. */
-const passed = (stop: SeenStop): string => {
+const passed = (stop: SeenStop, difficulty: Difficulty): string => {
   if (stop.group === null || stop.kind === "boss") return STOPS[stop.kind].name.toLowerCase();
-  const who = groupName(stop.group);
+  const who = groupName(stop.group, difficulty);
   return stop.kind === "hard" ? `${STOPS.hard.name.toLowerCase()}, ${who}` : who.charAt(0).toLowerCase() + who.slice(1);
 };
 
@@ -428,7 +428,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
   const crowd = foes.length > 3 && !stacked;
   const who = locked !== null && tight ? 104 : stacked ? 130 : crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
   // The one ship at the end of an act is named under the heading, and not again under its picture.
-  const own = stop.kind === "boss" && stop.group !== null ? groupName(stop.group) : null;
+  const own = stop.kind === "boss" && stop.group !== null ? groupName(stop.group, obs.difficulty) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
@@ -450,7 +450,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
         {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
         <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
-        {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
+        {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt, obs.difficulty))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
         {cost !== null ? <Costs of={cost} /> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}

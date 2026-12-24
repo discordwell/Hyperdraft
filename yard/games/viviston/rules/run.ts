@@ -332,7 +332,7 @@ class Work {
     const meeting = meetingOf(book, s, rank, group);
     s.place.fight = book.door.start({ seed: whole(die(s.dice, "fight"), 1, 2 ** 31), ...meeting });
     for (const b of meeting.begins) s.begins.splice(s.begins.indexOf(b), 1);
-    this.log.push({ e: "fightBegun", group, rank });
+    this.log.push({ e: "fightBegun", group, rank, difficulty: this.s.difficulty });
   }
 
   // -------------------------------------------------------------------------
@@ -441,7 +441,7 @@ class Work {
       return this.end(false, result.wounds);
     }
     s.tally.won[rank]++;
-    this.log.push({ e: "fightWon", group, rank, turns: result.turns });
+    this.log.push({ e: "fightWon", group, rank, difficulty: this.s.difficulty, turns: result.turns });
     this.tell({ what: "won", id: group, rank });
     if (rank === "boss" && s.act === book.numbers.acts) {
       this.say(dark);

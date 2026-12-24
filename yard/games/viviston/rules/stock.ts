@@ -3,9 +3,9 @@
 
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
-import { comesTo, rulesOf } from "./reckon.ts";
+import { comesTo, groupOn, rulesOf, standsIn } from "./reckon.ts";
 import { isOpen } from "./returns.ts";
-import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
+import type { Asker, CardOffer, Deal, DealKind, Difficulty, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
 
 const SHOWN: readonly Shown[] = ["common", "uncommon", "rare"];
 export const isShown = (r: string | undefined): r is Shown => (SHOWN as readonly (string | undefined)[]).includes(r);
@@ -65,10 +65,10 @@ export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe
   });
 }
 /** How many parts a wreck shows after such a fight. A ship that stands in no group and comes only when it is called shows what one does after a plain fight. */
-const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[Object.values(book.groups).some((g) => g.foes.includes(foe)) ? rank : "fight"];
+const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[Object.values(book.groups).some((g) => standsIn(g, foe)) ? rank : "fight"];
 /** All the numbers of parts that wrecks of a fight with this group show, the least first. Whatever a ship of it calls stands in no group. */
-export const showsIn = (book: Book, group: string | null, rank: Rank): readonly number[] => {
-  const called = (book.groups[group ?? ""]?.foes ?? []).some((id) => book.foes[id]?.wrecks === "more");
+export const showsIn = (book: Book, group: string | null, rank: Rank, difficulty: Difficulty): readonly number[] => {
+  const dealt = book.groups[group ?? ""], called = (dealt === undefined ? [] : groupOn(dealt, difficulty).foes).some((id) => book.foes[id]?.wrecks === "more");
   return [...new Set([...(called ? [book.numbers.shows.fight] : []), book.numbers.shows[rank]])].sort((a, b) => a - b);
 };
 
@@ -107,7 +107,7 @@ export const somebody = (book: Book, s: RunState): string | null => meet(s, die(
  * only then, and with nobody left to meet it is containers. The chart shows it before she goes there, and the fight that is won frees by it.
  */
 export function prisoner(book: Book, s: RunState, rank: Rank, group: string): Prisoner | null {
-  const id = (book.groups[group]?.foes ?? []).map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
+  const g = book.groups[group], id = (g === undefined ? [] : groupOn(g, s.difficulty).foes).map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
   if (id !== undefined) return { is: "person", id };
   if (rank !== "hard") return null;
   return next(book, s).length > 0 ? { is: "stranger" } : { is: "containers", n: book.numbers.noPerson };
