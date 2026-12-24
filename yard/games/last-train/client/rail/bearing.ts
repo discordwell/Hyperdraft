@@ -77,7 +77,7 @@ export class Bearing {
     if (b.blocked || b.amount === 0 || f.rides !== undefined) return;
     if (b.light === true) {
       if (gait === null) return;
-      this.stumbles.hit(f.id, gait, f.height, saltOf(f.id), t, afloat(f.art));
+      this.stumbles.hit(f.id, gait, f.height, saltOf(f.id), t, afloat(f.art), f.art === "enemy/fence");
       return;
     }
     this.stumbles.stop(f.id, t);
