@@ -696,9 +696,14 @@ export class Store<G extends GameShape> {
     return this.session;
   }
 
+  /** Whether something he opened lies over the page: a drawer, the wiki. What plays waits under it (App.tsx `PageStands`). */
+  covered(): boolean {
+    return this.drawer !== null || pageHeld();
+  }
+
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !pageHeld();
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !this.covered();
   }
 
   /** Whether the still moment after a replay the player did not start holds (`INERT_MS`): no action is taken until it is over, or `goOn`. */

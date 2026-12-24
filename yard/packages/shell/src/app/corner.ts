@@ -40,14 +40,12 @@ export function onTheMap<G extends GameShape>(views: Views<G>, snap: Snapshot<G>
 
 /**
  * Presses that sign where it stands live on the page, as a key does it: so the key does what the sign does, whatever the
- * game has it open, and nothing where none stands or something lies over it. `first`: done before the press, where there is
- * one. False when there is none.
+ * game has it open, and nothing where none stands or something lies over it. False when there is none.
  */
-export function pressSign(sign: CornerSign | null, first: () => void = () => {}): boolean {
+export function pressSign(sign: CornerSign | null): boolean {
   if (sign === null || typeof document === "undefined") return false;
   const el = document.querySelector<HTMLElement>(`[data-region="corner"]:not([inert]) [data-control="${CORNER_CONTROL[sign]}"]`);
   if (el === null || el.closest("[inert]") !== null) return false;
-  first();
   el.click();
   return true;
 }

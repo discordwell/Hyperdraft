@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { OPENS_ONLY } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import type { Model } from "./shape.tsx";
@@ -52,7 +53,7 @@ export function PileDoor(props: { readonly of: keyof typeof PILES; readonly n: n
     // The keys stay on the card they are on: a press here is none of the hand's.
     <span data-zone={zone} className="display" onMouseDown={(e) => e.preventDefault()} style={{ display: "inline-flex" }}>
       {full ? (
-        <UiButton control={opens.control} label={label} tip={tip} onClick={() => props.onOpen(opens.drawer)} style={{ ...style, padding: 0, border: "none", background: "none", color: "inherit", minWidth: 0, minHeight: 0, textTransform: "none", letterSpacing: "inherit" }}>
+        <UiButton control={opens.control} label={label} tip={tip} attrs={OPENS_ONLY} onClick={() => props.onOpen(opens.drawer)} style={{ ...style, padding: 0, border: "none", background: "none", color: "inherit", minWidth: 0, minHeight: 0, textTransform: "none", letterSpacing: "inherit" }}>
           {props.children}
         </UiButton>
       ) : (

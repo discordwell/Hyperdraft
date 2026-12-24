@@ -202,7 +202,7 @@ describe("the corner's keys", () => {
     expect(keyed(inRun(withCorner()), press("m"))).toBe("map");
   });
 
-  it("end a replay the player did not start, as a press on the sign does", () => {
+  it("leave a replay the player did not start where it is, as a press on the sign does", () => {
     const { store, clock } = testStore({ game: withCorner(), speed: "normal", replayer: createReplayer });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     while (store.getSnapshot().shell.busy) clock.advance(10);
@@ -210,8 +210,12 @@ describe("the corner's keys", () => {
     expect(store.press("end")).toBeNull();
     expect(store.interceptsInput()).toBe(true);
     expect(keyed(store, press("m"))).toBe("map");
-    expect(store.interceptsInput()).toBe(false);
-    expect(store.getSnapshot().shell.inert).toBe(false);
+    // A press on the map is the map's, and Space hurries nothing under it.
+    expect([store.interceptsInput(), store.getSnapshot().shell.busy]).toEqual([false, true]);
+    routeKey(store, press(" "));
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    expect(keyed(store, press("m"))).toBeNull();
+    expect(store.interceptsInput()).toBe(true);
   });
 });
 
