@@ -3,7 +3,7 @@
 // place's painting (wayside.ts), in its own texels.
 
 import { INK as I } from "../skin.tsx";
-import { COSTS, DUG, STAYS, type Dug } from "../place-times.ts";
+import { COSTS, DUG, STAYS, type Heap } from "../place-times.ts";
 import { Actor, reachOf } from "./actor.ts";
 import { moveOf } from "./acts.ts";
 import type { Stamp } from "./batch.ts";
@@ -45,7 +45,7 @@ const lump = cached(12, key => {
 });
 
 /** Where she digs in the place's painting, `w` by `h` texels: her feet, and how tall she stands. */
-export function digsAt(dug: Dug, w: number, h: number, rooms: Rooms): { readonly x: number; readonly y: number; readonly tall: number } {
+export function digsAt(dug: Heap, w: number, h: number, rooms: Rooms): { readonly x: number; readonly y: number; readonly tall: number } {
   const { anvil, tin: at, floor } = digSpots(w, h, rooms), x = dug === "anvil" ? anvil.x-reachOf(moveOf(STRIKES)) : at.x-FROM_TIN;
   return { x, y: Math.round(floor(dug === "anvil" ? 0 : 1, x)), tall: tallOf("hero") };
 }
@@ -54,12 +54,12 @@ export class DigScene {
   private readonly actor: Actor;
   private readonly spots: ReturnType<typeof digSpots>;
   private readonly todo: { readonly at: number; readonly does: () => void }[];
-  readonly dug: Dug;
+  readonly dug: Heap;
   readonly w: number;
   readonly h: number;
   private readonly floor: number;
 
-  constructor(dug: Dug, w: number, h: number, rooms: Rooms) {
+  constructor(dug: Heap, w: number, h: number, rooms: Rooms) {
     this.dug = dug;
     this.w = w;
     this.h = h;

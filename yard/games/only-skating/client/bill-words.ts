@@ -23,7 +23,7 @@ export function partLine(p: BillPart): string {
     case "hangs": return `What was hanging over you lands: ${n}.`;
     case "place": return `This place takes ${n}.`;
     case "strikes": return `You're hit at once for ${n}.`;
-    case "asks": return `${p.name ?? "This"} takes ${n}.`;
+    case "asks": return `It takes ${n} health.`;
     case "mends": return `You get ${n} back.`;
     case "block": return `${n} more Block comes with it.`;
     case "bares": return `You lose ${n} Block first.`;

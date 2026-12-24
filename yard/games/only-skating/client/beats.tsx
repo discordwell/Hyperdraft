@@ -57,7 +57,7 @@ import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, sh
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
 import { comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
@@ -239,7 +239,7 @@ const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o
  */
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
 /** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
-const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
+const WAGON_END = { ms: TURNS_OVER.ms, after: 140, watched: 1360 } as const;
 /** Old No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
 const HAMMER = 900, WHIP = 420;
 const SIGN_UP = { ms: 620, seen: 260 } as const;
@@ -384,6 +384,8 @@ function ofHit(uid: number, cue: EventCue): boolean {
  * with what is seen (skin/cast.ts `strongbox`).
  */
 type BossMove = { readonly sounds: readonly SoundAsk[]; readonly ms: number };
+/** The Giant lifts the hammer her turn ended on: a stone off the ground. */
+const LIFTS: BossMove = { sounds: [{ sound: "foe.breech", rate: 0.6, gain: -3 }], ms: 260 };
 /** How long after the first piece has begun to fall his own blow begins: it lands as that one does, and the others come down on her in it. */
 const BLOW_COMES = FALL.strikes - 480;
 const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /** By its own count, `SpotMoved`'s `n`, and how many things fall on her with it. */ ((n: number, falls: number) => BossMove)>>>> = {
@@ -393,6 +395,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
   },
   // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
   "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
+  // One of his two hammers goes up over him, and his blow follows (skin/giant.ts).
+  "a1-giant": { hammer_lands: LIFTS, hammer_rides: LIFTS },
   // The next pot is pushed in along the road and set down on the fire.
   "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.

@@ -23,6 +23,7 @@ import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
+import { TakeBack } from "./take-back.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import { OnTail, Tail } from "./way-on.tsx";
 
@@ -60,6 +61,9 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
   const { seam, scenes } = roadPictures(m);
   return [...seam, ...scenes, ...(ends.length > 0 ? ends : endingPictures(o))];
 }
+
+/** Whether one of them lies over the page now: the page under it is out of reach. */
+export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => m.scene < overPictures(m).length;
 
 type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
 
@@ -161,6 +165,7 @@ export function SceneOver(props: Props) {
             <OnTail word="Continue" />
           </TipButton>
         </Tail>
+        <TakeBack />
       </StoryPage>
     </div>
   );
@@ -187,6 +192,7 @@ export function RestedOver(props: Props) {
           <OnTail word="Go on" />
         </UiButton>
       </Tail>
+      <TakeBack />
     </div>
   );
 }

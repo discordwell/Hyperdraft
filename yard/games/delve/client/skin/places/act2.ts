@@ -2,10 +2,11 @@
 //
 // By this stair the King's miners carry away the houses they take down, and all the places show one house on its way (rose.ts):
 // whole in the act's first fights, what is left of it on the stair itself, one part of it in each of the others, and its last
-// gable cut into blocks at the Mason's. Nobody says it.
+// gable cut into blocks at the Mason's. Nobody says it. None of it is in Bad Air's gallery, which leads nowhere.
 
 import type { PlaceArt } from "./index.ts";
 import { barge } from "./barge.ts";
+import { boarded } from "./boarded.ts";
 import { breaking } from "./breaking.ts";
 import { crack } from "./crack.ts";
 import { crane } from "./crane.ts";
@@ -43,4 +44,5 @@ export const STAIR: Readonly<Record<string, PlaceArt>> = {
   delve_a2_scaffold: scaffold,
   delve_a2_foreman: breaking,
   delve_a2_geode: road,
+  delve_a2_air: boarded,
 };

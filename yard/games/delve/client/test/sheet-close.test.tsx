@@ -122,7 +122,7 @@ describe("a laid card's sheet's close on a phone, after a hold on the card", () 
     const o = engine.observe(s).inner;
     const card = o.run.deck[0]!;
     const anchor = laidAnchor();
-    const laid = PhoneLaid({ r: { x: 0, y: 0, w: 44, h: 44 }, uid: card.uid as unknown as number, card, o: o as never, at: 0, tip: anchor, listed: [], reach: 0, style: {} }) as ReactElement<{ readonly tip: TipProps }>;
+    const laid = PhoneLaid({ r: { x: 0, y: 0, w: 44, h: 44 }, tile: { x: 0, y: 0, w: 44, h: 44 }, uid: card.uid as unknown as number, card, o: o as never, at: 0, tip: anchor, listed: [], reach: 0, style: {} }) as ReactElement<{ readonly tip: TipProps }>;
     const guard = laid.props.tip;
     // The hold on the card: its words open pinned, and the guard waits for the hold's release, which the window takes.
     const button = element();

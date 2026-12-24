@@ -20,6 +20,14 @@ export function sheetOf(w: number, h: number, phone: boolean): Rect {
   return { x: side * k, y: top * k, w: w - 2 * side * k, h: h - (top + foot) * k };
 }
 
+/** What of the paper is seen round the bases at its edges, on a page 1728 wide (the lead, 2026-12-24: the boss's stood half on the wall), and what the worn edge takes of the sheet at its sides and its foot, shares of it. */
+const HAND = { px: 30, side: 0.005, foot: 0.011 } as const;
+/** How far within the room an act is laid out in (the sheet; on a phone all of the page) the bases keep, and the signs by them: at its sides, and at its foot. */
+export function handOf(w: number, h: number, phone: boolean): { readonly side: number; readonly foot: number } {
+  const { side, foot } = phone ? ROUND.phone : { side: 0, foot: 0 }, sheet = w - 2 * side, px = (sheet * HAND.px) / (ROUND.w - 2 * ROUND.side);
+  return { side: side + px + sheet * HAND.side, foot: foot + px + h * HAND.foot };
+}
+
 /** The sheet's edge, in hundredths of it: along the top to where the piece is torn out of its corner, and round the rest. */
 const TOP: readonly Point[] = [[0.2, 1.2], [12, 0.3], [25, 1], [38, 0.2], [50, 0.9], [63, 0.3], [75, 1.1], [88, 0.2]];
 const REST: readonly Point[] = [[99.9, 26], [99.5, 50], [100, 74], [99.6, 99.2], [88, 99.7], [75, 98.9], [62, 99.8], [50, 99], [37, 99.7], [25, 99], [12, 100], [0.3, 99.1], [0.6, 74], [0, 50], [0.5, 25]];
@@ -69,9 +77,16 @@ const BASES: Readonly<Record<Rim, { readonly w: number; readonly h: number; read
   been: { w: 86, h: 30, rim: 2.5, ink: COSTS.hers },
   plain: { w: 86, h: 30, rim: 2.5, ink: MAP.edge },
 };
+/** How far under a stop's middle its base ends, its side with it: a stop of `size` px where a plain one is `stop`. */
+export const baseEnds = (size: number, stop: number, foot: number = BASE.feet, wide = 1): number => size * foot - stop * BASE.up + baseSize("her", stop, wide).h / 2 + (6 * stop) / 80;
+/** How large a base is where a plain stop is `stop` px, `wide` times as broad as others. */
+export function baseSize(rim: Rim, stop: number, wide = 1): { readonly w: number; readonly h: number } {
+  const { w, h } = BASES[rim], k = (stop / 80) * wide;
+  return { w: w * k, h: h * k };
+}
 /** The base of a stop `size` px large, a plain one of its page `stop`. `hard`: under an open one too, its red within the bone. `wide`: so much broader than others, for the one at the road's end. */
 export function Base(props: { readonly rim: Rim; readonly hard?: boolean; readonly size: number; readonly stop: number; readonly wide?: number; /** How far under the middle his feet are, where not as everybody's. */ readonly foot?: number }) {
-  const { w, h, rim, ink } = BASES[props.rim], k = props.stop / 80, broad = w * k * (props.wide ?? 1), high = h * k * (props.wide ?? 1), thick = (props.rim === "plain" || props.rim === "been" ? 5 : 6) * k;
+  const { rim, ink } = BASES[props.rim], k = props.stop / 80, { w: broad, h: high } = baseSize(props.rim, props.stop, props.wide), thick = (props.rim === "plain" || props.rim === "been" ? 5 : 6) * k;
   const line = Math.max(props.rim === "plain" ? 1 : 1.6, rim * k), within = props.hard === true && props.rim !== "hard" ? `, inset 0 0 0 ${Math.max(1.5, 3.5 * k)}px ${COSTS.theirs}` : "";
   return (
     <span

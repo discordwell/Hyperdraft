@@ -346,8 +346,11 @@ export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | nul
   const at = openAt(es, s);
   return at?.row.outSays?.(at, uid) ?? null;
 };
-/** Whether a landing here goes no further than the one it is on. */
-export const spotStopsAtOne = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.stopsAtOne === true;
+/** Whether what is left of a landing here never goes on into him. */
+export const spotRestSkips = (es: EncSim, s: LineState, uid: number): boolean => {
+  const at = openAt(es, s);
+  return at?.row.restSkips?.(at, uid) === true;
+};
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);

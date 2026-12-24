@@ -120,8 +120,6 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["big_sal", "Always opens with Shakedown 13, then repeats in order: Call the Boys, Count the Money, Count the Money.", ["Shakedown"], ["Call the Boys", "Count the Money", "Count the Money"], ["regular:72", "hard:80"]],
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
     ["peacoat", "Alternates Two Swings 6x2 and Laugh It Off: gains 12 Block, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:70", "hard:77"]],
-    // Batch B3 (2026-12-04): Hold Forth gains 1 Grit (lint 17), and the cycle starts at Rap the Knuckles.
-    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:90", "hard:99"]],
   ];
   for (const [enemy, sentence, opener, cycle, hps] of simple) {
     it(`${enemy}: "${sentence}" — pattern, numbers, HP`, () => {
@@ -146,6 +144,30 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     expect(Math.abs(punch - 0.65)).toBeLessThan(0.05);
     expect(all.every((a) => a === "Punch" || a === "Grab")).toBe(true);
     expect(checkActions(execOf(fs, "goon"))).toEqual([]);
+  });
+
+  // Batch B3 (2026-12-04): Hold Forth gains 1 Grit (lint 17), and the cycle starts at Rap the Knuckles. Stanley talked out, he
+  // has nobody to call; at 100 health he stands long enough after it for that to be seen here.
+  it('professor: repeats in order Rap the Knuckles, Hold Forth, Class Is in Session; once "Talk Stanley out" fills, Rap the Knuckles replaces Class Is in Session', () => {
+    const fs = fights("professor");
+    const bad: string[] = [];
+    let swapped = 0;
+    for (const f of fs) for (const rec of f.shownSeq.values()) {
+      if (rec.enemy !== "professor") continue;
+      const outAt = f.filled.get("Talk Stanley out");
+      rec.seq.forEach((a, i) => {
+        const turn = rec.arrivedTurn + i;
+        let want = ["Rap the Knuckles", "Hold Forth", "Class Is in Session"][i % 3]!;
+        if (want === "Class Is in Session" && outAt !== undefined && outAt < turn) { want = "Rap the Knuckles"; swapped++; }
+        if (a !== want && a !== "Hesitate" && a !== "(none)") bad.push(`${f.caseId} turn ${turn}: ${a} want ${want} (Stanley out ${outAt})`);
+      });
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(swapped).toBeGreaterThan(0);
+    // Filled while Class Is in Session stood shown, it becomes Rap the Knuckles at once (rule 139).
+    const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "professor").map((x) => (x.action === "Class Is in Session" && f.filled.get("Talk Stanley out") === x.turn ? { ...x, action: "Rap the Knuckles" } : x)));
+    expect(checkActions(ex)).toEqual([]);
+    expect([...hpOf(fs, "professor")].sort()).toEqual(["hard:110", "regular:100"]);
   });
 
   // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding. teeth (2026-12-06, BRIEF 5.10):
@@ -176,7 +198,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     const swappedAs = (a: string) => (a === "Call Another Debtor" ? "Two Hooks" : a === "Collect" ? "Hooked Pole" : a);
     const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (f.filled.get("Read out their debts") === x.turn ? { ...x, action: swappedAs(x.action) } : x)));
     expect(checkActions(ex)).toEqual([]);
-    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:242", "regular:220"]);
+    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:264", "regular:240"]);
   });
 
   // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.

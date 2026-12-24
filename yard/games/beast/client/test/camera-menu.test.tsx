@@ -57,7 +57,7 @@ describe("the settings as his camera's menu", () => {
     for (const id of ["sound-on", "sound-off", "music", "effects", "speed-normal", "speed-fast", "speed-instant", "motion-system", "motion-reduced", "motion-full", "motion-lively", "labels-on", "labels-off", "record-on", "record-off"]) expect(html).toContain(`data-setting="${id}"`);
     for (const id of ["rules", "lesson", "credits", "drawer-close"]) expect(html).toContain(`data-control="${id}"`);
     const groups = html.split('role="radiogroup"').slice(1);
-    expect(groups).toHaveLength(5);
+    expect(groups).toHaveLength(6);
     for (const g of groups) expect(g.match(/aria-checked="true"/g)).toHaveLength(1);
     expect(html.match(/data-lit=""/g)).toHaveLength(1);
     expect(html).toContain("We record your runs without your name");

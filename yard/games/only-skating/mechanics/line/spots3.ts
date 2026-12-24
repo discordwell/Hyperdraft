@@ -264,7 +264,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
-    stopsAtOne: true,
+    restSkips: () => true,
     does: (at, end) => {
       if (end.t !== "land" || end.landing.endsFight || !floods(at, end.landing)) return null;
       const { es } = at, takes = leftUp(es, end);

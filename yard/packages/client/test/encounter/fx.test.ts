@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, STANDS, acceptsOf, lossBox, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, LOSS, STANDS, acceptsOf, lossBox, lossGoing, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -323,5 +323,13 @@ describe("the effects layer", () => {
     // Step 2 takes lens or book; step 3 takes book only: step 2 gets the lens.
     expect(pickTokens(["book", "lens"], 1, new Set(["lens", "book"]), new Set(["book"]))).toEqual([1]);
     expect(pickTokens(["lips", "wild"], 1, new Set(["lens"]), new Set())).toEqual([1]);
+  });
+
+  // Regression (2026-12-24, somebody who played an evening on a busy machine): a frame drawn a second after a "10" had gone showed it
+  // upside down and as large as the page, because it went on shrinking through nothing.
+  it("a blow's number that a late frame still draws has gone and stays gone", () => {
+    const ends = LOSS.up + LOSS.stays + LOSS.goes;
+    expect(lossGoing(LOSS.up + LOSS.stays, LOSS.up)).toBe(0);
+    for (const late of [0, 16, 200, 1000, 60_000]) expect(lossGoing(ends + late, LOSS.up)).toBe(1);
   });
 });

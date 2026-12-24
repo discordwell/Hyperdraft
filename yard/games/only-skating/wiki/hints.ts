@@ -73,6 +73,7 @@ export const hints: Hints = {
     knight_captain: "Have your Block up on turns 2, 5 and 8, when his Great Hammer comes. If you want to ride, do it the turn after, when he hits for much less.",
     pay_wagon: "Play enough Block to stop each of its men, but start only when you can finish it in a turn or two. When a landing can finish it, land on the man next to the Wagon, so the hit goes through only him.",
     town_clock: "Count before your first trick. Eleven o'clock costs you 11 health on Hard and 6 on Regular, but two tricks more and it is one o'clock. Block doesn't stop it, so leave Block cards in your hand and play tricks.",
+    giant: "Have Block for the hammer you are about to have, and look at the other one before you choose. A ride makes the next ride hit harder, and a landing takes that off again. Ride for one good line, and land it before that hammer is more than you can stop.",
     unpaid: "Don't spend a landing on him alone. Stop him with your Block, and he hurts the Wagon for you.",
     many: "Each Handful takes a spin off every landing, so have other tricks for the turn after he falls.",
     handful: "Land grinds, hand tricks or flips on them.",
