@@ -12,13 +12,14 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { observe, step } from "../../../../packages/core/src/index.ts";
+import { createLog, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { edit, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
 import { game as pack } from "../../content/index.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import type { ThingPut } from "../../test/helpers/foe-fight.ts";
+import { foeFight, keyBy, lineOf, plain, playIn } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
 import type { EndOffer, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
@@ -220,6 +221,62 @@ describe("an end that takes half or more of his health", () => {
   });
 });
 
+/** His health once all is taken that an end costs him: as he may play again, in this fight or, where the end wins it, in the next. */
+function healthThen(s: GameState, payload: string): number {
+  const after = structuredClone(end(s, payload));
+  if (after.screen.screen !== "encounter") startEncounter({ game: pack, state: after, log: createLog(false) }, { caseId: "beast_moths" as CaseId, soured: false, street: null });
+  return after.run.hp;
+}
+
+// As asked, 2026-12-24: a dare lost by the door that cleared the room cost 7 health at the next fight, and END TURN showed nothing of it.
+describe("a dare lost by the press", () => {
+  const SMALL = keyBy((nerve, push) => nerve <= 14 && push > 0), LARGE = keyBy((nerve) => nerve >= 25);
+  const DARES = Object.keys(KINDS).filter((k) => JSON.stringify(pack.content.cards[kindId(k as KindKey)]).includes('"id":"dare"')) as KindKey[];
+  const aimed = (k: KindKey): boolean => observe(pack, foeFight([SMALL], [k]).s).legal.some((l) => l.action.t === "play" && l.action.target !== null);
+  /** The dare taken with one thing in the cage, some extra push in it and a Duck left in the hand: too little for any of them, on bars far too many or one short. */
+  const taken = (k: KindKey, tier: 0 | 1, alone: boolean, short: boolean) => {
+    const into = aimed(k), { nerve } = lineOf(foeFight([SMALL]), 0);
+    const row: readonly ThingPut[] = [into ? SMALL : { key: SMALL, in: true, fright: nerve + 3 }, ...(alone ? [] : [LARGE])];
+    const f = foeFight(row, [[k, tier], "duck"], { bars: 60 });
+    let s = playIn({ ...f, s: plain(f.s) }, 0, into ? 0 : null).s;
+    while (!observe(pack, s).legal.some((l) => l.action.t === "endTurn")) {
+      const r = step(pack, s, observe(pack, s).legal[0]!.action, { events: false });
+      if (!r.ok) throw new Error("refused");
+      s = r.state;
+    }
+    const { push } = turnOf(pack, s)!.cage;
+    return short ? edit(s, (_, cage) => void (cage.bars = push - 1), pack) : s;
+  };
+
+  it("is in the one number under END TURN and HOLD DOOR, which is what the press costs him in the end, for every dare", () => {
+    const seen = new Map<KindKey, Set<string>>(DARES.map((k) => [k, new Set()]));
+    for (const k of DARES)
+      for (const tier of [0, 1] as const)
+        for (const alone of [true, false])
+          for (const short of [false, true]) {
+            const s = taken(k, tier, alone, short), markups = tier === 0 ? [page(s, 1728, 934), page(s, 750, 340)] : [];
+            for (const o of pressed(s)) {
+              const at = `${k}${"+".repeat(tier)}, ${alone ? "alone" : "one loose"}, ${o.payload}, ${o.does}`, took = s.run.hp - healthThen(s, o.payload);
+              expect([at, o.costs]).toEqual([at, took]);
+              for (const m of markups) expect([at, row(m, o.payload).text.endsWith(`−${took}HEALTH`)]).toEqual([at, took > 0]);
+              // His battery shows what the press leaves him, and no health gone that he still has then.
+              const left = end(s, o.payload).run.hp;
+              expect([at, leftBy(endShown(pressed(s), s.run.hp, o.payload), s.run.hp)?.hp ?? s.run.hp]).toEqual([at, left]);
+              if (o.dare.lost.length > 0) seen.get(k)!.add("next turn");
+              if (o.dare.owed.length > 0) seen.get(k)!.add(`next fight, by ${o.payload}`);
+            }
+          }
+    expect(DARES.length).toBeGreaterThan(7);
+    // Don't Flinch is won by a door that shuts clean, and one that clears the room does.
+    expect([...seen].map(([k, how]) => [k, [...how].sort()])).toEqual(DARES.map((k) => [k, k === "dont_flinch" ? ["next turn"] : ["next fight, by hold", "next fight, by press", "next turn"]]));
+  });
+
+  it("has its reason in the words behind the number", () => {
+    const [o] = pressed(taken("last_to_leave", 0, true, false)) as [EndOffer];
+    expect(costTip(o)).toMatchObject({ title: `Ending the turn takes ${o.costs} health`, line: expect.stringContaining(`Clearing the room loses the dare: its forfeit is ${o.costs} health, owed at your next fight.`) });
+  });
+});
+
 // As asked (2026-12-24): a dare that the turn's end would lose said its 7 health once it lay there, and nothing while it was
 // still in the air.
 describe("a dare this turn's end would lose", () => {
@@ -242,7 +299,7 @@ describe("a dare this turn's end would lose", () => {
         const says = (ends: readonly EndOffer[]) => ends.filter((o) => o.dare.lost.length > 0).map((o) => [o.payload, o.costs]);
         const air = turnOf(pack, s)!.previews[l.key as string]!.ends ?? [], down = pressed(r.state);
         expect([name, k, says(air)]).toEqual([name, k, says(down)]);
-        for (const o of air) expect([name, k, o.payload, o.costs]).toEqual([name, k, o.payload, r.state.run.hp - end(r.state, o.payload).run.hp]);
+        for (const o of air) expect([name, k, o.payload, o.costs]).toEqual([name, k, o.payload, r.state.run.hp - healthThen(r.state, o.payload)]);
         lost += air.length;
       }
     expect(lost).toBeGreaterThan(3);

@@ -82,10 +82,12 @@ export type EndOffer = {
   readonly hype: { readonly pays: number; readonly gets: number };
   /**
    * What this end takes from his health, as the one number its control says (main's fresh player, 2026-12-22): a held
-   * door's price (`takes`), what gets past the bars and his Block (`hits.afterBlock`) and the forfeit of a dare it loses.
-   * With `hits.unknown`, the part he can know.
+   * door's price (`takes`), what gets past the bars and his Block (`hits.afterBlock`) and the forfeit of a dare it loses,
+   * whenever that is taken. With `hits.unknown`, the part he can know.
    */
   readonly costs: number;
+  /** How much of `costs` he still has after it, for it is taken as his next fight starts (`dare.owed`); absent for none. */
+  readonly later?: number;
   /** The things the door shuts in as one cell, and the things a burst lets out (each Cornered once more). By uid. */
   readonly caught: readonly number[];
   readonly out: readonly number[];
