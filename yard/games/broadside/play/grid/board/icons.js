@@ -26,6 +26,7 @@ export const ICONS = {
   breaks: { name: 'Breaks', says: 'As things stand, it is gone when this turn is over.' },
   torn: { name: 'Lost', says: 'As things stand, this one of hers is gone when the turn is over.' },
   push: { name: 'Pushes', says: 'So many spaces it pushes him.' },
+  steals: { name: 'Steals', says: 'It takes this from him and brings it into your hand.' },
   board: { name: 'Boards', says: 'So many of the turns it takes to board him and take what is there.' },
   sinkable: { name: 'Can be broken now', says: 'All that she has out, brought to one side of him, would break him this turn.' },
   held: { name: 'Held', says: 'She does not go and does not swing.' },

@@ -146,8 +146,8 @@ export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { cons
 export function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
 /** Five cards, and every so many turns, from the first on, what a Mine Rack adds to them: it is no card of the deck (part), and goes to no pile. */
 export function fill(s) { draw(s, RULES.hand); if (has(s, 'rack') && (s.turn - 1) % PARTS.rack.every === 0) s.hand.push({ uid: `${s.turn}.p`, id: PARTS.rack.card, part: 1 }) }
-/** A new hand for the turn. What was not played is spent, and five are drawn; who came aboard and was not sent out again lies there once more, on top of them. */
-export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.push(...s.hand.filter((c) => !c.home && !c.part).map((c) => c.id)); s.hand = []; fill(s); still.forEach((c, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id: c.id })) }
+/** A new hand for the turn. What was not played is spent, and five are drawn; who came aboard and was not sent out again lies there once more, on top of them. stolen: what a Burglar+ took, for no order until it is laid. */
+export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.push(...s.hand.filter((c) => !c.home && !c.part).map((c) => c.id)); s.hand = []; fill(s); still.forEach((c, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id: c.id, ...(c.stolen && { home: 1, free: 1, stolen: 1 }) })) }
 /** What her parts have ready when a fight begins: a torpedo or a gun in a bay, which goes to no pile, for it is no card of the deck, or a ship that is out. */
 export function ready(s) {
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, worksOn(s, part)))
@@ -332,7 +332,7 @@ export const canLoad = (s, b) => (out1(s, b) ? !out1(s, b).load : !!s.guns[b] &&
 const out1 = (s, b) => (typeof b === 'string' ? s.ships.find((p) => `s${p.id}` === b && p.gun) : undefined)
 export function reload(s, b) { if (!canLoad(s, b)) return false; s.orders--; const p = out1(s, b); if (p) { p.load = 1; say({ t: 'load', id: b, card: p.gun }); return true } s.bays[b] = { card: s.guns[b], what: 'gun', hull: 1 }; s.guns[b] = null; say({ t: 'load', id: 'me', bay: b, card: s.bays[b].card }); return true }
 /** One ship that is out works twice this turn and rests the next: what it does comes together, past armor and past a size, and is not more. Not where they all do (Again), and only for whom there is something to do. (The lead, 2026-12-23: something that is there in every turn, and grows with what she has out.) */
-export const canTwice = (s, p) => !!p && !p.twice && !p.rests && !s.again && !s.over && s.orders >= RULES.twice && busy(s, p)
+export const canTwice = (s, p) => !!p && !p.twice && !p.rests && !s.again && !s.over && s.orders >= RULES.twice && busy(s, p) && !CARDS[p.card].robs /* it is home after the first time */
 export function twice(s, id) { const p = s.ships.find((q) => `s${q.id}` === id); if (!canTwice(s, p)) return false; p.twice = 1; s.orders -= RULES.twice; say({ t: 'state', id, is: 'twice' }); return true }
 export function fire(s) { if (!canFire(s)) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 

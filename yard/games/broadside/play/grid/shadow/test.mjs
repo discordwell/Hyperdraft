@@ -270,10 +270,33 @@ test('in a fight without a captain a loose gun goes off at the small foe it was 
   assert.equal(rules.see(at).foes[0].reached, 0); assert.equal(rules.see(press(at, 'fire')).foes[0].reached, CARDS.gun.brings + CARDS.gun.alone)
 })
 
+const rich = (id = 'burglar') => { const s = alone(); beside(s, -5); s.him.lights = s.him.lightsMax = 40; s.him.bays = [null, null, null, inBay('gun'), null, { card: 'torpedo', what: 'torpedo', hull: 1 }]; return { s, p: lie(s, id, 3, -2) } }, hisBays = (s) => s.him.bays.map((c) => c?.card ?? null)
+test('Burglar: it is sent to a bay of his that holds something, takes that card and is home with it, and both lie in her hand; he has it no more in this fight', () => {
+  const { s, p } = rich(), to = (t) => rules.legal(t).filter((k) => k.key.startsWith(`send:${p}:him`)).map((k) => k.key.split(':')[3]), why = (t) => rules.refuses(t, p).map((r) => r.why); assert.deepEqual(to(s), ['3', '5'], 'not the empty one, and no bow'); assert.ok(why(s).includes('Nothing lies there'))
+  assert.deepEqual(rules.see(s).ships[0].loot, { him: [[3, 'gun'], [5, 'torpedo']], foes: [] }); const asleep = structuredClone(s); asleep.him.shut[3] = 2; assert.deepEqual(to(asleep), ['5']); assert.ok(why(asleep).includes('That bay sleeps'))
+  const sent = press(s, `send:${p}:him:3`), [q] = rules.see(sent).ships; assert.deepEqual([q.does, q.ends, q.canTwice, sent.orders], ['Steals the Gun from his starboard bow bay and comes home', 'home', false, s.orders]); const t = press(sent, 'end')
+  assert.deepEqual(t.hand.map((c) => c.id).filter((id) => ['burglar', 'gun'].includes(id)).slice(0, 2).sort(), ['burglar', 'gun']); assert.deepEqual([hisBays(t)[3], t.him.gone, t.ships.length], [null, ['gun'], 0])
+  const mine = t.hand.find((c) => c.id === 'gun' && /h/.test(c.uid)), then = press(t, 'his:'), laid = press(then, `card:${mine.uid}:${rules.legal(then).find((k) => k.card === mine.uid).key.split(':')[2]}`); assert.equal(laid.orders, then.orders - CARDS.gun.cost, 'it is played as any card of hers')
+  const part = structuredClone(sent); part.him.bays[3].part = 1; assert.deepEqual(press(part, 'end').him.gone, [], 'what a part of his gave him is in no deck')
+})
+test('Burglar: what it steals does nothing any more that turn, and a Close Gun of his beside that bay hits it first', () => {
+  const { s, p } = rich(), keys = [`send:${p}:him:5`, 'end'], runs = (t, ...k) => rules.step(press(t, ...k), 'end').events.some((e) => e.t === 'new' && e.his); assert.ok(runs(s)); assert.ok(!runs(s, keys[0]), 'the torpedo does not leave')
+  s.ships[0].hull = 1; s.him.bays[4] = inBay('close'); const sent = press(s, keys[0]); assert.equal(rules.see(sent).ships[0].ends, 'lost'); const t = press(sent, 'end'); assert.deepEqual([t.him.gone, t.gone, t.hand.some((c) => c.id === 'torpedo')], [[], ['burglar'], false])
+})
+test('Burglar+: what it took costs no order, and stays in the hand until it is laid', () => {
+  const { s, p } = rich('burglar2'), t = press(s, `send:${p}:him:3`, 'end', 'his:'), mine = (q) => rules.see(q).hand.find((c) => c.id === 'gun' && c.cost === 0); assert.ok(mine(t)); assert.equal(rules.see(t).hand.find((c) => c.id === 'burglar2').cost, CARDS.burglar2.cost)
+  const later = press(t, 'end', 'his:', 'end', 'his:'), c = mine(later); assert.ok(c); const laid = press(later, `card:${c.uid}:${rules.legal(later).find((k) => k.card === c.uid).key.split(':')[2]}`); assert.equal(laid.orders, later.orders); assert.ok(!mine(press(laid, 'end', 'his:')))
+})
+test('in a fight without a captain a Burglar steals the next shot of a small foe that aims, and nothing from one that does not', () => {
+  const s = still({ at: [14, 6] }), [f] = s.foes, hit = (t) => rules.step(t, 'end').events.filter((e) => e.t === 'hit' && e.to === 'me').length, p = lie(s, 'burglar', 0, -2), key = `send:${p}:f${f.id}`; f.aims = 0
+  assert.ok(!rules.legal(s).some((k) => k.key === key)); assert.ok(rules.refuses(s, p).some((r) => r.why === 'It aims at nobody this turn')); f.aims = 1; assert.ok(hit(s) > 0)
+  const sent = press(s, key); assert.equal(rules.see(sent).ships[0].does, 'Steals the Gun of the Gunship and comes home'); assert.equal(hit(sent), 0); assert.ok(press(sent, 'end').hand.some((c) => c.id === 'gun'))
+})
+
 test('a card says the numbers it plays by', () => {
   const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 }
   for (const [id, K] of Object.entries(CARDS)) { const { text } = WORDS.cards[id], says = (re) => { const m = text.match(re)?.[1]; return m === undefined ? undefined : COUNT[m] ?? Number(m) }
-    if (K.go && K.ship) assert.equal(says(/Goe?s? (\d)/), K.go, id); if (K.fuel) assert.equal(says(/Fuel (\d)/), K.fuel, id); if (K.ship && !K.fly) assert.equal(says(/Hull (\d)/), K.hull, id)
+    if (K.go && K.ship) assert.equal(says(/Goe?s? (\d+)/), K.go, id); if (K.fuel) assert.equal(says(/Fuel (\d)/), K.fuel, id); if (K.ship && !K.fly) assert.equal(says(/Hull (\d)/), K.hull, id)
     if (K.run && !K.of) assert.equal(says(/run (\w+) spaces|Runs (\w+) spaces/) ?? COUNT[text.match(/Runs (\w+)/)[1]], K.run, id); if (K.brings) assert.match(text, new RegExp(`${K.brings} to the first (foe|thing)`), id) }
 })
 

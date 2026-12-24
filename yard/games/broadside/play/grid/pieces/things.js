@@ -36,6 +36,11 @@ const hisBay = (g) => {
   hue(g, INK.himToo).box(44, -16, 0, 28, 14, 200, { bev: 0.8 }); hue(g, INK.him).prism([[36, -100], [84, -100], [84, -34], [36, -26]], -3, 6, { bev: 1 }); hue(g, INK.him).prism([[36, 24], [84, 32], [84, 100], [36, 100]], -3, 6, { bev: 1 }); hue(g, INK.himToo).prism([[40, -25], [84, -33], [84, 31], [40, 23]], -3, 4, { bev: 1 })
   hue(g, INK.himToo).box(24.5, -12, 0, 25, 9, 17, { bev: 0.6 }); hue(g, INK.himBay, KIND.bare).box(24, -3, 0, 22, 0.2, 13, { bev: 0 }); for (const s of [-1, 1]) { hue(g, INK.foe).box(24.5, -3, s * 7, 25, 4.6, 2.8, { bev: 0.5 }); hue(g, INK.lamp, KIND.lamp).box(24, -2.7, s * 5.1, 20, 0.5, 0.7, { bev: 0 }) } hue(g, INK.foe).box(35.6, -3, 0, 3, 4.6, 17, { bev: 0.5 })
 }
+/** A wall of his plates with one bay in it, open to +z and lit, and nothing stands in it any more (Burglar) */
+const robbed = (g) => {
+  for (const [x0, x1, y0, y1, z, c] of [[-120, -25, -40, 6, 0, INK.himToo], [-120, -25, 8, 60, 3, INK.him], [25, 74, -40, 18, 3, INK.him], [76, 130, -40, 30, 0, INK.himToo], [25, 130, 32, 60, 1, INK.himToo], [-23, 23, 24, 60, 4, INK.him], [-23, 23, -40, -7, 2, INK.him]]) hue(g, c).box((x0 + x1) / 2, y0, -12 + z, x1 - x0, y1 - y0, 24, { bev: 1.2 })
+  hue(g, INK.lamp, KIND.bare).box(0, -7, -40, 47, 31, 1, { bev: 0 }); hue(g, INK.himBay, KIND.bare).box(0, -6.6, -18, 46, 0.4, 46, { bev: 0 }); g.sides((s) => { hue(g, INK.foe).box(s * 23.4, -7, -16, 3, 32, 48, { bev: 0.6 }); hue(g, INK.lamp, KIND.lamp).box(s * 21, -5.8, -16, 1.4, 0.8, 42, { bev: 0 }) }); hue(g, INK.foe).box(0, 23, -16, 50, 3, 48, { bev: 0.6 })
+}
 /** a bomb as one sees it from under it: a fat pale drop, nose to +x, with a blue band and four fins */
 const bomb = (g) => { hue(g, L).spun(0, 0, 0, [[0, -7], [1.9, -6.6], [3.6, -2], [4, 1], [3.4, 4], [1.8, 6.4], [0, 7]], 10); hue(g, INK.hersMark, KIND.bare).spun(0, 0, 0, [[4.15, 0], [4.15, 2]], 10); for (let i = 0; i < 4; i++) g.at(0, 0, 0, [PI / 4 + i * PI / 2, 0, 0], () => hue(g, INK.hersToo).box(-6, 0, 0, 5, 5, 0.8, { bev: 0.2 })) }
 /** a hole that was shot in her side, for whoever lies in it and looks out, toward +z: four plates of torn skin */
@@ -94,6 +99,7 @@ export const PLAIN = {
   roll: [40, 40, (a) => { const q = 1.1, p = (x, y, z) => [x, Math.cos(q) * y - Math.sin(q) * z, Math.sin(q) * y + Math.cos(q) * z]; a.her({ turn: [q, 0, 0], run: 0.5 }); for (const [x, , z] of slabs.jets) for (const s of [-1, 1]) a.flame(p(x, 8 * s, -54 * s), p(x, 84 * s, -64 * s), 11) }, { perspective: true, fov: 46, eye: [250, 60, 150], target: [50, 0, 10], sun: [0.9, 0.3, 0.1] }],
   // out of her open stern: a cradle, a plate, a crane arm, and a truss that has just met a bow
   loose: [140, 30, (a) => { a.her({ run: 0.3 }); a.ship('cannon', { at: [14, 12, 158], turn: [0.1, -0.7, 0.1], k: 3, run: 0.8 }); a.ship('gunboat', { his: true, at: [118, 0, 236], turn: 0.6, k: 3 }) }, { perspective: true, fov: 41, eye: [-40, 120, 262], target: [38, 2, 164] }],
+  burglar: [30, 40, (a) => { a.steel(robbed); a.ship('hisGun', { his: true, at: [0, 2, 14], turn: PI / 2 - 0.06, k: 1.7 }); a.ship('burglar', { at: [3, 3, 62.3], turn: -PI / 2 - 0.12, k: 1.7 }); a.burst([-9, 4, -8], 13); a.burst([10, 9, -6], 8) }, { perspective: true, fov: 41, eye: [66, 62, 104], target: [0, 1, 36] }],
   jettison: [180, 20, (a) => { a.her({ run: 0.3 }); for (const [i, x, y, z, ...turn] of [[1, -214, 10, 30, 0.3, 0.3, 0.12], [0, -246, 34, -34, 0.9, 0.7, 0.5], [2, -262, -4, 36, 0.2, 2.6, 0.5], [3, -308, 24, -14, 0.7, -0.5, 0.3]]) a.steel(SHAPES[i], { at: [x, y, z], turn, k: 1.15 }); a.ship('gunboat', { his: true, at: [-352, 6, 10], k: 3.2 }); a.burst([-318, 16, 10], 26) }, { perspective: true, fov: 44, eye: [-300, 70, 130], target: [-262, 6, 0] }],
   // his side stands open, one small craft comes to weld it, and the next torpedo is there first
   seam: [180, 40, (a) => { a.steel(rent); a.ship('torpedoOurs', { at: [6, 34, 6], turn: [0, 0.35, -1.05], k: 1.7 }); a.flame([-4, 53, 10], [-24, 92, 17], 6); a.ship('tug', { his: true, at: [60, 18, 40], turn: 2.5, k: 1.3 }); a.burst([-46, -2, -4], 16) }, { perspective: true, fov: 42, eye: [0, 130, 90], target: [4, 10, 4] }],
@@ -134,7 +140,7 @@ export const PICTURES = {
 const UP = [0, PI / 2, PI / 2] // nose up, in a tube, its back to whoever looks
 /** id: [turned so, f(a)]: the same thing as on its card, with nothing that burns. What stands in a tube stands on its tail. Orders have none */
 export const STANDS = {
-  ...Object.fromEntries(Object.entries({ fighters: 'fighters', lead: 'leadFlight', bombers: 'bombers', drones: 'drones', guard: 'guardFlight', corvette: 'corvette', tug: 'tug', boat: 'boardingBoat', frigate: 'frigate', tender: 'tender', destroyer: 'destroyer' }).map(([id, name]) => [id, [20, (a) => a.ship(name)]])),
+  ...Object.fromEntries(Object.entries({ fighters: 'fighters', lead: 'leadFlight', bombers: 'bombers', drones: 'drones', guard: 'guardFlight', corvette: 'corvette', tug: 'tug', boat: 'boardingBoat', frigate: 'frigate', burglar: 'burglar', tender: 'tender', destroyer: 'destroyer' }).map(([id, name]) => [id, [20, (a) => a.ship(name)]])),
   layer: [20, (a) => { a.ship('minelayerOurs'); a.ship('mineOurs', { at: [-17, 0, 0] }) }],
   torpedo: [0, (a) => a.ship('torpedoOurs', { turn: UP })], slow: [0, (a) => a.ship('slowTorpedo', { turn: UP })], mine: [20, (a) => a.ship('mineOurs')], decoy: [0, (a) => a.ship('decoy', { turn: UP })], spread: [0, (a) => { for (const i of [-1, 0, 1]) a.ship('smallTorpedo', { at: [i * 9, i ? -3 : 0, 0], turn: UP }) }],
   gun: [28, (a) => a.steel(turret(2, 2.7, 26))], long: [24, (a) => a.steel(turret(1, 3.6, 62, 20))], close: [28, (a) => a.steel(turret(4, 2.2, 9, 32))],

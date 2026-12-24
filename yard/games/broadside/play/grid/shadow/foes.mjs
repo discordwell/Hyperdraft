@@ -24,6 +24,8 @@ export const FOES = {
   chaser: { size: 3, wide: 1, go: 3, hits: 3, reach: 3, every: 2, worth: 12 }, // 3 and not 4: it keeps up straight on, and a swing leaves it at her side for its next shot, where what lies in a bay takes it
 }
 
+/** What a Burglar takes from a small foe that has aimed: its shot, as the card of hers that is nearest to it. Whoever is not here has nothing it could take. */
+export const LOOT = { torpedoBoat: 'torpedo', gunboat: 'gun', chaser: 'gun', monitor: 'long', minelayer: 'mine', carrier: 'fighters', boarder: 'boat' }
 export const fid = (f) => `f${f.id}`
 export const wideOf = (f) => FOES[f.kind].wide
 export const cellsOf = (f) => { const n = wideOf(f); if (n === 1) return [[f.x, f.y]]; if (n === 2) return [[f.x, f.y], [f.x + 1, f.y], [f.x, f.y + 1], [f.x + 1, f.y + 1]]; return Array.from({ length: n * n }, (_, i) => [f.x + i % n, f.y + Math.floor(i / n)]) }
