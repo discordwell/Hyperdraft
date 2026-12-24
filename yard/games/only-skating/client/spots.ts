@@ -76,19 +76,19 @@ export const SPOTS = {
   // A gallows with a skateboard hanged on it.
   square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: { x: 0.325, y: 0.48 }, near: { x: 0.335, y: 0.45, size: 0.8 }, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.
-  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: .32, y: .42, size: .85 }, near: { x: .333, y: .45, size: .65 }, moves: ["windows"] },
+  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: .326, y: .39, size: .85 }, near: { x: .333, y: .45, size: .65 }, moves: ["windows"] },
   // A pair of grain scales as high as a house, a pile of boots in one pan.
   scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: { x: .3625, y: .328 }, near: { x: .366, y: .33, size: .65 }, moves: ["scales"] },
   // The press gang's tram, bars on its windows.
   tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["doors"] },
   // The tram out in the dark with its one lamp, and then it runs through.
-  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: .477, y: .47, size: .85 }, near: { x: .488, y: .47 }, moves: ["tram"] },
+  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: .477, y: .485, size: .85 }, near: { x: .488, y: .47 }, moves: ["tram"] },
   // A censer as big as a boat, swinging on its chain.
   nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: { x: .405, y: .34, size: .85 }, near: { x: .397, y: .4, size: .62 }, moves: ["reflection"] },
   // Brass stoppers along the tomb, and a label on everything.
   "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: { x: 0.297, y: 0.53 }, near: { x: 0.297, y: 0.5 }, moves: ["stopper"] },
   // A rider with no head, and the head in the basin.
-  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: .392, y: .32, size: .9 }, near: { x: .388, y: .36, size: .7 }, moves: ["statue"] },
+  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: .398, y: .32, size: .9 }, near: { x: .388, y: .36, size: .7 }, moves: ["statue"] },
   // A drawbridge stuck half up, its chains straining.
   bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: { x: .225, y: .665, size: .8 }, near: { x: .557, y: .52, size: .7 }, moves: ["parapet"] },
   // Organ pipes going up out of the picture.
@@ -114,7 +114,7 @@ export const SPOTS = {
   // ---- Act 2, No Man's Land.
 
   // A landing ship nose down in the mud.
-  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .323, y: .28, size: .78 }, near: { x: 0.262, y: 0.3, size: 0.55 }, moves: ["furrow"] },
+  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .323, y: .28, size: .78 }, near: { x: 0.262, y: 0.285, size: 0.55 }, moves: ["furrow"] },
   // A concrete stair with a bite out of it.
   bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: .38, y: .527 }, near: { x: .335, y: .54, size: .8 }, moves: ["holes"] },
   // Six steps left, a rope round them.
@@ -124,7 +124,7 @@ export const SPOTS = {
   // A toll booth on each side, the striped poles down.
   "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.49, y: 0.645, size: 0.85 }, near: { x: 0.49, y: 0.645, size: 0.65 }, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
-  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .387, y: .348, size: .85 }, near: { x: 0.384, y: 0.348, size: 0.68 }, moves: ["stamp"] },
+  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .387, y: .348, size: .85 }, near: { x: 0.39, y: 0.348, size: 0.68 }, moves: ["stamp"] },
   // A second storey of forms, and the stamp come down.
   "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.384, y: 0.352, pen: true }, near: { x: .374, y: .352, size: .62, pen: true }, moves: ["forms"] },
   // A whole crater lifted out of the ground on four chains.

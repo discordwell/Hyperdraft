@@ -316,7 +316,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
     return (
       <>
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
-        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={props.phone === true ? "phone" : "wide"} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} onAsk={props.onAsk} />
+        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: true }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} onAsk={props.onAsk} />
       </>
     );
   }

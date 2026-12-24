@@ -142,7 +142,7 @@ describe("LAND on a phone", () => {
   it("is one row at one height, whatever the Receiver would take", () => {
     const s = lineFor(fightOf(game, fight("a1-example"), STARTER), 12), turn = turnOf(s)!, end = turn.ends.find((e) => e.kind === "land")!;
     const price = costsOf(turn, null, null, { hp: s.run.hp, block: 0 }, null).prices.get(end.key)!;
-    const [plain, collected] = [end, { ...end, collects: { n: 78, blow: { n: 46, times: 1 } } }].map((e) => inPage(createElement(LandMark, { end: e, price, at: { x: 40, y: 100 }, look: "phone", name: () => "him", hp: s.run.hp, points: false, aimed: false, parts: [], thing: null })));
+    const [plain, collected] = [end, { ...end, collects: { n: 78, blow: { n: 46, times: 1 } } }].map((e) => inPage(createElement(LandMark, { end: e, price, at: { x: 40, y: 100 }, look: { size: "phone", parts: true }, name: () => "him", hp: s.run.hp, points: false, aimed: false, parts: [], thing: null })));
     const strip = (m: string): string => /<span data-strip.*$/s.exec(m)![0];
     expect(collected).toMatch(/<button[^>]*top:100px/);
     expect(strip(collected!)).toBe(strip(plain!));

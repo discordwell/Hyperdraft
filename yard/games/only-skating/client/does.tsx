@@ -91,6 +91,21 @@ export function overWide(i: Intent | null, blow: Seen | undefined, h: number, de
   return (i.unread || strikes || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + signs.reduce((w, x) => w + between(h) + deed * (0.72 + 0.5 + (x === 0 ? 0 : 0.12 + 0.32 * x)), 0);
 }
 
+/** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */
+export type Row = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number; readonly from: number };
+/** Where the middle of each stands, so that none lies over another's: over his head, or as little beside that as keeps them `gap` apart and before `to`. */
+export function rowsApart(rows: readonly Row[], to: number, gap: number): ReadonlyMap<number, number> {
+  const row = [...rows].sort((a, b) => a.x - b.x), at = row.map((r) => Math.max(r.x, r.from + r.wide / 2));
+  const meet = (a: Row, b: Row): boolean => a.foot > b.foot - b.high && b.foot > a.foot - a.high;
+  const off = (i: number, j: number): number => (row[i]!.wide + row[j]!.wide) / 2 + gap;
+  for (let j = 1; j < row.length; j++) for (let i = 0; i < j; i++) if (meet(row[i]!, row[j]!)) at[j] = Math.max(at[j]!, at[i]! + off(i, j));
+  for (let i = row.length - 1; i >= 0; i--) {
+    at[i] = Math.min(at[i]!, Math.max(row[i]!.x, to - row[i]!.wide / 2));
+    for (let j = i + 1; j < row.length; j++) if (meet(row[i]!, row[j]!)) at[i] = Math.min(at[i]!, at[j]! - off(i, j));
+  }
+  return new Map(row.map((r, i) => [r.uid, at[i]!]));
+}
+
 /** All of it over a foe, `h` px high its splash. Nothing for one who does nothing. `whole`: all of it is one thing to touch, and that thing's words. */
 export function OverHim(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly blow: Seen | undefined; readonly h: number; readonly deed: number; readonly whole?: object; readonly style?: CSSProperties }) {
   const { intent: i, uid, blow, h, deed, whole } = props;

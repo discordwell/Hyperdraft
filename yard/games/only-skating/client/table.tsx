@@ -480,8 +480,8 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
   const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? foot : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
   return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
 };
-/** Where the middle of what stands over a foe is, `wide` px across: over his head, or as far to the right of that as keeps it clear of the place's sign. */
-export const overHead = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace, wide: number): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? Math.max(f.intent.x, signTo(place) * l.u + wide / 2) : f.intent.x);
+/** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
+export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);
 
 /**
  * A layout whose foes keep their intents out from under the signs at the page's corner: laid again with whoever stands
