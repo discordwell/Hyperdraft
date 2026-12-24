@@ -440,3 +440,22 @@ describe.each(['draft', 'mtg'])('%s, what you know lies on top of your library',
     expect(known()).toEqual([]);
   });
 });
+
+describe.each(['draft', 'mtg'])('%s, what lies in exile', (game) => {
+  const priest = card('Banisher Priest', { held: ['bear'] }), bear = card('Grizzly Bears', { held_by: 'Banisher Priest' });
+
+  // The card in exile said who held it, and who held it said nothing (2026-12-24).
+  it('looks out from under the card that keeps it there, and is read there', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer', 'priest'] }), foe: side('p2', { others: ['gun'], exile: ['bear'] }), cards: { ...board().cards, priest, bear } }));
+    const held = document.querySelector<HTMLElement>('[data-thing=priest] .mx-under [data-look=bear]')!;
+    expect(document.querySelectorAll('.mx-under')).toHaveLength(1);
+    fireEvent.click(held);
+    await waitFor(() => expect(document.querySelector('.t-read')).toHaveTextContent('Held by Banisher Priest'));
+  });
+
+  it('counts what lies there face down, and says that nobody knows it', async () => {
+    await sit(game, board({ foe: side('p2', { others: ['gun'], exile: ['bear'], exile_face_down: 14 }), you: side('p1', { creatures: ['seer'], exile_face_down: 1 }), cards: { ...board().cards, bear } }));
+    expect(screen.getByLabelText('Their exiled cards: 15')).toBeTruthy();
+    expect(screen.getByLabelText('Your exiled cards: 1').dataset.say).toContain('One lies face down');
+  });
+});

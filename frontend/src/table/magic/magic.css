@@ -171,6 +171,11 @@
 .mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); } .mx-unit[data-tapped] > .mx-unit-in::after { content: ''; position: absolute; inset: 0; background: rgb(64 60 78 / .42); } /* a veil, and not a filter: that is worked out again whenever anything moves */
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }
+/* What a card keeps in exile looks out from behind it (`under.tsx`). */
+.mx-under { position: absolute; right: 7%; top: calc(var(--w) * -.17); display: flex; gap: 4px; }
+.mx-under > span { display: block; width: calc(var(--w) * .25); aspect-ratio: 5 / 7; cursor: pointer; filter: saturate(.6) brightness(.86); animation: mx-under .4s cubic-bezier(.2, .8, .25, 1) backwards; }
+.mx-under > b { align-self: flex-start; min-width: 1.4em; padding: .1em .3em; border-radius: 1em; background: var(--mx-paper, #fff); color: var(--mx-ink, #21172a); font-size: 13px; text-align: center; }
+@keyframes mx-under { from { opacity: 0; translate: 0 40%; } }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
 .mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
