@@ -1,5 +1,5 @@
 /** The door is the hall itself (critic-13b, 2026-12-24: it hid the best room of all the games): the two that are picked stand on its floor left and right of the
- * yellow line, rain runs down the panes, and the crane brings the new one when another deck is picked. */
+ * yellow line, rain runs down the panes, and the crane brings the new one when another deck is picked. Yours stands on the right, as at the table: when the match begins the hall stays where it is. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -38,13 +38,13 @@ export function DoorHall({ you, foe }: { you: string; foe: string }) {
     const from = crane.dataset.at;
     crane.dataset.at = side;
     if (still() || !cart.current!.animate) return;
-    if (from !== side) cart.current!.animate([{ translate: `${side === 'you' ? '' : '-'}40vw 0` }, { translate: '0 0' }], { duration: RUNS + 60, easing: 'ease-out' });
-    const at = (y: string, turn: number) => ({ transform: `translateY(${y})`, rotate: `${turn}deg` }), lean = from === side ? 0 : side === 'you' ? -5 : 5;
+    if (from !== side) cart.current!.animate([{ translate: `${side === 'you' ? '-' : ''}40vw 0` }, { translate: '0 0' }], { duration: RUNS + 60, easing: 'ease-out' });
+    const at = (y: string, turn: number) => ({ transform: `translateY(${y})`, rotate: `${turn}deg` }), lean = from === side ? 0 : side === 'you' ? 5 : -5;
     line.current!.animate([{ ...at('0px', 0), easing: 'ease-in' }, { ...at('calc(-1 * var(--rest))', lean), offset: RUNS / (RUNS + DOWN + UP), easing: FALLS }, { ...at('var(--low)', 0), offset: (RUNS + DOWN) / (RUNS + DOWN + UP), easing: 'cubic-bezier(.4, 0, .2, 1)' }, at('0px', 0)], { duration: RUNS + DOWN + UP });
   }, [you, foe]);
   return (
     <div className="clk-door" style={{ '--bench-is': `url(${benchOf(phone)})` } as CSSProperties}>
-      <Half shop={mine} side="left" phone={phone} /><Half shop={theirs} side="right" phone={phone} />
+      <Half shop={theirs} side="left" phone={phone} /><Half shop={mine} side="right" phone={phone} />
       <div className="clk-panes"><i /><i /></div>
       <div className="clk-door-crane" data-at="you">
         <div ref={cart} className="clk-door-cart">
@@ -59,7 +59,7 @@ export function DoorHall({ you, foe }: { you: string; foe: string }) {
 const cardOf = (deck: Deck): Pick<Card, 'name' | 'art'> => ({ name: deck.name, art: deck.art ?? '' });
 
 export function DoorRobot({ deck, shown, yours }: { deck: Deck; shown: Deck | null; yours: boolean }) {
-  const stands = useRef<HTMLDivElement>(null), floor = useRef<HTMLCanvasElement>(null), was = useRef(deck.id), seen = useRef(shown), way = yours ? 1 : -1, card = cardOf(deck);
+  const stands = useRef<HTMLDivElement>(null), floor = useRef<HTMLCanvasElement>(null), was = useRef(deck.id), seen = useRef(shown), way = yours ? -1 : 1, card = cardOf(deck);
   if (shown) seen.current = shown; // they go as they were
   const { current: open } = seen;
   useEffect(() => fetchPhotographs((deck.makes ?? []).map((art) => ({ name: '', art }))), [deck]);
