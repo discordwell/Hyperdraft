@@ -56,12 +56,12 @@ import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Act, Hires } from "../mechanics/types.ts";
-import type { ComesRow, Held as HeldOver, LeverThen, Moves, Rest } from "./ahead.tsx";
+import type { Held as HeldOver, LeverThen, Moves, Rest } from "./ahead.tsx";
 import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, StaysMark, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, COMES_PHONE, CarriageWork, Comes, CowsMark, WORK_ROW, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, StaysMark, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -94,8 +94,8 @@ import { CanCouple, HandRests, PlaysNow, firstWide } from "./ticket.tsx";
 import { Bodies } from "./numbers.tsx";
 import { AboutMark, PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
-import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
-import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
+import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
+import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_ROW, TAB_REACH, TAB_SIGN, phoneHandTabs, phoneTaken, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { NameBoard } from "./board.tsx";
@@ -1116,7 +1116,7 @@ export function Fight(props: Props) {
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid)) || isUp(m.view, uid);
   const openingOver = useOpeningOver(caseId, run.day, v, (uid) => foes.get(uid)?.name ?? "");
   const opening = m.saying !== undefined ? [m.saying] : v === null || openingOver || sceneOver(m) !== null || v.turn > 1 || m.view?.thrown != null || (BOSSES.has(caseId) && named !== run.day && levelOf(m.shell.settings.motion) === "off") || !v.enemies.some((e) => stands(e.uid as number)) ? [] : openingOf(caseId);
-  const working = phone === null ? comesPlace(l, comes) : null;
+  const working = phone === null ? comesPlace(l, comes) : comesPlace(l, comes, COMES_PHONE, phoneTaken(phone));
   /** The rest of the train a foe rides beside hers, from the page's edge to his carriage (rail/diner.ts): nothing is written over it. */
   const kitchens: readonly Rect[] = beside === undefined ? [] : l.foes.map(({ box }) => ({ ...box, x: 0, w: Math.max(0, box.x) }));
   const room: (Rect & { readonly px?: number; readonly lines?: readonly Said[] }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening, o.inner.run.relics.length) : captionRoom(l, [...(working === null ? [] : [working.rect]), ...kitchens]);
@@ -1346,7 +1346,11 @@ export function Fight(props: Props) {
         const signsHere = struckAt.filter((x) => x.flatcar === f.flatcar);
         const hung = phone !== null && spot.chip.y > l.rail ? spot.chip : null;
         // On a phone both stand at the carriage's foot: its own number on the left half, what comes at it on the right.
-        const halves = phone !== null && hung === null && work !== null && work.chips.length > 0 && signsHere.length > 0;
+        // A finger that carries a card here hides the carriage's foot, so what the card will do stands over it then, where the sky
+        // has room for it. Regression (by finger at 844 by 390, 2026-12-24): the number stood under the finger until it let go.
+        const skyFrom = working !== null && working.rect.y < raised.y ? working.rect.y + working.rect.h : l.bar.h;
+        const overHead = phone !== null && hung === null && hatAt === null && work?.held === true && raised.y - skyFrom >= WORK_ROW * work.chips.length + 6;
+        const halves = phone !== null && hung === null && !overHead && work !== null && work.chips.length > 0 && signsHere.length > 0;
         const stays = top === null ? undefined : fight?.stays?.find((x) => x.card === top.uid);
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
@@ -1385,7 +1389,7 @@ export function Fight(props: Props) {
             {laidHeld !== null && takesHeld(f) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar, laidHeld.to.to !== "back")}</span>}
             {alight && <PlainFire car={spot.box} />}
             <StruckSigns signs={signsHere} car={spot.box} card={hung} u={phone === null ? 1 : PHONE.u} beside={halves} />
-            {work !== null && work.chips.length > 0 && <CarriageWork flatcar={f.flatcar} chips={work.chips} over={raised} gap={workGap} under={phone !== null} held={work.held} beside={halves} />}
+            {work !== null && work.chips.length > 0 && <CarriageWork flatcar={f.flatcar} chips={work.chips} over={raised} gap={overHead ? 6 : workGap} under={phone !== null && !overHead} held={work.held} beside={halves} />}
           </div>
         );
       })}
@@ -1405,8 +1409,6 @@ export function Fight(props: Props) {
           choice={choice}
           done={done}
           next={next}
-          comes={details ? comes : null}
-          onDetails={() => send({ kind: "local", msg: { t: "details", on: false } })}
           over={heldUid !== null}
         />
       )}
@@ -1523,6 +1525,9 @@ export function Fight(props: Props) {
               }
             : {
                 spots,
+                // The tab stands out of the row itself (`HandTab`).
+                lift: 0,
+                reach: TAB_REACH,
                 ghost: (_, press) => tabGhost(press),
                 draw: (c, s, on) => <HandTab card={c} spot={s} written={tabs} {...on} />,
                 look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
@@ -1797,7 +1802,7 @@ const PILE_FILL: CSSProperties = { width: "100%", height: "100%", minWidth: PHON
 /**
  * The fight's band on a phone (phone/band.tsx), in the phone layout's rects: a choice's prompt over DONE in the lever's
  * place; the gauge (in the band where a crowded room leaves it no place there), the piles and the ash pan on the ground's
- * left corner; what comes at Daisy, while the details are on and no card's sheet stands there.
+ * left corner.
  */
 function PhoneParts(props: {
   readonly l: PhoneTrainLayout;
@@ -1811,9 +1816,6 @@ function PhoneParts(props: {
   readonly done: ActionKey | null;
   /** The cards and the energy kept for next turn. */
   readonly next: TurnAhead["next"] | null;
-  /** What comes at Daisy, while the details are on; null while they are off. */
-  readonly comes: readonly ComesRow[] | null;
-  readonly onDetails: () => void;
   /** A card of the hand is held: the counts stand over the ground marked for it, as the lever does, so a press on one plays nothing. */
   readonly over: boolean;
 }) {
@@ -1839,7 +1841,6 @@ function PhoneParts(props: {
       </GroundCount>
       {props.choice !== null && <PhoneChoice r={p.prompt} choice={props.choice} />}
       {props.done !== null && <PhoneDone r={p.done} actionKey={props.done} />}
-      {props.comes !== null && <PhoneDetails room={p.sheet} rows={props.comes} close={props.onDetails} />}
     </>
   );
 }

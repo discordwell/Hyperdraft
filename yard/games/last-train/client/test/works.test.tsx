@@ -17,10 +17,14 @@ import { game } from "../../content/index.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { layPayload } from "../../mechanics/train/lays.ts";
-import { aheadWith, workOf } from "../ahead.tsx";
+import { WORK_ROW, aheadWith, workOf } from "../ahead.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import type { LtState, Shape } from "../shape.tsx";
+import { DROP, ZONE } from "../shape.tsx";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import { laysOf } from "../table.tsx";
 
 const boxes = (["desk", "phone"] as const).map((form) => {
   const r = boxFor(form === "desk" ? { w: 1728, h: 934 } : { w: 844, h: 390 }, form, true);
@@ -28,11 +32,11 @@ const boxes = (["desk", "phone"] as const).map((form) => {
   return { form, box: r.box };
 });
 
-/** The fight's page with its details shown. */
-function drawn(s: LtState, box = boxes[0]!.box): string {
+/** The fight's page, with its details shown or not. */
+function drawn(s: LtState, box = boxes[0]!.box, details = true): string {
   const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
   store.loadFixture(s);
-  void store.send({ kind: "local", msg: { t: "details", on: true } } as never);
+  void store.send({ kind: "local", msg: { t: "details", on: details } } as never);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) } as never)));
 }
 /** The numbers over the carriages, by carriage: "hit 2", and "hit 2 then 3" with a hollow one behind. */
@@ -114,5 +118,29 @@ describe("the number over a carriage on the page", () => {
     const [work, blow] = [placed("data-work"), placed("data-struck")];
     expect([work.by, blow.by]).toEqual(["-100", "0"]);
     expect(blow.left - work.left).toBeGreaterThanOrEqual(3);
+  });
+
+  // Regression (by finger at 844 by 390, 2026-12-24): what a card would do on the carriage it was carried to stood at that
+  // carriage's foot, under the finger that carried it.
+  it("stands over the carriage a finger carries a card to, and at its foot once it lies there, on a phone", () => {
+    const s = coupled(started("a1_paint", ["headbutt", "cowhand", "brace", "headbutt", "headbutt", "brace", "brace", "brace"]), ["headbutt"]);
+    const legal = client.engine.legal(client.engine.observe(s));
+    const { uid, key } = Object.values(s.inner.run.deck).flatMap((c) => (c.card === card("headbutt") ? laysOf(legal, c.uid).flatMap((x) => (x.flatcar === 2 ? [{ uid: c.uid, key: x.key }] : [])) : []))[0]!;
+    const { box } = boxes[1]!;
+    const place = (html: string) => {
+      const style = /data-work="2"[^>]*style="([^"]*)"/.exec(html)![1]!;
+      return { top: Number(/top:([\d.]+)px/.exec(style)![1]), up: style.includes("translate(-50%, -100%)") };
+    };
+    drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: DROP.flatcar(2) });
+    handNow.set({ uid, by: "drag", over: DROP.flatcar(2), key, marked: [] });
+    const held = place(drawn(s, box, false));
+    drags.set(null), handNow.set(null);
+    const r = client.engine.step(s, key);
+    if (!r.ok) throw new Error(r.reason);
+    const laid = place(drawn(r.state, box));
+    expect([held.up, laid.up]).toEqual([true, false]);
+    // Clear of the bar above it, one row high, and of the finger on the carriage's picture below.
+    expect(held.top - WORK_ROW).toBeGreaterThanOrEqual(48);
+    expect(laid.top - held.top).toBeGreaterThan(44);
   });
 });

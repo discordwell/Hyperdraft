@@ -778,6 +778,24 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
   return phoneBarRoom(l, said, fittings);
 }
 
+/**
+ * What the working of what comes at Daisy (ahead.tsx `comesPlace`) keeps clear of on a phone; it stands under the bar, whose
+ * controls all stay. Regression (by finger at 844 by 390, 2026-12-24): it lay over the whole bar and the upper half of every
+ * carriage's card for as long as the details were on, so no turn could be taken back and neither the deck, the map nor the
+ * wiki opened.
+ */
+export const phoneTaken = (l: PhoneTrainLayout): readonly Rect[] => [
+  l.hero.plate,
+  l.hero.box,
+  l.heat,
+  l.drag,
+  l.phone.gauge,
+  ...l.phone.piles,
+  ...leverRows(l.phone.lever),
+  ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]),
+  ...l.cars.flatMap((c) => [c.chip, c.box]),
+];
+
 /** The same on the run bar, or in the sky under it where the bar has no room. */
 function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0): CaptionRoom {
   const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });
@@ -820,6 +838,17 @@ export const TAB_LAY = 15;
 export const TAB_LOW = 50;
 /** The most a tab grows past its name's need, so a short hand is not a row of wide empty tabs. */
 export const TAB_MOST = 150;
+/**
+ * How far a tab picked up stands out of its row: up to the foot of the gauge and the piles, which lie over the row while a
+ * card is held. Regression (by finger at 844 by 390, 2026-12-24): it stood 16 px out, and the gauge lay on the upper half of
+ * the first card's name.
+ */
+export const TAB_UP = GAP;
+/**
+ * How far over its top edge a tab takes a finger all the same: the empty strip to the counts' feet and a little of the open
+ * ground. Regression (by finger at 844 by 390, 2026-12-24): a drag begun 7 px over a name took nothing and said nothing.
+ */
+export const TAB_REACH = GAP + 2;
 /** What a card gives, on its tab: the signs' size and the least of it, and the row they stand in. */
 export const TAB_SIGN = { px: 14, least: 12, h: 16 } as const;
 
