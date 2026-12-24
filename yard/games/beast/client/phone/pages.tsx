@@ -264,9 +264,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   if (need.lockers !== undefined && need.lockers.length > 0) {
     parts.push(part("offer", "area", c));
     const inside = lockersInside(c.w, c.h, need.lockers.length);
-    for (const [k, t] of need.lockers.entries()) {
+    for (const k of need.lockers.keys()) {
       const r = inside[k]!;
-      const take = takeInLocker(t, r);
+      const take = takeInLocker(r);
       parts.push(part(`locker ${k + 1}`, "area", { ...r, x: c.x + r.x, y: c.y + r.y }, { in: "offer" }));
       parts.push(part(`take ${k + 1}`, "control", { ...take, x: c.x + r.x + take.x, y: c.y + r.y + take.y }, { in: `locker ${k + 1}`, px: 15 }));
     }
