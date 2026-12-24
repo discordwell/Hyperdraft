@@ -457,6 +457,21 @@ describe("a ride and their turn", () => {
     }
   });
 
+  // Regression (seen on film, 2026-12-23): it ran off backwards, through the one beside it, with its hole open behind its place.
+  it("has a Crawler whose hole caves in under it go down into the ground, in the time one took that ran off", () => {
+    const caves = () => only(take(plays(edit(game, fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED }), () => {}), ["ollie"], ["ollie"]).state, "endTurn:land:1").laid.filter((c) => c.beats.some((b) => b.beat === "defeat" && b.how === "flee")), "Crawlers gone");
+    const runs = caves();
+    standsIn(["crawler"]);
+    try {
+      const sinks = caves(), of = (c: typeof sinks) => c.beats.find((b) => b.beat === "defeat")!;
+      expect(of(runs)).not.toHaveProperty("by");
+      expect(of(sinks)).toMatchObject({ by: { pose: BODIES.crawler.flees.pose, dark: true } });
+      expect([sinks.at, sinks.dur]).toEqual([runs.at, runs.dur]);
+    } finally {
+      standsIn([]);
+    }
+  });
+
   // Regression (seen on film, 2026-12-23): First Night's Critic stood still as he cut three cards of her next hand, and all three left as one.
   it("has one who steps in to take cards of her next hand do it with a move of his own, and waits until each of them has got to him", () => {
     const s = lineFor(unhurt(spotFight("a3-review")), 1000);

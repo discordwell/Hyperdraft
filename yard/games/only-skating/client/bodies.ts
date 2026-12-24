@@ -34,6 +34,8 @@ type ByItself = {
   readonly copies?: true;
   /** The move of his own he comes in by where he strikes nobody as he comes (the shell's cinema/figure), out of the dark of the place in place of a walk from the edge, and how long it takes him, ms at Normal. */
   readonly comes?: { readonly pose: string; readonly ms: number };
+  /** The one he is out of the fight by with health left, into that dark, in place of a run off the edge; no longer than that run takes (the shell's stage/weight.ts). */
+  readonly flees?: { readonly pose: string; readonly ms: number };
   /** What he does once in a while as he only stands there (the shell's cinema/figure/idles.ts). */
   readonly idles?: IdlesBy;
   /** The part that comes to pieces as he lands, by its name in the file. */
@@ -72,7 +74,7 @@ export const BODIES = {
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
-  crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, top: 1.02 },
+  crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -156,6 +158,11 @@ export const hasLegs = (foe: string): boolean => {
 export const comesBy = (foe: string): { readonly pose: string; readonly ms: number } | null => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
   return row === null || row.posed ? null : (row.comes ?? null);
+};
+/** And the one he flees by, or null for one that runs off. */
+export const fleesBy = (foe: string): { readonly pose: string; readonly ms: number } | null => {
+  const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
+  return row === null || row.posed ? null : (row.flees ?? null);
 };
 
 /** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it. */
