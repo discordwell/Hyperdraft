@@ -6,9 +6,8 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TakenCard } from "./lifted.tsx";
-import { FIG, type Taken } from "./shape.tsx";
+import { FIG, type FightLayout, type Taken } from "./shape.tsx";
 import { clamp01, useSince } from "./sum.tsx";
-import type { FightLayout } from "./table.tsx";
 
 /** How long it takes to come out of her, ms at Normal; and how high it is, a share of the height of who carries it. */
 const OUT = 70, HIGH = 0.23;
