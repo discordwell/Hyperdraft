@@ -26,6 +26,9 @@ export type FoePose = {
   readonly seeks?: number;
   /** How long it has been on its way in, in ms at Normal, for one that comes to its own place in the picture (Ruth to her desk; kit.ts `Mood`). */
   readonly comes?: number;
+  /** How far it is through laying an egg, and through coming out of one, 0 to 1, for a body of its own that does it (SCP-3199; kit.ts `Mood`). */
+  readonly lays?: number;
+  readonly hatches?: number;
 };
 
 const { min, max } = Math;

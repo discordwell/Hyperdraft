@@ -155,6 +155,9 @@ export type Mood = {
   readonly pale: number;
   /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */
   readonly comes: number | null;
+  /** How far it is through laying an egg, and through coming out of one, 0 to 1, or null while it does neither (SCP-3199). */
+  readonly lays: number | null;
+  readonly hatches: number | null;
 };
 
 /**
