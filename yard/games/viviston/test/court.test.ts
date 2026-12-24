@@ -1,5 +1,6 @@
 // The ships of the Court (look/court.ts): what a row says has to fit together, for nothing on the page says so when it does not.
 import { expect, test } from "vitest";
+import { onBlock } from "../client/fight/grasp.ts";
 import type { Fight } from "../client/fight/seam.ts";
 import { has, nestOf, shows } from "../client/fight/shows.ts";
 import type { State } from "../fight/types.ts";
@@ -67,4 +68,9 @@ test("the Successor: its hollow is empty while it waits, and has the wreck of th
       for (let i = 0; i < 4; i++) s = end(s); expect(s.things.some((q) => q.id === wreck.id)).toBe(false); expect(of(s)).toBe("picket");
     }
   }
+});
+
+test("four hands on a stone as short as on a phone lie beside one another, from its left end to its right, and never on one spot", () => {
+  const stone = { left: -37, right: 37, y: 20, thick: 12, hollows: [] }, size = 14, at = [0, 1, 2, 3].map((i) => onBlock(i, 4, stone, size, 11)?.at.x);
+  expect(at.every((x) => x !== undefined && x > stone.left && x < stone.right)).toBe(true); for (let i = 1; i < 4; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(size);
 });
