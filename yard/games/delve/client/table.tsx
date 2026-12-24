@@ -244,6 +244,8 @@ const FOE_GAP = 12;
 const FOE_SLOT_MAX = 400;
 /** The same of an elite or a boss who has the row to himself but for one place. */
 const LEAD_SLOT_MAX = 560;
+/** The place of an elite or a boss who stands with two ordinary foes or more, beside one of theirs. */
+const LEAD_PLACE = 1.25;
 /**
  * The narrowest place a foe stands in while the stage has room to its left: a crowded fight's foes move toward Wren
  * before their plates grow too narrow for their health (T7 r2 fixer, 2026-12-09, looker-screen 4: at 1024 by 768 a
@@ -446,15 +448,17 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const from = most > 3 ? rowStart : Math.max(rowStart, captionEnd);
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
-  // An elite or a boss with one ordinary foe before him, or none yet, has all the row but that one's place, which is a
-  // pack's. With half of it each, a broad boss stood lower than his folk (2026-12-24).
-  const leads = most === 2 && foes.filter((_, i) => isHeavy(shapes, i)).length === 1;
-  const places = Array.from({ length: k }, (_, i) => (!leads ? slot : isHeavy(shapes, i) ? Math.min(LEAD_SLOT_MAX, to - from - common) : common));
+  // An elite or a boss among ordinary foes has more of the row than they. With one before him, or none yet, that is all
+  // but that one's place, which is a pack's; behind more of them a place wider than theirs. With no more than theirs a
+  // broad boss stood lower than his folk (2026-12-24).
+  const leads = most > 1 && foes.filter((_, i) => isHeavy(shapes, i)).length === 1, lead = most === 2 ? 2 : LEAD_PLACE;
+  const folk = leads ? Math.min(common, (to - from) / (most - 1 + lead)) : slot;
+  const places = Array.from({ length: k }, (_, i) => (leads && isHeavy(shapes, i) ? Math.min(LEAD_SLOT_MAX, folk * lead) : folk));
   const start = from + (to - from - places.reduce((w, p) => w + p, 0)) / 2;
   const middle = (i: number): number => start + places.slice(0, i).reduce((w, p) => w + p, 0) + places[i]! / 2;
   const plateW = (i: number): number => Math.min(isHeavy(shapes, i) ? HEAVY_PLATE_W : FOE_PLATE_W, places[i]! - FOE_GAP);
   // Beside ordinary foes he stands over the gap they leave.
-  const wide = (i: number): number => (!isHeavy(shapes, i) ? common * FOE_SPREAD : places[i]! * FOE_SPREAD + (isHeavy(shapes, i - 1) || isHeavy(shapes, i + 1) ? 0 : common * (1 - FOE_SPREAD)));
+  const wide = (i: number): number => (!isHeavy(shapes, i) ? Math.min(common, folk) * FOE_SPREAD : places[i]! * FOE_SPREAD + (isHeavy(shapes, i - 1) || isHeavy(shapes, i + 1) ? 0 : common * (1 - FOE_SPREAD)));
   // A built figure stands at its height beside Wren's as the voxel finals give it (final/voxel/manifest.json
   // `characters.*.height`), so the King stands over his folk and a crawler at Wren's knee; no taller than leaves its
   // intent on the page. A stand-in stands at a foe's height as before (T7 r9 fight unit, 2026-12-11).

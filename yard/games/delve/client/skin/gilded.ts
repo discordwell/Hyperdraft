@@ -21,6 +21,8 @@ const has = (on: number, piece: Gilt): boolean => on >= GILT.length-GILT.indexOf
 const MID = 7, STEP = 3, NECK = 24;
 /** How far each part of him comes down as his knees give, of all of it, and how far the bell and he are out from his middle where they stand. */
 const GIVES = { belly: .45, chest: .8 } as const, RIM = { skirt: 24, belly: 18, own: 6 } as const;
+/** The two crowns that stand on his own are his own again, so much smaller; on him, and off him. */
+const LESSER = .8;
 /** Out of the lowest row he stands where the front of that was, so many cells nearer to us, or he would hang over his shadow: a drawing goes straight down for this much to the right of each. */
 const NEARER = 15, STRAIGHT = 5/8;
 /** Down so far (cells) he sits. */
@@ -109,7 +111,7 @@ export function gilded(m: Model, s: Blow = STILL, on: number = GILT.length, { ba
       // What only stands on his crown is thrown up as his head goes back.
       if (has(on, "crowns")) for (const [i, x, turn] of [[0, -2.6, 9], [1, .6, -10]] as const) {
         const y = 11+3.4*i+Math.max(0, s.nod)*(.1+.12*i);
-        about(m, x+8,y, turn+Math.max(0, s.nod)*.3*(i ? 1 : -1), () => m.joint(x,y,i-1, () => m.sized(.8, () => crown(m))));
+        about(m, x+8,y, turn+Math.max(0, s.nod)*.3*(i ? 1 : -1), () => m.joint(x,y,i-1, () => m.sized(LESSER, () => crown(m))));
       }
     }));
   }));
@@ -126,7 +128,7 @@ export const COMES_OFF: Readonly<Record<Gilt, readonly Loose[]>> = {
 export function loose(m: Model, what: Loose, degrees: number, lies: boolean) {
   const b = m.add.bind(m);
   about(m, 0,0, degrees, () => {
-    if (what === "crown") return m.joint(-8,lies ? 0 : -4,-6, () => crown(m));
+    if (what === "crown") return m.joint(-6.4,lies ? 0 : -6,-5, () => m.sized(LESSER, () => crown(m)));
     if (what === "dish") { if (lies) { b(I.crown, -7,0,-6, 14,1.4,12, "steel", -1); b(I.gold, -4.4,1,-3.6, 8.8,1,7.2, "steel"); } else dish(m, 0,0,-1, DISH); return; }
     if (what === "breast") { if (lies) { b(I.gold, -10,0,-6, 20,3,12, "steel", 1); b(I.peat, -8.6,2.4,-4, 17.2,1,8, "hide", -1); } else breast(m, -10,-6,-2); return; }
     if (what === "ring") { b(I.gold, -3,lies ? 0 : -3,-2, 6,lies ? 1.6 : 6,lies ? 5 : 1.6, "steel"); b(I.peat, -1.4,lies ? .8 : -1.4,lies ? -.8 : -2.6, 2.8,lies ? 1 : 2.8,2, "steel", -1); return; }
