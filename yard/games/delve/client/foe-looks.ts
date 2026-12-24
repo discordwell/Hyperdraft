@@ -10,7 +10,7 @@ import { HOD_FULL } from "./skin/men.ts";
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** On how many blocks a stone lies as the turn starts. */ readonly stones: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** The foe a light of hers is on its way to now. */ readonly carries?: number | undefined; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** On how many blocks a stone lies as the turn starts. */ readonly stones: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
@@ -60,8 +60,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
-    // Those he came with are no card of hers, so the sack is counted by its number.
-    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
+    // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it.
+    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes") - (told.carries === f.uid ? 1 : 0)))}`;
     // Under the ground from its Heave until it comes up: a heap of earth is all there is to see.
     case "delver": case "delver2": return (f.under === true && said(told.done, "bursts") + said(told.done, "erupts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
     // His box holds up a card for each he has, and his hand is out while there is one in her hand he will take.

@@ -394,6 +394,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   }
   const sign = h.event?.e === "mech" ? signIn(h.event) : null;
   if (sign?.kind === "piece" && sign.n === 0) out.push(...PIECE_FALLS);
+  // Her light, as it lands in who has it now.
+  if (sign !== null && "light" in sign.on && (sign.kind === "takes" || sign.kind === "eats")) out.push(ask("course.beside", { after: h.off ? 0 : 300, gain: -3, rate: 1.2 }));
   if (sign !== null) out.push(...(SIGNS[sign.kind] ?? []).filter((a) => !out.some((o) => o.sound === a.sound)));
   // A stamp is heard as it slams on.
   const stamped = beats.some((b) => b.beat === "status") && !h.off ? STAMP.land : 0;

@@ -9,7 +9,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CourseView, WallsHit } from "./shape.tsx";
-import { ZONE } from "./shape.tsx";
+import { ZONE, foeFigure } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { menOn } from "./foe-looks.ts";
 import { isPhone } from "./phone/fight.tsx";
@@ -152,11 +152,11 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>> };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>>; /** Her lights in a foe's hands, by uid, and whose. */ readonly lights: ReadonlyMap<number, number> };
 
 export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}): DoneTo {
-  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>();
-  for (const { kind, on } of signs) {
+  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>(), lights = new Map<number, number>();
+  for (const { foe, kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
     if (kind === "throws" && "card" in on) thrown.add(on.card);
     if (kind === "gnaws" && "card" in on) gnawn.add(on.card);
@@ -164,10 +164,10 @@ export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: D
     if (kind === "rolls" && "card" in on) rolledAt.add(on.card);
     if (kind !== "takes" && kind !== "eats" && kind !== "sticks") continue;
     if ("card" in on) gone.add(on.card);
-    if ("light" in on) gone.add(on.light);
+    if ("light" in on) lights.set(on.light, foe);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw };
+  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw, lights };
 }
 
 /** Two names for one motion, so that a wall that hits again heaves again. */
@@ -178,8 +178,11 @@ const heaves = (n: number): CSSProperties => ({ animation: `delve-heaves-${n % 2
 /** How a crack opens. The King's opens as her turn starts, when nothing else on the course moves. */
 const OPENS_CSS = "@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}";
 
+/** A light on its way to who takes it: up off its place, over in a bow, and down into what he keeps it in. */
+const CARRIED_CSS = "@keyframes delve-carried{0%{transform:none;opacity:1;animation-timing-function:ease-out}22%{transform:translate(0,-20%) scale(1.08);animation-timing-function:ease-in}62%{transform:translate(calc(var(--to-x)*.55),calc(var(--to-y)*.8 - 46px)) scale(.75);animation-timing-function:linear}99%{transform:translate(var(--to-x),var(--to-y)) scale(.34);opacity:1}}";
+
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}${CARRIED_CSS}`;
 // Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
@@ -204,6 +207,19 @@ export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -
 /** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
   done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
+
+/** Where a foe who takes her lights keeps them, from his feet, in his own heights: the Lamp-thief's open sack, the Lamp-eater's mouth. */
+const KEEPS_LIGHTS: Readonly<Record<string, readonly [number, number]>> = { thief: [.1, -.56], hungry: [-.34, -.5] };
+/**
+ * A light of hers from `r` to the foe who takes it. Regression (the second half played through, 2026-12-24): it faded where
+ * it stood, with the thief home again across the room, and nothing said that he had it.
+ */
+export function carriedTo(foe: number, r: Rect, course: Pick<CourseView, "foes">, l: FightLayout): CSSProperties {
+  const at = l.figures.find((f) => f.id === foeFigure(foe)), [x, y] = KEEPS_LIGHTS[course.foes.find((f) => f.uid === foe)?.ask ?? ""] ?? [0, -.5];
+  if (at === undefined) return GONE;
+  const to = { "--to-x": `${Math.round(at.feet.x + x*at.height - r.x - r.w/2)}px`, "--to-y": `${Math.round(at.feet.y + y*at.height - r.y - r.h/2)}px` };
+  return { ...to, opacity: 0, animation: "delve-carried var(--t-slow) linear", zIndex: 6 } as CSSProperties;
+}
 
 /** Where a blow has split a wall, over its three courses of stone. */
 const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
