@@ -16,7 +16,7 @@ import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
-import { Card, pixelsOf, usePixels } from "./card.tsx";
+import { CardAhead, pixelsOf, usePixels } from "./card.tsx";
 import { engine, mapsNext, onMap, pagesNext, placesNext, turnsNext, whatIf } from "./engine.tsx";
 import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
@@ -159,7 +159,7 @@ export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly 
     let call = requestIdleCallback(one);
     return () => cancelIdleCallback(call);
   }, [w, h, box.form]);
-  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={Card} />;
+  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={CardAhead} />;
 }
 
 /** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */
@@ -242,5 +242,5 @@ export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly 
       if (call !== 0) cancelIdleCallback(call);
     };
   }, [obs, shown, px, w, h, form]);
-  return <FacesAhead key={faces.of} faces={faces.all} card={Card} />;
+  return <FacesAhead key={faces.of} faces={faces.all} card={CardAhead} />;
 }
