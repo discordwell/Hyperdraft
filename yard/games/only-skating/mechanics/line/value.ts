@@ -266,12 +266,18 @@ function companyGives(es: EncSim, s: LineState): number {
   return companyWorth(es, s, before, w, fightsAhead(es)) + waitsWorth(es, s, w);
 }
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper, the worms and whoever threw one out did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
   const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
   if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
+  // A card that only lost its Fix is in the deck still: it was there Fixed.
+  const had = [...left];
+  for (const x of s.lost) {
+    if (x.stays === true) had.splice(had.findIndex((c) => c.card === x.card && !c.upgraded), 1);
+    had.push(x);
+  }
+  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, had));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------

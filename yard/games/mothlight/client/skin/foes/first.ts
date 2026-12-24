@@ -248,7 +248,7 @@ export const first = (kind: Body): Build => (kit) => {
         fist.rotation.x = -1.32 * attack;
       });
     }
-  } else if (act === 2) {
+  } else {
     halo(body, 4, -23, 41, 32);
     for (const side of sides) {
       for (let index = 0; index < 5; index++) {
@@ -282,45 +282,5 @@ export const first = (kind: Body): Build => (kit) => {
     clapper.oval(gold, 0, -15, 0, 9);
     clapper.star(0, -15, 9, 6, light);
     moves((time, attack) => { clapper.rotation.z = .38 * sin(time * 3) - .96 * attack; });
-  } else {
-    halo(body, 0, -5, 43, 40);
-    const corona = joint(body, 0, 0, -8);
-    for (let index = 0; index < 24; index++) {
-      const angle = index * PI / 12, length = index % 2 ? 50 : 60;
-      corona.plume(index % 2 ? shell : gold, .6, [sin(angle) * 36, cos(angle) * 36, 0, 5],
-        [sin(angle + .04) * 45, cos(angle + .04) * 45, 0, 3], [sin(angle + .14) * length, cos(angle + .14) * length, 0, 0]);
-    }
-    body.oval(fire, 0, 0, 0, 40, 40, 8);
-    body.oval(ink, 3, -2, 5, 38, 38, 11);
-    for (let index = 0; index < 12; index++) {
-      const angle = index * PI / 6;
-      body.star(sin(angle) * 32, cos(angle) * 30, 15, index % 2 ? 2 : 4, light);
-    }
-    for (const side of sides) {
-      const veil = joint(body, side * 17, -19, 8);
-      for (let index = 0; index < 4; index++) {
-        const reach = 14 + index * 9;
-        veil.plume(index % 2 ? pearl : shell, .63, [0, 0, -index, 6], [side * reach, 8 * index - 14, -index, 6],
-          [side * (reach + 11), 14 * index - 20, -index, 3], [side * (reach + 6), 19 * index - 36, -index, 0]);
-        veil.oval(light, side * reach, 8 * index - 14, 4 - index, 1.25);
-      }
-      moves((time, attack) => { veil.rotation.z = side * (.12 * sin(time * 1.8) - .55 * attack); });
-      body.plume(gold, .4, [-30, 0, 19, 0], [0, side * 16, 19, 2], [30, 0, 19, 0]);
-    }
-    const eye = joint(body, 0, 0, 18);
-    eye.plume(ivory, .66, [-29, 0, 0, 0], [-13, 0, 0, 11], [0, 0, 0, 15], [13, 0, 0, 11], [29, 0, 0, 0]);
-    const pupil = joint(eye, -4, 0, 8);
-    pupil.oval(shell, 0, 0, 0, 13, 13, 7);
-    pupil.ring(light, 0, 0, 5, 10, 1.2);
-    pupil.oval(ink, 0, 0, 7, 4, 12, 2);
-    pupil.star(-4, 5, 9, 5);
-    body.star(0, -30, 17, 12);
-    moves((time, attack, hit) => {
-      corona.rotation.z = -.09 * time - attack * .45;
-      pupil.position.x = -4 + sin(time * 1.6) * 2 - attack * 3;
-      pupil.scale.x = 1 - attack * .42;
-      eye.scale.y = 1 - .93 * Math.max(0, sin(time * 1.16)) ** 160 * (1 - attack) - hit * .85 + attack * .25;
-      eye.scale.y = Math.max(.05, eye.scale.y);
-    });
   }
 };

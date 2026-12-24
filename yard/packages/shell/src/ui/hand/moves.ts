@@ -6,7 +6,9 @@
 // Nothing calls it and no hand is written for it. It reads the page's own marks before each new drawing is painted, so a
 // hand of a game's own moves as the shared one does (Hand.tsx): the hand is `[data-zone="hand"]`, a card in it is marked
 // `data-hand-card` or `data-card-zone="hand"`, and a card shown large over it is `data-peek` (of the card in
-// `data-peek-of`, or of the one pointed at). A card that already has a move of its own is left to it.
+// `data-peek-of`, or of the one pointed at). A card that already has a move of its own is left to it, and so are the faces
+// of a hand that has them go aside by itself (`data-goes-aside`: the shared one, whose places answer the pointer where they
+// were).
 //
 // It gives time and movement, never a look, and `GameClient.handMoves` turns any of it off. None of it moves with motion
 // off, at Instant, or on a page whose clock is held.
@@ -16,19 +18,21 @@ import { ATTR } from "../../page.ts";
 import { unmark } from "../../stage/fx/fx.ts";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
-import type { HandMoves, Pose, Shift, Span } from "./way.ts";
-import { HAND_MOVES, isSeen, makeWay, shiftTo } from "./way.ts";
+import type { Strip } from "./row.ts";
+import { standAside } from "./row.ts";
+import type { HandMoves, Pose, Shift } from "./way.ts";
+import { HAND_MOVES, isSeen, shiftTo } from "./way.ts";
 
 /** What the page lends the hand. */
 export type HandWorld = {
   /** Of `HandMoves` at the player's speed; null while nothing moves. */
-  readonly moves: () => Omit<HandMoves, "plays" | "undone"> | null;
+  readonly moves: () => Omit<HandMoves, "plays" | "waits" | "undone"> | null;
   /** The card in the air or under the pointer, which is seen there and not in its place. */
   readonly away: (uid: string) => boolean;
 };
 
 /** The hand's moves of a game (`GameClient.handMoves`) at the player's settings; null for none. */
-export function movesOf(own: false | Partial<HandMoves> | undefined, settings: Pick<Settings, "motion" | "speed">): Omit<HandMoves, "plays" | "undone"> | null {
+export function movesOf(own: false | Partial<HandMoves> | undefined, settings: Pick<Settings, "motion" | "speed">): Omit<HandMoves, "plays" | "waits" | "undone"> | null {
   const k = speedFactor[settings.speed];
   if (own === false || k === 0 || levelOf(settings.motion) === "off") return null;
   const m = { ...HAND_MOVES, ...own };
@@ -94,8 +98,15 @@ function poseOf(el: HTMLElement, f: Frame): Pose {
   };
 }
 
-/** A pose's sides across the hand. */
-const spanOf = (p: Pose): Span => ({ left: p.x - (p.w * p.scale) / 2, right: p.x + (p.w * p.scale) / 2 });
+/** A pose's place across the hand. */
+const stripOf = (p: Pose): Strip => ({ x: p.x - (p.w * p.scale) / 2, w: p.w * p.scale });
+
+/** How far from its place a card's face is seen in a hand that has them go aside by itself, across, and how far it is on its way to. */
+function asideOf(place: HTMLElement): { readonly now: number; readonly then: number } {
+  const face = place.querySelector<HTMLElement>("[data-aside]");
+  const x = (css: string): number => numbers(css)[0] || 0;
+  return face === null ? { now: 0, then: 0 } : { now: x(getComputedStyle(face).translate), then: x(face.style.translate) };
+}
 
 /** The moves made here, by what moves. */
 const mine = new WeakMap<Element, Animation>();
@@ -208,7 +219,8 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
     unmark(el);
     el.setAttribute(ATTR.fx, "peek");
     el.setAttribute("aria-hidden", "true");
-    el.style.pointerEvents = "none";
+    // Nor any part of it that took the pointer for itself.
+    for (const part of [el, ...el.querySelectorAll<HTMLElement>("[style]")]) part.style.pointerEvents = "none";
     where.insertBefore(el, before);
     const here = poseOf(el, frameOf(hand));
     const [from, to] = [shiftTo(was, here), shiftTo(card, here)];
@@ -269,7 +281,8 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
         if (Math.abs(by.scale - 1) > Math.abs(grew - 1)) grew = by.scale;
         return [{ uid, last, by }];
       });
-      const ms = changed ? moves.glide : grew > 1 ? moves.back : moves.grows;
+      // While the pointer goes along a hand that keeps its cards under it, they are moved with it, a few px at a time.
+      const ms = changed ? moves.glide : hand.dataset["goesAside"] === "read" ? 0 : grew > 1 ? moves.back : moves.grows;
       if (ms > 0)
         for (const s of shifts) {
           follow(move(places.get(s.uid)!, s.by, ms));
@@ -278,8 +291,9 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
       const [now, then] = [seen.peek, was.peek];
       if (now !== null && moves.grows > 0 && (then === null || then.of !== now.of || then.el !== now.el)) {
         // The card it shows, unless that card grew by itself: then nothing large came out of it.
-        const card = cards.get(now.of);
-        if (card !== undefined && !movesItself(now.el)) {
+        const at = cards.get(now.of);
+        if (at !== undefined && !movesItself(now.el)) {
+          const card = { ...at, x: at.x + asideOf(places.get(now.of)!).now };
           out(now.el, card, now.pose, moves.grows);
           now.pose = card;
         }
@@ -288,9 +302,10 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
         for (const g of gone) {
           const card = cards.get(then.of);
           if (g.el !== then.el || card === undefined || world.away(then.of)) continue;
-          back(g.el, g.from, now?.el.parentNode === g.from ? now.el : g.before, then.pose, card, hand, moves.back);
+          back(g.el, g.from, now?.el.parentNode === g.from ? now.el : g.before, then.pose, { ...card, x: card.x + asideOf(places.get(then.of)!).then }, hand, moves.back);
         }
     }
+    if (hand.dataset["goesAside"] !== undefined) return watch();
     // The cards beside the large one make way: for one shown over the row, or for one that stands larger in it.
     const own = seen.peek !== null ? undefined : stands.find((s) => s.pose.scale * s.pose.w > 1.04 * (usual.get(s.uid) ?? Number.POSITIVE_INFINITY) && places.get(s.uid)!.matches(":hover"));
     const over = seen.peek !== null ? { uid: seen.peek.of, pose: seen.peek.stands } : (own ?? null);
@@ -299,8 +314,8 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
       const [top, foot] = [over.pose.y - (over.pose.h * over.pose.scale) / 2, over.pose.y + (over.pose.h * over.pose.scale) / 2];
       // Only those it stands over: a phone shows it above the row.
       const row = stands.filter((s) => s.uid === over.uid || Math.min(s.pose.y + s.pose.h / 2, foot) - Math.max(s.pose.y - s.pose.h / 2, top) > s.pose.h / 4);
-      const ways = makeWay(row.map((s) => spanOf(s.pose)), row.findIndex((s) => s.uid === over.uid), spanOf(over.pose), { left: 0, right: Math.max(hand.scrollWidth, hand.offsetWidth) }, moves.way);
-      row.forEach((s, n) => ways[n] !== 0 && to.set(s.uid, ways[n]!));
+      const by = standAside(row.map((s) => stripOf(s.pose)), row.findIndex((s) => s.uid === over.uid), stripOf(over.pose), { left: 0, right: Math.max(hand.scrollWidth, hand.offsetWidth) });
+      row.forEach((s, n) => Math.abs(by[n]!) >= 1 && to.set(s.uid, by[n]! * moves.way));
     }
     stand(places, to, moves === null ? 0 : to.size > 0 ? moves.grows : moves.back);
     watch();

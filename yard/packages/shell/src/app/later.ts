@@ -89,3 +89,14 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
     await p.want();
   }
 }
+
+/**
+ * All that comes behind the title: the stage, at once where he has gone on (`goneOn`), for it is what he waits for then,
+ * and the other parts once the page he went to has all it is drawn with. Resolves when a file of a later minute may be
+ * asked for.
+ */
+export async function behindTitle(stage: Later<unknown> | null, others: readonly Later<unknown>[], goneOn: Promise<void>, still: () => Promise<void> = quiet): Promise<void> {
+  if (stage !== null) await behind([stage], () => Promise.race([still(), goneOn]));
+  await behind(others, still);
+  await still();
+}

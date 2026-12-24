@@ -85,7 +85,7 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
       const held = w.holds(b, l.uid, fitsBeside(v, row, card));
       return b === l.at ? held : `${w.name(l.uid)} is ${card.width} blocks wide, and ${held}`;
     }
-    if (v.edgesApart === true && prev !== null && l.at === after && isEdge(v, l) && isEdge(v, prev)) return `${w.name(l.uid)} would touch ${w.name(prev.uid)}, and no edge can touch another edge`;
+    if (v.edgesApart === true && prev !== null && l.at === after && isEdge(v, l) && isEdge(v, prev)) return `${w.name(l.uid)} would touch ${w.name(prev.uid)}, and no tool can touch another tool`;
     after = end + 1;
     prev = l;
   }

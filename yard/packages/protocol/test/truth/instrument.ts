@@ -41,8 +41,8 @@ export function instrument(base: Game): Instrumented {
             const targets = "target" in op && op.target !== undefined ? selectUnits(es, op.target as never, ctx) : [];
             const only = targets.length === 1 ? targets[0]! : null;
             const p = es.enc.piles;
-            // A case that deals its cards once (CaseDef `dealt`) never shuffles what was played back in.
-            const again = es.game.content.cases[es.enc.caseId]?.dealt === undefined ? p.discard.length : 0;
+            // A case that deals its cards once (CaseDef `dealt`) never shuffles what was played back in, nor does a turn a card played once in it (rule 196).
+            const again = es.game.content.cases[es.enc.caseId]?.dealt === undefined ? p.discard.filter((uid) => es.enc.turnState.out?.includes(uid) !== true).length : 0;
             const scryWhen = staticTotal(es, "scryBonus") - staticTotal(es, "scryBonus", "unseen");
             const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, revealable: p.unseen.length + again, drawable: p.window.length + p.unseen.length + again, scryWhen };
             running.push({ by: ctx.source, op, at, seq: tagged.length });

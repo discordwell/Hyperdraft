@@ -1,5 +1,5 @@
 // The pages between fights on a phone held on its side (T7 r5, unit phone, 2026-12-20; LN4011 to LN4014; shape.tsx
-// `PhonePages`): the run's map, the reward (the opening stash among them), a Rest, the Shop, the fix, the ending, and the
+// `PagesBetween`): the run's map, the reward (the opening stash among them), a Rest, the Shop, the fix, the ending, and the
 // deck and map drawers. Each draws the desk page's controls (views.tsx), one for every legal action, laid out for a box
 // 712 by 300 to 932 by 430 at scale 1: the kerb (kerb-bar.tsx) along the foot with the coin on it, the page's own
 // part over it in a column that scrolls down where it holds more than the box shows (the shell's ScrollMore says so),
@@ -18,7 +18,6 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { drawerWidth } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -32,10 +31,13 @@ import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { PageCard } from "../pick.tsx";
-import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
+import type { PagesBetween, Shape, SkateObs } from "../shape.tsx";
 import { ART, PLATE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, Wall, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
+import { overPictures } from "../over.tsx";
+import { FightWon, PlaceBehind, Wall, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork, lossLine, lossWhere } from "../views.tsx";
+import { DeckDrawer, DiscardDrawer, DrawDrawer } from "../card-drawers.tsx";
+import { CardList, LISTED, ListFace } from "../card-list.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { fitsOf } from "../fit.tsx";
@@ -161,12 +163,12 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: props.face.name, line });
   const shown = faceOf(props.face, props.uid);
-  const face = props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w} small><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
+  const face = props.size === LISTED.phone ? <ListFace face={shown} zone={props.zone} at={LISTED.phone} /> : props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w} small><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
       <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-        <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+        <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
         {props.price !== undefined && <span style={{ height: 20 }} />}
       </span>
     );
@@ -186,7 +188,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
   );
 }
 
-/** A row of offered cards that wraps where the page scrolls. */
+/** A row of offered cards that wraps where the page scrolls. At a list's size each has its words whole (card-list.tsx). */
 function Offered(props: { readonly onLook?: (name: string) => void; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly gap?: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? PHONE.gap, flexShrink: 0, ...(props.wide === false ? {} : { width: "100%" }) }}>
@@ -195,12 +197,6 @@ function Offered(props: { readonly onLook?: (name: string) => void; readonly car
       ))}
     </div>
   );
-}
-
-/** A few cards as large as the room leaves them over a row of buttons (pick.tsx `pickSize`), at least the small size. */
-function fewCards(room: { readonly w: number; readonly h: number }, n: number, under = PHONE.tap + PHONE.gap): { readonly w: number; readonly h: number } {
-  const size = pickSize(n, { w: room.w, h: room.h - under }, PHONE.gap, cardMost(room.h));
-  return size.h < SMALL.h ? SMALL : size;
 }
 
 /** The wall after a won fight, as the desk has it (views.tsx `WALL`): a sticker at its widest and at its least height, the room between two, her board at its widest and its least, and how high parts hang with their words. */
@@ -479,11 +475,11 @@ function PhoneShop(props: Props) {
       {shop !== null && (
         <>
           <PartsForSale parts={shop.parts} phone onLook={look} />
-          <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
+          <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
             <WheelsAtTheCart tall={SMALL.h} style={{ flexShrink: 0 }} />
             <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
-            <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
+            <Offered zone={ZONE.shop} size={LISTED.phone} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
             {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}
           </div>
         </>
@@ -504,7 +500,6 @@ function PhoneFix(props: Props) {
   const finish = legal.find((l) => l.action.t === "finishStudy");
   const cards = study?.upgrades ?? [];
   const r = columnRoom(props);
-  const size = cards.length <= 3 ? fewCards(r, cards.length) : SMALL;
   return (
     <WithCloser
       room={props.box.size}
@@ -514,7 +509,7 @@ function PhoneFix(props: Props) {
         <Page {...props} region="study" way={back && finish !== undefined ? <Tail><ActionButton actionKey={finish.key} moveOn="back">Back</ActionButton></Tail> : <Actions legal={legal} except={isWork} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />} align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="study" />}>
           {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
           {o !== null && <FixNotes o={o} phone />}
-          <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid, workOf(study!)) }))} />
+          {study !== null && <CardList zone={ZONE.fix} room={r} onLook={look} cards={fixList(o!, study)} />}
         </Page>
       )}
     />
@@ -550,35 +545,16 @@ function PhoneEnding(props: Props) {
   );
 }
 
-/** A card of the deck in the drawer: its words and upgrades in its explanation, held by a finger (the shell's; LN528). */
-function DeckCard(props: { readonly face: CardFaceView & { readonly uid: number } }) {
-  return (
-    <span style={{ display: "inline-flex", flex: "none" }}>
-      <SmallCard face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} pick />
-    </span>
-  );
-}
-
-/** The deck in the drawer's sheet: every card she owns, small, in rows that wrap down the sheet. */
-function PhoneDeck(props: Props) {
-  const o = props.model.obs;
-  return (
-    <div className="row" data-zone={ZONE.deck} style={{ gap: PHONE.gap, marginTop: PHONE.gap, justifyContent: "flex-start", maxWidth: `calc(${drawerWidth(true)} - 24px)` }}>
-      {(o?.run.deck ?? []).map((c) => (
-        <DeckCard key={c.uid} face={c as CardFaceView & { readonly uid: number }} />
-      ))}
-    </div>
-  );
-}
-
-/** The phone's pages, by the views' names (views.tsx draws each on a phone box). */
-export const PHONE_PAGES: PhonePages = {
+/** The phone's pages, by the views' names (laid.tsx draws each on a phone box). */
+export const PHONE_PAGES: PagesBetween = {
   run: PhoneRun,
   reward: PhoneReward,
   rest: PhoneRest,
   fence: PhoneShop,
   study: PhoneFix,
   ending: PhoneEnding,
-  deck: PhoneDeck,
+  deck: DeckDrawer,
+  draw: DrawDrawer,
+  discard: DiscardDrawer,
   map: PhoneMapDrawer,
 };

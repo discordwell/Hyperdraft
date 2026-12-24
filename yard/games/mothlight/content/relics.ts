@@ -20,9 +20,9 @@ const keep = (which: "leftmost" | "all"): StaticMod => ({ mod: "endOfTurnKeep", 
 /** `acts: []` keeps a lantern out of what is found later. */
 const lantern = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), acts: [] });
 export const lanterns = [
-  lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw 2 cards.", [first(oil(1), draw(2))]),
-  lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 5 Block.", [turnEnd([block(5)], sparked)]),
-  lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy each turn.", [more(1, atLeast(burned, 1))]),
+  lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw a card.", [first(oil(1), draw(1))]),
+  lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 8 Block.", [turnEnd([block(8)], sparked)]),
+  lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy and draw 1 more card each turn.", [more(1, atLeast(burned, 1)), cards(1, atLeast(burned, 1))]),
   lantern("jar", "Oil Jar", "rare", "Energy you do not spend stays for your next turn.", [{ mod: "energyCarry", cap: 10 }]),
   lantern("paper", "Paper Lantern", "rare", "The fourth card you play each turn gives 1 energy.", [on("played", [oil(1)], exactly(plays, 4))]),
 ];
@@ -58,7 +58,7 @@ export const relics = [
   relic("line", "Sounding Line", "rare", "On turn 1, apply 1 Shaken to every foe. For each kind of mark a card puts on a foe, gain 2 Flame.", [first(status("shaken", 1, "allEnemies")), on("marked", [grit(2)])]),
   relic("dial", "Moon Dial", "rare", "On turns 1 and 2, gain 1 energy. Each turn, the first thing you set for next turn happens now as well.", [first(oil(1)), { on: "turnStart", when: { cond: "turnIs", turn: 2 }, effect: [oil(1)] }, rule("dial")]),
   relic("fireflyjar", "Firefly Jar", "rare", "Each turn starts with a Firefly in your hand.", [turnStart([firefly])]),
-  relic("plimsoll", "Plimsoll Line", "rare", "With fewer than 18 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards.", [more(1, { cond: "compare", of: own("deck"), atMost: 17 }), cards(2, atLeast(own("deck"), 25))]),
+  relic("plimsoll", "Plimsoll Line", "rare", "With fewer than 15 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards.", [more(1, { cond: "compare", of: own("deck"), atMost: 14 }), cards(2, atLeast(own("deck"), 25))]),
   // It was a lantern to set out with, offered on the page after the lesson that teaches to win on 1 energy: more energy, more
   // cards, "and that rule gone. I took it, of course, and Hard was not hard after that" (a stranger, 2026-12-23).
   relic("dark", "Dark Lantern", "boss", "Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit, but in a fight the dark costs you nothing.", [more(1), cards(1), rule("neverLit")]),

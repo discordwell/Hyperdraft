@@ -1,6 +1,5 @@
-// Pelagic's words for the shell (packages/shell/src/game.ts `GameWords`), and `WORDS`: every string the client's
-// controls and pages say at rest and in their tooltips, in one table (the T7 words unit, round 1, 2026-12-20). Every
-// string here is the game's own words to the player, held to docs/yard/harness/WORDS.md and the voice page
+// Pelagic's words for the shell (packages/shell/src/game.ts `GameWords`; the T7 words unit, round 1, 2026-12-20). What the
+// pages say is with them (all-words.ts). Every string here is the game's own words to the player, held to docs/yard/harness/WORDS.md and the voice page
 // (docs/yard/pelagic/words/VOICE.md): plain, with no word of the voice page's list and nothing from the workshop.
 //
 // The keywords are the game's terms (yard/games/pelagic/wiki/terms.ts, the gameplay lane's, read and never changed here:
@@ -17,13 +16,9 @@ import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts"
 import { game } from "../content/index.ts";
 import manifest from "../game.json" with { type: "json" };
 import { terms } from "../wiki/terms.ts";
-import { KEEPSAKE_DRAWER, MAP_DRAWER, SAY } from "./bar.tsx";
 import { KIND_WORD } from "./cards.tsx";
-import { ORDER } from "./foes.ts";
-import { GANG_DRAWER, GANG_WORDS } from "./gang.tsx";
+import { DRAWERS } from "./drawers.ts";
 import { hardLine, neverCleanedOut } from "./hard.ts";
-import { SHOP_WORDS } from "./shop.tsx";
-import { STOP_WORDS } from "./stops.tsx";
 import { TERM } from "../content/term-ids.ts";
 
 // ---- the keywords -----------------------------------------------------------------------------------------------------
@@ -103,13 +98,6 @@ export function kindsOf(g: Game): Readonly<Record<string, string>> {
   };
 }
 
-/** The drawers' names, for their buttons' tooltips and titles: the bar's own words for them (bar.tsx `SAY`). */
-export const DRAWERS: Readonly<Record<string, string>> = {
-  [GANG_DRAWER]: SAY.gang.label,
-  [MAP_DRAWER]: SAY.map.label,
-  [KEEPSAKE_DRAWER]: SAY.keepsakes.tip.title,
-};
-
 /**
  * The game's words for the shell, all but the title, the hook, the intro and the credits, which index.tsx gives (the
  * manifest's, intro.ts and credits.ts). No `block`: Pelagic gives Maren no Block, and no
@@ -121,19 +109,3 @@ export const GAME_WORDS: Pick<GameWords, "drawers" | "keywords" | "kinds" | "har
   kinds: kindsOf(game),
   hard: hardLine(game.content),
 };
-
-// ---- the one table ----------------------------------------------------------------------------------------------------------
-
-/**
- * Every string the client's controls and pages say at rest and in their tooltips, in one table, by the page that says
- * it. Each part stays where its page is drawn (the units' own tables), and this table is where they are read together:
- * client/test/words.test.tsx holds every string of it to WORDS.md and the voice page.
- */
-export const WORDS = {
-  game: GAME_WORDS,
-  bar: SAY,
-  orders: Object.fromEntries(Object.entries(ORDER).map(([k, o]) => [k, { word: o.word, line: o.line() }])),
-  stops: STOP_WORDS,
-  gang: GANG_WORDS,
-  shop: SHOP_WORDS,
-} as const;
