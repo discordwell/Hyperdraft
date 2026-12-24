@@ -1,6 +1,7 @@
 // How the game is played: how a turn goes, what makes it hard, how a run goes. Each step has beside it what it speaks of,
 // drawn by the game itself and not photographed, so it is never out of date and every card on it leads to its page.
 
+import { useLayoutEffect, useRef } from "react";
 import type { Pic as PicKey, Step } from "../../../../../wiki/src/entries.ts";
 import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, cls } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
@@ -14,9 +15,16 @@ const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, si
 const shownIn = (w: Wiki, s: Step): readonly PicKey[] => (s.shows ?? []).filter((p) => !p.startsWith("c:") || w.at.has(p));
 
 function Shown(props: { readonly pics: readonly PicKey[] }) {
-  const { w, form, draw } = useFrame();
+  const { w, form, box, draw } = useFrame();
   const at = PANEL[form], n = props.pics.length;
-  return props.pics.map((p) => {
+  // How wide a panel is within its edges is the dress's too: what is wider together stands smaller.
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current!, panel = el.parentElement!, { paddingLeft, paddingRight } = getComputedStyle(panel);
+    const room = panel.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    el.style.transform = el.offsetWidth > room ? `scale(${room / el.offsetWidth})` : "";
+  }, [box.w, box.h, form, n]);
+  const things = props.pics.map((p) => {
     if (p.startsWith("c:")) return <CardBox key={p} id={p.slice(2)} at="step" />;
     const size = p.startsWith("e:") ? at.foe : Math.round(at.sign * (n === 1 ? 1 : n === 2 ? 0.84 : n === 3 ? 0.7 : 0.58));
     const pic = <Pic pic={p} w={p.startsWith("e:") ? Math.round(Math.min(size, CARD_W[form].step / draw.shape)) : size} h={size} />;
@@ -28,6 +36,11 @@ function Shown(props: { readonly pics: readonly PicKey[] }) {
       <span key={p}>{pic}</span>
     );
   });
+  return (
+    <div ref={row} className="wk-ph-row">
+      {things}
+    </div>
+  );
 }
 
 /** A step: what it speaks of, and its words under that. With nothing to show it is its words alone, and its number stands beside them. */

@@ -406,7 +406,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 
 /* how to play, hints, plan */
 .wk-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.wk-ph { position: relative; display: flex; align-items: center; justify-content: center; gap: 22px; height: 236px; padding: 12px 16px; overflow: hidden; border-radius: 8px; background: var(--w-deep); }
+.wk-ph { position: relative; display: flex; align-items: center; justify-content: center; height: 236px; padding: 12px 16px; overflow: hidden; border-radius: 8px; background: var(--w-deep); }
+.wk-ph-row { flex: none; display: flex; align-items: center; gap: 22px; }
 .wk-ph .wk-glyph { color: var(--w-ink); }
 .wk-ph > em { position: absolute; left: 10px; top: 10px; z-index: 3; }
 .wk-step2 em { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font: 800 25px/1 var(--w-body); background: var(--w-hot); color: var(--w-hot-ink); }
@@ -473,7 +474,7 @@ ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big 
 ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
 ${SMALL} .wk-onetop { gap: 18px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
-${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
+${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
 ${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
 /* a phone held upright: the line over the whole width, the shelf along the foot, and between them one column */

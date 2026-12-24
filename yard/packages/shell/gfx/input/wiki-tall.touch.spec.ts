@@ -21,7 +21,7 @@ const row = (id: string): FightRow => ({ foe: id, regular: { turns: Array.from({
 const ENTRIES: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
   sections: { cards: {}, foes: {}, words: {}, how: {}, events: {}, relics: {} },
-  how: { turn: [{ head: "Play a card", text: "Pull it onto a foe." }] },
+  how: { turn: [{ head: "Play a card", text: "Pull it onto a foe.", shows: ["c:one", "c:two", "e:wolf", "glyph:hit"] }] },
   groups: [{ id: "all", name: "All of them" }],
   cards: ["one", "two", "three", "four", "five", "six", "seven"].map(card),
   foes: [foe("wolf", "Wolf"), foe("crow", "Crow"), foe("bear", "Bear")],
@@ -79,6 +79,14 @@ for (const [w, h] of [[390, 844], [430, 932], [360, 740]] as const)
       await page.evaluate(() => (window as unknown as Win).Tall.go("/cards"));
       const [one, two] = await page.locator(".wk-cg .wk-cardbox").evaluateAll((all) => all.slice(0, 2).map((c) => c.getBoundingClientRect().toJSON() as DOMRect));
       expect([one!.y, one!.right < two!.x, two!.right <= w]).toEqual([two!.y, true, true]);
+    });
+
+    // Regression (2026-12-24, two games' How to play at 1440 by 900): the last thing of three stood half behind the panel's edge.
+    test("all that stands beside a step stands whole in its panel", async ({ page }) => {
+      await open(page, "/how");
+      const panel = await box(page, ".wk-ph"), things = await page.locator(".wk-ph-row > *").evaluateAll((all) => all.map((t) => t.getBoundingClientRect()).map((r) => [r.left, r.right, r.top, r.bottom]));
+      expect(things.length).toBe(4);
+      for (const [left, right, top, end] of things) expect([left! >= panel.x, right! <= panel.x + panel.width, top! >= panel.y, end! <= panel.y + panel.height]).toEqual([true, true, true, true]);
     });
 
     test("a foe's turns stand one under another, each foe a column beside the next, and all of it fits", async ({ page }) => {
