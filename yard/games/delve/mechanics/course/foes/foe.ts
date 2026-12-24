@@ -168,6 +168,8 @@ export type Foe = {
   readonly spent?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
+  /** What it strikes for in its next turn alone by what it holds now, before her Guard. */
+  readonly owes?: (x: FoeCtx) => number;
   /** The Works a thing of hers on the course has, the next one with them, before this foe has it down, as things stand; Infinity where it leaves it alone. */
   readonly works?: (x: FoeCtx, thing: Built) => number;
 };

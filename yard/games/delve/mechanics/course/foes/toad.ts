@@ -6,6 +6,9 @@
 // grow together (`FoeState.n`, and twice that). What a card lays before the one that sets it off is up by then: Guard and
 // walls to its left meet the blast. Left alone the gas has every block after four turns, and in the fifth it reaches her
 // and goes off by itself.
+//
+// Its own blow comes only in a turn that starts with gas over one block at most. With a blow in every turn, setting off one
+// block's worth each turn was free: Guard for the blow met the blast as well, and nobody waited.
 
 import type { FoeState } from "../../types.ts";
 import { lightStands } from "../ops/counts.ts";
@@ -53,6 +56,10 @@ function goesOff(x: FoeCtx): void {
   x.blast(TWICE * n, n);
 }
 
+/** What it does in its blow's place with more gas out (content/act2/foes.ts, the move its order leaves out). */
+const BREATHES = "Breathe Out";
+const moveFor = (x: FoeCtx, order: string): string => (gasOf(x.me).length > 1 ? BREATHES : order);
+
 const said = (n: number): string => `${n} from you and ${TWICE * n} from it`;
 const blocksOf = (gas: readonly number[]): string => {
   const [first, last] = [gas[0]! + 1, gas.at(-1)! + 1];
@@ -62,7 +69,7 @@ const blocksOf = (gas: readonly number[]): string => {
 };
 
 export const toad: Foe = {
-  says: () => "Each turn its gas spreads over one more block. The first card that hits or digs there sets off all of it, and it takes twice what you take.",
+  says: () => "Each turn its gas spreads over one more block. The first card that hits or digs there sets off all of it, and it takes twice what you take. It strikes you itself only while its gas lies over one block.",
   more: [
     `The blast strikes you for ${GAS.first[0]} with gas over one block, and for ${GAS.more[0]} more with each further one. On Hard for ${GAS.first[1]}, and ${GAS.more[1]} more.`,
     "It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
@@ -70,6 +77,7 @@ export const toad: Foe = {
     "Cards and things that neither hit nor dig are safe in the gas. A wall can stand there, and so can a Cairn.",
     "A light burns the gas off its own block as it is lit, and no gas spreads over a block where a light stands. Lights beside your blocks change nothing.",
     "After a blast the air is clear, and the gas starts again at the last block.",
+    "Whether it strikes you is settled as your turn starts. With gas over two blocks or more it only breathes out.",
     "With no block left to spread over, it goes off by itself on the toad's next turn, before its move.",
     "When it loses its move, the gas does not spread and does not go off by itself. A card can still set it off.",
   ],
@@ -83,7 +91,14 @@ export const toad: Foe = {
   seen: true,
   enters: (x) => (lies(x, [x.c.len - 1]), dues(x)),
   // Her course may have grown, or a light may have gone.
-  readies: (x) => (lies(x, gasOf(x.me)), dues(x)),
+  readies: (x) => {
+    lies(x, gasOf(x.me));
+    dues(x);
+    if (x.move !== null) x.show(moveFor(x, x.order));
+  },
+  shows: moveFor,
+  spent: ({ me }) => TWICE * (me.n ?? 0),
+  owes: (x) => (gasOf(x.me).length <= 1 ? x.wouldLand(x.order, 0) : x.me.due === 1 ? (x.me.n ?? 0) : 0),
   swings: (x, { card, block, width }) => {
     if (!gasOf(x.me).some((b) => block <= b && b < block + width)) return;
     x.sign("sparks", { card }, x.me.n);

@@ -18,6 +18,7 @@ import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import { SHOCK } from "../../mechanics/course/foes/eel.ts";
 import { BREAKS_FOR } from "../../mechanics/course/foes/maren.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import type { Num } from "../hard.ts";
 import { hardBase, onEither } from "../hard.ts";
 import { RISE } from "../statuses.ts";
@@ -36,7 +37,9 @@ type Part =
   | { readonly k: "shore"; readonly foe: Called; readonly n: Num }
   | { readonly k: "rise"; readonly n: Num }
   /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
-  | { readonly k: "call"; readonly foe: Called; readonly upTo: number | null };
+  | { readonly k: "call"; readonly foe: Called; readonly upTo: number | null }
+  /** What a foe's own rule does in its move's place, for the move's words alone (the course's `enemyOp`). */
+  | { readonly k: "own"; readonly ev: "breathes" };
 
 const hit = (n: Num, times = 1, ...flags: HitFlag[]): Part => ({ k: "hit", n, times, flags });
 const batter = (n: Num, times = 1): Part => hit(n, times, "batter");
@@ -122,13 +125,15 @@ export const FOES_TWO = {
     ],
     order: [3, 0, 1, 2],
   },
-  // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts), and grows with every turn she
-  // waits, so its own blows are plain ones that never grow. It has no Guard: what the blast would take from it is what it
-  // loses.
+  // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts). Its blows come only while that
+  // lies over one block, so setting it off every turn has her Guard meet a blow and a blast in the same turn; with more
+  // of it out it Breathes Out in their place, which its order leaves to the rule. It has no Guard: what the blast would
+  // take from it is what it loses.
   toad: {
     name: "The Gas Toad", hp: [420, 740], night: false, role: "boss",
-    opener: move("Lick", "reach", hit([8, 12])),
-    moves: [move("Tongue Lash", "reach", hit([12, 18])), move("Slap", "fist", hit([7, 10], 2)), move("Belly Flop", "earth", hit([16, 25]))],
+    opener: move("Lick", "reach", hit([12, 20])),
+    moves: [move("Tongue Lash", "reach", hit([20, 32])), move("Slap", "fist", hit([10, 16], 2)), move("Belly Flop", "earth", hit([25, 40])), move("Breathe Out", null, { k: "own", ev: "breathes" })],
+    order: [0, 1, 2],
   },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
@@ -206,6 +211,8 @@ function ops(parts: readonly Part[], size: Scale, on: Difficulty): Op[] {
         return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "call":
         return [{ op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo, before: true }];
+      case "own":
+        return [{ op: "mech", id: COURSE, ev: p.ev, n: 1 }];
     }
   });
 }

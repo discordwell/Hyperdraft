@@ -537,14 +537,16 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
 }
 
 /** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, the health they have left that is as good as gone, and the health each can still get up. */
-export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
+export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly owes: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
   let blows = 0;
+  let owes = 0;
   let spent = 0;
   const raises: { by: EnemyState; health: number }[] = [];
   each(es, c, "blows", (hook, x) => void (blows += hook(x)));
+  each(es, c, "owes", (hook, x) => void (owes += hook(x)));
   each(es, c, "spent", (hook, x) => void (spent += hook(x)));
   each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
-  return { blows, spent, raises };
+  return { blows, owes, spent, raises };
 }
 
 /** The Works each thing on the course has before a foe that stands has it down (`Foe.works`); null where no foe does so. */
