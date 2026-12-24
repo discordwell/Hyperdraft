@@ -242,7 +242,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
         </div>
       }
     >
-      <div className="fence-grid">
+      <div className="fence-grid" data-glide="">
         <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div ref={shelves} className="fence-list">
@@ -379,7 +379,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
           <Price price={props.price} short={0} />
         </div>
         <CardRoom cards={cards} act={act} held={picked === null ? null : cards.find((c) => c.now.uid === picked.uid)?.id}>
-          <div className="remove-grid" style={{ ["--face-k" as string]: face.k }}>
+          <div className="remove-grid" data-glide="" style={{ ["--face-k" as string]: face.k }}>
             {cards.map(({ id, now: c, n }) => (
               <div key={id} data-listed={id} style={{ position: "relative" }}>
                 <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${cardName(c)}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>

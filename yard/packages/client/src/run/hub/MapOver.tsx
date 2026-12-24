@@ -18,19 +18,21 @@ const RIM = 6;
 /** The painting's width over its height. */
 const SHAPE = 1.6;
 
-/** The air between the map and what he is choosing from, and from there to the page's edge. */
-const BESIDE = { gap: 14, edge: 10 } as const;
+/** The air between the map and what he is choosing from, and from there to the page's edge; and how much of its size the map keeps before it moves over. */
+const BESIDE = { gap: 14, edge: 10, least: 0.86 } as const;
 
 /** Where the sheet lies: under the signs on a desk; on a phone, whose height it needs, at their left. `beside`: how wide what lies at its right is (OnOffer.tsx), which it makes room for. */
 export function mapSheet(frame: Frame, signs: { readonly w: number; readonly h: number }, beside = 0): Rect {
   const { w: W, h: H } = frame.size;
   const phone = frame.form === "phone";
   const room = phone ? { x: 8, y: 6, w: W - Math.max(signs.w, beside) - 20, h: H - 12 } : { x: 40, y: signs.h + 10, w: W - 80, h: H - signs.h - 34 };
-  const most = beside === 0 ? room.w : Math.min(room.w, W - BESIDE.edge - beside - BESIDE.gap - room.x);
-  const w = Math.min(most, (room.h - 2 * RIM) * SHAPE + 2 * RIM);
-  const h = (w - 2 * RIM) / SHAPE + 2 * RIM;
-  const middle = room.x + (room.w - w) / 2;
-  return { x: beside === 0 ? middle : Math.min(middle, W - BESIDE.edge - beside - BESIDE.gap - w), y: room.y + (room.h - h) / 2, w, h };
+  const across = Math.min(room.w, (room.h - 2 * RIM) * SHAPE + 2 * RIM), middle = room.x + (room.w - across) / 2;
+  const tall = (w: number) => (w - 2 * RIM) / SHAPE + 2 * RIM;
+  if (beside === 0) return { x: middle, y: room.y + (room.h - tall(across)) / 2, w: across, h: tall(across) };
+  // It gives up a little of its size before it lies over his leaf, whose money he weighs a price against.
+  const end = W - BESIDE.edge - beside - BESIDE.gap;
+  const w = Math.min(across, end - room.x, Math.max(across * BESIDE.least, end - middle));
+  return { x: Math.min(middle, end - w), y: phone ? room.y + (room.h - tall(w)) / 2 : room.y, w, h: tall(w) };
 }
 
 export function MapOver() {
