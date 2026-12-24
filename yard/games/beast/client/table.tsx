@@ -39,7 +39,6 @@ import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
-import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
@@ -57,7 +56,7 @@ import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts"
 import { BURNING, ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten } from "./skin/fire-now.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
-import { DOORMAN_READY, eyesShut, halvedWeight, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, eyesShut, halvedWeight, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import { CAST_LIES } from "./skin/reach.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
@@ -70,7 +69,7 @@ import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
-import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
@@ -677,9 +676,8 @@ export const atTheDoor = (cage: Pick<CageView, "things"> | null, m: Pick<Model, 
 /** How much nearer the cage he stands for it, in his own heights: his feet still over his plate. */
 const DOOR_STEP = 0.2;
 
-/** How tall the first in the spiders' line stands beside him, and how wide a share of the floor each behind it has at the most (shares.ts `lineUp`). */
-const LINED_TALL = 0.64;
-const LINED_MOST = 108;
+/** How tall a spider in front stands beside him at the most (shares.ts `inRanks`). */
+const RANKED_TALL = 0.64;
 
 /** How a row's room is shared (shares.ts), read here and by the phone's layout. */
 export { sharesOf };
@@ -789,11 +787,11 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const rightOf = (uid: number): number => Math.max(size(uid).right ?? size(uid).reach, doorOf(uid) ? doorNeeds(size(uid).reach) : 0);
   const pastIt = (uid: number | undefined): number => (uid === undefined ? 0 : Math.max(0, Math.max(cellReach(size(uid).reach), rightOf(uid)) - Math.max(size(uid).reach, BOX_HALF)) * styled(uid));
   const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0), pastIt(row[row.length - 1]));
-  // The spiders' line (shares.ts `lineUp`): the first as large as the floor under the captions holds it, the last one's sign under the cells.
-  const line = rowRoom(i).last !== "script" ? null : lineUp(i, row, { from: from - GAP / 2, to: to + GAP / 2, least: Math.min(86 + GAP, rowW / 5), most: LINED_MOST, tall: Math.min(heroH * LINED_TALL, tallest, ...row.map(styled)), under: ground - ceiling - INTENT_H - 12 });
+  // The spiders' two ranks (shares.ts `inRanks`), as large as the floor under the captions holds them.
+  const ranks = rowRoom(i).last !== "script" ? null : inRanks(i, row, { from: from - GAP / 2, to: to + GAP / 2, tall: Math.min(heroH * RANKED_TALL, tallest, ...row.map(styled)), under: ground - ceiling - INTENT_H - 12 });
   const laid = (by: number) => {
-    const widths = line === null ? sharesOf(rowW - column - by, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true)) : row.map((uid) => line.get(uid)!.share);
-    const starts = widths.map((_, k) => line?.get(row[k]!)!.start ?? from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+    const widths = ranks === null ? sharesOf(rowW - column - by, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true)) : row.map((uid) => ranks.get(uid)!.share);
+    const starts = widths.map((_, k) => ranks?.get(row[k]!)!.start ?? from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
     // The share of a home its thing has: all but what a card beside it takes.
     const shares = widths.map((x, k) => x - besideWide(i.oneHand, row[k]!));
     const middles = row.map((uid, k) => ({ uid, x: starts[k]! + shares[k]! / 2 }));
@@ -806,7 +804,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   // The row ends sooner by as much as keeps all of its last inside the picture (asked for, 2026-12-23). Regression: a thing
   // leans back to the right before its blow, which its box does not say, and in every full fight the last one was cut by the edge.
   const limit = win.x + w - PICTURE_EDGE;
-  const by = line !== null ? 0 : closesUp((b) => { const r = laid(b); return Math.max(0, ...row.map((uid, k) => r.middles[k]!.x + rightOf(uid) * r.talls[k]! - limit)); });
+  const by = ranks !== null ? 0 : closesUp((b) => { const r = laid(b); return Math.max(0, ...row.map((uid, k) => r.middles[k]!.x + rightOf(uid) * r.talls[k]! - limit)); });
   if (closed === 0 && rowsMore(by) > extra) return layoutFrom(i, by);
   const { widths, starts, shares, middles, signed, back, talls } = laid(by);
   const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }, k) => [uid, { x: signed.x.get(uid) ?? x, y: ground, beside: starts[k]! + shares[k]! }]));
@@ -833,7 +831,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const x = middles[k]!.x;
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const at = line?.get(uid);
+    const at = ranks?.get(uid);
     const own = at === undefined ? stand(thingFigure(uid), x, talls[k]!, size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, 0, ground - at.lift);
     const s: Stand = furnace === null ? own : { ...own, intent: { x: furnace.x + furnace.w / 2, y: furnace.y - 10 } };
     homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), rightOf(uid))), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
@@ -846,9 +844,9 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     }
     const stood: Stand = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true ? { back: true as const } : {}) });
   });
-  backToFront(things);
+  backFirst(things);
   // A cell of more than one thing stands together where its things' homes are: across their homes where they stand side
   // by side, else at the first one's home, huddled as the cage huddles them and shrunk to fit (`cellGroups`).
   const cells: FigureId[][] = [];
@@ -1354,7 +1352,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.back === true ? (["back_rank"] as const) : []), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
@@ -2138,7 +2136,6 @@ export function lostTip(by: LostBy, counts: number): string {
   if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
   if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
   if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
-  if (by !== null && typeof by === "object") return waitsBehind(by.behind);
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of breaking, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
   return counts > 0 ? `${why} That move still adds ${counts} to its hits.` : why;
 }
@@ -2189,8 +2186,8 @@ export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you
 /**
  * A thing's intent as chips, each with its own words (synthesis 2.7): a thing in the cage that every end of the turn
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
- * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`), or that it waits behind
- * another and what it would hit for; else each part. Null for a thing with none.
+ * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`); else each part. Null
+ * for a thing with none.
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught: ReturnType<typeof caughtByEvery> = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
   const i = intentSays(e, caught, g, waiting, lost);
@@ -2206,7 +2203,6 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
   const i = e.intent;
   if (i === null) return null;
   const data = e.enemy === undefined ? null : thingDataOf(g, e.enemy);
-  if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };
