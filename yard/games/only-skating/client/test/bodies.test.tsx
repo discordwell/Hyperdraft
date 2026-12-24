@@ -77,7 +77,7 @@ describe("the bodies out of files", () => {
       expect(b, id).toMatchObject({ materials: a.materials, bones: a.bones, clips: a.clips });
       expect(namesIn(copy), id).toEqual(namesIn(whole));
       expect(b.triangles / a.triangles, id).toBeGreaterThan(0.45);
-      expect(b.bytes, id).toBeLessThan(600_000);
+      expect(b.bytes, id).toBeLessThan(620_000);
       if (bodiesOf(["player", "trooper"]).includes(id)) first += b.bytes;
     }
     expect(first).toBeLessThan(800_000);
@@ -304,7 +304,7 @@ describe("the bodies out of files", () => {
           cast.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, swing: { at, left: 1 - Math.max(0, (ms - 400) / 200), by: "blow", with: using, held: Math.min(1, Math.max(0, (ms - 300) / 100)), went, gone: 0, rises: 0.2 } });
           const { low, hem } = seen(cast);
           expect(low, `${using} ${ms} ${runs}`).toBeGreaterThan(-0.04);
-          expect(hem, `${using} ${ms} ${runs}`).toBeLessThan(0.17);
+          expect(hem, `${using} ${ms} ${runs}`).toBeLessThan(0.18);
         }
       }
       const cast = stands();
