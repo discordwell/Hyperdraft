@@ -7,7 +7,7 @@ import type { MagicBoard } from '../../magic';
 import { AWAY, exiledOf, goesAway, takesIn } from '../../magic/away';
 import { Bits, burst, wool, type Bit } from '../../magic/bits';
 import { clockOf, isLast } from '../../magic/clock';
-import { flares, gives, jolts, weigh } from '../../magic/felt';
+import { flares, gives, jolts, stepsBack, weigh } from '../../magic/felt';
 import type { Hit } from '../../magic/strikes';
 import type { Who } from '../../types';
 import { doesOf, motion, strikeOf, type Mark } from './blows';
@@ -109,6 +109,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     // Several may strike a life at once: the hardest of them is the blow, and the others lie round it.
     const onLives = hits.filter(([, to]) => !card(to)).sort((a, b) => b[2] - a[2]), hardest = onLives[0];
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
+    if (last) say('brink');
     for (const hit of hits) {
       const [from, to, n] = hit, a = box(from), b = box(to), ends = last && hit === hardest, beside = card(to) ? 0 : onLives.indexOf(hit), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), weight = weigh(n, dies || (!whom && n >= 4));
       if (!b) continue;
@@ -117,7 +118,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       if (!whom && to === board.you.id && !beside) say('hurt', { after: lands / 1000, pan, gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
       else if (whom || !last && !beside) say(!whom || dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(2, n * 0.4 - 1.5) });
       if (dies) say('tear', { after: (felt + 30) / 1000, pan });
-      if (ends) say('slam', { after: lands / 1000, pan, gain: 2 }); // the last blow is one
+      if (ends) { say('slam', { after: lands / 1000, pan, gain: 2 }); say('breaks', { after: felt / 1000, pan }); } // the last blow is one
       out.push({ mark, x, y, dx: -dx, dy: -dy, n: whom ? n : null /* a life says itself what it loses */, size: ends ? 1.9 : Math.min(beside ? 0.9 : 1.5, 0.78 + n * 0.09), late: lands, flew: lands - wind });
       if (still()) continue;
       const body = el(`thing:${from}`), grow = Number(body?.style.getPropertyValue('--k')) || 1;
@@ -129,7 +130,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
         body.querySelector<HTMLElement>('.ty-lift')?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/([-\d.]+)px/g, (_, px: string) => `${Number(px) / grow}px`) })), time);
         table?.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(from)}"]`)?.animate(goes.map((k) => ({ ...k, transform: String(k.transform).replace(/ rotate.*/, '') })), time);
         body.setAttribute('data-strikes', '');
-        setTimeout(() => body.removeAttribute('data-strikes'), over);
+        setTimeout(() => body.removeAttribute('data-strikes'), last ? beatMs : over);
       }
       const gave = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), k = whom ? Number(struck?.style.getPropertyValue('--k')) || 1 : 1;
       flares(gave, lands, felt, 1.5 + Math.min(1, n * 0.12));
@@ -138,6 +139,12 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       bits.current?.add(burst(wool, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: ends ? 64 : beside ? 6 : Math.min(34, 4 + n * (whom ? 2.6 : 3.4) + (dies ? 10 : 0)), speed: ends ? 1150 : 280 + Math.min(620, n * 80), colours: cloth, after: felt - 15, size: (whom ? 0.8 : 1) + Math.min(0.5, n * 0.06) }));
     }
     if (still() || !table) return draw(out);
+    if (last && hardest) {
+      const banner = el(`thing:${hardest[1]}`), strikes = new Set(hits.map(([from]) => from));
+      banner?.setAttribute('data-ends', '');
+      setTimeout(() => banner?.removeAttribute('data-ends'), beatMs + 420);
+      stepsBack([...table.querySelectorAll<HTMLElement>('.ty-plate, .ty-buttons, .ty-fan, .ty-turn')].filter((e) => !strikes.has(e.dataset.of ?? '')), table.querySelector<HTMLElement>('.ty-veil'), wind, beatMs);
+    }
     for (const one of out) if (one.mark === 'fire') burns(one, 120 * one.size);
     const first = hardest ?? hits[0], a = box(first[0]), b = box(first[1]), most = last ? 14 : Math.max(...hits.map(([, to, n]) => (card(to) ? n * 0.55 + (dying.has(to) ? 2 : 0) : n)));
     if (a && b && most >= 1.5) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), b.x - a.x, b.y - a.y, most, felt);

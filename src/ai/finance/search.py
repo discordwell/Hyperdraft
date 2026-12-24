@@ -9,7 +9,7 @@ from __future__ import annotations
 import itertools
 import random
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, Mapping, Optional
 
 from src.ai.finance.judge import Judge, chance
 from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, piece_worth
@@ -32,6 +32,7 @@ class Level:
 
 STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
 OPEN = 0.02             # what a Cash still in hand is worth while the turn goes on
+LEAST = 120             # positions a plan looks at whatever the clock says: a few hundredths of a second, and all that Regular ever has
 
 
 # ---------------------------------------------------------------- blocks
@@ -216,7 +217,7 @@ def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
                     continue
                 lines.append(next_)
                 grown.append((next_.value + OPEN * min(child.seats[seat].cash, 6), next_))
-            if clock is not None and clock():
+            if clock is not None and level.nodes - left >= LEAST and clock():
                 left = 0
         grown.sort(key=lambda x: -x[0])
         beam = [x[1] for x in grown[:level.width]]
@@ -291,10 +292,11 @@ def carry_on(f: Floor, seat: int, turns: int, j: Judge) -> float:
     return chance(j.value(f, seat))
 
 
-def redeal(f: Floor, seat: int, rng: random.Random) -> None:
+def redeal(f: Floor, seat: int, rng: random.Random, slept: Optional[Mapping[str, set[str]]] = None) -> None:
     """Deal again, in place, what ``seat`` cannot see: its library's order, the other seat's hand, library and
     face-down orders, and the days of the tape that are not shown yet. An id stays where it lies and gets another card,
-    so what the seat does see (that a card lies there) does not change."""
+    so what the seat does see (that a card lies there) does not change. ``slept``: by the id of a face-down order, what
+    has happened over it and did not wake it; it is dealt none that waits for that."""
     me, foe = f.seats[seat], f.seats[1 - seat]
     own = sorted((card for _, card in me.library), key=lambda c: c.name)
     rng.shuffle(own)
@@ -304,7 +306,9 @@ def redeal(f: Floor, seat: int, rng: random.Random) -> None:
     down: list[Piece] = []
     for h in foe.hidden:
         taken = {d.card.name for d in down}
-        at = next(i for i, card in enumerate(pool) if card.kind == HIDDEN and card.name not in taken)
+        could = [i for i, card in enumerate(pool) if card.kind == HIDDEN and card.name not in taken]
+        no = slept.get(h.id, ()) if slept else ()
+        at = next((i for i in could if pool[i].springs not in no), could[0])
         down.append(Piece(h.id, pool.pop(at), h.seat, h.owner))
     foe.hidden = down
     n = len(foe.hand)

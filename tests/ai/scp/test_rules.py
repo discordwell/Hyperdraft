@@ -283,7 +283,8 @@ def table(s: Site, side: int, key: str) -> int:
 
 def test_who_looks_at_the_portrait_burns_its_heat_and_the_director_draws():
     s = site("blackfiles", "serpent")
-    portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
+    portrait = hold(s, GUARDS, lambda card: card.key == "folder")
+    s.cards = tuple(C.BOOK["portrait"] if c == portrait else card for c, card in enumerate(s.cards))  # it is in no deck since 2026-12-24
     laid(s, portrait, 1, 2)
     files, hand = len(s.hand[GUARDS]), len(s.hand[THIEVES])
     s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
@@ -427,7 +428,7 @@ def test_the_curtain_never_promises_less_than_a_lie_takes(money):
     laid(s, box, 1, 1)
     s.money[THIEVES] = money
     cell = GAME.board(Game(s), "thieves")["cells"][0]
-    assert cell["lies"] == lies(s, 1) and {x["burns"] for x in cell["lies"] if x["money"] == 0} <= {2, 4}
+    assert cell["lies"] == lies(s, 1, THIEVES) and {x["burns"] for x in cell["lies"] if x["money"] == 0} <= {2, 4}
     for c in (box, post):
         s.cells[1].card = c
         opened, name = s.clone(), s.cards[c].name

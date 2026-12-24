@@ -26,16 +26,18 @@ export interface Timing {
   holds: number;
   ms: number;
 }
-const WOUND = [115, 135, 165, 200], DRIVE = [95, 100, 110, 120], HOLD = [45, 60, 80, 120], HOME = [230, 250, 270, 320];
+const WOUND = [115, 135, 165, 200], DRIVE = [95, 100, 110, 120], HOLD = [45, 60, 80], HOME = [230, 250, 270, 320];
 const EASY = 500; // ms a beat has at the usual pace: with less, every part of the blow is shorter and none is left out
 /** One that has breathed in while it waited has drawn back already. */
 const POISED = 0.45;
 /** To a banner it goes all the way across the street, stays in the cloth long enough to be seen there, and swings home on its string. */
 const FAR = { drive: 1.7, hold: 1.7, home: 2 };
+/** The blow that ends the match: whoever struck stays in the cloth for so long and nothing moves; then the banner falls, and he goes home (2026-12-24). In ms, at any pace. */
+export const BREATH = 480;
 
 export function timing(weight: Weight, beatMs: number, poised = false, far = false): Timing {
   const k = Math.max(0.5, Math.min(1.15, beatMs / EASY)), { drive, hold, home } = far ? FAR : { drive: 1, hold: 1, home: 1 };
-  const wound = WOUND[weight] * k * (poised ? POISED : 1), lands = wound + DRIVE[weight] * drive * k, holds = lands + HOLD[weight] * hold * k;
+  const wound = WOUND[weight] * k * (poised ? POISED : 1), lands = wound + DRIVE[weight] * drive * k, holds = lands + (weight === 3 ? BREATH : HOLD[weight] * hold * k);
   return { wound, lands, holds, ms: holds + HOME[weight] * home * k };
 }
 
@@ -49,6 +51,9 @@ export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing &
 /** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
 export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
 
+/** The board itself holds back what such a beat takes until then (`useStruck`): its numbers do not wait a second time. */
+export const holdsBack = ({ beat, beatMs }: { beat: Beat | null; beatMs: number }): boolean => landsIn(beat, beatMs) !== null;
+
 /** One that bursts swells and trembles for so long first. */
 export const SWELLS = 110;
 /** Two who kill each other go in one bang. More go off like a string of firecrackers: so far apart, and closer where they are many, so that no string is longer
@@ -60,6 +65,27 @@ export const stringMs = (n: number): number => SWELLS + (n - 1) * apartOf(n) + G
 export function bangsOf(beat: Beat | null | undefined, beatMs: number): number[] {
   const n = Array.isArray(beat?.burst) ? beat.burst.length : 0, pair = beat?.pair === true, k = n < 2 || pair ? 1 : Math.min(1, beatMs / stringMs(n));
   return Array.from({ length: n }, (_, i) => (SWELLS + i * apartOf(n, pair)) * k);
+}
+
+/** Who is sent back to a hand goes in the water: in the `wave` of somebody who comes down in it, one after another, or in what `rises` at his feet. In ms at the
+ *  usual pace: the one who sends them is up, and down again in the water; from then on it takes them, closer together where they are many; and the last is well on his way. */
+export type Water = 'wave' | 'rises';
+export const HEAVES = 210, CRASHES = 320;
+const TAKES = { wave: CRASHES + 50, rises: 300 }, EACH = 105, RUNS = 600, AWAY = 170, PAYS = 240;
+const eachOf = (n: number): number => (n < 2 ? 0 : Math.min(EACH, RUNS / (n - 1)));
+export const sentMs = (n: number, water: Water | undefined, owes: boolean): number => (water ? TAKES[water] : 60) + (n - 1) * eachOf(n) + (water ? (owes ? PAYS : water === 'wave' ? AWAY : 240) : owes ? 560 : 440);
+/** How much faster than that all of it goes in this beat. */
+export const hasteOf = (beat: Beat, beatMs: number): number => {
+  const n = [beat.targets, beat.burst].reduce<number>((sum, ids) => sum + (Array.isArray(ids) ? ids.length : 0), 0);
+  return Math.min(1, beatMs / sentMs(n, beat.water as Water | undefined, Array.isArray(beat.owes) && beat.owes.length > 0));
+};
+/** When each of those who go back in this beat is taken, in ms from its beginning: from the side on which the one who sends them stands. `at`: where somebody stands, from the left. */
+export function takenAt(beat: Beat | null | undefined, beatMs: number, at: (id: string) => number): Map<string, number> {
+  if (beat?.kind !== 'home') return new Map();
+  const ids = [beat.targets, beat.burst].flatMap((all) => (Array.isArray(all) ? all as string[] : [])).sort((a, b) => at(a) - at(b)), water = beat.water as Water | undefined;
+  if (typeof beat.sends === 'string' && ids.length > 1 && at(beat.sends) * 2 > at(ids[0]) + at(ids[ids.length - 1])) ids.reverse();
+  const k = hasteOf(beat, beatMs);
+  return new Map(ids.map((id, i) => [id, ((water ? TAKES[water] : 60) + i * eachOf(ids.length)) * k]));
 }
 
 /** What an order throws has got there after this long at the usual pace. */

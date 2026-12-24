@@ -74,5 +74,91 @@
   "Shaman": "After it Dims many stones it has little mana for a turn: attack then. [Tide Dragon] can deal 8 damage to your hero in the turn it comes. A Taunt minion takes at least half of that.",
   "Warlock": "It pays with its own life, so hit its hero whenever you can. Late in the match keep more life than twice its stones because of [The Last Fire]. It costs 8 mana, or less after some turns in the hearth.",
   "Druid": "It does little in its first three turns: attack then. Save the cards that remove a minion of any size for the very large ones that come later."
- }
+ },
+ "asks": [
+  {
+   "ask": "What should I burn?",
+   "answer": "What you cannot pay for soon, and the expensive cards first: each turn in the hearth makes them 1 cheaper. Keep what you can play in the next two turns.",
+   "also": [
+    "which card should i burn first",
+    "which card do i burn",
+    "what goes into the fire",
+    "what do i put in the hearth",
+    "burn cheap or expensive cards"
+   ]
+  },
+  {
+   "ask": "When should I take a card back?",
+   "answer": "When you can play it in the same turn. From about the fifth turn a large minion you can play at once is worth more than one more stone.",
+   "also": [
+    "when is it worth taking a card back",
+    "should i take it back or burn another",
+    "is taking back good"
+   ]
+  },
+  {
+   "ask": "How do I beat a large minion?",
+   "answer": "Damage stays on it, so attack it with several minions over a turn or two. Or use a card that kills a minion of any size, and keep such a card for the large ones. A minion with Taunt holds it off your hero.",
+   "also": [
+    "how do i beat a big minion",
+    "how do i kill a big dragon",
+    "their 8/8 is too strong",
+    "giant monster",
+    "how do i deal with a huge minion"
+   ]
+  },
+  {
+   "ask": "Should I attack the minions or the hero?",
+   "answer": "Attack a minion when yours lives through it, or when it takes a better one with it. If their side is empty or yours is the stronger one, attack the hero.",
+   "also": [
+    "hit the minions or go for the face",
+    "who should i attack",
+    "when should i attack the hero",
+    "what should i attack",
+    "hit the hero or kill his monsters first",
+    "hit the face or clear the board"
+   ]
+  },
+  {
+   "ask": "Which hero is best for a beginner?",
+   "answer": "The Paladin. The Tutorial teaches him, and he won most often when we let the decks play each other on Regular. You burn a card each turn and fill your side with small soldiers.",
+   "also": [
+    "best hero for beginners",
+    "which class should i play first",
+    "easiest deck",
+    "which deck should i start with",
+    "best class"
+   ]
+  },
+  {
+   "ask": "How do I get many small soldiers?",
+   "answer": "Play the Paladin. His hero power brings a Retainer, a 1/1 soldier, every turn, and each Glow in your hearth makes it 1 cheaper. Burn [Candle Priestess], [Banner Bearer] and [Drill Captain], and it is free.",
+   "also": [
+    "how do i get lots of little soldiers",
+    "more minions on my side",
+    "get more attackers",
+    "summon many minions"
+   ]
+  },
+  {
+   "ask": "How do I make my minions larger?",
+   "answer": "Cards with an arrow and two numbers do that, such as [Golden Oath]. Play them on a minion that can attack this turn.",
+   "also": [
+    "make my minions bigger",
+    "make my minion stronger",
+    "buff a minion",
+    "more attack for my minion"
+   ]
+  },
+  {
+   "ask": "All my minions died at once. What can I do?",
+   "answer": "Every deck has a card that hurts all minions, such as [Red Sky Dragon] or [Break of Day]. When you are ahead, keep one or two minions in your hand.",
+   "also": [
+    "why did all my minions die at once",
+    "one card killed my whole side",
+    "they swept my board",
+    "board wipe"
+   ]
+  }
+ ]
 }

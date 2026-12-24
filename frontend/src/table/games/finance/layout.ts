@@ -14,6 +14,8 @@ export interface Layout {
   /** The top of the ledge you stand behind. */
   ledge: number;
   half: Record<Who, Box>;
+  /** So far down reach their cards, Cash and piles, which one counts with: nobody of theirs reaches up there, whatever he has eaten, wears or owes. */
+  counts: number;
 }
 
 export function layoutOf(W: number, H: number): Layout {
@@ -22,12 +24,12 @@ export function layoutOf(W: number, H: number): Layout {
   const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   if (phone) {
     const ledge = H - 122 * u;
-    const top = 92 * u, floor = ledge - 58 * u, mid = top + (floor - top) * 0.42;
-    return { phone, W, H, u, ledge, half: { foe: box(6 * u, top, W - 56 * u, mid), you: box(58 * u, mid, W - 4 * u, floor) } };
+    const counts = 106 * u, top = counts + 3 * u, floor = ledge - 58 * u, mid = top + (floor - top) * 0.42;
+    return { phone, W, H, u, ledge, counts, half: { foe: box(6 * u, top, W - 56 * u, mid), you: box(58 * u, mid, W - 4 * u, floor) } };
   }
   const ledge = H - 112 * u;
   const side = 232 * u;
-  return { phone, W, H, u, ledge, half: { foe: box(side, 150 * u, W - side, 396 * u), you: box(side, 396 * u, W - side, ledge - 128 * u) } };
+  return { phone, W, H, u, ledge, counts: 134 * u, half: { foe: box(side, 150 * u, W - side, 396 * u), you: box(side, 396 * u, W - side, ledge - 128 * u) } };
 }
 
 /** One Trader's place: the middle of its row of numbers, how large its balloon is drawn, and the room it has. */
@@ -80,7 +82,7 @@ export function spots(lay: Layout, box: Box, rows: readonly (readonly (Card | un
     const s = sprite(card?.draw ?? 'balloon');
     const cost = card?.cost ?? 1;
     const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (near(card) ? 1.1 : 1) * (phone ? Math.max(Math.min(1, room / (78 * u) + 0.12), Math.min(1.45, room / (105 * u))) : Math.min(1, room / (215 * u) + 0.12)); // one or two on a phone have the street to themselves
-    const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h), most = phone && rows.length < 2 ? Infinity : tall - foot * 1.7;
+    const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h), most = phone && rows.length < 2 && box.y > lay.half.foe.y ? Infinity : tall - foot * 1.7;
     const y = box.y + tall * (r + 1) - foot - (!phone && row.length > 5 && i % 2 ? 16 * u : 0), half = scale * s.w * 0.54 + 2 * u;
     const past = phone && box.x < lay.half.you.x && y > lay.H * 0.44 - 6 * u ? lay.half.you.x - box.x : 0; // beside your banner, which hangs from there
     const x = box.x + box.w / 2 + at * room + past;

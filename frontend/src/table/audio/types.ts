@@ -52,8 +52,11 @@ export const FRAME = [
   'press', 'over', 'lift', 'aim', 'drop', 'back', 'refuse', // the hand: a button; the pointer comes onto a card; it is taken up; held over a place that takes it; let go there; it goes home unplayed; it may not
   'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (`t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
   'end', 'turn', 'theirs', 'dealt', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, one card of the opening hand lies down, the whole hand (of a game that `dealsItself`), the start, the end
+  'learnt', // a step of the tutorial is done: the same in every game, and after what the step itself sounds like (`sayAfterAll`)
 ] as const;
 export type FrameVoice = (typeof FRAME)[number];
+/** What the pointer makes on its way: nobody waits for its end. */
+export const PASSING: ReadonlySet<string> = new Set(['over', 'aim', 'lift']);
 
 /** Where the person is: on the door, between the matches of a draft (`run`), in a match, at its end. */
 export type Place<B extends Board = Board> = { page: 'door' | 'run' } | { page: 'match'; board: B } | { page: 'end'; board: B; won: boolean | null };

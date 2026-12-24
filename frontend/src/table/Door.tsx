@@ -2,7 +2,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
-import { DRAFT, playOf } from '../routes';
+import { DRAFT, playOf, wikiOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
 import { gamesHere } from './ahead';
 import { table as server } from './api';
@@ -14,6 +14,7 @@ import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
 import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
+import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
@@ -87,7 +88,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       <div className="t-door-picture" aria-hidden>
         {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
-      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link to={`${DRAFT}/${game.id}/wiki`}>Wiki</Link>}</nav>
+      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>

@@ -255,6 +255,31 @@ def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which(s):
     assert [(e["cause"], e["answers"]) for e in s.log if e["what"] == "workshop"] == [("Joyful Walker", small.id)]
 
 
+def test_a_sprinkler_lasts_so_many_attacks_and_is_gone(s):
+    """It hit whoever came for the rest of the match, and laid at once it won 79 of 100 against Mirth, never laid 10 (2026-12-24)."""
+    small, large = stand(s, 0, "Tinkerling"), stand(s, 0, "Quickforge Drudge")
+    machine = C.Piece(C.new_id(s), C.card("Workshop Sprinkler"))
+    machine.dmg = machine.card.on["water"] - 1
+    s.seats[1].machines.append(machine)
+    s.log = []
+    for r in (small, large):
+        C.do(s, ("send", r.id))
+    foreseen = GAME.board(ClankersGame(s), "p1")
+    assert foreseen["cards"][machine.id]["water"] == 1 and foreseen["attack"]["water_after"] == {machine.id: 0}
+    C.do(s, ("fight",))
+    assert s.seats[0].floor == [large] and large.dmg == 1 and not s.seats[1].machines
+    assert [(e["robot"], e["machine"]) for e in s.log if e["what"] == "hit"] == [(r.id, machine.id) for r in (small, large)]
+    assert [e["machine"] for e in s.log if e["what"] == "dry"] == [machine.id]
+
+
+def test_repair_subroutine_hits_all_of_theirs_but_who_is_sealed(s):
+    wall, small, sealed = stand(s, 0, "Embankment"), stand(s, 1, "Tinkerling"), stand(s, 1, "Foundryman", "Tungsten Carapace")
+    wall.dmg, s.seats[0].compute = 3, 2
+    program = give(s, 0, "Repair Subroutine")
+    C.do(s, ("run", program, wall.id))
+    assert wall.dmg == 0 and small not in s.seats[1].floor and not sealed.dmg and not sealed.parts[0].dmg
+
+
 def test_the_clock_ends_a_match_nobody_wins():
     s = C.new_game(3, "bulwark", "bulwark")
     while C.to_move(s) is not None:

@@ -124,6 +124,11 @@ def test_ghosts_as_the_wiki_tells_it():
     once = C.force(st, 0, front, front.form.attacks[0])
     front.gifts *= 2
     assert C.force(st, 0, front, front.form.attacks[0]) == once + 1, "the same haunt twice counts twice"
+    st = scene("sizzle", "emberchick", foe_bench=["bookdrop"])
+    st.sides[1].front.hurt = BOOK.cards["emberchick"].health - 1
+    C.do(st, C.Move("attack", "x0"))
+    foe = st.sides[1]
+    assert "emberchick" in {c.id for _, c in foe.hand} and not foe.ghosts and foe.candles == C.CANDLES - 1, "one that comes home"
 
 
 def test_charms_and_places_as_the_wiki_tells_it():
@@ -136,6 +141,10 @@ def test_charms_and_places_as_the_wiki_tells_it():
     assert "h3" not in {m.source for m in moves(st, "play")}
     C.do(st, C.Move("play", "h4"))
     assert st.place[1].id == "redtent" and C.feeds(st, 0) == 1
+    st = scene("sizzle", "acornguard", hand=["mending"])
+    assert not moves(st, "play") and moves(st, "feed"), "nobody is hurt: it can only be fed"
+    st.sides[0].front.hurt = 1
+    assert moves(st, "play")
 
 
 def test_asleep_held_and_burning_as_the_wiki_tells_it():

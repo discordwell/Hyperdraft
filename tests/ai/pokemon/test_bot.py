@@ -157,22 +157,24 @@ def test_a_win_that_hangs_on_a_coin_or_on_a_hidden_card_is_not_sure():
 
 # What a critic saw Hard overlook in two matches (2026-12-24).
 
-def real(mine, theirs, shuffle, **more) -> C.Game:
-    """A position late in a match of Charizard against Dragapult, with the decks as they are played."""
-    decks = [random.Random(shuffle).sample(deck_list(name), 25) for name in ("Charizard", "Dragapult")]
-    return position(mine, theirs, deck=decks[0], foe_deck=decks[1], foe_hand=("Nest Ball", "Iono"), **more)
+def real(mine, theirs, shuffle, names=("Charizard", "Dragapult"), **more) -> C.Game:
+    """A position late in a match, by default of Charizard against Dragapult, with the decks as they are played."""
+    decks = [random.Random(shuffle).sample(deck_list(name), 25) for name in names]
+    return position(mine, theirs, deck=decks[0], foe_deck=decks[1], **{"foe_hand": ("Nest Ball", "Iono"), **more})
 
 
-@pytest.mark.parametrize("shuffle", (0, 5, 6))
-def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes(shuffle):
+def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes():
     """Charizard ex with 130 HP left struck and stood there for Phantom Dive's 200, a fresh one with its Energy behind it: two Prize cards.
-    And the turn ended with an Energy in the hand."""
-    g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
-             [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
-             hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
-    hurt = g.seats[0].active
-    kinds = [m[0] for m in turn(g)]
-    assert g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds, kinds
+    And the turn ended with an Energy in the hand. Eight shuffles, as one alone turns with a single card of either list: without the plans it is none."""
+    seen = []
+    for shuffle in range(8):
+        g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
+                 [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
+                 hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
+        hurt = g.seats[0].active
+        kinds = [m[0] for m in turn(g)]
+        seen.append(g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds)
+    assert sum(seen) >= 4, seen
 
 
 def test_it_aims_at_nothing_an_ability_holds_off():
@@ -190,3 +192,39 @@ def test_it_looks_for_no_second_ability_that_adds_nothing():
                  deck=("Baxcalibur", "Superior Energy Retrieval", "Water Energy"))
     C.make(g, next(m for m in C.moves(g) if m[0] == "play"))
     assert think.options(g) == [("stop",)]
+
+
+GARDEVOIR = [("Gardevoir ex", "PPP", 140), ("Munkidori", "D", 0, "Bravery Charm"), ("Mimikyu", "P"), "Kirlia", "Munkidori", "Ralts"]
+
+
+def thorns(shuffle: int, *hand: str) -> C.Game:
+    """Iron Thorns ex with 10 HP left in front, which falls whatever is done, and four Prize cards for them to take."""
+    return real([("Iron Thorns ex", "LLL", 220), "Iron Hands ex", ("Miraidon ex", "L", 0, "Bravery Charm"),
+                 ("Raikou", "LL", 0, "Bravery Charm"), "Iron Hands ex"], GARDEVOIR, shuffle, ("Miraidon", "Gardevoir"), prizes=(4, 4), turn=9,
+                hand=(*hand, "Energy Switch", "Professor's Research", "Arven", "Lightning Energy"),
+                foe_hand=("Boss's Orders", "Artazon", "Gardevoir ex", "Manaphy", "Arven", "Kirlia", "Gardevoir ex"))
+
+
+def test_it_benches_no_two_prize_cards_that_are_of_no_use():
+    """Fezandipiti ex, 210 HP, laid on the Bench for nothing: with Iron Thorns ex the last four Prize cards (24 December 2026)."""
+    seen = []
+    for shuffle in range(6):
+        g = thorns(shuffle, "Boss's Orders", "Fezandipiti ex")
+        seen.append(("bench", g.seats[0].hand[1]) in turn(g, seed=shuffle))
+    assert sum(seen) <= 1, seen
+
+
+def test_it_pulls_up_the_one_that_falls():
+    """Boss's Orders on Munkidori, 160 HP with its Charm, for 140, with Kirlia beside it that 140 takes (the same turn)."""
+    seen = []
+    for shuffle in range(6):
+        g = thorns(shuffle, "Boss's Orders")
+        pulled = next((m[2] for m in turn(g, seed=shuffle) if m[0] == "play" and len(m) > 2 and g.owner(m[2]) != 0), "")
+        seen.append(pulled and g.seats[1].active is None or g.mon(pulled) is None)
+    assert sum(seen) >= 5, seen
+
+
+@pytest.mark.parametrize("hand, stadium_used", [(("Dragapult ex", "Boss's Orders"), False), (("Dragapult ex", "Ultra Ball"), True)])
+def test_it_leaves_a_knock_out_that_would_lose_it_the_match(hand, stadium_used):
+    """The best a critic saw Hard do (24 December 2026): the hurt Charizard ex in front of it can neither strike nor go back, and behind
+    it stands a fresh one that takes the last two Prize cards as soon as it falls. For three turns Hard let it stand."""

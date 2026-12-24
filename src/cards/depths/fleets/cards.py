@@ -41,7 +41,7 @@ def _card(name: str, kind: str, torpedoes: int, sonar: int, text: str, *, art: s
     given = {} if n is None else {"n": n}
     return Card(name, kind, torpedoes, sonar, keys=_keys(keys), text=text.format(**given), across=across.format(**given), art=f"{ART}{art}.png",
                 on={moment: partial(effect, **given) for moment, effect in (on or {}).items()},
-                aura=partial(aura, **given) if aura else None, **more)
+                aura=partial(aura, **given) if aura else None, n=n or 0, **more)
 
 
 def _boat(name: str, torpedoes: int, power: int, hull: int, text: str = "", *, sonar: int = 0, top: int = SURFACE,

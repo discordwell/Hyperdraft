@@ -41,6 +41,7 @@ class Bot:
         self.plan: Optional[tuple[Game, win.Line]] = None  # the rest of a sure win, and the position it goes on from
         self.watch: Optional[win.Watch] = None  # its look at the ways to end this turn
         self.sought: tuple = ()  # what it knew when it last looked for one
+        self.keeps = (0, "")  # the turn, and the Pokémon worth two Prize cards that is better off in the hand for that long
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
         return PORT.action(game, self.me, self.move(game))
@@ -123,7 +124,10 @@ class Bot:
         if self.clock is not None:
             clock, until = self.clock, self.clock() + CEILING_S
             late = lambda: clock() > until  # noqa: E731
-        tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late)
+        turn, keeps = self.keeps
+        tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late, keeps if turn == game.turn else "")
+        if tried[0].keeps:
+            self.keeps = (game.turn, tried[0].keeps)
         self.nodes += plays
         self.tried = tried if plays else []
         return tried

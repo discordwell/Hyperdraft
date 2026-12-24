@@ -85,5 +85,68 @@
   "sc64_2026_02_02_7th_ub_netdeck": "They need time to reach six black mana, so attack early. Counter [Doomsday Excruciator] if you can. Once it comes you have only six draws left, so draw nothing extra.",
   "azorius_simulacrum_netdeck": "From turn four on they can destroy all creatures, so hold some back. Later, keep three mana to pay for [No More Lies].",
   "jeskai_control_netdeck": "Win before they have seven mana for [Jeskai Revelation], or keep a counterspell. Save a kill spell for [Quantum Riddler]."
- }
+ },
+ "asks": [
+  {
+   "ask": "When should I attack?",
+   "answer": "When they have no good block, or when you are faster. What attacks cannot block on their next turn, so first add up what they could deal to you then.",
+   "also": [
+    "when should i attack and when stay home",
+    "should i attack or keep my creature to block",
+    "attack or defend",
+    "is it good to attack"
+   ]
+  },
+  {
+   "ask": "How do I beat a big creature?",
+   "answer": "With a spell that kills it, with two blockers together, or with two damage spells in the same turn. Damage does not stay on it after the turn.",
+   "also": [
+    "kill a big creature",
+    "their creature is too big",
+    "how do i kill a large creature",
+    "against a huge attacker"
+   ]
+  },
+  {
+   "ask": "I have too few lands. What now?",
+   "answer": "Cast what is cheap and block with it until lands come. In the next match keep a first hand with two to four lands: a new hand costs you only one card.",
+   "also": [
+    "i have no lands",
+    "stuck with 2 lands",
+    "i draw no lands",
+    "no mana"
+   ]
+  },
+  {
+   "ask": "I only draw lands. What now?",
+   "answer": "Block, and keep a spell for what hurts you most, until better cards come. Next time send back a first hand with five lands or more.",
+   "also": [
+    "i only draw lands",
+    "too many lands",
+    "nothing but lands"
+   ]
+  },
+  {
+   "ask": "Burn the creature or the player?",
+   "answer": "At first the creature that blocks you or gives them mana. The player when about 8 life is left, or when it wins the match.",
+   "also": [
+    "burn the player or the creature",
+    "aim at the player or at a creature",
+    "where do i aim lightning strike",
+    "shock the elf or save it for the player",
+    "kill the small creature or keep the spell"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Mono-Red Aggro, the deck of the tutorial: cheap creatures, spells that deal damage, and you attack every turn.",
+   "also": [
+    "which deck is easiest",
+    "easiest deck",
+    "which deck should i start with",
+    "best deck for a beginner",
+    "simplest deck"
+   ]
+  }
+ ]
 }

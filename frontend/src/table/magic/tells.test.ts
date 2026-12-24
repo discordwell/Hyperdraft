@@ -3,6 +3,7 @@ import type { Step } from '../types';
 import type { Card, MagicBoard } from './shape';
 import { tell } from './rules';
 import { blowOf, type Hit } from './strikes';
+import { lastSaid } from './tells';
 
 const NAMES: Record<string, string> = { a: 'Goblin', b: 'Goblin', c: 'Goblin', h: 'Hellrider', e: 'Elf', r: 'Restoration Angel', m: 'Clue' };
 const side = (id: string, creatures: string[], more: object = {}) => ({ id, life: 20, creatures, others: [], lands: [], graveyard: [], exile: [], hand: [], hand_size: 0, library: 9, ...more });
@@ -41,4 +42,15 @@ it('who dies is told once, with what killed them, and who is only out of the mat
   expect(does('Journey to Nowhere: your Restoration Angel exiled', board(['a'], ['e'], [], ['r']))).toBe('· Journey to Nowhere: your Restoration Angel exiled');
   expect(does('Your turn', board(['a'], ['e'], [], ['r']), { kind: 'turn', by: 'you' })).toBe('· Your turn. Restoration Angel goes into exile');
   expect(tell({ kind: 'act', by: 'you', label: 'Clue: Sacrifice: draw a card', source: 'm', board: was }, board(['a'], ['e', 'r'], [], [], ['m']))).toBe('uses Clue');
+});
+
+// The critic, 2026-12-24: "Combat damage: you take 9" on the last page as soon as somebody had blocked, where it says else who hit.
+it('the last page names all who hit in the last fight, blocked or not, and half the lands as the reason', () => {
+  const at = (life: number, mine = 4, theirs = 5) => { const b = board(['a', 'b', 'c', 'h'], ['e']); return { ...b, turn: 13, you: { ...b.you, life, lands: Array(mine).fill('l') }, foe: { ...b.foe, lands: Array(theirs).fill('l') } } as MagicBoard; };
+  const step = (kind: string, life: number, beats: object[] = [], ...lands: number[]) => ({ kind, by: 'foe', undoes: null, label: '', source: null, targets: [], beats, board: at(life, ...lands) }) as unknown as Step<MagicBoard>;
+  const fight = [step('main', 9), step('attack', 9), step('block', 9), step('damage', 7, [blow(['h', 'p1', 2])]), step('damage', -1, [blow(['a', 'p1', 3]), blow(['b', 'e', 2], ['e', 'b', 1]), blow(['c', 'p1', 3], ['h', 'p1', 2])]), step('over', -1)];
+  expect(lastSaid(fight, false)).toBe('Hellrider and two Goblins hit you for 10');
+  expect(lastSaid(fight.map((s) => ({ ...s, board: at(s.board.you.life, 3, 6) })), false)).toBe('3 lands in 7 turns.');
+  expect(lastSaid([...fight.slice(0, 4), step('resolve', 0), step('over', 0)], false)).toBeNull();
+  expect(lastSaid(fight.slice(0, 4), null)).toBeNull();
 });

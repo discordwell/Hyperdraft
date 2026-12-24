@@ -79,6 +79,8 @@ const PATHS = {
   heap: <path fill="currentColor" d="M7.4 1.4H16.6V10.6H7.4ZM1.4 12.6H10.8V22H1.4ZM13.2 12.6H22.6V22H13.2Z" />,
   /** Something costs so much more, or less. */
   price: <path fill="currentColor" fillRule="evenodd" d="M.6 .6H11.4L23.6 12.8 12.8 23.6 .6 11.4ZM6.4 3.8A2.6 2.6 0 1 0 6.4 9 2.6 2.6 0 1 0 6.4 3.8Z" />,
+  /** So many attacks it lasts, and then it is empty. */
+  water: <><path fill="currentColor" d="M12 0C16.6 6.4 20.4 10.6 20.4 15.6A8.4 8.4 0 0 1 3.6 15.6C3.6 10.6 7.4 6.4 12 0Z" /><path fill="none" stroke="#2a3338" strokeWidth="2.8" strokeLinecap="round" d="M8 15.6A4.2 4.2 0 0 0 12 19.6" /></>,
   /** A program runs once more. */
   again: <><path {...line} strokeWidth="3.2" d="M20.6 7.4A9.6 9.6 0 1 0 21.8 13.4M21.8 1.4V8.2H15" /><path fill="currentColor" d="M9.2 7.4 16.6 12.2 9.2 17Z" /></>,
 
@@ -94,10 +96,10 @@ export type Doing = keyof typeof PATHS;
 /** Numbers of power are red here, as the blade is. */
 const RED: ReadonlySet<Doing> = new Set(['grows', 'surge', 'crowd', 'others', 'blocks']);
 
-const table: Readonly<Record<string, string>> = { ...DOES.parts, ...DOES.chassis, ...DOES.built };
-export function doingOf({ name }: Pick<Card, 'name'>): { sign: Doing; n?: string } | null {
+const table: Readonly<Record<string, string>> = { ...DOES.parts, ...DOES.chassis, ...DOES.built, ...DOES.machines };
+export function doingOf({ name, water }: { name: string; water?: number }): { sign: Doing; n?: string } | null {
   const [sign, n] = table[name]?.split(' ') ?? [];
-  return sign in PATHS ? { sign: sign as Doing, n } : null;
+  return sign in PATHS ? { sign: sign as Doing, n: water === undefined ? n : String(water) } : null;
 }
 
 const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(n) * (HIGH / 10) + 0.24 : 0);
@@ -113,6 +115,11 @@ export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span 
 /** The hall's sign while they attack: the shield of who blocks, asked. */
 export const WhoBlocks = (): ReactNode => <span className="clk-guards" aria-hidden><Plate sign="blocks" n="?" /></span>;
 
+/** On one of yours that can stand in the way while they attack. */
+export const Wards = (): ReactNode => (
+  <span className="clk-ward" role="img" aria-label="It can stand in the way" data-say="It can stand in the way. Drag it in front of a robot that attacks, or touch it and then that robot."><Plate sign="blocks" /></span>
+);
+
 /** How wide the sign of a part is, in radii of its numbers. */
 export const doesWide = (card: Card): number => {
   const does = doingOf(card);
@@ -120,15 +127,15 @@ export const doesWide = (card: Card): number => {
 };
 
 /** One plate of dark steel, as high as the numbers beside it. A drone's has its rotor on. */
-function Plate({ sign, n, rotor, idle }: { sign: Doing; n?: string; rotor?: boolean; idle?: boolean }) {
+function Plate({ sign, n, rotor, idle, ahead }: { sign: Doing; n?: string; rotor?: boolean; idle?: boolean; /** The number is what the move at hand leaves of it. */ ahead?: boolean }) {
   const wide = plateWide(n), high = GLYPH;
   return (
-    <svg className="clk-does" data-does={sign} data-idle={idle ? '' : undefined} viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}em`, height: `${high}em` }} aria-hidden>
+    <svg className="clk-does" data-does={sign} data-idle={idle ? '' : undefined} data-ahead={ahead ? '' : undefined} viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}em`, height: `${high}em` }} aria-hidden>
       {rotor && <path d={`M${wide / 2} .1V-.34M${wide / 2 - 0.95} -.42H${wide / 2 + 0.95}`} stroke="#1c1f22" strokeWidth=".3" />}
       {rotor && <path d={`M${wide / 2 - 0.88} -.42H${wide / 2 + 0.88}`} stroke="#ffd35c" strokeWidth=".14" />}
       <rect x=".04" y=".04" width={wide - 0.08} height={high - 0.08} rx=".34" fill="#2a3338" stroke="#14181a" strokeWidth=".08" />
       <svg x=".34" y=".34" width="1.62" height="1.62" viewBox="0 0 24 24" color="#ffd35c" overflow="visible">{PATHS[sign]}</svg>
-      {n && <g transform={`translate(${GLYPH - 0.14 + (wideOf(n) * (HIGH / 10)) / 2} ${high / 2})`}><Digits n={n} high={HIGH} ink={RED.has(sign) && n !== '?' ? '#ff9a7a' : '#fff3d8'} /></g>}
+      {n && <g transform={`translate(${GLYPH - 0.14 + (wideOf(n) * (HIGH / 10)) / 2} ${high / 2})`}><Digits n={n} high={HIGH} ink={ahead || (RED.has(sign) && n !== '?') ? '#ff9a7a' : '#fff3d8'} /></g>}
     </svg>
   );
 }
@@ -142,6 +149,11 @@ const idles = (card: Card, ready: boolean | undefined): boolean =>
 export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean }): ReactNode {
   const does = card.side && card.name in DOES.built ? null : doingOf(card);
   return does && <Plate {...does} rotor={!!card.drone} idle={idles(card, ready)} />;
+}
+
+/** What is left in a machine that runs dry; `next`: what the move at hand leaves in it. */
+export function Left({ card, next = card.water }: { card: Card; next?: number }): ReactNode {
+  return card.water === undefined ? null : <span className="clk-water" role="img" aria-label={`lasts ${card.water} more attacks${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
 }
 
 /** A program that can be run once more, by its name: what it does, and how much of it now. */
@@ -162,8 +174,8 @@ export function againOf(card: Card): string | undefined {
 /** A card's words, with its sign before the sentence that says what it means. What all drones do is one line under what only this one does, behind
  * the sign of a drone, and is known after the first of them: `announced`, of one that comes, leaves it out. */
 export function signed({ drone, ...card }: Card): { text: string; announced?: string } {
-  const { name } = card, text = toReader(card) ?? ''; // on a robot of theirs "you" is who reads it
-  const mark = table[name] ? `[${table[name]}] ` : '', at = drone ? text.indexOf('Drone:') : -1;
+  const does = doingOf(card), text = toReader(card) ?? ''; // on a robot of theirs "you" is who reads it
+  const mark = does ? `[${does.n ? `${does.sign} ${does.n}` : does.sign}] ` : '', at = drone ? text.indexOf('Drone:') : -1;
   if (at < 0) return { text: mark + text };
   const own = text.slice(0, at).trim() && mark + text.slice(0, at).trim(), all = `[rotor] ${text.slice(at)}`;
   return own ? { text: `${own}\n${all}`, announced: own } : { text: all };
@@ -188,7 +200,7 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
 };
 /** `GameModule.signs`: a mark in a text, "[cuts] " or "[grows +2] ", drawn. The word after it stays on its line. */
 export const drawn = (text: string): ReactNode => {
-  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\] /);
+  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\](?: |$)/);
   if (!rest.length) return text;
   return <>{first}{rest.flatMap((mark, i) => {
     if (i % 2) return [];
