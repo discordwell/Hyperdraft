@@ -86,7 +86,7 @@ export type GameEvent =
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. `ahead`: for the move he makes next turn, and it follows then. */
-  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true }
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true; /** He asked nothing, or not for this card: he is held by the `bribe` rule. */ readonly bribe?: true }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -132,6 +132,10 @@ export type GameEvent =
   | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true; readonly goaded?: true }
   /** Pin It on Him: `n` wilds go to the case when it falls or you make it flee, `total` with what was on it already. */
   | { readonly e: "pinned"; readonly enemy: EnemyUid; readonly n: number; readonly total: number }
+  /** You mean to sleep on it: end the turn with none of its spend limit used, and next turn counts twice what you spend, or `all` that goes on the case. */
+  | { readonly e: "sleepsOn"; readonly all: boolean }
+  /** You slept on it: it counts twice from here to the end of the turn. */
+  | { readonly e: "countsTwice"; readonly all: boolean }
   /** It is gone, and its wilds go to the case now: the `placed` after it. */
   | { readonly e: "pinPaid"; readonly enemy: EnemyUid; readonly n: number }
   // The case (rules 21-45, 60-62)

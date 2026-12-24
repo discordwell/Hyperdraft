@@ -16,7 +16,7 @@ import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
-import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
+import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
@@ -47,7 +47,7 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, bribeView, comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { hasStatic } from "./engine/in-force.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, playCost, willMiss } from "./engine/drunk.ts";
@@ -55,7 +55,7 @@ import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, endsWith, faceSymbols, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
+import { endTurn, energyCarryCap, spendLimit, spentNone } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
@@ -205,6 +205,9 @@ export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly s
  */
 export type AnswerView = { readonly cards: readonly CardUid[]; readonly open: boolean } & (Extract<StopView, { readonly gold: null }> | (Extract<StopView, { readonly symbol: null }> & { /** You have that much. */ readonly afford: boolean }));
 
+/** Any card holds him, spent on him, so many times more (the `bribe` rule): the cards of the hand that would do, not those that show what he asks for himself. `open`: whether you can spend one now. */
+export type BribeView = { readonly left: number; readonly cards: readonly CardUid[]; readonly open: boolean };
+
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
  * it brings at the end of the enemy turn and how many ("2 Yard Bulls and 1 Goon
@@ -261,6 +264,8 @@ export type EnemyView = {
   readonly intentHidden?: true;
   /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
   readonly answer?: AnswerView;
+  /** You can spend any card on him to make him Hesitate (Every Man Has His Price). Absent without that, once his times are used up, for Hesitate and for one just in. */
+  readonly bribe?: BribeView;
   /** The same for the move he shows for the turn after (`next`, or the `intent` of one `justIn`): what you can give him now so that he Hesitates over it then. Absent when nothing stops it, when it is stopped already, and for a hidden one. */
   readonly answerAhead?: AnswerView;
   /**
@@ -622,6 +627,10 @@ export type EncounterView = {
   readonly unused?: readonly ChassisPart[];
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
+  /** You mean to sleep on it: with none of the spend limit used as the turn ends, the next counts twice what this names. Absent while you do not. */
+  readonly sleepsOn?: CountsTwice;
+  /** You slept on it, and this counts twice this turn; the symbols of your cards stand on them twice. Absent for nothing. */
+  readonly twice?: CountsTwice;
   /** V16: "Your next card has Both" while the marker is set. */
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
@@ -1567,8 +1576,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
-    const answer = answerView(es, e), answerAhead = answerView(es, e, true);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }), ...(e.pinned === undefined ? {} : { pinned: e.pinned }) };
+    const answer = answerView(es, e), bribe = bribeView(es, e), answerAhead = answerView(es, e, true);
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(bribe === null ? {} : { bribe }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }), ...(e.pinned === undefined ? {} : { pinned: e.pinned }) };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
@@ -1747,6 +1756,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
     nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
+    ...(enc.turnState.sleepsOn === undefined || !spentNone(es) ? {} : { sleepsOn: enc.turnState.sleepsOn }),
+    ...(enc.turnState.twice === undefined ? {} : { twice: enc.turnState.twice }),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
     ...(enc.turnState.early === undefined ? {} : { early: enc.turnState.early }),

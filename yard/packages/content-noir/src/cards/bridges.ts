@@ -115,6 +115,18 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: face(1, [{ op: "pin", target: chosen, per: 10 }]),
   },
   {
+    // It will look different in the morning. A night on which nothing goes on the case is the price.
+    id: cardId("sleep_on_it"), name: "Sleep on It", rarity: "common", archetype: "bridge", type: "skill", symbols: ["lens", "book"],
+    base: face(0, [{ op: "sleepOn" }]),
+    upgraded: face(0, [{ op: "sleepOn", all: true }]),
+  },
+  {
+    // Nobody is only an enemy here: any card, laid in his hand and not on the case, and he looks the other way.
+    id: cardId("every_man_has_his_price"), name: "Every Man Has His Price", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["lips", "key"],
+    base: habit(0, { triggers: [], statics: [{ mod: "bribe", times: 1 }] }),
+    upgraded: habit(0, { triggers: [], statics: [{ mod: "bribe", times: 2 }] }),
+  },
+  {
     // You tear up the case to hit him with it: what you have pieced together is worth more in the fist than on the wall.
     id: cardId("the_murder_weapon"), name: "The Murder Weapon", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
     base: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } })]),

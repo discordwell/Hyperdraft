@@ -394,6 +394,38 @@ export const TOGETHER: Proofs = {
     shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
     plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
   },
+  "sleep-both": {
+    says: "yes",
+    shows: "On Ninth Street after Sleep on It: a Fill and a Smoking Gun put symbols on the case and the next turn still counts twice. One Jab spent, and it does not.",
+    plays: [],
+    pack: () => {
+      const night = (...then: Play["script"]) => eventsOf({ setup: ninth([card("Sleep", "sleep_on_it"), card("Gun", "smoking_gun"), card("Fill", "snap_judgment"), ...jabs(4)]), script: [play("Sleep"), ...then] });
+      const slept = (events: readonly GameEvent[]) => events.some((e) => e.e === "countsTwice");
+      expect(slept(night(play("Gun", "Mugger"), play("Fill"), endTurn()))).toBe(true);
+      expect(slept(night(endTurn("J1")))).toBe(false);
+    },
+  },
+  "sleep-two": {
+    says: "no",
+    shows: "Two Sleep on It in one turn: the Loose Thread spent on the next shows its three symbols twice, six in all.",
+    plays: [],
+    pack: () => {
+      const deck = [card("S1", "sleep_on_it"), card("S2", "sleep_on_it"), ...jabs(3), card("Thread", "loose_thread"), ...jabs(4, 4)];
+      const spent = eventsOf({ setup: ninth(deck), script: [play("S1"), play("S2"), endTurn(), endTurn("Thread")] }).flatMap((e) => (e.e === "spent" ? [e.symbols.length] : []));
+      expect(spent).toEqual([6]);
+    },
+  },
+  "sleep-fill": {
+    says: "fact",
+    shows: "The turn after Sleep on It, plain and upgraded, a Deduce: 1 wild, or 2.",
+    plays: [],
+    pack: () => {
+      const next = (up: boolean) => (last: Play["script"][number]) => eventsOf({ setup: ninth([card("Sleep", "sleep_on_it", up), ...jabs(4), card("Deduce", "deduce"), ...jabs(5, 5)]), script: [play("Sleep"), endTurn(), last] });
+      const placed = (events: readonly GameEvent[]) => events.reduce((n, e) => n + (e.e === "placed" ? e.n : 0), 0);
+      const hunch = (events: readonly GameEvent[]) => events.flatMap((e) => (e.e === "hunch" ? [e.wilds] : []));
+      expect([false, true].map((up) => [placed(next(up)(play("Deduce"))), hunch(next(up)(play("Deduce")))])).toEqual([[1, [1]], [2, [2]]]);
+    },
+  },
   "pin-when": {
     says: "yes",
     shows: "The Mugger on Ninth Street with Pin It on Him before a Jab and after two: a wild less, though he falls no later.",

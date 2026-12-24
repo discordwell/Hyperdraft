@@ -312,6 +312,8 @@ export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"
 export type GoadOp = { readonly op: "goad" };
 /** The next time the target is defeated, or you make it flee, the case gets a wild for each `per` health it has now. Only one with that much can be named. */
 export type PinOp = { readonly op: "pin"; readonly target: SelOf<"chosen">; readonly per: number };
+/** If this turn ends with none of its spend limit used, each symbol you spend next turn counts twice; `all`: and every wild that goes on the case. */
+export type SleepOnOp = { readonly op: "sleepOn"; readonly all?: true };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
@@ -479,6 +481,7 @@ export type Op =
   | TurnAroundOp
   | GoadOp
   | PinOp
+  | SleepOnOp
   | DrawUntilOp
   | HunchOp
   | TurnUpOp
@@ -555,7 +558,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "pin", "call", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "pin", "sleepOn", "call", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
     "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
@@ -712,6 +715,8 @@ export type StaticMod =
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */
   | { readonly mod: "roomCarry" }
+  /** So many times for each enemy, any card spent on him makes him Hesitate (engine/answer.ts); more of them add up. */
+  | { readonly mod: "bribe"; readonly times: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
   | { readonly mod: "hideIntents" }
   /**

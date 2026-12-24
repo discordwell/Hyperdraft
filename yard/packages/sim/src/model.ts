@@ -184,6 +184,7 @@ export function nodeKey(es: EncSim): string {
     f.whole(e.uid).whole(e.hp).whole(e.block);
     putStatuses(f, es.game, e.statuses);
     putIntent(f, e);
+    f.whole(enc.bribed?.[e.uid] ?? 0);
   }
   for (const st of progressSteps(progress)) f.whole(st.placed).whole(st.filled ? 1 : 0).text(st.def.name);
   putExtras(f, progress);
@@ -198,8 +199,9 @@ export function nodeKey(es: EncSim): string {
   return k + restKey(es);
 }
 
-/** What a foe is about to do. */
-function putIntent(f: Fingerprint, { intent, justIn, nextStopped }: EnemyState): void {
+/** What a foe is about to do, and what he owes the case when he goes. */
+function putIntent(f: Fingerprint, { intent, justIn, nextStopped, pinned }: EnemyState): void {
+  f.whole(pinned ?? 0);
   f.whole((justIn ? 1 : 0) + (intent === null ? 2 : intent.hesitate ? 4 : 0) + (nextStopped === true ? 8 : 0));
   if (intent !== null) f.text(intent.action);
 }
@@ -215,6 +217,7 @@ function putExtras(f: Fingerprint, { optional, meter }: CaseProgress): void {
 function putTurn(f: Fingerprint, { enc, run }: EncSim): Fingerprint {
   const ts = enc.turnState;
   f.whole(ts.spendDelta - (ts.answered ?? 0)).whole(enc.encounterSpendDelta).whole(ts.placed ? 1 : 0).whole(ts.played).whole(ts.nextPlayHasBoth ? 1 : 0).whole(ts.early?.length ?? 0);
+  f.text(ts.sleepsOn ?? "").text(ts.twice ?? "").text(enc.sleptOn ?? "");
   return f.whole(enc.delayed.length).whole(enc.swaps.length).whole(run.flags.length).whole(enc.bonusRewards.length).whole(enc.wasHit ? 1 : 0).text(enc.outcome ?? "");
 }
 
