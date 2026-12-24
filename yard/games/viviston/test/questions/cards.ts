@@ -378,12 +378,13 @@ export const PROOFS: Proofs = {
     },
   },
   "shears-two-wrecks": {
-    says: "yes", shows: "Shears tears a piece off a Raider, a throw breaks the Raider, a hand has its wreck: two pay. A Raider the tear breaks leaves one.",
+    says: "yes", shows: "Shears tears a piece off an unhurt Raider, a throw breaks the Raider, a hand has its wreck: two pay. Off one that was hurt before, the piece pays nothing. A Raider the tear breaks leaves one.",
     run: () => {
       const x = of("tinOpener", "x"), s = press(on({ hand: ["tinOpener", "sling", "palm"], foes: [{ kind: "picket", hull: x + CRATE }, {}], crates: 1, on: { a1: "c0", a2: "f1" } }), "grab:a0:f1");
       expect([hull(s), pays(s)]).toEqual([CRATE, 1]);
       const broke = press(s, "throw:c0:f1");
       expect([hull(broke), pays(broke)]).toEqual([0, 2]);
+      expect(pays(press(on({ hand: ["tinOpener", "sling"], foes: [{ kind: "picket", hull: x + 2 * CRATE }, {}], crates: 1, on: { a1: "c0" } }), "throw:c0:f1", "grab:a0:f1"))).toBe(0);
       const once = press(on({ hand: ["tinOpener"], foes: [{ kind: "picket", hull: x }, {}] }), "grab:a0:f1");
       expect([hull(once), pays(once)]).toEqual([0, 1]);
     },
