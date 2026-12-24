@@ -97,6 +97,7 @@ describe("the title", () => {
       ["a run won on Regular", (s) => won(s, 1, 0, "regular"), ["[regular]", "hard", "tutorial"]],
       ["a run won on Hard", called, ["regular", "[hard]", ...three, "tutorial", "continue"]],
       ["and a new one on", (s) => (called(s), open(s).newRun("hard")), ["[continue]", "regular", "hard", ...three, "tutorial"]],
+      ["and that one given up", (s) => { called(s); const store = open(s); store.newRun("hard"); store.giveUp(); }, ["regular", "[hard]", ...three, "tutorial"]],
       // A win from before the profile kept who was called.
       ["a win that only the count of runs knows", (s) => won(s, 0, 1, "hard"), ["regular", "[hard]", "deal-june", "deal-dot", "deal-sorkin", "tutorial"]],
       ["Dot's own won since, who stays to be played as again", (s) => (called(s), saved(s, (env) => { env.profile = { ...env.profile, deals: { open: true, ended: 1, runs: { dot: { ended: 1, won: 1 } }, seen: ["june", "dot"] }, lately: { tellers: ["dot", null] } }; })), ["regular", "[hard]", "deal-june", "deal-sorkin", "deal-mrs-abernathy", "deal-dot", "tutorial", "continue"]],
@@ -146,8 +147,7 @@ describe("the run to go on with", () => {
     expect(at(null, 1)).toEqual(["CONTINUE", "ACT 1", "DAY 1", "Regular"]);
     expect(at(null, 2)).toEqual(["CONTINUE", "ACT 2", "DAY 1", "Regular"]);
     for (const [id, w] of Object.entries(WITNESSES)) {
-      const teller = at(`deal-${id}`, 1).at(-1)!;
-      expect(w.name.replaceAll(".", ""), id).toContain(teller);
+      expect(at(`deal-${id}`, 1).at(-1), id).toBe(w.name);
     }
   });
 });
