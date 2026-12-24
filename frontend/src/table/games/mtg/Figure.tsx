@@ -30,6 +30,12 @@ function Unwoven({ art, cut }: { art: string; cut: Cut }) {
   return <svg className="ty-drawn" viewBox={cut.box!.join(' ')} preserveAspectRatio="none" aria-hidden><clipPath id={id}><path d={cut.d} clipRule="evenodd" /></clipPath><image href={`${art}?w=640`} width={SHEET_W} height={SHEET_W * 4} preserveAspectRatio="xMinYMin meet" clipPath={`url(#${id})`} /></svg>;
 }
 
+/** Where one of a crowd is touched: on itself, and not in the corners of its picture, where another one is seen. */
+const Shape = ({ card }: { card: Card }) => {
+  const { d, box } = cutOf(card);
+  return <svg className="ty-touch" viewBox={d && box ? box.join(' ') : '0 0 2 2'} preserveAspectRatio="none" aria-hidden>{d && box ? <path d={d} strokeWidth={box[2] * 0.06} /> : <circle cx="1" cy="1" r="1" />}</svg>;
+};
+
 export const figureOf = (card: Card, dyes: Dye[], grain: number): Job => ({ what: 'figure', art: paintingOf(card), cut: cutOf(card), k: grain, seed: seedOf(paintingOf(card)), cloth: mix(LAND[dyes[0]].ground, CREAM, 0.62) });
 /** The grass a creature stands in; none under what flies high or is only a round of its painting. */
 export const tuftOf = (card: Card, dyes: Dye[], grain: number): Job | null => {
@@ -64,11 +70,12 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
   const flies = !!card?.keywords?.includes('flying'), tapped = !!card?.tapped && !fights;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-pays={pays ? '' : undefined} data-doom={doom === 'away' ? doom : doom ? '' : undefined} data-gift={useGift(id) ? '' : undefined} data-close={spot.close ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">
         {card?.name && <Body card={card} dyes={dyes} lit dim={tapped} />}
+        {spot.close && card?.name && <Shape card={card} />}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
         <Under of={id} />
       </span>
@@ -115,8 +122,8 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : und
 const left = (c: Card, flies = 0) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0) + flies) });
 
 /** Power and what is left of toughness. What they will be stands above them until it has come, and a skull for one that dies. */
-export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, children }: {
-  id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
+export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, quiet = false, children }: {
+  id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; /** Not needed now: only what changes is told. */ quiet?: boolean; children?: ReactNode;
 }) {
   const play = usePlay<MagicBoard>(), { bind } = play, card = cardAt(play, id, ghost), air = useAir(id), stood = useRef(Infinity), rises = useRises(id), late = rises && rises.late, here = card && left(card, air ?? 0);
   const was = { p: useArrival(here?.p, null, late).now, t: useArrival(here?.t, null, late).now }; // one of a row that rises has its new numbers as it is reached
@@ -124,7 +131,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
     if (air === null) stood.current = num(card?.loyalty) ?? Infinity;
   });
   if (!card) return null;
-  const at: CSSProperties = { transform: `translate(${u(spot.x)}, ${u(spot.y)})`, zIndex: Math.round(spot.z * 10) };
+  const at: CSSProperties = { transform: `translate(${u(spot.x)}, ${u(spot.y)})`, zIndex: Math.round(spot.z * 10), ...((spot.close || spot.bare) && spot.room && { '--room': spot.room - 6, '--digits': `${was.p}${was.t}`.length }) } as CSSProperties;
   if (has(card, 'Planeswalker') && !has(card, 'Creature')) {
     const says = num(card.loyalty), now = says === undefined ? undefined : Math.max(0, Math.min(says + (air ?? 0), stood.current)) /* a blow larger than what it had takes only that */, hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
     return (
@@ -147,8 +154,8 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
   const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
-    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} data-bare={spot.bare ? '' : undefined} style={at}>
-      <span className="ty-tag">
+    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} data-quiet={quiet && !changes && !fall?.dies ? '' : undefined} data-bare={spot.bare ? '' : undefined} data-close={spot.close ? '' : undefined} style={at}>
+      <span className="ty-tag" data-thing={spot.close && !ghost ? id : undefined}>
         {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
         <span className="ty-pt" aria-label={`${was.p ?? 'Unknown'} power, ${was.t ?? 'unknown'} toughness left${fall?.dies ? (fall.away ? ': it is exiled' : ': it dies') : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
