@@ -579,7 +579,7 @@ describe("a ride and their turn", () => {
 
   it("hangs the trick a Framer takes in his own frame as his blow lands, by the picture its card has in her hand, until she lands on him", () => {
     // The first frames her trick, and the other hits her.
-    let riding = edit(game, fightOf(game, fight("a3-bids"), ["kickflip", "three_sixty", ...STARTER], { seed: SEED, act: 3 }), (es) => {
+    let riding = edit(game, fightOf(game, fight("a3-bids"), ["kickflip", "three_sixty", "ollie", "nose_grab", "fifty_fifty"], { seed: SEED, act: 3 }), (es) => {
       es.enc.enemies.forEach((e, i) => { e.intent = { action: actionId(`framer_${2 - i}`), hesitate: false }; });
       Object.assign(es.enc.player, { block: 99, energy: 9 });
     });
