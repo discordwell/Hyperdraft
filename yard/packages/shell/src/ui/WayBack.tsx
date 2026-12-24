@@ -6,7 +6,7 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../app/context.tsx";
-import type { DesignBox, GameClient } from "../game.ts";
+import type { DesignBox, Form } from "../game.ts";
 import type { Line } from "../session/lines.ts";
 import { PHONE } from "../theme/css.ts";
 import { closes } from "./click.ts";
@@ -17,7 +17,7 @@ import { focusQuietly } from "./Tip.tsx";
 const REST_MS = 120, OFF_MS = 160;
 /** The room between the list and the button, and to the page's edge, design px; the list's width, its inner edge and a line's least height, where the game says neither. */
 const GAP = 6, EDGE = 8, PAD = 6;
-const SHELLS: Pick<NonNullable<GameClient["wayBack"]>, "tall" | "wide"> = { wide: { desk: 320, phone: 264 }, tall: { desk: 30, phone: PHONE.tap } };
+const SHELLS: Readonly<Record<"tall" | "wide", Readonly<Record<Form, number>>>> = { wide: { desk: 320, phone: 264 }, tall: { desk: 30, phone: PHONE.tap } };
 
 /** The share of a line that shows at the end of a list too long for its room, its words cut through: so one sees that there are more below. */
 const CUT = 0.65;
