@@ -819,7 +819,7 @@ export function Fight(props: Props) {
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && (
-              <span data-goes="out" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+              <span data-goes="out" data-tip-clear="others" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
