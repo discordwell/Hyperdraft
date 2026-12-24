@@ -224,16 +224,17 @@ class Match:
                 break
             before = [(fork(game), ids.copy()) for game, ids in worlds]
             made = [self._make(world, me, move_id) for world in worlds]
-            if len(worlds) == 1 and not made[0][0] and self.rules.shows(before[0][0], worlds[0][0], me, move):
+            refusal, _, shown = made[0]
+            if len(worlds) == 1 and not refusal and (shown or self.rules.shows(before[0][0], worlds[0][0], me, move)):
                 others = self._other_deals(now, me, moves)  # it turned something up: see what the other deals say
                 before += [(fork(game), ids.copy()) for game, ids in others]
                 made += [self._make(world, me, move_id) for world in others]
                 worlds += others
-            reason = next((refusal for refusal, _ in made if refusal), None)
+            reason = next((refusal for refusal, *_ in made if refusal), None)
             if reason:
                 worlds = before
                 break
-            certain = certain and all(sure for _, sure in made)
+            certain = certain and all(sure for _, sure, _ in made)
             moves.append(move)
         boards = []
         for game, ids in worlds:
@@ -292,18 +293,30 @@ class Match:
             return None if d is None or d.seat != seat else next(
                 (a for a in port.legal(world[0], d) if a.id == move_id), None)
 
-    def _make(self, world: tuple[Any, Counter], seat: str, move_id: str) -> tuple[Optional[str], bool]:
-        """Make a move there: why it is refused, or None; and whether what came of it is sure."""
+    def _make(self, world: tuple[Any, Counter], seat: str, move_id: str) -> tuple[Optional[str], bool, bool]:
+        """Make a move there, and those the table makes by itself after it: why it is refused, or None; whether what came
+        of it is sure; and whether one of the table's turned something up."""
         move = self._in(world, seat, move_id)
         if move is None:
-            return "Something hidden decides that", False
+            return "Something hidden decides that", False, False
+        shown = False
         with counted(world[1]):
             try:
                 result, sure = self.rules.foresee(world[0], move, seat)
+                while self.rules.tells and result.ok and (alone := self._alone(world, seat)) is not None:
+                    result, known = self.rules.foresee(world[0], alone, seat)
+                    sure, shown = sure and known, shown or alone.chance
             except Exception:
                 self._unseen([move.id])
-                return "This move cannot be shown", False
-        return None if result.ok else result.reason, sure
+                return "This move cannot be shown", False, False
+        return None if result.ok else result.reason, sure, shown
+
+    def _alone(self, world: tuple[Any, Counter], seat: str) -> Optional[Action]:
+        """The move the table makes for ``seat`` there, as ``_settle`` does in the match itself."""
+        game, port = world[0], self.rules.hand
+        with counted(world[1].copy()):
+            d = port.decision(game)
+            return None if d is None or d.seat != seat else self.rules.forced(game, d, port.legal(game, d))
 
     # ---------------------------------------------------------------- moving
     def _port(self, seat: str):
@@ -547,7 +560,7 @@ class Match:
             move = self.rules.forced(self._game, port.decision(self._game), self._listed)
             if move is None:
                 break
-            before = fork(self._game) if self.rules.tells(move) else None
+            before = fork(self._game) if self.rules.tells else None
             with counted(self.ids):
                 if not port.apply(self._game, move).ok:
                     break
