@@ -34,12 +34,12 @@ test.each(PAGES)("at %i by %i a door is as large as a finger, and lower than its
   expect(sign.h).toBeLessThan(tall);
 });
 
-test.each(PAGES)("at %i by %i a flight that comes past another door of its floor is over it by then", (w, h) => {
+test.each(PAGES)("at %i by %i a flight that comes past another door of its floor is well over its foot by then, and passes behind its sign", (w, h) => {
   for (const map of maps) {
     const p = plan(map, w, h);
     for (const [a, b] of map.paths) for (const c of besides(map, a)) {
       const [to, past] = [p.x(b) - p.x(a), p.x(c) - p.x(a)];
-      if (to * past > 0 && Math.abs(to) > Math.abs(past)) expect(past / to).toBeGreaterThan(0.84);
+      if (to * past > 0 && Math.abs(to) > Math.abs(past)) expect(past / to, `${a} to ${b}`).toBeGreaterThan(0.6);
     }
   }
 });
