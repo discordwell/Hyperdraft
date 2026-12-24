@@ -19,3 +19,12 @@ for f in sorted(glob.glob('art/mover.1.*.webp')):
     mean,std=rgb[m].mean(0),rgb[m].std(0)
     new=(calm-mean)*(kstd.mean()/std.mean())+kmean
     r=np.clip(rgb*(1-soft)+new*soft,0,255); Image.fromarray(np.dstack([r,a[...,3]]).astype('uint8')).save(out/Path(f).name,quality=92,method=6)
+# And where she stands in the street before the house (street.py and take_in.py make those two): only in her box.
+for n,box,low in (('bg.house',(1034,712,1106,853),None),('bg.start',(664,408,742,566),(148,672-664,726-664))):
+    i=Image.open(f'art/{n}.webp').convert('RGB'); p=i.crop(box); rgb=np.asarray(p).astype(float); H,S,V=cloth(rgb)
+    m=(H>205)&(H<245)&(S>.22)&(V>.2)
+    if low: m[low[0]:,:low[1]]=False; m[low[0]:,low[2]:]=False  # beside the turn-ups lies her shadow
+    show(n,rgb,m)
+    soft=np.asarray(Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.GaussianBlur(.6)),float)[...,None]/255
+    new=(rgb-rgb[m].mean(0))*.9+kmean+[14,12,14]
+    i.paste(Image.fromarray(np.clip(rgb*(1-soft)+new*soft,0,255).astype('uint8')),box[:2]); i.save(out/f'{n}.webp',quality=90,method=6)
