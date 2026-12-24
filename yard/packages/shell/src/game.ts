@@ -1233,11 +1233,11 @@ export type StageFigure = {
  * A figure turned over: its struck drawing (its `hit`, else its idle) turned about that drawing's middle, `turn` radians
  * clockwise for one that faces left and the other way for one that faces right, the shares below with it. They are shares
  * of that drawing's whole height. `foot`: how far under its middle the line it lies on then is.
- * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: how much of the drawing is left out at its top,
- * where it shows what struck it. `nearer`: how much of it lies on this side of that line, an arm or a knee, its shadow
- * under that too.
+ * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: what of the drawing is left out, where it shows
+ * what struck it: that thing's outline, x and y in turn, as shares of the whole drawing's width and height. `nearer`: how much of it lies on this side of that line, an arm or a knee, its shadow
+ * under that too. `dust`: false where the game's own scenery stirs up the ground it lands on.
  */
-export type Lies = { readonly turn: number; readonly foot: number; readonly from: number; readonly to: number; readonly cut?: number; readonly nearer?: number };
+export type Lies = { readonly turn: number; readonly foot: number; readonly from: number; readonly to: number; readonly cut?: readonly number[]; readonly nearer?: number; readonly dust?: false };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
 export function liftsOf(entry: { readonly height: number; readonly lifts?: Readonly<Record<string, number>> }): Readonly<Record<string, number>> {

@@ -12,7 +12,7 @@ import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { besideHer } from "./going.ts";
 import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
-import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
+import type { BeforeLast, BerthSet, Fallen, Land, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 import { BOSSES, saysFalling } from "./said.ts";
@@ -323,7 +323,8 @@ export const slice: Slice<Shape> = {
     const falls = beatsHer(step.before, step.after) ? "she" : lastFall(step.after, step.shown);
     const last = typeof falls === "number" ? beforeShot(step.shown, falls) : null;
     // The land stands under every page of what the fight paid, and under the step that leaves the last of them.
-    const land = before.screen.view === "reward" ? local.land : undefined;
+    // Regression (a film of an act's last page opened again, 2026-12-24): with no fight seen to end there it was the next act's land under them at once.
+    const land: Land | undefined = before.screen.view === "reward" ? (local.land ?? { obs: step.before, view: null, fallen: [], fell: null }) : undefined;
     const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action, step.before);
     // The step that stood stands on while it is still the one to do; the next comes once this step has played out.
     const stands = local.step !== undefined && !whistle && stepNow(step.after, lesson) === local.step ? local.step : null;
