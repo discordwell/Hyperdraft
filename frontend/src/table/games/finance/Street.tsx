@@ -138,11 +138,11 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
 
 /** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
 export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const card = drawn(usePlay<FinanceBoard>().card(id));
+  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id));
   if (!card) return null;
   const known = order && !card.face_down;
   return (
-    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-used={card.used_this_turn ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
       <Fitted name={order ? 'face-down' : card.draw} />
       {known && <span className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
@@ -173,11 +173,11 @@ export function Discard({ who }: { who: Who }) {
 }
 
 /** What they hold: a bunch of small balloons nobody can read, their Cash, and what they have left to draw. */
-export function TheirHand() {
+export function TheirHand({ lay }: { lay: Layout }) {
   const { board: { foe } } = usePlay<FinanceBoard>();
   const n = foe.hand_size, held = `${n} ${n === 1 ? 'card' : 'cards'} in their hand`;
   return (
-    <div className="fi-their" title={held}>
+    <div className="fi-their" title={held} style={{ top: lay.counts - (lay.phone ? 31 : 124) * lay.u }}>
       <div className="fi-bunch" data-their-hand="" aria-label={held}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;

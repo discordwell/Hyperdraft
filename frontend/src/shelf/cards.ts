@@ -43,14 +43,14 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Everybody gets sick, and you see who did it', at: '2026-12-24T07:22:52Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Drones strike in quick succession, ships throw their barrels', at: '2026-12-24T06:45:00Z' } },
+    news: { said: 'Ships throw their depth charges now', at: '2026-12-24T07:55:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A lie that costs money tears your purse open', at: '2026-12-24T07:20:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Hold a program and see what the next will cost', at: '2026-12-24T06:48:05Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'The Whale’s wave sweeps the street', at: '2026-12-24T07:30:00Z' } },
+    news: { said: 'One stroke sends all your Traders', at: '2026-12-24T07:30:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
