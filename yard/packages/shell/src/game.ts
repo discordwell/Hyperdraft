@@ -304,6 +304,8 @@ export type ShellState = {
   readonly free?: boolean;
   /** How many steps one went back over, and can go over again. */
   readonly aheadDepth?: number;
+  /** While a page stands that a step leaves: whether UNDO stood on it. A page that goes keeps the controls it had (`undoStands`). */
+  readonly undoStood?: boolean;
   /**
    * The page was come to by going back, or forward again, and no step was taken since: it stands finished. Nothing comes in,
    * is paid, rests, is dealt or sounds again that did when one was here first. Every game's own pages read it.
@@ -495,6 +497,9 @@ export type RunLayer<P> = {
  * from part to part as from page to page (app/turn.ts).
  */
 export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
+
+/** Whether UNDO has a place on this page: on Regular it stays, grey where the way back begins, and on Hard it is there while something can go back. */
+export const undoStands = ({ shell }: { readonly shell: Pick<ShellState, "undoDepth" | "free" | "undoStood"> }): boolean => shell.undoStood ?? (shell.undoDepth > 0 || shell.free === true);
 
 /** The page a route leads to, by one name for each: `fight`, `service:shop`, `reward:card`. */
 export const pageName = (r: Route): string => {
