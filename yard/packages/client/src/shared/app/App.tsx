@@ -17,6 +17,7 @@ import { useReady } from "../assets/ready.ts";
 import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { pageKey } from "./page-keys.ts";
+import { cancelDrags } from "../../../../shell/src/ui/taken-away.ts";
 import { paced, pageHeld, setPace } from "./pace.ts";
 import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
@@ -24,10 +25,10 @@ import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
 import { aim } from "../ui/aim.ts";
-import { useGlide } from "../ui/glide.ts";
+import { useGlide } from "../../../../shell/src/ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
-import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { LiveRegion } from "../../../../shell/src/ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
 import { Corner } from "../ui/Corner.tsx";
@@ -153,7 +154,7 @@ export function App() {
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
   useEffect(() => {
-    if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
+    if (wikiOpen) cancelDrags();
   }, [wikiOpen]);
   // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
   useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
@@ -318,7 +319,7 @@ export function App() {
       {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
-      {snap.screen !== "encounter" && <Undo frame={f} />}
+      <Undo frame={f} />
       {snap.wayOpen && <WayBack frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}

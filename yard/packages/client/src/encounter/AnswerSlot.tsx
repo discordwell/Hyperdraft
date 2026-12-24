@@ -14,7 +14,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { answerFor, answerKey, answerTakes } from "./answer.ts";
-import { aimedIn, boxAt, useInHand } from "./places.ts";
+import { aimedIn, boxAt, nowKey, useInHand } from "./places.ts";
 import type { EncounterModel } from "./model.ts";
 
 /** Round a box that takes the card he has in hand: the spend's yellow, twice as heavy where the move it stops is a blow. */
@@ -40,7 +40,7 @@ const box = (u: number): CSSProperties => ({
 export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
   const { stop, u } = props;
   const what = answerThing(stop, {});
-  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: props.uid === null ? "He takes it once he is here." : "He takes it next turn." }, { reduced: props.reduced, holderClicks: true });
+  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: props.uid === null ? "You can do it once he is here." : "You can do it next turn." }, { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
       <Sym name={stop.symbol ?? "coin"} size={26 * u} />
@@ -86,11 +86,13 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   if (a === null) return null;
   const spot = hand?.places.get(boxAt(uid, later));
   const takes = spot !== undefined;
-  const hot = hand?.held?.zone === (later ? "ahead" : "answer") && hand.held.target === uid;
+  /** An open choice has him give the card he is asked for. */
+  const now = spot?.goes.zone === "now";
+  const hot = hand?.held?.zone === (now ? "now" : later ? "ahead" : "answer") && hand.held.target === uid;
   // A blow is let go beside it as well as on it, so it comes to meet one.
   const meets = takes && aimedIn(hand!.places);
   /** What a press sends now: the raised card that answers him, or his price. */
-  const sends = snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
+  const sends = now ? nowKey(hand!.uid, null, uid) : snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
   const press = () => {
     if (sends !== null) store.press(sends);
     else if (a.symbol === null) store.refuse(`${who} wants ${what}. You have not got it.`);
@@ -124,8 +126,10 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         opacity: a.open ? 1 : 0.6,
         // Next turn's, until a card for it is in the air or raised.
         filter: later && !takes ? "grayscale(0.9)" : undefined,
+        // It grows away from his own signs. Regression (on a phone at Mrs. Abernathy's, 2026-12-24): grown both ways it lay
+        // over the edge of the number it stops.
         transform: meets ? "scale(1.25)" : undefined,
-        transformOrigin: "50% 100%",
+        transformOrigin: "0 100%",
         zIndex: meets ? 1 : undefined,
       }}
     >

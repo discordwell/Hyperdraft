@@ -6,6 +6,7 @@ import type { Beat, FigureId, Rect, StageScene } from "../../../packages/shell/s
 import type { Place } from "../mechanics/types.ts";
 import type { GoldSeen } from "./gold-moves.ts";
 import type { HouseSeen } from "./house-moves.ts";
+import type { Edge } from "./skin/remains.ts";
 
 /** Where a card acts: the middle of its blocks (a card two wide has a half), or null beside the course. */
 export type Spot = number | null;
@@ -31,8 +32,12 @@ export type Plan = {
   readonly stood: boolean;
   /** Things of hers that stood are thrown down by it. Absent: none stood, and none are seen to fall (2026-12-23: stones went through three wolves, and hit nobody). */
   readonly falls?: true;
+  /** The thing that stands which it is laid on and has go its last times (One Last Job): it stands lit until it is thrown down (foe-looks.ts `JOB_DONE`). */
+  readonly thing?: string;
+  /** The card in the hand by which it does this, having dug (Elbow Grease), and how much of `lead` that takes her first: 0 from the second time in a Work on. */
+  readonly by?: { readonly card: string; readonly ms: number };
   /** The card that acts next in this Work, or null after the last. */
-  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
+  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null; /** She stays where she is for it: the grease goes on first (`by`). */ readonly rubs?: true } | null;
 };
 
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
@@ -80,7 +85,10 @@ export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground ===
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; readonly hour: Hour };
+export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; readonly hour: Hour; /** In the Work that wins the fight: where whoever falls last lies on the page after it, and how tall he stood there (last-fell.tsx). */ readonly lies?: LiesAt };
+/** The place of a body on the ground: whose, the middle of it, its foot, how tall whoever it is stood, and how the ground is cut off before it. */
+export type LiesAt = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number; readonly edge: Edge };
+export const liesOf = (s: StageScene): LiesAt | null => (s as Partial<CourseScene>).lies ?? null;
 /** Where who sleeps by the seam comes up out of his hollow (den.tsx), on the stage; null on a page that lays out none. */
 export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as Partial<CourseScene>).hollow ?? null;
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */

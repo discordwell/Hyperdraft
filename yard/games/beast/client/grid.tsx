@@ -47,7 +47,7 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { art, figureReach, look } from "./art.tsx";
+import { figureReach, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, lastCaseOf, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
 import { bossOf, bossSays, wayIn } from "./boss-says.ts";
@@ -59,6 +59,7 @@ import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
 import { HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
+import { pictureOr } from "./skin/outline.ts";
 import { stills } from "./skin/site.tsx";
 import type { Listed } from "./phone/parts.tsx";
 import { listedWords } from "./phone/parts.tsx";
@@ -314,7 +315,7 @@ function onItsPage(figure: string, at: { readonly w: number; readonly picture: n
 
 /**
  * The boss's page as it hangs there: paper a little askew under a drawing pin, the boss's name for a title, and under it the
- * 3D figure the player will meet, the stand-in drawn in code where the page draws no 3D. Pointed at, it says who it is and
+ * 3D figure the player will meet, its outline until that is drawn (skin/outline.ts). Pointed at, it says who it is and
  * how he plays (boss-says.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
  * O-5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
  */
@@ -328,14 +329,14 @@ export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet;
   if (page === null || last === undefined) return null;
   const at = bossPageOf(sheet, last, page.title, phone);
   const { still, figure } = page;
-  const picture = still === "waiting" ? null : still === "none" ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.standIn(figure)({ w: at.w - 8, h: at.picture }))}` : still.url;
+  const drawn = look.figureArt(figure.replace(/^enemy\//, ""));
   return (
     <div {...(props.whole === true ? {} : { ...tip, ...(thing === null ? {} : { "data-thing": thing }) })} data-boss-page={page.title} role="img" aria-label={says.title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
       <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: phone ? 1 : 2, width: phone ? 6 : 9, height: phone ? 6 : 9, marginLeft: phone ? -3 : -5, boxSizing: "border-box", borderRadius: "50%", background: PALETTE.tile, border: `1.5px solid ${PALETTE.ink}` }} />
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 9, textAlign: "center", fontSize: at.px, lineHeight: 1.05, letterSpacing: 0, whiteSpace: "nowrap" }}>
         {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
       </span>
-      {picture !== null && at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={still === "none" ? "drawn" : "figure"} src={picture} style={{ position: "absolute", ...onItsPage(still === "none" ? "" : look.figureArt(figure.replace(/^enemy\//, "")), at), objectFit: "contain" }} />}
+      {at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={typeof still === "object" ? "figure" : "outline"} src={pictureOr(still, drawn)} style={{ position: "absolute", ...onItsPage(drawn, at), objectFit: "contain" }} />}
     </div>
   );
 }
@@ -878,7 +879,7 @@ export function blockFit(n: number, h: number): { readonly perRow: number; reado
   return { perRow, shown: n <= room ? n : room - 1 };
 }
 
-/** A thing's name by its content id ("Hall Moth"), as the game the run is on names it. */
+/** A thing's name by its content id ("D-Class"), as the game the run is on names it. */
 const thingName = (id: string, g: Game): string => (g.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
 
 /**

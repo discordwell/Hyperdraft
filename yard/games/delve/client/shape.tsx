@@ -17,13 +17,13 @@
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
-// (bible/screens.json): the local state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
+// (bible/screens.json): the local state of a card's peek and the credits (`Local`, `Msg`), the run's
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, MapView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
@@ -34,6 +34,7 @@ import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 import type { Dug } from "./place-times.ts";
+import type { Swung } from "./dig-times.ts";
 import type { DenLook, Depth } from "./skin/den.ts";
 import type { LoudWork } from "./heard.ts";
 
@@ -153,7 +154,7 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
-  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24); absent on the run's last page. */
+  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24), and in a fight who stands there still; absent on the run's last page, whose `dig` has them (hillmap.tsx `dugIn`). */
   readonly dug?: readonly DugStop[];
   /** Where the act has no map yet (a run's first page, where its pair of cards is chosen): the map as the act's first day will make it, with what its signs show. Absent on every other page. */
   readonly ahead?: { readonly map: MapView; readonly heads?: MapHeads; readonly king?: KingComes };
@@ -290,11 +291,14 @@ export type Outcome = {
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
  * nothing at all. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
+ * `falls`: laid on a thing that stands and gains nothing by going again (One Last Job on a Temper, 2026-12-24); `rings`, that
+ * thing makes its noise again each time.
  */
 export type Idle =
   | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
-  | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number };
+  | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
+  | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
 
 /**
  * A thing that stands beside the course and holds no block (the course view's `beside`; standing.ts `goesBeside`: a
@@ -338,12 +342,14 @@ export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers 
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
  * cards that stay there for next turn (Set Aside, Deep Pocket) with the tiers each gains for the fight, and the cards that
  * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires;
- * and the Rubble that leaves the fight (Clear the Rubble).
+ * and the Rubble that leaves the fight (Clear the Rubble). `works`: each that has a laid card do more from where it is
+ * (Elbow Grease, 2026-12-24), that card and its name, and the hits it deals for it.
  */
 export type LeftInHand = {
   readonly stay: readonly { readonly uid: number; readonly up: number }[];
   readonly fires: readonly { readonly uid: number; readonly tier: number; readonly times: number }[];
   readonly gone: readonly number[];
+  readonly works: readonly { readonly uid: number; readonly to: number; readonly name: string; readonly hits: readonly Struck[] }[];
 };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
@@ -388,6 +394,8 @@ export type CourseTurn = {
   readonly stopped: Readonly<Record<number, readonly Struck[]>>;
   /** The tiers each card or thing on the course gives another in the Work as laid (course/forecast.ts `Preview.lifts`). */
   readonly lifts: readonly Lift[];
+  /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */
+  readonly pairs: readonly Pair[];
   /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
   readonly guards: Readonly<Record<number, readonly number[]>>;
   /**
@@ -396,6 +404,8 @@ export type CourseTurn = {
    * 2026-12-19, LN446). A card absent fires no dig.
    */
   readonly dug: Readonly<Record<number, readonly number[]>>;
+  /** Which of the noises the Work as laid makes, by their order, a stone of one of her walls follows at once: the rings of those wait for it (heard.ts). */
+  readonly flung: readonly number[];
   /**
    * The lights lit as each fire of the Work as laid is done, by the fire's index in `fires`: the one count of light
    * (ops/counts.ts `lightsLit`), read off the preview's own turn end (course/forecast.ts `Preview.lit`; A4 r3 fixer,
@@ -463,6 +473,8 @@ export type DelveView = {
   readonly wallHits?: { readonly turn: number; readonly n: { readonly [uid: number]: number }; readonly at: number | null };
   /** What the last turn that changed any has done to the health of her walls so far, by uid, so that the number on each goes with its blow (2026-12-22): `n` more than the turn found it with, or, where it lay flat and `stood`, `n` in all. Absent: nothing has. */
   readonly health?: { readonly turn: number; readonly by: { readonly [uid: number]: { readonly n: number; readonly stood: boolean } } };
+  /** What her One Last Job has thrown down in the last turn it threw any, by uid (2026-12-24): its block is free from then on. Absent: nothing. */
+  readonly downed?: { readonly turn: number; readonly uids: readonly number[] };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
   /** The move each foe was left with as the last turn ended, by its uid, so that beats.tsx can name the one it makes. No page shows it: it may be one that cannot be read. Absent: no turn has ended since the save was opened. */
@@ -520,12 +532,6 @@ export type Local = {
    * opened, read and left without spending it), since a gesture is one press (page.ts `Gesture`).
    */
   readonly peek?: number | null;
-  /**
-   * G2: the first-time hints this device has been through (hints.tsx `HINTS`), each gone once the player has done what it
-   * says (hints.tsx `hintsAfter`, read on every step), and kept on the device across runs (`Slice.device`, ask
-   * G2-device-flags), so a hint done never shows again there.
-   */
-  readonly hintsDone?: readonly HintId[];
   /** G2: on a won run's ending, past its pictures and its summary: the credits, then the title. Absent: false. */
   readonly credits?: boolean;
   /**
@@ -550,6 +556,8 @@ export type Local = {
   readonly paid?: PaidNow | null;
   /** What the last step dug out at the flattened cottage (place-times.ts). Absent or null: nothing. */
   readonly dug?: Dug | null;
+  /** The swing the last step was, at a site that is dug (dig-times.ts). Absent or null: none. */
+  readonly swung?: Swung | null;
   /** What the step under way took off a reward's page, on its way to where it is kept (taken.tsx). Absent or null: nothing. */
   readonly took?: Took | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
@@ -576,8 +584,8 @@ export type Refused = { readonly uid: number; readonly why: string | null; reado
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
 export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
-/** The last foe of a fight won: its content id, and which of how many it was as they stood. */
-export type Fell = { readonly enemy: string; readonly i: number; readonly of: number };
+/** The foe a fight won felled last: its content id, which of how many it was as they stood, and how many the fight's layout keeps places for (table.tsx `packOf`); absent in an older save. */
+export type Fell = { readonly enemy: string; readonly i: number; readonly of: number; readonly pack?: number };
 /** A place of the forge's row: the card its tile raises, at the tier it stood at. */
 export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**
@@ -609,18 +617,6 @@ export type Msg =
   | { readonly t: "refused"; readonly uid: number; readonly why: string | null }
   // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card to raise picked.
   | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
-
-/**
- * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
- * goes when done and never shows again on that device"). hints.tsx `HINTS` holds each one's words and what does it.
- */
-export const HINT_IDS = ["lay", "work", "dig"] as const;
-export type HintId = (typeof HINT_IDS)[number];
-/**
- * A hint as a page draws it: its id, its words (one sentence, held to WORDS.md and counted at rest), and where it points:
- * a block of the course, the hand, Work, or the seam's face (`DROP.block`, `ZONE.hand`, `CONTROL.work`, `face`).
- */
-export type Hint = { readonly id: HintId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
 
 /**
  * G2: the run's counts, for the statistics drawer (stats.tsx; screens.json, Pause and statistics: "blocks dug, fights,
@@ -672,12 +668,12 @@ export type Model = {
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
   readonly dug?: Dug | null;
+  readonly swung?: Swung | null;
   readonly passes?: Night | null;
   readonly night?: NightWork | null;
   readonly nightPick?: number | null;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
-  readonly hintsDone?: readonly HintId[];
   readonly credits?: boolean;
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
@@ -714,7 +710,8 @@ export const foeFigure = (uid: number): FigureId => `e${uid}`;
 /**
  * Wren as the one struck while she is out in her row (2026-12-22, the coordinator: "the Den Mother's "-4" rises from Wren,
  * where she stands"): the shell writes a blow's number over the struck figure's plate, or where a zone of its name lies
- * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her. The stage takes it for HERO.
+ * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her, nightfall.tsx on her as she sleeps. The
+ * stage takes it for HERO.
  */
 export const HERO_OUT: FigureId = "hero-out";
 /** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */
@@ -850,10 +847,10 @@ export const GLYPHS = [
   // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
   // LN162): the act's boss on its map
   "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",
-  // G2 (2026-12-12): the depth (the act and its row); the statistics drawer; a first-time hint's mark; the
+  // G2 (2026-12-12): the depth (the act and its row); the statistics drawer; the
   // house (a rest at the bunk); a keeper's thing the kit holds (content/kit.ts); a card's next tier on its peek. Each
   // stands in glyphs.tsx as a placeholder until the look unit draws it.
-  "depth", "stats", "hint", "house", "kit", "peek",
+  "depth", "stats", "house", "kit", "peek",
   // a stall on the map, and the act in the statistics (2026-12-23)
   "stall", "signpost",
   // G2 r1 p1 (2026-12-12, looker-screen 2, looker-first-timer F2): a card of the deck the trader takes out, on its price
@@ -965,9 +962,6 @@ export const FRAME = {
   forgePeek: "forge-peek",
   /** Act 3's forge raising a forged card to roots-metal, the ladder's top step (screens.json Smithing). */
   forgeRoots: "forge-roots",
-  /** The first-time hints: inside the first night's fight, and at the first dig. */
-  hintFight: "hint-fight",
-  hintDig: "hint-dig",
   /** A won run past its pictures: the run's summary, then the credits. */
   summary: "ending-summary",
   credits: "credits",
@@ -1070,7 +1064,6 @@ export type Look = {
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
-// hints.tsx     `HINTS`, `hintNow`, `hintsAfter` (G2: the first-time hints, which the shell's guide draws)
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 

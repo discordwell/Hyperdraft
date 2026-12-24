@@ -7,10 +7,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
-import { COVERS, KEEP_CLEAR, PRESSES } from "../../src/run/hub/note-place.ts";
+import { COVERS, KEEP_CLEAR, OFFERED, PRESSES } from "../../src/run/hub/note-place.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import { noir } from "@yard/content-noir";
+import type { CardId, GameState, KitPiece, LeadId } from "@yard/core";
+import { contentHash, initialRun, nobodyCalls, SCHEMA, seed, spendPayload } from "@yard/core";
+import { act } from "../../../content-noir/test/verify/helpers.ts";
 import { dayWayOn } from "../../src/run/hub/way-on.ts";
 import { frameObs, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 
@@ -73,7 +76,7 @@ test("no note stands over a day off's look: Rest and Study over the office, the 
  * (note-place.ts KEEP_CLEAR and COVERS) and off its own thing. Regression (the tidy look, 2026-12-06): "The map is the
  * way out." on the office's caption at 1024 and on the passage's page at 1440, "Each pin is a lead." on another pin,
  * "Spend a card for its symbols instead." on the enemies' HP bars. `full`, for a page as full
- * as a fight on a phone: only what a hand goes to is asked for (PRESSES). Returns the notes that stood, in their order.
+ * as a fight on a phone: only what a hand goes to and what is on offer is asked for (PRESSES, OFFERED). Returns the notes that stood, in their order.
  */
 async function eachNoteClear(page: Page, where: string, shot: string, full = false): Promise<string[]> {
   const seen: string[] = [];
@@ -89,6 +92,10 @@ async function eachNoteClear(page: Page, where: string, shot: string, full = fal
           if (e.closest("[inert]") !== null || e.getBoundingClientRect().width === 0) continue;
           if (cross(e.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over ${e.outerHTML.slice(0, 90)}`);
         }
+        // Regression (2026-12-24, on film): "Fill the steps to close the case." lay over Augie's whole head. Only the stage draws him.
+        const his = (window as unknown as { __yardStage?: { probe(): { face: { x: number; y: number; w: number; h: number } | null } } }).__yardStage?.probe().face ?? null;
+        const stage = document.querySelector("[data-region=backdrop] canvas:not([data-cinema])")?.getBoundingClientRect();
+        if (his !== null && stage !== undefined && cross(new DOMRect(stage.x + his.x, stage.y + his.y, his.w, his.h))) out.push(`${n.getAttribute("data-note")} over Augie's face`);
         if (thing !== null && cross(thing.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over its own thing`);
         // Its line ends on the thing it is about, and runs over nothing else a hand goes to.
         const own = [...(thing?.querySelectorAll(".hot-label, [data-pin-tag]") ?? []), ...(thing === null ? [] : [thing.getBoundingClientRect().width === 0 ? thing.closest("button")! : thing])].map((e) => e.getBoundingClientRect());
@@ -105,7 +112,7 @@ async function eachNoteClear(page: Page, where: string, shot: string, full = fal
         }
         return out;
       },
-      [full ? PRESSES : `${KEEP_CLEAR}, ${PRESSES}`, COVERS, PRESSES] as const,
+      [full ? `${PRESSES}, ${OFFERED}` : `${KEEP_CLEAR}, ${PRESSES}, ${OFFERED}`, COVERS, `${PRESSES}, ${OFFERED}`] as const,
     );
     expect(bad, `${where}: a note over the screen's own things`).toEqual([]);
     await page.screenshot({ path: new URL(`../../shots/tidy/notes/${shot}-${i}.png`, import.meta.url).pathname });
@@ -195,7 +202,14 @@ for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) 
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     const stood = new Set<string>();
-    for (const [fight, day] of [["somebodys_been_in_her_room", 1], ["mrs_toths_furniture", 3], ["taken_for_a_ride", 6]] as const) {
+    // A case's own rule hangs under its steps through the first turn, and a strip it leaves no place waits for the next.
+    const second = (s: GameState) => act(noir, s, { t: "endTurn", payload: spendPayload([], false) }).state;
+    const turns = [
+      ["somebodys_been_in_her_room", firstTurnState(noir, "somebodys_been_in_her_room")],
+      ["mrs_toths_furniture", second(firstTurnState(noir, "mrs_toths_furniture", { day: 3 }))],
+      ["taken_for_a_ride", firstTurnState(noir, "taken_for_a_ride", { day: 6 })],
+    ] as const;
+    for (const [name, state] of turns) {
       await page.goto("index.html?hooks=1");
       await hooks(page, (y) => y.ready());
       await hooks(page, (y) => y.setSpeed("instant"));
@@ -204,12 +218,60 @@ for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) 
         const y = (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void>; clock: { freeze(): void } } }).__yard;
         await y.loadSave(s, { save: true });
         y.clock.freeze();
-      }, firstTurnState(noir, fight, { day }) as unknown);
-      // The first fight's showing goes before its notes, and what one fight taught the next no longer says.
+      }, state as unknown);
+      // The first fight's showing goes before its notes.
       for (let i = 0; i < 16 && (await page.locator(note).count()) === 0; i++) await hooks(page, (y) => y.clock.advance(500));
-      for (const n of await eachNoteClear(page, fight, `strips-${fight}-${size.width}`, size.width < 1000)) stood.add(n);
+      for (const n of await eachNoteClear(page, name, `strips-${name}-${size.width}`, size.width < 1000)) stood.add(n);
     }
     expect([...stood].sort()).toEqual(["optional", "spend", "step", "wave"]);
+    expect(errors).toEqual([]);
+  });
+}
+
+/** The last act's fourth day with two pieces in the kit; `calls`: somebody is in the office. */
+function lastAct(calls = false): GameState {
+  const run = initialRun(noir, { seed: seed(5), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 120, relics: [], flags: [] });
+  run.act = 3;
+  run.day = 4;
+  run.kit = [
+    { kind: "book", name: "The Trust's books", picture: "piece/page_one", from: "the_reading_room" as KitPiece["from"], elite: false },
+    { kind: "chalk", name: "Tuesday's mark", from: "carried", elite: false },
+  ];
+  run.leads = ["a3_1_the_man_in_the_rain", "a3_2_the_lamplighters_round"].map((lead) => ({ lead: lead as LeadId, lastDay: 7, soured: false }));
+  run.offered = run.leads.map((l) => l.lead);
+  run.offDutyLeft = 2;
+  run.actLog = { ...run.actLog, followed: 1, lastOffDuty: 0 };
+  if (!calls) nobodyCalls(noir, run);
+  return { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+}
+
+// Regression (an act played, 2026-12-24): his things hang on every page of the last act, and the kit's first note lay for its
+// six seconds on the words of a card in Study, on the shopkeeper's face, and on the picture of a morning's caller.
+for (const size of [{ width: 1728, height: 934 }, { width: 1024, height: 768 }, { width: 844, height: 390 }]) {
+  test(`the kit's note lies on nothing he chooses from, and comes on a page with room for it, at ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    const day = lastAct();
+    const uncommon = Object.values(noir.content.cards).filter((c) => c.rarity === "uncommon").slice(0, 3);
+    const pages: Readonly<Record<string, GameState>> = {
+      study: act(noir, day, { t: "offDuty", what: "study" }).state,
+      fence: act(noir, day, { t: "offDuty", what: "fence" }).state,
+      caller: lastAct(true),
+      reward: { ...day, screen: { screen: "reward", queue: [{ choice: "card", options: uncommon.map((c) => ({ card: c.id as CardId, tier: 0 })) }], later: [], followUps: [], bossClosed: false } },
+      office: day,
+    };
+    const stood: Record<string, string[]> = {};
+    for (const [name, state] of Object.entries(pages)) {
+      await page.goto("index.html?hooks=1");
+      await hooks(page, (y) => y.ready());
+      await hooks(page, (y) => y.setSpeed("instant"));
+      await loadState(page, state, { save: true, taught: ["first-fight"] });
+      await hooks(page, (y) => y.settle());
+      await hooks(page, (y) => y.clock.freeze());
+      stood[name] = await eachNoteClear(page, name, `kit-${name}-${size.width}`, size.width < 1000);
+    }
+    expect(stood["office"], "the kit's note in the office").toContain("kit");
     expect(errors).toEqual([]);
   });
 }

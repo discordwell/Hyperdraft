@@ -18,7 +18,9 @@ import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
 import { carries, isThere, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { NOTHING } from "../../../packages/shell/src/art/coming.ts";
 import { sew } from "./sewn.ts";
+import { seatOn } from "./skin/scenes/cove-plan.ts";
 import { moved } from "./stall.ts";
 import { holds, saidOf } from "./sums.ts";
 import { asLamp, bump, lastRelic, pour, takeAway } from "./taken.ts";
@@ -35,7 +37,7 @@ type Spot = { readonly x: number; readonly y: number };
  * The trading boat that lies `alongside` already is there sooner, and she falls `astern` as she is left. What `rises` is a
  * fight's hand, gone on with from the title.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, sews: 1080, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), :is([data-over-sea], [data-sea]) [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
 const CHOICES = ".deal-card, .thing";
@@ -73,7 +75,10 @@ function keepsPose(el: HTMLElement, copy: HTMLElement): void {
 }
 
 export function copyOf(el: HTMLElement): HTMLElement {
-  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button");
+  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button"), pictures = el.querySelectorAll("img");
+  // What had not come to the page comes to no copy of it: nobody sees it there. Regression (measured on the owner's line,
+  // 2026-12-24): the title's sea and its Pip, 190 KB, went on coming under the story and had half the line.
+  copy.querySelectorAll("img").forEach((img, i) => { if (!pictures[i]!.complete) img.src = NOTHING; });
   keepsPose(el, copy);
   // The shell dims a button that is inert, as all of a copy is.
   copy.querySelectorAll("button").forEach((b, i) => { b.style.opacity = getComputedStyle(buttons[i]!).opacity; });
@@ -175,12 +180,6 @@ function keepCorner(): void {
   [...cornerStood.children].forEach((x, i) => { if (!seen[i]) x.remove(); });
 }
 
-/** The card as it was goes in under the one it becomes. */
-export function under(was: HTMLElement, card: Element, inside: HTMLElement, pace: number): Animation {
-  const from = middle(was, inside), to = middle(card, inside);
-  return was.animate([{}, { translate: `${to.x - from.x}px ${to.y - from.y}px`, opacity: 0 }], { duration: 380 * pace, easing: "ease-in-out", fill: "both" });
-}
-
 /** Whether a night went by on it: the light goes down before the next page comes. */
 const sleptIn = (page: HTMLElement): boolean => page.dataset["slept"] !== undefined;
 
@@ -202,6 +201,11 @@ let left: Left | null = null;
 const chosenOf = (copy: HTMLElement): Element | null => [...copy.querySelectorAll("[data-chosen]")].at(-1) ?? null;
 /** Cards are made better on it. */
 const sews = (copy: HTMLElement): boolean => copy.matches(".shore-study");
+/** Left of where Pip sits at the bench of this act's cove, on the window: a card that is sewn stands there. */
+export function clearOf(copy: HTMLElement): number {
+  const { innerWidth: w, innerHeight: h } = window, half = (2.5 * w) / h, act = Number(copy.dataset["act"] ?? 1) as 1 | 2 | 3, pip = seatOn(act, half, "works");
+  return (w / 2) * (1 + (pip.x - 0.6 * pip.size) / half);
+}
 /** How long a picture waits before it comes over this one, at the plain speed. */
 function waitOf({ copy, form }: Left): number {
   if (sleptIn(copy)) return TURNS.sleeps;
@@ -334,7 +338,8 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
   const { copy, dark, overs, form, pace, had } = left, ends: Animation[] = [...fallsAstern(left)], waits = waitOf(left);
   left = null;
   if (dark !== null) {
-    const goes = over !== null ? dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: (waits + comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
+    // Where a card is sewn the light of the cove is on it: the list's dark goes first.
+    const goes = over !== null ? dark.animate(sews(copy) && waits > 0 ? [{ opacity: 1 }, { opacity: 0, offset: 0.2 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 1 }], { duration: (waits + comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
     void goes.finished.then(() => dark.remove(), () => dark.remove());
     if (over !== null) ends.push(goes);
   }
@@ -359,6 +364,8 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
     ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: comes * pace }));
   } else {
     const thing = chosenOf(copy);
+    // It flies over the clouds the chart comes through (they lay on it, filmed 2026-12-24).
+    if (over !== null) copy.style.zIndex = "4";
     for (const piece of copy.querySelectorAll(PIECES)) {
       if (!moves(piece)) continue;
       if (piece.matches(".title-side")) { ends.push(...sinks(piece, pace)); continue; }
@@ -380,7 +387,7 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
       // It grows small about what is seen of it: about the middle of a lantern and its words, it came down beside Pip's hand.
       const about = middle(shown, piece);
       piece.style.transformOrigin = `${about.x}px ${about.y}px`;
-      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, piece.querySelector<HTMLElement>(".deal-was > .deal-face"), pace, TURNS.sews) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
+      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, piece.querySelector<HTMLElement>(".deal-was > .deal-face"), pace, TURNS.sews, clearOf(copy)) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
       const lamp = thing!.matches(".thing") ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
       const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
       ends.push(...sewn, way);
@@ -428,14 +435,14 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (left?.bare === true) for (const x of document.querySelectorAll(`${OVERS}, [data-region="corner"]`)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
-      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
       const was = left?.form === "covered" ? left.copy : null, home = el.parentElement;
+      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el, was), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
       el.dataset["turns"] = "";
       waitsFor(waits * takes, comes * takes);
-      const all = [...go(el, comes)];
+      // Where he stands on it is measured before the page itself moves.
+      const all = [...go(el, comes), ...carries(el)];
       if (way !== null && home !== null) all.push(...way.run({ el, home, was, after: waits * takes, pace: takes }));
       else all.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: comes * takes, delay: waits * takes, easing: comes === TURNS.beside ? "ease-in-out" : "ease-out", fill: "backwards" }));
-      all.push(...carries(el));
       if (waits > 0) all.push(noPressIn(el, waits * takes));
       untilPressed(all);
     }

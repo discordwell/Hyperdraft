@@ -86,7 +86,7 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
 
 /** The frame's sizes for what stands in it or beside it: the drawers and the wiki are no children of a page. */
 export const Sizes = (props: { readonly box: Box }): ReactNode => { const box = wholeOf(props.box); return <style>{sizes(frameOf(box), roomFrom(box.size))}</style>; };
-const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} }`;
+const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} ${f.phone && f.tabs.deck.h < 70 ? `--f-deck-word: none; --f-tab-sign: ${f.tabs.map.h < 48 ? 21 : 27}px;` : ""} }`;
 
 /** The number of the leaf: the stop she is at, counted through all the acts. */
 function leafOn(run: Run): number {
@@ -146,12 +146,14 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
   const { o, f, fight } = props, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
   // What somebody has taken off her hangs on him (stage/Worn.tsx), until he falls.
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get), relics = fight && !won ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
-  const cells = roomIn(f, fight), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
+  const cells = roomIn(f, fight, waits > 0 && relics.length > 0), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
+  // On a phone with much waiting for her it stands closer, over the one badge of her relics; what there is no room for is in the drawer that opens (kept.tsx). Her relics lay under the way back (2026-12-24).
+  const free = freeOn(f) - (relics.length > 0 ? CELL + 6 : 0), high = f.phone && !all && waits > 0 ? Math.max(26, Math.min(CELL - 1, Math.floor(free / waits) - 1)) : undefined;
   return (
     <>
-      {!fight && <Waiting of={o} />}
+      {!fight && <Waiting of={o} {...(high === undefined ? {} : { high, most: Math.max(1, Math.floor(free / (high + 1))) })} />}
       {relics.length > 0 && (
         <span data-region="relics" className="m-badges" data-small={small ? "" : undefined}>
           {all || !f.phone
@@ -164,8 +166,11 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
     </>
   );
 }
-/** How many of them there is room for: on a phone's page one under the other, in its fight three in a row under her health. */
-const roomIn = (f: Frame, fight: boolean): number => (f.phone ? (fight ? 2 : Math.floor((f.leaf.h - 172) / 45)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
+/** What a badge takes of a phone's margin, where they begin there, under her jars, and how much farther her relics stand from what waits than from each other; from there to the way back they have the room. */
+const CELL = 45, UNDER_JARS = 175, BETWEEN = 4;
+const freeOn = (f: Frame): number => f.tabs.undo.top - UNDER_JARS + 1;
+/** How many of them there is room for: on a phone's page one under the other, in its fight two beside her purse. */
+const roomIn = (f: Frame, fight: boolean, both: boolean): number => (f.phone ? (fight ? 2 : Math.floor((freeOn(f) - (both ? BETWEEN : 0)) / CELL)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
 
 function Badge(props: { readonly art: string; readonly name: string; readonly says: string; readonly page: string; readonly n: string | undefined; readonly nth: number }) {
   const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: props.page });

@@ -1,4 +1,4 @@
-// The Storm Drain Arm (mechanics/cage/foes/storm_arm.ts): the last one in comes back out before the bars are counted.
+// The Field Medic (mechanics/cage/foes/storm_arm.ts): the last one in comes back out before the bars are counted.
 
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
@@ -11,13 +11,13 @@ const clerk: ThingPut = { key: "clerk", in: true };
 const pulls = (f: FoeFight, signs: readonly { readonly foe: number; readonly kind: string; readonly on: object }[]) => signs.map((s) => [s.kind, f.things.indexOf(s.foe), f.things.indexOf((s.on as { thing: number }).thing)]);
 const cells = (f: FoeFight): readonly string[][] => cageIn(f.s, f.game).cells.map((c) => [...c.kinds]);
 
-describe("the Storm Drain Arm", () => {
+describe("the Field Medic", () => {
   it("a loose one pulls the last one in out, and the door is judged on who is left", () => {
     // The monitor pushes 13 and the clerk 4: 15 bars hold the monitor alone.
     const f = foeFight(["storm_arm", monitor, clerk], [], { bars: 15 });
     expect(viewOf(f).door.press).toBe("shut");
     const turn = asShown(f);
-    expect([pulls(f, turn.signs), turn.said]).toEqual([[["pulled", 0, 2]], ["Storm Drain Arm pulls Clerk back out of the cage."]]);
+    expect([pulls(f, turn.signs), turn.said]).toEqual([[["pulled", 0, 2]], ["Field Medic pulls Law's Left Hand back out of the cage."]]);
     expect(cells(turn.after)).toEqual([["beast_monitor"]]);
     expect(lineOf(turn.after, 2)).toMatchObject({ panic: 0, out: 0, fright: Math.floor(lineOf(f, 2).nerve / 2) });
   });

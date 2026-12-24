@@ -149,12 +149,17 @@ export const THINGS = {
     glass(s, 0.05, hz("A4"), 0.6, 0.5);
     glass(s, 0.13, hz("E5"), 0.65, 0.45);
   }),
-  "card.better": fx("effects", 1500, -7, 1, (s) =>
+  "card.better": fx("effects", 2100, -7, 1, (s) =>
     room(s, 1.2, 2600, -9, (d) => {
       flame(d, 0.05, 0.5, 120, 0.4);
       // The thread is pulled through before each note (sewn.ts `NOTES`).
-      for (const at of [0.09, 0.23, 0.37]) d.burst({ at, dur: 0.07, type: "bandpass", freq: 2300, to: 4300, q: 2.2, attack: 0.03, peak: 0.34 });
-      [["D5", 0.13], ["E5", 0.27], ["A5", 0.41]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.5 - i * 0.07));
+      for (const at of [0.14, 0.34, 0.54]) d.burst({ at, dur: 0.09, type: "bandpass", freq: 2300, to: 4300, q: 2.2, attack: 0.03, peak: 0.34 });
+      [["D5", 0.2], ["E5", 0.4], ["A5", 0.6]].forEach(([n, at], i) => glass(d, at as number, hz(n as string), 0.9, 0.46 - i * 0.05));
+      // Pulled tight, and the plus struck in (sewn.ts `TIGHT`): the thread's twang, the blow on the board, and the chord's top.
+      d.burst({ at: 0.76, dur: 0.07, type: "bandpass", freq: 1500, to: 5200, q: 1.6, attack: 0.05, peak: 0.4 });
+      d.modal(0.83, [{ f: 196, decay: 0.09, amp: 0.7 }, { f: 311, decay: 0.05, amp: 0.4 }]);
+      glass(d, 0.83, hz("D6"), 1.2, 0.5);
+      glass(d, 0.85, hz("A5"), 1.1, 0.28);
     }),
   ),
   "card.gone": fx("effects", 1300, -7, 1, (s) => {
@@ -173,6 +178,13 @@ export const THINGS = {
     const f = s.vary(850, 0.06);
     button(s, 0, f, 1);
     button(s, s.vary(0.034, 0.25), f * 0.82, 0.4);
+  }),
+  // One falls on the water: a small round drop, and the button knocks as it turns over.
+  "gold.lands": fx("effects", 260, -12, 4, (s) => {
+    const f = s.vary(410, 0.1);
+    s.tone({ type: "sine", freq: f, to: f * 2.1, at: 0.012, dur: 0.075, attack: 0.004, peak: 0.8 });
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: 1500, to: 620, q: 0.8, attack: 0.002, peak: 0.4 });
+    button(s, 0.004, s.vary(700, 0.06), 0.35);
   }),
   // A little of Pip's health back where it is kept: warm, and hardly struck.
   "heart.one": fx("effects", 260, -13, 3, (s) => {
@@ -213,6 +225,11 @@ export const THINGS = {
     paper(s, 0.12, 0.2, 1500, 800, 0.6);
     s.burst({ at: 0.27, dur: 0.05, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.55 });
   }),
+  // Up to the chart: two strokes of his wings, and the wind over the sea grows wide.
+  lift: fx("ui", 900, -3, 3, (s) => {
+    for (let i = 0; i < 2; i++) { const at = i * s.between(0.13, 0.16); s.burst({ at, dur: 0.12, type: "lowpass", freq: 330 + 60 * i, to: 150, q: 0.7, attack: 0.02, peak: 0.95 - 0.2 * i }); paper(s, at + 0.02, 0.09, 900, 500, 0.3); }
+    s.burst({ at: 0.08, dur: 0.78, type: "bandpass", freq: 360, to: 1250, q: 0.6, attack: 0.3, peak: 0.5 });
+  }),
   // A new day on the chart: an oar put in.
   oar: fx("effects", 900, -10, 2, (s) => {
     creak(s, 0, 0.32, 92, 0.35);
@@ -235,14 +252,6 @@ export const THINGS = {
   ),
 
   // A fight: the water parts. A hard one, and a keeper, from further down.
-  "fight.begins": fx("effects", 1700, -7, 1, (s) =>
-    room(s, 1.4, 1300, -8, (d) => {
-      slosh(d, 0, 1.0, 420, 1100, 1.2, 7);
-      warmth(d, 0.05, hz("D3"), 0.35, 1.4, 0.4);
-      warmth(d, 0.05, hz("A3"), 0.35, 1.4, 0.35);
-      warmth(d, 0.2, hz("D4"), 0.35, 1.2, 0.25);
-    }),
-  ),
   "fight.hard": fx("effects", 2400, -4, 1, (s) =>
     room(s, 1.8, 1000, -7, (d) => {
       thud(d, 0, 78, 0.8, 0.8);

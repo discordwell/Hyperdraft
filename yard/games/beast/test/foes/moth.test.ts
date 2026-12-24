@@ -1,4 +1,4 @@
-// The Hall Moth (mechanics/cage/foes/moth.ts): whatever runs in, every loose moth flies in right behind it, and the last
+// The D-Class (mechanics/cage/foes/moth.ts): whatever runs in, every loose moth flies in right behind it, and the last
 // of them in slips out of a door he holds, in the rooms of the Yard on Hard that have one at the door.
 
 import { describe, expect, it } from "vitest";
@@ -8,7 +8,7 @@ import { MOTH_SLIPS, asShown, foeFight, lineOf, playIn, viewOf } from "../helper
 
 const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
-describe("the Hall Moth", () => {
+describe("the D-Class", () => {
   it("nerve 8, push 4: one scared moth brings the other two with it, with the Fright they have and no panic, each a run-in", () => {
     const f = foeFight(["moth", { key: "moth", fright: 2 }, "moth"], ["surprise"], { bars: 11, room: MOTH_SLIPS });
     const g = playIn(f, 0, 1);
@@ -16,7 +16,7 @@ describe("the Hall Moth", () => {
     expect([0, 1, 2].map((i) => [lineOf(g, i).fright, lineOf(g, i).panic, lineOf(g, i).push])).toEqual([[1, 0, 4], [8, 0, 4], [1, 0, 4]]);
     expect(cageEvents(g.events).filter((e) => e.startsWith("ran"))).toHaveLength(3);
     expect(g.signs).toEqual([0, 2].map((i) => ({ foe: f.things[i], kind: "follows", on: { thing: f.things[i] } })));
-    expect(g.said.map((x) => x.replace(/ \d+/, ""))).toEqual(["Hall Moth flies in right behind.", "Hall Moth flies in right behind."]);
+    expect(g.said.map((x) => x.replace(/ \d+/, ""))).toEqual(["D-Class runs in right behind.", "D-Class runs in right behind."]);
     // One bar short of the three of them: held, the door shuts on two, and the last one in slips out of its gap.
     expect(viewOf(g)).toMatchObject({ push: 12, bars: 11, gap: f.things[2], door: { short: 1, hold: 2, slips: [f.things[2]] } });
     const held = asShown(g, "hold");
@@ -28,7 +28,7 @@ describe("the Hall Moth", () => {
     expect(viewOf(f).door).toMatchObject({ short: 1, hold: 2, slips: [f.things[0]] });
     const held = asShown(f, "hold");
     expect(held).toMatchObject({ does: "shut", heads: 1 });
-    expect(held.said).toContain("Hall Moth slips out between the bars as the door shuts.");
+    expect(held.said).toContain("D-Class slips out between the bars as the door shuts.");
     expect([inside(held.after), lineOf(held.after, 0).fright]).toEqual([[], 4]);
     const shut = playIn(f, 0);
     expect(viewOf(shut).door).toMatchObject({ press: "shut", heads: 2 });
@@ -50,7 +50,7 @@ describe("the Hall Moth", () => {
     expect(asShown(f, "hold")).toMatchObject({ does: "shut", heads: 2 });
     const says = (room?: string) => viewOf(foeFight(["moth", "monitor"], [], room === undefined ? {} : { room })).things[0]!.foe!.says;
     expect(says()).not.toContain("slips");
-    expect(says(MOTH_SLIPS)).toContain("The last moth in slips out of a door you hold.");
+    expect(says(MOTH_SLIPS)).toContain("The last D-Class in slips out of a door you hold.");
   });
 
   it("goes in behind anything else, from in front of it and from behind", () => {
@@ -58,7 +58,7 @@ describe("the Hall Moth", () => {
     expect(inside(playIn(f, 0, 1))).toEqual([1, 0, 2]);
   });
 
-  it("stays out while nothing has run in, and one that Drain Hands hold stays until the hands run in", () => {
+  it("stays out while nothing has run in, and one that Fox Shield hold stays until the hands run in", () => {
     const f = foeFight([{ key: "hands", fright: 3 }, "moth", { key: "monitor", fright: 30 }], ["surprise", "surprise"]);
     expect(inside(f)).toEqual([]);
     const g = playIn(f, 0, 2);

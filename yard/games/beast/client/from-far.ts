@@ -2,9 +2,12 @@
 // two signs over its head, and what a card brings down on him where that is its last step.
 
 import type { Intent } from "../../../packages/shell/src/game.ts";
+import { actTwoThingId } from "../content/act2/things.ts";
 import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import type { CageThing, CageTold, PlayPreview, ThingAfter } from "./shape.tsx";
 import { thingFigure } from "./shape.tsx";
+
+export const SCP_1471: string = actTwoThingId("scp_1471");
 
 /** What stands on the stage: its feet, its height, and the foot of the sign over its head. */
 type Stood = { readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly intent: { readonly x: number; readonly y: number } };
@@ -20,7 +23,7 @@ export const blowOn = (x: Pick<CageThing, "uid" | "foe" | "inCage"> | null, told
 };
 
 /** How tall it is and how far up the floor it stands with all its steps to go, and right behind him, in his heights. */
-const AWAY = { tall: 0.3, up: 0.43 }, BEHIND_HIM = { tall: 1.38, up: 0.02 };
+export const AWAY = { tall: 0.3, up: 0.43 }, BEHIND_HIM = { tall: 1.38, up: 0.02 };
 /** Its skull's middle, how tall that is, and how far it reaches to the left and the right of its feet, in its own heights. */
 export const SKULL = { up: 0.77, high: 0.32, left: 0.16, right: 0.15 } as const;
 

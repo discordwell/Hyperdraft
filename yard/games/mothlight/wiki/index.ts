@@ -5,11 +5,12 @@
 // - `comesBack`: and each shape one of those bosses rises as. The boss's own page says that it comes back from the start,
 //   as its plate does; a shape's page, with its health and moves, opens once it has stood in front of the player.
 // - `differ`: the front page's word on what this game does that others do not.
-// - `drawn`, `files`: its cards, keepsakes and waters are drawn in code (client/art.tsx); its foes stand in files of their own.
+// - `drawn`, `files`: its waters and most of its cards are drawn in code (client/art.tsx); its foes, lanterns and finds stand in files of their own.
 // - `look`: the game's own inks and letters (look.ts).
 // - `own.caseParts`: who comes into a fight once its first foes have fallen (foes.ts).
 // - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
+import { readdirSync } from "node:fs";
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { GONE } from "../content/cards.ts";
 import { game } from "../content/index.ts";
@@ -19,10 +20,14 @@ import { caseParts, enemyParts } from "./foes.ts";
 import { FRONT, LOOK } from "./look.ts";
 
 const PICTURES = "yard/games/mothlight/client/pictures";
-/** Each foe as it stands in the fights, lit, from the file the last page shows it by (export-panels.mjs draws them), and the opening's first picture. */
+/** The game's own files of a kind, by the keys its content names them with. */
+const own = (kind: "card" | "relic", folder: string): Record<string, string> => Object.fromEntries(readdirSync(new URL(`../client/pictures/${folder}/`, import.meta.url)).map((file) => [`${kind}/moth_${file.slice(0, -5)}`, `${PICTURES}/${folder}/${file}`]));
+/** Each foe as it stands in the fights, lit, from the file the last page shows it by (export-panels.mjs draws them), the cards that are painted, every lantern and find, and the opening's first picture. */
 const files: Readonly<Record<string, string>> = {
   [FRONT]: `${PICTURES}/harbour.webp`,
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `${PICTURES}/cast/foe-${id}.webp`])),
+  ...own("card", "card"),
+  ...own("relic", "find"),
 };
 
 const comesBack: ComesBack = Object.fromEntries(

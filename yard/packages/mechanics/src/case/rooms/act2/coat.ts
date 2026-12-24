@@ -13,7 +13,8 @@ export const coatRule: RoomRule = {
   foes: {
     gone: (es, _s, _foe, { was }) => {
       const { who, step, less } = dataOf(es);
-      if (was.enemy === who) rewriteStep(es, { step: "key", key: step }, { grow: -less }, null);
+      // A coat comes off once, however often he gets up.
+      if (was.enemy === who && was.falls === undefined) rewriteStep(es, { step: "key", key: step }, { grow: -less }, null);
     },
   },
 };

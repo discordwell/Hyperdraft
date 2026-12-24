@@ -45,7 +45,7 @@ import { THINGS, windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
 import { WAYS, wentPast } from "./ways.ts";
-import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
+import { atTheDoor, hardBlowOf, hardWaveOf, risenBlowOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 import { saidIn } from "../said.ts";
@@ -53,8 +53,8 @@ import { saidIn } from "../said.ts";
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
 /**
- * A thing of the act: one of its own kinds (act3/things.ts), or one of another act's: Office Security, who is at the
- * gatehouse too, the Thing in the Old Wing, which is up the watchtower, and, on Hard alone, the Hall Moths and SCP-1048
+ * A thing of the act: one of its own kinds (act3/things.ts), or one of another act's: Red Right Hand, who is at the
+ * gatehouse too, SCP-4975, which is up the watchtower, and, on Hard alone, the D-Class and SCP-1048
  * with a bear of its, at the doors of the rooms that cost least (2026-12-23).
  */
 export type Foe = ActThreeThingKey | "security" | ActOneFoe;
@@ -70,7 +70,7 @@ const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/
 const RUTH = personOf("keeper");
 
 /**
- * The bible's speakers that are things of the fight: SCP-3125, the Thing from the Bottom (Act 3 cages it), SCP-035 and
+ * The bible's speakers that are things of the fight: SCP-3125, SCP-2662 (Act 3 cages it), SCP-035 and
  * the thing up the flagpole that answer him, and the Grey Man through his cell door at home (Act 1's thing). The Doorman
  * stays a person where he speaks in a scene: on the board he is the thing `gate_one`, then `gate_two`.
  */
@@ -342,7 +342,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes), comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -425,25 +425,30 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes ---------------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`). */
-function picturesOf(key: string, groups: readonly (readonly StoryLine[])[]): EndingSlot[] {
+/** A scene's lines as its pictures, each picture a list of lines, at most two (`EndingSays`), shown where `when` holds. */
+function picturesOf(key: string, groups: readonly (readonly StoryLine[])[], when: readonly Condition[] = []): EndingSlot[] {
   return groups.map((g) => {
     const two = g.map(lineOf);
     if (two.length === 0 || two.length > 2) throw new Error(`content/act3: a picture of ${key} says ${two.length} lines`);
     const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    return [{ when: [], panel: `scene/${key}`, says }];
+    return [{ when, panel: `scene/${key}`, says }];
   });
 }
 
 /** A scene's lines as its pictures, two at a time. */
-const panelsOf = (key: string, lines: readonly StoryLine[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)));
+const panelsOf = (key: string, lines: readonly StoryLine[], when?: readonly Condition[]): EndingSlot[] => picturesOf(key, Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(i * 2, i * 2 + 2)), when);
 
 /** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
 const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
 
-/** The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. */
+/** The Grey Man is in the block: the run's first act ended on him and on no other boss (act1/index.ts `SHUT_IN`). */
+const GREY_MAN_IN: readonly Condition[] = Object.values(actOne.SHUT_IN).flatMap((x) => (x === undefined ? [] : [{ cond: "flag" as const, flag: x.flag, set: false }]));
+/**
+ * The scene before the first row, his block with every door shut (`a3-home`): the one a run comes to by its row. The Grey
+ * Man speaks in it from his cell, so a run that shut in another boss goes straight on (2026-12-24).
+ */
 const HOME = sceneOf("a3-home");
-const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? []) }];
+const SCENES: readonly RowScene[] = [{ id: HOME.key, act: 3, row: rowOf(HOME), panels: panelsOf(HOME.key, HOME.lines ?? [], GREY_MAN_IN) }];
 
 /** The act's opening cutscene (story 8, `a3-open`): the yard at night, the gate held open; after the act's card. */
 const OPENING_LINES: readonly StoryLine[] = sceneOf("a3-open").lines ?? [];

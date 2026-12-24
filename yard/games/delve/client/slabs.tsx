@@ -21,11 +21,11 @@ import { HERO, type Fell, type Model, type OpenFace } from "./shape.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { REACH, struckAt, type DigRoom } from "./skin/digs.ts";
 import { tallOf as cellsTall } from "./skin/cast.ts";
-import type { Edge } from "./skin/remains.ts";
-import { liesAcross, type Cells, type Rock } from "./skin/rock.ts";
+import { fallsTo, type Edge } from "./skin/remains.ts";
+import { asideOf, liesAcross, type Cells, type Rock } from "./skin/rock.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
-import { fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table.tsx";
+import { BOSSES, fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table.tsx";
 import { OUT } from "./taken.tsx";
 import { BREAKS, WON, atParting } from "./won.tsx";
 import { PRESS, enamel } from "./enamel.ts";
@@ -60,11 +60,27 @@ export type WonNeeds = { readonly n: number; readonly least: { readonly w: numbe
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * Math.min(1, Math.max(0, u));
 
-/** The desk's room: the fight's own layout, with nothing on it but her and the one who fell. */
+/** The fight's own layout, with nothing on it but her and those who stood with the one who fell last, and he. */
+function stoodIn(size: DesignBox["size"], form: "desk" | "phone", fell: Fell | null) {
+  const of = fell?.of ?? 1, foes = Array.from({ length: of }, () => fell?.enemy ?? "");
+  const l = fightLayout({ size, form }, foes.map((_, i) => i + 1), 0, 4, 8, fell === null ? {} : { foes: foes.map((e) => figureAspect(look.figureArt(e))), heavy: foes.map((e) => weightOf(e) !== "medium"), tall: foes.map(tallOf) }, Math.max(of, fell?.pack ?? 0), of);
+  return { l, her: l.figures[0]!, he: l.figures[1 + (fell?.i ?? 0)] ?? l.figures[0]! };
+}
+
+/**
+ * How far across the page the middle of what lies there of the one she felled is, where it is so `tall`: a boss lies where its own
+ * fall left it, in the shape it fell into (2026-12-24, as asked: "He lies where he fell"), anyone else is thrown there by the
+ * last blow (last-fell.tsx).
+ */
+function fellAt({ l, he }: ReturnType<typeof stoodIn>, enemy: string, tall: number): number {
+  if (BOSSES[enemy] === undefined) return he.feet.x;
+  const art = look.figureArt(enemy), unit = unitOf(l.stage);
+  return l.stage.x + fallsTo(art, he.feet.x - l.stage.x, he.height, { w: l.stage.w, unit }) + asideOf(art, Math.round(tall / unit)) * unit;
+}
+
+/** The desk's room. */
 export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonNeeds): WonPlaces {
-  const of = fell?.of ?? 1, foes = Array.from({ length: of }, () => fell?.enemy ?? ""), known = fell !== null;
-  const l = fightLayout({ size, form: "desk" }, foes.map((_, i) => i + 1), 0, 4, 8, known ? { foes: foes.map((e) => figureAspect(look.figureArt(e))), heavy: foes.map((e) => weightOf(e) !== "medium"), tall: foes.map(tallOf) } : {}, of, of);
-  const { w, h } = overBelt(size, "desk"), unit = unitOf(l.stage), her = l.figures[0]!, he = l.figures[1 + (fell?.i ?? 0)] ?? her;
+  const known = fell !== null, stood = stoodIn(size, "desk", fell), { l, her, he } = stood, { w, h } = overBelt(size, "desk"), unit = unitOf(l.stage);
   const k = Math.max(1, Math.round(her.height / unit)) / cellsTall("hero"), home = her.feet.x / unit, face = home + REACH * k, sill = 10;
   const ground = l.ground, foot = ground - sill * unit, from = Math.round(face) - 3;
   const wayW = Math.round(mix(108, 150, (w - 1024) / 416)), wayH = Math.min(foot - 56, Math.round(wayW * 1.4));
@@ -76,10 +92,10 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const ledge = l.bandTop, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + CUT * unit);
   // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole and him who waits by it (digon.tsx): before it, or right of it where there is no room for that.
   const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(500, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
-  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && (under + whole.h > pitY - unit || he.feet.x - whole.w / 2 < pitX + pitW - 30);
+  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && (under + whole.h > pitY - unit || (known ? fellAt(stood, fell.enemy, he.height) : he.feet.x) - whole.w / 2 < pitX + pitW - 30);
   const tall = he.height * Math.min(1, (front - under) / Math.max(1, whole.h), beside ? (w - right) / Math.max(1, whole.w) : 1);
   const body = known ? lieIn(fell.enemy, tall, unit) : NOBODY, lieY = Math.round(Math.max(ground, Math.min(front, under + body.h)));
-  const lieX = beside ? Math.max(he.feet.x, Math.min(right + body.w / 2, w - body.w / 2)) : he.feet.x;
+  const there = known ? fellAt(stood, fell.enemy, tall) : he.feet.x, lieX = beside ? Math.max(there, Math.min(right + body.w / 2, w - body.w / 2)) : there;
   return {
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high, ledge, from, foot, way,
@@ -90,28 +106,31 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   };
 }
 
-const NOBODY = { w: 0, h: 0 };
+const NOBODY = { w: 0, h: 0, left: 0, right: 0 };
 /** How much room the one she felled takes as it lies, in px. */
-function lieIn(enemy: string, tall: number, unit: number): { readonly w: number; readonly h: number } {
-  const { w, h } = liesAcross(look.figureArt(enemy), Math.round(tall / unit));
-  return { w: w * unit, h: h * unit };
+function lieIn(enemy: string, tall: number, unit: number): typeof NOBODY {
+  const { w, h, left, right } = liesAcross(look.figureArt(enemy), Math.round(tall / unit));
+  return { w: w * unit, h: h * unit, left: left * unit, right: right * unit };
 }
 
-/** A phone's room `size` large: where phone/pages.tsx `wonLayout` stands the things, with the same room painted round them. `r`: its rects. */
-export function phonePlaces(size: DesignBox["size"], fell: Fell | null, r: { readonly offers: readonly Rect[]; readonly way: Rect | null; readonly pit: Rect | null; /** Her tiles' row, over which he lies. */ readonly forge: Rect | null; readonly plate: Rect; readonly ground: number; readonly sill: number }): WonPlaces {
+/** A phone's room, over the belt of a page `box` large: where phone/pages.tsx `wonLayout` stands the things, with the same room painted round them. `r`: its rects. */
+export function phonePlaces(box: DesignBox["size"], fell: Fell | null, r: { readonly offers: readonly Rect[]; readonly way: Rect | null; readonly pit: Rect | null; /** Her tiles' row, over which he lies. */ readonly forge: Rect | null; readonly plate: Rect; readonly ground: number; readonly sill: number }): WonPlaces {
   const under = (x: Rect, by = 0): Rect => ({ x: x.x - by, y: x.y - by, w: x.w + 2 * by, h: x.h + 2 * by });
-  const unit = 2, h = size.h, ground = r.ground, ledge = ground + 14, tall = Math.min(150, Math.round(ground * 0.6)), k = Math.round(tall / unit) / cellsTall("hero");
+  const size = overBelt(box, "phone"), unit = 2, h = size.h, ground = r.ground, ledge = ground + 14, tall = Math.min(150, Math.round(ground * 0.6)), k = Math.round(tall / unit) / cellsTall("hero");
   const home = (SIDE_W + tall * 0.33) / unit, face = home + REACH * k, sill = r.sill / unit, first = r.offers[0]?.x ?? size.w / 2, mid = r.offers.length === 0 ? size.w / 2 : (first + r.offers.at(-1)!.x + r.offers.at(-1)!.w) / 2;
   // The dark way's crown stands clear of the page's top (2026-12-23, asked for).
   const crown = 12, out = r.way === null ? { x: size.w - 160, y: 4, w: 150, h: ground - r.sill - 4 } : under(r.way), way = { ...out, y: out.y + crown, h: out.h - crown };
   // He lies under the slabs, his head whole, as large as the room there has him; on a phone too short for him not at all.
-  const slabs = Math.max(0, ...r.offers.map((x) => x.y + x.h)) + 6, foot = Math.min((r.forge?.y ?? size.h) - 6, ground + 48), stood = tall * 0.9, body = fell === null ? 0 : lieIn(fell.enemy, stood, unit).h;
-  const room = body === 0 ? 1 : Math.min(1, (foot - slabs) / body), fits = room < 0.35 ? 0 : room;
+  const slabs = Math.max(0, ...r.offers.map((x) => x.y + x.h)) + 6, foot = Math.min((r.forge?.y ?? size.h) - 6, ground + 48), stood = tall * 0.9, body = fell === null ? NOBODY : lieIn(fell.enemy, stood, unit);
+  const room = body.h === 0 ? 1 : Math.min(1, (foot - slabs) / body.h), fits = room < 0.35 ? 0 : room;
+  // As near to where he fell as the slabs over him go (2026-12-24: he lay in their middle, wherever that was).
+  const ends = r.offers.length === 0 ? null : [first + body.left * fits, r.offers.at(-1)!.x + r.offers.at(-1)!.w - body.right * fits] as const;
+  const lieX = fell === null || ends === null || ends[0] > ends[1] ? mid : Math.max(ends[0], Math.min(ends[1], fellAt(stoodIn(box, "phone", fell), fell.enemy, stood * fits)));
   return {
     room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high: ground + 10, ledge, foot: ground - r.sill, way, from: Math.round(Math.min(face - 3, first / unit - 12)),
     offers: r.offers, plate: r.plate, pit: r.pit === null ? null : under(r.pit, 4),
-    lies: { x: mid, y: Math.max(ground, Math.min(foot, slabs + body * fits)), tall: stood * fits },
+    lies: { x: lieX, y: Math.max(ground, Math.min(foot, slabs + body.h * fits)), tall: stood * fits },
   };
 }
 const SIDE_W = 10;

@@ -85,6 +85,9 @@ it("draws one who does nothing as the pause, whatever the reason, and over one w
   // The Flatfoot looks the other way on his second turn; Agnes Bloor stands at the counter all night.
   expect(rows("last_call_at_the_gilded_bell", 2)).toEqual(["fist", "fist", "hesitate"]);
   expect(rows("nobody_move", 2)).toEqual(["gun"]);
+  // Regression (2026-12-24): of the men who wait in line on the stairs only one who came along with the five wore it.
+  expect(rows("five_on_the_stairs", 2)).toEqual(["fist", "hesitate", "hesitate", "hesitate", "hesitate"]);
+  expect(rows("after_hours_at_lindauers", 2)).toEqual(["hesitate", "hesitate", "reach"]);
 });
 
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
@@ -103,6 +106,17 @@ it("a man's row too long for his place stands in two lines before it is drawn sm
   expect(at(62, 86, 88, file(410, 160))).toEqual({ lines: 2, natural: 86, k: 72 / 86, from: 416 });
   expect(at(62, 86, 88, file(460, 130))).toEqual({ lines: 2, natural: 86, k: 70 / 80, from: 400 });
   expect(at(62, 86, 88, file(460, 160))).toEqual({ lines: 1, natural: 154, k: 88 / 154, from: 400 });
+});
+
+// Regression (seen on a phone, 2026-12-24): with six men at the Women at the Gate the gunman's 3x7 and his Grit stood at
+// half their size, side by side.
+it("two signs of what a man does now stand over one another where side by side they would be drawn small", () => {
+  const at = (own: number, tail: number, w: number, foot = 200) => rowFit({ own, tail, line: 37, high: 80, loose: true }, 6, { x: 400, w, foot }, 24, [{ x: 0, y: 0, w: 844, h: 90 }]);
+  expect(at(66, 62, 70)).toEqual({ lines: 2, natural: 66, k: 1, from: 400 });
+  // Side by side where that is nearly their size, however close to the next man's, and where there is no room over them.
+  expect(at(66, 62, 134)).toEqual({ lines: 1, natural: 134, k: 1, from: 400 });
+  expect(at(66, 62, 110)).toMatchObject({ lines: 1, natural: 134 });
+  expect(at(66, 62, 70, 128).lines).toBe(1);
 });
 
 describe("an intent's chips", () => {
@@ -231,6 +245,20 @@ describe("an intent's chips", () => {
     expect(away()).toEqual([true]);
     store.timeline.finish();
     expect(away()).toEqual([false]);
+  });
+
+  // Regression (the truth test's long run, 2026-12-24): on Dips on the Trolley the coin at the heart said −21, the points
+  // that were not blocked, and $42 went.
+  it("says the money that goes in place of health as the purse then loses it, and what is left of it once the purse is empty", () => {
+    const two = end(noir, firstTurnState(noir, "dips_on_the_trolley_act1"));
+    for (const gold of [200, 5]) {
+      const s = structuredClone(two);
+      s.run.gold = gold;
+      const heart = heartOf(endTurnPlan(noir, s, "")!, encOf(s), String)!, after = end(noir, s);
+      expect([heart.gold, heart.loss]).toEqual([gold - after.run.gold, s.run.hp - after.run.hp]);
+      expect(heart.gold).toBeGreaterThan(0);
+      expect(heart.tip.line).not.toContain("Block");
+    }
   });
 
   it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {

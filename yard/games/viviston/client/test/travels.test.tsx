@@ -12,12 +12,12 @@ class El {
   matches(): boolean { return false; }
 }
 const TITLE: Seat = { at: { x: 800, y: 300 }, long: 1500 }, FIGHT: Seat = { at: { x: 700, y: 600 }, long: 1000 };
-const page = { dark: true, left: new El(), frames: [] as (() => void)[], now: 0 };
+const page = { dark: true, root: new El(), left: new El(), frames: [] as (() => void)[], now: 0 };
 beforeEach(() => {
-  Object.assign(page, { dark: true, left: new El(), frames: [], now: 0 });
+  Object.assign(page, { dark: true, root: new El(), left: new El(), frames: [], now: 0 });
   vi.stubGlobal("HTMLElement", El); vi.stubGlobal("innerWidth", 1728); vi.stubGlobal("innerHeight", 934); vi.stubGlobal("addEventListener", () => undefined); vi.stubGlobal("removeEventListener", () => undefined);
   vi.stubGlobal("requestAnimationFrame", (go: () => void) => page.frames.push(go)); vi.stubGlobal("cancelAnimationFrame", () => { page.frames = []; }); vi.spyOn(performance, "now").mockImplementation(() => page.now);
-  vi.stubGlobal("document", { hidden: false, body: new El(), getElementById: () => null, querySelector: (q: string) => (q.startsWith(".hf-dark") && page.dark ? new El() : null), querySelectorAll: (q: string) => (q.startsWith("#hf-leaving") ? [page.left] : []) });
+  vi.stubGlobal("document", { hidden: false, documentElement: page.root, body: new El(), getElementById: () => null, querySelector: (q: string) => (q.startsWith(".hf-dark") && page.dark ? new El() : null), querySelectorAll: (q: string) => (q.startsWith("#hf-leaving") ? [page.left] : []) });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 /** Lets so many ms go by, a picture every 16. */
@@ -32,4 +32,12 @@ it("stays where she was, and the page she leaves with her, until the fight comes
   expect(travels.drawn).toEqual(TITLE); expect(layers.her.style["transform"]).toBe("translate(0.00px, 0.00px) scale(1.00000)"); expect(page.left.moves).toEqual(["pause"]);
   page.dark = false; goes(2000);
   expect(page.left.moves.slice(0, 2)).toEqual(["pause", "play"]); expect(travels.goes).toBe(false); expect(drawn.at(-1)).toEqual(FIGHT);
+});
+
+// On a slow line she would have gone under the picture of the title, and nobody had seen it (2026-12-24).
+it("does not set out while the shell's picture of the page she leaves lies over the next", () => {
+  const layers = { water: new El(), sheet: new El(), hold: new El(), her: new El(), front: new El() }, travels = new Travels(() => layers as never, () => undefined);
+  travels.stands(TITLE); page.root.dataset["waits"] = ""; travels.turns(FIGHT, true); travels.stands(FIGHT); page.dark = false; goes(3000);
+  expect([travels.goes, travels.drawn]).toEqual([true, TITLE]); expect(page.left.moves).toEqual(["pause"]);
+  delete page.root.dataset["waits"]; goes(2000); expect([travels.goes, travels.drawn]).toEqual([false, FIGHT]);
 });

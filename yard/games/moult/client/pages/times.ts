@@ -17,6 +17,8 @@ export const WRITES = { pen: 400, paint: 100, stands: 60 } as const;
 export const WRITES_MS = WRITES.pen + WRITES.paint + WRITES.stands;
 /** The pearls it paid: the first rises after so long, when the leaf is off what lies there, the next so long after it, each so long on the way; and how long the purse counts. Each is seen by itself, up to `most`; the rest go in with the last. */
 export const PEARL = { most: 8, after: 300, apart: 55, goes: 440, counts: 320 } as const;
+/** What she pays goes over the page to the dealer: each pearl so long on the way, as far apart as those she is paid. */
+export const PAYS_MS = 360;
 export const pearlsSeen = (n: number): number => Math.min(PEARL.most, Math.abs(n));
 /** A jar that lay in a fight's litter goes to its place on the bar once the pearls are in: it rises after so long, the next so long after it, each so long on the way. */
 export const JAR = { after: 900, apart: 260, goes: 620, lands: 260 } as const;

@@ -66,6 +66,10 @@ function one(op: Op, w: Ways): void {
     case "thisTurn": if (op.rule === "both") w.give += 1.5; else if (op.rule === "hand") w.back += CARD * 2; else if (op.rule === "block") w.save += HALF; else w.notes.push(op.rule === "paired" ? "draws Paired" : "symbols wild"); break;
     case "setPaired": w.notes.push(op.all === true ? "hand Paired" : "draws Paired"); break;
     case "comeBack": w.back += CARD; break;
+    case "changePlaces": { const apart = noir.content.economy.energy - noir.content.tuning.spendLimit; w.give += apart * PITCH; if (op.up !== true) w.pays += apart * ENERGY; break; }
+    case "spendBeside": w.give += (op.sides === "both" ? 1.6 : 1) * PITCH; break;
+    case "takeSymbols": w.pays += usually({ count: "torn" }); w.notes.push("symbols off the case"); break;
+    case "putSymbolsBack": w.back += usually({ count: "torn" }); break;
     case "takeBack": w.back += 2 * (CARD + (op.free === true ? ENERGY : 0)); break;
     case "giveBack": w.back += CARD * 2; break;
     case "topdeck": w.notes.push("puts cards back"); break;
@@ -141,6 +145,7 @@ function standing(p: Passives): Ways {
     case "symbolIsWild": case "symbolTwice": w.save += aTurn(`cardSpent:${m.symbol}`) * HALF; break;
     case "spendFromWindow": w.save += CARD * 0.5; break;
     case "enemyStatusesStay": case "statusesStay": w.save += HALF; break;
+    case "drunkSweep": w.size += (aTurn("cardMissed") || 0.4) * m.times; w.notes.push("a miss hits all"); break;
     case "scryBonus": case "drinkScries": w.notes.push("looks"); break;
     case "hideIntents": w.notes.push("intents hidden"); w.pays += 0.25; break;
     case "economy": if ((m.delta ?? 0) < 0 || m.set === 0) w.notes.push(m.field === "offerSize" ? "a card fewer to choose of" : m.field === "offDutyPerAct" ? "a day off an act" : m.field === "healAfterCase" ? "no healing after a case" : m.field); break;

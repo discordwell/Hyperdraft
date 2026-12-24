@@ -1,5 +1,5 @@
 // What she has, on the kerb of every page between fights (kerb.tsx; docs/yard/only-skating/frame.md, section 1), left to
-// right: her health as the page's largest number with its plasters, her coin in nuts, what she owes the gods and what they
+// right: her health as the page's largest number with its plasters, her coin, what she owes the gods and what they
 // gave her, and her parts (`STANDS`). Each says itself when pointed at, and carries the same names on the page as in a
 // fight, by which what flies finds it (takings.tsx). The deck, the map, the wiki and the radio stand at the page's top
 // (corner.tsx); the act and its place are said by the map there.
@@ -16,9 +16,10 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
-import { Price } from "./cost.tsx";
+import { Price, deedWide } from "./cost.tsx";
 import { KerbSign, KerbStone, Plasters, STENCIL, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
+import { MARK_H } from "./marks.tsx";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
 import type { Model, Shape, SkateObs } from "./shape.tsx";
@@ -59,7 +60,7 @@ function Said(props: { readonly tip: TipWords; readonly label: string; readonly 
 }
 
 /** Her coin, and after it what she owes and what she was given for it (`gods` false: they stand elsewhere). */
-export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly gods?: boolean; /** Its number and its nuts have their feet on one line. */ readonly stands?: boolean; /** How much of the row what she owes may take. */ readonly wide?: number }) {
+export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly gods?: boolean; /** Its number and its picture have their feet on one line. */ readonly stands?: boolean }) {
   const { o, s } = props, m: Model = props.model, phone = props.box.form === "phone";
   // The coin as the replay has folded it, as the health is: a loot takes it on the blow.
   const gold = m.view?.gold ?? o.run.gold;
@@ -70,36 +71,39 @@ export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly 
         purse={(waits) => (
           <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}>
             <Said label={`Coin ${gold}`} gap={phone ? 3 : props.stands === true ? s.sign * 0.18 : 5} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} style={{ marginLeft: s.gap * (phone ? 0.6 : 1.4), ...(props.stands === true ? { alignItems: "flex-end" } : {}) }}>
-              <KerbSign of="nuts" w={s.sign} h={s.sign} />
+              <KerbSign of="coins" w={s.sign} h={s.sign} />
               <span data-value-of={VALUE.gold} style={{ ...STENCIL, ...room(phone ? 2 : 3), ...(props.stands === true ? FOOT : {}), fontSize: s.n }}>{gold}</span>
             </Said>
           </span>
         )}
       />
-      {props.gods !== false && <Owed o={o} s={s} {...(props.wide === undefined ? {} : { wide: props.wide })} />}
+      {props.gods !== false && <Owed o={o} s={s} />}
     </>
   );
 }
 
 /** How many debts she owes, and her blessings, one mark a god. */
-export function Owed(props: { readonly o: SkateObs; readonly s: Sizes; /** How high each is, in design px: in a fight, by her numbers there. */ readonly h?: number; /** The room they have; where it does not hold a mark a god, her blessings are one count. */ readonly wide?: number }) {
-  const { gods, screen } = props.o, phone = useForm() === "phone", few = godsAsOne(gods, props.wide ?? Infinity), h = props.h ?? props.s.n * 0.8;
+export function Owed(props: { readonly o: SkateObs; readonly s: Sizes; /** How high each is, in design px: in a fight, by her numbers there. */ readonly h?: number; /** Her blessings are one count, where a mark a god has no room. */ readonly few?: boolean }) {
+  const { gods, screen } = props.o, phone = useForm() === "phone", h = props.h ?? props.s.n * 0.8;
   // In a fight a debt is a mark on her, which what a card does to it finds by her name.
   const on = screen.view === "encounter" ? { "data-status-of": FIG.hero, "data-status": "debt" } : {};
   return (
     <span style={{ display: "contents", ...unit(1) }}>
       {gods.owed.length > 0 && <span style={ROW} {...on}>{phone ? <PhoneDebts gods={gods} /> : <DebtCount gods={gods} h={h} />}</span>}
-      {phone || few ? <PhoneBlessings gods={gods} /> : <Blessings gods={gods} h={h} />}
+      {phone || props.few === true ? <PhoneBlessings gods={gods} /> : <Blessings gods={gods} h={h} />}
     </span>
   );
 }
-/** What one god's mark asks, with how many of his she has; what her blessings ask as one count; and what a debt's count does. */
-const GOD_W = 46, ONE_COUNT = 120, DEBT_W = 66;
-const godsAsOne = (gods: SkateObs["gods"], wide: number): boolean => blessingsByGod(gods).length * GOD_W > wide;
-/** The room `Owed` takes of `wide` px. */
-export function owedW(gods: SkateObs["gods"], wide: number): number {
-  const by = blessingsByGod(gods).length;
-  return (gods.owed.length > 0 ? DEBT_W : 0) + (by === 0 ? 0 : godsAsOne(gods, wide) ? ONE_COUNT : by * GOD_W);
+/**
+ * The room `Owed` takes, its marks `h` px high, `gap` between what she owes and what she was given. Regression (Act 3's
+ * reward pages, 2026-12-24): a mark counted 46 px whatever it said, and with how many of a god's she has it is half as wide
+ * again, so her first parts lay on the last of three.
+ */
+export function owedW(gods: SkateObs["gods"], h: number, few: boolean, gap: number): number {
+  const by = blessingsByGod(gods), held = by.reduce((n, x) => n + x.held.length, 0);
+  const owes = gods.owed.length === 0 ? 0 : deedWide(h, 1, 1);
+  const given = by.length === 0 ? 0 : few ? deedWide(MARK_H.phone, by.length, held > by.length ? 1 : 0) + 8 : by.reduce((w, x) => w + deedWide(h, 1, x.held.length > 1 ? 1 : 0), 8 * (by.length - 1));
+  return owes + given + (owes > 0 && given > 0 ? gap : 0);
 }
 
 /** From one part of hers to the next, in `wide` px: beside each other, or laid over each other. */
@@ -144,8 +148,8 @@ export function KerbRow(props: { readonly o: SkateObs; readonly style: CSSProper
  * the wiki and the radio stand at the page's top right (corner.tsx).
  */
 export const STANDS = {
-  desk: { foot: 20, hp: { x: 28, f: 80, gap: 14, to: 286, plaster: 56 }, nuts: { x: 367, sign: 38, f: 30 }, gods: 465, parts: { x: 868, px: 56, step: 64, clear: 14 } },
-  phone: { foot: 6, hp: { x: 10, f: 43, gap: 6, to: 140, plaster: 35 }, nuts: { x: 156, sign: 25, f: 24 }, gods: 216, parts: { x: 424, px: 24, step: 44, clear: 6 } },
+  desk: { foot: 20, hp: { x: 28, f: 80, gap: 14, to: 286, plaster: 56 }, coins: { x: 367, sign: 38, f: 30 }, gods: 465, parts: { x: 868, px: 56, step: 64, clear: 14 } },
+  phone: { foot: 6, hp: { x: 10, f: 43, gap: 6, to: 140, plaster: 35 }, coins: { x: 156, sign: 25, f: 24 }, gods: 216, parts: { x: 424, px: 24, step: 44, clear: 6 } },
 } as const;
 
 /** Its feet on that line. */
@@ -171,24 +175,34 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
   );
 }
 
+/** The room her parts keep where they are only their number. */
+const COUNT_W = 64;
+/** Where her `n` parts begin, where they `end` and what room they have, and how her marks of the gods stand before them: `high`, and one count for all (`few`) where a mark a god leaves the parts none. */
+export function kerbLay(box: ViewProps<Shape>["box"], gods: SkateObs["gods"], n: number) {
+  const phone = box.form === "phone", k = phone ? 1 : unitOf(box), at = STANDS[phone ? "phone" : "desk"], { clear, px, step, x } = at.parts;
+  const high = phone ? MARK_H.phone : 42 * k, end = box.size.w - tailW(box) - undoRoom(box) - clear * k;
+  const past = (few: boolean): number => at.gods * k + owedW(gods, high, few, clear * k) + 2 * clear * k;
+  const few = phone || past(false) + (n === 0 ? 0 : COUNT_W * k) > end;
+  // Her parts stand where they do on every page, nearer her other things only where a narrow page has no room for them there.
+  const from = Math.max(past(few), Math.min(x * k, end - (px + Math.max(0, n - 1) * step) * k));
+  return { from, end, wide: Math.max(px * k, end - from), few, high };
+}
+
 /** What is on the kerb of every page between fights. */
 export function KerbBar(props: ViewProps<Shape>) {
   useBarStands();
   const m = props.model, o = pageObs(m);
   if (o === null) return null;
   const { box } = props, { size } = box, form = box.form ?? "desk", phone = form === "phone", k = phone ? 1 : unitOf(box), kerb = kerbOf(box), h = kerb.iron + kerb.stone, at = STANDS[form];
-  const end = tailW(box) + undoRoom(box) + at.parts.clear * k, owed = owedW(o.gods, Infinity);
-  // Her parts stand where they do on every page, nearer her other things only where a narrow page has no room for them there.
-  const n = o.run.relics.length, asks = at.parts.px * k + Math.max(0, n - 1) * at.parts.step * k;
-  const from = Math.max(at.gods * k + owed + 2 * at.parts.clear * k, Math.min(at.parts.x * k, size.w - end - asks)), wide = Math.max(at.parts.px * k, size.w - end - from);
-  const s: Sizes = { edge: 0, gap: 0, hp: 0, plaster: 0, wide: 0, n: at.nuts.f * k, sign: at.nuts.sign * k, part: at.parts.px * k };
+  const n = o.run.relics.length, { from, end, wide, few, high } = kerbLay(box, o.gods, n);
+  const s: Sizes = { edge: 0, gap: 0, hp: 0, plaster: 0, wide: 0, n: at.coins.f * k, sign: at.coins.sign * k, part: at.parts.px * k };
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1 }}>
       <KerbStone {...kerb} />
-      <KerbRow o={o} style={{ left: 0, top: 0, width: size.w, height: h, alignItems: "flex-end", gap: at.parts.clear * k, padding: `0 ${size.w - (n === 0 ? size.w - end : from)}px ${at.foot * k}px ${at.gods * k}px` }}>
+      <KerbRow o={o} style={{ left: 0, top: 0, width: size.w, height: h, alignItems: "flex-end", gap: at.parts.clear * k, padding: `0 ${size.w - (n === 0 ? end : from)}px ${at.foot * k}px ${at.gods * k}px` }}>
         <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} healed={m.rest?.heal} k={k} />
-        <span style={{ ...stood(at.nuts.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
-        <Owed o={o} s={s} h={42 * k} wide={from - at.gods * k} />
+        <span style={{ ...stood(at.coins.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
+        <Owed o={o} s={s} h={high} few={few} />
         <BehindItem o={o} />
         <span style={{ ...stood(from, at.foot * k) }}>
           <PartsRow o={o} pops={m.pops ?? []} px={at.parts.px * k} wide={wide} />

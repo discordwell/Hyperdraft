@@ -6,11 +6,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, pagesShown, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import { stillSize } from "../node/pictures.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { FILES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, rounded, rowsOf, standEarly, startScript } from "../src/app/early.ts";
+import { FILES_MS, PICTURES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftBuild, leftStills, markupAt, rounded, rowsOf, standEarly, startScript, takes } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import { startsHere } from "../src/app/starts.ts";
@@ -36,7 +36,7 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
 /** What would ask the network for something: an address that is neither a drawing's mark, nor written out in the page itself, nor a place in it. */
-const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#))|<link\b|@import/;
+const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#|%23))|<link\b|@import/;
 
 describe("the title before the script", () => {
   // Regression (2026-12-24): a title that brings its own letters written out in its rules was taken for one that asks for them.
@@ -54,10 +54,11 @@ describe("the title before the script", () => {
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [2560, 1080], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const starts = startsHere({ game: client });
-    const shown = other.shownOn([other.titleOf(client, NEW, false, true), ...(starts ? [] : [other.newRunOf(client, FIRST_RUN)])], seen.flatMap(([w, h]) => {
+    const boxes = seen.flatMap(([w, h]) => {
       const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.titleFills ?? client.fillsWindow === true);
       return fit.ok ? [fit.box] : [];
-    }));
+    });
+    const shown = other.shownOn(pagesShown(client as never, other), boxes);
     const pictures = [...shown.pictures.keys()];
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
     const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
@@ -66,6 +67,8 @@ describe("the title before the script", () => {
     const stood = new Set<string>();
     const newRuns: readonly Asked[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }];
     const kepts: readonly (Kept | Asked)[] = [...(starts ? [] : newRuns), NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }, { save: "won", runs: 3, streak: true, device: null }];
+    const none = kepts.filter((kept) => "runs" in kept).flatMap((kept) => [...other.shownOn([other.titleOf(client, kept, false, true)], boxes.slice(0, 1)).pictures.keys()].filter((url) => !pictures.includes(url)));
+    expect(none, `${id}'s pictures with no small copy`).toEqual([]);
     let drawn = 0;
     for (const [w, h] of seen) {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
@@ -130,6 +133,12 @@ describe("the title before the script", () => {
   });
 
   // Regression (2026-12-23): DELVE!'s blocks are a drawing in its page's own rules, whose quotes React leaves as they are, and its first title had no name.
+  // Regression (2026-12-24): what one part of an <img>'s own drawing names of another was blanked as a file's address is, and a title's round signs stood square until the script came.
+  it("leaves a drawing an <img> holds as it is, with what its parts name of one another", () => {
+    const img = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg><g clip-path="url(#in)" fill="url(#rim)"/></svg>')}"/>`;
+    expect(quietMarkup(img)).toEqual({ text: img, drawings: [] });
+  });
+
   it("keeps a drawing in the page's own rules", () => {
     const rules = (picture: string) => `h1{background:url("${picture}") 0 0/100% 100% no-repeat}`;
     const { text, drawings } = quietMarkup(renderToStaticMarkup(createElement("style", null, rules(`data:image/svg+xml,${encodeURIComponent("<svg/>")}`) + rules("/b.png"))));
@@ -273,7 +282,7 @@ describe("the small copies of its pictures", () => {
     vi.stubGlobal("document", { baseURI: "https://a.example/play/game/index.html" });
     vi.stubGlobal("yardEarly", undefined);
     expect(leftStills()).toEqual({});
-    standEarly({ ns: tiny.ns, skin: tiny.skin.skins[0].id, drawings: ["<svg/>", "data:image/webp;base64,AA=="], stills: { "./assets/hall-1.webp": 1 } } as unknown as EarlyTitles, null as unknown as HTMLElement);
+    standEarly({ ns: tiny.ns, skin: tiny.skin.skins[0].id, drawings: ["<svg/>", "data:image/webp;base64,AA=="], stills: { "./assets/hall-1.webp": 1 }, weighs: { "./assets/hall-1.webp": 90 } } as unknown as EarlyTitles, null as unknown as HTMLElement);
     expect(leftStills()).toEqual({ "https://a.example/play/game/assets/hall-1.webp": "data:image/webp;base64,AA==" });
   });
 });
@@ -291,24 +300,26 @@ describe("its pictures themselves", () => {
   const page = (...places: ReturnType<typeof place>[]) => ({ querySelectorAll: () => places }) as unknown as ParentNode;
   /** The pictures asked for, in order, and what brings one or loses it. */
   function line() {
-    const asked: { readonly src: string; readonly comes: () => Promise<void>; readonly fails: () => Promise<void> }[] = [];
+    const asked: { readonly src: string; readonly now: () => string; readonly comes: () => Promise<void>; readonly fails: () => Promise<void> }[] = [];
     vi.stubGlobal("Image", class {
       src = "";
+      removeAttribute = () => void (this.src = "");
       decode = () =>
         new Promise<void>((ok, no) => {
           const settle = (how: () => void) => () => (how(), new Promise<void>((on) => setTimeout(on, 0)));
-          asked.push({ src: this.src, comes: settle(ok), fails: settle(() => no(new Error("lost"))) });
+          asked.push({ src: this.src, now: () => this.src, comes: settle(ok), fails: settle(() => no(new Error("lost"))) });
         });
     });
     return asked;
   }
 
   // Regression (2026-12-24): the script asked for them, and a title stood in its blurred copies until it had come and run.
-  it("are asked for as the title stands, once each, and come over their copies in the same place", async () => {
+  it("are asked for before the script stands, once each, and come over their copies in the same place", async () => {
     const asked = line();
     const pictures = comingPictures({ [HALL]: COPY });
     const [one, over, drawing] = [place(), place(), place("data:image/svg+xml,x")];
     pictures.show(page(one, over, drawing));
+    pictures.ask();
     expect(asked.map((a) => a.src)).toEqual([HALL]);
     expect(pictures.left()).toEqual({ here: [], coming: [expect.objectContaining({ src: HALL })] });
     await asked[0]!.comes();
@@ -323,6 +334,7 @@ describe("its pictures themselves", () => {
   it("stand at once on a page drawn anew once they are here, and a lost one leaves its copy", async () => {
     const asked = line();
     const pictures = comingPictures({ [HALL]: COPY });
+    pictures.ask();
     pictures.show(page(place()));
     await asked[0]!.fails();
     const lost = place();
@@ -330,6 +342,7 @@ describe("its pictures themselves", () => {
     expect(lost).toMatchObject({ src: "", moves: [] });
     expect(pictures.left().here).toEqual([]);
     const other = comingPictures({ [HALL]: COPY });
+    other.ask();
     other.show(page(place()));
     await asked[1]!.comes();
     const again = place();
@@ -338,10 +351,27 @@ describe("its pictures themselves", () => {
     expect(asked).toHaveLength(2);
   });
 
+  it("wait for their turn on the line, are known by their weight until they are here, and give it up as he goes on from the title", async () => {
+    const asked = line(), DOOR = "data:image/webp;base64,BB==", NEXT = "https://a.example/assets/next-1.jpg";
+    const pictures = comingPictures({ [HALL]: COPY, [NEXT]: DOOR, "https://a.example/other.jpg": "data:,c" }, { [HALL]: 90, [NEXT]: 40.5, "https://a.example/other.jpg": 7 });
+    pictures.show(page(place(), place(DOOR)));
+    expect([asked, pictures.kb()]).toEqual([[], 130.5]);
+    pictures.ask();
+    expect(asked.map((a) => a.src)).toEqual([HALL, NEXT]);
+    await asked[1]!.comes();
+    expect(pictures.kb()).toBe(90);
+    pictures.stop();
+    expect(asked.map((a) => a.now())).toEqual(["", NEXT]);
+    expect(pictures.left()).toEqual({ here: [NEXT], coming: [] });
+    // Nor does a page drawn anew ask again.
+    pictures.show(page(place(), place(DOOR)));
+    pictures.ask();
+    expect(asked).toHaveLength(2);
+  });
+
   it("have copies of their own shape", () => {
     expect(stillSize({ w: 2160, h: 900 }, 1800)).toEqual({ w: 480, h: 200 });
-    // One drawn smaller than a copy may be is copied at the size it is drawn at.
-    expect(stillSize({ w: 1000, h: 1000 }, 200)).toEqual({ w: 200, h: 200 });
+    expect(stillSize({ w: 600, h: 300 }, 133)).toEqual({ w: 132, h: 66 });
     for (const [w, h] of [[1536, 1024], [821, 1203], [1999, 777]] as const) {
       const still = stillSize({ w, h }, 1800);
       // Less than a pixel over the widest title.
@@ -354,22 +384,30 @@ describe("its pictures themselves", () => {
 describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
-  /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, and a press. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean }) {
+  /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, its files here, and a press. `slow`: it came as the owner's line brings it. */
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean; slow?: boolean; letters?: boolean }) {
     vi.useFakeTimers();
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue(o.slow === true ? [SLOW] : []);
     const started: string[] = [];
     let painted = (_name: string) => {};
-    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
+    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true }, onload: () => {} };
+    const other = { onload: () => {}, onerror: () => {} };
+    const builds = vi.fn(() => Promise.resolve("build.json" as unknown as Response));
+    vi.stubGlobal("yardBuild", undefined);
+    vi.stubGlobal("fetch", builds);
     // A template's own nodes go where it is put, and none are left for a second time.
     let left = ["files"];
     const map = { src: "names" };
-    const files = { src: "", querySelector: (what: string) => (what.includes("importmap") ? (o.names === true && !started.includes(map.src) ? map : null) : link) };
+    const files = { src: "", querySelector: (what: string) => (what.includes("importmap") ? (o.names === true && !started.includes(map.src) ? map : null) : link), querySelectorAll: () => (left.length === 0 ? [] : [link, other]) };
     const on = new Map<string, () => void>();
     let come = !(o.reading ?? false);
     let here = () => {};
-    if (o.pictures === true) vi.stubGlobal("yardEarly", { pictures: { settled: () => new Promise<void>((ok) => (here = ok)) } });
+    if (o.pictures === true) vi.stubGlobal("yardEarly", { pictures: { settled: () => new Promise<void>((ok) => (here = ok)), ask: () => void started.push("pictures"), kb: () => 121 } });
     vi.stubGlobal("addEventListener", (name: string, then: () => void) => on.set(name, then));
-    vi.stubGlobal("document", { hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(...left), (left = [])) : started.push(s.src)) } });
+    // The face the title is drawn in, and one of the pages after it.
+    const face = (name: string, status: string) => ({ status, load() { started.push(name); this.status = "loading"; return Promise.reject(new Error("the line dropped")); } });
+    const fonts = o.letters === true ? [face("the title's letters", "loading"), face("other letters", "unloaded")] : [];
+    vi.stubGlobal("document", { fonts, baseURI: "https://a.example/play/game/", hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(...left), (left = [])) : started.push(s.src)) } });
     vi.stubGlobal("PerformanceObserver", class {
       constructor(then: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
         painted = (name) => then({ getEntriesByName: (n) => (n === name ? [n] : []) });
@@ -384,8 +422,24 @@ describe("the app's script", () => {
       read: then(() => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), on.get("DOMContentLoaded")!())),
       here: then(() => here()),
       press: then((kind: string) => on.get(kind)!()),
+      files: then((lost: boolean) => (link.onload(), lost ? other.onerror() : other.onload())),
+      builds,
     };
   }
+  /** A page of 51 KB from 350 ms away, at 130 KB a second. */
+  const SLOW = { requestStart: 5, responseStart: 355, responseEnd: 747, encodedBodySize: 51 * 1024, transferSize: 51 * 1024 + 300 } as PerformanceNavigationTiming;
+
+  it("has its files before the title's pictures where the line would take long for those", () => {
+    // The owner's line; a good one; and one a page he has kept tells the length of alone.
+    expect(Math.round(takes(121, SLOW))).toBe(350 + Math.round((121 / 51) * 392));
+    expect(takes(121, { ...SLOW, requestStart: 5, responseStart: 40, responseEnd: 90 })).toBeLessThan(PICTURES_MS);
+    const kept = { ...SLOW, transferSize: 300, responseEnd: 357 };
+    expect(takes(121, kept)).toBeGreaterThan(PICTURES_MS);
+    expect(takes(121, { ...kept, responseStart: 45 })).toBeLessThan(PICTURES_MS);
+    // One that is still being read, and a browser that says nothing.
+    expect(takes(51, { ...SLOW, responseEnd: 0 }, 755)).toBe(750);
+    expect([takes(0, SLOW), takes(121, undefined)]).toEqual([0, 0]);
+  });
 
   it("waits for the page's last line, where its files stand", async () => {
     const { started, painted, read } = page({ title: true, reading: true });
@@ -402,6 +456,15 @@ describe("the app's script", () => {
     const { started, painted } = page({ title: true, names: true });
     await painted("first-contentful-paint");
     expect(started).toEqual(["names", "files", "a.js"]);
+  });
+
+  // Regression (measured on the owner's line, 2026-12-24): the script asked for a game's last face as it stood there, 16 KB,
+  // and waited 1.1 s for it before its first page.
+  it("has the letters of the pages after the title asked for with its files, each once", async () => {
+    const { started, painted } = page({ title: true, letters: true });
+    await painted("first-contentful-paint");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(started).toEqual(["files", "other letters", "a.js"]);
   });
 
   it("starts once the title is seen, and once only", async () => {
@@ -422,32 +485,56 @@ describe("the app's script", () => {
   });
 
   // Regression (2026-12-24): asked for together, the picture came last, and the title stood blurred for as long as the files took.
-  it("leaves the line to the title's own pictures", async () => {
+  it("leaves a good line to the title's own pictures", async () => {
     const { started, painted, here } = page({ title: true, pictures: true });
     await painted("first-contentful-paint");
     await vi.advanceTimersByTimeAsync(FILES_MS - 1);
-    expect(started).toEqual([]);
+    expect(started).toEqual(["pictures"]);
     await here();
+    expect(started).toEqual(["pictures", "files", "a.js"]);
+  });
+
+  // Regression (eleven games opened on the owner's line, 2026-12-24): eight files waited up to four seconds for the title's
+  // pictures, and whoever pressed waited for both.
+  it.each([false, true])("comes before the title's own pictures on a slow line, a file that is lost too (%s)", async (lost) => {
+    const { started, painted, files } = page({ title: true, pictures: true, slow: true });
+    expect(started).toEqual(["files"]);
+    await painted("first-contentful-paint");
     expect(started).toEqual(["files", "a.js"]);
+    await files(lost);
+    expect(started).toEqual(["files", "a.js", "pictures"]);
+  });
+
+  // Regression (2026-12-24): a run he had asked for before the script stood waited a whole way there and back for the word
+  // which build stands there now, once the script asked for it.
+  it("asks with its files which build stands there, once, and the page reads that answer", async () => {
+    const { builds, painted } = page({ title: true });
+    await painted("first-contentful-paint");
+    expect(builds.mock.calls).toEqual([[new URL("https://a.example/play/game/build.json"), { cache: "no-store" }]]);
+    expect(await leftBuild()!("")).toBe("build.json");
+    vi.stubGlobal("yardBuild", undefined);
+    expect(leftBuild()).toBeUndefined();
   });
 
   it.each(["pointerdown", "keydown"])("waits for no picture once he presses something (%s)", async (kind) => {
     const { started, painted, press } = page({ title: true, pictures: true });
     await painted("first-contentful-paint");
-    expect(started).toEqual([]);
+    expect(started).toEqual(["pictures"]);
     await press(kind);
-    expect(started).toEqual(["files", "a.js"]);
+    expect(started).toEqual(["pictures", "files", "a.js"]);
   });
 
   it("waits four seconds at most for a picture that does not come", async () => {
     const { started, painted } = page({ title: true, pictures: true });
     await painted("first-contentful-paint");
     await vi.advanceTimersByTimeAsync(FILES_MS);
-    expect(started).toEqual(["files", "a.js"]);
+    expect(started).toEqual(["pictures", "files", "a.js"]);
   });
 
   it.each([["no title stands", { title: false }], ["nobody looks", { title: true, hidden: true }], ["the browser does not know the link", { title: true, knows: false }]])("starts at once where %s", (_, o) => {
-    expect(page({ ...o, pictures: true }).started).toEqual(["files", "a.js"]);
+    expect(page({ ...o, pictures: true }).started).toEqual(["pictures", "files", "a.js"]);
+    // On a slow line its own page asks for the pictures as it takes the title over.
+    expect(page({ ...o, pictures: true, slow: true }).started).toEqual(["files", "a.js"]);
   });
 });
 
@@ -485,18 +572,18 @@ describe("the page it is written into", () => {
   });
 
   it("starts the app's script itself, fetched meanwhile", async () => {
-    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null);
+    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null, (url) => (url === "./assets/index-1.js" ? 3.4 : 116.8));
     const lettered = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
     expect([...lettered.matchAll(/<link rel="([a-z]+)"/g)].map((m) => m[1])).toEqual(["preload", "modulepreload"]);
     // After the title: nothing is asked for that would take the line from it.
-    expect(page).toMatch(/<script>stand\(\)<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js"><\/template>\s*<\/body><\/html>$/);
+    expect(page).toMatch(/<script>stand\(\)<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js" data-kb="3"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js" data-kb="117"><\/template>\s*<\/body><\/html>$/);
     expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
     expect(page).not.toContain('<script type="module"');
   });
 
   it("starts the script of a page without a title too, and watches it", async () => {
     const page = withStart(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), await scriptOf(null));
-    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><\/template>\s*<\/body>/);
+    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js" data-kb="0"><\/template>\s*<\/body>/);
   });
 
   it("is refused where it has no place", () => {

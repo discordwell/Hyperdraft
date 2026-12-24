@@ -15,11 +15,12 @@ import { saysAttrs } from "../../page.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { PHONE } from "../../theme/css.ts";
+import { asText } from "../../theme/text.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { useNamePx } from "../plate/PlateParts.tsx";
+import { useNameLeast } from "../plate/PlateParts.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
@@ -372,7 +373,7 @@ export type NamesOnFace = "under" | "after";
  * px on an 11 px face, under the screen checks' floor of 8 px at 1024 by 768 and 1440 by 900.
  */
 function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: NamesOnFace | null }) {
-  const title = useGlyphTitle(props.name), namePx = useNamePx();
+  const title = useGlyphTitle(props.name), least = useNameLeast();
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
   if (props.labels === null) return glyph;
   if (props.labels === "after")
@@ -387,7 +388,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
-      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${Math.max(NAME_PX, namePx(0))}px)`, whiteSpace: "nowrap" }}>
+      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${asText(Math.max(NAME_PX, least))})`, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>
@@ -778,8 +779,22 @@ export function standsTall(text: HTMLElement): number {
   return scale === 0 ? words.offsetHeight : Math.ceil(words.getBoundingClientRect().height / scale - WORDS_PAST_FIT);
 }
 
+/**
+ * How many lines the boxes of some words stand on: one is on a line of its own where its middle is under the foot of those
+ * before it, so a larger number or a raised sign is none. Regression (2026-12-24): a browser gives words with an explained
+ * one in front a box for each part of them, and "Guard hits" and "Level up", counted as two lines, went down to 15 px for 24.
+ */
+export function linesOf(boxes: Iterable<Pick<DOMRect, "top" | "bottom">>): number {
+  let lines = 0, foot = -Infinity;
+  for (const b of boxes) {
+    if ((b.top + b.bottom) / 2 >= foot) lines++;
+    foot = Math.max(foot, b.bottom);
+  }
+  return lines;
+}
+
 /** The words of `text` set at `px`, the first thing `given` times as large where its game says so (`FaceReads.first`): on from the first thing where the sentence stands on its line whole, else under it; null where they are wider than the face. */
-function wordsAt(text: HTMLElement, px: number, given: number | null): Worded | null {
+export function wordsAt(text: HTMLElement, px: number, given: number | null): Worded | null {
   const words = text.firstElementChild as HTMLElement, { steps } = WORDED.first, over = given ?? WORDED.first.over, most = given === null ? WORDED.first.most : Infinity;
   text.style.fontSize = `${px}px`;
   for (const step of steps) {
@@ -789,7 +804,7 @@ function wordsAt(text: HTMLElement, px: number, given: number | null): Worded | 
       text.toggleAttribute("data-broken", broken);
       if (!broken && !goesOn(text)) continue;
       // The first thing is read in one look, so it stands on one line, or on those a game has set it on.
-      const said = words.querySelector(".card-first"), lines = (said?.getClientRects().length ?? 1) - (said?.textContent?.match(/\n/g)?.length ?? 0);
+      const said = words.querySelector(".card-first"), lines = (said === null ? 1 : linesOf(said.getClientRects())) - (said?.textContent?.match(/\n/g)?.length ?? 0);
       if ((lines > 1 && step !== steps.at(-1)) || text.scrollWidth > text.clientWidth || wordsPast(text, "across") > WORDS_PAST_FIT) break;
       return { px, first, broken, tall: standsTall(text) };
     }

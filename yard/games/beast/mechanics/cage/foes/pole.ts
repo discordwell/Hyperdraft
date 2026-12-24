@@ -1,4 +1,4 @@
-// The Thing up the Flagpole (2026-12-22): one card gives it only so much, so it wants many cards and no big one. That is
+// SCP-076-2 (2026-12-22): one card gives him only so much, so he wants many cards and no big one. That is
 // its whole rule. It counted his draws too, for panic on the cage, until the critic's table: with the count alone he lost
 // less health by ignoring it than by minding it.
 
@@ -9,7 +9,7 @@ const MOST = { regular: 6, hard: 5 } as const;
 const most = (hard: boolean): number => (hard ? MOST.hard : MOST.regular);
 
 export const pole: Foe = {
-  says: (hard) => `One card frightens it by ${most(hard)} at most, however hard it hits.`,
+  says: (hard) => `One card frightens him by ${most(hard)} at most, however hard it hits.`,
   more: [
     "That is for the whole card, its Loud too, and in the cage as well as loose. Fright that no card gives, as from Chills, comes on top.",
     "A card that says a thing runs in still runs it in.",

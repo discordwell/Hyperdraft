@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
+import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
@@ -82,9 +83,9 @@ function dress(): void {
   // Her hands come first of what waits for her.
   afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
-/** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
+/** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
-const behind = <T,>(use: () => T | null) => (page: (from: T) => View<Shape>): View<Shape> => (props) => { const from = use(), Of = from === null ? null : page(from); return Of === null ? null : <Of {...props} />; };
+const behind = <T,>(use: () => T | null) => (page: (from: T) => View<Shape>): View<Shape> => (props) => { const from = use(), Of = from === null ? null : page(from); return Of === null ? <i data-loading-page="" /> : <Of {...props} />; };
 const inFight = behind<Fights>(useFights), late = behind<Rest>(useRest);
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
@@ -108,6 +109,9 @@ const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h
 const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
 const glyphs: GlyphSet = STOP_GLYPHS;
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
+/** The first sheet of small copies is asked for with this script, and not once the title has its pictures: whoever has pressed already comes to a page that stands in them (asked for so, 2026-12-24). */
+const SMALL: Small | null = Array.isArray(SHEETS) ? { sheets: SHEETS, address: (name) => url(name) } : null;
+if (SMALL !== null) keepSmall(SMALL);
 
 export default defineGame<Shape>({
   id: "viviston",
@@ -126,9 +130,9 @@ export default defineGame<Shape>({
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
-  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(Array.isArray(SHEETS) ? { small: { sheets: SHEETS, address: (name) => url(name) } } : {}) },
-  // The fight is a page of ours and no scene stands on the shell's canvas: with a renderer that draws nothing that canvas is never fetched, and no fight waits for it (asked for so, 2026-12-24).
-  stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
+  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(SMALL === null ? {} : { small: SMALL }) },
+  // The fight is a page of ours, and no scene stands on the shell's canvas.
+  stage: { pages: [], poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
   slice: {
     init: () => fresh,
     model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { blood: 0, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }),

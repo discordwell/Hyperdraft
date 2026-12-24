@@ -22,18 +22,21 @@ import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FOES, STARTER } from "../../content/keys.ts";
+import { FIGHT_KEYS, FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit } from "../../test/helpers/fight.ts";
-import { spotFight } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
-import { ON_PHONE, beforeHisDome, layerOf, zineGeometry } from "../grid.tsx";
-import { OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { ON_PHONE, beforeHisDome, besideStop, layerOf, signWide, startOf, zineGeometry } from "../grid.tsx";
+import { OVER_HEAD, PILES, besideHer, intentRoom, landTop, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { position } from "../lesson.ts";
+import { DOORS } from "../doors.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
@@ -146,6 +149,19 @@ describe("the fight's layout on a phone", () => {
           const xs = phoneLayoutOf(phoneBox(w, h), foes, "gate").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
           expect(xs.map(([uid]) => uid), `${men} men, ${owed.length} owed, ${w}x${h}`).toEqual(foes.map((f) => f.uid));
         }
+  });
+
+  // Regression (2026-12-24): the right one stood before the left one on a phone, and their plank was a splinter between them.
+  it("stands the Two Brothers left and right with their plank between them, as large as others stand, at every size", () => {
+    for (const [w, h] of SIZES)
+      for (const owed of [[], ["bailiff_grind"], ["bailiff_grind", "bailiff_spin"], ["bailiff_grind", "bailiff_spin", "bailiff_flip", "bailiff_hands"]]) {
+        const at = `${owed.length} owed, ${w}x${h}`, box = phoneBox(w, h), foes = ["brother", "brother", ...owed].map((enemy, i) => ({ uid: i + 1, enemy }));
+        const l = phoneLayoutOf(box, foes, "camp-plank").foes, x = l.map((f) => f.feet.x), [left, right] = l;
+        expect([...x].sort((a, b) => a - b), at).toEqual(x);
+        expect(right!.feet.x - left!.feet.x, at).toBeGreaterThan(left!.height);
+        // One who is owed stands under the signs at the page's corner, and everyone is as large as he can be there.
+        expect(drawnOf(left!).drawn, at).toBeGreaterThan(h * (owed.length === 0 ? 0.15 : 1 / 7));
+      }
   });
 
   it("keeps the Town Clock's face the largest thing there, and what it costs off it", () => {
@@ -361,6 +377,18 @@ describe("every page of a run on a phone", () => {
     }
   });
 
+  // Regression (2026-12-24): how often Lord Alabaster gets up lay across his shins, and his first line across the first piece of his collection.
+  it("has Lord Alabaster's own signs before his feet, and his first line under what hangs over it", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
+      const { html, store } = phoneMarkup(spotFight(k), [w, h], null), box = phoneBox(w, h), l = phoneLayoutFor(store.getSnapshot().model as never, box)!, lord = l.foes.at(-1)!, at = `${k} at ${w}x${h}`;
+      const right = Number(new RegExp(`data-status-row="e${lord.uid}" style="[^"]*?right:calc\\(50% \\+ (-?\\d+)px\\)`).exec(html)?.[1]);
+      expect(lord.plate.x + lord.plate.w / 2 - right, at).toBeLessThanOrEqual(lord.feet.x - lord.height / 5);
+      const labels = [...html.matchAll(/data-hung-is="up" style="[^"]*?top:([\d.]+)px/g)].map((m) => Number(m[1]) + 18);
+      expect(labels, at).toHaveLength(k === "a3-collection" ? 4 : 0);
+      expect(Number(/data-spoken="" style="[^"]*?top:([\d.]+)px/.exec(html)![1]) + besideHer(l, box).y, at).toBeGreaterThanOrEqual(Math.max(0, ...labels));
+    }
+  });
+
   // Regression (2026-12-23): two Styles in play lay over the heat on Suet's pot and the button that tips it.
   it("hangs the Styles in play clear of the number on Suet's pot, on every phone", () => {
     const styles = ["muscle_memory", "ambidextrous"];
@@ -440,6 +468,20 @@ describe("the act's page on a phone", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  // Regression (Act 3 played by a finger at 844 by 390, 2026-12-24): what the first tap on a stop said lay on the stop, for it was
+  // too wide for either side and too tall for over and under; the second tap, which goes there, fell on it.
+  it.each([[932, 430], [844, 390], [667, 375]])("has room beside every stop at %d by %d for what it says, however tall that is", (w, h) => {
+    for (let n = 1; n <= 12; n++) {
+      const map = { stops: newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, kinds: {}, paths: [] } as unknown as MapFacts, size = zineSize(map, { w, h: h - 52 }), g = zineGeometry(map, size.w, size.h, game, true);
+      for (const s of map.stops) {
+        const p = g.at(s.id), d = g.sizeOf(s, true), wide = signWide(420, besideStop(p.x, d, size.w)), r = (d * 1.14) / 2, anchor = { x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r };
+        // As wide as a phone's largest letters make it, or as every slip.
+        const tip = { w: wide === undefined ? 268 : (wide * 16) / 14, h: h - 16 }, at = placeTip(anchor, tip, { w, h });
+        expect(at.x + tip.w <= anchor.x || at.x >= anchor.x + anchor.w, `seed ${n}, ${s.id}: ${Math.round(tip.w)} px wide at ${Math.round(at.x)}, the stop at ${Math.round(p.x)}`).toBe(true);
+      }
+    }
+  });
+
   // Regression (played by thumb, 2026-12-24): the page was 80 px higher than the room it had, so its top row was cut and the
   // undercity lay under the edge. And whoever stands at the last column stood over Lord Alabaster before his dome.
   it.each([[932, 430], [844, 390]])("holds an act whole at %d by %d, with nobody of the last column over him who waits before the dome", (w, h) => {
@@ -452,6 +494,18 @@ describe("the act's page on a phone", () => {
       const last = Math.max(...street), column = Math.max(...street.filter((x) => x < last));
       expect(him, `seed ${n}`).toBeGreaterThan(column + g.figure.broad / 2);
       expect(him, `seed ${n}`).toBeLessThanOrEqual(last);
+    }
+  });
+
+  // Regression (played by thumb, 2026-12-24): Act 2 opened with nobody on its map, so it did not say where she was.
+  it.each([[1, 932, 430], [1, 844, 390], [2, 932, 430], [2, 844, 390]])("has her before act %d's first stops at %d by %d, under them and on the page", (act, w, h) => {
+    for (let n = 1; n <= 24; n++) {
+      const stops = (act === 1 ? newRun(game, { seed: seed(n), difficulty: "hard" }) : DOORS["a2-boss"]!(n)).run.map!.stops;
+      const map = { stops, kinds: {}, paths: [] } as unknown as MapFacts, size = zineSize(map, { w, h: h - 52 }), g = zineGeometry(map, size.w, size.h, game, true);
+      const first = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => g.at(s.id)), her = startOf(first, g);
+      expect(her, `seed ${n}`).not.toBeNull();
+      expect(her!.y - her!.tall, `seed ${n}`).toBeGreaterThan(Math.max(...first.map((p) => p.y)) - g.stop / 2);
+      expect(her!.y, `seed ${n}`).toBeLessThan(size.h - g.stop * 0.34);
     }
   });
 
@@ -556,6 +610,34 @@ describe("the stage on a phone", () => {
       }
       if (id === "last") expect(placeIn(enc!)).toBe("last-park");
     });
+});
+
+describe("what LAND and RIDE ON say on a phone", () => {
+  // Regression (2026-12-24, somebody new, by thumb): the words of a held RIDE ON lay over two of the three LANDs and the
+  // bars, just where riding is weighed against landing.
+  it.each([[844, 390], [932, 430]] as const)("stands at her side at %d by %d in every fight, over no LAND and no bar, however long it is", (w, h) => {
+    const box = phoneBox(w, h), room = box.size;
+    let things = 0;
+    for (const key of FIGHT_KEYS) {
+      const { html, store } = phoneMarkup(lineFor(spotFight(key), 40), [w, h], null), l = phoneLayoutFor(store.getSnapshot().model as never, box)!;
+      const bars = l.foes.map((f) => f.plate), thing = /<button[^>]*data-land="thing"[^>]*left:([\d.]+)px;top:calc\(([\d.]+)px/.exec(html), on = { size: "phone", parts: 1 } as const, wide = landWide(on) * l.u;
+      // The place's own thing has a LAND too, where it stands on the stage; its price hangs out at the strip's end.
+      const lands = [...bars.map((b) => ({ x: b.x, y: landTop(l), w: b.w, h: 34 * l.u })), ...(thing === null ? [] : [{ x: Number(thing[1]) - wide / 2, y: Number(thing[2]) - 16 * l.u, w: wide, h: 34 * l.u }])], prices = lands.slice(bars.length).map((r) => ({ ...r, x: r.x + r.w + landOut(on) * l.u - 55 * l.u, w: 55 * l.u })), line = /<[a-z]+[^>]*data-lies="[^"]*"[^>]*>/.exec(html)![0];
+      const [x, y, lw, lh] = ["left", "top", "width", "height"].map((s) => Number(new RegExp(`[";]${s}:([\\d.]+)px`).exec(line)![1])) as [number, number, number, number], clear = [...bars, ...lands, ...prices, { x, y, w: lw, h: lh }];
+      const tail = { x: room.w - 122 * l.u, y: room.h - 137 * l.u, w: 122 * l.u, h: 137 * l.u };
+      // What each says of where its words stand: the nearest part round it that says it (the shell's `TipLayer`).
+      const says = (mark: string): string => [...html.slice(0, html.indexOf(mark)).matchAll(/data-tip-stands="(foot[^"]*)"/g)].at(-1)![1]!;
+      things += thing === null ? 0 : 1;
+      for (const [who, anchor, at] of [["RIDE ON", tail, says("data-tail=")], ...lands.slice(0, bars.length).map((r, i) => [`LAND ${i + 1}`, r, says("data-land=")] as const)] as const)
+        for (let high = 80; high <= room.h - 16; high += 10) {
+          const tip = { w: 268 * l.u, h: high }, others = clear.filter((c) => c !== anchor);
+          const p = placeAt(at, anchor, anchor, tip, room, others) ?? placeLeast(at, anchor, tip, room, others, placeTip(anchor, tip, room, others));
+          // No place is clear of the thing's whole strip: its price is.
+          expect([...bars, ...lands.slice(0, bars.length), ...prices, anchor].filter((r) => meet({ ...p, ...tip }, r)), `${key}, ${who}, ${high} px high at ${Math.round(p.x)}, ${Math.round(p.y)}`).toEqual([]);
+        }
+    }
+    expect(things).toBeGreaterThan(0);
+  }, 120_000);
 });
 
 describe("a hand card on a phone", () => {

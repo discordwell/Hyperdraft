@@ -10,6 +10,7 @@ import { KEY, namespaceOf, storageKey } from "../../../../packages/shell/src/gam
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Leaves } from "../at-work.tsx";
 import type { Model, Shape } from "../engine.ts";
 import { engine } from "../engine.ts";
 import { fresh, letGo, update } from "../local.ts";
@@ -29,13 +30,15 @@ vi.mock("../ship.ts", async () => ({ KINDS: (await import("../../ship/kinds.ts")
 vi.mock("../her-layer.tsx", async (own) => ({ ...(await own<object>()), Her: () => null }));
 vi.mock("../water.tsx", () => ({ Water: () => null }));
 vi.mock("../greets.tsx", () => ({ Greets: () => null }));
-vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: () => ({ leaves: null, go: (_: unknown, what: () => void) => what() }) }));
+/** Which way on was pressed, kept from one drawing of the title to the next: without a browser nothing else keeps it. */
+const held: { pressed: string | null } = { pressed: null };
+vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: (): Leaves => ({ pressed: held.pressed, leaves: null, go: (control, _, comes, what) => { if (held.pressed !== null) return; held.pressed = control; const its = comes(); if (its === null) what(); else void its.then(what); } }) }));
 
 /** Whether the pictures of the next page are here; and what lets those come that are on their way. */
 const line = { fast: true, comes: () => {} };
 vi.mock("../../look/fetched.ts", () => ({ isHere: () => (line.fast ? {} : null), fetched: () => (line.fast ? Promise.resolve({}) : new Promise((done) => { const before = line.comes; line.comes = () => { before(); done({}); }; })) }));
 
-const { Title } = await import("../title.tsx"), { take } = await import("../taken.ts");
+const { Title } = await import("../title.tsx");
 let when: typeof When;
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
@@ -46,7 +49,7 @@ const game = {
 
 /** The title as this browser opens it. `kept`: what it keeps. */
 function opened(kept = memoryStore()) {
-  take(null);
+  held.pressed = null;
   const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!box.ok) throw new Error("no desk");
   store.setSettings({ speed: "instant" });
@@ -79,7 +82,7 @@ function under() {
 }
 
 // The page as the script draws it, and not the build.
-beforeEach(async () => { vi.stubEnv("SSR", false); take(null); when = await import("../lesson/when.ts"); });
+beforeEach(async () => { vi.stubEnv("SSR", false); held.pressed = null; when = await import("../lesson/when.ts"); });
 
 /** The title as the build writes it into the page, before any script has come. */
 function early(): string {
@@ -176,7 +179,7 @@ describe("with a run under way", () => {
     const { kept, obs } = under(), t = opened(kept), before = all(kept);
     t.press("tutorial"); await vi.waitFor(() => expect(when.lies()).toBe(true), { timeout: 120_000 });
     expect(t.run()).toBeNull();
-    when.leave("skipped"); take(null);
+    when.leave("skipped"); held.pressed = null;
     expect([when.lies(), all(kept)]).toEqual([false, before]);
     t.press("continue");
     await vi.waitFor(() => expect(t.run()).toEqual(obs), { timeout: 120_000 });

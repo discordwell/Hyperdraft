@@ -7,7 +7,7 @@ import type { Form } from "../layout/screens.ts";
 import type { Act, Aimed, Gait, Knock, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
-import { unavailable } from "./available.ts";
+import { stageThrew, unavailable } from "./available.ts";
 import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { lay, learn, reachOf } from "./ground.ts";
@@ -58,7 +58,7 @@ export interface Cast {
    */
   feet?():readonly (readonly [at:number, high:number, wide:number])[];
   /** It goes down by itself: the shell leaves out its topple and tells it since when it falls (`Told.felled`). */
-  readonly falls?:{ readonly knocks:readonly Knock[] };
+  readonly falls?:{ readonly knocks:readonly Knock[]; /** From where its feet are: it is not thrown. */ readonly stays?:true };
   /** And where it will be up again from it by itself, in one that goes down in another way then. */
   readonly fallsBack?:{ readonly knocks:readonly Knock[] };
   /** How long it takes to be on its feet again from where it lies, ms (`Told.felled` `up`). Absent: as long as any other. */
@@ -82,6 +82,8 @@ export interface Cast {
   tip?(at:THREE.Vector3):THREE.Vector3|null;
   /** It strikes with its own body: the shell leaves out its lean, its hop and its squash in a blow, and tells it all of that (`Told.swing`). */
   readonly strikes?:true;
+  /** Somebody on it gives the order for its blow: the shell moves it as any other, and tells it of its blow besides (`Told.swing`). */
+  readonly manned?:true;
   /** It answers a blow with its own body: the shell shoves it, and leaves its lean, its hop and its turn to it (`Told.struck`). */
   readonly answers?:true;
   /** It watches the one it faces: the shell tells it of their moves (`Told.saw`). */
@@ -415,7 +417,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watchful: model.watchful, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, manned: model.manned, answers: model.answers, watchful: model.watchful, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -654,6 +656,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const lightAt = (id:string, at:THREE.Vector3|null) => cast.get(id)?.lightAt(at);
   /** Whether the figure standing as `id` strikes with its own body. */
   const strikes = (id:string) => cast.get(id)?.strikes ?? false;
+  const manned = (id:string) => cast.get(id)?.manned ?? false;
   /** Whether it answers a blow with its own body. */
   const answers = (id:string) => cast.get(id)?.answers ?? false;
   const watches = (id:string) => cast.get(id)?.watchful ?? false;
@@ -743,6 +746,8 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   }
   /** When the figure standing as `id` knocks on the ground as it goes down, where it falls by itself, else null; `back`: where it will be up again from it. */
   const falls = (id:string,back=false) => { const one = cast.get(id); return ((back ? one?.fallsBack : undefined) ?? one?.falls)?.knocks ?? null; };
+  /** Whether the figure standing as `id` goes over from where its feet are, and is not thrown by the blow that fells it. */
+  const stays = (id:string) => cast.get(id)?.falls?.stays === true;
   const lain = (id:string) => cast.get(id)?.lain() ?? null;
   const rises = (id:string) => cast.get(id)?.rises ?? null;
   /** Has the figure standing as `id` this far off the floor, in the stage's units: its shadows stay on it. */
@@ -770,7 +775,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,stays,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
@@ -812,7 +817,7 @@ export function makeTitle(style:Cinema) {
     if (!canvas || unavailable()) return;
     let frame = 0;
     let scene:ReturnType<typeof world>;
-    try { scene = world(canvas,style,"title",true); } catch { return; }
+    try { scene = world(canvas,style,"title",true); } catch (error) { stageThrew(error); return; }
     const sees = still ? undefined : style.titleSees;
     const across = () => {
       const {right,top} = scene.camera;

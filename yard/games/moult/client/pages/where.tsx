@@ -7,12 +7,14 @@ import { TRIMS } from "../book/Border.tsx";
 import type { FieldOf } from "../book/Field.tsx";
 import { GreatLetter } from "../book/Great.tsx";
 import { MANNER } from "../book/manner.ts";
-import { Painting } from "../book/Painting.tsx";
 import { PANEL_CSS, Panel } from "../book/Panel.tsx";
 import { INK } from "../inks.ts";
+import { ANSWERED } from "./answered.ts";
 import { IVY } from "./entry.tsx";
 import type { Lay, Part, Piece } from "./leaves.ts";
 import { LEAVES } from "./leaves.ts";
+import type { Moves } from "./lively.tsx";
+import { Lively } from "./lively.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, pictureOf, unitOf } from "./page.tsx";
 import { SHAPES } from "./pictures.ts";
@@ -42,21 +44,26 @@ function Along(props: { readonly w: number; readonly of: FieldOf; readonly style
   );
 }
 
-function Drawn(props: { readonly of: Part; readonly u: number; readonly phone: boolean; readonly field: FieldOf }): ReactNode {
+/** What she answered here, by its place among the choices, and how long ago, in ms. */
+export type Answered = { readonly choice: number; readonly since: number };
+function Drawn(props: { readonly id: string; readonly of: Part; /** Its place among the parts of the leaf. */ readonly nth: number; readonly did: Answered | null; readonly u: number; readonly phone: boolean; readonly field: FieldOf }): ReactNode {
   const { of, u, field } = props;
   const at: CSSProperties = { position: "absolute", ...("x" in of ? { left: of.x * u } : { right: of.r * u }), ...("y" in of ? { top: of.y * u } : { bottom: of.f * u }) };
   if ("ground" in of) return <Panel shape={typeof of.ground === "string" ? of.ground : { step: [of.ground.step[0] * u, of.ground.step[1] * u] }} of={field} w={of.w * u} h={of.h * u} k={props.phone ? 0.42 : 0.86 * u} style={at} />;
   if ("letter" in of) return <div style={at}><GreatLetter letter={of.letter} of={field} w={of.w * u} h={of.h * u} /></div>;
   if ("bar" in of) return <Along w={of.w * u} of={field} style={at} />;
-  const key = keyOf(of), h = of.h * u;
-  return <Painting className="m-piece" of={key} url={pictureOf(key)!} lies={{ fit: "fill" }} style={{ ...at, height: h, width: h * SHAPES[key]!, ...(of.turned === true ? { scale: "-1 1" } : {}), ...(of.upto === undefined ? {} : { clipPath: `inset(0 0 ${100 * (1 - of.upto)}% 0)` }) }} />;
+  const key = keyOf(of), h = of.h * u, w = h * SHAPES[key]!, stirs = ANSWERED[props.id], does = props.did === null ? undefined : stirs?.answers[props.did.choice];
+  return <Lively className="m-piece" of={key} url={pictureOf(key)!} w={w} limbs={stirs?.limbs[of.piece] ?? NONE} does={does?.limbs && ownOf(does.limbs, props.nth)} whole={does?.pieces?.[props.nth] ?? does?.pieces?.[of.piece]} since={props.did?.since ?? 0} style={{ ...at, height: h, width: w, ...(of.turned === true ? { scale: "-1 1" } : {}), ...(of.upto === undefined ? {} : { clipPath: `inset(0 0 ${100 * (1 - of.upto)}% 0)` }) }} />;
 }
+const NONE = {};
+/** What the piece at this place does: what every one of its name does, and what is said of it alone. */
+const ownOf = (moves: Moves, nth: number): Moves => ({ ...moves, ...Object.fromEntries(Object.entries(moves).flatMap(([k, m]) => (k.startsWith(`${nth} `) ? [[k.slice(`${nth} `.length), m]] : []))) });
 
 /** The leaf of an event, and the same of what came of it. */
-export function leafOf(id: EventAt["id"], box: Props["box"], act: number): Leafed {
+export function leafOf(id: EventAt["id"], box: Props["box"], act: number, did: Answered | null = null): Leafed {
   const lay = layOf(id, box), phone = onPhone(box), u = phone ? 1 : unitOf(box), field = fieldIn(act), px = (n: number): string => `${n * u}px`;
   if (lay === undefined) return { under: null, over: null, words: { style: {} } };
-  const { words, parts } = lay, over = parts.filter((p) => "over" in p), draw = (of: readonly Part[]): ReactNode => of.map((p, i) => <Drawn key={i} of={p} u={u} phone={phone} field={field} />);
+  const { words, parts } = lay, over = parts.filter((p) => "over" in p), draw = (of: readonly Part[]): ReactNode => of.map((p) => { const nth = parts.indexOf(p); return <Drawn key={nth} id={id} of={p} nth={nth} did={did} u={u} phone={phone} field={field} />; });
   return {
     under: <div className="m-leafed" data-of={id} aria-hidden="true">{draw(parts.filter((p) => !over.includes(p)))}</div>,
     over: over.length === 0 ? null : <div className="m-leafed" data-over="" aria-hidden="true">{draw(over)}</div>,

@@ -11,7 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, gameForRun, legalActions, redrawOtherwise, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, gameForRun, legalActions, observe, redrawOtherwise, step } from "../../../../packages/core/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -23,14 +23,17 @@ import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
-import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
-import { costsOf, leftsOf } from "../costs.ts";
+import type { SeenPart } from "../costs.ts";
+import { costsOf, isAll, leftsOf } from "../costs.ts";
+import { PartSign } from "../cost.tsx";
+import { COSTS } from "../skin/palette.ts";
+import { intentOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
-import { rideLines } from "../bill-words.ts";
-import { tookWords } from "../line.tsx";
+import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
 import type { End, Shape } from "../shape.tsx";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
@@ -120,10 +123,23 @@ describe("whoever something besides the blow takes away", () => {
   });
 
   it("is named by the words of the landing that takes him, and by no others", () => {
-    const s = lineFor(at("a3-ditch", 3), 900), [a, b] = uids(s), took = turnOf(s)!.ends.find((e) => e.key === `endTurn:land:${a}`)!.took;
-    expect(took.find((t) => t.uid === b)).toMatchObject({ hp: 0, goes: true });
-    expect(tookWords(took, (uid) => `foe ${uid}`)).not.toContain(`foe ${b}`);
+    const s = lineFor(at("a3-ditch", 3), 900), [a, b] = uids(s), end = turnOf(s)!.ends.find((e) => e.key === `endTurn:land:${a}`)!;
+    expect(end.took.find((t) => t.uid === b)).toMatchObject({ hp: 0, goes: true });
+    expect(landLine(end, (uid) => `foe ${uid}`, read(game, s).enc.enemies[0]!.hp, s.run.hp).match(new RegExp(`foe ${b}[^,.]*`, "g"))).toEqual([`foe ${b} is gone`]);
   });
+});
+
+it("says which debt goes where Kick Out lands the line as they hit, as LAND does of its own, and nothing with none going", () => {
+  // Regression (2026-12-24, the wiki's answers played again): the ride paid the debt, and RIDE ON said nothing of it.
+  const owes = (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, god: "hands", blessing: null, act: 1, from: "stash" }], nextId: 2 });
+  const up = (...keys: string[]): GameState => keys.reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, ...keys], { debt: owes })), keys, 9));
+  const says = (s: GameState): readonly string[] => turnOf(s)!.ends.map((e) => (e.kind === "ride" ? rideLine(e, () => "Trooper", s.run.hp) : landLine(e, () => "Trooper", 90, s.run.hp)));
+  const pays = up("kick_out", "hang_on"), short = up("kick_out", "nose_grab"), owed = (s: GameState): number => debtIn(game, s).owed.length;
+  expect([owed(pays), owed(endTurn(pays))]).toEqual([1, 0]);
+  expect(says(pays).length).toBeGreaterThan(1);
+  for (const line of says(pays)) expect(line).toMatch(/^[^.]*, and the Catch lets one go\. You /);
+  expect(owed(endTurn(short))).toBe(1);
+  for (const line of says(short)) expect(line).not.toContain("lets one go");
 });
 
 /** A trick in the line. */
@@ -178,7 +194,8 @@ describe("RIDE ON's number", () => {
     // The hits stand over whoever deals them, and what riding adds beside the price.
     expect(face(s).price).toBe(`−${lost}`);
     expect([...face(s).parts].sort()).toEqual([`closes ${of("closes")}`, "energy 2", `falls ${of("falls")}`]);
-    expect(rideLines(ride, s.run.hp, 0)).toEqual([`They hit you for ${hits}.`, `They close in for ${of("closes")}. It doubles each turn you don't land.`, `You wipe out: ${of("falls")} health.`, "Your next turn begins with 2 energy instead of 3."]);
+    expect(sumLine(ride, 0)).toBe(`${hits} from their hits, ${of("closes")} as they close in and ${of("falls")} for the wipe-out.`);
+    expect(afterLine(ride, s.run.hp)).toBe(`You take ${lost}, wipe out and begin your next turn with 2 energy.`);
   });
 
   // Regression (2026-12-24, a player's reading of the page): a sign of a man with an arrow and 4 stood on the button, and the
@@ -190,7 +207,7 @@ describe("RIDE ON's number", () => {
     });
     const ride = rideOf(s)!, closes = ride.bill.parts.find((p) => p.why === "closes")!.n, hits = ride.bill.blows.reduce((n, b) => n + (b.n ?? 0), 0);
     expect([ride.after!.takes, face(s).parts]).toEqual([0, [`closes ${closes}`]]);
-    expect(rideLines(ride, s.run.hp, 99).slice(0, 3)).toEqual([`They hit you for ${hits}.`, `They close in for ${closes}. It doubles each turn you don't land.`, `Your Block takes all ${hits + closes}.`]);
+    expect(sumLine(ride, 99)).toBe(`${hits} from their hits and ${closes} as they close in, less the ${hits + closes} your Block takes.`);
   });
 
   // Regression (2026-12-24, the same player, who tore loose of a Greedygut with no Grip): 2 energy came next turn in place of 3,
@@ -206,9 +223,11 @@ describe("RIDE ON's number", () => {
       expect(ride.after!.wipeOut).toBe(true);
       expect(energy(s)).toBeLessThan(stays);
       expect(face(s).parts).toEqual(expect.arrayContaining([`falls ${falls.n}`, `energy ${energy(s)}`]));
-      expect(rideLines(ride, s.run.hp, 0)).toEqual(expect.arrayContaining([`You wipe out: ${falls.n} health.`, `Your next turn begins with ${energy(s)} energy instead of ${stays}.`]));
+      expect(sumLine(ride, 0)).toContain(`${falls.n} for the wipe-out`);
+      expect(afterLine(ride, s.run.hp)).toContain(`begin your next turn with ${energy(s)} energy`);
+      expect(partLine(ride.bill.parts.find((p) => p.why === "energy")!)).toBe(`Your next turn begins with ${energy(s)} energy instead of ${stays}.`);
     }
-    expect(rideLines(rideOf(at(1, true))!, 60, 0).join(" ")).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");
+    expect(rideLine(rideOf(at(1, true))!, String, 60)).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");
   });
 
   // Regression (2026-12-24, somebody new at the Prizefighter): four falls in one turn took four energy of the next, and nothing on RIDE ON or on LAND showed it.
@@ -235,21 +254,22 @@ describe("RIDE ON's number", () => {
 
   it("has words of its own on each sign beside the price, the ones it says them in itself", () => {
     const s = edit(game, lineFor(fightOf(game, fight("a1-example"), STARTER), 12), (es) => Object.assign(es.enc.mech![LINE] as unknown as LineState, { closing: 2, grip: 0 }));
-    const said = rideLines(rideOf(s)!, s.run.hp, 0), signs = [...page(s).matchAll(/<span[^>]*data-part="(\w+)"[^>]*>/g)].map((x) => /data-tip-line="([^"]*)"/.exec(x[0])?.[1]!.replaceAll("&#x27;", "'"));
+    const said = rideOf(s)!.bill.parts.map(partLine), signs = [...page(s).matchAll(/<span[^>]*data-part="(\w+)"[^>]*>/g)].map((x) => /data-tip-line="([^"]*)"/.exec(x[0])?.[1]!.replaceAll("&#x27;", "'"));
     expect(signs.length).toBeGreaterThan(1);
     for (const line of signs) expect(said).toContain(line);
   });
 
-  // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
-  it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
+  // One number stands on the button once: a sign alone beside the price has none (`isAll`). Beside one that has its number it has its own.
+  it("says by the place's sign what the place takes, wherever another sign stands beside it", () => {
     const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
     });
     const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
     expect(n).toBeGreaterThan(0);
-    expect([face(held).price, face(held).numbers.filter((x) => x === String(n))]).toEqual([`−${n}`, []]);
-    expect(face(held).parts).toContain(`place ${n}`);
+    expect(face(held).price).toBe(`−${n}`);
+    expect(face(held).parts.length).toBeGreaterThan(1);
+    expect([face(held).parts, face(held).numbers]).toEqual([expect.arrayContaining([`place ${n}`]), expect.arrayContaining([String(n)])]);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
   });
@@ -261,10 +281,42 @@ describe("LAND on a phone", () => {
   it("is one row at one height, whatever the Receiver would take", () => {
     const s = lineFor(fightOf(game, fight("a1-example"), STARTER), 12), turn = turnOf(s)!, end = turn.ends.find((e) => e.kind === "land")!;
     const price = costsOf(turn, null, null, { hp: s.run.hp, block: 0 }, null).prices.get(end.key)!;
-    const [plain, collected] = [end, { ...end, collects: { n: 78, blow: { n: 46, times: 1 } } }].map((e) => inPage(createElement(LandMark, { end: e, price, at: { x: 40, y: 100 }, look: { size: "phone", parts: 1 }, name: () => "him", hp: s.run.hp, points: false, aimed: false, parts: [], thing: null, taken: false })));
+    const [plain, collected] = [end, { ...end, collects: { n: 78, blow: { n: 46, times: 1 } } }].map((e) => inPage(createElement(LandMark, { end: e, price, at: { x: 40, y: 100 }, look: { size: "phone", parts: 1 }, name: () => "him", his: 40, hp: s.run.hp, block: 0, points: false, aimed: false, parts: [], thing: null, taken: false })));
     const strip = (m: string): string => /<span data-strip.*$/s.exec(m)![0];
     expect(collected).toMatch(/<button[^>]*top:100px/);
     expect(strip(collected!)).toBe(strip(plain!));
+  });
+});
+
+describe("what stands beside a price", () => {
+  const part = (why: "asks" | "grip" | "energy", n: number): SeenPart => ({ key: why, part: { why, n, ...(why === "asks" ? { name: "Rail Burn" } : {}) }, n, pale: false, would: false });
+  // Regressions (2026-12-24, somebody who added up nineteen turns from the page): the Grip a ride costs was a mint number, as what
+  // she gains is; and beside another sign Rail Burn's had no number, for being all of the price.
+  it("is a cost with its minus where it is a Grip, and has its number where another stands beside it", () => {
+    const [burn, grip] = [part("asks", 4), part("grip", 1)], drawn = inPage(createElement(PartSign, { part: grip, h: 20, thing: null }));
+    expect(drawn).toContain("\u22121");
+    expect(drawn).not.toContain(COSTS.hers);
+    expect([isAll(burn, { n: 4, fatal: false }, [burn]), isAll(burn, { n: 4, fatal: false }, [burn, grip])]).toEqual([true, false]);
+  });
+});
+
+describe("what a foe's next turn is said to be", () => {
+  const first = (s: GameState, enemy: string) => {
+    const enc = observe(game, s).screen as Extract<ReturnType<typeof observe>["screen"], { readonly view: "encounter" }>, e = enc.enemies.find((x) => (x.enemy as string) === enemy)!;
+    return intentOf(e, enc)!.chips;
+  };
+  // Regression (2026-12-24, somebody new at Suet the Cook): the arrow with 11 beside his cleaver was taken for next turn's blow, and is three turns off.
+  it("has no sign of a harder hit that isn't in it, whose number is in the hit's own words", () => {
+    const chips = first(spotFight("a2-boss"), "cook"), { grows } = turnView(spotFight("a2-boss"));
+    expect(grows.map((g) => g.soon)).toEqual([false]);
+    expect(chips.map((c) => c.glyph)).not.toContain("grows");
+    expect(chips[0]!.tip).toContain(`The next Cleaver does ${grows[0]!.to}.`);
+  });
+  // Regression (the same): a Greedygut nobody had hurt said only what he bites for, and healed 3 of the landing.
+  it("says what he heals if he is hurt by then, once she has a line to hurt him with", () => {
+    const bites = edit(game, spotFight("a2-larder"), (es) => void es.enc.enemies.forEach((e) => (e.intent = { ...e.intent!, action: game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.name === "Take a Bite")!.id }))), says = (s: GameState): string => first(s, "brute")[0]!.tip;
+    expect(says(bites)).not.toContain("Heals");
+    expect(says(lineFor(bites, 20))).toMatch(/Heals itself for \d+, if hurt by then\.$/);
   });
 });
 
@@ -275,5 +327,8 @@ describe("a gift of the gods that a landing pays for", () => {
     const turn = turnOf(s)!, c = costsOf(turn, null, null, { hp: s.run.hp, block: read(game, s).enc.player.block }, null), landing = turn.ends.find((e) => e.kind === "land")!;
     expect(c.place).toBeNull();
     expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, god: blessingDef(id).god, n: 1 }));
+    // Under the pointer too (2026-12-24, somebody new: "many landings cost 1 health and LAND does not say what for").
+    expect(sumLine(landing, read(game, s).enc.player.block)).toContain(`1 to ${blessingDef(id).name}`);
+    expect(partLine(landing.bill.parts.find((p) => p.why === "asks")!)).toBe("It takes 1 health.");
   });
 });

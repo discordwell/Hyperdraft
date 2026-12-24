@@ -1,7 +1,7 @@
 {
 "plan": [
 {"name":"title","seconds":10,"press":[640,60]},
-{"name":"new run","seconds":9,"click":"new run"},
+{"name":"new run","seconds":9,"click":"regular"},
 {"name":"first fight","seconds":80,"frame":"encounter-beast_catcher","set":{"run.hp":200,"run.maxHp":200},"pause":900,"acts":[["^play",4],["^endTurn"],["."]]},
 {"name":"a held door","seconds":10,"frame":"burst-forecast","pause":2500,"acts":[["^endTurn"],["."]]},
 {"name":"reward","seconds":13,"frame":"reward","pause":2500,"acts":[["^take",1],["."]]},
@@ -10,8 +10,8 @@
 {"name":"boss","seconds":80,"frame":"encounter-beast_boss","set":{"run.hp":300,"run.maxHp":300},"pause":900,"acts":[["^play",4],["^endTurn"],["."]]},
 {"name":"end","seconds":12,"frame":"ending-won"}
 ],
-"ms": 361535,
-"marks": [[0,"title"],[10303,"new run"],[20492,"first fight"],[154812,"a held door"],[172227,"reward"],[192973,"map"],[220919,"shop"],[249004,"boss"],[341993,"end"]],
+"ms": 286124,
+"marks": [[0,"title"],[10123,"new run"],[20078,"first fight"],[107446,"a held door"],[128397,"reward"],[153023,"map"],[167514,"shop"],[187710,"boss"],[272706,"end"]],
 "settings": {"speed":"normal","motion":"system","labels":false,"record":true,"skin":null,"sound":true,"music":1,"effects":1},
 "calls": [
 [0,"setBeds",["cell"]],
@@ -131,10 +131,10 @@
 [149834,"ask",{"sound":"plan.walks","after":0,"from":"beat"},{"snap":false,"replay":18,"seq":0},0,1,610],
 [149835,"ask",{"sound":"plan.lands","after":450,"from":"beat"},{"snap":false,"replay":18,"seq":0},0,1,610],
 [151019,"ask",{"sound":"fight.start","from":"event"},{"snap":false,"replay":18,"seq":2},575,1,300],
-[151019,"ask",{"sound":"enters.arms","from":"beat"},{"snap":false,"replay":18,"seq":3},275,1,350],
+[151019,"ask",{"sound":"enters.person","from":"beat"},{"snap":false,"replay":18,"seq":3},275,1,350],
 [154867,"skip"],
-[154867,"ask",{"sound":"enters.arms","gain":-3,"from":"beat"},{"snap":true,"replay":18,"seq":4},-74.6,1,350],
-[154867,"ask",{"sound":"enters.wings","gain":-3,"from":"beat"},{"snap":true,"replay":18,"seq":5},-424.6,1,350],
+[154867,"ask",{"sound":"enters.person","gain":-3,"from":"beat"},{"snap":true,"replay":18,"seq":4},-74.6,1,350],
+[154867,"ask",{"sound":"enters.person","gain":-3,"from":"beat"},{"snap":true,"replay":18,"seq":5},-424.6,1,350],
 [154867,"ask",{"sound":"card.shuffle","from":"event"},{"snap":true,"replay":18,"seq":6},-424.6,1,0],
 [154868,"ask",{"sound":"card.draw","from":"event"},{"snap":true,"replay":18,"seq":13},-774.6,1,200],
 [154868,"ask",{"sound":"card.draw","from":"event"},{"snap":true,"replay":18,"seq":14},-864.6,1,200],
@@ -190,7 +190,7 @@
 [209205,"ask",{"sound":"fight.start","from":"event"},{"snap":false,"replay":23,"seq":2},234.9,1,300],
 [212891,"setMuffled",false],
 [212892,"ask",{"sound":"turn.swing","from":"page"},{"snap":false,"replay":-1,"seq":-1},0,1,0],
-[215395,"ask",{"sound":"enters.wheels","from":"beat"},{"snap":false,"replay":23,"seq":3},2438.7,1,350],
+[215395,"ask",{"sound":"enters.person","from":"beat"},{"snap":false,"replay":23,"seq":3},2438.7,1,350],
 [215395,"ask",{"sound":"thing.arrive","gain":-3,"from":"beat"},{"snap":false,"replay":23,"seq":4},2088.7,1,350],
 [215396,"ask",{"sound":"enters.heap","gain":-3,"from":"beat"},{"snap":false,"replay":23,"seq":5},1738.7,1,350],
 [215396,"ask",{"sound":"card.shuffle","from":"event"},{"snap":false,"replay":23,"seq":6},1738.7,1,0],

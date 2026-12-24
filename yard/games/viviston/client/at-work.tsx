@@ -105,12 +105,25 @@ export function Stars(): ReactNode {
 }
 
 /** The first press puts all of it away, and then the game comes; a second one, wherever it is, goes in at once (asked for so, 2026-12-23). */
-export function useLeaves(there: boolean): { /** What was pressed. */ readonly leaves: HTMLElement | null; go(by: HTMLElement, what: () => void): void } {
-  const [leaves, leave] = useState<HTMLElement | null>(null), waits = useRef<(() => void) | null>(null);
+export type Leaves = {
+  /** Which of the ways on was pressed, from the press until the page is gone: it is lit, and she goes on working for as long as something of the next page is on its way (asked for so, 2026-12-24). */
+  readonly pressed: string | null;
+  /** Its button, once she puts all of it away. */
+  readonly leaves: HTMLElement | null;
+  /** `comes`: what the next page still needs; null, nothing. */
+  go(control: string, by: HTMLElement, comes: () => Promise<unknown> | null, what: () => void): void;
+};
+export function useLeaves(there: boolean): Leaves {
+  const [leaves, leave] = useState<HTMLElement | null>(null), waits = useRef<(() => void) | null>(null), [pressed, press] = useState<string | null>(null);
   useEffect(() => {
     if (leaves === null) return; const now = (): void => { const what = waits.current; waits.current = null; what?.(); }, late = setTimeout(now, COMES);
     // The press that began it is over by the next one.
     addEventListener("pointerdown", now, true); addEventListener("keydown", now, true); return () => { clearTimeout(late); removeEventListener("pointerdown", now, true); removeEventListener("keydown", now, true); };
   }, [leaves]);
-  return { leaves, go: (by, what) => { if (!there || still() || /* there is nothing to put away yet */ pictured()) return what(); if (waits.current !== null || leaves !== null) return; waits.current = what; leave(by); } };
+  const goes = (by: HTMLElement, what: () => void): void => { if (!there || still() || pictured()) return what(); waits.current = what; leave(by); };
+  return { pressed, leaves, go: (control, by, comes, what) => {
+    if (pressed !== null) return; press(control);
+    // Before she is there the press goes through at once: the page waits by itself (`needs.ts`), and she has nothing to put away yet. The tutorial is no page of the shell's and waits here.
+    const its = pictured() && control !== "tutorial" ? null : comes(); if (its === null) goes(by, what); else void its.then(() => goes(by, what));
+  } };
 }

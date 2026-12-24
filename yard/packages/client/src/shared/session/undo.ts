@@ -7,14 +7,14 @@
 // goes back over anything, draws, the foes' turns, whole cases, days and the case he lost the run in, to where the act's
 // last boss fell (`bossFell`). On HARD, and in a lesson, a step must stand that showed him what nobody could know before
 // it: with that known he would only be choosing better.
-//   In a case (SPEC §6.9) the events say so: a card out of the unseen pile, a shuffle, an intent, an arrival, a new turn.
+//   In a case (SPEC §6.9) the events say so (core's `takesBack`): a card out of the unseen pile, a shuffle, an intent, an arrival, a new turn.
 //   Between two cases chance says so: the step is run again with all that is hidden drawn anew, and what comes out
 //   otherwise there was not to be known. No kind of stop is named here, so one added to the game falls under it by itself.
 // The day a choice ends shows what it brings, and that does not hold the choice: he has not moved on yet. He has once he
 // goes out to a case.
 
-import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { isPlayAct, lookOffDuty, observe, publicSample, seed, step } from "@yard/core";
+import type { Action, EventBlock, Game, GameState, LogEntry, Observation } from "@yard/core";
+import { lookOffDuty, observe, publicSample, seed, step, takesBack } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import type { Place } from "../app/store.ts";
 import type { JournalEntry } from "./journal.ts";
@@ -54,40 +54,10 @@ export function bossFell(before: GameState, after: GameState, ended: "won" | "lo
   return ended === "won" || after.run.act !== before.run.act || (after.screen.screen === "reward" && after.screen.bossClosed);
 }
 
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
-
-/** Whether an event shows something that was hidden before it (SPEC §6.4's cut, §6.9's list). */
-export function reveals(e: GameEvent): boolean {
-  switch (e.e) {
-    case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
-    // A move lost shows nothing that was not already on the screen.
-    case "intent":
-      return !e.hesitate;
-    case "shuffled":
-    case "arrived":
-    case "turnStarted":
-    case "encounterEnded":
-    case "runEnded":
-      return true;
-    default:
-      return false;
-  }
-}
-
-function anyEvent(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean {
-  for (const x of entries) {
-    if ("block" in x) {
-      if (anyEvent(x.children, test)) return true;
-    } else if (test(x)) return true;
-  }
-  return false;
-}
-
 const isDay = (x: LogEntry): boolean => !("block" in x) && x.e === "day";
 
 /** Whether the step turned the day. */
-export const turnsDay = (events: readonly LogEntry[]): boolean => anyEvent(events, (e) => e.e === "day");
+export const turnsDay = (events: readonly LogEntry[]): boolean => events.some((x) => ("block" in x ? turnsDay(x.children) : isDay(x)));
 
 /** What a step told less what the new day told, its own case included: all that the choice itself did. */
 function ofChoice(events: readonly LogEntry[], after: GameState): LogEntry[] {
@@ -141,6 +111,5 @@ function showed(game: Game, before: GameState, action: Action, after: GameState,
 
 /** Whether a step can be taken back. It reads the engine's raw events, so a hidden roll (an intent the screen does not show) still blocks undo. */
 export function isUndoable(game: Game, before: GameState, action: Action, after: GameState, events: readonly EventBlock[]): boolean {
-  if (before.screen.screen !== "encounter") return !showed(game, before, action, after, events);
-  return (UNDOABLE.has(action.t) || isPlayAct(game, action)) && !anyEvent(events, reveals);
+  return before.screen.screen === "encounter" ? takesBack(game, before, action, events) : !showed(game, before, action, after, events);
 }

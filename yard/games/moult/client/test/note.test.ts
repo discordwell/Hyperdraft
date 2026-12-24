@@ -69,5 +69,5 @@ it("says how the Might comes about, and nothing that the page shows", () => {
   state.screen.enc.player.block = 23;
   Object.assign(state.screen.enc.mech!["moult"] as object, { old: 17 });
   const o = engine.observe(state) as Tried;
-  expect(climbWords(viewOf(encounterOf(o)!)!, { then: { ...o.climb!, enemies: [] }, hit: undefined })).toBe("23 Shell off, 17 of it counted double: 8 Might, 1 for every 5.");
+  expect(climbWords(viewOf(encounterOf(o)!)!, { then: { ...o.climb!, enemies: [] }, hit: undefined })).toBe("Once a turn. 23 Shell off, last turn's 17 doubled: 8 Might, 1 for every 5.");
 });

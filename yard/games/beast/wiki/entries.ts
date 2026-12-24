@@ -13,6 +13,7 @@ import { TROPHIES } from "../content/pool/skeleton.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
+import { HOW } from "./hints.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
 import { T } from "./terms.ts";
@@ -134,8 +135,8 @@ function does(card: string): readonly string[] {
   const has = (what: RegExp): boolean => evs.some((e) => what.test(e));
   return Object.entries({
     "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
-    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo)$/),
-    bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp)$/),
+    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|saves|stampede)$/),
+    bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
     block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
     draw: has(/^(draw\w*|scry)$/),
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
@@ -143,8 +144,8 @@ function does(card: string): readonly string[] {
     calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll)$/),
-    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp)$/),
+    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
+    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
     marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
@@ -155,7 +156,7 @@ function does(card: string): readonly string[] {
 /** What cards and trophies make, and what others make of it, by the ops that do either. */
 const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses: readonly [RegExp, string]; readonly loud?: number }[] = [
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
-  { makes: [/^(louder|loudUp|amp)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
+  { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
   { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
@@ -216,22 +217,30 @@ const SHOWS: Readonly<Record<string, Address>> = {
 /** The ground of each act's fights. */
 const GROUND: readonly string[] = ["bg/cells/hall", "bg/offices/filing", "bg/yard/gate"];
 
+/** Each section by the thing it is about, so nobody has to read to know which it is (skin/wiki-things.ts; as asked, 2026-12-24). */
+const SECTIONS = {
+  how: { pic: "section/how" },
+  cards: { pic: "section/cards" },
+  foes: { name: "Things", pic: "section/foes" },
+  relics: { name: "Trophies", pic: "section/relics" },
+  events: { line: "The rooms behind the question marks, and what else asks you to choose.", pic: "section/events" },
+  words: { pic: "section/words" },
+  hints: { pic: "section/hints" },
+  plan: { pic: "section/plan" },
+} as const satisfies OwnEntries["sections"];
+
 export const entries: OwnEntries = {
   say: {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
     examples: ["how many bars do I need", "what does Loud do", "how do I stop a burst", "moth", "Hype", "how do I get more prize money"],
+    // Who says the hints: he does, to whoever watches (asked for so, 2026-12-24).
+    helper: { name: "The Beast", pic: "face/host" },
+    over: "Over a thing",
   },
-  sections: {
-    how: { pic: "char/player/idle" },
-    cards: { pic: "c:beast_surprise" },
-    foes: { name: "Things", pic: "e:beast_moth" },
-    relics: { name: "Trophies", pic: "r:beast_biscuit" },
-    events: { line: "The rooms behind the question marks, and what else asks you to choose.", pic: "glyph:unknown" },
-    words: { pic: "glyph:hype" },
-    hints: { pic: "c:beast_turn_it_up" },
-    plan: { pic: "glyph:boss" },
-  },
+  sections: SECTIONS,
+  drawn: Object.values(SECTIONS).map((x) => x.pic),
+  how: HOW,
   plain: PLAIN,
   shows: SHOWS,
   first: FIRST,

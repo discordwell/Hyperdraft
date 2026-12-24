@@ -13,7 +13,7 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
@@ -34,11 +34,12 @@ import { phoneFenceShelf, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
-import { Fact, RunScreen } from "./parts.tsx";
+import { Fact, Price, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 import { useHold } from "./hub/parts.tsx";
 
@@ -76,22 +77,6 @@ export function fenceFaceScale(boxWidth: number): number {
   const beside = hisPlaces({ w: boxWidth, h: 900 }).column;
   const room = boxWidth - beside - (wide ? 8 + 16 + ROSA + 18 + 5 * 10 : 2 * 12 + 5 * 8);
   return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
-}
-
-/**
- * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
- * often he has pressed for it all the same: then it says what he is short.
- */
-function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
-  const { asked = 0 } = props;
-  return (
-    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
-      {props.list != null && props.list > props.price && <s>{props.list}</s>}
-      <Sym name="coin" size={20} />
-      <span>{props.price}</span>
-      {asked > 0 && props.short > 0 && <span className="short-by">${props.short} short</span>}
-    </span>
-  );
 }
 
 /**
@@ -214,6 +199,7 @@ function Rosa(props: { readonly act: number; readonly leave: string | null; read
 export function Fence(props: { readonly frame: Frame; readonly look?: Observation }) {
   const store = useStore();
   const snap = useSnap();
+  const shelves = useRef<HTMLDivElement>(null);
   const obs = props.look ?? snap.shown;
   if (obs === null || obs.screen.view !== "fence") return null;
   const f = obs.screen;
@@ -256,58 +242,61 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
         </div>
       }
     >
-      <div className="fence-grid">
+      <div className="fence-grid" data-glide="">
         <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
-          <div data-region="fence-cards" data-card-list="" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
-            {f.cards.map((c, i) => {
-              const key = c.sold || seen.has(c.card.card) ? null : keyOf(obs, "buyCard", (a) => a.card === c.card.card);
-              seen.add(c.card.card);
-              const short = Math.max(0, c.price - gold);
-              const list = listOf(c.card);
-              return (
-                <div key={i} className="offer" data-offer={c.card.card} data-sold={c.sold ? "true" : undefined} data-bought={bought?.t === "buyCard" && bought.card === c.card.card ? "true" : undefined}>
-                  {c.sold ? (
-                    <Sold name={cardName(c.card)} kind="card" now={just.has(c.card.card)} />
-                  ) : (
-                    <Ware
-                      actionKey={key}
-                      kind="card"
-                      price={c.price}
-                      list={list}
-                      short={short}
-                      id={c.card.card}
-                      tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${cardName(c.card)}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
-                    >
-                      <Find rarity={c.card.rarity}>
-                        <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
-                      </Find>
-                    </Ware>
-                  )}
-                </div>
-              );
-            })}
+          <div ref={shelves} className="fence-list">
+            <div data-region="fence-cards" data-card-list="" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
+              {f.cards.map((c, i) => {
+                const key = c.sold || seen.has(c.card.card) ? null : keyOf(obs, "buyCard", (a) => a.card === c.card.card);
+                seen.add(c.card.card);
+                const short = Math.max(0, c.price - gold);
+                const list = listOf(c.card);
+                return (
+                  <div key={i} className="offer" data-offer={c.card.card} data-sold={c.sold ? "true" : undefined} data-bought={bought?.t === "buyCard" && bought.card === c.card.card ? "true" : undefined}>
+                    {c.sold ? (
+                      <Sold name={cardName(c.card)} kind="card" now={just.has(c.card.card)} />
+                    ) : (
+                      <Ware
+                        actionKey={key}
+                        kind="card"
+                        price={c.price}
+                        list={list}
+                        short={short}
+                        id={c.card.card}
+                        tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${cardName(c.card)}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
+                      >
+                        <Find rarity={c.card.rarity}>
+                          <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
+                        </Find>
+                      </Ware>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div data-region="fence-relics" className="fence-relics">
+              {f.relics.map((r) => {
+                const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
+                const short = Math.max(0, r.price - gold);
+                const under = keptBack(r.relic);
+                const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
+                return (
+                  <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
+                    {r.sold ? (
+                      <Sold name={r.name} kind="relic" now={just.has(r.relic)} />
+                    ) : (
+                      <Ware actionKey={key} kind="relic" price={r.price} short={short} id={r.relic} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
+                        <RelicWare relic={r} act={act} />
+                      </Ware>
+                    )}
+                  </div>
+                );
+              })}
+              <RemoveTile act={act} label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
+            </div>
           </div>
-          <div data-region="fence-relics" className="fence-relics">
-            {f.relics.map((r) => {
-              const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
-              const short = Math.max(0, r.price - gold);
-              const under = keptBack(r.relic);
-              const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
-              return (
-                <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
-                  {r.sold ? (
-                    <Sold name={r.name} kind="relic" now={just.has(r.relic)} />
-                  ) : (
-                    <Ware actionKey={key} kind="relic" price={r.price} short={short} id={r.relic} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
-                      <RelicWare relic={r} act={act} />
-                    </Ware>
-                  )}
-                </div>
-              );
-            })}
-            <RemoveTile act={act} label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
-          </div>
+          {!phone && <ScrollMore list={shelves} name="fence" />}
         </section>
       </div>
       {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} note={note} now={heldCard.card} act={act} frame={props.frame} />}
@@ -390,7 +379,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
           <Price price={props.price} short={0} />
         </div>
         <CardRoom cards={cards} act={act} held={picked === null ? null : cards.find((c) => c.now.uid === picked.uid)?.id}>
-          <div className="remove-grid" style={{ ["--face-k" as string]: face.k }}>
+          <div className="remove-grid" data-glide="" style={{ ["--face-k" as string]: face.k }}>
             {cards.map(({ id, now: c, n }) => (
               <div key={id} data-listed={id} style={{ position: "relative" }}>
                 <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${cardName(c)}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>

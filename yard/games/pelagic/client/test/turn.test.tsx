@@ -151,7 +151,7 @@ describe("a follower's orders", () => {
     for (const kind of ["s", "e", "g>h", "g>h2", "g>kin", "w", "s>h", "s>h2", "e>h"]) expect([...met], kind).toContain(kind);
   });
 
-  it("put where it does a second thing, one that can strike or eat and still guard does both; any other does the one", () => {
+  it("put where it does a second thing, one that can strike or eat and still guard does both, and put home it still guards; any other does the one", () => {
     let both = 0;
     for (const s of [...awake, ...turns.slice(0, 40)]) {
       const t = engine.observe(s).turn!;
@@ -161,7 +161,7 @@ describe("a follower's orders", () => {
           const o = putAt({ ...t, draft: withOrder(t.draft, Number(id), now.order) }, Number(id), at.order);
           expect(may(o)).toBe(true);
           const acts = now.order.kind === "s" || now.order.kind === "e" ? now.order.kind : null;
-          const wants: OrderChoice = at.order.kind === "g" && acts !== null ? { kind: acts, guards: at.order.guards! } : (at.order.kind === "s" || at.order.kind === "e") && now.order.guards !== undefined ? { kind: at.order.kind, guards: now.order.guards } : at.order;
+          const wants: OrderChoice = at.order.kind === "g" && acts !== null ? { kind: acts, guards: at.order.guards! } : now.order.guards === undefined || at.order.kind === "g" ? at.order : at.order.kind !== "w" ? { kind: at.order.kind, guards: now.order.guards } : acts === null ? at.order : { kind: "g", guards: now.order.guards };
           expect(o).toEqual(may(wants) ? wants : at.order);
           if (o.kind !== "g" && o.guards !== undefined) both++;
         }

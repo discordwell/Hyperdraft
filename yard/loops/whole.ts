@@ -30,10 +30,34 @@
 // graphics card, where drawing it takes seconds a frame: the rules and every control are played, the 3D is not. --acts,
 // with --only, ends the run on entering the act after act N: the quick check before a landing.
 //
+// One act alone, before a landing that touches it:
+//
+//   node loops/whole.ts --game ID --from-act N --only hard:1024x768 [--seed N] [--to-end] [--flat]
+//        [--touch] [--rather KEY]... [--from-action K] [--minutes M] [--walk] [--fidget [SEED]]
+//
+// --from-act N: the headless copy plays alone, the same player on the same seed, until it is through act N (kept: the next
+// time it is there at once); the page is given the shell's own save of that run as it stood on entering the act, goes on
+// with it by CONTINUE, and from there everything is in step as above, to the end of act N or, with --to-end, of the run.
+// Without --seed, the first seed whose copy gets through the act. --only takes any window size here. A line for every action
+// goes into a file as it is made. A fault is written down and the page takes the run up again after it (six at the most), so
+// that one act says every fault it has. After --minutes (14) the run stops itself and says how to go on from there
+// (--from-action, the number of the action in the run, which may be any: an act can so be played in pieces side by side).
+// --touch: on a phone's page, by a finger alone. --rather: an action whose key begins so is taken whenever it is offered (an
+// ending the player would not choose). --start FILE: from a state laid by hand, `{ state, keys? }`, in place of a seed's run:
+// its keys are taken and no more, or without any the player plays. --walk: plays the copy alone, says where its acts begin, and opens no page.
+// There is no record of such a run, and so no replay.
+//
+// --fidget [SEED]: played by somebody who does other things between the moves (fidget.ts): opens the map and shuts it, takes
+// moves back, loads the page again, turns the phone, presses a button twice. After each the page must stand as it did and the
+// next move must go. A fault says what was done before it, and its pictures (before and after) and the save it began from lie in
+// `faults` beside the act's file. The same seed does the same again, from any action (--from-action). Off unless named.
+// --fidget-every N: before about every Nth move (3). --fidget-only NAME: this one alone, or several. --picture-every N: a
+// picture of the page after every Nth action, into `pics` there, to be looked at.
+//
 // The client must be built (loops/full.ts builds it first). It serves the build on YARD_GFX_PORT (4831), one browser.
 // Output, not in git: loops/.cache/<id>/full/record.json.
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { DiffKind, Divergence, PlantId, Replay, WholePlant, WholeRecord, WholeRun } from "./whole-record.ts";
 import { PLANTS, WHOLE_DIFFICULTIES, WHOLE_SIZES, WHOLE_VERSION, divergenceText, firstDifference, heldText, missingRuns, plantCaught, runFaults, wholeSubpath } from "./whole-record.ts";
@@ -43,9 +67,11 @@ import { linesToAppend, readRunLog } from "../packages/protocol/src/index.ts";
 import type { RunLogLine } from "../packages/protocol/src/index.ts";
 import { stateHash } from "../packages/protocol/src/runlog/hash.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
-import { begin, perform, still } from "../packages/shell/gfx/drive.ts";
+import type { By } from "../packages/shell/gfx/drive.ts";
+import { DESK, begin, perform, still, tapOn, wayTo } from "../packages/shell/gfx/drive.ts";
 import { collectFacts } from "../packages/shell/gfx/facts.ts";
 import type { PageRead } from "../packages/shell/gfx/facts.ts";
+import { finger, tap } from "../packages/shell/gfx/input/finger.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { replayShellRun } from "../packages/shell/node/replay.ts";
@@ -55,6 +81,10 @@ import type { ActionKey, Difficulty, Engine, GameShape, StateOf } from "../packa
 import { gameRefOf, loadGame, makeBot, parseFlags } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
 import { buildId } from "./facts.ts";
+import type { Hands, Told } from "./fidget.ts";
+import { FIDGET_NAMES, Fidgets, chanceOf, keepsPress, pressAgain, pressAhead, putDown, takenUp } from "./fidget.ts";
+import type { KeptSession, Walk } from "./one-act.ts";
+import { keptWalk, lineLog, saveAfter, sessionAfter, stateAfter, through, walk } from "./one-act.ts";
 import { openUp } from "./page-up.ts";
 import type { EnginePlayer } from "./player.ts";
 import { enginePlayer, playOut } from "./player.ts";
@@ -71,6 +101,10 @@ const FLAT = process.argv.includes("--flat");
 const UNTIL = process.argv.includes("--acts") && process.argv.includes("--only") ? Number(process.argv[process.argv.indexOf("--acts") + 1]) : Infinity;
 /** Seeds tried for each difficulty's run. */
 const SEEDS = 40;
+/** How many faults one act played alone goes on past; with somebody who fidgets, who may meet one at each of a hundred things done. */
+const FAULTS = process.argv.includes("--fidget") ? 14 : 6;
+/** How long a press waits for its control where somebody fidgets, ms: one that something lies over is a fault, and is not waited out. */
+const FIDGET_WAIT_MS = 12_000;
 /** How long the page is given to send its record's last line after the ending. */
 const RECORD_WAIT_MS = 15_000;
 /** The player's name in the record. */
@@ -151,15 +185,16 @@ export const revisionOf = (page: Page): Promise<number> => page.evaluate(() => (
  * A panel drawn over the page, pressed anywhere to go on (not a drawer): pressed until none is left, or one asks for an act
  * of the run. Last Train's last picture before its first stop offers three cards, and LEAVE THEM is an act.
  */
-export async function pastPanels(page: Page): Promise<void> {
+export async function pastPanels(page: Page, by: By = DESK, /** Told of each before it is pressed away. */ under: (over: string) => Promise<void> = async () => undefined): Promise<void> {
   for (let i = 0; i < 8; i++) {
     const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
     if (over === null || over.startsWith("drawer:")) return;
+    await under(over);
     // The panel is drawn after the page it stands over: its own control is the last that moves on, not the page's.
     const own = page.locator("[data-move-on]:not([disabled]):not([data-action-key])");
-    if ((await own.count()) > 0) await own.last().click();
+    if ((await own.count()) > 0) await (by.kind === "touch" ? tapOn(page, by.finger, "[data-move-on]:not([disabled]):not([data-action-key])", -1) : own.last().click());
     else if ((await page.locator("[data-move-on][data-action-key]:not([disabled])").count()) > 0) return;
-    else await page.mouse.click(5, 5);
+    else await (by.kind === "touch" ? tap(by.finger, { x: 5, y: 5 }) : page.mouse.click(5, 5));
     await still(page);
   }
 }
@@ -169,17 +204,54 @@ export async function pastPanels(page: Page): Promise<void> {
  * page as a player with motion off has it (stage/level.ts), whose stage is drawn only when it changes. `saw` hears of
  * each page met.
  */
-export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty; readonly resting?: true }, saw: () => Promise<void> = async () => undefined): Promise<void> {
+export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty; readonly resting?: true }, saw: () => Promise<void> = async () => undefined, by: By = DESK): Promise<void> {
   await openUp(page, `${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}${o.resting === true ? "&motion=off" : ""}`);
   await saw();
-  // A button that stands where the one before it stood takes no press for a moment: it would be a double click's second.
-  const press = async (at: string): Promise<void> => (await still(page), page.locator(at).first().click());
-  await begin(page, { difficulty: o.difficulty, press, saw });
+  // Each once the page is still: a button that stands where the one before it stood takes no press for a moment, as it would be a double click's second.
+  await begin(page, { difficulty: o.difficulty, press: (at) => pressed(page, at, by), saw });
+  await underWay(page, by, saw);
+}
+
+/** A control pressed once the page is still. */
+async function pressed(page: Page, at: string, by: By): Promise<void> {
+  await still(page);
+  await (by.kind === "touch" ? tapOn(page, by.finger, at) : page.locator(at).first().click());
+}
+
+/** The page loaded again, or gone back to its title: its hooks answer. */
+const openedAgain = async (page: Page): Promise<void> => {
+  await page.waitForFunction(() => "__yard" in window, null, { timeout: 40_000 });
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+};
+
+/** A run that has come up: nothing on it is waited for, and what lies over it is pressed away. */
+async function underWay(page: Page, by: By, saw: () => Promise<void>): Promise<void> {
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
   await still(page);
-  await pastPanels(page);
+  await pastPanels(page, by);
   await saw();
 }
+
+/** Opens the page with a run saved in it, as one who comes back to it has it, and goes on with it by CONTINUE. */
+export async function goOnWith(page: Page, url: string, save: { readonly key: string; readonly slot: string }, saw: () => Promise<void>, by: By): Promise<void> {
+  await page.addInitScript(({ key, slot }) => localStorage.getItem(key) ?? localStorage.setItem(key, slot), save);
+  await openUp(page, `${url}index.html?hooks=1${FLAT ? "&nowebgl=1" : ""}`);
+  await saw();
+  await onByContinue(page, by);
+  await saw();
+}
+
+/** From the title, on with the run saved there. */
+async function onByContinue(page: Page, by: By): Promise<void> {
+  const on = page.locator(wayTo("continue")).first();
+  await on.waitFor({ timeout: 40_000 }).catch(() => Promise.reject(new Error("the title offers no CONTINUE for the save of the copy's run: a page built from other rules than these refuses it (build it again)")));
+  await pressed(page, wayTo("continue"), by);
+  await page.waitForFunction(() => (document.body.getAttribute("data-page-kind") ?? "title") !== "title", null, { timeout: 60_000 }).catch(() => Promise.reject(new Error("CONTINUE was pressed and the page stays on its title")));
+  await underWay(page, by, async () => undefined);
+}
+
+/** How the page says that its 3D threw and a painting took its place (packages/shell/src/cinema/available.ts `stageThrew`). */
+const STAGE_THREW = /^Using illustrated stage/;
 
 /** The first difference between the page now and the copy's state `s`, or null. */
 async function compare(page: Page, client: Client, s: unknown, at: number, after: string): Promise<Divergence | null> {
@@ -190,7 +262,10 @@ async function compare(page: Page, client: Client, s: unknown, at: number, after
     return { obs: y.observation(), legal: y.legal().map((l) => l.key), errors: y.errors() };
   });
   const diff = (kind: DiffKind, path: string, p: unknown, en: unknown): Divergence => ({ at, after, kind, path, page: p, engine: en });
-  if (seen.errors.length > 0) return diff("errors", "errors", seen.errors, []);
+  // A stage that threw is none of the page's faults where the browser has no 3D to draw it in.
+  const flat = seen.errors.some((x) => STAGE_THREW.test(x)) && !(await page.evaluate(() => document.createElement("canvas").getContext("webgl2") !== null));
+  const errors = flat ? seen.errors.filter((x) => !STAGE_THREW.test(x)) : seen.errors;
+  if (errors.length > 0) return diff("errors", "errors", errors, []);
   const o = firstDifference(json(seen.obs), json(obs));
   if (o !== null) return diff("observation", o.path, o.page, o.engine);
   const legal = e.legal(obs).map((l) => l.key as string);
@@ -206,13 +281,18 @@ async function compare(page: Page, client: Client, s: unknown, at: number, after
   return null;
 }
 
-type RunOpts = { readonly game: string; readonly difficulty: Difficulty; readonly size: string; readonly seed: number; readonly plant: PlantId | null };
+/** A piece of a run whose keys are known: from its `from`th to its `to`th, begun from the save it had there. */
+type Piece = { readonly walk: Walk; readonly from: number; readonly to: number; readonly save: { readonly key: string; readonly slot: string } | null; readonly log: (line: string) => void; /** When it stops itself, by `performance.now()`. */ readonly until: number; /** Somebody who does other things between the moves, the game's session beside the page's, and where what is found is told. */ readonly fidget?: { readonly does: Fidgets; readonly twin: KeptSession; readonly found: (n: number, told: Told, page: Page) => Promise<void> }; /** A picture after every so many actions. */ readonly pictures?: { readonly every: number; readonly dir: string } };
+type RunOpts = { readonly game: string; readonly difficulty: Difficulty; readonly size: string; readonly seed: number; readonly plant: PlantId | null; readonly touch?: boolean; readonly piece?: Piece };
 
 async function playRun(browser: Browser, url: string, client: Client, pack: Game, newPlayer: () => EnginePlayer<GameShape>, o: RunOpts): Promise<WholeRun> {
   const t0 = performance.now();
   const e = client.engine;
-  const ctx = await browser.newContext({ viewport: sizeOf(o.size) });
+  const ctx = await browser.newContext({ viewport: sizeOf(o.size), ...(o.touch === true ? { isMobile: true, hasTouch: true } : {}) });
   const page = await ctx.newPage();
+  const by: By = { ...(o.touch === true ? { kind: "touch", finger: await finger(page, "chromium") } : DESK), held: true };
+  const { piece } = o, fidget = piece?.fidget;
+  if (fidget !== undefined) await page.addInitScript(keepsPress), page.setDefaultTimeout(FIDGET_WAIT_MS);
   const sent: RunLogLine[] = [];
   await page.route("**/runlog", async (route) => {
     const chunk = route.request().postDataJSON() as { readonly lines: readonly RunLogLine[] };
@@ -227,61 +307,141 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
     const k = await kindOf(page);
     if (!pages.includes(k)) pages.push(k);
   };
-  let s: StateOf<GameShape> = e.newRun({ seed: o.seed, difficulty: o.difficulty, variant: null }, e.profiles.fresh);
+  let s: StateOf<GameShape> = piece === undefined ? e.newRun({ seed: o.seed, difficulty: o.difficulty, variant: null }, e.profiles.fresh) : stateAfter(e, piece.walk, piece.from);
   let act = player.packState(s).run.act as number;
-  let n = 0;
+  let n = piece?.from ?? 0;
   let result: "won" | "lost" | null = null;
   let diverged: Divergence | null = null;
   let error: string | null = null;
   let replay: Replay | null = null;
   const gestures: Record<string, number> = {};
+  // The states the run stood in, for one that is taken back.
+  const states = new Map<number, StateOf<GameShape>>([[n, s]]);
+  const goOn = async (): Promise<void> => {
+    await openedAgain(page);
+    await onByContinue(page, by);
+  };
+  const hands: Hands | null = fidget === undefined ? null : { page, by, size: sizeOf(o.size), twin: fidget.twin, goOn };
+  /** What was done last before a move, for a fault that shows only then. */
+  let did = "";
+  /** One fidget, where it is due: the run may stand some actions back after it. False: the page is not as it should be. */
+  const fidgets = async (where: string): Promise<boolean> => {
+    if (hands === null || !fidget!.does.due(n, where)) return true;
+    const t = performance.now(), told = await fidget!.does.one(hands, n, where), was = n;
+    did = `${told.did} (before action ${n + 1})`;
+    if (told.gone !== 0) {
+      n -= told.gone;
+      s = states.get(n) ?? stateAfter(e, piece!.walk, n);
+    }
+    const off = told.fault === null ? await compare(page, client, s, n, told.did) : null;
+    piece!.log(`     ${told.did}${told.gone === 0 ? "" : ` (back to action ${n})`}, ${Math.round(performance.now() - t)} ms${told.looks.map((l) => `\n       LOOK: ${l}`).join("")}`);
+    const fault = told.fault ?? (off === null ? null : divergenceText(off));
+    if (fault !== null || told.looks.length > 0) await fidget!.found(was, { ...told, fault }, page);
+    if (fault === null) return true;
+    diverged = off ?? { at: n, after: told.did, kind: "control", path: where, page: fault, engine: "the page stands as it stood" };
+    return false;
+  };
+  const underPicture = async (over: string): Promise<void> => {
+    if (diverged === null && !(await fidgets(over))) throw new Error(divergenceText(diverged!));
+  };
   try {
-    await startRun(page, url, o, sawPage);
-    diverged = await compare(page, client, s, 0, "the start");
-    run: while (diverged === null && n < CAP) {
-      for (const key of player.next(s)) {
+    await (piece?.save == null ? startRun(page, url, o, sawPage, by) : goOnWith(page, url, piece.save, sawPage, by));
+    diverged = await compare(page, client, s, n, n === 0 ? "the start" : "CONTINUE");
+    piece?.log(`the page stands where the copy stands, on its ${await kindOf(page)} page, after ${n} actions of the run${diverged === null ? "" : `: NOT SO: ${divergenceText(diverged)}`}`);
+    run: while (diverged === null && n < (piece?.to ?? CAP)) {
+      for (const key of piece === undefined ? player.next(s) : piece.walk.keys.slice(n, n + 1)) {
+        if (performance.now() > (piece?.until ?? Infinity)) break run;
+        const stands = n;
+        if (!(await fidgets("page"))) break run;
+        if (n !== stands) continue run;
+        let how: string = fidget?.does.manner(n) ?? "plain";
+        const at = performance.now(), manner = how, twice = how.startsWith("twice"), next = piece?.walk.keys[n + 1];
         if (!e.step(s, key).ok) throw new Error(`the player made ${key} at action ${n + 1}, which the engine does not take there`);
         const before = await revisionOf(page);
         try {
-          const made = await perform(page, key);
+          if (manner === "hurried" || manner === "twice") await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+          const made = await perform(page, key, by);
           gestures[made] = (gestures[made] ?? 0) + 1;
+          if (twice && made === "click") {
+            const { gap, came } = await pressAgain(hands!);
+            how += came ? `, ${gap} ms apart` : `, its second ${gap} ms later: too late to be one, and kept from the page`;
+          }
         } catch (x) {
-          diverged = { at: n, after: n === 0 ? "the start" : "the action before", kind: "control", path: key, page: x instanceof Error ? x.message.split("\n")[0]! : String(x), engine: `${key} is legal` };
+          diverged = { at: n, after: did !== "" ? did : n === 0 ? "the start" : "the action before", kind: "control", path: key, page: x instanceof Error ? x.message.split("\n")[0]! : String(x), engine: `${key} is legal` };
           break run;
         }
         const r = e.step(s, key as ActionKey);
         if (!r.ok) throw new Error(`the engine refused ${key}, which it offered: ${r.reason}`);
         s = r.state;
         n++;
+        if (fidget !== undefined) states.set(n, s), fidget.twin.act(key);
+        if (how === "hurried") {
+          if (next !== undefined && e.ended(r.log) === null) await pressAhead(hands!, next, chanceOf(n, key));
+          await still(page);
+          await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
+          await putDown(hands!);
+          await still(page);
+          // It took the step too, or only hurried what played.
+          if ((await revisionOf(page)) === before + 2 && next !== undefined) {
+            const r2 = e.step(s, next);
+            if (!r2.ok) throw new Error(`the page took a step after ${key}, and the run's next, ${next}, cannot be taken`);
+            (s = r2.state), n++;
+            states.set(n, s), fidget!.twin.act(next);
+            piece?.log(`     ${next} pressed while ${key} still played, and taken`);
+          }
+        }
+        if (manner === "twice") await still(page), await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
         act = Math.max(act, player.packState(s).run.act as number);
         if (act > UNTIL) break run;
         // A pointer left where it pressed rests on whatever comes to lie there: a card of the next hand, and the page then shows what that card would do.
-        await page.mouse.move(1, 1);
+        const pressed = performance.now();
+        if (by.kind === "desk") await page.mouse.move(1, 1);
         await still(page);
-        await pastPanels(page);
+        await pastPanels(page, by, underPicture);
+        const up = twice ? await takenUp(hands!) : null;
+        if (up !== null) {
+          piece?.log(`     ${key} pressed ${how}, and ${up}`);
+          await fidget!.found(n, { id: "twice", did: `${key} pressed ${how}`, gone: 0, fault: null, looks: [`its second press left ${up}`], before: null }, page);
+          await putDown(hands!);
+        }
         await sawPage();
+        const stood = performance.now();
         if ((await revisionOf(page)) === before) {
           diverged = { at: n, after: key, kind: "refused", path: key, page: `its gesture was made and its run did not move (revision ${before})`, engine: `took ${key}` };
           break run;
         }
-        diverged = await compare(page, client, s, n, key);
+        if (twice && (await revisionOf(page)) !== before + 1) {
+          diverged = { at: n, after: key, kind: "refused", path: key, page: `its last button was pressed ${how} and the run moved ${(await revisionOf(page)) - before} steps`, engine: "one step" };
+          break run;
+        }
+        diverged = await compare(page, client, s, n, how === "plain" ? key : `${key}, ${how}`);
+        if (piece?.pictures !== undefined && n % piece.pictures.every === 0) await page.screenshot({ path: join(piece.pictures.dir, `${String(n).padStart(4, "0")}.png`) }).catch(() => undefined);
+        piece?.log(`${String(n).padStart(4)} ${key}${how === "plain" ? "" : ` (${how})`}: act ${act}, ${await kindOf(page)}, ${Math.round(performance.now() - at)} ms (its gesture ${Math.round(pressed - at)}, still ${Math.round(stood - pressed)}, compared ${Math.round(performance.now() - stood)})`);
         if (diverged !== null) break run;
         const ended = e.ended(r.log);
         if (ended !== null) {
           result = ended;
           const k = await kindOf(page);
           if (k !== "ending") diverged = { at: n, after: key, kind: "control", path: "data-page-kind", page: k, engine: `the run ${ended}: an ending` };
+          // The last page is stood on for a while too; a run taken back from there is not over.
+          const last = n;
+          for (let i = 0; i < 4 && diverged === null && n === last; i++) await fidgets(`ending ${i}`);
+          if (diverged === null && n !== last) {
+            result = null;
+            continue run;
+          }
           break run;
         }
       }
     }
-    if (result !== null && diverged === null) replay = await replayRecord(client, sent, s);
+    if (result !== null && diverged === null && piece === undefined) replay = await replayRecord(client, sent, s);
   } catch (x) {
     error = x instanceof Error ? x.message.split("\n")[0]! : String(x);
   } finally {
     if (error !== null || diverged !== null) {
+      piece?.log(`STOPPED after action ${n}: ${error ?? divergenceText(diverged!)}`);
       // What stood on the page when the run stopped, beside the record.
-      const shot = join(dirname(new URL(import.meta.url).pathname), "..", dirname(wholeSubpath(o.game)), `stopped-${o.difficulty}-${o.size}.png`);
+      const shot = join(dirname(new URL(import.meta.url).pathname), "..", dirname(wholeSubpath(o.game)), `stopped-${o.difficulty}-${o.size}${piece === undefined ? "" : `-seed${o.seed}-${n}`}.png`);
       mkdirSync(dirname(shot), { recursive: true });
       await page.screenshot({ path: shot }).then(() => console.log(`pnpm full: the page as the run stopped: ${shot}`), () => {});
     }
@@ -324,6 +484,102 @@ function pickSeed(e: Engine<GameShape>, newPlayer: () => EnginePlayer<GameShape>
   return { seed: best!.seed, said: `seed ${best!.seed}: no seed of ${SEEDS} won or finished the ${held} held acts; the furthest reached act ${best!.act}` };
 }
 
+/** `--from-act`: one act of a run (the head of this file). */
+async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: number | null, argv: readonly string[]): Promise<number> {
+  const flag = (name: string): string | undefined => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+  const from = Number(flag("--from-act"));
+  const [, difficulty, size] = /^(regular|hard):(\d+x\d+)$/.exec(flag("--only") ?? `regular:${WHOLE_SIZES[0]}`) ?? [];
+  if (difficulty === undefined || size === undefined) throw new Error(`--only ${flag("--only")}: a difficulty, a colon, a size (${WHOLE_DIFFICULTIES[0]}:${WHOLE_SIZES[0]})`);
+  const client = (await loadShellClient(m)) as unknown as Client;
+  const pack = await loadGame(gameRefOf(m));
+  const last = pack.content.acts.length;
+  if (!(from >= 1 && from <= last)) throw new Error(`--from-act ${flag("--from-act")}: ${m.id} has acts 1 to ${last}`);
+  const spec = parseFlags(["--skill", "expert", "--game", m.id]).spec;
+  const newPlayer = (): EnginePlayer<GameShape> => enginePlayer(client.engine, pack, makeBot(pack, spec));
+  const e = client.engine;
+  const until = argv.includes("--to-end") ? last : from;
+  const rather = argv.flatMap((a, i) => (argv[i - 1] === "--rather" ? [a] : []));
+  const cache = join(dirname(new URL(import.meta.url).pathname), "..", dirname(wholeSubpath(m.id)));
+  const saidOf = (w: Walk): string => `seed ${w.seed} on ${difficulty}: ${w.result === null ? "goes on" : w.result} in act ${w.act} after ${w.keys.length} actions; ${Object.entries(w.acts).map(([a, at]) => `act ${a} from ${at}`).join(", ")}`;
+
+  let w: Walk | null = null;
+  const laid = flag("--start") === undefined ? null : (JSON.parse(readFileSync(resolve(flag("--start")!), "utf8")) as { readonly state: StateOf<GameShape>; readonly keys?: readonly ActionKey[] });
+  if (laid !== null) {
+    w = walk(e, newPlayer(), { seed: given ?? 1, difficulty: difficulty as Difficulty, start: laid.state }, until, { ...(laid.keys === undefined ? {} : { had: laid.keys, cap: laid.keys.length }), prefer: rather });
+    console.log(`the copy alone, from the state in ${flag("--start")}, ${saidOf(w)}`);
+  }
+  for (let seed = given ?? 1; w === null && seed <= (given ?? SEEDS); seed++) {
+    const t = performance.now();
+    const got = keptWalk(join(cache, "runs"), e, newPlayer(), { seed, difficulty: difficulty as Difficulty }, until, rather);
+    console.log(`the copy alone, ${saidOf(got)} (${((performance.now() - t) / 1000).toFixed(1)} s)`);
+    if (given !== null || through(got, until)) w = got;
+  }
+  if (w === null) throw new Error(`no seed of ${SEEDS} got through act ${until} on ${difficulty}: --seed names one that comes as far as you need`);
+  const begins = w.acts[from];
+  if (begins === undefined) throw new Error(`the run of seed ${w.seed} ends in act ${w.act}, before act ${from}`);
+  if (argv.includes("--walk")) return 0;
+
+  const to = w.acts[until + 1] ?? w.keys.length;
+  const at = flag("--from-action") === undefined ? begins : Number(flag("--from-action"));
+  if (!(at >= 0 && at < to)) throw new Error(`--from-action ${flag("--from-action")}: act ${from} of this run is its actions ${begins} to ${to}`);
+  const minutes = Number(flag("--minutes") ?? 14);
+  const name = `${laid === null ? "" : "laid-"}act${from}${until === from ? "" : `to${until}`}-${difficulty}-${size}-seed${w.seed}${at === begins ? "" : `-from${at}`}`;
+  const file = join(cache, `${name}${argv.includes("--fidget") ? "-fidget" : ""}.txt`);
+  const log = lineLog(file);
+  console.log(`pnpm full: ${m.id}, act ${from}${until === from ? "" : ` to ${until}`} on ${difficulty} at ${size}${argv.includes("--touch") ? " by touch" : ""}, seed ${w.seed}, actions ${at} to ${to}; a line for each in ${file}`);
+  // A page of other rules than the copy's is a fault in every line, or refuses the save.
+  const built = JSON.parse(readFileSync(join(dist, "save-format.json"), "utf8")) as { readonly contentHash: string };
+  if (built.contentHash !== e.contentHash(null)) throw new Error(`the page under ${dist} was built from other rules than these: pnpm client:build --game ${m.id}`);
+  const over = performance.now() + minutes * 60_000, t0 = performance.now();
+  const server = await serve(PORT, dist);
+  let browser = await launch();
+  const fidgetSeed = Number(/^\d+$/.exec(flag("--fidget") ?? "")?.[0] ?? w.seed);
+  const only = argv.flatMap((a, i) => (argv[i - 1] === "--fidget-only" ? [a] : []));
+  if (only.some((x) => !FIDGET_NAMES.includes(x))) throw new Error(`--fidget-only ${only.join(" ")}: one of ${FIDGET_NAMES.join(", ")}`);
+  const does = argv.includes("--fidget") ? new Fidgets({ seed: fidgetSeed, every: Number(flag("--fidget-every") ?? 3), only }) : null;
+  const pictures = flag("--picture-every") === undefined ? null : { every: Number(flag("--picture-every")), dir: join(cache, "pics", name) };
+  if (pictures !== null) mkdirSync(pictures.dir, { recursive: true });
+  /** What stands otherwise after a fidget though the run goes on; each is told once, by its words without their numbers. */
+  const looks = new Map<string, string>();
+  const found = async (at: number, told: Told, page: Page): Promise<void> => {
+    const dir = join(cache, "faults"), of = `${name}-${at}`;
+    const news = told.looks.filter((l) => !looks.has(l.replace(/\d+/g, "#")));
+    for (const l of news) looks.set(l.replace(/\d+/g, "#"), `before action ${at + 1}, after ${told.did}: ${l}`);
+    if (told.fault === null && news.length === 0) return;
+    mkdirSync(dir, { recursive: true });
+    if (told.before !== null) writeFileSync(join(dir, `${of}-before.jpeg`), told.before);
+    await page.screenshot({ path: join(dir, `${of}-after.png`) }).catch(() => undefined);
+    writeFileSync(join(dir, `${of}.json`), `${JSON.stringify({ seed: w.seed, difficulty, size, action: at, fidget: fidgetSeed, did: told.did, fault: told.fault, looks: told.looks, save: at === 0 && laid === null ? null : await saveAfter(client, w, at) })}\n`);
+  };
+  const wrong: string[] = [], pages = new Set<string>(), gestures: Record<string, number> = {};
+  let r: WholeRun, n = at;
+  try {
+    // A fault does not end the act: the page takes the run up again after it, so that one act says every fault it has.
+    for (;;) {
+      if (!browser.isConnected()) browser = await launch();
+      const save = n === 0 && laid === null ? null : await saveAfter(client, w, n);
+      const fidget = does === null ? undefined : { does, twin: (await sessionAfter(client, w, n)).session, found };
+      r = await playRun(browser, server.url, client, pack, newPlayer, { game: m.id, difficulty: difficulty as Difficulty, size, seed: w.seed, plant: null, touch: argv.includes("--touch"), piece: { walk: w, from: n, to, save, log, until: over, ...(fidget === undefined ? {} : { fidget }), ...(pictures === null ? {} : { pictures }) } });
+      for (const k of r.pages) pages.add(k);
+      for (const [k, v] of Object.entries(r.gestures)) gestures[k] = (gestures[k] ?? 0) + v;
+      const fault = r.error ?? (r.diverged === null ? null : divergenceText(r.diverged));
+      if (fault !== null) wrong.push(`after action ${r.actions}: ${fault}`);
+      // Where the page has not come one action further than the last time, that action is made by the copy alone.
+      n = fault !== null && r.actions === n ? n + 1 : r.actions;
+      if (fault === null || n >= to || wrong.length >= FAULTS || performance.now() > over) break;
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  const how = n < to ? `${wrong.length >= FAULTS ? `given up at action ${n} with its ${FAULTS}th fault` : `to action ${n}, where its ${minutes} minutes were over`}; --from-action ${n} goes on from there` : r.result === null ? `to the end of act ${until}` : `to the run's end, ${r.result}`;
+  const fidgeted = does === null ? "" : `, fidgets of seed ${fidgetSeed}: ${Object.entries(does.count).map(([k, v]) => `${v} ${k}`).join(", ")}`;
+  const said = `pnpm full: ${m.id} act ${from} on ${difficulty} at ${size}, seed ${w.seed}: ${wrong.length === 0 ? "in step " : `${wrong.length} FAULTS `}${how} (${n - at} actions in ${((performance.now() - t0) / 1000).toFixed(0)} s, ${Object.entries(gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}, pages ${[...pages].join(" ")}${fidgeted})${wrong.map((x) => `\n  ${x}`).join("")}`;
+  // The faults last: who reads only the end of it reads those.
+  for (const x of [...[...looks.values()].map((l) => `  LOOK ${l}`), said]) log(x), console.log(x);
+  return wrong.length === 0 ? 0 : 1;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const m = loopGame(argv);
   const c = needClient(m, "pnpm full");
@@ -334,8 +590,9 @@ async function main(argv: readonly string[]): Promise<number> {
     return i < 0 ? undefined : argv[i + 1];
   };
   const dist = flag("--dist") === undefined ? g.dist : `${resolve(flag("--dist")!)}/`;
-  if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
+  if (!existsSync(join(dist, "index.html")) && !argv.includes("--walk")) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   const given = flag("--seed") === undefined ? null : Number(flag("--seed"));
+  if (flag("--from-act") !== undefined) return fromAct(m, dist, given, argv);
   const plantsOnly = argv.includes("--plants-only");
   const only = flag("--only") ?? null;
   const picked = WHOLE_DIFFICULTIES.flatMap((difficulty) => WHOLE_SIZES.map((size) => ({ difficulty, size }))).filter((r) => only === null || only === `${r.difficulty}:${r.size}`);

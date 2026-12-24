@@ -19,7 +19,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { BOSS_SLAM, CAGE_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
+import { BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
 import { WON_SOUND } from "../client/last-door.ts";
 import { ENTERS_SOUND, KIND_ENTERS, KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
@@ -194,7 +194,11 @@ describe("the cue table", () => {
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees", "room.left"] as const) played.add(s);
     // SCP-1471 as it comes nearer (client/audio.ts `stepHeard`).
-    for (const s of ["follows.room", "follows.step", "follows.behind"] as const) played.add(s);
+    for (const s of ["follows.room", "follows.step", "follows.behind", "follows.message"] as const) played.add(s);
+    // A card's own (client/beats.tsx `playBeats`, `hornOf`), and one that comes back to his hand.
+    for (const s of [...Object.values(CARD_SOUND), ...Object.values(CARD_HORN).map((x) => x.horn)]) played.add(s.sound);
+    // What goes down with a boss behind his last door (client/beats.tsx).
+    for (const s of [...[...Object.values(BOSS_FALLS), ...Object.values(HIS_FALLS)].flatMap((x) => x.map(({ sound }) => sound))]) played.add(s);
     // SCP-939, which hunts by ear and is heard itself (client/beats.tsx).
     for (const s of ["hunts.listens", "hunts.leaps", "hunts.lands"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
@@ -288,15 +292,17 @@ describe("the mechanic's own sounds", () => {
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
+    "a card of its own": ["nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti", "keys.jingle"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "card.remove", "bars.cut", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
-    "what comes for him": ["thing.lunge", "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person", "hit.beast", "cage.rattle"],
+    "what comes for him": ["thing.lunge", "comes.paws", "comes.heap", "comes.stone", "comes.person", "comes.rug", "comes.legs", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
-    "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
+    "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-939's fight": ["hunts.listens", "hunts.leaps", "hunts.lands", "card.play", "card.draw", "beast.honk", "fright.land", "fright.panic", "thing.runs", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-3125's room": ["room.left", "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],

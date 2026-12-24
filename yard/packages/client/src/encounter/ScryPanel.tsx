@@ -25,12 +25,12 @@ import { TURNED } from "../shared/timeline/durations.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Card, CardBack } from "../shared/ui/card/Card.tsx";
 import { swallowReleaseClick } from "../shared/ui/click.ts";
+import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "../run/parts.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
-import { PHONE } from "../shared/layout/phone.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { AIR, CARRIED, SETTLE_MS } from "./carry.ts";
 import { BACK_MS, designPoint, drawnRect } from "./drag.ts";
@@ -184,7 +184,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     if (gap !== null) set(moveTo(a, a.picked, gap));
   };
   const grab = (uid: CardUid) => (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.isPrimary === false) return;
     // The press that puts down a card he has in hand already lifts no other.
     if (held?.loose != null && held.loose === a) return;
     const took = tookFrom(e.currentTarget);
@@ -200,11 +200,9 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       holds({ uid, took, to: over(ev, uid), loose: null });
     };
     const stop = () => {
+      away();
       window.removeEventListener("pointermove", move, { capture: true });
       window.removeEventListener("pointerup", up, { capture: true });
-      window.removeEventListener("pointercancel", cancel, { capture: true });
-      window.removeEventListener("orientationchange", cancel);
-      document.removeEventListener("visibilitychange", hidden);
     };
     const up = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -214,15 +212,11 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       swallowReleaseClick();
       letGo(uid, took, over(ev, uid));
     };
-    // A drag the browser takes (a pan, a turned phone, a hidden page) moves nothing: the card goes back where it was.
-    const cancel = (ev: Event) => {
-      if ("pointerId" in ev && ev.pointerId !== e.pointerId) return;
+    // A drag that is taken away (Escape, the mouse's other button, a pan, a turned phone, a hidden page) moves nothing: the card goes back where it was.
+    const away = untilTakenAway({ pointerId: e.pointerId, held: () => moved, lost: () => {
       stop();
       if (moved) letGo(uid, took, null);
-    };
-    const hidden = (ev: Event) => {
-      if (document.visibilityState === "hidden") cancel(ev);
-    };
+    } });
     // A finger's press is held to what it pressed, the innermost part (as encounter/drag.ts holds a hand card's): held to
     // the card's frame instead, its release never reached the face inside, whose long-press then opened on every
     // tap. Regression (unit hermark-phone, 2026-12-19; gfx/input/scry.spec.ts "by touch"): a tap picked the card and
@@ -236,13 +230,10 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     }
     window.addEventListener("pointermove", move, { capture: true });
     window.addEventListener("pointerup", up, { capture: true });
-    window.addEventListener("pointercancel", cancel, { capture: true });
-    window.addEventListener("orientationchange", cancel);
-    document.addEventListener("visibilitychange", hidden);
   };
   const glyph = Math.max(16, 24 * layout.u);
-  // On a phone the cards' rules stay at 12 px (DESIGN 1.1 sizes; verify r1: 11), their art giving the room.
-  const floor = layout.phone === true ? PHONE.rules : undefined;
+  // On a phone a card is its name, its cost and its symbols, with what is left for its picture: a held finger opens its rules.
+  const wordless = layout.phone === true;
   // A key has moved the lifted card, or put it down: the page goes by the keys again.
   const inHand = held !== null && held.loose !== null && held.loose !== a ? null : held;
   /** The row and the tray as they are with the card where it lies now. */
@@ -260,13 +251,14 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   };
   /** Its place in the row and what lies there of it: the card itself is drawn by who carries it. */
   const slot = (uid: CardUid, i: number, tapped?: (e: ReactMouseEvent<HTMLElement>) => void) => (
-    <Slot key={uid} r={slotRect(g, Math.max(0, i))} badge={g.badge} n={i + 1} c={face.get(uid)!} isNew={isNew.has(uid)} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} held={inHand?.uid !== uid ? null : i < 0 ? "gone" : inHand.to === null ? "air" : "lies"} act={props.m.act} floor={floor} onPointerDown={grab(uid)} onClick={(e) => tapped?.(e)} />
+    <Slot key={uid} r={slotRect(g, Math.max(0, i))} badge={g.badge} n={i + 1} c={face.get(uid)!} isNew={isNew.has(uid)} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} held={inHand?.uid !== uid ? null : i < 0 ? "gone" : inHand.to === null ? "air" : "lies"} act={props.m.act} wordless={wordless} onPointerDown={grab(uid)} onClick={(e) => tapped?.(e)} />
   );
   return (
     <>
       {/* The stage behind the panel goes back a step, so what the panel stands over reads as behind it, not cut. */}
       <div data-scry-scrim="true" aria-hidden="true" style={at(layout.stage, { zIndex: "var(--z-dialog)", background: "var(--ink)", opacity: 0.45, pointerEvents: "none" })} />
-      <div data-region="scry-panel" className="ink" role="dialog" aria-label={`Scry: ${shown.length} cards on top of your draw pile`} data-picked={a.picked ?? undefined} style={at(g.panel, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", boxSizing: "border-box" })}>
+      {/* Its frame is drawn inside its edge, where the pad is: as a border it pushed the cards and the tray onto its own far sides. */}
+      <div data-region="scry-panel" className="ink" role="dialog" aria-label={`Scry: ${shown.length} cards on top of your draw pile`} data-picked={a.picked ?? undefined} style={at(g.panel, { zIndex: "var(--z-dialog)", boxShadow: "inset 0 0 0 var(--stroke-heavy) var(--spot), var(--shadow-hard)" })}>
         <Head p={p} a={a} g={g} glyph={glyph} phone={layout.phone === true} onReset={() => set(fresh(p))} />
         {/* The row's ground: a tap on it, after a card is picked, puts that card at the place under it. */}
         <div data-scry-row="true" aria-hidden="true" onClick={(e) => {
@@ -274,7 +266,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
             const q = local(e.clientX, e.clientY);
             tapRow(q.x, q.y);
           }} style={{ position: "absolute", left: g.rowX, top: g.pad + g.head, width: tray.x - g.rowX - 8, height: tray.h }} />
-        {p.by !== null && g.by !== null && <By r={g.by} rule={(g.by.x + g.by.w + g.rowX) / 2} h={tray.h} badge={g.badge} c={p.by} act={props.m.act} floor={floor} />}
+        {p.by !== null && g.by !== null && <By r={g.by} rule={(g.by.x + g.by.w + g.rowX) / 2} h={tray.h} badge={g.badge} c={p.by} act={props.m.act} wordless={wordless} />}
         {/* In the order they lay in as he took one up, so that the one a finger is on stays where it is in the page. */}
         {a.kept.map((uid, i) => slot(uid, drawn.kept.indexOf(uid), (e) => tapKept(uid, i, e)))}
         {inHand !== null && !a.kept.includes(inHand.uid) && drawn.kept.includes(inHand.uid) && slot(inHand.uid, drawn.kept.indexOf(inHand.uid))}
@@ -286,22 +278,23 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         <Tray r={tray} n={drawn.out.length} takes={marks !== null && a.kept.includes(marks)} hot={inHand?.to === "tray"} glyph={glyph} onClick={(e) => tapTray(null, e)}>
           {a.out.map((uid) => [uid, Math.max(0, drawn.out.indexOf(uid))] as const).map(([uid, i]) => (
             <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid, e))} style={{ position: "absolute", left: 8 + i * stack.dx, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: inHand?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
-              <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} trueSize typeWord={false} textFloor={floor} />
+              <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} trueSize typeWord={false} wordless={wordless} />
             </div>
           ))}
         </Tray>
-        {inHand !== null && <Carried key={inHand.uid} g={g} took={inHand.took} lies={inHand.to} belongs={() => belongs(inHand)} face={face.get(inHand.uid)!} act={props.m.act} floor={floor} />}
+        {/* Its key is not the card's own, which its place in the row has beside it. Regression (2026-12-24): a card taken out of the tray and let go in the row stood in it twice. */}
+        {inHand !== null && <Carried key={`held:${inHand.uid}`} g={g} took={inHand.took} lies={inHand.to} belongs={() => belongs(inHand)} face={face.get(inHand.uid)!} act={props.m.act} wordless={wordless} />}
       </div>
     </>
   );
 }
 
 /** The card in his hand (useCarried.ts). */
-function Carried(props: { readonly g: ScryGeometry; readonly took: Rect; readonly lies: Place | null; readonly belongs: () => Belongs; readonly face: CardView; readonly act: number; readonly floor: number | undefined }) {
+function Carried(props: { readonly g: ScryGeometry; readonly took: Rect; readonly lies: Place | null; readonly belongs: () => Belongs; readonly face: CardView; readonly act: number; readonly wordless: boolean }) {
   const box = useCarried(props.g.card, props.took, props.belongs);
   return (
     <div ref={box} data-scry-held="true" data-lies={props.lies ?? undefined} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: "var(--z-flight)", boxShadow: "var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
-      <Card face={props.face} act={props.act} w={props.g.card.w} h={props.g.card.h} trueSize typeWord={false} textFloor={props.floor} />
+      <Card face={props.face} act={props.act} w={props.g.card.w} h={props.g.card.h} trueSize typeWord={false} wordless={props.wordless} />
     </div>
   );
 }
@@ -366,7 +359,7 @@ function Count(props: { readonly sym: "window" | "deck"; readonly n: number; rea
  * no number, only a mark whose tooltip says what it is. Its name and type are the choice's own words, as SCRY and its
  * line are (`data-words="prompt"`), not the screen's at rest; its rules stay rules.
  */
-function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number; readonly floor: number | undefined }) {
+function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number; readonly wordless: boolean }) {
   const { r } = props;
   const tip = useTip({ page: "t:scry", title: "Scrying", line: "The rest of this card happens after you press DONE." }, { focusable: false });
   const pad = useTapPad(true);
@@ -378,7 +371,7 @@ function By(props: { readonly r: { x: number; y: number; w: number; h: number };
           {pad.node}
         </span>
         <div style={{ position: "absolute", left: 0, top: props.badge }}>
-          <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} textFloor={props.floor} />
+          <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} wordless={props.wordless} />
         </div>
       </div>
       <div aria-hidden="true" style={{ position: "absolute", left: props.rule - 1, top: r.y - props.badge, height: props.h, borderLeft: "var(--stroke) dashed var(--paper)", opacity: 0.6, pointerEvents: "none" }} />
@@ -400,7 +393,7 @@ function Slot(props: {
   /** It is in his hand: over no place, its own standing open; lying here; or gone from the row, and only what he pressed is left of it. */
   readonly held: "air" | "lies" | "gone" | null;
   readonly act: number;
-  readonly floor: number | undefined;
+  readonly wordless: boolean;
   readonly onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
@@ -418,7 +411,7 @@ function Slot(props: {
       {props.held !== null && props.held !== "gone" && <div data-scry-place={props.held} aria-hidden="true" style={{ position: "absolute", left: 0, top: props.badge, width: r.w, height: r.h, boxSizing: "border-box", border: `var(--stroke-heavy) ${props.held === "lies" ? "solid" : "dashed"} var(--spot)`, borderRadius: "var(--radius-card)", pointerEvents: "none" }} />}
       {/* A tap picks or places the card, wherever on its face it lands (Tip.tsx `actsOf`): its symbols' words open on a hold. */}
       <div data-tip-acts="true" onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", visibility: props.held === null ? undefined : "hidden", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
-        <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} textFloor={props.floor} />
+        <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} wordless={props.wordless} />
       </div>
       {props.turns !== null && (
         <div className="enc-scry-back" style={{ position: "absolute", left: 0, top: props.badge, pointerEvents: "none" }}>

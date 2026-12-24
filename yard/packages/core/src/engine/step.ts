@@ -19,7 +19,7 @@ import type { EncSim, Game, Sim } from "../rules.ts";
 import { asking } from "../rules.ts";
 import type { GameState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
-import { cardUid, enemyUid } from "../ids.ts";
+import { cardUid, enemyUid, stepKey } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim } from "./lookup.ts";
@@ -27,9 +27,9 @@ import { answersTo, earlyAnswersTo, giveAnswer } from "./answer.ts";
 import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, playsAlone, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
-import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
+import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechChoiceFoes, mechChoiceSteps, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
-import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
+import { choosable, chooseCard, chooseStep, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
@@ -81,7 +81,10 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       inBlock(es, "play", "scry", () => placeScried(es, action.window));
       return;
     case "chooseCard":
-      inBlock(es, "play", "choose", () => chooseCard(es, action.card));
+      inBlock(es, "play", "choose", () => chooseCard(es, action.card, action.on, action.to));
+      return;
+    case "chooseStep":
+      inBlock(es, "play", "choose", () => chooseStep(es, action.step));
       return;
     case "doneChoosing":
       inBlock(es, "play", "choose", () => doneChoosing(es));
@@ -99,7 +102,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   if (state.screen.screen === "over") return { ok: false, rejected: { reason: "over" }, legal: [] };
   const key = actionKey(action);
   // What a module or a choice answers for is asked first: the list of all that is legal costs more than the answer.
-  if (!scryAnswerLegal(state, action) && !moduleLegal(game, state, action) && !settingLegal(game, state, action)) {
+  if (!scryAnswerLegal(state, action) && !chosenOnLegal(game, state, action) && !moduleLegal(game, state, action) && !settingLegal(game, state, action)) {
     const legal = legalActions(game, state);
     if (!legal.some((l) => l.key === key)) {
       const why = moduleProblem(game, state, action);
@@ -231,6 +234,15 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
   return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
 }
 
+/** Whether `action` puts a card the open choice may take on a step that has a use for it, or gives it to an enemy who takes it (mechanic.ts `handChoice` steps, foes): legal though legalActions lists only the card. */
+function chosenOnLegal(game: Game, state: GameState, action: Action): boolean {
+  if (action.t !== "chooseCard" || (action.on === undefined) === (action.to === undefined) || state.screen.screen !== "encounter") return false;
+  const { enc } = state.screen;
+  if (enc.outcome !== null || !choosable(enc).includes(action.card)) return false;
+  const es = encSim({ game, state, log: createLog(false) });
+  return action.to === undefined ? mechChoiceSteps(es, action.card).includes(action.on!) : mechChoiceFoes(es, action.card).includes(action.to);
+}
+
 /** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens; a stop's offers stand on the board). */
 const SETTING_BLOCK = { board: "day", stop: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
 
@@ -281,6 +293,8 @@ export function turnProblem(es: EncSim, action: Action): string | null {
 }
 
 const PLAY_KEY = new RegExp("^play:([1-9][0-9]{0,8})(?::e([1-9][0-9]{0,8}))?(?:>(.+))?$");
+const CHOSEN_KEY = new RegExp("^chooseCard:([1-9][0-9]{0,8})>(.+)$");
+const TAKER = new RegExp("^@e([1-9][0-9]{0,8})$");
 const ACT_KEY = new RegExp("^mech:([^:]+):(.*)$");
 
 /**
@@ -288,7 +302,7 @@ const ACT_KEY = new RegExp("^mech:([^:]+):(.*)$");
  * answer `step` takes that it does not list (`scryPlace:` and the window's
  * uids, front first, joined by commas), an end of the turn with a payload
  * the defining module takes (`endTurn:` and the payload), a play or an act of
- * a fight a module takes, or a module's setting listed on this screen (`setting:<id>:<payload>`, never in
+ * a fight a module takes, a chosen card put on a step (`chooseCard:12>step`) or given to an enemy (`chooseCard:12>@e3`), or a module's setting listed on this screen (`setting:<id>:<payload>`, never in
  * legalActions). A replay or a bot's decision is looked up here, not in
  * legalActions.
  */
@@ -318,6 +332,12 @@ export function legalAction(game: Game, state: GameState, key: string): LegalAct
     const action: Action = { t: "setting", id: rest.slice(0, colon), payload: rest.slice(colon + 1) };
     return settingLegal(game, state, action) ? legal(action) : null;
   }
+  const chosen = CHOSEN_KEY.exec(key);
+  if (chosen !== null) {
+    const to = TAKER.exec(chosen[2]!);
+    const action: Action = { t: "chooseCard", card: cardUid(Number(chosen[1])), ...(to === null ? { on: stepKey(chosen[2]!) } : { to: enemyUid(Number(to[1])) }) };
+    return chosenOnLegal(game, state, action) ? legal(action) : null;
+  }
   const prefix = "scryPlace:";
   if (!key.startsWith(prefix)) return null;
   const parts = key.length === prefix.length ? [] : key.slice(prefix.length).split(",");
@@ -343,7 +363,9 @@ function keyText(a: Action): string {
     case "scryPlace":
       return `scryPlace:${a.window.join(",")}`;
     case "chooseCard":
-      return `chooseCard:${a.card}`;
+      return `chooseCard:${a.card}${a.on !== undefined ? `>${a.on}` : a.to !== undefined ? `>@e${a.to}` : ""}`;
+    case "chooseStep":
+      return `chooseStep:${a.step}`;
     case "follow":
       return a.route === null ? `follow:${a.lead}` : `follow:${a.lead}:${a.route}`;
     case "offDuty":

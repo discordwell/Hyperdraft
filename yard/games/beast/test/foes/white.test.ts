@@ -1,4 +1,4 @@
-// The Thing in the White Room (mechanics/cage/foes/white.ts): its nerve goes today, and it runs in tomorrow.
+// D-9341 (mechanics/cage/foes/white.ts): its nerve goes today, and it runs in tomorrow.
 
 import { describe, expect, it } from "vitest";
 import { legalActions } from "../../../../packages/core/src/index.ts";
@@ -12,7 +12,7 @@ const now = (f: FoeFight): FoeFight => ({ ...f, hand: legalActions(f.game, f.s).
 /** Its nerve gone on his first turn, with this many bars up, and his next turn's hand. */
 const spent = (bars: number, opts: FoeFightOpts = {}): FoeFight & { readonly signs: readonly unknown[] } => playIn(foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars, ...opts }), 0, 0);
 
-describe("the Thing in the White Room", () => {
+describe("D-9341", () => {
   it("nerve 12, push 14: when its nerve goes it stays out, says so once, and hits", () => {
     const f = foeFight([{ key: "white", fright: 8 }], ["surprise", "surprise"], { bars: 20 });
     expect(lineOf(f, 0)).toMatchObject({ nerve: 12, push: 14, cls: "keter" });

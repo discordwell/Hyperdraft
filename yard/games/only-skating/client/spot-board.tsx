@@ -19,7 +19,9 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
-import { FALL, HAULS_MS } from "./hung-at.ts";
+import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { liesNow } from "./plank.ts";
+import { TIPPED, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
@@ -28,7 +30,7 @@ import { figure } from "./sum.tsx";
 import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
-import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
+import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
@@ -130,6 +132,13 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
   return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
 }
 
+/** The things of a place that go by a foe's health, by what the page shows of it while a turn plays: the Two Brothers' plank goes over as her landing hits, and not when all of the turn has been shown. */
+export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined): SpotTrickView["things"] => {
+  if (trick.key !== "a2-plank" || shown === undefined) return {};
+  const lies = liesNow(trick.who, foes, shown);
+  return { plank: lies, plank2: lies };
+};
+
 /** What of a trick says that it is done, or done once more. */
 type Did = Pick<SpotTrickView, "state" | "on" | "things">;
 /**
@@ -149,16 +158,16 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; /** What hangs on their health, as the page shows that now. */ readonly live: SpotTrickView["things"]; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
   const { turn, paid, guard, next } = props;
   const now = props.trick.things;
-  const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
+  const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
-  const stood = useRef(new Map<number, Share>());
-  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
-  const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
+  const stood = useRef(new Map<number, Where>());
+  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h, high: f.height / stage.h });
+  const where = (uid: number | null): Where | undefined => (uid === null ? undefined : stood.current.get(uid));
   /** Whom the place's own thing is at, each with one of his own: the second one's is called as the first's, with a 2. */
   const at = trick.who.map(where), places = JSON.stringify(at);
   const things = JSON.stringify(trick.things);
@@ -214,7 +223,7 @@ function Struck(props: { readonly paid: Paid; readonly from: Point; readonly to:
 }
 
 /**
- * Up out of the Deep Pool with a landing: the wall goes back past her a step at a time as the count beside her takes each
+ * Up out of the Deep End with a landing: the wall goes back past her a step at a time as the count beside her takes each
  * (playback.ts `mark`), and at the blow what it does to the place (skin/spots/deep.ts `boom`).
  */
 export function WayUp(props: { readonly landed: Landed | null; readonly obs: SkateObs }) {
@@ -233,8 +242,8 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
   return null;
 }
 
-/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep Pool's cart is on her as his blow lands, and his collection goes back up on its chains. */
-const LASTS: Readonly<Record<string, number>> = { bag: GOES_WITH_IT, cart: 1900, [HAULS]: HAULS_MS };
+/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
+const LASTS: Readonly<Record<string, number>> = { ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
@@ -256,7 +265,7 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, under the Two Brothers' plank, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21, near: { x: 0.56, y: 0.07 } },
@@ -268,6 +277,7 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
+  "a2-plank": [{ x: 0.735, y: 0.8 }],
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],
@@ -308,7 +318,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -324,7 +334,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
       <>
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
         {props.takes != null && <TakesRing place={DROP.thing} at={{ x: p.x, y: p.y + size.h * 0.2 }} wide={size.w} takes={props.takes} phone={props.phone === true} />}
-        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: 1 }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
+        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: 1, energy: true }} foeName={props.name} hp={props.hp} block={props.block} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
       </>
     );
   }

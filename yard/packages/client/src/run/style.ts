@@ -67,10 +67,11 @@ ${WORDS_CSS}
 .fact-n { font-variant-numeric: tabular-nums; }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
-/* On paper (a lead card, a map pin's tag, a station's tag) the spot is a chip, its glyph in the colour drawn on the spot,
-   ringed in ink. Regression (Her Mark 4a's look, finding 4): the spot meant for ink drew the hot tip and the soured mark
-   cream on cream paper in Act 2 (and yellow and lime on it in Acts 1 and 3); only the glyph's dark offset showed. */
-.lead-facts .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
+/* On paper (a lead card, a phone card's foot, a map pin's tag, a station's tag) and at a pin's corner, over the painted
+   city, the spot is a chip, its glyph in the colour drawn on the spot, ringed in ink. Regression (Her Mark 4a's look,
+   finding 4): the spot meant for ink drew the hot tip and the soured mark cream on cream paper in Act 2 (and yellow and
+   lime on it in Acts 1 and 3); only the glyph's dark offset showed. */
+.lead-facts .fact[data-tone="spot"], .lead-when .fact[data-tone="spot"], .pin .sours .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
 .fact[data-tone="paper"] { color: var(--paper); --cut: var(--ground); }
 .fact[data-tone="dim"] { opacity: 0.5; }
 .fact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -420,8 +421,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes file-shuts { to { scale: 0 1; } }
 @keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
-.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; gap: 24px 18px; padding: 16px 16px 16px 8px; }
-.fence-shelves { gap: 18px; justify-content: center; }
+.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px 18px; padding: 16px 16px 16px 8px; }
+.fence-shelves { justify-content: center; min-height: 0; }
+.fence-list { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; margin: -14px; padding: 14px; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
@@ -454,7 +456,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
   .reward-grid .receipt-head { width: 64px; height: 64px; }
-  .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
+  .fence-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }
   .fence-rosa .rosa-gold { margin-top: 0 !important; }
@@ -499,6 +501,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
 [data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
+[data-form="phone"] .fence-list { display: contents; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
 /* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
 [data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-shelves) { padding-bottom: 60px; }
@@ -525,7 +528,14 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
 .draft-after { margin-top: 4px; }
 .draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
-.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: safe center; overflow: hidden auto; margin: -14px -14px 0; padding: 14px 14px 6px; }
+/* Ten of them are in sight in a low window too: each picture beside its name. */
+@media (max-height: 800px) {
+  [data-form="desk"] .draft-relics .relic-face { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 8px; align-content: start; align-items: center; padding: 10px; }
+  [data-form="desk"] .draft-relics .emblem { width: 48px; height: 48px; }
+  [data-form="desk"] .draft-relics .nm { font-size: var(--fs-lg); text-align: left; }
+  [data-form="desk"] .draft-relics .tx { grid-column: 1 / -1; font-size: 15px; line-height: 1.3; }
+}
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pick { position: relative; cursor: pointer; }
 .pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }
@@ -538,7 +548,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-asks { font-size: 24px; }
 [data-form="phone"] .draft-after { margin: 0; }
 [data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
-[data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics { gap: 8px; align-content: start; margin: 0; padding: 8px 0; }
 [data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
 [data-form="phone"] .draft-relics .emblem { width: 44px; height: 44px; }
 [data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }

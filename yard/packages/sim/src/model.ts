@@ -13,7 +13,7 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, CaseProgress, EncSim, EnemyState, Game, GameState, HandCard, Json, Seed, StatusStacks, Statuses } from "@yard/core";
-import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, giveAnswer, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { actInTurn, chooseCard, chooseStep, cloneState, createLog, doneChoosing, encSim, giveAnswer, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { deckKey } from "./deck-change.ts";
 import { Fingerprint } from "./fingerprint.ts";
 import { honestSample } from "./honest-sample.ts";
@@ -69,7 +69,7 @@ export function publicKey(state: GameState): number {
     for (const f of enc.rack ?? []) parts.push(-7, f.card);
     for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
     const choice = enc.pending?.choice;
-    if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : [choice.remaining]));
+    if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : [choice.remaining, ...(choice.choice === "exhaustFromHand" ? [...(choice.cards ?? []), ...(choice.steps === undefined ? [] : [-6, choice.steps.length])] : [])]));
   } else {
     parts.push(mixString(s.screen));
   }
@@ -138,7 +138,10 @@ export function applyInPlace(es: EncSim, a: Action): void {
       placeScried(es, a.window);
       return;
     case "chooseCard":
-      chooseCard(es, a.card);
+      chooseCard(es, a.card, a.on, a.to);
+      return;
+    case "chooseStep":
+      chooseStep(es, a.step);
       return;
     case "doneChoosing":
       doneChoosing(es);
@@ -211,7 +214,7 @@ function putExtras(f: Fingerprint, { optional, meter }: CaseProgress): void {
 /** The turn's own counts, and how much of the rest there is. */
 function putTurn(f: Fingerprint, { enc, run }: EncSim): Fingerprint {
   const ts = enc.turnState;
-  f.whole(ts.spendDelta - (ts.answered ?? 0)).whole(enc.encounterSpendDelta).whole(ts.placed ? 1 : 0).whole(ts.played).whole(ts.nextPlayHasBoth ? 1 : 0);
+  f.whole(ts.spendDelta - (ts.answered ?? 0)).whole(enc.encounterSpendDelta).whole(ts.placed ? 1 : 0).whole(ts.played).whole(ts.nextPlayHasBoth ? 1 : 0).whole(ts.early?.length ?? 0);
   return f.whole(enc.delayed.length).whole(enc.swaps.length).whole(run.flags.length).whole(enc.bonusRewards.length).whole(enc.wasHit ? 1 : 0).text(enc.outcome ?? "");
 }
 

@@ -54,6 +54,7 @@ const RIDE_SHEET = `
 @keyframes skate-closes { from { scale: 1.15; } to { scale: 1; } }
 [data-rides] { animation: skate-rides ${TIME} linear both; }
 [data-rides-line] { animation: skate-draws ${TIME} linear both; }
+[data-riding] [data-sweeps] { transition: left ${TIME} ease-in-out, top ${TIME} ease-in-out; }
 [data-riding="gate"] [data-rides] { animation: skate-rides-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
 [data-riding="gate"] [data-rides-line] { animation: skate-draws-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
 @keyframes skate-rides-to { from { translate: 0 0; } to { translate: var(--dx) var(--dy); } }
@@ -74,8 +75,8 @@ const OLD = "::view-transition-old(root)";
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-/** What stands still: the kerb with the way on over it, and the signs at the corner. */
-const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="corner"])';
+/** What stands still: the kerb with the way on over it, the signs at the corner, and UNDO's list, over which each page she points at is shown. */
+const PAGE = '[data-region="app"]', LIST = '[data-region="way-back"]', BAR = `:is([data-region="kerb"], [data-region="tail"], [data-region="corner"], ${LIST})`;
 /** The turns whose picture of what goes would take the signs along, or lie over them: there they are a picture of their own, on top. */
 const SIGNED = `:is(${within}, html[data-turn-from^="drawer:"])`;
 const pages = `
@@ -85,6 +86,9 @@ ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --f
 ${within}${BACK}${OLD} { --off: 72px; }
 ${within}${BACK} ${PAGE} { --from: -40px; }
 ${within}${BACK} ${BAR} { --from: 40px; }
+/* The list's picture lies on the live one until the turn is over, or goes with it: in the page's own it would slide off beside it. */
+html[data-goes-from] ${LIST} > .tip { view-transition-name: skate-list; }
+html:has(${LIST})::view-transition-old(skate-list) { animation: none; }
 @keyframes skate-goes { to { translate: var(--off, -72px) 0; opacity: 0; } }
 @keyframes skate-comes { from { translate: var(--from, 40px) 0; } }
 @property --skate-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }

@@ -339,6 +339,8 @@ export const FOES = {
   swarm_mother: { party: "swarm", act: 2, kind: "hard", sim: "teeming_big" },
   cook: { party: "brutes", act: 2, kind: "boss", sim: "cook" },
   prizefighter: { party: "conscripts", act: 2, kind: "boss", sim: "none" },
+  // Two of him stand there, each by a name of his own (act2.ts `NAMES2`).
+  brother: { party: "brutes", act: 2, kind: "boss", sim: "none" },
   // Act 3, The Deep End
   deep_attendant: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   mummer: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
@@ -409,9 +411,11 @@ export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-clock": { act: 1, tier: "boss", party: "knights", spot: "floor", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
   "a2-ring": { act: 2, tier: "boss", party: "conscripts", spot: "bowl", first: false },
+  "a2-plank": { act: 2, tier: "boss", party: "brutes", spot: "ramp", first: false },
   "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: { name: "The Clean Floor" } },
   "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },
-  "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep Pool", opens: "It's deeper than it looks." } },
+  // Called by the pool's own name, the one the opening gives it and the act bears (2026-12-24).
+  "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep End", opens: "It's deeper than it looks." } },
   // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };

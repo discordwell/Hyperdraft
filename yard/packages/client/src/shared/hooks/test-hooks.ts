@@ -5,6 +5,7 @@
 
 import type { CityDistrict } from "@yard/content-noir";
 import type { CardUid, GameState, Observation } from "@yard/core";
+import { gameForRun } from "@yard/core";
 import type { ActCard, Store } from "../app/store.ts";
 import type { CutsceneId, SeamPhase } from "../app/seam.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
@@ -37,7 +38,7 @@ export interface YardHooks {
   ready(): Promise<void>;
   load(spec: FixtureSpec, opts?: { readonly save?: boolean }): Promise<void>;
   /** Opens a save (a frame's, loops/README.md) as a fixture with every cue landed: what the graphics loop draws. */
-  loadSave(save: GameState, opts?: { readonly save?: boolean }): Promise<void>;
+  loadSave(save: GameState, opts?: { readonly save?: boolean; /** What a player continuing it has been shown before. */ readonly taught?: readonly string[] }): Promise<void>;
   /**
    * Opens the place a frame's tags name on the save loaded (office-and-city.md §1.1; loops/frames.ts `placeFrames`):
    * `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file`, `screen:calendar`, `screen:card`,
@@ -189,7 +190,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       // With `save`, as a run the player continues: written to the slot and resumed, so a reload keeps it.
       const slot = opts.save === true ? browserStore() : null;
       if (slot !== null) {
-        writeSave(slot, envelopeOf(store.pageGame, save, [], NEW_CLIENT_PROFILE, null));
+        writeSave(slot, envelopeOf(gameForRun(store.pageGame, save.run), save, [], { ...NEW_CLIENT_PROFILE, taught: opts.taught ?? [] }, null));
         store.toTitle();
         if (!store.continueRun()) throw new Error("the save did not load");
       } else store.load(saveSession(store.pageGame, save));

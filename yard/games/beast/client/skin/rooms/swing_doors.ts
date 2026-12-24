@@ -3,7 +3,7 @@ import { door, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
-// Loose Wheels (2026-12-23): the end of the block, where the night guards have their office: tall doors under a half-round
+// Loose Wheels (2026-12-23): the end of the block, where the Site Security have their office: tall doors under a half-round
 // window, and behind them it is as bright as day. The desk in there has two places and nobody at either, no chairs, and two
 // pairs of wheels have gone from it to here. The doors have not stopped swinging.
 

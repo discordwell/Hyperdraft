@@ -1,10 +1,10 @@
-# Moult: all twelve new cards (ef41b5213, live since 12:12), and five starts by hand on Hard (74c7c135e8), read by 12:20 UTC on 24 December 2026
+# Moult: the Death-watch hears a moult, and the Shoehorn moults twice (live since 16:18, f2b15f751d), read by 16:22 UTC on 24 December 2026
 
-- **A strong human wins on Hard by thinking each turn through.** All five starts were won by hand, one of them with 20 health left. The game's own player, which looks less far, wins hardly any: 3 of 72 on this build and 3 of the same 72 on the one before.
-- **The Slater asks something every turn now.** It strikes on each, so a turn goes into its Shell or into yours. Break its Shell before it sheds, or what is left becomes its Might. Feed it after your moult and not before.
-- **Loy's first hit is a blow to be ready for.** Shell, a limb fed to Loy or Through His Legs answers it. Most turns would have been played the same without the rule. One moult on no Shell cost 44.
-- **Six of the new cards are taken when they are offered:** Leave the Claw In It every time, On Second Thoughts, Catch Him on the Backswing and Get My Wind Back four times in five, That Got Your Attention and Keep the Scraps about every second time. The game's own player passes over Missed Me, One Is Plenty, Have Another Go and Out Through the Hole.
-- **The first fight of a run asks something now.** Four of the five have company by the end of turn 2, and they cost between 2 and 6 health where nearly everybody got by for nothing. Squire and Pismires, the dearest of them this morning, is now one of the cheap ones.
-- **The Hornet is a boss now, and the lightest of Act 1:** it takes a limb whenever it leaves you with little Shell, and costs 5 health. The others take between 8 (the Wallfish) and 25 (Forty-legs, which ends three runs in ten).
-- **What to change first:** nothing is urgent. The Slater ends the most runs now, one in five of those that meet it. Four Pismires were the first fight to mend and take 4 or 5 health now where they took 10. Spitter and Long-legs come later in Act 2 and are met seldom.
-- How: five readers, each playing one run card by card on 74c7c135e8. The newest build was played by the game's own strongest player alone, 72 whole runs on Hard from the same starts as the build before; nobody has played it by hand yet. The Hornet and the first rooms were counted on 833adc85a9. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- **A strong human wins on Hard by thinking each turn through.** All five starts were won by hand, with 23 to 66 health left, as the five before them were. The game's own player, which looks less far, hardly ever wins there.
+- **Act 2 asks least of a strong hand.** Eleven of its fifteen hard fights cost nothing by hand and lasted three turns. Act 3 takes the most.
+- **The Death-watch asks a little more now.** A moult brings the ceiling nearer, as a card does. It costs the game's own player 13 health where it cost 10, and more than half of the decks still get by for nothing.
+- **The Shoehorn is no trick.** Each moult more in a turn costs 2 health, and whoever pays that again and again to end a fight at once pays more than the fight would have cost.
+- **Loy takes something from everybody, mostly by his first hits.** Your own Shell stops them, and Shut Him In It holds them as well.
+- **The Queue falls to whoever kills the smallest first,** and the Petitioner makes turn 2 of the Battery the last safe turn to moult.
+- **What to change first:** the hard fights of Act 2, which still ask too little of a strong hand.
+- How: five readers, each playing one run card by card on 9bde53f98; the Queue and the Battery by hand on 981b2171f1. The Death-watch and the Shoehorn by the game's own player on the live build and the one before, before the same 28 decks. Nobody has played the live build by hand. Room by room for older builds: [moult-rooms.md](moult-rooms.md).

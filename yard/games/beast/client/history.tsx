@@ -22,7 +22,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { ActionDef, AttackOp, CaseId, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { ActionDef, AttackOp, CaseId, EnemyDef, Game, GameState, MechOp, Op } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList } from "../../../packages/core/src/index.ts";
 import type { Committed, Deal, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -37,7 +37,7 @@ import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
-import { art, look } from "./art.tsx";
+import { look } from "./art.tsx";
 import { behindTip, lastCaseOf } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
@@ -49,6 +49,7 @@ import { corridorsOf, deskPlanGeometry, rowsOf, sheetOf } from "./plan-lies.ts";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
+import { pictureOr } from "./skin/outline.ts";
 import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
@@ -387,20 +388,14 @@ export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
 }
 
 /**
- * A thing's picture: the 3D figure its fight draws (cinema/still.ts); where the page draws no 3D, its painted idle, else
- * the drawing that stands in for it. Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with
- * two eyes for every thing but the few with a painted picture.
+ * A thing's picture: the 3D figure its fight draws (cinema/still.ts), its outline until that is here (skin/outline.ts).
+ * Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with two eyes for every thing but the
+ * few with a painted picture.
  */
 export function ThingPicture(props: { readonly enemy: string; readonly size: number }) {
   const figure = look.figureArt(props.enemy);
   const still = useStill(stills, figure);
-  const box: CSSProperties = { width: props.size, height: props.size, flex: "none" };
-  const drawn: CSSProperties = { ...box, display: "block", objectFit: "contain" };
-  if (still === "waiting") return <span style={box} />;
-  if (still !== "none") return <img alt="" draggable={false} data-still={figure} src={still.url} style={drawn} />;
-  const url = art.figure(figure, "idle");
-  if (url === null) return <span style={box}><Art artKey={figure} w={props.size} h={props.size} fit="contain" /></span>;
-  return <img alt="" draggable={false} data-art={`${figure}/idle`} data-art-status="real" src={url} style={drawn} />;
+  return <img alt="" draggable={false} {...(typeof still === "object" ? { "data-still": figure } : { "data-outline": figure })} src={pictureOr(still, figure)} style={{ width: props.size, height: props.size, flex: "none", display: "block", objectFit: "contain" }} />;
 }
 
 /** A thing's picture with its name in its tooltip. */
@@ -507,8 +502,11 @@ export type BookMove = { readonly name: string; readonly hit: number; readonly t
  * `enemyOpText`: "cuts 2 bars off the cage").
  */
 export function movesOf(e: EnemyDef): readonly BookMove[] {
-  // A wind-up hits nobody and says the move after it, which is in the list (2026-12-22).
-  return e.pattern.actions.filter((a) => !a.effect.some((op) => op.op === "mech" && op.id === CAGE && (op.ev === "winds" || op.ev === "windsLong"))).map((a: ActionDef) => {
+  // A wind-up hits nobody and says the move after it, which is in the list (2026-12-22); one beside which the Doorman throws a lock hits with that.
+  const word = (op: Op, ...evs: readonly string[]): op is MechOp => op.op === "mech" && op.id === CAGE && evs.includes(op.ev);
+  return e.pattern.actions.filter((a) => !a.effect.some((op) => word(op, "winds", "windsLong")) || a.effect.some((op) => word(op, "throws"))).map((a: ActionDef) => {
+    const lock = a.effect.find((op): op is MechOp => word(op, "throws"));
+    if (lock !== undefined) return { name: a.name, hit: typeof lock.n === "number" ? lock.n : 0, times: 1 };
     const does = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [enemyOpText(op.ev, typeof op.n === "number" ? op.n : 0)] : []));
     const more = does.length === 0 ? {} : { does };
     const hit = a.effect.find((op): op is AttackOp => op.op === "attack");

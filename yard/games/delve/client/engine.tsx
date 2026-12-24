@@ -11,6 +11,7 @@ import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, figh
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import { stopLine } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
@@ -345,8 +346,8 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
 function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
   const { map } = state.run;
   if (map === undefined) return {};
-  const king = kingAhead(g, state.run);
-  return { ...(king === null ? {} : { king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
+  const king = kingAhead(g, state.run), beaten = state.screen.screen === "over" && state.screen.result === "won";
+  return { ...(king === null ? {} : { king: beaten ? { ...king, says: stopLine({ been: "taken" }) } : king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
     const who = waitingAt(g, state.run, s);
     return who === null ? [] : [[s.id, who] as const];
   })) };
@@ -454,7 +455,7 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
 
 /** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run, state.screen.screen === "encounter" ? state.screen.enc : null) };
 
 /** The foes that stand on a page, from the left. */
 const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);
@@ -728,7 +729,9 @@ export const engine: Engine<Shape> = {
     if (KELDS_BENCH.has(previous)) benchBehind(inner);
     stoodCarried(inner);
     const moved = { ...inner, contentHash: current };
-    return playsOn(g, moved) ? { inner: moved, row: state.row } : null;
+    // Who felled her goes with a lost run's ending. Regression (2026-12-24): left behind, the ending after an update named her
+    // fight in the foe's place, and "Why did I lose?" was gone from it, for the fight kept no longer led to that state.
+    return playsOn(g, moved) ? { inner: moved, row: state.row, ...(state.took === undefined ? {} : { took: state.took }) } : null;
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
@@ -749,7 +752,7 @@ export const engine: Engine<Shape> = {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, loud: _loud, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
     }
     // A move lost is none: nobody makes it.
@@ -762,6 +765,9 @@ export const engine: Engine<Shape> = {
     if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {
       const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
       return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };
+    }
+    if (e.e === "mech" && e.by === COURSE && e.ev === "downed" && e.about?.card !== undefined) {
+      return { ...v, downed: { turn: turnIn(v), uids: [...(v.downed?.turn === turnIn(v) ? v.downed.uids : []), e.about.card as unknown as number] } };
     }
     const mends = wallMendedBy(e as GameEvent);
     if (mends !== null) {

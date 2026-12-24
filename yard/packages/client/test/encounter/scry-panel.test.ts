@@ -114,6 +114,32 @@ describe("the scry panel's geometry", () => {
       });
       }
 
+  // Regression (2026-12-24): a card on a phone kept the desk's shape, 68 by 94 with six there, and their names were cut ("THE LON", "C O").
+  for (const [w, h, wide, tall] of [
+    [844, 390, 70, 100],
+    [932, 430, 78, 104],
+    [750, 340, 58, 84],
+  ] as const)
+    for (const n of [1, 6, 8])
+      for (const by of [false, true])
+        it(`${n} cards on a phone of ${w}x${h}${by ? " and the card that scries" : ""}: one row, each ${wide} wide and ${tall} tall at the least, clear of the hand`, () => {
+          const l = layoutAt(w, h);
+          const g = scryGeometry(l, n, by);
+          expect(g.rows).toBe(1);
+          expect(g.card.w).toBeGreaterThanOrEqual(wide);
+          expect(g.card.h).toBeGreaterThanOrEqual(tall);
+          expect(g.panel.x).toBeGreaterThanOrEqual(l.stage.x);
+          expect(g.panel.x + g.panel.w).toBeLessThanOrEqual(l.stage.x + l.stage.w);
+          expect(g.panel.y).toBeGreaterThanOrEqual(0);
+          expect(g.panel.y + g.panel.h).toBeLessThanOrEqual(l.bottom.y);
+          const [last, tray] = [slotRect(g, n - 1), trayRect(g)];
+          expect(last.x + last.w).toBeLessThanOrEqual(tray.x);
+          // The frame is five pixels of the panel's own edge: neither the row nor the tray lies on it.
+          expect(Math.max(last.y + last.h, tray.y + tray.h)).toBeLessThanOrEqual(g.panel.h - 8);
+          if (g.by !== null) expect(g.by.x + g.by.w).toBeLessThan(slotRect(g, 0).x);
+          expect(tray.x + tray.w).toBeLessThanOrEqual(g.panel.w - 8);
+        });
+
   // Regression (2026-12-24): the pointer decided the place, so a card taken at its right edge and laid on another's left
   // half went behind it, and one let go far off the row went to the row's end.
   it("lays a card in the place its own middle is over, a place of the row or the tray, and beside them all in none", () => {

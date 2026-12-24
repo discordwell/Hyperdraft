@@ -31,18 +31,20 @@
 // passive text and a Spent: text happen later, so their counts print as their
 // rule too.
 
+import type { Action } from "../actions.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { Effect, Op } from "../ops.ts";
-import type { EffectCtx } from "../state.ts";
-import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
+import type { EffectCtx, GameState } from "../state.ts";
+import type { EncSim, EventLog, Game, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
 import { defOf, encSim } from "../engine/lookup.ts";
 import { faceNow, namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
+import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
-import { cardText, effectSentences } from "./render.ts";
+import { cardText, countedSentences, effectSentences } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
@@ -50,17 +52,29 @@ const quiet = createLog(false);
 /** What a card reads aimed at one enemy, where that is not its text. */
 export type TextAgainst = { readonly target: EnemyUid; readonly text: string };
 
-/** The card's text, its numbers as playing it now would give them; `against`: what it reads aimed at each enemy it does otherwise to. */
-export function handCardText(es: EncSim, uid: CardUid): { readonly text: string; readonly against: readonly TextAgainst[] } {
+/** A card in your hand in words. */
+export type HandText = {
+  /** Its numbers as playing it now would give them. */
+  readonly text: string;
+  /** What it reads aimed at each enemy it does otherwise to. */
+  readonly against: readonly TextAgainst[];
+  /**
+   * The sentences of it whose number is counted off something, as printed ("Deal 15 damage, plus 3 for each Grit you have."),
+   * for a screen to say where one asks: the number on the face is all that Grit and the rest make of it. Null when it has none.
+   */
+  readonly rule: string | null;
+};
+
+export function handCardText(es: EncSim, uid: CardUid): HandText {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
   const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
-  if (words !== null) return { text: words, against: [] };
+  if (words !== null) return { text: words, against: [], rule: null };
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
   const face = faceNow(es, uid);
-  if (face === null) return { text: cardText(later, def, upgraded), against: [] };
+  if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null };
   const aimed = needsTarget(face);
   const blind = effectSentences(playParts(es, uid, null), face.effect);
   const targets = aimed ? targetsOf(es, uid, face) : [];
@@ -68,7 +82,11 @@ export function handCardText(es: EncSim, uid: CardUid): { readonly text: string;
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
   const text = cardText(later, def, upgraded, body);
   const against = targets.map((target, i) => ({ target, text: cardText(later, def, upgraded, each[i]!) })).filter((a) => a.text !== text);
-  return { text, against };
+  // One that already reads as printed says it itself; an attack that misses says other sentences, and none of this.
+  const counted = countedSentences(face.effect);
+  const printed = effectSentences(() => ({ game: es.game, combat: null }), face.effect);
+  const rule = body.length !== printed.length ? [] : printed.filter((s, k) => counted[k]! && s !== body[k]);
+  return { text, against, rule: rule.length === 0 ? null : rule.join(" ") };
 }
 
 /**
@@ -90,6 +108,21 @@ export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect): PartCtx 
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
   return playParts(es, uid, only !== undefined && others.length === 0 ? only : null, effect);
+}
+
+/**
+ * Whether what comes of an action that draws turns on the cards it draws: something you have pays for a pair among them
+ * (Connections, the Matchbook), or it plays a card with a part that counts something or hangs on an "if" once the play has
+ * met some of them (The Whole Story's Fill, after its draw).
+ */
+export function turnsOnUnseen(game: Game, state: GameState, action: Action): boolean {
+  const es = encSim({ game, state, log: quiet });
+  if (activeTriggers(es).some((t) => t.trigger.on === "cardDrawnPaired")) return true;
+  const face = action.t === "play" ? faceNow(es, action.card) : null;
+  if (action.t !== "play" || face === null) return false;
+  const at = playParts(es, action.card, action.target);
+  const reads = (op: Op): boolean => /"per":|"cond":"(?!paired")/.test(JSON.stringify(op));
+  return playedEffect(es, face).some((op, i) => at(i).combat?.countsUnknown === true && reads(op));
 }
 
 /**
@@ -137,7 +170,8 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null, made?: Eff
       return;
     }
     // The last part runs only for the hits a damage part lands: nothing after it reads it.
-    if (i === effect.length - 1 && op.op !== "damage" && op.op !== "if") {
+    const hitsIn = op.op === "damage" || op.op === "if" || op.op === "repeat";
+    if (i === effect.length - 1 && !hitsIn) {
       at.push({ game: es.game, combat: { es: sim, ctx } });
       return;
     }
@@ -146,7 +180,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null, made?: Eff
     hitUnseen = false;
     // The damage operation whose hits this part lands, read before it runs as the `if` reads its condition.
     const by = landedBy(sim, op, ctx);
-    landed = op.op === "damage" || op.op === "if" ? [] : null;
+    landed = hitsIn ? [] : null;
     runEffect(sim, [op], ctx, null);
     const hits: readonly LandedHit[] = landed ?? [];
     landed = null;
@@ -166,13 +200,14 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null, made?: Eff
 
 /**
  * The damage operation a part's hits come from: the part, or the one damage operation of the branch an `if` part runs
- * now (By the Book's second 8, Blackjack's Paired three). Null for any other part, and for a branch with more than one
- * damage operation, or an `if` of its own, whose hits the list could not tell apart.
+ * now (By the Book's second 8, Blackjack's Paired three) or of what a `repeat` part does again and again (Sucker Punch,
+ * upgraded). Null for any other part, and for a branch with more than one damage operation, or an `if` of its own, whose
+ * hits the list could not tell apart.
  */
 function landedBy(es: EncSim, op: Op, ctx: EffectCtx): Op | null {
   if (op.op === "damage") return op;
-  if (op.op !== "if") return null;
-  const branch = evalCondition(es, op.cond, ctx) ? op.then : op.else;
+  if (op.op !== "if" && op.op !== "repeat") return null;
+  const branch = op.op === "repeat" ? op.effect : evalCondition(es, op.cond, ctx) ? op.then : op.else;
   const damage = branch.filter((o) => o.op === "damage");
   return damage.length === 1 && !branch.some((o) => o.op === "if") ? damage[0]! : null;
 }

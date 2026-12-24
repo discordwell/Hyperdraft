@@ -4,7 +4,7 @@ import { FLOOR, type Room } from "../room.ts";
 import { TAU, ball, disc } from "./strokes.ts";
 
 // The laundry (2026-12-23): two rows of dryers from wall to wall, and one of them lit and going round with a moth in it.
-// "Every dryer in the laundry is still going round, and moths are coming out of all of them."
+// "Every dryer in the laundry is still going round, and the prisoners who fill them would like to leave."
 
 const { deep, steel, light, signal } = ROOM_INKS.laundry;
 

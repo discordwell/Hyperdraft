@@ -1,4 +1,4 @@
-// The Deep Pool: the Deep End again, and there turns out to be more of it. Its wall goes down in steps, each with its mark
+// The Deep End as he fights there with his cart (`a3-deep`): there turns out to be more of it. Its wall goes down in steps, each with its mark
 // in tiles, and every ride takes her a step further: the whole wall goes up past her, the day over the rim gets small, and
 // the mark she is on has the lamp. His cart hangs over her on its chains all the way down.
 
@@ -8,6 +8,7 @@ import { CONE, across, flat, letters, plain, shine, written } from '../museum.ts
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 import { DEEP, downFrom } from '../../../mechanics/line/deep-pool.ts';
+import { SAND_CART } from '../../hung-at.ts';
 import { SAND, brink, cart, falling } from './pool.ts';
 
 /** How many of its steps are built: she is never seen under the last, and the wall goes on. */
@@ -16,6 +17,8 @@ const BUILT = 14;
 const RISE = 120, TREAD = 100, NEAR = 480;
 /** How many of those over her a stage has room for. */
 const SEEN = 5;
+/** The share of the cart's move at which its sand is on her. */
+const ON_HER = SAND_CART.strikes/SAND_CART.ms;
 /** A dye on its way down: the plaster, its tiles and its edge at the top, and what is left of them in the dark. */
 const deeper = (top: number, low: number, i: number): Paint => plain(new T.Color(top).lerp(new T.Color(low), 1-.66**i).getHex());
 
@@ -120,13 +123,13 @@ const set: SpotSet = {
           flies.slice(0, chip.count).forEach((f, i) => { const s = Math.max(0, t*1.1-f.late); put.position.set(f.x+f.vx*s*(.6+.12*by), f.y+f.vy*s-900*s*s, 30+i%7*9); put.rotation.set(f.turn*s, f.turn*s*.7, i); put.scale.setScalar(s === 0 ? 0 : .6+(i%5)*.16); put.updateMatrix(); chip.setMatrixAt(i, put.matrix); });
           chip.instanceMatrix.needsUpdate = true;
         },
-        // It goes over, it is on her, and it comes level again; what it brought lies there till her next turn.
+        // It goes over, it is on her at `ON_HER`, and it comes level again; what it brought lies there till her next turn.
         cart: (t) => {
           const big = Math.min(4, 1+deep.goal*.7), n = Math.sqrt(big);
-          body.rotation.z = 1.05*(over(t, 0, .3)-over(t, .8, 1)); load.visible = t<.5; load.scale.y = 1-over(t, .16, .5);
-          fall.visible = t>.18 && t<.97; fall.material.uniforms['to']!.value = (t-.18)/.32; fall.material.uniforms['from']!.value = (t-.62)/.34-.1; fall.scale.x = .8*n;
-          const lying = over(t, .5, .86); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
-          const puff = over(t, .48, .57)*(1-over(t, .66, 1)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
+          body.rotation.z = 1.05*(over(t, 0, .2)-over(t, .8, 1)); load.visible = t<.42; load.scale.y = 1-over(t, .1, .42);
+          fall.visible = t>.1 && t<.97; fall.material.uniforms['to']!.value = (t-.1)/(ON_HER-.1); fall.material.uniforms['from']!.value = (t-.6)/.36-.1; fall.scale.x = .8*n;
+          const lying = over(t, ON_HER, .8); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
+          const puff = over(t, ON_HER-.01, ON_HER+.08)*(1-over(t, .56, 1)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
         },
       },
       idle(time) {

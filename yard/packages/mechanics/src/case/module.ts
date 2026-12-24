@@ -4,9 +4,10 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
-import { endTurnSpend } from "./spend.ts";
+import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
+import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
@@ -73,15 +74,16 @@ function spendMenu(es: EncSim): string[] {
 /**
  * The spend options the turn search scores at its leaf. With `all`, every legal spend, as the menu lists them.
  * Otherwise one per signature: a plain card is its symbols; a card whose spending does more than place them (a
- * Spent: text, Pocket, the window's front card under V34a) is itself; and any cardSpent trigger or endOfTurnKeep
- * static in force, or a room rule that keeps the hand, makes every card itself.
+ * Spent: text, Pocket, the window's front card under V34a) is itself; and any cardSpent trigger, a static that keeps or
+ * exhausts what is left of the hand (endOfTurnKeep, endOfTurnExhaust), or a room rule that keeps the hand, makes every
+ * card itself.
  */
 export function spendOptions(es: EncSim, all = false): string[] {
   if (all) return spendMenu(es);
   const sets = spendSets(es);
   const optional = hasOpenOptional(es);
   const out: string[] = [];
-  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0 || ruleOf(es)?.keepsHand !== undefined;
+  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0 || staticsOf(es, "endOfTurnExhaust").length > 0 || ruleOf(es)?.keepsHand !== undefined;
   const inHand = new Set(es.enc.piles.hand.map((h) => h.uid));
   const sig = new Map<CardUid, string>();
   const signatureOf = (uid: CardUid): string => {
@@ -238,6 +240,7 @@ export const caseModule: Mechanic = {
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    scried: (es, s) => ruleOf(es)?.hooks?.scried?.(es, s),
     cardDone: (es, s, card, target) => ruleOf(es)?.hooks?.cardDone?.(es, s, card, target),
     statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
@@ -259,6 +262,17 @@ export const caseModule: Mechanic = {
   cardOp: {
     apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : hear(es, s, ev, n, at.target)),
     text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
+  // The cards it asks for of the hand are spent now (spend.ts SPEND_NOW); its other word takes symbols off the case (tear.ts TEAR).
+  handChoice: {
+    take: (es, _s, _ev, card, on, to) => (to === undefined ? pitchNow(es, card, { on: on ?? null }) : giveOver(es, card, to)),
+    steps: (es, _s, _ev, card) => stepsFor(es, card),
+    foes: (es, _s, _ev, card) => takersOf(es, card),
+    takeOff: (es, _s, _ev, step) => tearOff(es, step),
+    words: (ev) => (ev === TEAR ? { pick: "take", done: "take no more" } : { pick: "spend", done: "spend no more" }),
+    pick: (es) => pickToSpend(es),
+    pickStep: (es) => pickToTear(es),
+    sum: (es) => blowSum(es),
   },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {

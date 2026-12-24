@@ -7,7 +7,10 @@ import { game } from "../content/index.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 
 const ECO = game.content.economy;
+const ROWS = game.content.map?.rows ?? 0;
 
+/** How many keepsakes a boss lays out to take one of: core's own number (packages/core/src/run/rewards.ts). The last act's boss lays out none, since the run is won. */
+export const BOSS_KEEPSAKES = 3;
 /** What a won fight gives back, as every page that says it says it. */
 export const FIGHT_HEALS = `${ECO.healAfterCase.regular} health (${healOnHard(game, "nothing")})`;
 
@@ -26,7 +29,7 @@ export const ON_EVERY_PATH = "Every path passes a fight on the first row and on 
  * from the map's kinds and the economy.
  */
 export const STOPS: readonly { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] }[] = [
-  { id: "fight", name: "Fight", line: "It holds a fight. Won, it pays ore beyond what you dig in it.", said: ["Fights"] },
+  { id: "fight", name: "Fight", line: "It holds a fight. Won, one you choose pays ore beyond what you dig in it. Those on the first and the fourth row, which every path passes, pay only what you dig.", said: ["Fights"] },
   {
     id: "hard-fight",
     name: "Hard fight",
@@ -49,7 +52,7 @@ const SLEEP = Math.floor((ECO.maxHp * ECO.restHeal) / 10000);
  * "map", "shop" and "elite" with nothing.
  */
 export const RUN_PAGES: readonly OwnPage[] = [
-  { id: "run.rest", title: "Rest", text: stop("rest"), asks: ["rests", "resting", "sleep", "camp", "campfire", "bed", "burn"] },
+  { id: "run.rest", title: "Rest", text: stop("rest"), asks: ["rests", "resting", "sleep", "camp", "campfire", "bed", "burn", "what does a rest do", "what can I do at a rest"] },
   {
     id: "run.trader",
     title: "Stall",
@@ -57,25 +60,25 @@ export const RUN_PAGES: readonly OwnPage[] = [
     asks: ["stalls", "trader", "crusher", "shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
   { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight. The map shows who waits in it."), asks: ["elite", "elites", "hard fights"] },
-  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the blocks. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
+  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the blocks. Work activates them from left to right, then the foes act. You win when every foe has fallen, and a boss's fight as soon as the boss falls.", asks: ["battle", "combat"] },
   { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
   {
     id: "run.map",
     title: "The map",
-    text: `Each act is a map of ${game.content.map?.rows ?? 0} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, a Stall or a Rest. ${ON_EVERY_PATH} The act's boss waits at the end.`,
-    asks: ["map", "maps", "path", "paths", "route", "stop", "stops", "room", "rooms"],
+    text: `Each act is a map of ${ROWS} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, a Stall or a Rest. ${ON_EVERY_PATH} The act's boss waits at the end.`,
+    asks: ["map", "maps", "path", "paths", "route", "stop", "stops", "room", "rooms", "can I choose where to go", "how do I see the map"],
   },
   {
     id: "run.boss",
     title: "Boss",
-    text: `The last fight of each act is with its boss. It pays more gold than any other fight, and offers rare cards only. Then you heal ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard), and the next act starts. Beat the third boss and you win the run.`,
+    text: `The last fight of each act is with its boss. It pays more gold than any other fight and one of ${said(BOSS_KEEPSAKES)} keepsakes, and offers rare cards only. Then you heal ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard), and the next act starts. Beat the third boss and you win the run.`,
     asks: ["bosses", "last fight", "final fight"],
   },
   {
     id: "run.healing",
     title: "Healing",
     text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard). In a fight, lay Crust of Bread; Bread Crock heals you after each one. You never heal past your most.`,
-    asks: ["heal", "heals", "recover", "health back", "more health", "get health"],
+    asks: ["heal", "heals", "recover", "health back", "more health", "get health", "how do I heal", "how do I get health back", "do I heal after a fight", "do I heal after a boss", "where can I heal"],
   },
   {
     id: "run.reward",
@@ -83,5 +86,5 @@ export const RUN_PAGES: readonly OwnPage[] = [
     text: `After a fight won you heal up to ${FIGHT_HEALS}, and can raise cards at the forge with the ore you dug. Then you take one of ${said(ECO.offerSize ?? 0)} cards, or skip them.`,
     asks: ["reward", "rewards", "skip"],
   },
-  { id: "run.ends", title: "How a run ends", text: "A run is three acts, each ending in a boss. Beat the third boss and you win. Lose all your health and the run is over.", asks: ["win", "lose", "die", "dead", "death", "game over", "act", "acts"] },
+  { id: "run.ends", title: "How a run ends", text: `A run is three acts, each of ${said(ROWS)} stops and then its boss. Lose all your health and the run is over.`, asks: ["win", "lose", "die", "dead", "death", "game over", "act", "acts", "how long is a run", "how many acts are there", "how many fights are there"] },
 ];

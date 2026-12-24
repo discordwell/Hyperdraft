@@ -18,24 +18,15 @@ import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
 import { godGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
+import { STARS } from "./skin/splash.ts";
 import { u } from "./unit.ts";
 
 export { u, unit, unitOf } from "./unit.ts";
 
 export const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
-/** Six uneven stars of eleven points, in a box of 100 about its middle. */
-const STARS = [
-  "M40 -3L33 6L44 28L20 24L26 45L8 34L-3 52L-11 34L-27 30L-27 15L-37 15L-33 1L-51 -12L-29 -17L-32 -41L-12 -30L-6 -52L8 -35L16 -37L22 -29L35 -19L35 -7Z",
-  "M40 3L31 10L44 24L23 22L22 38L6 34L-10 49L-16 29L-25 31L-28 18L-51 11L-36 -3L-43 -10L-27 -14L-30 -32L-14 -29L-6 -44L7 -33L20 -46L22 -24L46 -24L34 -8Z",
-  "M44 -2L33 8L33 22L22 28L19 40L6 34L-8 51L-15 32L-27 35L-28 18L-39 10L-36 0L-39 -8L-28 -16L-33 -40L-14 -33L-8 -51L6 -31L16 -37L19 -25L46 -24L35 -6Z",
-  "M40 -2L32 9L35 19L26 25L15 37L4 33L-4 44L-13 29L-29 28L-32 15L-43 10L-32 -1L-47 -17L-28 -19L-28 -34L-14 -30L-11 -49L0 -32L22 -45L24 -24L42 -28L30 -10Z",
-  "M50 1L34 12L33 23L21 28L18 36L4 31L-6 44L-12 29L-27 35L-26 19L-51 11L-35 -1L-51 -11L-27 -14L-26 -35L-12 -34L-9 -43L2 -36L19 -40L23 -28L42 -30L31 -12Z",
-  "M40 2L30 11L46 24L24 25L18 36L7 34L-10 51L-17 29L-30 40L-28 20L-49 18L-31 3L-47 -17L-25 -18L-35 -36L-16 -27L-3 -50L8 -35L15 -37L20 -25L42 -28L30 -9Z",
-] as const;
-
 /** How faint what is not lost lies. */
-const PALE = 0.35;
+export const PALE = 0.35;
 type Size = { readonly w: number; readonly h: number; readonly f: number };
 /** One of the six by the number of whoever it stands over, the same all through a fight. */
 type Star = { readonly star?: number; /** Nothing of it is lost. */ readonly pale?: boolean; /** So it would be, with the card she looks at. */ readonly would?: boolean };
@@ -85,13 +76,14 @@ export function Plaster(props: { readonly h: number; readonly style?: CSSPropert
 /** From this height on a price has its plaster: smaller, it stands beside one that has. */
 const WITH_PLASTER = 28;
 
+export type PriceProps = Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; /** Without its plaster, where there is no room for that. */ readonly bare?: boolean; readonly attrs?: object };
 /**
  * What an end of the turn, or a place, takes of her health: the splash on her plaster, `h` px high. Nothing: a pale 0.
  * Health gained is a whole plaster and `+7`. Where it is all she has, whoever goes down lies there in the plaster's place;
  * where Bail Money pays she gets up again, and the number is the health she has then.
  */
-export function Price(props: Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; readonly attrs?: object }) {
-  const { comes, h, attrs, paper = false, ...star } = props, f = props.f ?? h * 0.68;
+export function Price(props: PriceProps) {
+  const { comes, h, attrs, paper = false, bare: alone = false, ...star } = props, f = props.f ?? h * 0.68;
   if (comes !== "hidden" && "gains" in comes)
     return (
       <span {...attrs} data-price={`+${comes.gains}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: u(h * 0.14), fontFamily: "var(--font-display)", fontSize: u(f * 1.1), lineHeight: 1, color: COSTS.hers, whiteSpace: "nowrap", height: u(h) }}>
@@ -110,7 +102,7 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
   const before: CSSProperties = { margin: `0 ${u(h * -0.16)} 0 ${u(h * 0.16)}`, position: "relative", zIndex: -1 };
   return (
     <span {...attrs} data-price={says} style={{ display: "inline-flex", alignItems: "center", flex: "none", isolation: "isolate" }}>
-      {h >= WITH_PLASTER && (fatal ? <Glyph name="falls" style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * (paper ? 0.02 : -0.06)) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
+      {h >= WITH_PLASTER && !alone && (fatal ? <Glyph name="falls" style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * (paper ? 0.02 : -0.06)) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
       <Splash {...star} pale={none || star.pale === true} w={h * (says.length > 2 ? 1.3 : 1.12) * long} h={h} f={f}>
         {says}
       </Splash>
@@ -152,6 +144,8 @@ export function UndoPaper(props: { readonly sign: number; readonly lies: "row" |
 
 const CUT = "polygon(0 3%,.7% 0,99.5% 1.5%,100% 97%,99.2% 100%,.4% 98%)";
 const TORN = "polygon(0 3%,.7% 0,99.6% 1.5%,98.9% 9%,99.7% 17%,99% 27%,99.8% 38%,99.1% 47%,100% 58%,99.2% 70%,99.8% 82%,99% 90%,99.5% 98%,.4% 100%)";
+/** How far apart what stands on a strip is. */
+export const STRIP_GAP = 9;
 /** A strip of paper `h` px high: what is read or pressed. `end`: what stands on the ink at its left. */
 export function Strip(props: { readonly h: number; readonly f: number; readonly end?: ReactNode; readonly endPad?: string; readonly pad?: string; readonly children?: ReactNode; /** It takes no press now. */ readonly cannot?: boolean; /** Its right edge is torn: it holds a sentence. */ readonly torn?: boolean; readonly style?: CSSProperties }) {
   const paper = useThing("paper"), no = props.cannot === true;
@@ -161,7 +155,7 @@ export function Strip(props: { readonly h: number; readonly f: number; readonly 
       {!no && <span aria-hidden="true" style={{ position: "absolute", inset: `${u(2)} 0 ${u(-2)}`, background: shade(0.55), boxShadow: `0 ${u(4)} ${u(9)} ${shade(0.5)}` }} />}
       <span style={{ position: "relative", display: "flex", alignItems: "stretch", background: `${paper}, ${COSTS.sheet}`, backgroundBlendMode: "multiply", color: COSTS.ink, clipPath: props.torn === true ? TORN : CUT, fontFamily: "var(--font-display)", fontSize: u(props.f), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
         {props.end !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(8), background: COSTS.ink, color: COSTS.bone, padding: props.endPad ?? `0 ${u(13)}` }}>{props.end}</span>}
-        {props.children !== undefined && <span data-on-paper="" style={{ display: "flex", alignItems: "center", gap: u(9), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
+        {props.children !== undefined && <span data-on-paper="" style={{ display: "flex", alignItems: "center", gap: u(STRIP_GAP), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
       </span>
     </span>
   );
@@ -189,14 +183,15 @@ const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.wh
 /** A fall that takes no health. */
 const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
 
-/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `attrs`: its own words, where it has them. */
-export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly attrs?: object }) {
+/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `paper`: it lies on that and not on ink. `attrs`: its own words, where it has them. */
+export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly paper?: boolean; readonly attrs?: object }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
-  const box: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(h * 0.09), flex: "none", fontFamily: "var(--font-display)", fontSize: u(h * (25 / 34)), lineHeight: 1, whiteSpace: "nowrap", color: COSTS.bone, opacity: p.pale ? PALE : undefined };
+  const box: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(h * 0.09), flex: "none", fontFamily: "var(--font-display)", fontSize: u(h * (25 / 34)), lineHeight: 1, whiteSpace: "nowrap", color: props.paper === true ? COSTS.ink : COSTS.bone, opacity: p.pale ? PALE : undefined };
   const attrs = { ...props.attrs, "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
-  if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
+  // Spent, as health is, and none of it: her mint is what she gets (2026-12-24: the fist with a mint number was read as a gain).
+  if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
   if (why === "energy") return <span {...attrs} style={box}><Glyph name="energy" style={look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
   const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
@@ -208,7 +203,8 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           </span>
           {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
-      ) : (
+      ) : why === "strikes" && props.all !== true ? null : (
+        // The sign of a hit is a splash itself: with its number beside it, it would be two.
         <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
       {props.all !== true && !bare(p) && (
@@ -219,6 +215,8 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
     </span>
   );
 }
+/** How wide the energy she has next turn is, in so many figures. */
+export const energyWide = (h: number, figures: number): number => h * (0.92 + 0.3 * figures);
 /** How wide it is drawn, in the same px. */
 export const partWide = (p: SeenPart, h: number, all = false): number => {
   if (all || bare(p)) return h * 0.82;
@@ -227,8 +225,8 @@ export const partWide = (p: SeenPart, h: number, all = false): number => {
     case "block":
     case "bares": return h * 1.18 * 0.84;
     case "mends": return h * (0.4 + 0.3 * (n + 1));
-    case "energy":
-    case "grip": return h * (0.92 + 0.3 * n);
+    case "energy": return energyWide(h, n);
+    case "grip": return h * (0.92 + 0.3 * (n + 1));
     default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34));
   }
 };

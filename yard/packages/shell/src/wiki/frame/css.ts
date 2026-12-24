@@ -85,7 +85,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-ghost { position: absolute; left: 53px; right: 50px; overflow: hidden; font-size: 24px; line-height: 1.2; opacity: .55; pointer-events: none; white-space: nowrap; }
 .wk-qx { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -10px; }
 .wk-shut { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--w-raise); }
-.wk-leaf { position: absolute; left: ${D.rail}px; right: 0; top: ${D.line}px; bottom: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; padding: 10px ${D.gut}px 60px; scrollbar-color: var(--w-line) transparent; }
+.wk-leaf { position: absolute; left: ${D.rail}px; right: var(--w-right, 0px); top: ${D.line}px; bottom: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; padding: 10px ${D.gut}px 60px; scrollbar-color: var(--w-line) transparent; }
 .wk-tray-on .wk-leaf { padding-bottom: 330px; }
 @keyframes wk-in { from { opacity: 0; } }
 
@@ -118,7 +118,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-few li { display: flex; align-items: center; gap: 10px; }
 .wk-few em { flex: none; width: 44px; font: 600 16px/1 var(--w-body); opacity: .75; }
 .wk-few li.wk-now em { opacity: 1; font-weight: 700; }
-.wk-few span.wk-signs { display: flex; flex-wrap: wrap; gap: 5px; }
+.wk-few span.wk-signs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.wk-few .wk-signs i { margin: 0 4px; font: 600 16px/1 var(--w-body); opacity: .75; }
 .wk-sg { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border-radius: 5px; background: var(--w-deep); color: var(--w-ink); font-size: 18px; line-height: 1; cursor: help; }
 .wk-sg b { font-size: 20px; line-height: 1; }
 .wk-sg i { font-style: normal; }
@@ -132,15 +133,17 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root > .wk-say { pointer-events: none; }
 
 /* what was found */
-.wk-found { position: absolute; z-index: 40; left: ${D.rail + D.gut}px; top: ${D.line + 2}px; min-height: min(560px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - ${D.rail + 2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
+.wk-found { position: absolute; z-index: 40; left: ${D.rail + D.gut}px; top: ${D.line + 2}px; min-height: min(620px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - ${D.rail + 2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
+.wk-reasons { list-style: none; margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--w-hot); background: var(--w-paper-2); font-size: 19px; line-height: 1.36; } .wk-reasons li { display: flex; gap: 10px; } .wk-reasons em { flex: none; font-style: normal; font-weight: 700; }
 .wk-found.wk-wide { right: ${D.gut}px; width: auto; }
 .wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: pan-y; }
 .wk-wide .wk-hits { columns: 2; column-gap: 18px; }
 .wk-hits section { break-inside: avoid; margin-bottom: 12px; }
 .wk-hits .wk-asked { column-span: all; }
 .wk-hits h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font: 700 16px/1.2 var(--w-body); text-transform: none; letter-spacing: normal; opacity: .75; }
-/* The answer stands first and the lists after it (the owner's Mac, 2026-12-24). How high the box is is the lists' to say: it keeps its size while one goes through them. */
+/* The answer stands first and the lists after it (the owner's Mac, 2026-12-24). How high the box is is the lists' to say: it keeps its size while one goes through them. Only an event's ways may make it higher. */
 .wk-shown { display: flow-root; height: 0; min-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 26px 28px; border-right: 2px solid var(--w-paper-2); touch-action: pan-y; }
+.wk-shown.wk-grows { height: auto; }
 .wk-root .wk-shown h2 { margin: 2px 0 12px; font-size: calc(38px * var(--w-k)); }
 .wk-root .wk-shown h4 { font-size: calc(38px * var(--w-k)); }
 .wk-shown p { margin: 0 0 10px; font-size: 19px; }
@@ -157,7 +160,6 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-shown .wk-sq { border-top: 2px solid var(--w-paper-2); padding-top: 10px; margin: 10px 0 0; }
 .wk-shown .wk-sq p { font-size: 17px; }
 .wk-shown.wk-alone { height: auto; min-height: 0; overflow: visible; padding: 0; border: 0; }
-.wk-shown.wk-alone .wk-way { background: var(--w-raise); }
 .wk-alone .wk-sq { border-color: var(--w-line); }
 .wk-stand { display: grid; place-items: center; margin-bottom: 14px; }
 .wk-wtop { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
@@ -299,7 +301,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe { position: relative; display: block; text-align: center; text-decoration: none; }
 .wk-foe::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 34px; height: 18px; border-radius: 50%; background: var(--w-shade); filter: blur(4px); }
 .wk-foe .wk-pic { margin: 0 auto; transition: transform .12s; }
-.wk-foe b { display: block; min-height: 40px; padding-top: 6px; font-size: 17px; line-height: 1.1; text-shadow: 0 1px 3px var(--w-shade), 0 0 8px var(--w-shade); }
+.wk-foe b { display: block; min-height: 40px; padding: 6px 5px 0; font-size: 17px; line-height: 1.1; text-shadow: 0 1px 3px var(--w-shade), 0 0 8px var(--w-shade); }
 .wk-foe b i { font-style: normal; opacity: .9; }
 .wk-foe .wk-apart { display: block; margin: 3px 0 0; font-size: 15px; opacity: 1; }
 .wk-gang em { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
@@ -337,7 +339,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-tc { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 9px 6px 8px 10px; border-left: 1.5px solid var(--w-faint); }
 .wk-tc > i { flex-basis: 100%; padding-top: 2px; font-style: normal; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
 .wk-tc .wk-sg { gap: 3px; padding: 0 6px; }
-.wk-any { align-items: center; gap: 4px 20px; } .wk-any > p { flex-basis: 100%; margin: 0; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
+.wk-any { grid-column: span var(--w-any); align-items: center; gap: 4px 20px; } .wk-any > p { flex-basis: 100%; margin: 0; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
 .wk-any > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; } .wk-any > span > b { font-size: 16px; color: var(--w-ink-2); }
 .wk-tc.wk-nowt { background: color-mix(in srgb, var(--w-hot) 20%, transparent); }
 .wk-tsum span { padding: 6px 8px; font-size: 16px; color: var(--w-ink-2); }
@@ -382,10 +384,14 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root blockquote cite { display: block; margin-top: 4px; font-size: 17px; font-style: normal; color: var(--w-ink-2); }
 .wk-waysof { display: grid; gap: 12px; }
 .wk-way { padding: 14px 18px; border-radius: 8px; background: var(--w-raise); }
+/* what it asks stands at the right of its name, and under it where that is a whole sentence */
+.wk-way header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
 .wk-way b { font-size: 22px; }
 .wk-way p { margin: 5px 0 0; font-size: 19px; }
-.wk-asks { float: right; margin-left: 12px; padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
-.wk-shown .wk-way { background: var(--w-paper-2); }
+.wk-asks { padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
+.wk-root .wk-waylines { list-style: none; margin: 0 0 8px; padding: 0; } .wk-waylines li { display: flow-root; padding: 7px 0; border-top: 2px solid var(--w-paper-2); text-wrap: pretty; }
+.wk-waylines li > b { margin-right: 4px; } .wk-root .wk-waylines .wk-asks { margin: 0 4px 0 0; padding: 1px 8px; font-size: .92em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.wk-root .wk-waylines > [hidden] { display: none; } [data-form="desk"] .wk-shown .wk-waylines { font-size: 19px; }
 .wk-also { margin-top: 40px; }
 @media (hover: hover) { .wk-relic:hover { background: var(--w-raise); } .wk-evt:hover .wk-scenic { transform: scale(1.05); } .wk-stop:hover b, .wk-rl a:hover { color: var(--w-hot); } }
 
@@ -398,7 +404,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-signs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; }
 .wk-sign { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: help; }
 .wk-sign .wk-gl { box-sizing: content-box; padding: 7px; background: var(--w-deep); border-radius: 6px; }
-.wk-sign b { font-weight: 600; font-size: 17px; line-height: 1.15; }
+.wk-sign b { font-weight: 600; font-size: 17px; line-height: 1.15; } .wk-sign b i { display: block; margin-top: 3px; font-weight: 400; font-style: normal; font-size: 16px; line-height: 1.3; }
 .wk-allw { columns: 6; column-gap: 26px; }
 .wk-allw section { break-inside: avoid; margin-bottom: 18px; }
 .wk-allw h3 { margin-bottom: 4px; color: var(--w-hot); }
@@ -406,7 +412,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-allw .wk-gl { opacity: .85; }
 .wk-wordtop { display: flex; align-items: center; gap: 34px; margin: 14px 0 28px; }
 .wk-wordtop > div { min-width: 0; }
-.wk-bigsign { flex: none; color: var(--w-hot); }
+.wk-bigsign { flex: none; color: var(--w-hot); } .wk-shown .wk-bigsign { color: inherit; }
 .wk-wordtop .wk-big { max-width: 900px; margin: 12px 0 8px; font-size: 28px; }
 .wk-one-word .wk-friends { margin-top: 30px; }
 @media (hover: hover) { .wk-first:hover b, .wk-allw a:hover { color: var(--w-hot); } }
@@ -449,7 +455,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-wrong { display: flex; align-items: center; gap: 18px; }
 .wk-wrong .wk-pic { border-radius: 6px; }
 .wk-wrong b { font-size: 23px; line-height: 1.05; }
-:is(.wk-wrong, .wk-aboutc).wk-asked-for { border-radius: 4px; box-shadow: 0 0 0 9px var(--w-leaf), 0 0 0 12px var(--w-hot); }
+:is(.wk-wrong, .wk-aboutc, .wk-sign).wk-asked-for { border-radius: 4px; box-shadow: 0 0 0 9px var(--w-leaf), 0 0 0 12px var(--w-hot); }
 .wk-wrong p { margin: 4px 0 0; font-size: 17px; line-height: 1.35; }
 .wk-planned { position: absolute; inset: 0 0 0 ${D.gut - 6}px; }
 .wk-planned iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -475,19 +481,19 @@ ${SMALL} .wk-ask { height: 44px; padding: 0 12px; gap: 8px; } ${SMALL} .wk-prev 
 ${SMALL} .wk-tag { font-size: 13px; padding: 2px 6px; } ${SMALL} .wk-lit-foe .wk-tag { font-size: 14px; } ${SMALL} .wk-hold { display: none; }
 ${SMALL} .wk-peek { max-width: 340px; font-size: 16px; padding: 12px 14px; }
 ${SMALL} .wk-peek-c { max-width: 480px; display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / auto minmax(0, 260px); column-gap: 16px; } ${SMALL} .wk-peek-c > * { grid-column: 2; } ${SMALL} .wk-peek-c > .wk-pk-card { grid-area: 1 / 1 / span 5; margin: 0; } ${SMALL} .wk-peek h4 { font-size: calc(21px * var(--w-k)); } ${SMALL} .wk-go, ${SMALL} .wk-more-to { display: inline-flex; align-items: center; min-height: 44px; }
-${SMALL} .wk-found, ${SMALL} .wk-found.wk-wide { left: ${P.rail}px; right: 0; top: ${P.line}px; bottom: 0; width: auto; max-width: none; max-height: none; display: block; overflow: auto; border-radius: 0; box-shadow: none; } ${SMALL} .wk-hits { columns: 2; padding: 8px; overflow: visible; }
+${SMALL} .wk-found, ${SMALL} .wk-found.wk-wide { left: ${P.rail}px; right: var(--w-right, 0px); top: ${P.line}px; bottom: 0; width: auto; max-width: none; max-height: none; display: block; overflow: auto; border-radius: 0; box-shadow: none; } ${SMALL} .wk-hits { columns: 2; padding: 8px; overflow: visible; }
 ${SMALL} .wk-shown { height: auto; min-height: 0; overflow: visible; padding: 12px ${P.gut}px 10px; border-right: 0; border-bottom: 2px solid var(--w-paper-2); } ${SMALL}.wk-root .wk-shown :is(h2, h4) { margin: 0 0 6px; font-size: calc(24px * var(--w-k)); }
 ${SMALL} .wk-shows { float: right; margin: 0 6px 6px 16px; } ${SMALL} .wk-shows .wk-placed, ${SMALL} .wk-shows .wk-scenic { width: 210px; } ${SMALL} .wk-shows > .wk-gl { padding: 5px; }
-${SMALL} .wk-leads { margin: 8px 0 0; } ${SMALL} .wk-leads .wk-btn { padding: 14px 18px; font-size: 18px; } ${SMALL} .wk-shown.wk-alone { padding: 0; border: 0; }
-${SMALL} .wk-prose > p, ${SMALL} .wk-told, ${SMALL} .wk-shown p, ${SMALL} .wk-smalls > p { font-size: 17px; } ${SMALL} .wk-prose > .wk-big, ${SMALL} .wk-shown .wk-answer { font-size: 19px; }
+${SMALL} .wk-shown .wk-waylines li:last-child { padding: 0; } ${SMALL} .wk-leads { margin: 8px 0 0; } ${SMALL} .wk-leads .wk-btn { padding: 14px 18px; font-size: 18px; } ${SMALL} .wk-shown.wk-alone { padding: 0; border: 0; }
+${SMALL} .wk-prose > p, ${SMALL} .wk-told, ${SMALL} .wk-shown p, ${SMALL} .wk-smalls > p { font-size: 17px; } ${SMALL} .wk-prose > .wk-big, ${SMALL} .wk-shown .wk-answer { font-size: 19px; } ${SMALL} .wk-reasons { padding: 6px 10px; font-size: 17px; }
 ${SMALL} .wk-head { gap: 6px 14px; margin-bottom: 12px; } ${SMALL}.wk-root h1 { font-size: calc(38px * var(--w-k)); } ${SMALL} .wk-head p { font-size: 16px; } ${SMALL}.wk-root h2 { font-size: calc(27px * var(--w-k)); margin: 22px 0 10px; } ${SMALL}.wk-root h2 small { font-size: 16px; } ${SMALL} .wk-big { font-size: 19px; }
 ${SMALL} .wk-cg, ${SMALL} .wk-both .wk-cg { row-gap: 14px; } ${SMALL} .wk-sorter select { min-height: 40px; } ${SMALL} .wk-chip { font-size: 16px; min-height: 40px; } ${SMALL} .wk-more .wk-chip { min-height: 40px; } ${SMALL} .wk-filters { position: static; } ${SMALL} .wk-ways, ${SMALL} .wk-more { flex-wrap: nowrap; overflow-x: auto; touch-action: pan-x; margin-right: -${P.gut}px; scrollbar-width: none; } ${SMALL} .wk-more .wk-fg { flex-wrap: nowrap; } ${SMALL} .wk-more .wk-fg, ${SMALL} .wk-chip { flex: none; }
 ${SMALL} .wk-switch button { min-height: 40px; padding: 8px 12px; font-size: 16px; white-space: nowrap; }
 ${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
 ${SMALL} .wk-left { left: ${P.gut + 34}px; top: 12px; bottom: 8px; } ${SMALL}.wk-root .wk-left h1 { font-size: calc(36px * var(--w-k)); } ${SMALL} .wk-left p { font-size: 16px; margin: 6px 0; } ${SMALL} .wk-hp { font-size: calc(24px * var(--w-k)); } ${SMALL} .wk-left .wk-eyes p { font-size: 15px; margin-top: 4px; }
 ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big { font-size: 18px; } ${SMALL} .wk-rule .wk-door { font-size: 16px; }
-${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
-${SMALL} .wk-onetop { gap: 18px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
+${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-any { gap: 2px 14px; } ${SMALL} .wk-tsum .wk-from { padding: 4px 2px; font-size: 17px; line-height: 1.4; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
+${SMALL} .wk-onetop { gap: 18px; } [data-form="phone"] .wk-below { display: block; } ${SMALL} .wk-below .wk-pair { flex-wrap: wrap; row-gap: 10px; } ${SMALL} .wk-below .wk-side { max-width: none; margin-top: 14px; } [data-form="phone"] .wk-below .wk-arrow { width: 36px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
 ${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
 ${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
@@ -511,7 +517,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-peek > .wk-go { position: sticky; bottom: 0; display: flex; padding-bottom: 6px; background: var(--w-paper); }
 [data-form="tall"] .wk-peek-c { grid-template-columns: auto minmax(0, 1fr); } [data-form="tall"] .wk-peek-c h4 { flex-wrap: wrap; gap: 2px 12px; }
 [data-form="tall"] .wk-found, [data-form="tall"] .wk-found.wk-wide { left: 0; top: ${T.line}px; bottom: ${T.foot}px; } [data-form="tall"] .wk-hits { columns: 1; }
-[data-form="tall"] .wk-shown { display: flex; flex-direction: column; align-items: flex-start; } [data-form="tall"] .wk-shown > * { max-width: 100%; } [data-form="tall"] .wk-shown > ol, [data-form="tall"] .wk-waysof { align-self: stretch; }
+[data-form="tall"] .wk-shown { display: flex; flex-direction: column; align-items: flex-start; } [data-form="tall"] .wk-shown > * { max-width: 100%; } [data-form="tall"] .wk-shown > :is(ol, .wk-waylines) { align-self: stretch; }
 [data-form="tall"] .wk-shows { order: -1; float: none; align-self: center; margin: 0 0 12px; } [data-form="tall"] .wk-shows .wk-placed, [data-form="tall"] .wk-shows .wk-scenic { width: 300px; }
 [data-form="tall"] .wk-head p { font-size: 16px; } [data-form="tall"] .wk-head .wk-switch { flex-wrap: wrap; } [data-form="tall"].wk-root h2 { flex-wrap: wrap; gap: 2px 12px; } [data-form="tall"].wk-root h2 small { order: 1; flex: 0 0 100%; }
 [data-form="tall"] :is(.wk-steps, .wk-hards, .wk-firsts, .wk-abouts, .wk-wrongs, .wk-rg, .wk-eg, .wk-rule, .wk-one-event) { grid-template-columns: minmax(0, 1fr); } [data-form="tall"] .wk-steps { gap: 22px; } [data-form="tall"] .wk-one-event { gap: 14px; }
@@ -525,8 +531,8 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] :is(.wk-tn, .wk-trow, .wk-tsum) { display: contents; } [data-form="tall"] .wk-tn::before { display: none; }
 [data-form="tall"] .wk-tn b { height: auto; margin: 0; border-radius: 0; isolation: isolate; } [data-form="tall"] .wk-tn b::before { content: ""; position: absolute; z-index: -1; left: 0; top: calc(50% - 15px); width: 30px; height: 30px; border-radius: 50%; background: var(--w-paper); } [data-form="tall"] .wk-tw { flex-direction: column; justify-content: flex-end; gap: 4px; padding: 4px 2px; text-align: center; } [data-form="tall"] .wk-tw .wk-pic { display: block; } [data-form="tall"] .wk-tw b { font-size: 15px; }
 [data-form="tall"] .wk-tc { min-height: 44px; align-content: center; padding: 6px 8px; border: 0; border-radius: 6px; background: var(--w-faint); gap: 4px; } [data-form="tall"] .wk-me .wk-tc { background: var(--w-raise); } [data-form="tall"] .wk-tc.wk-nowt { background: color-mix(in srgb, var(--w-hot) 20%, transparent); }
-[data-form="tall"] .wk-tc .wk-sg { height: 28px; padding: 0 6px; font-size: 15px; } [data-form="tall"] .wk-tc > i { display: block; }
-[data-form="tall"] .wk-tsum span { align-content: end; padding: 0 0 4px; font-size: 15px; line-height: 1.1; text-align: center; } [data-form="tall"] .wk-tsum b { padding: 0; text-align: center; font-size: 21px; }
+[data-form="tall"] .wk-tc .wk-sg { height: 28px; padding: 0 6px; font-size: 15px; } [data-form="tall"] .wk-tc > i { display: block; } [data-form="tall"] .wk-any { grid-area: span var(--w-any) / auto; align-content: start; }
+[data-form="tall"] .wk-tsum span { align-content: end; padding: 0 0 4px; font-size: 15px; line-height: 1.1; text-align: center; } [data-form="tall"] .wk-tsum b { padding: 0; text-align: center; font-size: 21px; } [data-form="tall"] .wk-tsum .wk-from { padding: 0; font-size: 17px; line-height: 1.1; }
 /* Where more stand there than have room, the row slides between its numbers and what it comes to. */
 [data-form="tall"] :is(.wk-tn, .wk-tsum) > * { position: sticky; left: 0; z-index: 1; align-self: stretch; background: var(--w-leaf); } [data-form="tall"] .wk-tsum > * { left: auto; right: 0; display: grid; align-content: center; }
 [data-form="tall"] .wk-tray { left: 0; bottom: ${T.foot}px; padding: 10px ${T.gut}px 8px; gap: 12px; } [data-form="tall"] .wk-planned { inset: 0 0 0 ${T.gut - 6}px; }

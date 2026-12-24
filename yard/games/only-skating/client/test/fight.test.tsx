@@ -33,7 +33,7 @@ import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import { edit, endTurn, fightOf, read } from "../../test/helpers/fight.ts";
-import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, freePlay, playAt, playsOf, putsBack } from "../fight.tsx";
+import { AIM_LINE, PLAY_LINE, clickOnCard, freePlay, playAt, playsOf, putsBack } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Perch, Shape } from "../shape.tsx";
@@ -46,7 +46,7 @@ import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
-import { SCUFF_SHARE, TAIL, encounterOf, intentOf, layoutFor, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { LINES, SCUFF_SHARE, TAIL, encounterOf, intentOf, layoutFor, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
@@ -173,6 +173,11 @@ describe("the fight's layout", () => {
       hand.forEach((_, i) => {
         const large = lookedAtBox(l, 10, i);
         expect(large.x + large.w, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(l.hand.x + l.hand.w + 1);
+        // Regression (2026-12-24): LAND lay over its head, and a press there ended the turn. It is 50 high with its price (land.tsx).
+        for (const r of [large, lookedAtBox(l, 4, Math.min(i, 3), 2)]) {
+          expect(r.y, `its head at ${name}`).toBeGreaterThanOrEqual((LINES.land + 50) * l.u - 0.5);
+          expect(r.y + r.h, `its foot at ${name}`).toBeLessThanOrEqual(h + 0.5);
+        }
       });
     });
 
@@ -599,7 +604,7 @@ describe("a landing mark", () => {
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();
-    const rings = (m: string): number => tagsWith(m, "data-plate-owner").filter((t) => t.value === "enemy" && t.tag.includes(`outline:${AIMED_LOOK.outline}`)).length;
+    const rings = (m: string): number => tagsWith(m, "data-plate-owner").filter((t) => t.value === "enemy" && /outline:3px dashed/.test(t.tag)).length;
     expect(rings(page(s))).toBe(0);
     drags.set({ uid: LINE_UID, from: ZONE.line, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 200, h: 40, over: null });
     try {

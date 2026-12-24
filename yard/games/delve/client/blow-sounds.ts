@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -22,15 +22,22 @@ import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
-import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
+import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_KICK_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
 import { FALL as ADDER_FALL } from "./skin/adder-falls.ts";
 import { DIGS as BADGER_DIGS, FALL as BADGER_FALL } from "./skin/badger-falls.ts";
+import { FALL as GEODE_FALL } from "./skin/geode-room.ts";
+import { FALL as KING_GOLD_FALL } from "./skin/king-gold.ts";
+import { CROWN_LANDS, FALL as KING_FALL, STAFF_SPRINGS } from "./skin/king.ts";
+import { BUMPS as MASON_BUMPS, FALL as MASON_FALL } from "./skin/mason.ts";
 import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
+import { PATS } from "./skin/motions.ts";
+import { LEANS } from "./skin/pieces.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
+import { RUIN } from "./skin/walker.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -66,14 +73,20 @@ const HOLE_LANDS = 470;
 const loud = (n: number): number => Math.round(Math.max(-8, Math.min(0, 8 * Math.log10(Math.max(1, n) / 20))) * 10) / 10;
 const pitch = (n: number): number => Math.round((1.12 - 0.2 * Math.min(1, n / 30)) * 100) / 100;
 
-/** What one of her cards lands with: a thing of light, a thing that comes down or is thrown, or her pick's iron. */
-export type Lands = "edge" | "light" | "flung";
+/** What one of her cards lands with: a thing of light, a thing that comes down or is thrown, her pick's iron, or a pick in each hand. */
+export type Lands = "edge" | "light" | "flung" | "pair";
 export function landsWith(card: string | null): Lands {
   const { motion, pieces: all } = card === null ? { motion: "", pieces: [] } : moveOf(card), pieces = all.map((p) => p.of);
+  if (motion === "both") return "pair";
   // A thing of iron that sets off a gleam is iron still.
   return pieces.includes("beam") || (pieces.includes("glow") && (motion === "light" || motion === "flash")) ? "light" : pieces.some((p) => p === "throw" || p === "fall" || p === "roof" || p === "roll" || p === "ore") ? "flung" : "edge";
 }
-const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
+const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung", pair: "hit.foe" };
+/**
+ * Both Hands (2026-12-24, as asked: "two picks one right after the other"): the lower one, and the other a third higher so
+ * soon after it that the eye has them land as one, which is how they are drawn.
+ */
+const PAIR = { after: 30, low: 0.92, high: 1.16 } as const;
 
 /** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
 export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || e.e === "encounterEnded" || (e.e === "mech" && e.by === COURSE);
@@ -94,6 +107,8 @@ export type Heard = {
   readonly run: { readonly step: number; readonly last: boolean } | null;
   /** The wall's part of a blow was heard as the blow landed. */
   readonly walled: boolean;
+  /** What the hardest blow takes that a wind-up of this cue is for, her walls' part with it; none where it is not known. */
+  readonly comes?: number | undefined;
   /** Its blow is the Gas Toad's breath. */
   readonly breathes?: boolean;
   /** With motion off nobody winds up. */
@@ -112,14 +127,18 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
   const made = hero ? null : madeOf(h.foe(b.who));
   // Nobody struck it: the stone in it gives, low, and as loud as what it takes.
   if (h.cracks === true) return [ask("course.broke", { gain, rate: 0.7 * rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain: gain - 3, rate })]), ...deep];
-  return [ask(hero ? "hit.wren" : CONTACT[h.lands], { gain, rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain, rate })]), ...wall, ...deep];
+  const own = !hero && h.lands === "pair" ? [ask("hit.foe", { gain, rate: rate * PAIR.low }), ask("hit.foe", { after: PAIR.after, gain: gain - 0.5, rate: rate * PAIR.high })] : [ask(hero ? "hit.wren" : CONTACT[h.lands], { gain, rate })];
+  return [...own, ...(made === null ? [] : [ask(`body.${made}`, { gain, rate })]), ...wall, ...deep];
 }
 
 /** Somebody winds up to strike. A blow struck from where one stands comes sooner than one he goes to her for. */
 function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: number | null): readonly Ask[] {
   const foe = h.foe(b.who);
+  // A boss's follows the size of its blow (2026-12-24, as asked): it was one sound for a blow of 3 and of 30, as low as the
+  // blow itself, and covered every small one.
+  const gain = loud(h.comes ?? 20);
   // The Adder hisses, as it rears up and before it bites.
-  if (foe === "delve_adder") return [ask("wind.breath", { after: Math.max(0, (stays ?? 460) - 330), rate: 1.8 })];
+  if (foe === "delve_adder") return [ask("wind.breath", { after: Math.max(0, (stays ?? 460) - 330), rate: 1.8, gain })];
   if (b.hits <= 0) return [];
   // What is in the hole behind her reaches out once the foe before her has struck, and is heard as its arm comes out (it was heard under that foe's blow).
   if (b.who === IN_HOLE) return [ask("wind.arm", { after: HOLE_LANDS - ARM_OUT })];
@@ -129,7 +148,7 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
   if (snaps) return [ask(body === "stone" || body === "boss" ? "wind.stone" : body === "shell" ? "wind.shell" : b.swing === "bite" ? "wind.snarl" : "wind.arm", { rate: 1.7 })];
   // The Gas Toad draws its breath, and it is out as it reaches her (2026-12-24).
   if (h.breathes === true) return [ask("wind.breath", { after: Math.max(0, Math.round((stays ?? 460) - PEAK["wind.breath"] / BREATH_RATE)), rate: BREATH_RATE, gain: 2 })];
-  if (body === "boss") return [ask("wind.boss", { after: Math.max(0, (stays ?? 460) - PEAK["wind.boss"]) })];
+  if (body === "boss") return [ask("wind.boss", { after: Math.max(0, (stays ?? 460) - PEAK["wind.boss"]), gain })];
   const heavy = b.weight === "heavy" ? { rate: 0.82 } : {};
   if (b.swing === "bite") return [ask(body === "shell" ? "wind.shell" : body === "stone" ? "wind.stone" : "wind.snarl", { after: goes * 60, ...heavy })];
   return [ask(body === "stone" ? "wind.stone" : body === "shell" ? "wind.shell" : "wind.arm", { after: goes * (b.weight === "heavy" ? 180 : 90), ...heavy })];
@@ -138,6 +157,11 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
 /** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `goesDown`): it is heard there, and not again at its fall. */
 const begun = (ms: number, sound: DelveSound, rate: number): readonly Ask[] => (ms > 0 ? [] : [ask(sound, { rate })]);
 
+/**
+ * How far a boss's weight coming down is over a hall wall's fall, dB. 2026-12-24, as asked: a boss's fall "stands level with
+ * that boss's loudest blow or a little over it, never more than 2 dB over: it ends a fight, it does not frighten".
+ */
+const FALLS_OVER = 2.5;
 /** From one armful of the Great Tor's rocks to the next (ms), as its second blow lands after its first. */
 const HAILS_AGAIN = 360;
 /**
@@ -147,7 +171,7 @@ const HAILS_AGAIN = 360;
  */
 const TOR_FALLS: readonly Ask[] = [
   ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.broke", { after: 60, rate: 1.4, gain: -7 }), ask("course.broke", { after: TOR_FALL.cracked - 40, rate: 1.1, gain: -3 }),
-  ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7 }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7 }),
+  ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7, gain: FALLS_OVER }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7, gain: 2 }),
   ask("move.roll", { after: TOR_FALL.small - 520, rate: 0.85, gain: -5 }), ask("night.lamp", { after: TOR_FALL.out - 40 }),
 ];
 /**
@@ -168,40 +192,98 @@ const BADGER_FALLS: readonly Ask[] = [
  */
 const ADDER_FALLS: readonly Ask[] = [
   ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { rate: 2, gain: 2 }),
-  ask("foe.fall", { after: ADDER_FALL.lands, rate: 0.8 }), ask("blow.deep", { after: ADDER_FALL.lands, rate: 0.75 }), ask("foe.fall", { after: ADDER_FALL.again, rate: 1, gain: -8 }),
+  ask("foe.fall", { after: ADDER_FALL.lands, rate: 0.8 }), ask("blow.deep", { after: ADDER_FALL.lands, rate: 0.75, gain: 1 }), ask("foe.fall", { after: ADDER_FALL.again, rate: 1, gain: -8 }),
   ask("move.drag", { after: ADDER_FALL.again + 40, rate: 1.4, gain: -7 }), ask("wind.breath", { after: ADDER_FALL.slack + 60, rate: 1.2, gain: -8 }),
 ];
 /** The Gas Toad's, as skin/toad-falls.ts draws it: the blow that ends it, all of its gas out of it in one long breath, its skin on the ground, and the last of its breath. */
 const TOAD_FALLS: readonly Ask[] = [
-  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { after: TOAD_FALL.full, rate: 0.5, gain: 4 }), ask("wind.breath", { after: TOAD_FALL.full + 420, rate: 0.7, gain: 1 }),
-  ask("foe.fall", { after: TOAD_FALL.flat - 60, rate: 1.4, gain: -5 }), ask("wind.breath", { after: TOAD_FALL.last[0], rate: 1.5, gain: -7 }),
+  ask("blow.deep", { rate: 0.7, gain: 5, dip: 10 }), ask("wind.breath", { after: TOAD_FALL.full, rate: 0.5, gain: 7 }), ask("wind.breath", { after: TOAD_FALL.full + 420, rate: 0.7, gain: 3 }),
+  ask("foe.fall", { after: TOAD_FALL.flat - 60, rate: 1.2, gain: -1 }), ask("wind.breath", { after: TOAD_FALL.last[0], rate: 1.5, gain: -7 }),
 ];
-/** The bosses whose fall is heard as their own, by their content ids. */
-const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS };
+/**
+ * The King's in gold, as skin/king-gold.ts draws it (2026-12-24, as asked: he "falls with his gold"): the blow that ends him,
+ * what he still has on coming down round him piece by piece, each a little higher, as a won fight's gold is heard to land
+ * (won.tsx), his weight as he sits down in it, and his crown last.
+ */
+const GOLD_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }),
+  ...[0, 1, 2, 3, 4, 5].map((i) => ask("gold.lands", { after: Math.round(KING_GOLD_FALL.gold[0] + (i * (KING_GOLD_FALL.gold[1] - KING_GOLD_FALL.gold[0])) / 6 + GOLD_MS.falls), rate: 1 + 0.045 * i, gain: 3 })),
+  ask("course.toppled", { after: KING_GOLD_FALL.sits, rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: KING_GOLD_FALL.sits, rate: 0.7 }),
+  ask("gold.lands", { after: KING_GOLD_FALL.crown[1], rate: 0.8 }),
+];
+/**
+ * The Mason's, as skin/mason.ts draws it (2026-12-24, as asked: "the crash with the contact, the roll and the landing of the
+ * Mason with their own steps"; his crash came a second before he lay, and the rest in silence): the blow that ends him and his
+ * maul as it goes up out of his hands, his steps up his stair, the maul on him, each step he strikes on his way down it with
+ * his stones behind him, the floor, and the last stone.
+ */
+const MASON_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("swing.throw", { after: 60, rate: 0.6, gain: 2 }), ask("foe.flee", { after: MASON_FALL.flees, rate: 0.8, gain: 3 }),
+  ask("course.broke", { after: MASON_FALL.maul, rate: 0.75, gain: 1 }), ask("blow.deep", { after: MASON_FALL.maul, rate: 0.75 }), ask("course.rang", { after: MASON_FALL.maul, rate: 0.7, gain: -4 }),
+  ask("move.roll", { after: MASON_FALL.maul + 200, rate: 0.75 }), ...MASON_BUMPS.map((after, n) => ask("foe.fall", { after, rate: 1.2 - 0.08 * n, gain: -9 + n })),
+  ask("course.toppled", { after: MASON_FALL.floor, rate: 0.8, gain: FALLS_OVER }), ask("blow.deep", { after: MASON_FALL.floor, rate: 0.7 }), ask("move.pebble", { after: MASON_FALL.stones, rate: 0.6, gain: 2 }),
+];
+/**
+ * The Geode's, as skin/geode-room.ts draws it: the blow that ends it and its lid that grinds, its ore as it bursts out of it
+ * and rings, the lid on the ground, hollow side up, and its rocking there, three times and each fainter.
+ */
+const GEODE_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("move.drag", { rate: 1.4, gain: -2 }), ask("body.stone", { after: GEODE_FALL.off - 40, rate: 0.8, gain: 1 }),
+  ...[0, 70, 150].map((late, n) => ask("gold.lands", { after: GEODE_FALL.off + late, rate: 0.6 + 0.08 * n, gain: 1 - 2 * n })),
+  ask("course.toppled", { after: GEODE_FALL.lies, rate: 0.9, gain: FALLS_OVER - 1 }), ask("blow.deep", { after: GEODE_FALL.lies, rate: 0.7, gain: -2 }), ask("body.stone", { after: GEODE_FALL.lies, rate: 0.55 }),
+  ...[1, 2, 3].map((n) => ask("body.stone", { after: Math.round(GEODE_FALL.lies + (n * (GEODE_FALL.still - GEODE_FALL.lies)) / 3), rate: 0.7 + 0.05 * n, gain: -1 - 4 * n })),
+];
+/**
+ * The King's on foot, as skin/king.ts draws it: the blow that ends him, his staff on the floor and again as it lies, his knee,
+ * his crown where it falls, springs and lies still, and the hall's three lamps as they come on, each higher than the last.
+ */
+const KING_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("king.staff", { after: KING_FALL.staff[1], gain: -1 }), ask("king.staff", { after: KING_FALL.staff[1] + STAFF_SPRINGS, rate: 1.3, gain: -10 }),
+  ask("course.toppled", { after: KING_FALL.knee, rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: KING_FALL.knee, rate: 0.7 }),
+  ...CROWN_LANDS.map((after, n) => ask("gold.lands", { after, rate: 0.7 + 0.08 * n, gain: 5 - 3 * n })),
+  ...[0.56, 0.68, 0.8].map((rate, n) => ask("swing.light", { after: Math.round(KING_FALL.lamps[0] + ((n + 1) * (KING_FALL.lamps[1] - KING_FALL.lamps[0])) / 3 - PEAK["swing.light"] / rate), rate, gain: 1 })),
+];
+/** The King's in his house, as skin/king-house.ts draws it: the blow that ends it, its walls as they give, and all of it coming down. */
+const HOUSE_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.broke", { after: Math.round(HOUSE_MS.falls * RUIN.gives), rate: 1.1, gain: -5 }),
+  ask("course.toppled", { after: Math.round(HOUSE_MS.falls * RUIN.down), rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: Math.round(HOUSE_MS.falls * RUIN.down), rate: 0.7 }),
+];
+/** Every boss's fall is heard as its own, by its content id: one without its own fails its test (test/loudness.test.tsx). */
+const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = {
+  delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS, delve_geode: GEODE_FALLS,
+  delve_maren: MASON_FALLS, delve_stowe: KING_FALLS, delve_kinghouse: HOUSE_FALLS, delve_kinggold: GOLD_FALLS,
+};
 
-/** Gold on gold as it flies up to him, each piece a little higher than the last. */
-const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));
+/** Gold on gold as it flies up to him, each piece a little higher than the last: together as loud as a card laid, however many. */
+const HANGS = (many: number, gain: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain }));
 /** The house goes on its great feet: each heard where it comes down (ms), and nearer than the last. */
 const treads = (at: readonly number[]): readonly Ask[] => at.map((after, i) => ask("blow.deep", { after: Math.round(after), rate: i % 2 === 0 ? 0.8 : 0.72, gain: i - at.length - 3 }));
 
-/** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
+/** When the first of her two rubs of the grease is done, as a share of the time it takes her (skin/motions.ts `rub`), and how long that is in its sound (audio/patches.ts), ms. */
+const RUBBED = 0.33, RUB_MS = 75;
+
+/** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. What her One Last Job lies on does its own there too. */
 const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
   [DIGS_SEAM]: (ms) => [ask("course.dug", { after: Math.max(0, ms - 40) })],
   [GOES_UNDER]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 520) })],
-  // Three scrapes of his claws, each lower. What wakes him is heard as his Rise is.
-  [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -4 })),
+  // The Badger woken (2026-12-24, as asked): one short snarl, over before his blow from below comes.
+  [WOKEN_UP]: () => [ask("wind.snarl", { rate: 1.25, gain: 3 })],
+  // Three scrapes of his claws, each lower.
+  [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -2 })),
   [TUNNELS]: (ms) => [ask("move.dig", { after: ms * .08, rate: 1.3, gain: -3 }), ask("move.dig", { after: ms * .5, rate: 1.1 })],
   // The last ore rings out of it, its lid grinds up, and the weight of it lands.
   [GEODE_OPENS]: (ms) => [ask("move.drag", { rate: 1.3, gain: -4 }), ask("course.stood", { after: ms - 20, rate: 0.55, gain: 3 }), ask("blow.deep", { after: ms, rate: 0.75, dip: 6 }), ask("gold.lands", { after: ms + 40, rate: 0.7, gain: -6 })],
   // What is left in it is flung out, ringing; its lid grinds up, and is heard shut as it lands (beats.tsx `thenSnaps`); and one ore after another comes up in it.
   [GEODE_THROWS]: (ms) => [ask("swing.throw", { after: ms * 0.6, rate: 0.8 }), ask("gold.lands", { after: ms * 0.6 + 30, rate: 0.9, gain: -6 })],
   [GEODE_SNAPS]: () => [ask("move.drag", { rate: 1.4, gain: -4 })],
-  [GEODE_FILLS]: () => [0.6, 0.68, 0.76].map((rate, n) => ask("gold.lands", { after: 60 + n * 60, rate, gain: -9 })),
+  [GEODE_FILLS]: () => [0.6, 0.68, 0.76].map((rate, n) => ask("gold.lands", { after: 60 + n * 60, rate, gain: -2.5 })),
   [COMES_UP]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 560), rate: 1.15 })],
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],
   [ROUNDS]: () => [ask("move.drag", { gain: -5, rate: 0.85 })],
+  // It leans at them, grinding, and goes over: under the heaviest blows, for it strikes nobody.
+  [JOB_DONE]: () => [ask("move.drag", { rate: 1.2, gain: -5 }), ask("course.toppled", { after: LEANS, gain: -2.5 })],
   [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
@@ -234,23 +316,41 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
   // The King's walking house: its beams grind as a foot goes up, and all of it is heard where it comes down (skin/king-house.ts).
-  [HOUSE_COMES]: (ms) => treads(COMES_BY.map(([, down]) => down * ms)),
+  [HOUSE_COMES]: () => treads(COMES_BY.map(([, down]) => down * COMES.ms)),
   [HOUSE_NEARS]: (ms) => [ask("move.drag", { rate: 0.7, gain: -4 }), ...treads([ms * 0.5, ms])],
-  [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -5 })],
+  [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -2 })],
   [HOUSE_STEPS]: (ms) => [ask("course.stood", { after: ms, rate: 0.6 })],
   [HOUSE_HELD]: (ms) => [ask("course.walled", { after: ms, rate: 0.7 })],
   [HOUSE_TRIPS]: (ms) => [ask("move.drag", { after: 120, rate: 0.8 }), ask("course.toppled", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.75 }), ask("blow.deep", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.7 })],
+  // Lying, it is a leg that swings: its hinge, and then the stone of its foot.
+  [HOUSE_DRAWS]: () => [ask("move.drag", { rate: 1.1, gain: -3 })],
+  [HOUSE_KICKS]: (ms) => [ask("move.drag", { rate: 1.2 }), ask("course.stood", { after: ms, rate: 0.6 })],
+  [HOUSE_KICK_HELD]: (ms) => [ask("move.drag", { rate: 1.2 }), ask("course.walled", { after: ms, rate: 0.7 })],
   [HOUSE_RISES]: (ms) => [ask("move.drag", { rate: 0.7 }), ...treads(DOWN.rises.map(([down]) => down * ms))],
   [HOUSE_LOSES]: () => [ask("course.broke", { rate: 1.2, gain: -4 }), ask("course.toppled", { after: HOUSE_MS.loses, rate: 1.15 })],
   // The King in gold: a piece rings as it leaves him, and again on the floor.
   [GOLD_CHIPS]: () => [ask("gold.lands", { rate: 1.3 }), ask("gold.lands", { after: GOLD_MS.falls, rate: 0.85, gain: -5 })],
-  [GOLD_GILDS]: () => HANGS(4),
-  [GOLD_PATCHED]: () => HANGS(7),
+  [GOLD_GILDS]: () => HANGS(4, 2),
+  [GOLD_PATCHED]: () => HANGS(7, -1),
   // He goes down in his own few seconds: the blow that ends him, then his weight.
-  [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
   // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).
   [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };
+
+/**
+ * What a boss who walks in is heard by before the ground moves under him (2026-12-24, as asked: "each its own kind before
+ * the common arrival, under half a second"): the Adder hisses, the Badger's claws scrape twice, the Mason's chisel is on
+ * stone, the Gas Toad breathes out, and an ore rings in the Geode's stone. Five of them came in with one and the same sound.
+ */
+const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
+  delve_adder: [ask("wind.breath", { rate: 1.8, gain: 1.5 })],
+  delve_badger: [ask("move.dig", { rate: 1.9, gain: 5 }), ask("move.dig", { after: 150, rate: 1.7, gain: 6 })],
+  delve_maren: [0, 150, 300].map((after, n) => ask("body.stone", { after, rate: 1.7 - 0.1 * n, gain: 4 + n })),
+  delve_toad: [ask("body.hide", { rate: 0.6, gain: -2 }), ask("wind.breath", { rate: 1.2, gain: 1 })],
+  delve_geode: [ask("body.stone", { rate: 0.6 }), ask("gold.lands", { after: 110, rate: 0.55, gain: 6 })],
+};
+/** From that to the common arrival, ms. */
+const THEN_STANDS = 330;
 
 /** How long the Gas Toad's gas has caught before the blast of it strikes, ms (beats.tsx `HOLD.moves`). */
 const CAUGHT = 340;
@@ -268,7 +368,7 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   hands: [ask("course.beside", { rate: 0.85 })],
   eats: [ask("status.ravenous", { rate: 1.15 })],
   throws: [ask("swing.throw", { rate: 0.8 }), ask("hit.flung", { after: 240, gain: -4 })],
-  loosens: [ask("move.drag", { gain: -4 })],
+  loosens: [ask("move.drag", { gain: -2.5 })],
   turns: [ask("move.drag", { gain: -5, rate: 1.2 })],
   lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
   // What a Root Gnawer gnaws through comes down, and what digs under a block breaks out of it.
@@ -321,11 +421,16 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (h.off) continue;
+    const first = b.beat === "arrive" ? COMES_FIRST[h.foe(b.who) ?? ""] : undefined;
+    if (first !== undefined) out.push(...first, ask("foe.arrive.boss", { after: THEN_STANDS }));
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {
       const sound = h.lands === "light" ? "swing.light" : "swing.pick";
       out.push(ask(sound, { after: Math.max(0, plan.lead - PEAK[sound]) }));
     }
+    // Her two pats on the thing that stands (One Last Job), and the grease rubbed in before she sets out (Elbow Grease), each as it is seen.
+    if (plan?.thing !== undefined) out.push(...PATS.map((share, n) => ask("pat.stone", { after: Math.round(plan.lead * share), rate: 1 + 0.07 * n })));
+    if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
     if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
     if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
@@ -335,10 +440,12 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   if (sign !== null) out.push(...(SIGNS[sign.kind] ?? []).filter((a) => !out.some((o) => o.sound === a.sound)));
   // A stamp is heard as it slams on.
   const stamped = beats.some((b) => b.beat === "status") && !h.off ? STAMP.land : 0;
+  // With the grease to rub in first, the block is heard to light as she sets out: it lay over the first rub.
+  const rubs = h.off ? 0 : (beats.map(planOf).find((p) => p !== null)?.by?.ms ?? 0);
   const e = h.event;
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
   const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
-  if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped > 0 ? { ...a, after: h.after + stamped } : a)));
+  if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped + rubs > 0 ? { ...a, after: h.after + stamped + rubs } : a)));
   return out;
 }

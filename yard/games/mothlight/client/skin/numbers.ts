@@ -78,8 +78,9 @@ export function makeNumbers(host: HTMLElement, now: () => number) {
       host.append(el);
       const slam = STANDS.in / all;
       const going = el.animate([
-        { transform: "scale(1.9)", opacity: 0.3, easing: "cubic-bezier(.5,0,.9,.4)" },
-        { opacity: 1, offset: slam * 0.4 },
+        // Whole from its first frame: it came as a pale ghost on the glare of the blow (from film, 2026-12-24). Unseen only until it lands.
+        { transform: "scale(1.7)", opacity: 0, easing: "cubic-bezier(.5,0,.9,.4)" },
+        { opacity: 1, offset: 0.001 },
         { transform: "scale(0.9)", opacity: 1, offset: slam },
         { transform: "scale(1)", opacity: 1, offset: slam * 1.8 },
         { transform: "scale(1)", opacity: 1, offset: 1 - STANDS.goes / all, easing: "ease-in" },

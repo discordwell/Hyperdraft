@@ -12,7 +12,7 @@ import type { FoeFight, FoePut, Row, Thing } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, nextTurn } from "./helpers/foe-fight.ts";
 
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
-const FULL = 100 * GEODE.parts, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], DEEP = GEODE.deep[1];
+const FULL = 100 * GEODE.parts, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], DUG = GEODE.dug[1], KNOCKED = GEODE.knocked[1];
 /** What its lid snaps for after it has shut so many times. */
 const snap = (shut: number): number => GEODE.snaps[1] + shut * GEODE.harder[1];
 const pick: Thing = { kind: "pick", tier: 2 }, mattock: Thing = { kind: "mattock", tier: 2 };
@@ -36,7 +36,7 @@ describe("The Geode", () => {
   it("grows one more ore for good at each notch its health comes past, from the next time it shuts", () => {
     // What three ore dug take brings it to its first notch, or leaves it one health over it.
     const NOTCH = FULL - 100;
-    const at = (over: number): FoeFight => fight([pick], {}, (es, c) => void ([es.enc.enemies[0]!.hp, c.seam.ore] = [NOTCH + 3 * DEEP + over, 4]));
+    const at = (over: number): FoeFight => fight([pick], {}, (es, c) => void ([es.enc.enemies[0]!.hp, c.seam.ore] = [NOTCH + 3 * DUG + over, 4]));
     expect(oreIn(asShown(at(1)))).toBe(ORE);
     const f = at(0), past = asShown(f);
     expect(oreIn(past)).toBe(ORE + 1);
@@ -49,23 +49,39 @@ describe("The Geode", () => {
     const f = fight([pick, pick, "drive", "drive"], {}, filled(6)), t = asShown(f);
     expect(kinds(t)).toEqual(["empties", "fills"]);
     expect(t.signs[0]!.on).toEqual({ card: f.uids[1] });
-    expect(t.bites.map(([, n]) => n)).toEqual([3 * DEEP, 3 * DEEP]);
+    expect(t.bites.map(([, n]) => n)).toEqual([3 * DUG, 3 * DUG]);
     expect([t.hits.length, t.lost, courseIn(t.next).dug]).toEqual([2, snap(0), 6]);
-    expect(health(f, t)).toBe(FULL - 6 * DEEP - t.hits.reduce((sum, [, n]) => sum + n, 0));
+    expect(health(f, t)).toBe(FULL - 6 * DUG - t.hits.reduce((sum, [, n]) => sum + n, 0));
   });
 
-  it("asks for the order: the same four cards with the hits first do it no harm but what the digging does", () => {
+  it("asks for the order: with the hits first the same four cards take no more than the ore that comes out", () => {
     const f = fight(["drive", "drive", pick, pick], {}, filled(6)), t = asShown(f);
     // Two ore knocked out, three dug, and the last one dug: the second Pick has only one to dig.
     expect(kinds(t)).toEqual(["knocks", "knocks", "empties", "fills"]);
     expect([t.hits, t.lost, courseIn(t.next).dug]).toEqual([[], snap(0), 4]);
-    expect(health(f, t)).toBe(FULL - 4 * DEEP);
+    expect(health(f, t)).toBe(FULL - 2 * KNOCKED - 4 * DUG);
   });
 
   it("opens to the hit after the one that knocks its last ore out", () => {
     const f = fight(["drive", "drive", "drive"], {}, filled(2)), t = asShown(f);
     expect(kinds(t)).toEqual(["knocks", "knocks", "empties", "fills"]);
     expect(t.hits.length).toBe(1);
+  });
+
+  // Regression (15 packs of real runs, 2026-12-24): four with hardly a digging card opened it by their hits, and one took 32 of
+  // its 820 in four turns, since a hit spent on an ore did nothing else. With the same for both, those four still paid 58.
+  it.each([[true, 25, 40], [false, 14, 22]])("loses more for an ore that a hit knocks out than for one dug (on Hard: %s)", (hard, dug, knocked) => {
+    const lost = (row: Row): number => {
+      const f = foeFight([{ key: "geode", full: FULL }], row, { hard, room: ROOM.id, before: filled(6) }), t = asShown(f);
+      expect([kinds(t).includes("empties"), t.hits], "it is not open yet").toEqual([false, []]);
+      return FULL - health(f, t);
+    };
+    expect([lost(["drive", "drive", "drive"]), lost([pick]), lost(["drive", pick])]).toEqual([3 * knocked, 3 * dug, knocked + 3 * dug]);
+  });
+
+  it("falls to a hit whose ore takes the last of its health, shut as it is", () => {
+    const f = fight(["drive", "drive"], { hp: KNOCKED + 1 }, filled(6)), t = asShown(f);
+    expect([t.next.screen.screen, kinds(t), t.lost]).toEqual(["reward", ["knocks", "knocks"], 0]);
   });
 
   it("makes no noise with the ore a hit knocks out, and gives her none of it", () => {

@@ -1,9 +1,13 @@
 // A ghost of the ink on a full floor needs a place like any follower, and she says whose (the lead, 2026-12-24, of a
 // stranger who gave a card for a second ghost and never knew why it did not stay): the card stands in Maren's arm, her six
 // places light up (board/skin-places.ts), and a press on one of hers gives its place away. Pointed at, the water shows it.
+// Every ghost that has no place yet waits on the open bed, one picture each, and how many: that many of hers go. Given a
+// place it stands pale in it, over the one that sinks for it, and one fewer waits; with the last the ink is made. Played,
+// 2026-12-24: Vampire Squid doubled two Drift, "all six get a ring and nothing else: not that ghosts are coming, not how many of mine must sink".
 
 import { useLayoutEffect, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import type { Board } from "./board/board.ts";
@@ -12,24 +16,28 @@ import type { Measure } from "./board/measure.ts";
 import { letter } from "./board/measure.ts";
 import { LOSS, PLATE } from "./board/skin-paint.ts";
 import { boxesAt, isOut, joined, seatOf } from "./hand.tsx";
-import { givePlace, inkOf, placesAsked } from "./play.ts";
+import { givePlace, inkOf, inkSoFar, placesAsked } from "./play.ts";
 import type { InkCard } from "./shape.tsx";
-import { CONTROL } from "./shape.tsx";
+import { ART, CONTROL } from "./shape.tsx";
+import { MARK, doneRect } from "./ways.tsx";
 
 export function Whose(props: { readonly fall: FallView; readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly arms: readonly InkCard[]; readonly onPick: (arms: readonly InkCard[]) => void }) {
   const { fall, board, u, stage, arms } = props;
   const { given, more } = placesAsked(fall, arms);
   const [over, setOver] = useState<{ readonly id: number; readonly i: number } | null>(null);
-  const key = more === 0 || over === null || given.includes(over.id) ? null : inkOf(fall, givePlace(arms, over.id));
+  const seen = over === null || given.includes(over.id) ? arms : givePlace(arms, over.id);
+  const whole = more === 0 ? null : inkOf(fall, seen);
+  const key = whole ?? (more === 0 ? null : inkSoFar(fall, seen));
   useLayoutEffect(() => {
     if (key === null) return;
-    live.hold({ t: "key", key });
+    live.hold({ t: "key", key, ...(whole === null ? { soFar: true } : {}) });
     return () => live.hold(null);
-  }, [key]);
+  }, [key, whole]);
   if (more === 0) return null;
   const boxes = boxesAt(board, u, true);
   return (
     <>
+      <Waiting n={more - (seen === arms ? 0 : 1)} rect={doneRect(u, stage, board.food.pays.each > 0)} />
       {board.fish.flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];
@@ -40,12 +48,32 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
           const on = (is: boolean) => () => setOver(is ? { id: f.id, i } : null);
           return (
             <span key={`${f.id}:${i}`} onPointerEnter={on(true)} onPointerLeave={on(false)} onFocus={on(true)} onBlur={on(false)} style={{ position: "absolute", left: stage.x + q.x, top: stage.y + q.y, width: q.w, height: q.h, zIndex: 7 }}>
-              <UiButton control={i === 0 ? CONTROL.whose(f.id) : `${CONTROL.whose(f.id)}:seat`} label={`The ghost takes the place of ${f.name}, who sinks.`} disabled={taken} onClick={() => { setOver(null); props.onPick(givePlace(arms, f.id)); }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, minWidth: 0, minHeight: 0, background: "none", borderRadius: "46%", boxShadow: lit ? PLATE.landing.boxShadow : "none", border: lit ? `5px solid ${PLATE.marked}` : "none" }}>{null}</UiButton>
+              <UiButton control={i === 0 ? CONTROL.whose(f.id) : `${CONTROL.whose(f.id)}:seat`} label={taken ? `${f.name} keeps its place.` : `The ghost takes the place of ${f.name}, who sinks.`} onClick={() => { setOver(null); props.onPick(givePlace(arms, f.id)); }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, minWidth: 0, minHeight: 0, background: "none", borderRadius: "46%", boxShadow: lit ? PLATE.landing.boxShadow : "none", border: lit ? `5px solid ${PLATE.marked}` : "none" }}>{null}</UiButton>
             </span>
           );
         });
       })}
     </>
+  );
+}
+
+/** The ghosts that have no place yet, side by side, and how many. */
+function Waiting(props: { readonly n: number; readonly rect: Rect }) {
+  const { n, rect } = props;
+  if (n === 0) return null;
+  const one = rect.h * 0.62;
+  const step = one * 0.66;
+  const size = Math.max(15, Math.round(rect.w * 0.17));
+  const [w, h] = [Math.max(rect.w * 0.82, step * (n - 1) + one * 1.5), rect.h * 0.82];
+  return (
+    <div role="status" aria-label={n === 1 ? "One ghost wants a place." : `${n} ghosts want a place each.`} data-ghosts-wait={n} style={{ position: "absolute", left: rect.x, top: rect.y + (rect.h - h) / 2, width: w, height: h, zIndex: 6, pointerEvents: "none", boxSizing: "border-box", borderRadius: h, ...PLATE.aimed, background: PLATE.bubble, transition: "width .18s ease-out" }}>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} style={{ position: "absolute", left: w / 2 + (i - (n - 1) / 2) * step - one / 2, top: (h - one) / 2 - h * 0.06, opacity: 0.8, filter: "grayscale(.75) brightness(1.7)" }}>
+          <Art artKey={ART.crew("ghost")} w={one} h={one} fit="contain" />
+        </span>
+      ))}
+      <span style={{ ...MARK, left: "50%", bottom: 0, transform: "translate(-50%, 22%)", fontSize: size, padding: "4px 11px" }}>{n}</span>
+    </div>
   );
 }
 

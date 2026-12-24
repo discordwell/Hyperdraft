@@ -18,9 +18,10 @@ import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { bagCount, bagOf, countThen } from "../bag.tsx";
+import { DECK_COUNT, Tapes } from "../finder.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
-import { VALUE } from "../shape.tsx";
+import { CONTROL, VALUE } from "../shape.tsx";
 import { walker } from "./walker.ts";
 
 const bag = (cards: number) => ({ cards, free: 25, over: Math.max(0, cards - 25) });
@@ -82,6 +83,17 @@ describe("the bag's figures", () => {
 
   it("reads the one number the rule has", () => {
     expect(bagOf(observe(game, at.first!))).toEqual({ cards: Object.keys(at.first!.run.deck).length, free: FREE_CARDS, over: 0 });
+  });
+});
+
+// Regression (seen on film, 2026-12-24): a card is taken with the pointer on it, while the deck's key says "14 → 15"; what
+// looked for the key by its number found none, and the card flew out over the window's top.
+describe("the deck's key", () => {
+  it.each([undefined, { from: 14, to: "15/25" }])("is the place a card flies to, whatever it says: %o", (then) => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const key = createElement(Tapes, { control: CONTROL.tapes, count: "14/25", label: "Deck", tip: { title: "Your deck", line: SAID }, open: () => undefined, rect: { x: 0, y: 0, w: 96, h: 40 }, ...(then === undefined ? {} : { then }) });
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, key));
+    expect([markup.split(DECK_COUNT).length - 1, markup.includes("→")]).toEqual([1, then !== undefined]);
   });
 });
 

@@ -4,9 +4,8 @@
 // is missing in code". Regression: on the opening's second page the Doorman's hat was outside the frame, on its third
 // the hand with the camera.
 //
-// Every page of the opening, of an act's close and opening and of the ending has its line here or, where the picture
-// stands painted figures in a room (art.tsx `panel`), its figures have theirs (`FIGURE_KEPT`). All of it is measured on
-// the pictures themselves. No import of the stage here: the first page draws from this.
+// Every page of the opening, of an act's close and opening and of the ending has its line here, measured on the pictures
+// themselves. No import of the stage here: the first page draws from this.
 
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { fine } from "./lines.ts";
@@ -34,12 +33,12 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "panel/intro_2": { "the Doorman under his hat": [420, 205, 560, 370], "the Beast's hand": [808, 384, 995, 551], "the Beast's head": [1060, 178, 1400, 459] },
   "panel/intro_3": { "the raised hand with the camera": [592, 35, 1160, 412], "his face": [185, 297, 565, 630], "the Doorman's head": [1176, 486, 1230, 545], "the Grey Man's head": [1376, 505, 1460, 550] },
   "scene/a1-close": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "the Grey Man's head": [440, 414, 540, 482], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
-  "scene/a1-close-939": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "SCP-939's head": [306, 488, 462, 696], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
+  "scene/a1-close-939": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "SCP-939's head and ears": [205, 340, 595, 705], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
   "scene/a1-close-2006": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "SCP-2006's eyes": [440, 515, 542, 572], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
   "panel/loss": { "his head": [600, 273, 925, 500], "the lock": [1000, 420, 1200, 680], "his camera": [222, 822, 392, 912] },
   "scene/a2-close": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "O-5's face": [1340, 258, 1452, 442] },
-  "scene/a2-close-1471": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "SCP-1471's skull": [1326, 292, 1450, 416] },
-  "scene/a2-close-1471-lens": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "SCP-1471's skull": [1326, 292, 1450, 416] },
+  "scene/a2-close-1471": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "SCP-1471's skull": [1292, 270, 1460, 440] },
+  "scene/a2-close-1471-lens": { "his head": [235, 318, 512, 572], "the camera in his hand": [525, 345, 690, 498], "his open hand": [52, 532, 235, 668], "Ruth's head": [788, 328, 950, 535], "her waving hand": [716, 404, 778, 488], "SCP-1471's skull": [1292, 270, 1460, 440] },
   "scene/a2-close-3199": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "the largest of SCP-3199": [1250, 480, 1420, 790] },
   "scene/a2-close-book": { "Ruth's head": [178, 180, 506, 480], "her book": [283, 575, 756, 880], "O-5's face": [1080, 116, 1298, 466], "her hands on the bars": [872, 548, 1505, 686] },
   "scene/a3-open": { "his head": [100, 264, 400, 539], "his finger on his tooth": [115, 439, 215, 580], "the camera he looks at himself in": [355, 252, 525, 455], "the first of them, down the road": [945, 418, 1165, 546], "the Doorman under his hat": [1388, 222, 1545, 400], "the hand that shows them out": [1182, 534, 1278, 594] },
@@ -55,23 +54,9 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "scene/a3-end-waiting": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED },
   "scene/a3-end-morning": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED, ...RUTH_AT_THE_DOOR },
   "scene/a3-end-page": { "his picture": [255, 188, 716, 697], "what the page calls him": [890, 193, 1405, 487], "her pencil": [1158, 602, 1522, 712] },
-  // Painted whole alone (whole.ts): until then these are drawn for their frame's own shape (art.tsx).
   "panel/end_card": { "his face, winking": [765, 85, 1310, 560], "his hand at the lens": [30, 105, 862, 838] },
   "panel/together": { "his head, against the bars": [500, 340, 890, 730], "his hand with the camera": [1178, 75, 1468, 350], "the two in the cage": [935, 595, 1440, 862], "the cage's upper rail": [850, 385, 1525, 430] },
   "panel/reading": { "his raised hand": [383, 393, 522, 545], "his head": [495, 325, 800, 565], "the book, upside down": [796, 470, 998, 650] },
-};
-
-/** A painted figure in its canvas: how far its drawing reaches to its left and its right, and what of it must stay. */
-type Figure = { readonly across: readonly [left: number, right: number]; readonly kept: Kept };
-export const FIGURE_KEPT: Readonly<Record<string, Figure | undefined>> = {
-  "player.host": { across: [66, 793], kept: { "his head": [130, 75, 525, 350], "his hand with the camera": [540, 40, 793, 310] } },
-  "player.idle": { across: [75, 904], kept: { "his head": [285, 115, 630, 350], "his raised hand": [75, 44, 325, 290], "his open hand": [700, 345, 904, 520] } },
-  "player.defeat": { across: [50, 616], kept: { "his head": [180, 268, 560, 540] } },
-  "player.camidle": { across: [24, 789], kept: { "his raised hand": [24, 17, 265, 222], "his head": [228, 108, 565, 350], "his hand with the camera": [570, 135, 789, 412] } },
-  "player.camhit": { across: [57, 710], kept: {} },
-  "player.camattack": { across: [4, 828], kept: {} },
-  "keeper.idle": { across: [4, 160], kept: { "Ruth's head": [8, 4, 138, 118] } },
-  "beast_guard.idle": { across: [117, 563], kept: { "the guard's head": [168, 50, 338, 208], "his net": [398, 4, 563, 228] } },
 };
 
 const between = (at: number, from: number, to: number): number => Math.max(from, Math.min(to, at));
@@ -131,17 +116,4 @@ export function carriedOn(page: string, { w, h }: Size, view: View, frame: Size)
     strip("over", "the-page-wide", { ...across, y: -over, h: over && over + overTo }, { ...across, y: 1, h: EDGE }) +
     strip("under", "the-page-wide", { ...across, y: underFrom, h: under && h + under - underFrom }, { ...across, y: h - EDGE - 1, h: EDGE })
   );
-}
-
-/**
- * Where a painted figure stands so that all of it is in a picture `w` wide: at `x`, or as near it as that leaves it.
- * `k`: the picture's units to one of its canvas; `anchor`: its feet's middle in the canvas; `turned`: drawn the other way round.
- */
-export function standIn(figure: string, x: number, w: number, k: number, anchor: number, turned: boolean): number {
-  const f = FIGURE_KEPT[figure];
-  if (f === undefined) return x;
-  const [a, b] = [(anchor - f.across[0]) * k, (f.across[1] - anchor) * k];
-  const [left, right] = turned ? [b, a] : [a, b];
-  const air = w * 0.01;
-  return left + right + 2 * air > w ? x : between(x, left + air, w - right - air);
 }

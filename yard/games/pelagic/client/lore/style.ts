@@ -1,6 +1,7 @@
 // How the drawers and pages of RULES look (front.tsx, page.tsx), on the panel's own paper (rules.ts). Sizes are a desk's, and
 // a phone's after them; the letters of a name are 16 px and 13.
 
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { p, water } from "../../skin/palette.ts";
 import { sand } from "../../skin/sand.ts";
 
@@ -44,14 +45,14 @@ const CSS = `
 [data-lore-marks] { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 22px; }
 [data-lore-marks] [data-cost] > span { flex-direction: row !important; }
 [data-lore-words] { display: flex; flex-wrap: wrap; gap: 8px; }
-[data-lore-word] { min-height: 36px; padding: 3px 13px !important; border-width: 1.8px !important; font-family: var(--font-card) !important; font-size: 16px; font-weight: 600; letter-spacing: normal; text-transform: none; }
+[data-lore-word] { min-height: 36px; padding: 3px 13px !important; border-width: 1.8px !important; font-family: var(--font-card) !important; font-size: ${asText(16)}; font-weight: 600; letter-spacing: normal; text-transform: none; }
 
 [data-wiki-sign]:empty { display: none; }
 [data-wiki-sign] { float: left; display: flex; gap: 6px; margin: 0 16px 8px 0; }
 [data-lore-large] { width: 400px; max-width: 44cqw; aspect-ratio: 400 / 244; }
 [data-wiki-body] { container-type: inline-size; }
 [data-lore-facts] { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-weight: 650; }
-[data-lore-rule] { margin: 0 0 10px; font-size: 20px; line-height: 1.3; text-wrap: balance; }
+[data-lore-rule] { margin: 0 0 10px; font-size: ${asText(20)}; line-height: 1.3; text-wrap: balance; }
 [data-lore-rule] > [data-sign] { display: flex !important; width: max-content; margin: 0 0 8px; }
 [data-lore-helps] { margin: 0 0 10px; }
 [data-lore-helps] > h3 { margin: 0 0 3px; }
@@ -82,8 +83,8 @@ const CSS = `
 [data-lore-comes] { display: inline-flex !important; align-items: center; gap: 2px; min-width: 0; min-height: 0; padding: 0 !important; border: none !important; background: none; font-size: 16px; letter-spacing: normal; }
 [data-lore-comes] img { width: 52px !important; height: 34px !important; }
 [data-lore-ways] { display: flex; flex-direction: column; gap: 8px; max-width: 520px; margin: 0 0 14px; }
-[data-lore-way] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px 26px 12px; border: 3px solid ${p.ink}; border-radius: 34px 40px 36px 42px / 30px 26px 32px 28px; background: linear-gradient(#f3f0df, #d6d6be); box-shadow: 0 6px 0 -1px ${sand.dug}; color: ${p.ink}; font-size: 22px; line-height: 1.15; cursor: help; }
-[data-lore-more] { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 4px; font-size: 16px; }
+[data-lore-way] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px 26px 12px; border: 3px solid ${p.ink}; border-radius: 34px 40px 36px 42px / 30px 26px 32px 28px; background: linear-gradient(#f3f0df, #d6d6be); box-shadow: 0 6px 0 -1px ${sand.dug}; color: ${p.ink}; font-size: ${asText(22)}; line-height: 1.15; cursor: help; }
+[data-lore-more] { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 4px; font-size: ${asText(16)}; }
 
 ${PHONE} [data-lore-cell] { font-size: 13px; padding: 4px 2px; }
 ${PHONE} [data-lore-cell="sign"] { width: 82px; }
@@ -92,10 +93,10 @@ ${PHONE} :is([data-lore-cell="foe"] [data-lore-water], [data-lore-cell="unknown"
 ${PHONE} [data-lore-cell="kin"] { width: 98px; }
 ${PHONE} [data-lore-cell="kin"] [data-lore-water] { height: 62px; }
 ${PHONE} :is([data-lore-cell="card"], [data-lore-cell="keepsake"]) { width: 108px; }
-${PHONE} [data-lore-word] { min-height: 44px; font-size: 14px; }
+${PHONE} [data-lore-word] { min-height: 44px; font-size: ${asText(14)}; }
 ${PHONE} :is([data-lore-water], [data-lore-scene]) { border-width: 2px; }
-${PHONE} [data-lore-way] { padding: 6px 12px 8px; font-size: 16px; }
-${PHONE} [data-lore-rule] { font-size: 16px; }
+${PHONE} [data-lore-way] { padding: 6px 12px 8px; font-size: ${asText(16)}; }
+${PHONE} [data-lore-rule] { font-size: ${asText(16)}; }
 ${PHONE} [data-lore-beside] { gap: 8px 14px; }
 ${PHONE} [data-lore-stars] { width: 30px; height: 34px; }
 ${PHONE} [data-lore-arrow] { font-size: 24px; }

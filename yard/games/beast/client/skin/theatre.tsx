@@ -6,7 +6,7 @@ import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
-import { dressedIn } from "./moth-coats.ts";
+import { dressedAs, nthOf } from "./prisoners.ts";
 import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
@@ -125,8 +125,8 @@ export function Theatre(props: StageProps) {
   gaze = (props.scene as CagedScene).gaze === true;
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
-  // Its moths in the coat of its room.
-  const scene = useMemo(() => ({ ...props.scene, figures: props.scene.figures.map((f) => ({ ...f, art: dressedIn(props.scene.backdrop, f.art) })) }), [props.scene]);
+  // Its D-class each with his own face and number.
+  const scene = useMemo(() => ({ ...props.scene, figures: props.scene.figures.map((f) => ({ ...f, art: dressedAs(f.art, nthOf(f.id)) })) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);

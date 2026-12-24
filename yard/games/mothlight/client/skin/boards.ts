@@ -161,17 +161,22 @@ const buttons = (at: string, on: string): string => `
 :is(${at}, ${on}):is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.86); transition-duration: 0s; }
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;
 
-const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), .story-row [data-control="rules"], ${PANEL} :is(${SIGN})`;
+const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), ${PANEL} :is(${SIGN})`;
 const ASKS = '[data-control="why-lost"], [data-control="why-lost-show"]';
 /** Undo on a last page, which leads back into the fight. */
 const BACK = '[data-region="ending"] [data-control="undo"]';
-const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", '.story button:not([data-control="rules"])', ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
+const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", ".story button", ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
 const ONES = [".harbour nav button[data-lit]", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`].join(", ");
 
-export const BOARD_CSS = `
-:root { --board: ${ends(nameBoard("dark"), 30)}; --board-lit: ${ends(nameBoard("lit"), 30)}; --board-off: ${ends(nameBoard("off"), 30)}; --board-way: ${ends(plate(), 40)}; --board-pin: ${urlOf(PIN)}; --board-ear: ${urlOf(EAR)}; --board-port: ${urlOf(port())}; }
+/** What a button is made of: in the skin's own sheet, for the title stands before the script and its buttons are boards from its first frame. */
+export const BUTTON_CSS = `
+:root { --board: ${ends(nameBoard("dark"), 30)}; --board-lit: ${ends(nameBoard("lit"), 30)}; }
 ${buttons(PLAINS, ONES)}
 :is(${PLAINS}, ${ONES}) { transition: translate 90ms ease-out, filter 90ms ease-out, opacity 140ms; }
+`;
+
+export const BOARD_CSS = `
+:root { --board-off: ${ends(nameBoard("off"), 30)}; --board-way: ${ends(plate(), 40)}; --board-pin: ${urlOf(PIN)}; --board-ear: ${urlOf(EAR)}; --board-port: ${urlOf(port())}; }
 
 /* A choice, and what a page asks to be picked of two or three. */
 .plank { position: absolute; z-index: -1; left: ${-PLANK_PAST}px; top: ${-PLANK_PAST}px; pointer-events: none; }
