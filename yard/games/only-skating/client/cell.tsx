@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useState } from "react";
-import { pointed } from "./pointed.ts";
+import { pointing } from "./pointed.ts";
 
 /** A cell of a tray while a pointer or the keys are on it (pointed.ts), and what tells of it; `told` hears it too, for whoever stands beside it. */
 export function useLit(told?: (on: boolean) => void): readonly [boolean, ReturnType<typeof pointed>] {
@@ -11,7 +11,7 @@ export function useLit(told?: (on: boolean) => void): readonly [boolean, ReturnT
     setOn(now);
     told?.(now);
   };
-  return [on, pointed(() => set(true), () => set(false))];
+  return [on, pointing(() => set(true), () => set(false))];
 }
 /** A cell in its tray: a line between it and the one before it, and lit while something is on it. */
 export const cellStyle = (on: boolean, first: boolean, phone: boolean): CSSProperties => ({ flex: "1 1 0", minWidth: 0, minHeight: 0, display: "flex", background: on ? "color-mix(in srgb, var(--game-iron-edge) 22%, transparent)" : "transparent", ...(first ? {} : phone ? { borderTop: LINE } : { borderLeft: LINE }) });

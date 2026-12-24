@@ -24,7 +24,7 @@ import { Claim, LAND, LANDS_THROUGH, SKATE_WITH_HER, claimsOf } from "./line.tsx
 import { whole } from "./sum.tsx";
 import { UNSURE, reachedAt } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
-import { pointed } from "./pointed.ts";
+import { pointing } from "./pointed.ts";
 import type { End, FightLayout } from "./shape.tsx";
 import { ART, FIG } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
@@ -227,7 +227,7 @@ export function Asked(props: { readonly onAsk: (on: boolean) => void; readonly c
   // The button gone from under the pointer asks nothing.
   useEffect(() => () => onAsk(false), [onAsk]);
   return (
-    <span {...pointed(() => onAsk(true), () => onAsk(false))} style={{ display: "contents" }}>
+    <span {...pointing(() => onAsk(true), () => onAsk(false))} style={{ display: "contents" }}>
       {props.children}
     </span>
   );

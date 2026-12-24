@@ -21,7 +21,7 @@ export function tillUp(e: Points, off: () => void): void {
 }
 
 /** For the element that is pointed at. */
-export const pointed = (on: () => void, off: () => void) => ({
+export const pointing = (on: () => void, off: () => void) => ({
   onPointerEnter: (e: Points): void => {
     if (!pointsAt(e)) return;
     on();
