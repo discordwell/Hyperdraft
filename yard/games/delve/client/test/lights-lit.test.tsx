@@ -6,11 +6,12 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -23,18 +24,29 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
-import { LIGHTS_TITLE, heroPlate, lightFired, lightsChip, rowLights } from "../table.tsx";
+import { LIGHTS_TITLE, heroPlate, lightFired, lightsChip, marksHere, rowLights } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { countGlyph } from "../ops/counts.tsx";
 
-function render(state: DelveState): string {
+/** What a pointer resting on a thing or a finger held on it opens, whole, on that thing: its title, its sentence and the list under them. */
+vi.mock("../../../../packages/shell/src/ui/Tip.tsx", async (real) => {
+  const tip = await real<typeof import("../../../../packages/shell/src/ui/Tip.tsx")>();
+  const useTip: typeof tip.useTip = (words, opts) => ({ ...tip.useTip(words, opts), "data-opens": [words.title, words.line, words.extra?.key ?? ""].join("\n") });
+  return { ...tip, useTip };
+});
+
+function render(state: DelveState, form: "desk" | "phone" = "desk"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
-  const b = boxFor({ w: 1440, h: 900 });
+  const b = form === "desk" ? boxFor({ w: 1440, h: 900 }) : boxFor({ w: 844, h: 390 }, "phone");
   if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
+/** A sentence as the page writes it in an attribute. */
+const text = (s: string): string => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
+/** What each foe opens under the pointer or a held finger, by its uid. */
+const opened = (page: string): ReadonlyMap<number, string> => new Map([...page.matchAll(/<[^>]*data-figure-tip="([^"]*)"[^>]*>/g)].map((m) => [Number(/(\d+)$/.exec(m[1]!)?.[1] ?? -1), /data-opens="([^"]*)"/.exec(m[0])?.[1] ?? ""]));
 
 /** The Old Country's first fight's first turn, the first hand card made `kind`. */
 function withCard(kind: KindKey): { readonly s: DelveState; readonly uid: number } {
@@ -115,7 +127,13 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
     expect(rowLights(o)).toBe(true);
     const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(both), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
     expect([lightFired(at(0)), lightFired(at(o.turn!.fires.length))]).toEqual([false, true]);
-    expect(render(both)).toContain("The light on your blocks lights it when it activates.");
+    // The dark's sign is no longer under a foe (2026-12-24): what the pointer and a held finger open on it says it, or nothing does.
+    const dark = o.turn!.course.foes.filter((f) => !f.lit).map((f) => f.uid), hides = dark.map((uid) => marksHere(engine.observe({ inner, row: [] }), { uid, enemy: "" }, null).find((x) => x.glyph === "dark")!.tip.line);
+    for (const form of ["desk", "phone"] as const) {
+      const bare = opened(render({ inner, row: [] }, form)), laid = opened(render(both, form));
+      expect(dark.map((uid, i) => bare.get(uid)!.includes(text(hides[i]!))), `${form}: each in the dark says what it hides`).toEqual(dark.map(() => true));
+      expect(dark.map((uid) => laid.get(uid)!.includes("The light on your blocks lights it when it activates.")), `${form}: and that the light laid lights it`).toEqual(dark.map(() => true));
+    }
   });
 });
 
