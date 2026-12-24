@@ -6,7 +6,7 @@
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
@@ -16,7 +16,7 @@ import { STONE } from "./frame/room.ts";
 import { usePace } from "./lively.ts";
 import type { Shape } from "./shape.tsx";
 import { INK as I, tone } from "./skin.tsx";
-import { BLOCKS, REACH, WORD, benchOf, block, drawer, lever, peg, pegAt, pegFoot, scrap, underHoles, type Bench, type BlockIs, type Cells, type Groove } from "./skin/bench.ts";
+import { BLOCKS, REACH, WORD, benchOf, block, drawer, lettersOf, lever, peg, pegAt, pegFoot, scrap, underHoles, type Bench, type BlockIs, type Cells, type Groove } from "./skin/bench.ts";
 import { Workbench } from "./skin/theatre.tsx";
 import type { Raster } from "./skin/voxels.ts";
 
@@ -139,16 +139,16 @@ function Drawer({ b, way, at }: { readonly b: Bench; readonly way: SettingWay; r
   return (
     <button type="button" {...tip} className="bench-drawer" data-control={way.id} aria-label={way.title} style={{ background: "none", ...px(b, at) }} onClick={way.go}>
       <Thing b={b} r={r} x={0} foot={at.h} />
-      <b className="display">{way.title}</b>
+      <b className="display" style={{ maxWidth: (at.w-17)*b.unit }}>{way.title}</b>
       {way.note !== undefined && <small style={{ maxWidth: (at.w-19)*b.unit }}>{at.w*b.unit < 300 ? way.line : way.note}</small>}
     </button>
   );
 }
 
 export function SettingsBench({ box, model }: ViewProps<Shape>) {
-  const store = useStore(), { rows, ways } = useSettings(), phone = box.form === "phone", screen = rows.find((r) => r.id === "screen");
-  const fills = screen !== undefined, b = useMemo(() => benchOf(box.size, phone, fills), [box.size.w, box.size.h, phone, fills]);
-  const ref = useRef<HTMLDivElement>(null), closes = useTip(CLOSE_TIP), close = () => store.openDrawer(null), framed = model.obs !== null;
+  const store = useStore(), { text } = useSnap().shell.settings, { rows, ways } = useSettings(), phone = box.form === "phone", screen = rows.find((r) => r.id === "screen");
+  const fills = screen !== undefined, framed = model.obs !== null, b = useMemo(() => benchOf(box.size, phone, { screen: fills, stones: framed, text }), [box.size.w, box.size.h, phone, fills, framed, text]);
+  const ref = useRef<HTMLDivElement>(null), closes = useTip(CLOSE_TIP), close = () => store.openDrawer(null);
   useEffect(() => {
     // A browser that gives a pressed button no focus leaves it on the page: then it is the settings' stone.
     const on = document.activeElement as HTMLElement | null, opener = on === null || on === document.body ? document.querySelector<HTMLElement>('[data-control="settings"]') : on;
@@ -156,9 +156,11 @@ export function SettingsBench({ box, model }: ViewProps<Shape>) {
     return () => focusQuietly(opener);
   }, []);
   const row = (id: SettingRow["id"]) => rows.find((r) => r.id === id), sound = row("sound"), heard = sound?.value !== "off", record = row("record")!;
-  const wide = Math.floor((b.drawers.w-2*(ways.length-1))/Math.max(1, ways.length)), size = phone ? { title: 13, word: 12, note: 11.5, head: 17 } : (([title, word, note, head]) => ({ title, word, note, head }))([22, 19, 16.5, 34].map((n) => n*Math.max(.8, Math.min(1.05, box.size.w/1728))) as [number, number, number, number]);
-  // A drawer's word stands between its knobs.
-  const way = Math.min(size.title, ((wide-18)*b.unit)/11.6);
+  const wide = Math.floor((b.drawers.w-2*(ways.length-1))/Math.max(1, ways.length)), size = lettersOf(box.size.w, phone, text);
+  // On a low phone the scrap of paper holds five lines of no larger ones.
+  if (phone) size.note = Math.min(size.note, (b.note.h*b.unit-5)/5.6);
+  // A drawer's word stands between its knobs, a larger one on a phone in two lines.
+  const way = phone && text !== "normal" ? size.title : Math.min(size.title, ((wide-18)*b.unit)/11.6);
   const paper = scrap(JSON.stringify([b.note.w, b.note.h]));
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="SETTINGS" data-region="drawer-settings" className="bench" data-phone={phone ? "" : undefined}
@@ -195,6 +197,8 @@ const CSS = `
 .bench-thing svg{display:block;width:100%;height:100%}
 .bench [role=radio]{position:absolute;display:block;text-align:center;font-size:var(--word);line-height:1.08;font-weight:600}
 .bench [role=radio] span{display:inline-block;padding:3px 7px;text-wrap:balance}
+/* "Match system setting" keeps to two lines: larger, it reaches over its own hole's room, where the next word leaves some. */
+:root[data-text] .bench [role=radio] span{margin:0 -28px;max-width:6.2em}
 .bench [role=radio][aria-checked=true] span{background:${I.text};color:${I.paper};font-weight:700}
 .bench [role=radio]:hover:not([aria-checked=true]) span{background:${tone(I.wood, 4)}}
 .bench-groove{touch-action:none;cursor:pointer}
@@ -205,7 +209,7 @@ const CSS = `
 .bench[data-phone] p{line-height:1.12}
 .bench[data-phone] p span{padding:4px 7px 0}
 .bench-drawer{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.bench .bench-drawer b{position:relative;font-size:var(--way);line-height:1;text-transform:uppercase}
+.bench .bench-drawer b{position:relative;font-size:var(--way);line-height:1;text-align:center;text-transform:uppercase;text-wrap:balance}
 .bench[data-phone] [role=radio] span{padding:2px 5px}
 .bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}

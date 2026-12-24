@@ -56,6 +56,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   badger: ({ uid, asleep }, at) => (asleep === undefined || at.signs.some((s) => s.foe === uid && s.kind === "wakes") ? { glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` } : { glyph: "noise", n: asleep.heard ?? 0, said: heardSaid(asleep.heard ?? 0), title: `${NOISE_TUNING.mark} noise wakes him` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
+  // On the Shell-Beast's back (`as`) too: there it must be hit before that falls.
   climber: () => ({ glyph: "must-hit", title: "Must be hit" }),
   crawler: () => ({ glyph: "crawler", title: "Hangs over a block" }),
   dam: (f) => ({ glyph: "snap-past", n: f.snaps, title: `Snaps back ${f.snaps}` }),

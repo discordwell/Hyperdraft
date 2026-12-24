@@ -25,6 +25,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, signThing, thingPage } from "./wiki.tsx";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -64,7 +65,7 @@ import { holdReads } from "./phone/press.ts";
 import { ENDS, ENDS_UNDER, PILL_H, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, Free, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
 import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel } from "./enamel.tsx";
 import { GLASS, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { useAwaited } from "./quiet.ts";
@@ -1511,9 +1512,14 @@ export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly bo
 
 /**
  * The cards of a hand he can play now. None where the run's deal says how many a turn (fight.tsx `playsLeft`): that count
- * stands in the draw pile's place, and "your whole hand, every turn" is untrue there.
+ * stands in the draw pile's place, and "your whole hand, every turn" is untrue there. None either from the press of END TURN
+ * until his new hand lies there (`theirs`). Regression (his run filmed to its end, 2026-12-24): over the one card left it
+ * said "1 OF 5 FREE TO PLAY" through all the things did, of the hand that was still to come, and then counted that up.
  */
-export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay: { readonly left: number } | null = null): number => (toPlay !== null ? 0 : hand.filter((h) => h.playable).length);
+export function freeNow(hand: readonly { readonly playable: boolean }[], theirs: boolean, toPlay: { readonly left: number } | null = null): Free | null {
+  const n = hand.filter((h) => h.playable).length;
+  return theirs || toPlay !== null || n === 0 ? null : { n, of: hand.length };
+}
 
 /**
  * On his own turn, whether all that is left to press is END TURN: no card of his hand can be played, and no other end is
@@ -1530,16 +1536,16 @@ export const FREE_TIP: TipWords = { title: "Every card is free", line: "You can 
  * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
  * `inControl`: drawn small inside a phone's END TURN, whose own hold is read there; "narrow" beside its disc.
  */
-export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
+export function FreeCards(props: { readonly free: Free | null; readonly inControl?: "wide" | "narrow" }) {
   const tip = useTip(FREE_TIP);
-  const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
-  if (props.n === 0) return null;
+  if (props.free === null) return null;
+  const { n, of } = props.free;
   // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
-  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
+  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : of > n ? ["", ` OF ${of} FREE TO PLAY`] : [of > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
       {lead}
-      <span data-value-of={VALUE.free}>{props.n}</span>
+      <span data-value-of={VALUE.free}>{n}</span>
       {words}
     </span>
   );
@@ -1565,20 +1571,31 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
   );
 }
 
+/**
+ * Round an end's key: while the price or the door under it is as the card that is up would have it (`then`), a finger's press
+ * lays that card back, for the press would play none, and the next one ends the turn for what it says (ui/hand/TurnEnds.tsx).
+ * A mouse needs no such press: with it on the key nothing counts a card (fight.tsx `onEnd`).
+ */
+export const EndsAsSaid = ({ o, then, children }: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly children: ReactNode }) => (
+  <TurnEnds held={then !== undefined && (then.costs !== o.costs || then.does !== o.does)}>{() => children}</TurnEnds>
+);
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: Free | null; readonly lit: boolean; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <FreeCards n={props.free} />
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
-        <EndFace size={props.disc} lit={props.lit} />
-        <span className="display" style={LABEL}>
-          {END_TURN_WORDS}
-        </span>
-      </ActionButton>
+      <FreeCards free={props.free} />
+      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+        <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
+          <EndFace size={props.disc} lit={props.lit} />
+          <span className="display" style={LABEL}>
+            {END_TURN_WORDS}
+          </span>
+        </ActionButton>
+      </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} then={props.then} held={props.held} />
         <DoorsUnder o={o} />
@@ -1596,12 +1613,14 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
-        <Glyph name="hold" size={icon} />
-        <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
-          {HOLD_WORDS}
-        </span>
-      </ActionButton>
+      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+        <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
+          <Glyph name="hold" size={icon} />
+          <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
+            {HOLD_WORDS}
+          </span>
+        </ActionButton>
+      </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
           <CostUnder o={o} hp={props.hp} then={props.then} />

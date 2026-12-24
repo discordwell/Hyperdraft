@@ -86,6 +86,16 @@ class El extends Leaf {
   }
   addEventListener(): void {}
   removeEventListener(): void {}
+  // Chrome (161) answers each with a promise.
+  scrollIntoView(): Promise<void> {
+    return Promise.resolve();
+  }
+  scrollTo(): Promise<void> {
+    return Promise.resolve();
+  }
+  scrollBy(): Promise<void> {
+    return Promise.resolve();
+  }
   /** Every element under this one that carries the attribute. */
   having(name: string): readonly El[] {
     return this.childNodes.flatMap((x) => (x instanceof El ? [...(x.attributes.has(name) ? [x] : []), ...x.having(name)] : []));
