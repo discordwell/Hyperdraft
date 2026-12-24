@@ -226,6 +226,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     spans: (part, size, down, line) => spanOf(part, size, down, FOOT * h - line),
     along(id, far) { const line = lines.get(id); if (line === undefined) return null; let i = line.length - 1, on = 0; while (i > 0 && on < far) { on += away(line[i]!, line[i - 1]!); i--; } return line[i] ?? null; },
     size(W, H, dpr) { w = W; h = H; d = Math.min(2, Math.max(1, dpr)); drawn = ''; for (const c of [behind, front, deep]) { c.width = Math.round(w * d); c.height = Math.round(h * d); } },
+    feet: () => deep,
     dispose() { was.clear(); deep.remove(); },
   };
 }

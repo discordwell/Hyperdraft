@@ -105,6 +105,8 @@ export type Arms = {
   ends?(id: string): { readonly foot: Spot; readonly elbow: Spot; readonly hand: Spot } | null;
   /** How far a hand that hangs with this part reaches to each side of its arm, and how far left of it its number stands, clear of the part. `size`: half of its palm, `down`: how far that is under her, whose belly is at `line`. Without it, or null: its picture is not there yet. */
   spans?(part: string, size: number, down: number, line: number): { readonly left: number; readonly right: number; readonly number: number } | null;
+  /** Where the feet of them are drawn, behind herself and so outside the board: whoever darkens the board darkens this with it. Null before it is there. */
+  feet?(): HTMLCanvasElement | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;

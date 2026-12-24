@@ -2546,6 +2546,13 @@ test("when the last ship of the run has broken its windows fall with it, held or
   stage.dispose();
 });
 
+// The feet of her arms are drawn behind her, outside the board: they stood there alone in full light while she and her hands went dark (2026-12-24).
+test("as she dies the feet of her arms go dark with her hands", async () => {
+  const stage = up(1728, 934, false, false), feet = { style: {} as Record<string, string> }; await lies(stage, board({ hand: ["palm"], foes: ["picket"] }));
+  (stage as unknown as { arms: { feet: () => unknown } }).arms.feet = () => feet; expect(feet.style["opacity"]).toBe(undefined);
+  stage.dies(); expect(feet.style["opacity"]).toBe("0"); expect(feet.style["filter"]).toContain("brightness"); stage.dispose();
+});
+
 // On a phone the third block from the right was gone, and the hand there reached up to the one over it: it lay under what this turn makes of the hull, its number after the dots of the blow (2026-12-24).
 test("hands hold Sentence by its lowest blocks, beside what is said of it or under that, however little of it is left", async () => {
   painted = rests = whole = true; const wrong = new Set<string>();
