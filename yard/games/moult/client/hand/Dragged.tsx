@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { DragBack, DragState } from "../../../../packages/shell/src/ui/drag.ts";
-import { drags, drawnAt, heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
+import { drags, drawnAt, heldAt } from "../../../../packages/shell/src/ui/drag.ts";
 import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { nameOf } from "../pages/entry.tsx";
@@ -55,9 +55,9 @@ function HeldJar(props: { readonly card: HandCard; readonly picture: string; rea
     const from = { x: back.x + back.w / 2, y: back.y + back.h / 2 }, to = back.home;
     return <div key={back.id} data-slip="home" aria-hidden="true" style={{ ...AIR, left: from.x - size / 2, top: from.y - size / 2, animation: `yard-home ${back.ms}ms cubic-bezier(.3, .1, .2, 1) both`, ...({ "--home-x": `${to.x + to.w / 2 - from.x}px`, "--home-y": `${to.y + to.h / 2 - from.y}px`, "--home-size": Math.min(1, to.w / size), "--home-begins": back.begins } as CSSProperties) }}>{drawn}</div>;
   }
-  const over = held.over !== null && held.over !== TABLE, mid = phone ? { x: held.x, y: held.y - FINGER - size / 2 } : middleOf(heldAt(held)), y = mid.y - size / 2;
+  const over = held.over !== null && held.over !== TABLE, y = phone ? held.y - FINGER - size : held.y - size / 2;
   return (
-    <div data-peek="" data-peek-of={card.uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(over ? UNDER : {}), left: mid.x - size / 2, top: Math.max(TOP, y), width: size, height: size }}>
+    <div data-peek="" data-peek-of={card.uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(over ? UNDER : {}), left: held.x - size / 2, top: Math.max(TOP, y), width: size, height: size }}>
       {drawn}
       {!over && (
         <span style={{ position: "absolute", ...(phone ? { bottom: 0 } : { top: 0 }), right: size + 8, width: "max-content", maxWidth: 236, boxSizing: "border-box", padding: "5px 10px 6px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", fontSize: phone ? 16 : 18, lineHeight: 1.22 }}>
