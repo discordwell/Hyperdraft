@@ -734,6 +734,15 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // Fault (the first act by finger, 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+  // Regression (a run played by finger, 2026-12-24): a finger's reach round a marked word went 6 px past the end of a card's
+  // line, which counted as words wider than the face, so Set Aside and Drive Home were offered with no picture.
+  it("keeps a finger's reach round a marked word of a card inside the card's lines", () => {
+    const wide = PHONE_CSS.indexOf(`[data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; }`), card = PHONE_CSS.indexOf(`[data-form="phone"] .card-text .kw::after { right: 0; }`);
+    expect(wide).toBeGreaterThan(-1);
+    // The two weigh the same, so the later one holds.
+    expect(card).toBeGreaterThan(wide);
+  });
+
   it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
     const button = {};
     const chooses = (pointerType: string, onWord: boolean): boolean => {
