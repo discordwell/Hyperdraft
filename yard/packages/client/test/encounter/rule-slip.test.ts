@@ -7,8 +7,8 @@ import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
 import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
-import { tuneBox } from "../../src/encounter/Tune.tsx";
-import { habitsAt, waysAt } from "../../src/encounter/ways.ts";
+import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
+import { habitsAt, rowsAt, waysAt } from "../../src/encounter/ways.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
@@ -120,4 +120,30 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
     if (p.width < 248 || p.left < 0 || p.top + p.maxHeight > m.layout.hand.y || p.maxHeight < 190 || m.layout.enemySlots.some((e) => overlaps(box, e))) bad.push(id);
   }
   expect(bad).toEqual([]);
+});
+
+// Regression (2026-12-24, the pictures of this change): the rule's slip kept clear of one chip over each man's head, and
+// lay on the arrow of the next turn before it: "Drop >", at Dutch Albrecht's Funeral; on a phone at the Women at the Gate.
+it.each([["dutch_albrechts_funeral", false, 466, 96], ["the_women_at_the_gate", true, 576, 72]] as const)("the odd rule's slip lies on no man's row of chips, the arrow before it included: %s", (id, onPhone, w, h) => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, id, {}));
+  clock.advance(400);
+  const m = encounterModel(store.getSnapshot(), onPhone ? phoneFrame() : frameAt(1728, 934), noir.content)!;
+  const { layout } = m;
+  const letters = (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
+  const [size, top] = onPhone ? [SLIP.phone, PAYS.tabs * layout.u] : [SLIP.size * layout.u, 1.6 * PAYS.bare * layout.u];
+  const at = slipAt(m, [], letters, size, { w, h }, top);
+  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
+  const rows = rowsAt(m);
+  expect(rows.some((r, i) => r.w > chipBox(layout.chips[i]!, layout.u).w)).toBe(true);
+  expect(rows.filter((r) => overlaps(slip, r))).toEqual([]);
+});
+
+it("a phone's rule sign hangs right of what the band plays, and the slip with what he found right of the sign", () => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, "the_eleventh_day_of_the_dance"));
+  clock.advance(400);
+  const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+  expect(tuneEnd(m)).toBeGreaterThan(160);
+  expect(tuneEnd({ ...m, layout: { ...m.layout, phone: false } })).toBe(0);
 });
