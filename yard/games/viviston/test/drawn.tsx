@@ -13,7 +13,7 @@ import type { Observation } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
 
 function drawn(Of: ComponentType<never>, obs: Observation): string {
-  const shell = { busy: false, revision: 0, settings: DEFAULT_SETTINGS, screen: "run", undoDepth: 0, save: null }, snap = { shell, offered: obs.legal }, store = { nothingToUndo: () => true, nameOf: () => "",  subscribe: () => () => undefined, getSnapshot: () => snap, send: () => undefined, game: { id: "viviston", words: {} } }, Any = Of as ComponentType<Readonly<Record<string, unknown>>>;
+  const shell = { busy: false, revision: 0, settings: DEFAULT_SETTINGS, screen: "run", undoDepth: 0, save: null }, snap = { shell, offered: obs.legal }, store = { undoName: () => null, nothingToUndo: () => true, nameOf: () => "",  subscribe: () => () => undefined, getSnapshot: () => snap, send: () => undefined, game: { id: "viviston", words: {} } }, Any = Of as ComponentType<Readonly<Record<string, unknown>>>;
   const model = { obs, newest: obs, purse: obs, legal: new Set(obs.legal.map((l) => l.key)), local: fresh, shell, profile: null };
   return renderToStaticMarkup(<StoreContext.Provider value={store as never}><Any box={{ form: "desk", size: { w: 1665, h: 900 }, scale: 1, offset: { x: 0, y: 0 } }} model={model} send={() => undefined} /></StoreContext.Provider>);
 }
