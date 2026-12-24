@@ -58,6 +58,8 @@ export function useHandOn() {
   const [look, setLook] = useState<{ readonly uid: number | null }>({ uid: null });
   /** Where the pointer, or the last press of a finger, is in the row, and on which card. */
   const rests = useRef<{ readonly x: number; readonly uid: number | null; readonly finger: boolean } | null>(null);
+  /** Whether the pointer has only just come onto the hand: no row has been drawn for it yet. */
+  const came = useRef(false);
   const laid = useRef<HandRow | null>(null);
   const shown = useRef<HandLies | null>(null);
   const zone = useRef<HTMLDivElement | null>(null);
@@ -70,11 +72,12 @@ export function useHandOn() {
   const closes = useRef<{ readonly row: HandRow; readonly timer: ReturnType<typeof setTimeout> } | null>(null);
 
   /**
-   * The card a mouse comes onto from off the hand: the one it sees there, which may be on its way to another place still.
+   * The card a mouse comes onto from off the hand: the one it sees there, which may be on its way to another place still. So it
+   * says till the row is drawn with that one kept under it: the browser tells of one coming twice, that it is in and that it moved.
    * Regression (2026-12-24, a machine that fidgets): a card pressed while more came was going aside for them, and the one that
    * was to stand there was picked up in its place, and played.
    */
-  const comesOnto = (e: Press): number | null => (rests.current === null ? touched(e) : null);
+  const comesOnto = (e: Press): number | null => (rests.current === null || came.current ? touched(e) : null);
 
   /** The row as it is seen now, those gone aside where they stand. */
   const seenRow = (row: HandRow, cards = row.uids): HandRow => rowLeft(row, cards, shown.current?.row.uids.join() === row.uids.join() ? shown.current.way?.by : []);
@@ -139,6 +142,7 @@ export function useHandOn() {
       },
     };
     shown.current = lies;
+    came.current = false;
     return lies;
   };
 
@@ -164,6 +168,7 @@ export function useHandOn() {
     const now = shown.current, row = laid.current, had = rests.current;
     if (e.pointerType === "touch" || onlyLies(e) || now === null || row === null || zone.current === null) return;
     finger.current = { last: false, down: false };
+    if (had === null) came.current = true;
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
     const place = row.uids[onAt(row, x)] ?? null, seen = comesOnto(e) ?? now.row.uids[seenAt(now, x)] ?? null;
     // It is on the card that is seen there: one come up large as far as it is drawn, over its neighbours' places too, so that
