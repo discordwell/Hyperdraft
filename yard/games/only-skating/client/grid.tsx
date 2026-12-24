@@ -2,7 +2,7 @@
 // map as the engine shows it (`RunLayer.map` = the observation's `run.map`) is drawn as the page of the zine the run is
 // travelled on, over the act's own painted place, dark (`ART.plate(act)`), the route left to
 // right across the gutter, the boss big at the far edge. Her pen line, in her verdigris, is the way taken, dotted pencil
-// the ways ahead, and a stop she left behind is scribbled out. On each stop stands who waits there or what
+// the ways ahead, a stop she left behind is scribbled out, and one she has ridden is roped off after her (roped.tsx). On each stop stands who waits there or what
 // it is (stop-figure.tsx), so the page has no key: a fight's biggest foe, a dark shape where nobody can say yet who it is,
 // Wheels, a hammock, a Stash's coins, and Scuff where she is. A hard fight is bigger and ringed twice. What a place helps
 // and pays is said by the stop she points at, and what can't be reached yet lies quieter. No word crosses a stop, a road
@@ -41,7 +41,8 @@ import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
 import { cutOut } from "./art.tsx";
-import { HER, StopFigure, bossFoe, caseAt, leadOf, standsAt } from "./stop-figure.tsx";
+import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, standsAt } from "./stop-figure.tsx";
+import { NoWayBack, ROPED, Sweeps, sweptOf } from "./roped.tsx";
 import { mapSeen } from "./life.ts";
 import { PageLife, ToAndFro } from "./living-page.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
@@ -143,9 +144,9 @@ export function spotLineOf(s: Pick<Stop, "name" | "case">, g: Game = game): Case
   return ((c?.mech as Readonly<Record<string, unknown>> | undefined)?.[LINE] as CaseLine | undefined) ?? null;
 }
 
-/** What of her run a stop's spot is read with: its difficulty, whether anything of hers reads a spot's kinds, and the stops where the place's trick came off. */
-export type Reads = { readonly hard: boolean; readonly kinds: boolean; readonly came?: readonly string[] };
-export const readsOf = (run: Observation["run"], came: readonly string[] = []): Reads => ({ came, hard: run.difficulty === "hard", kinds: readsKinds(run.relics.map((r) => r.relic as string), run.deck.map((c) => c.card as string)) });
+/** What of her run a stop is read with: its difficulty, whether anything of hers reads a spot's kinds, the stops where the place's trick came off, and whether the act's giants are the Cook's (`endsOnTheCook`). */
+export type Reads = { readonly hard: boolean; readonly kinds: boolean; readonly came?: readonly string[]; readonly cooks?: boolean };
+export const readsOf = (run: Observation["run"], came: readonly string[] = []): Reads => ({ came, cooks: endsOnTheCook(run.map), hard: run.difficulty === "hard", kinds: readsKinds(run.relics.map((r) => r.relic as string), run.deck.map((c) => c.card as string)) });
 const NO_READS: Reads = { hard: false, kinds: false };
 
 /** The kinds of trick a fight's spot helps (LN616): none at one with a trick of its own, or none at all, unless something of hers reads them. */
@@ -167,11 +168,8 @@ const KIND_SAID: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind"
 /** What each kind of trick is for, in two or three words (LN604, LN607, LN609, LN610), for a stop's tooltip. */
 const KIND_GIVES: Readonly<Record<Kind, string>> = { spin: "damage", grind: "Block", hands: "Grip", flip: "keeping the bar" };
 
-/** A party's name as a mark says it, with a capital: "The Levy". */
-const partyName = (p: PartyId): string => {
-  const n = parties[p].name;
-  return n.charAt(0).toUpperCase() + n.slice(1);
-};
+/** A party's name as a mark says it, with a capital: "The Levy"; the giants with whose they are, where they are the Cook's. */
+const partyName = (p: PartyId, cooks: boolean): string => capitalize(p === "brutes" && cooks ? parties[p].name.replace(/^the /, "the Cook's ") : parties[p].name);
 
 /** Where a party stands at a spot, as a person would say it: "on the stairs", "at a rail". */
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
@@ -193,7 +191,7 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
   const named = s.name ?? null;
-  const who = party !== null ? `${partyName(party)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
+  const who = party !== null ? `${partyName(party, reads.cooks === true)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
   // The spot's own trick, as its fight will say it (what it pays is on the sign under it, `stopSign`); at one with none, the kinds it helps.
   const trick = key === null ? null : spotSays(key, reads.hard);
   const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
@@ -462,6 +460,7 @@ export function ZineMap(props: ZineMapProps) {
     const broad = many ?? geo.figure.broad * k;
     return { tall: Math.min(many ?? geo.figure.tall * k, headroom({ ...geo.at(s.id), r: size / 2 }, broad, rings)), broad };
   };
+  const swept = byId.get(sweptOf(map, way !== null) ?? "");
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
     <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...(phone ? { onPointerUp: tapped } : {})} style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
@@ -525,6 +524,7 @@ export function ZineMap(props: ZineMapProps) {
         return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
       })}
       <AtTheEnd map={map} geo={geo} w={w} hard={reads.hard} />
+      {swept !== undefined && <Sweeps act={props.act} x={geo.at(swept.id).x} foot={geo.at(swept.id).y + geo.sizeOf(swept, false) * FEET} most={roomFor(swept, geo.sizeOf(swept, false))} />}
       {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
       {map.stops.flatMap((s) => {
         if (s.been !== "passed") return [];
@@ -929,7 +929,9 @@ function StopFace(props: { readonly stop: Stop; readonly word: string; readonly 
   const { stop, size } = props;
   // Whoever the act ends on stands here himself (`AtTheEnd`).
   if (!props.here && stop.kind === LAST_STOP && props.drawn) return null;
-  const who = props.here ? { art: HER } : isHole(stop) && stop.been !== "taken" ? { art: cutOut("many") } : standsAt(stop, props.glyph);
+  const behind = !props.here && stop.been === "taken";
+  if (behind && isBelow(stop)) return <NoWayBack size={size} />;
+  const who = props.here ? { art: HER } : behind ? { art: ROPED } : isHole(stop) ? { art: cutOut("many") } : standsAt(stop, props.glyph);
   if (who === null) return <Glyph name={props.glyph} size={Math.round(size * 0.6)} title={props.word} />;
   const figure = <StopFigure who={who} most={props.stands} />, { tall } = props.stands;
   return (
