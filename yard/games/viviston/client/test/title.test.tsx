@@ -1,0 +1,133 @@
+// The title: three ways to start and one press each, and nothing given up unread (asked for so, 2026-12-24).
+// From yard/: node_modules/.bin/vitest run --config games/viviston/client/vitest.config.ts title
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY, namespaceOf, storageKey } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Model, Shape } from "../engine.ts";
+import { engine } from "../engine.ts";
+import { fresh, letGo, update } from "../local.ts";
+import { skins } from "../theme.ts";
+import type * as When from "../lesson/when.ts";
+
+/** What each button does as it was drawn last: drawn without a browser a page says it nowhere else. */
+const does = vi.hoisted(() => new Map<string, (e: object) => void>());
+const heard = vi.hoisted(() => <M extends Record<string, unknown>>(own: M): M => Object.fromEntries(Object.entries(own).map(([name, f]) => [name, !name.startsWith("jsx") ? f : (type: unknown, props: Record<string, unknown>, ...rest: unknown[]) => {
+  if (type === "button" && typeof props["data-control"] === "string") does.set(props["data-control"], props["onClick"] as (e: object) => void);
+  return (f as (...all: unknown[]) => unknown)(type, props, ...rest);
+}])) as M);
+vi.mock("react/jsx-dev-runtime", async (own) => heard(await own<Record<string, unknown>>()));
+vi.mock("react/jsx-runtime", async (own) => heard(await own<Record<string, unknown>>()));
+// Her body, her cranes and the layers behind the page are the window's own.
+vi.mock("../ship.ts", async () => ({ KINDS: (await import("../../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
+vi.mock("../her-layer.tsx", async (own) => ({ ...(await own<object>()), Her: () => null }));
+vi.mock("../water.tsx", () => ({ Water: () => null }));
+vi.mock("../greets.tsx", () => ({ Greets: () => null }));
+vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: () => ({ leaves: false, go: (what: () => void) => what() }) }));
+
+const { Title } = await import("../title.tsx");
+let when: typeof When;
+const game = {
+  id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
+  slice: { init: () => fresh, model: (i: Parameters<GameClient<Shape>["slice"]["model"]>[0]): Model => ({ obs: i.obs, newest: i.obs, purse: { blood: 1, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }), update, onStep: (_: unknown, local: unknown) => local, cancel: letGo },
+  cues: { panels: () => [], beats: () => [] },
+  views: { route: () => ({ view: "run" }), over: () => null },
+} as unknown as GameClient<Shape>;
+
+/** The title as this browser opens it. `kept`: what it keeps. */
+function opened(kept = memoryStore()) {
+  const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
+  if (!box.ok) throw new Error("no desk");
+  store.setSettings({ speed: "instant" });
+  const ways = (): readonly { readonly control: string; readonly lit: boolean; readonly says: string }[] => {
+    does.clear();
+    const html = renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Title box={box.box} model={store.getSnapshot().model} send={(m) => void store.send(m)} /></StoreContext.Provider>);
+    return [...html.matchAll(/<button[^>]*class="([^"]*hf-start[^"]*)"[^>]*data-control="([^"]+)"[^>]*>(.*?)<\/button>/g)].map(([, worn, control, inside]) => ({ control: control as string, lit: (worn as string).includes("hf-go"), says: (inside as string).replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }));
+  };
+  return {
+    store, kept, ways,
+    lit: () => ways().filter((w) => w.lit).map((w) => w.control),
+    says: (control: string) => ways().find((w) => w.control === control)?.says,
+    press: (control: string) => { ways(); does.get(control)?.({ detail: 0, clientX: 0, clientY: 0, timeStamp: 0 }); },
+    /** The run on the page, or null on the title. */
+    run: () => { const { model, shell } = store.getSnapshot(); return shell.screen === "title" ? null : model.obs; },
+  };
+}
+/** What this browser keeps of the game. */
+const all = (kept: ReturnType<typeof memoryStore>): Record<string, string> => Object.fromEntries(kept.data);
+/** A browser with a run on Hard under way, gone some way. */
+function under() {
+  const { store, kept } = opened();
+  store.newRun("hard");
+  const [way] = [...store.getSnapshot().model.legal];
+  expect(store.send({ kind: "act", key: way as never })).toBeNull();
+  return { kept, obs: store.currentSession()!.obs() };
+}
+
+beforeEach(async () => { when = await import("../lesson/when.ts"); });
+
+describe("with no run under way", () => {
+  it("one press on Regular or Hard is the run", () => {
+    for (const on of ["regular", "hard"] as const) {
+      const t = opened();
+      expect(t.ways().map((w) => w.control)).toEqual(["new-regular", "new-hard", "tutorial"]);
+      t.press(`new-${on}`);
+      expect(t.run()?.difficulty).toBe(on);
+    }
+  });
+
+  it("lights the tutorial for whoever never opened it, and after that what was begun last", () => {
+    expect(opened().lit()).toEqual(["tutorial"]);
+    when.begin(); expect(when.lies()).toBe(true); when.leave("skipped"); expect(when.lies()).toBe(false);
+    const t = opened();
+    expect(t.lit()).toEqual(["new-regular"]);
+    t.kept.setItem(storageKey(game.ns, KEY.last), JSON.stringify({ difficulty: "hard" }));
+    expect(opened(t.kept).lit()).toEqual(["new-hard"]);
+  });
+});
+
+describe("with a run under way", () => {
+  it("has Continue first and lit, and it goes on with that run", () => {
+    const { kept, obs } = under(), t = opened(kept);
+    expect(t.ways().map((w) => w.control)).toEqual(["continue", "new-regular", "new-hard", "tutorial"]);
+    expect(t.lit()).toEqual(["continue"]);
+    t.press("continue");
+    expect(t.run()).toEqual(obs);
+  });
+
+  it("says on the button itself what is given up, and gives it up at the second press only", () => {
+    const { kept, obs } = under(), t = opened(kept), before = all(kept);
+    t.press("new-regular");
+    expect(t.run()).toBeNull();
+    expect(t.says("new-regular")).toBe(`Start Regular Give up Hard, act ${obs.act}, day ${obs.day}`);
+    expect(t.says("new-hard")).toBe("Hard");
+    expect(all(kept)).toEqual(before);
+    t.press("new-regular");
+    expect(t.run()).toMatchObject({ difficulty: "regular", act: 1, day: 1 });
+  });
+
+  it("is turned back by the other button, which asks in its turn, and by Escape", () => {
+    const { kept } = under(), t = opened(kept), before = all(kept);
+    t.press("new-regular"); t.press("new-hard");
+    expect([t.says("new-regular"), t.says("new-hard")]).toEqual(["Regular", expect.stringMatching(/^Start Hard Give up Hard, /)]);
+    t.store.send({ kind: "cancel" });
+    expect([t.says("new-regular"), t.says("new-hard")]).toEqual(["Regular", "Hard"]);
+    expect([t.run(), all(kept)]).toEqual([null, before]);
+  });
+
+  it("opens the tutorial at one press, and the run stays as it is", () => {
+    const { kept, obs } = under(), t = opened(kept), before = all(kept);
+    t.press("tutorial");
+    expect([when.lies(), t.run()]).toEqual([true, null]);
+    when.leave("skipped");
+    expect([when.lies(), all(kept)]).toEqual([false, before]);
+    t.press("continue");
+    expect(t.run()).toEqual(obs);
+  });
+});

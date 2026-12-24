@@ -38,7 +38,7 @@ export const halfABridge = part({
   id: "halfABridge", name: "Pair Line", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
   text: "When the ship it holds is hurt, the next ship to the right is hurt as much.",
   job: "makes two of them one",
-  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id); if (next) bridges(c, a, next, x); } },
+  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id, (g) => c.hulled(g)); if (next) bridges(c, a, next, x); } },
   own: { name: "Open Pair", grip: 4, text: "When any other ship is hurt, the ship it holds is hurt as much.", on: { anyHurt: (c, a, _n, f, x) => { const held = c.foe(a.on); if (held && f.id !== a.on) bridges(c, a, held, x); } } },
   metal: {
     name: "Caught Together", grip: 4, text: "When another held ship is caught, the ship it holds is caught, too.",
@@ -98,7 +98,7 @@ export const somebodysAnchor = part({
   on: {
     uses: (c, a) => {
       const { hands, ends } = hanging(c, a);
-      return hands.length > 0 && a.turns >= 1 ? c.s.foes.map((f) => f.id).filter((id) => !ends.includes(id)) : [];
+      return hands.length > 0 && a.turns >= 1 ? c.s.foes.filter((f) => !ends.includes(f.id) && c.inReach(f)).map((f) => f.id) : [];
     },
     use: (c, a, _n, to) => {
       const { hands } = hanging(c, a);
@@ -349,7 +349,7 @@ export const afterYou = part({
   text: "Can give a container, wreck or missile it held last turn to a ship. That ship does nothing this turn.",
   job: "stops a foe of any size, for a price in things",
   on: {
-    uses: (c, a) => (c.thing(a.on) && a.turns >= 1 ? c.s.foes.map((f) => f.id) : []),
+    uses: (c, a) => (c.thing(a.on) && a.turns >= 1 ? c.s.foes.filter((f) => c.inReach(f)).map((f) => f.id) : []),
     use: (c, a, n, to) => {
       const x = c.thing(a.on);
       const f = c.foe(to);

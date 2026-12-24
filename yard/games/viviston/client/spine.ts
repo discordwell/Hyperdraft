@@ -68,11 +68,6 @@ export const SPINE_CSS = `${CHART_CSS}
 /* The city hangs in the dark without a box, and goes over into it (asked for so, 2026-12-23). */
 `;
 
-/** The title of the trial: what the ways on are stands in the middle over all of them, under her and on the dark (asked for so, 2026-12-23). */
-export const TITLE_CSS = `
-.hf:not([data-form="phone"]) .hf-new { display: block; } .hf:not([data-form="phone"]) .hf-new > small { position: absolute; left: 50%; bottom: 100%; width: auto; margin-bottom: 9px; translate: -50% 0; }
-`;
-
 /** The bar on every page in the same dark plum as over the chart, and the dark she comes out of (the trial, asked for so, 2026-12-23). */
 export const BAR_CSS = `
 .hf .hf-bar { --game-chalk: ${INK.chalk}; --game-city: ${INK.city}; --game-lamp: ${INK.lamp}; background: linear-gradient(180deg, rgb(23 10 23 / .92), rgb(23 10 23 / .7) 74%, transparent); }

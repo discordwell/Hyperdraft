@@ -187,6 +187,41 @@ describe("a Tagalong", () => {
   });
 });
 
+// A squeeze of 6 for "the ship with the least hull" went to the Capstan's chain, whose 5 is its links, and nothing came of it (found going through all parts, 2026-12-24).
+describe("the ship with the least hull", () => {
+  // A kind of ship that nothing of ours can hurt, whoever else is there, says so: else what goes to the weakest would go to it and do nothing.
+  it.each(Object.keys(KINDS))("is one that can lose some, or %s says that its number is no hull", (kind) => {
+const after: number[] = []; let s = board({ hand: ["palm:40"], foes: [{ kind, hull: 90 }, { kind: "picket", hull: 900 }], blood: 900, turn: 2 });
+    for (let i = 0; i < 4 && s.over === null; i++, s = end(s)) { const e = ask(structuredClone(s)), f = e.foe("f1"), had = f?.hull ?? 0; if (f === undefined) break; e.hurt(f, 40, e.s.arms[0] ?? "c0"); after.push(had - (e.foe("f1")?.hull ?? 0)); }
+    expect(after.some((x) => x > 0)).toBe(KINDS[kind]!.counted !== true);
+  });
+  it.each([["capstan", "chain"], ["properDistance", "cable"], ["picket", "appeal"]])("is the %s, though the number of the %s is smaller", (kind, counts) => {
+    const s = board({ hand: ["seam+metal"], foes: [{ kind, hull: 60 }, counts], wounds: { 0: 6 }, turn: 3 }), hull = (at: State): number => at.foes.find((f) => f.kind === kind)!.hull;
+    expect(ask(s).weakest()?.kind).toBe(kind);
+    expect(hull(end(press(s, "grab:a0:w0")))).toBeLessThan(60);
+  });
+});
+
+// "No hand gets to the ship", and a person met a hand that did (2026-12-24). It holds of every part, however a hand would come there.
+describe("a ship no hand can grab", () => {
+  const FIELDS = [{ foes: [{ kind: "capstan", hull: 900 }, "chain"], kept: ["capstan"] }, { foes: ["blockship", { kind: "picket", hull: 900 }, { kind: "picket", hull: 900 }], kept: ["picket"] }, { foes: [{ kind: "properDistance", hull: 900 }, "cable"], kept: ["properDistance"] }] as const;
+  const on = (s: State, kinds: readonly string[]): readonly string[] => s.arms.filter((a) => [a.on, ...a.also].some((id) => s.foes.some((f) => f.id === id && kinds.includes(f.kind)))).map((a) => a.id);
+  // Those whose own words lay a hand on a ship: on the next one, on the one it struck, or on whom another hand held.
+  it.each(["coatHooks+own", "coldHands+metal", "jackInTheBox+own", "midwife+own", "giveAHand+own", "heaveHo+metal", "somebodysAnchor+metal"])("%s lays none on it either", (face) => {
+    let seed = 7; const roll = (n: number): number => (seed = (seed * 48271) % 2147483647) % n;
+    for (const { foes, kept } of FIELDS) for (let run = 0; run < 12; run++) {
+      let s = board({ hand: [face, "palm:4", face, "palm:6"], deck: [face, "palm", "sling", face], foes: [...foes], crates: 6, blood: 900, wounds: { 1: 5 }, seed: run + 1 });
+      for (let i = 0; i < 24 && s.over === null && s.foes.some((f) => f.kind === foes.find((q) => typeof q === "string")); i++) {
+        const all = keys(K, s).filter((k) => k !== "end" && !k.startsWith("put")), key = all.length === 0 || roll(6) === 0 ? "end" : all[roll(all.length)]!; s = press(s, key);
+        if (s.foes.some((f) => f.kind === foes.find((q) => typeof q === "string"))) expect(on(s, kept), `${key} on turn ${s.turn}`).toEqual([]);
+      }
+    }
+  });
+  it("a hand that catches whatever it holds is no exception", () => {
+    for (const { foes } of FIELDS) { const s = board({ hand: ["coatHooks", "coatHooks+own", "coatHooks+metal"], foes: [...foes] }); for (const f of s.foes.filter((q) => !["chain", "cable", "blockship"].includes(q.kind))) for (const a of s.arms) expect(can(K, s, `grab:${a.id}:${f.id}`)).toBe(false); }
+  });
+});
+
 // The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
 // It took 2 blood and ended no run: one act came late, and one could always wait (2026-12-23).
 // Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).

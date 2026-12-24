@@ -54,7 +54,7 @@ export function told<S extends Turns>(l: Step<S>, now: S, would?: S | null): Pic
   return n > 0 || (l.given(now) && (would === undefined || (would !== null && l.given(would)))) ? { text: say(l.then[n] as Say<S>), waits: "end", good: null } : { text: say(l.asks), waits: "order", good: null };
 }
 
-/** Leads through the steps. `leave` when they are over, or skipped, which can be done at every moment. */
+/** Leads through the steps. `leave` when they are over, or before that, which can be done at every moment. */
 export function lead<S extends Turns>(table: Table<S>, steps: readonly Step<S>[], say: (said: Said) => void, leave: (how: "done" | "skipped") => void): void {
   let run = 0;
   const out = (how: "done" | "skipped") => (): void => { run++; leave(how); };
@@ -63,7 +63,7 @@ export function lead<S extends Turns>(table: Table<S>, steps: readonly Step<S>[]
     let newest = l.state, would: S | null | undefined;
     const box = (now: S): void => {
       const it = told(l, now, would), good = it.good;
-      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), /* beside Done there is nothing left to skip (asked for so, 2026-12-23) */ ...(last && good !== null ? [] : [{ word: "Skip", is: "skip" as const, go: out("skipped") }])] });
+      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), /* beside Done there is nothing left to leave (asked for so, 2026-12-23); whoever came by choice leaves, and skips nothing (2026-12-24) */ ...(last && good !== null ? [] : [{ word: "Leave", is: "skip" as const, go: out("skipped") }])] });
     };
     table.begin(l.state, (now, key) => opens(l, now, key), (now, shown) => {
       newest = now;

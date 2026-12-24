@@ -83,10 +83,10 @@ export function board(o: Board): State {
     const y = f.scrap(x.n ?? (x.kind === "crate" ? 7 : 6), { ...(x.rib === undefined ? {} : { rib: x.rib }), ...(x.stands ? { stands: true } : {}) }) as Thing;
     // Its id must say what it is.
     Object.assign(y, { id: `${{ crate: "c10", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h", fruit: "b" }[x.kind]}${y.id.slice(1)}`, kind: x.kind, of: x.of ?? (x.kind === "wreck" || x.kind === "gun" ? "post" : null) });
-    if (x.in !== undefined) f.give(f.hand(x.in) as Arm, y.id);
+    if (x.in !== undefined) f.puts(f.hand(x.in) as Arm, y.id);
   }
   for (const [rib, n] of Object.entries(o.wounds ?? {})) Object.assign(s.wounds[Number(rib)] as object, { n, was: n });
-  for (const [a, id] of Object.entries(o.on ?? {})) f.give(f.hand(a) as Arm, id);
+  for (const [a, id] of Object.entries(o.on ?? {})) f.puts(f.hand(a) as Arm, id);
   f.look();
   return copy(s);
 }
