@@ -17,6 +17,7 @@ import { opening } from "./move/pace.ts";
 import { Travels } from "./move/travels.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
+import { idle } from "./settled.ts";
 import { cardFree } from "../ship/card.ts";
 import { answered, nextFrame } from "../ship/waits.ts";
 import type { Her as Living, Mark, Part, Seat, Told, View } from "./ship.ts";
@@ -107,8 +108,6 @@ const waiting: (() => void)[] = [];
 /** Does this once she stands, or where she never will, when the page has nothing else to do. */
 export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
 function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
-/** A moment in which the page has nothing else to do. */
-export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
 /** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
 const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, async () => (await import("../ship-painted/ahead.ts")).armsOpen(), cardFree, () => void theShip()], cardFree);
 

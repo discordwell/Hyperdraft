@@ -1,4 +1,5 @@
 // What a ship of the Bitaxi breaks into, all of it on the painter's one sheet of their torn side (torn-bitaxi.webp): splinters of its pale spars, panes of its glass with the leaves still on them, the open end of a gallery, and that of a bare spar (asked for so, 2026-12-23).
+import type { Painting } from './softly.ts';
 type G = CanvasRenderingContext2D;
 type Box = readonly [number, number, number, number];
 /** The sheet, and the crushed side that lies over any of their hulls. */
@@ -17,7 +18,7 @@ const BARE = [{ box: [0, 390, 218, 67], at: [150, 38], thick: 44 }, { box: [222,
 const PIECES = { rib: [0, 0, 400, 57], pane: [406, 0, 280, 72], engine: [0, 78, 230, 217], plants: [236, 78, 210, 244], leaf: [452, 78, 110, 160], tree: [568, 78, 170, 133], drop: [692, 0, 60, 60] } as const satisfies Readonly<Record<string, Box>>;
 export type Piece = keyof typeof PIECES;
 /** One of them, its middle at 0,0 and so long on its longer side. */
-export function piece(g: G, from: HTMLImageElement, name: Piece, long: number): void { const [x, y, w, h] = PIECES[name], k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
+export function piece(g: G, from: Painting, name: Piece, long: number): void { const [x, y, w, h] = PIECES[name], k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
 
 /** What comes out of the Glasshouse, on a sheet of its own: thick splinters of its panes, corners of its frame, and its trees with the earth they stood in (asked for so, 2026-12-24). */
 export const HOUSE = 'pieces-glass';
@@ -25,14 +26,14 @@ const HOUSES = { shard: [[0, 0, 208, 138], [212, 0, 99, 142], [315, 0, 205, 109]
 export type OfHouse = keyof typeof HOUSES;
 export const isOfHouse = (what: string): what is OfHouse => what in HOUSES;
 /** The `n`th of a kind of them, its middle at 0,0 and so long on its longer side. */
-export function ofHouse(g: G, from: HTMLImageElement, what: OfHouse, n: number, long: number): void { const all: readonly Box[] = HOUSES[what], [x, y, w, h] = all[n % all.length]!, k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
+export function ofHouse(g: G, from: Painting, what: OfHouse, n: number, long: number): void { const all: readonly Box[] = HOUSES[what], [x, y, w, h] = all[n % all.length]!, k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
 
 /** The `n`th of them, its middle at 0,0 and so long: every third one is a pane, and shorter. */
-export function splinter(g: G, from: HTMLImageElement, n: number, long: number): void {
+export function splinter(g: G, from: Painting, n: number, long: number): void {
   const pane = n % 3 === 2, all = pane ? PANES : SPARS, [x, y, w, h] = all[(pane ? (n - 2) / 3 : n) % all.length]!, size = pane ? 0.7 * long : long, high = ((pane ? 1 : 0.6) * size * h) / w; g.drawImage(from, x, y, w, h, -size / 2, -high / 2, size, high);
 }
 /** The open end of a hull of theirs that is so thick there, its middle at 0,0; `spar`: it is no more than that, and lies so there, in radians. */
-export function tornEnd(g: G, from: HTMLImageElement, side: 'bow' | 'stern', one: number, spar: { readonly n: number; readonly lies: number } | null): void {
+export function tornEnd(g: G, from: Painting, side: 'bow' | 'stern', one: number, spar: { readonly n: number; readonly lies: number } | null): void {
   const { box: [x, y, w, h], at, thick } = spar === null ? GALLERY[side] : BARE[spar.n % BARE.length]!, k = one / thick; g.save(); if (spar !== null) { g.rotate(spar.lies); if (side === 'bow') g.scale(-1, 1); } g.drawImage(from, x, y, w, h, -at[0] * k, -at[1] * k, w * k, h * k); g.restore();
 }
 
@@ -43,7 +44,7 @@ const CHIPS: readonly { readonly round: readonly (readonly [number, number])[]; 
   { round: [[-0.5, 0.06], [-0.24, -0.24], [0.34, -0.2], [0.46, 0.12], [0.04, 0.22]], broke: [[-0.5, 0.06], [0.04, 0.22], [0.46, 0.12], [0.06, 0.08]] }];
 /** The picture they are cut from. */
 export const STONE = 'adjutant';
-export function chip(g: CanvasRenderingContext2D, im: HTMLImageElement, n: number, long: number): void {
+export function chip(g: CanvasRenderingContext2D, im: Painting, n: number, long: number): void {
   const { round, broke } = CHIPS[n % CHIPS.length]!, line = (at: typeof round): void => { g.beginPath(); for (const [x, y] of at) g.lineTo(x * long, y * long); g.closePath(); };
   g.save(); line(round); g.clip(); g.drawImage(im, 60 + 130 * (n % CHIPS.length), 440, 120, 90, -0.5 * long, -0.375 * long, long, 0.75 * long); g.fillStyle = 'rgba(38,30,42,.55)'; line(broke); g.fill(); g.restore();
 }

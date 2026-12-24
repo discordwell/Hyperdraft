@@ -4,7 +4,6 @@
 // How long each stays in is the board's to say (client/fight/blows.ts); the times below follow it.
 // The Melk are loud and dirty, the Bitaxi thin and quick, the Court heavy, square, and never at another pitch.
 
-import type { People } from "../peoples.ts";
 import type { Takes, Weapon } from "../weapons.ts";
 import type { Drawn } from "./flesh.ts";
 import { grains, gust, hit, stretch, strike, thud, wet } from "./flesh.ts";
@@ -321,11 +320,6 @@ function chop(b: Bench, at: number, loud: number, out: AudioNode): void {
   gust(b, [[at, 0], [at + 0.002, 1.5 * loud], [at + 0.024, 0.8 * loud], [at + 0.04, 0]], "bandpass", [[at, 2300], [at + 0.04, 900]], 0.8, out);
   strike(b, at + 0.001, 0.9 * loud, { freq: 310, ratios: [1, 2.2, 3.7], ring: 0.05, secs: 0.09, hard: 0.6 }, out);
 }
-
-export type Blow = keyof typeof STRIKES;
-/** With each weapon, whose blow it is heard as where a people has none of its own. */
-const FIRST: Readonly<Record<Weapon, Blow>> = { ram: "ram.melk", hammer: "hammer.melk", saw: "saw.melk", press: "press.melk", guillotine: "guillotine.melk", weight: "weight.melk", lance: "lance.bitaxi", drill: "drill.melk", blade: "blade.bitaxi", shears: "shears.bitaxi", missile: "missile.melk" };
-export const blowOf = (weapon: Weapon, people: People): Blow => (`${weapon}.${people}` in STRIKES ? (`${weapon}.${people}` as Blow) : FIRST[weapon]);
 
 // What takes something of hers, felt through what she holds it with, or along her side.
 export const TAKING = {

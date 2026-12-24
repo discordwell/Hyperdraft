@@ -19,7 +19,6 @@ import { point } from "./point.ts";
 import { sound } from "./sound/mouth.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { StoryPage } from "./story.tsx";
-import { CITY } from "../wiki/words.ts";
 import { BERTH, HER, PAIR, SEAM } from "./words.ts";
 
 /** A mark over her lights its part of her. No tendon goes there: it would lie across all of her. */
@@ -109,7 +108,7 @@ function LastMeeting(props: Props) {
   return (
     <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "met" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
       <h1>{ship === null ? BERTH : groupName(ship)}</h1>
-      <p>{obs.lights > 0 ? (last?.back === undefined ? CITY.fires : CITY.among) : SEAM.dark}</p>
+      <p>{obs.lights > 0 ? (last?.back === undefined ? SEAM.fires : SEAM.among) : SEAM.dark}</p>
     </StoryPage>
   );
 }

@@ -1,4 +1,5 @@
 // The new look on trial, behind the seam: she is a whale who carries her cargo behind her ribs. On in this branch; `?her=old` shows the body before it.
+import type { Painting } from './softly.ts';
 import { pictured } from '../client/first/stands.ts';
 import type { Her, HerBody, Loosens, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
@@ -11,6 +12,7 @@ import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
 import { theArms, theCovers, theShips, theWhale } from './late.ts';
 import { chip, SHEET, splinter, STONE } from './splinter.ts';
+import { allHere } from '../client/settled.ts';
 import { wanted } from './wanted.ts';
 
 export const whale: HerBody = {
@@ -55,7 +57,7 @@ function armsIn(host: HTMLElement): Required<Arms> {
   let shields: Covers | null = null, asked = false;
   const cover = async (): Promise<void> => {
     if (asked) return; asked = true;
-    try { const { takeCovers } = await theCovers(); if (gone) return; shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); if (last !== null) shields.draw(last[3] ?? [], last[1], last[2]); } catch (e) { console.warn('no shield can be drawn here', e); }
+    try { const { coversOpen, takeCovers } = await theCovers(); if (!coversOpen()) await allHere(); if (gone) return; shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); if (last !== null) shields.draw(last[3] ?? [], last[1], last[2]); } catch (e) { console.warn('no shield can be drawn here', e); }
   };
   void theArms().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
   return {
@@ -68,7 +70,7 @@ function armsIn(host: HTMLElement): Required<Arms> {
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
 const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
 /** The sheets that pieces are cut from, by name; null: on its way. */
-const pieces = new Map<string, HTMLImageElement | null>();
+const pieces = new Map<string, Painting | null>();
 /** One over the other wherever they are put: only the fight's own page lays its canvases so. */
 const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-look' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 
@@ -77,9 +79,9 @@ export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.w
 
 /** The ships of the Melk are corvettes; the others, and all that is no picture, as before. */
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
-  const over = canvas(); over.dataset['ships'] = ''; host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
+  const over = canvas(); over.dataset['fleet'] = ''; host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
   /* it is told whose ships these are, and that is known with the first picture */ let told = (): void => undefined; const first = new Promise<void>((done) => (told = done));
-  void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
+  void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); }).finally(() => { over.dataset['ships'] = 'there'; });
   const now = (): Hulls => it ?? hulls;
   return {
     // Until they are there nothing is seen in their places: not for a moment those of the old look.
@@ -93,7 +95,7 @@ export async function broken(kind: string, w: number, h: number): Promise<string
   const all = shipOf(kind, 0); if (all === null) return null; const s = all.half ?? all;
   const { picture } = await import('./art.ts'), names = wreckage(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
   /** Painted `long` from end to end, `x`, `y` out of the middle of a sheet. */
-  const sheet = (wide: number, high: number, long: number, x: number, y: number): CanvasRenderingContext2D => { const g = Object.assign(document.createElement('canvas'), { width: Math.round(wide), height: Math.round(high) }).getContext('2d')!; g.imageSmoothingQuality = 'high'; g.translate(wide / 2 + x, high / 2 + y); g.rotate(/* what is left of a level ship lies level as well (asked for so, 2026-12-24) */ s.level === true ? 0 : -0.22); paintWreck(g, (name) => got.get(name)!, s, long); return g; };
+  const sheet = (wide: number, high: number, long: number, x: number, y: number): CanvasRenderingContext2D => { const g = Object.assign(document.createElement('canvas'), { width: Math.round(wide), height: Math.round(high) }).getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; g.translate(wide / 2 + x, high / 2 + y); g.rotate(/* what is left of a level ship lies level as well (asked for so, 2026-12-24) */ s.level === true ? 0 : -0.22); paintWreck(g, (name) => got.get(name)!, s, long); return g; };
   // All of it is in the picture, with its own torn edge: first it is seen how much room it takes (asked for so, 2026-12-23).
   const L = 200, dots = sheet(2 * L, 2 * L, L, 0, 0).getImageData(0, 0, 2 * L, 2 * L).data, seen = [2 * L, 0, 2 * L, 0] as [number, number, number, number];
   for (let y = 0, i = 3; y < 2 * L; y++) for (let x = 0; x < 2 * L; x++, i += 4) if (dots[i]! > 12) { seen[0] = Math.min(seen[0], x); seen[1] = Math.max(seen[1], x + 1); seen[2] = Math.min(seen[2], y); seen[3] = Math.max(seen[3], y + 1); }

@@ -52,7 +52,7 @@ import { body } from "./ship.ts";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
 import { sound } from "./sound/mouth.ts";
-import { type Painted, painted, paintings } from "../look/corrigan.ts";
+import { type Painted, painted, paintings, sharper } from "../look/corrigan.ts";
 import { paintBehind } from "./spine-ground.ts";
 import { HAND, SPINE_CSS } from "./spine.ts";
 import { asksOf, hullOf, stopLine, stopName, whoOf } from "./stop.ts";
@@ -78,7 +78,7 @@ function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; read
   useLayoutEffect(() => {
     const c = canvas.current; if (c === null) return; let gone = false; const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }, by);
     // The orbits do not wait for the paintings.
-    paint(painted()); if (painted() === null) void paintings().then((by) => { if (!gone) paint(by); }); return () => { gone = true; };
+    const on = (by: Painted): void => { if (gone) return; paint(by); void sharper(by)?.then(() => on(by)); }, by = painted(); if (by !== null) on(by); else { paint(null); void paintings().then(on); } return () => { gone = true; };
   }, [key]);
   return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, sheet);
 }

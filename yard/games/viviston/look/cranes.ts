@@ -1,5 +1,6 @@
 // The five cranes on her open back, as they are painted: the bare post between two bays goes on upwards, as wide as the post itself, leans out over its own bay in one long bow, turns down in one round bend, and hangs from there straight as a plumb line with the hand at its end. The foot never moves off its post (asked for so, 2026-12-23).
 // All places are in dots of the painting of her open body, 1536 wide; `HER` lays them on her. How a crane stands is told by pure functions; only `cranes()` draws. The pictures and the table are made by `body/cranes.py`.
+import type { Painting } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { picture } from './art.ts';
 import { type Along, type Laid, laid, type Strip } from './laid.ts';
@@ -89,7 +90,7 @@ export function armed({ i, line: given, bend: at_, wrist, foot, under: deep }: A
   });
 }
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
-const stripOf = (im: HTMLImageElement): Strip => { const [, g] = sheet(im.width, im.height); g.drawImage(im, 0, 0); return { dots: g.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height, fine: FILE }; };
+const stripOf = (im: Painting): Strip => { const [, g] = sheet(im.width, im.height); g.drawImage(im, 0, 0); return { dots: g.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height, fine: FILE }; };
 export async function cranes(): Promise<Cranes> {
   const [jibs, hands] = await Promise.all([Promise.all(JIBS.map((_, i) => picture(`jib-${i + 1}`))), Promise.all(HANDS.map((_, i) => picture(`jib-hand-${i + 1}`)))]), strips = jibs.map(stripOf);
   /* each as it stood last: it is laid anew only when it stands otherwise */ const blank = () => { const [on, g] = sheet(1, 1); return { is: '', on, g, x: 0, y: 0, w: 0, h: 0, fine: 1 }; }, last = JIBS.map(blank), others = new Map<string, ReturnType<typeof blank>>();

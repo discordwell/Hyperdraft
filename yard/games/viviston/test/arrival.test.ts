@@ -1,8 +1,9 @@
 // As a fight begins its ships are seen far off, her doors shut, and then the ships are there; each people in its own way (asked for so, 2026-12-24).
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Arrival } from "../client/fight/arrival.ts";
 import { peopleOf } from "../client/peoples.ts";
 import { lasts } from "../look/doors.ts";
+import { withCorvettes } from "../look/index.ts";
 
 const PAGE = { w: 1728, h: 934, bar: 40, z: 1 }, LOCKS = lasts(true), BEGIN = 0.9;
 /** Three ships of a kind, and where they are in every hundredth of a second from the first picture on; her doors begin to fall at `BEGIN`. */
@@ -15,6 +16,8 @@ function comes(kind: string) {
   });
 }
 const KINDS = { melk: "picket", bitaxi: "cutter", court: "bosun" } as const;
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("the ships of a fight that begins", () => {
   it.each(Object.entries(KINDS))("%s: seen far off at once, there when the doors are locked, and then where they belong", (people, kind) => {
@@ -34,5 +37,12 @@ describe("the ships of a fight that begins", () => {
     expect(comes(KINDS.court).every((q) => q.ships.every((s) => s.lean === 0 && s.size <= 1))).toBe(true);
     const near = comes(KINDS.melk).find((q) => q.ships[0]!.size > 0.6)!;
     expect(new Set(near.ships.map((s) => s.size.toFixed(2))).size).toBe(3);
+  });
+  // A mark for something else had the same name, and the fight came out of the dark without them (found 2026-12-24).
+  it("their sheet does not say that they are there before they are: a fight stays in the dark until then", () => {
+    const sheet = { dataset: {} as Record<string, string>, style: {}, remove: () => undefined };
+    vi.stubGlobal("document", { createElement: () => sheet });
+    withCorvettes({ append: () => undefined } as unknown as HTMLElement, {} as Parameters<typeof withCorvettes>[1]);
+    expect(sheet.dataset["ships"]).toBeUndefined();
   });
 });

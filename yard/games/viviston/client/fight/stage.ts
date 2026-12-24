@@ -65,15 +65,15 @@ import { aside, beside } from "./marks.ts";
 import { type Asks, Wrists } from "./wrists.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
-import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag } from "./kinds.ts";
+import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag, towline } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
 import type { News } from "./left.ts";
 import { counts, reads } from "./left.ts";
 import { comes } from "./play.ts";
-import type { Moment } from "../steps/explain.ts";
-import { momentOf } from "../steps/explain.ts";
+import type { Moment } from "../steps/moment.ts";
+import { momentOf } from "../steps/moment.ts";
 import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
@@ -2828,6 +2828,7 @@ export class Stage {
     this.drifting.length = 0; this.load = null;
     this.fruits.leaves(g, this.z, this.now); this.golds = {}; for (const q of v.things) this.thing(/* nearer to us than the ship it comes from (asked for so, 2026-12-24) */ this.isPlanter(q) && handsOn(v, q.id).length === 0 ? t : g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     this.gilds();
+    { const tail = this.stock(); if (tail !== null) towline(t, this.tied(v, then), tail, eye); }
     this.grave = end !== null && end.state.over === null && rules.ends(end.state).state.over === "lost";
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
     weapons();
@@ -3127,10 +3128,24 @@ export class Stage {
   /** The lines between ships, and those there would be if one let go here. As one goes out the ship on it is pulled up short (Convoy Line: asked for so, 2026-12-24). */
   private strung(v: Fight, then: Fight): readonly { readonly from: string; readonly to: string; readonly since: number | null }[] {
     const { rules } = this.o, on = rules.tows(v), key = (q: { readonly from: string; readonly to: string }): string => `${q.from} ${q.to}`, fresh = on.filter((q) => !this.lines.has(key(q)));
-    for (const k of [...this.lines.keys()]) if (!on.some((q) => key(q) === k)) this.lines.delete(k);
+    for (const k of [...this.lines.keys()]) if (!k.includes("~") && !on.some((q) => key(q) === k)) this.lines.delete(k);
     for (const q of fresh) { this.lines.set(key(q), this.now); const a = this.pos.get(q.from), b = this.pos.get(q.to); if (a !== undefined && b !== undefined && !this.o.calm) { b.vx += (a.x - b.x) * 0.6; b.vy += (a.y - b.y) * 0.6; b.shake = 0.7; } }
     if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
     return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.tows(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))].filter((q) => this.pos.has(q.from) && this.pos.has(q.to));
+  }
+  /** Her tail, right before her flukes: from her last bay on her back falls, and where it leaps up a fluke lies over it. */
+  private stock(): (Spot & { readonly thick: number }) | null {
+    const by = 3 * this.u; let at: (Spot & { readonly thick: number }) | null = null, was = -Infinity;
+    for (let x = this.rib(4).x; x > this.rib(4).x - 260 * this.u; x -= by) { const top = herBack.at(x), low = herBack.belly(x); if (top === null || low === null || top < was - 3 * by) break; was = top; at = { x: x + 14 * this.u, y: (top + low) / 2, thick: low - top }; }
+    return at;
+  }
+  /** The lines that are made fast about her tail, and those that would be if one let go here (In Tow: asked for so, 2026-12-24). */
+  private tied(v: Fight, then: Fight): Parameters<typeof towline>[1] {
+    const { rules } = this.o, on = rules.ties(v), key = (q: { readonly hand: string; readonly to: string }): string => `${q.hand}~${q.to}`, fresh = on.filter((q) => !this.lines.has(key(q)));
+    for (const q of fresh) this.lines.set(key(q), this.now); if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
+    for (const k of [...this.lines.keys()]) if (k.includes("~") && !on.some((q) => key(q) === k)) this.lines.delete(k);
+    return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.ties(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))]
+      .flatMap((q) => (this.pos.has(q.hand) && this.pos.has(q.to) ? [{ hand: this.arms.ends?.(q.hand)?.hand ?? this.p(q.hand), round: q.to === q.ship ? null : q.to, since: q.since }] : []));
   }
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
   private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; /** The board it is said of: with what is in the air let go of. */ readonly as: Fight; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; /** What her hands have on it next turn with those that wait until then. */ readonly rises: { readonly grip: number; readonly pull: number; readonly says: string } | null; readonly only: boolean }): void {
