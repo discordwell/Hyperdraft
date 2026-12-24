@@ -1207,15 +1207,21 @@ export function AimRing(props: { readonly figure: FigureId | "cage" | "played"; 
  * Where a card that aims at no thing does what it does, each lit while it is held as a thing is for a scare (asked for so,
  * 2026-12-23: "as strongly as a foe is lit"): the cage and the loose things as the card itself says (mechanics/cage/lights.ts),
  * of those each it touches; the cards of this turn that come back to him; him for the Block or the health it gives him
- * beside that, and for all else.
+ * beside that, and for all else. `inside`: who is lit in the cage, by what the door then does (`Lights.door`): all who wait
+ * in it, the one whose push counts, or all the burst frightens (as asked, 2026-12-24).
  */
-export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard" | "played">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[]; readonly cards: boolean } {
-  const things = !lights.loose || pv === null || cage === null ? [] : cage.things.filter((x) => !x.inCage && touched(x, pv.things[String(x.uid)])).map((x) => x.uid);
-  const inside = cage?.things.filter((x) => x.inCage) ?? [];
-  const onCage = cage !== null && (lights.cage || (lights.caged && inside.length > 0) || (lights.heard && inside.some((x) => touched(x, pv?.things[String(x.uid)]))));
+export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard" | "played" | "door">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[]; readonly inside: readonly number[]; readonly cards: boolean } {
+  const byDoor = (x: CageView["things"][number]): boolean => {
+    const then = pv?.things[String(x.uid)];
+    return lights.door === "waits" ? x.inCage : lights.door === "counts" ? (x.inCage || x.leans === true) && then !== undefined && then.idle !== true : then?.burst === true;
+  };
+  const lit = pv === null || cage === null ? [] : cage.things.filter((x) => (lights.loose && !x.inCage && touched(x, pv.things[String(x.uid)])) || (lights.door !== null && byDoor(x)));
+  const things = lit.filter((x) => !x.inCage).map((x) => x.uid), inside = lit.filter((x) => x.inCage).map((x) => x.uid);
+  const caged = cage?.things.filter((x) => x.inCage) ?? [];
+  const onCage = cage !== null && (lights.cage || (lights.caged && caged.length > 0) || (lights.heard && caged.some((x) => touched(x, pv?.things[String(x.uid)]))));
   const gives = pv !== null && (pv.block > now.block || pv.hp > now.hp);
   const cards = lights.played && pv?.comesBack !== undefined;
-  return { cage: onCage, him: gives || (!onCage && !cards && things.length === 0), things, cards };
+  return { cage: onCage, him: gives || (!onCage && !cards && things.length === 0), things, inside, cards };
 }
 const touched = (x: CageView["things"][number], then: ThingAfter | undefined): boolean => then !== undefined && (then.inCage !== x.inCage || then.fright !== x.fright || (then.pulls ?? 0) !== (x.pulls ?? 0) || then.move !== undefined || Object.entries(then.marks ?? {}).some(([id, n]) => (x.marks.find((m) => m.id === id)?.n ?? 0) !== n));
 
@@ -2023,6 +2029,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const typing = heldPlays.length === 0 ? shownTurn : (heldPlays.find((p) => p !== null && typedCard(p.signs) !== null) ?? null);
   const types = typedCard(typing?.signs ?? []);
   const typed = typing?.typed ?? {};
+  // The Fright the turn's end gives a thing, on its bar: the Doorman's by his own doors, and what is loose by the burst
+  // Stampede waits for; with the card held that brings it, it is that card's own preview.
+  const tramples = (heldPlays.length === 0 ? shownTurn : (preview ?? heldPlays[0]))?.tramples ?? {};
+  const givesTo = (uid: number): number => {
+    const x = lineOf(cage, uid), then = aimedAt(uid), to = tramples[String(uid)];
+    const burst = to === undefined || x === null || x.inCage || then?.burst === true ? 0 : Math.max(0, to - (then?.fright ?? x.fright));
+    return burst + (doors?.on === uid ? doors.gives : 0);
+  };
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
@@ -2214,7 +2228,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, body }} /></FightPage>;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, givesTo, body }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage), beside = insideOf(l).length > 0;
   // As the last door shuts, its locks and its fingers go with the cell. Regression (seen on film, 2026-12-24): they hung in the open cage behind it.
@@ -2382,9 +2396,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={blowOn(x, m.told) !== null ? null : idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid), t.stand === "loose" ? x : null, aimedAt(uid))} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} own={early === null ? null : (upPlays.find((k) => k.target === uid)?.pv?.things[String(uid)] ?? null)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
+            {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} own={early === null ? null : (upPlays.find((k) => k.target === uid)?.pv?.things[String(uid)] ?? null)} gives={givesTo(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
             {t.stand === "loose" && (rings.on.includes(uid) || on?.things.includes(uid) === true) && <AimRing figure={t.figure} box={ringOf(uid)!} runs={rings.whole.includes(uid)} over={isOver(uid)} />}
-            {t.stand === "cage" && rings.out === uid && <AimRing figure={t.figure} box={ringInside(s, e.enemy as string, played)} over={preview !== null} />}
+            {t.stand === "cage" && (rings.out === uid || on?.inside.includes(uid) === true) && <AimRing figure={t.figure} box={ringInside(s, e.enemy as string, played)} over={on === null ? preview !== null : overRoom} />}
           </div>
         );
       })}

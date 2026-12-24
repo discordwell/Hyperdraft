@@ -48,8 +48,8 @@ const BUFFERING: JunkCardDef = {
   says: "Does nothing but take a place in your hand.",
 };
 
-/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose! and Tug of War came in their places. */
-const GONE: readonly KindKey[] = ["got_you", "lean_in_hard"];
+/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede and Traffic Jam came in their places. */
+const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house"];
 /** Cards that are built and offered nowhere yet. */
 const WAITING: readonly KindKey[] = ["hold_it_in", "just_a_rehearsal", "pay_you_to_get_in"];
 

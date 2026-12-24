@@ -37,6 +37,9 @@ export const VOLUME_KINDS = {
   // loud turn put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
   // Its upgrade is that Fright's rate.
   mosh_pit: { name: "Shake It Off", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 4), c("mosh", 100)), upgraded: face(0, c("scareLoose", 4), c("mosh", 150)) },
+  // As asked, 2026-12-24, in these words: for one turn the cage is to be too full. Its own noise is small, so that it adds to
+  // the push and does not run the last one in. It is used up, so that bursting is no safe way to wait.
+  stampede: { name: "Stampede", group: "volume", route: "volume", role: "converter", aimed: false, usedUp: true, rarity: "uncommon", base: face(2, c("stampede", 100)), upgraded: face(2, c("stampede", 200)) },
   // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the turn's Loud lands on one thing.
   // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
   // in a clean break.

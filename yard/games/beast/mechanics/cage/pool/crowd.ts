@@ -51,6 +51,8 @@ export const CROWD_KINDS = {
   conga_line: { name: "Conga Line", ...crowd, role: "maker", aimed: false, rarity: "rare", base: face(3, c("scareRun", 5)), upgraded: face(3, c("scareRunUp", 5)) },
   // The crowd's door: bars by the head, then the door shuts now if they hold.
   packed_house: { name: "Packed House", ...crowd, role: "reader", aimed: false, rarity: "rare", base: face(3, c("bars", 4), c("barsByHeads", 4), c("shutNow")), upgraded: face(3, c("bars", 4), c("barsByHeads", 6), c("shutNow")) },
+  // As asked, 2026-12-24, in these words: once the hardest pusher is in there, every further thing is free.
+  traffic_jam: { name: "Traffic Jam", ...crowd, role: "converter", aimed: false, rarity: "rare", base: face(0, c("jam")), upgraded: face(0, c("jamLeast")) },
   // The crowd pays its own bill: each runner puts up a share of its push as bars; copies add their share (F4). The
   // power's rule leads its face and its floor follows (page.look-alike, as Squeeze In).
   help_me_out: { name: "Help Me Out", ...crowd, role: "reader", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("barsOnRun", 50), c("bars", 4)), upgraded: face(2, c("barsOnRun", 75), c("bars", 4)) },

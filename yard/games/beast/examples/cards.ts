@@ -43,9 +43,9 @@ const n = (k: KindKey, word: string): number => {
   return 0;
 };
 const loudOf = (k: KindKey): number => (KINDS[k] as Kind).base.loud;
-/** Reaction Shot's Hype with nothing in the cage, quiet; Steel Bars' bars, now and next turn. */
+/** Reaction Shot's Hype with nothing in the cage, quiet; Cage Match's bars. */
 const SHOT = n("reaction_shot", "hype");
-const STEEL = n("steel_bars", "bars");
+const MATCH = n("cage_match", "bars");
 
 /** A room of the pack by its piece key (content/fights.ts `PIECES`), on Regular at 70 health, the deck dealt in its listed order. */
 const room = (key: string, deck: readonly DeckEntry[], enemies: Readonly<Record<string, number>>, rest: Partial<ExampleSetup> = {}): ExampleSetup => ({
@@ -670,37 +670,37 @@ const slipsOut: ModuleExample = {
 // Regular. The line is the careful player's (sim `--bot p4`) on the example's seed, every turn of it. The first two
 // shuffles are the ones dev seed 1,000,024 rolled (A1 r1); the third is the one the example's seed rolls for the cards
 // this line leaves, stated. Synthesis 11 prints this fight.
-const FINDS: readonly DeckEntry[] = [card("FoundYou", "found_you"), card("Steel", "steel_bars"), card("TurnItUp", "turn_it_up"), card("Unboxing", "unboxing")];
+const FINDS: readonly DeckEntry[] = [card("FoundYou", "found_you"), card("Match", "cage_match"), card("TurnItUp", "turn_it_up"), card("Unboxing", "unboxing")];
 
 const workedExample: ModuleExample = {
   id: "worked-example",
-  title: "The Grey Man, with the starter and four finds, under his field: the bars go up while the cage is empty, he runs in on turn 5, and Steel Bars and two Ducks bring his push under them",
+  title: "The Grey Man, with the starter and four finds, under his field: the bars go up while the cage is empty, he runs in on turn 5, and Cage Match and two Ducks bring his push under them",
   teaches: [],
   setup: room("boss", [...STARTER, ...FINDS], { K: 1 }, {
     shuffles: [
-      order("Bars3", "Surprise4", "Bars2", "Steel", "Unboxing", "TurnItUp", "Duck1", "Duck2", "Bars1", "FoundYou", "Surprise2", "Hello", "Surprise3", "Surprise1"),
-      order("Bars3", "Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1", "Steel", "Surprise4", "Unboxing", "Duck2"),
-      order("Steel", "Duck1", "Bars2", "Bars1", "Surprise1", "Bars3", "Surprise2", "Hello", "Surprise3", "TurnItUp", "FoundYou"),
+      order("Bars3", "Surprise4", "Bars2", "Match", "Unboxing", "TurnItUp", "Duck1", "Duck2", "Bars1", "FoundYou", "Surprise2", "Hello", "Surprise3", "Surprise1"),
+      order("Bars3", "Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1", "Match", "Surprise4", "Unboxing", "Duck2"),
+      order("Match", "Duck1", "Bars2", "Bars1", "Surprise1", "Bars3", "Surprise2", "Hello", "Surprise3", "TurnItUp", "FoundYou"),
     ],
-    // The field's pick on turn 5, a place in the hand by uid: Surprise4 of Surprise4, Duck1, Steel.
+    // The field's pick on turn 5, a place in the hand by uid: Surprise4 of Surprise4, Duck1, Match.
     rolls: [{ key: "handPick/{enc}/5/2", index: 0 }],
   }),
   script: [
     // Turn 1. The shuffle dealt no Duck in the top five, so the first one moves up (cage.first-hand).
-    expect(hand("Bars3", "Surprise4", "Bars2", "Steel", "Duck1"), { check: "intent", actor: "K", is: "Don't Mind Me 6" }),
+    expect(hand("Bars3", "Surprise4", "Bars2", "Match", "Duck1"), { check: "intent", actor: "K", is: "Don't Mind Me 6" }),
     play("Duck1"),
     // The second card of the turn: once Surprise! is done, the field takes the second Put Up Bars.
     play("Surprise4", "K"),
-    expect(said("field:1/Bars2"), hand("Bars3", "Steel"), left("K", 62)),
-    play("Steel"),
+    expect(said("field:1/Bars2"), hand("Bars3", "Match"), left("K", 62)),
+    play("Match"),
     // The fourth card leaves no hand for the field to take from.
     play("Bars3"),
-    // Bars in an empty cage: they stay up, and Steel Bars puts up as many again as the next turn starts.
-    expect(shown("bars", STEEL + 6), shown("door.press", "none")),
+    // Bars in an empty cage: they stay up.
+    expect(shown("bars", MATCH + 6), shown("door.press", "none")),
     // Don't Mind Me 6 into 5 Block.
     end(),
     // Turn 2. He counted his move: Slip Past hits 9.
-    expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 69 }, shown("bars", 2 * STEEL + 6), { check: "intent", actor: "K", is: "Slip Past 9" }),
+    expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 69 }, shown("bars", MATCH + 6), { check: "intent", actor: "K", is: "Slip Past 9" }),
     // Hype 3 draws nothing (a card for every 4).
     play("TurnItUp"),
     // Worth the Hype reads Hype 3: 6, and 3 for each, and its Loud 1. The field takes Found You!.
@@ -708,7 +708,7 @@ const workedExample: ModuleExample = {
     expect(said("field:1/FoundYou"), hand("Duck2", "Bars1"), left("K", 45)),
     play("Duck2"),
     play("Bars1"),
-    expect(shown("bars", 2 * STEEL + 12)),
+    expect(shown("bars", MATCH + 12)),
     // Slip Past 9 into 5 Block.
     end(),
     // Turn 3.
@@ -719,27 +719,28 @@ const workedExample: ModuleExample = {
     expect(said("field:1/Surprise1"), hand("Surprise3", "Bars3"), left("K", 35)),
     play("Surprise3", "K"),
     expect(left("K", 29)),
-    // 24 bars already hold his 23, so Put Up Bars stays in hand. Grey Hands 6 twice, with no Block.
+    // With the 6 of Put Up Bars 24 hold his 23. Grey Hands 6 twice, with no Block.
+    play("Bars3"),
     end(),
-    // Turn 4. Hype 6: Trending draws a card, Steel Bars.
+    // Turn 4. Hype 6: Trending draws a card, Cage Match.
     expect({ check: "hp", is: 53 }, hand("Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1"), { check: "intent", actor: "K", is: "Wipe It Clean 17" }),
     play("TurnItUp"),
-    expect(shown("hype", 6), hand("Bars1", "Bars2", "FoundYou", "Duck1", "Steel")),
+    expect(shown("hype", 6), hand("Bars1", "Bars2", "FoundYou", "Duck1", "Match")),
     // Three turns before this one: 6 and 12, and its Loud 2. The field takes a Put Up Bars.
     play("FoundYou", "K"),
-    expect(said("field:1/Bars2"), hand("Bars1", "Duck1", "Steel"), left("K", 8)),
+    expect(said("field:1/Bars2"), hand("Bars1", "Duck1", "Match"), left("K", 8)),
     play("Duck1"),
     // Wipe It Clean 17 into 5 Block.
     end(),
     // Turn 5. Worth the Hype reads Hype 6, 24, and its Loud 1: he runs in 17 past his nerve, and pushes 40 against 24 bars.
-    expect({ check: "hp", is: 41 }, hand("Surprise4", "Unboxing", "Duck2", "Steel", "Duck1"), shown("bars", 2 * STEEL + 12), { check: "intent", actor: "K", is: "Don't Mind Me 10" }),
+    expect({ check: "hp", is: 41 }, hand("Surprise4", "Unboxing", "Duck2", "Match", "Duck1"), shown("bars", MATCH + 18), { check: "intent", actor: "K", is: "Don't Mind Me 10" }),
     play("Unboxing", "K"),
     expect(shown("things.0.inCage", true), shown("push", 40)),
     // Each Duck takes half his panic. The field takes Surprise! for the first.
     play("Duck2"),
     expect(said("calmed:9/Duck2", "field:1/Surprise4"), shown("push", 31)),
-    play("Steel"),
-    expect(shown("bars", 3 * STEEL + 12), shown("door.press", "burst")),
+    play("Match"),
+    expect(shown("bars", 2 * MATCH + 18), shown("door.press", "burst")),
     play("Duck1"),
     expect(shown("push", 27), shown("door.press", "shut")),
     end(),
