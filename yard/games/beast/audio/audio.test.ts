@@ -276,7 +276,8 @@ describe("the mechanic's own sounds", () => {
     // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
     // sound is on the beat it unfolds on (client/beats.tsx).
     // The Grey Man is there already as the lamps come on, and is heard as they are (client/beats.tsx `roomComes`).
-    const ownWay: Readonly<Record<string, BeastSound | null>> = { [thingId("grey")]: null, beast_a3_gate_two: "gate.unlocks", beast_a3_gate_chains: "gate.unlocks", beast_a3_gate_fire: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
+    // Of SCP-3199 only eggs come in during a fight, and each is heard as it is laid (`SIGN_SOUND`).
+    const ownWay: Readonly<Record<string, BeastSound | null>> = { [thingId("grey")]: null, beast_a2_scp_3199: null, beast_a3_gate_two: "gate.unlocks", beast_a3_gate_chains: "gate.unlocks", beast_a3_gate_fire: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
     for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] === undefined ? "thing.arrive.boss" : ownWay[boss]);
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBeNull();
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
