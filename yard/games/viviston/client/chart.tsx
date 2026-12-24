@@ -15,6 +15,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Grip, Organ } from "./card.tsx";
 import { partWide, partsRoom } from "./chart-css.ts";
 import type { Cost } from "../fight/cost.ts";
+import { repays } from "../fight/types.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
@@ -417,7 +418,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
       {stop.group !== null && (
         <>
           <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
-          {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{blood}</i>}</span>)}</section>}
+          {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
           {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
