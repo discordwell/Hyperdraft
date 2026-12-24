@@ -5,11 +5,12 @@ import { ofGloves } from './treasures/gloves.ts'
 import { body, paint, type Treasure, type Treasures } from './treasures/kit.ts'
 import { living } from './treasures/living.ts'
 import { metal } from './treasures/metal.ts'
+import { ofTheSeaLion } from './treasures/sea_lion.ts'
 import { shells } from './treasures/shells.ts'
 import { stones } from './treasures/stones.ts'
 import { vessels } from './treasures/vessels.ts'
 
-const drawn: Treasures = { ...shells, ...stones, ...bones, ...metal, ...vessels, ...gear, ...living, ...ofGloves }
+const drawn: Treasures = { ...shells, ...stones, ...bones, ...metal, ...vessels, ...gear, ...living, ...ofGloves, ...ofTheSeaLion }
 /** What stands for a keepsake nobody has drawn. */
 const plain: Treasure = { tint: p.drift, angle: -14, art: body('M-41 7L-24 -25L14 -34L38 -12L41 6L18 31L-19 33Z') }
 

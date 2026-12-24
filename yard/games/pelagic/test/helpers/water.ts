@@ -155,6 +155,8 @@ export class Water {
     });
     s.nextId = 200;
     s.joins = 50;
+    // What a thief took on turn 1 lies where it was said to.
+    delete s.loot;
     s.sources = sources.map((card, i) => ({ card, colours: cardOf(this.game, idOf(read(given.sources![i]!).key))!.colours, laid: i, rested: false }));
     s.fall = given.food ?? 0;
     Object.assign(s.ledger.turn, given.turn);

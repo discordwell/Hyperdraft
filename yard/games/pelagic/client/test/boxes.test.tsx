@@ -3,8 +3,9 @@
 // hunt with orders given, and lists each that has more than two sentences or 25 words. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/boxes.test.tsx
 //   BOXES=<a folder of saved runs> ... prints the list for those too.
+//   EVERY=<a file> ... writes every box to it.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -98,6 +99,7 @@ describe("the boxes of a hunt", () => {
     expect(found.size).toBeGreaterThan(60);
     const over = listed(found);
     if (process.env["BOXES"] !== undefined) console.log(over.join("\n"));
+    if (process.env["EVERY"] !== undefined) writeFileSync(process.env["EVERY"], [...found.values()].map((x) => `${x.title}: ${x.line}`).sort().join("\n"));
     expect(over).toEqual([]);
   }, 600_000);
 
