@@ -1523,8 +1523,8 @@ export function placeAmong(anchor: Box, tip: { readonly w: number; readonly h: n
   const weigh = (p: { readonly x: number; readonly y: number }): number => {
     const box = { ...p, ...tip }, hidden = hidesWhole(box, kept);
     const away = Math.hypot(Math.max(0, anchor.x - p.x - tip.w, p.x - anchor.x - anchor.w), Math.max(0, anchor.y - p.y - tip.h, p.y - anchor.y - anchor.h));
-    // All of the anchor weighs as much as standing 200 px off it, and the least of another choice more than either.
-    return (hidden === 0 ? 0 : 100 * WHOLE + 10 * hidden) + hidesWhole(box, [anchor]) * (onto ? 0.2 : 10) + 10 * away + (away > FAR ? 10 * WHOLE : 0);
+    // All of the anchor weighs as much as standing 200 px off it, and the least of another choice more than either; farther than `FAR` it is no place by it.
+    return away > FAR ? Infinity : (hidden === 0 ? 0 : 100 * WHOLE + 10 * hidden) + hidesWhole(box, [anchor]) * (onto ? 0.2 : 10) + 10 * away;
   };
   return xs.flatMap((x) => ys.map((y) => ({ x, y }))).reduce((a, b) => (weigh(b) < weigh(a) ? b : a), at);
 }
