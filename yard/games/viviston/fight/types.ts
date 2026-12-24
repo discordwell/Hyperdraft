@@ -308,6 +308,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
    * what is left of a thing drifts, a wound stays open, a thrown hand goes among the spent. Without this a thrown thing is gone, a hand is out of the fight.
    */
   comesBack?(c: C, a: Hand, n: N, id: string, left: number): "hand" | "whole" | "there" | undefined;
+  /** Asked of every hand of hers when a ship is thrown: true, and no hand on that ship lets go of it. It flies out and comes back with all of them on it. */
+  keepsHold?(c: C, a: Hand, n: N, id: string): boolean;
   /** A foe it holds stands in front of a rib though it is not caught. */
   stands?(c: C, a: Hand, n: N, id: string): boolean;
   /** What it holds stands in front of this rib as well, if nothing else does. */

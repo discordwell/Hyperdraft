@@ -108,7 +108,7 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
   };
   switch (m.verb) {
     // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (2026-12-22).
-    case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand") + (thingOf(before, m.who)?.kind === "wreck" && rules.keeps(rules.paid(before)).includes(m.who) && !rules.keeps(rules.paid(it.state)).includes(m.who) ? ". It won't come home." : "");
+    case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand") + (thingOf(before, m.who)?.kind === "wreck" && rules.keeps(rules.paid(before)).includes(m.who) && !rules.keeps(rules.paid(it.state)).includes(m.who) ? ". It won't come home." : it.events.some((e) => e.t === "back" && e.held === true) ? ". Every hand stays on it." : "");
     case "strike": return loses("Hit");
     case "use": return was !== undefined && is?.hull === was.hull ? "Use" : loses("Use");
     // What costs a hand its turn is said while it is still in the air (asked for so by the lead, 2026-12-22).

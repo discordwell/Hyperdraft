@@ -1206,9 +1206,9 @@ export class Stage {
   /** Whom each throw has hit so far, and where that ship lay. */
   private readonly passes = new Map<string, readonly { readonly to: string; readonly at: Spot }[]>();
   /** Of the playing turn: it flies back into the hand that threw it, the way it came, where the ships are or were, and nothing of it fades (asked for so, 2026-12-24). One that hit them all again has only the way from the last to the hand. */
-  comesBack(id: string, takes: number): void {
+  comesBack(id: string, takes: number, /** The hands on it have never let go of it, and come back with it (asked for so, 2026-12-24). */ held = false): void {
     const { x, y } = this.p(id), hits = this.passes.get(id) ?? [], again = new Set(hits.map((h) => h.to)).size < hits.length, over = again ? [] : hits.slice(0, -1).toReversed(); this.passes.delete(id); if (this.o.calm || x < -900) return;
-    this.flights.returns(id, { x, y }, () => [...over.map((h) => { const p = this.p(h.to); return p.x < -900 ? h.at : { x: p.x, y: p.y }; }), this.home.get(id) ?? { x, y }], this.now, Math.max(0.05, takes), 2.2);
+    this.flights.returns(id, { x, y }, () => [...over.map((h) => { const p = this.p(h.to); return p.x < -900 ? h.at : { x: p.x, y: p.y }; }), this.home.get(id) ?? { x, y }], this.now, Math.max(0.05, takes), held ? /* it swings as it is let go of, and lies as it lay when it is home */ 0.6 : 2.2, held);
   }
   /** The middle of "next turn" for a hand that has to wait: over it, or beside the ring of the ship it holds, for under that nobody could read it, and lower down the grips stand (asked for so, 2026-12-23). To the right, or to the left where the page ends. */
   private wait(v: Fight, a: Hand): Spot & { readonly half: number; readonly px: number } {
@@ -3492,6 +3492,7 @@ export class Stage {
     if (id === null) return;
     const dim = this.grab === null ? 0.4 : 1, all = this.legalFor(id), struck = this.targets(this.view as Fight), up = handOf(this.view as Fight, id), fits = up !== undefined && this.o.rules.forHand(up);
     const carries = this.trial && this.grab !== null && (foeOf(this.view as Fight, this.grab.id) ?? thingOf(this.view as Fight, this.grab.id)) !== undefined; if (carries && !over) this.opensBays(t, all);
+    if (this.trial && this.grab !== null && !over) this.opensUp(t);
     const loose = carries ? this.freesAt(all) : NOWHERE;
     // The bays that the words of a hand speak of, while it is pointed at, whether anything stands there or not (asked for so, 2026-12-24).
     if (this.trial && !carries && !over && focus !== null && up !== undefined && focus === up.id) for (const rib of this.o.rules.bays?.(this.view as Fight, focus) ?? []) { this.frames(t, rib, "spoken"); if (this.before(this.asIs, rib) === null) this.framed.add(rib); }
@@ -3564,6 +3565,17 @@ export class Stage {
       this.frames(t, rib, hot ? "into" : said.some((q) => !q.ends) ? "gives" : struck.has(rib) ? "struck" : "open", struck.has(rib));
       if (!hot && this.before(this.outlook?.then ?? this.asIs, rib) === null) this.framed.add(rib);
       if (said.length > 0) this.gained.set(rib, this.gainAt(t, rib, said));
+    }
+  }
+  /** A bay that the words of a hand would speak of once what is under the hand now is done, and don't yet: the last container leaves it, and a Gullet could swallow there. It has its frame before the hand lets go, and what the ship in that hand would have of it (asked for so, 2026-12-24). */
+  private opensUp(t: CanvasRenderingContext2D): void {
+    const { rules } = this.o, { then, key } = this.look(); if (key === null) return;
+    for (const a of then.arms) {
+      const was = rules.bays?.(this.asIs, a.id) ?? [], news = handOf(this.asIs, a.id) === undefined ? [] : (rules.bays?.(then, a.id) ?? []).filter((rib) => !was.includes(rib)), ship = foeOf(then, a.on);
+      for (const rib of news) {
+        const gives = ship === undefined ? [] : (rules.seats?.(then, ship.id).find((q) => q.rib === rib)?.gives.filter((q) => q.arm === a.id) ?? []);
+        this.frames(t, rib, "gives"); if (this.before(then, rib) === null) this.framed.add(rib); if (gives.length > 0) this.gained.set(rib, this.gainAt(t, rib, gives));
+      }
     }
   }
   private frames(t: CanvasRenderingContext2D, rib: number, how: "open" | "struck" | "gives" | "into" | "spoken", hit = false): void {

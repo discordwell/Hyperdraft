@@ -90,7 +90,7 @@ test("a caught ship is said to come free next turn if and only if it does, and s
   const parts = Object.keys(PARTS), kinds = Object.keys(KINDS).filter((k) => KINDS[k]!.act > 0), people = Object.keys(PEOPLE), places = Object.keys(ARMS);
   let dice = 20261222, frees = 0, stays = 0, came = 0, unsure = 0, unsaid = 0, off = 0;
   const roll = (n: number): number => { dice = (Math.imul(dice, 1103515245) + 12345) >>> 0; return (dice >>> 8) % n; }, some = (n: number, of: readonly string[]): string[] => Array.from({ length: n }, () => of[roll(of.length)]!);
-  for (let game = 0; game < 144; game++) {
+  for (let game = 0; game < 150; game++) {
     // Every second one of plain hands and few things, as a first run has them.
     const plain = game % 2 === 0, hands = plain ? ["palm", "greatArm", "seam", "sling"] : parts;
     let s = board({ hand: some(5, hands), deck: some(7, hands), foes: some(1 + roll(3), kinds), crates: 1 + roll(9), wounds: { [roll(5)]: 3 + roll(9) }, people: plain ? [] : some(roll(4), people), places: plain ? ["plain", "plain", "plain", "plain", "plain"] : some(5, places), seed: 1 + game });
