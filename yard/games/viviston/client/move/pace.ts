@@ -16,13 +16,15 @@ export const pace = (): number => (typeof window !== "undefined" && (new URLSear
 let back = false, jump = 0;
 /** Told by each page as it is drawn (`index.tsx`), before anything on it: whether one came to it by going back, or forward again (`ShellState.back`). */
 export function cameBy(shell: Pick<ShellState, "back" | "jump">): void { back = shell.back === true && (back || shell.jump !== jump); jump = shell.jump ?? 0; }
-/** The page is one that is gone back to: until something is pressed there it stands finished, nobody comes in again and nothing sounds again (asked for so, 2026-12-24). */
+/** The page is one that is gone back to: until something other than Undo is pressed there it stands finished, nobody comes in again and nothing sounds again (asked for so, 2026-12-24). */
 export const stands = (): boolean => back;
 /** `pace()` for what plays as a page comes: 0 where it stands finished. */
 export const opening = (): number => (back ? 0 : pace());
 /** For so long after its first picture, `since`, what such a page draws by itself is put where it goes and does not go there: she and her places may come a picture or two later. */
 export const settles = (since: number): boolean => back && performance.now() - since < 400;
-if (typeof window !== "undefined") for (const press of ["pointerdown", "keydown"]) addEventListener(press, () => { back = false; }, true);
+/** Undo itself, by its key or its button, ends nothing: one presses it once more than there is something to undo. */
+const undoes = (e: PointerEvent | KeyboardEvent): boolean => e.ctrlKey || e.metaKey || (e.target instanceof Element && e.target.closest('[data-control="undo"]') !== null);
+if (typeof window !== "undefined") for (const press of ["pointerdown", "keydown"] as const) addEventListener(press, (e) => { if (!undoes(e)) back = false; }, true);
 
 /** She goes from page to page herself (`leave.ts`): the shell's picture of the last page, laid over the next, would show her twice. Only over a drawer she lies still. */
 export const turns = (from: string, to: string): null | undefined => (/^drawer:/.test(from) || /^drawer:/.test(to) ? undefined : null);

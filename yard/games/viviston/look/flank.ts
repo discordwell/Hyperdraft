@@ -40,6 +40,8 @@ export const WHALE = opened(BODY);
 export const BELLY: readonly (readonly [number, number])[] = [[0, 49], [120, 61], [160, 100], [200, 136], [240, 177], [280, 224], [320, 273], [360, 315], [400, 347], [440, 367], [480, 379], [520, 385], [600, 392], [720, 396], [840, 399], [1000, 401], [1160, 401], [1280, 399], [1400, 396], [1480, 392], [1520, 389], [1560, 385], [1600, 378], [1640, 368], [1660, 361], [1684, 342], [1696, 325], [1708, 296], [1720, 251], [1736, 172]];
 /** THE ONE LINE TO CHANGE for another flank. */
 export const FLANK: Flank = WHALE;
+/** Her hide where an arm leaves her, and her skin from its elbow on. */
+export const TONES: Tones = FLANK.tones ?? { dark: [0.37, 0.21, 0.33], pale: [0.93, 0.57, 0.62] };
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Where her picture lies for the middle of her place and her length: its left upper corner, and how large a dot of it is. */

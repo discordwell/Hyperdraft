@@ -3,9 +3,9 @@ import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { clamp, herBack, picture } from './art.ts';
-import { FLANK } from './flank.ts';
+import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf } from './grips.ts';
-import { type Colour, inSkin, type Tones } from './hide.ts';
+import { type Colour, inSkin } from './hide.ts';
 import { boom, coloursAt, DARK, type Drawn, jib, KNUCKLES, plumb, slender, THICK } from './jib.ts';
 
 /** The bare hands, their forearm coming from the left. `wrist` is where the picture begins, `whole` where it is wholly there: at both the column, the middle and half the width of the forearm. `palm`: the middle of the palm. `wide`: how wide it is over the knuckles as seen straight on them; all of them are drawn so that this is the same (asked for so, 2026-12-23). `hand`: from this column on it is a hand; before that its forearm is drawn in, to be as slender as the arm. */
@@ -54,7 +54,7 @@ function dotsOf(c: HTMLCanvasElement): readonly (readonly [number, number])[] { 
 /** So much brighter is one that is pointed at or picked up. */
 const bright = (lit: number): number => 1 + 0.16 * Math.min(1, 2 * lit);
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
-export const TONES: Tones = FLANK.tones ?? { dark: [0.37, 0.21, 0.33], pale: [0.93, 0.57, 0.62] };
+export { TONES };
 
 /** All that an arm of hers is painted with, asked for at once. */
 export const brings = (): Promise<unknown> => Promise.all([...Object.keys(HANDS), ...Object.values(THUMBS)].map(picture));

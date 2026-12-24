@@ -48,8 +48,10 @@ vi.mock("../../look/late.ts", async (own) => ({ ...(await own<object>()), theArm
   for (const { id, palm: { x, y }, comes = 1 } of all) { const was = first.get(id); if (was === undefined) first.set(id, { x, y, comes }); else if (Math.hypot(x - was.x, y - was.y) > 30 || Math.abs(comes - was.comes!) > 0.1) played.add("her hands go to their places"); }
 } }) }) }));
 
+const presses: ((e: object) => void)[] = []; vi.stubGlobal("window", globalThis); vi.stubGlobal("addEventListener", (_: string, f: (e: object) => void) => presses.push(f));
+const { cameBy } = await import("../move/pace.ts"); vi.unstubAllGlobals();
 const { find, quick } = await import("../../test/quick.ts"), { run } = await import("../../content/index.ts"), { StoreContext } = await import("../../../../packages/shell/src/app/context.tsx"), { DEFAULT_SETTINGS } = await import("../../../../packages/shell/src/game.ts");
-const { fresh } = await import("../local.ts"), { cameBy } = await import("../move/pace.ts"), { numbers } = await import("../move/numbers.ts"), { Bears } = await import("../bears.ts"), game = (await import("../index.tsx")).default;
+const { fresh } = await import("../local.ts"), { numbers } = await import("../move/numbers.ts"), { Bears } = await import("../bears.ts"), game = (await import("../index.tsx")).default;
 vi.spyOn(console, "warn").mockImplementation(() => undefined);
 vi.spyOn(Bears.prototype, "say").mockImplementation(({ open, swings }) => { if (swings === true) played.add("her doors swing"); if (open === true && fights) played.add("her doors stand open in a fight"); });
 let fights = false;
@@ -76,6 +78,8 @@ async function plays(page: Page, back: boolean): Promise<readonly string[]> {
   fights = page === "fight"; numbers.set({ ...obs, containers: obs.containers + 3 }); played.clear(); first.clear(); effects.length = goes.length = 0; frames = []; cameBy(shell);
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(VIEWS[page] as never, { box: { form: "desk", size: { w: 1665, h: 900 }, scale: 1, offset: { x: 0, y: 0 } }, model, send: () => undefined })));
   if (html.includes('data-past="false"')) played.add("not all of it is there");
+  // Undo is pressed once more than there was something to undo, as one does who holds it down.
+  if (back) for (const f of presses) f({ ctrlKey: true });
   for (const f of effects.splice(0)) f();
   if (numbers.get()?.containers !== obs.containers) played.add("its numbers run");
   for (let i = 0; i < 60; i++) { now += 50; vi.advanceTimersByTime(50); for (const f of frames.splice(0)) f(now); for (let k = 0; k < 9; k++) await Promise.resolve(); }

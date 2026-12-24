@@ -151,7 +151,7 @@ export const captainsChair = part({
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
   own: { name: "General Override", grip: 7, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
-    name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with the blows it last had as a ship.",
+    name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with its last blows.",
     on: {
       foesDone: (c, a) => {
         for (const id of c.held(a)) {
