@@ -23,7 +23,7 @@ import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
-import { pace, quick, sails as wayMs } from "./move/pace.ts";
+import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
@@ -201,7 +201,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     let frame = 0;
     const go = (): void => {
       const t = Math.min(1, (performance.now() - t0) / long);
-      let left = t * all;
+      let left = along(t) * all;
       const leg = legs.find((x) => (left <= x.days ? true : ((left -= x.days), false))) ?? legs.at(-1);
       if (leg === undefined) return;
       const on = leg.at(Math.min(1, left / leg.days));
@@ -318,7 +318,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
-        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined ? null : spot(end.id)} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {
