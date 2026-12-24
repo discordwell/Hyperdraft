@@ -4,7 +4,7 @@ import type { GameModule } from '../table/module';
 import { placeOfAnchor } from './anchors';
 import { Book, NOTHING_LIT, useRoom } from './Book';
 import type { Entries } from './entries';
-import type { LitPage, LitThing } from './frame';
+import type { LitPage, LitThing, Part } from './frame';
 import type { Pointed } from './here';
 import { useEntries } from './load';
 import { hole, stands } from './room';
@@ -18,9 +18,25 @@ function litOf(points: Pointed[], entries: Entries): LitThing[] {
     if (!to || to.startsWith('/')) continue;
     const had = things.get(el.dataset.thing ?? '');
     if (had) had.parts.push([el]);
-    else things.set(el.dataset.thing ?? String(things.size), { to, kind: hand ? 'card' : 'thing', parts: [[el]], title: name, says: '', wears: el.textContent ?? '' });
+    else things.set(el.dataset.thing ?? String(things.size), {
+      to, kind: hand ? 'card' : 'thing', parts: [[el]], title: name, says: '', wears: el.textContent ?? '', ...(hand ? {} : { reads: numbersOn(el) }),
+    });
   }
   return [...things.values()];
+}
+
+/** Where the numbers stand on a thing, in shares of it: no name is written over one (2026-12-24: they lay on the hulls in Depths). */
+export function numbersOn(el: HTMLElement): Part[] {
+  const at = el.getBoundingClientRect(), texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out: Part[] = [];
+  if (at.width < 1 || at.height < 1) return out;
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    if (!/\d/.test(text.nodeValue ?? '')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const r = range.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push({ x: (r.left - at.left) / at.width, y: (r.top - at.top) / at.height, w: r.width / at.width, h: r.height / at.height });
+  }
+  return out;
 }
 
 /** Where a thing stands on the page, in the page's own px, however far back the page has stepped by now. */

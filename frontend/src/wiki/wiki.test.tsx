@@ -7,6 +7,7 @@ import MatchPage from '../table/Match';
 import { markIntro } from '../table/memory';
 import { defineGame, loadGame } from '../table/module';
 import type { Board, Move, Page } from '../table/types';
+import { numbersOn } from './Over';
 import WikiPage from './Page';
 
 vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -118,6 +119,16 @@ describe('over a match', () => {
     fireEvent.click(screen.getByText('As a list'));
     await waitFor(() => expect(document.querySelector('.wk-nowpage')).not.toBeNull());
     expect([...document.querySelectorAll('.wk-nowpage .wk-cardbox')].map((el) => el.getAttribute('data-wk-to')).sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
+  });
+
+  it('knows where the numbers stand on a thing, so that no name is written over one', () => {
+    const boat = document.createElement('div');
+    boat.innerHTML = '<i>Night Hunter</i><b>4</b><svg><text>12</text></svg>';
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 200, 100));
+    const was = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = function () { return this.toString() === '4' ? new DOMRect(120, 150, 20, 10) : new DOMRect(280, 100, 20, 20); };
+    expect(numbersOn(boat)).toEqual([{ x: 0.1, y: 0.5, w: 0.1, h: 0.1 }, { x: 0.9, y: 0, w: 0.1, h: 0.2 }]);
+    Range.prototype.getBoundingClientRect = was;
   });
 
   // The browser goes back a moment after it is told to: two quick presses went back twice, and off the match.
