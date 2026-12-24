@@ -25,7 +25,7 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { caseParts } from "./index.ts";
-import { ASKS } from "./questions.ts";
+import { ASKS, PAIR } from "./questions.ts";
 import { MORE_SIGNS, SIGN_LOOKS, placeLooks } from "./sign-looks.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -62,7 +62,7 @@ const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)
 const PLAIN: OwnEntries["plain"] = {
   trick: "A card that puts one of the four symbols up. Most of your cards are tricks.",
   line: "All the cards you have played since you last hit somebody, added up. It hits nobody until you say so.",
-  bar: "The row where your symbols stand. The more there are, and the more kinds, the harder you hit.",
+  bar: `Play ${PAIR.cards[0]} and ${PAIR.cards[1]}: their ${PAIR.points} points hit for ${PAIR.lands}. More symbols up here, and more kinds of them, and you hit harder.`,
   land: "You hit a foe with everything you have built up. That ends your turn.",
   ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
   decay: "Go a turn without hitting, and you lose one symbol of each kind.",
