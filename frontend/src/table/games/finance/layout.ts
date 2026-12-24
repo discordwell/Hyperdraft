@@ -24,7 +24,7 @@ export function layoutOf(W: number, H: number): Layout {
   const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   if (phone) {
     const ledge = H - 122 * u;
-    const counts = 106 * u, top = counts - 2 * u, floor = ledge - 58 * u, mid = top + (floor - top) * 0.42;
+    const counts = 106 * u, top = counts + 3 * u, floor = ledge - 58 * u, mid = top + (floor - top) * 0.42;
     return { phone, W, H, u, ledge, counts, half: { foe: box(6 * u, top, W - 56 * u, mid), you: box(58 * u, mid, W - 4 * u, floor) } };
   }
   const ledge = H - 112 * u;
