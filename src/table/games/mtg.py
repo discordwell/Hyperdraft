@@ -199,7 +199,7 @@ class MagicTable(TableGame):
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
-        return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
+        return "mono_red_netdeck", "sc32_2026_02_03_4th_izzet_lessons_netdeck"  # Regular's red wins 35 of 40, against Golgari 17
 
     def printed(self) -> dict[str, Any]:
         return CARDS

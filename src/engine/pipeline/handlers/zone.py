@@ -6,7 +6,7 @@ SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 import copy
 from typing import Optional
 
-from ...abilities import enter_battlefield, enter_hand, register_abilities
+from ...abilities import enter_battlefield, enter_hand, move_on, register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -488,6 +488,10 @@ def _handle_zone_change(event: Event, state: GameState):
             zone.objects.insert(_board_index(zone.objects, obj.controller, slot, state), object_id)
         else:
             zone.objects.append(object_id)
+
+    if state.game_mode == 'mtg' and to_zone_type in (ZoneType.STACK, ZoneType.BATTLEFIELD) and obj.zone in (
+            ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE):
+        move_on(obj)
 
     # Update object's zone
     if to_zone_type is not None:

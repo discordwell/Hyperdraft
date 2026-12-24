@@ -2,6 +2,7 @@
  *  one below it in theirs; a press puts it up or takes it down. */
 import type { Move, Who } from '../../types';
 import { MoveButton, usePlay } from '../../kit';
+import { setSeasoned } from '../../seasoned';
 import { MOON, type MagicBoard } from '../../magic';
 
 interface Bead {
@@ -35,7 +36,7 @@ export function Cord() {
     return <MoveButton key={who} move={move} className="mg-flag"><span title={words} data-who={who} data-up={up ? '' : undefined} aria-label={words} /></MoveButton>;
   };
   return (
-    <div className="mg-cord" data-who={board.active} role="group" aria-label="The steps of the turn, and where you stop">
+    <div className="mg-cord" data-who={board.active} role="group" aria-label="The steps of the turn, and where you stop" onClick={(e) => (e.target as Element).closest('.mg-flag') && setSeasoned('mtg', true)}>
       {BEADS.map((b) => (
         <span key={b.step} className="mg-bead" data-large={b.large ? '' : undefined} data-on={board.step === b.step || board.step === b.with ? '' : undefined}>
           {flag('you', b, stops.get(`you:${b.step}`))}

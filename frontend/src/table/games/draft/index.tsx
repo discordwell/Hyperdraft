@@ -44,6 +44,7 @@ export default defineGame<MagicBoard>({
   Run: RunPage,
   learn,
   lesson, // over the first match of the draft that the tutorial was
+  seasoned: { kinds: ['combat', 'hold'], are: 'To combat, and Ask me each time you could answer' },
   after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
   wiki: true,
   signs: withSigns,

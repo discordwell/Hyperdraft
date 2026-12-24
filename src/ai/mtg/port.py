@@ -212,12 +212,12 @@ def _other(game: Any, seat: str) -> str:
 # ---------------------------------------------------------------------------
 
 def _advance(game: Any) -> None:
-    """Run segments and window steps until a decision is open or play stops at a turn's end."""
+    """Run segments and window steps until a decision is open, somebody has lost, or play stops at a turn's end."""
     cur = _cursor(game)
     while cur["decision"] is None:
         if cur["window"] is not None:
             _window_step(game)
-        elif not _segment_step(game):
+        elif game.is_game_over() or not _segment_step(game):    # the blow that kills is the last one (reported 2026-12-24)
             return
 
 
@@ -617,6 +617,8 @@ def _window_step(game: Any) -> None:
         log.warning("MTG port: a priority window hit run_priority_loop's iteration cap (%d)", WINDOW_CAP)
         _close_window(cur)
         return
+    if _found(game, state.pending_choice):
+        return
     _settle_state(game)
     _tell(game)
     if ps._is_game_over():
@@ -653,6 +655,15 @@ def _window_step(game: Any) -> None:
         _decide(cur, holder, _priority_kind(game, holder))
         return
     _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), legal)
+
+
+def _found(game: Any, choice: Any) -> bool:
+    """A search for one card that can find only one kind, with none but Forests left to fetch: a person is not asked, it is
+    taken. It is part of what searched: that is told once, with what it found."""
+    if choice is None or choice.choice_type != "library_search" or stops.person_of(_cursor(game), choice.player) is None:
+        return False
+    return choice.max_choices == 1 == len({game.state.objects[i].name for i in choice.options}) and \
+        game.submit_choice(choice.id, choice.player, choice.options[:choice.max_choices])[0]
 
 
 def _priority_kind(game: Any, seat: str) -> str:

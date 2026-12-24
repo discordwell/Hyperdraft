@@ -45,6 +45,11 @@ class Over:
         """Whether a lie has been opened in this match (SCP)."""
         return any(beat["what"] == "lie" for step in self.match.steps for beat in step.beats)
 
+    def both(self) -> bool:
+        """Whether this answer brings both cats home, by the rules' own preview: a fluffy one stays when it loses, and some powers send one away (Cats)."""
+        lead = self.board["trick"]["lead"]
+        return self.leads(lambda b, m: {lead, m.source} <= {c for place in ("couch", "sunbeam", "bowl") for c in b["you"][place]})
+
     def body(self) -> bool:
         return all("Creature" in self.card(m)["types"] for m in self.lit)
 
@@ -88,7 +93,7 @@ SAYS: dict[str, Says] = {
         "Spend that mana on your hero power.": lambda o: o.all("power"),
         "You have mana left, so play another card.": lambda o: o.all("play") and all(m.placement == "table" for m in o.lit),
         "You have mana left, so use your hero power.": lambda o: o.all("power"),
-        "Your minion can attack now, so point it at their hero.": lambda o: o.all("attack") and all(o.foe["hero"] in m.targets for m in o.lit),
+        "Attack their hero with {card}, because you win when its health is 0.": lambda o: o.all("attack") and all(o.foe["hero"] in m.targets for m in o.lit),
         "You burn or take back one card a turn, so end your turn.": _hearth_done,
         "Take {card} back, because it got 1 cheaper every turn.": lambda o: o.all("take") and all(o.card(m)["cost"] <= o.card(m)["printed_cost"] - 3 and o.then(m, "play") for m in o.lit),
         "Its mana is gone, so play {card} now.": lambda o: o.all("play"),
@@ -182,16 +187,16 @@ SAYS: dict[str, Says] = {
         "Their cat is hidden, but {card} wins for sure, so answer with it.": lambda o: o.all("answer") and o.board["trick"]["covered"] and all(all(w for *_, w in o.board["bets"][m.source]["rivals"]) for m in o.lit),
         "Their cat is hidden, so answer with a cat you do not mind losing.": lambda o: o.all("answer") and o.board["trick"]["covered"],
         "The smaller number wins this time, so answer with {card}.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
-        "They played first, so answer with {card}, who takes both cats home.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
+        "They played first, so answer with {card}, who takes both cats home.": lambda o: o.all("answer") and o.both(),
+        "They played first, so answer with {card}, because the bigger number takes both cats home.": lambda o: o.all("answer") and o.both(),
+        "They played first, so answer with {card}, who has the bigger number.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
         "None of your cats can win this, so answer with one you do not mind losing.": lambda o: o.all("answer") and not any(o.wins(m) for m in o.open),
         "They played first, so answer with any cat you like.": lambda o: o.all("answer") and o.board["leader"] == "foe",
         "Your cat has a power, so choose what it does.": lambda o: not o.kinds & {"lead", "answer"},
-        "Play {card} for the couch, because the bigger number takes both cats home.": lambda o: o.all("lead") and all(o.card(m)["breed"] != "scrappy" and m.placement == "couch" for m in o.lit),
-        "Cats on your couch make the others better, so play {card} for the sunbeam.": lambda o: o.all("lead") and o.you["counts"]["couch"] > 0 and all(m.placement == "sunbeam" for m in o.lit),
+        "Play {card} for the couch, because the bigger number wins.": lambda o: o.all("lead") and all(o.card(m)["breed"] != "scrappy" and m.placement == "couch" for m in o.lit),
+        "Now you play first, so play {card} for the couch, which makes your other cats better.": lambda o: o.all("lead") and o.board["leader"] == "you" and all(m.placement == "couch" for m in o.lit),
         "Play {card} for the sunbeam, where each cat gives {you.sun_each} points.": lambda o: o.all("lead") and all(m.placement == "sunbeam" for m in o.lit),
         "Play {card} for the bowl, where each cat gives 3 points but too many get sick.": lambda o: o.all("lead") and o.you["bowl_each"] == 3 and not o.you["sick"] and all(m.placement == "bowl" for m in o.lit),
-        "Whoever wins a round begins the next, so play any cat for any place.": lambda o: o.all("lead"),
-        "Play {card}, which goes under a blanket, so that they answer without seeing it.": lambda o: o.all("lead") and all(o.card(m)["breed"] == "sneaky" for m in o.lit),
         "Play any cat you like, for any place you like.": lambda o: o.all("lead"),
         "After ten rounds the house with more points wins, so play on as you like.": lambda o: o.board["rounds"] == 10,
     },

@@ -313,8 +313,8 @@
 .kin-asks { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(18 * var(--u)); z-index: 12; }
 .kin-asks > b { padding: .3em 1.1em .38em; border-radius: 4px; background: #fbf3df; color: #2b2f4a; font: 400 calc(28 * var(--u))/1.1 var(--t-display); box-shadow: 0 6px 18px #2a224055; white-space: nowrap; }
 .kin-asks[data-holding] { opacity: .5; pointer-events: none; }
-.kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -100%); pointer-events: none; text-align: center; }
-.kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; }
+.kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -100%); pointer-events: none; text-align: center; transition: opacity .15s .2s; }
+.kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; transition-delay: 0s; }
 .kin-asks small { display: block; padding-top: .3em; font: 500 .68em/1.1 var(--t-font); }
 .kin-asks > b { animation: kin-asks .2s ease-out; }
 @keyframes kin-asks { from { opacity: 0; translate: 0 -10px; } }

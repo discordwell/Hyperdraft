@@ -136,7 +136,8 @@
    "also": [
     "how do i sink the big one with 25",
     "how do i beat their flagship",
-    "kill the big ship"
+    "kill the big ship",
+    "should i look at the big one or the small ones first"
    ]
   },
   {
@@ -148,6 +149,17 @@
     "easiest deck",
     "best deck for a beginner",
     "which deck is easiest"
+   ]
+  },
+  {
+   "ask": "Is it safest to keep everything at Crush?",
+   "answer": "No. A look costs most there, but the shots from there lose 1 for each depth too, and Charge Pattern hits every boat at one depth, seen or not. A boat at its lowest depth cannot dive any more when it is found. Keep your boats at two depths, one of them just below the light.",
+   "also": [
+    "is it safer to put everything at crush",
+    "should i hide all my boats at the bottom",
+    "put everything in one depth",
+    "all my boats at the same depth",
+    "is it dangerous to keep all boats together"
    ]
   }
  ]

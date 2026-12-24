@@ -6,6 +6,7 @@ export type LitThing = {
     readonly title: string;
     readonly says: string;
     readonly wears: string;
+    readonly reads?: readonly Part[];
     readonly face?: {
         readonly upgraded: boolean;
         readonly tier?: number;
@@ -20,6 +21,7 @@ type Flat = {
     readonly w: number;
     readonly h: number;
 };
+export type Part = Flat;
 export type Stands = Flat & {
     readonly seam?: number;
     readonly signs?: readonly Flat[];

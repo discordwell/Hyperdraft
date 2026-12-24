@@ -300,6 +300,14 @@ def attack_of(d: Duel, m: Mon) -> int:
     return v if v > 0 else 0
 
 
+def raised_by(d: Duel, m: Mon) -> list[str]:
+    """The cards on the field that change its ATK for as long as they lie there."""
+    if m.pos == SET:
+        return []
+    seat = d.side(m.id)
+    return [cid for cid, where in d.standing if (aura := CARDS[d.name[cid]].aura) is not None and aura(d, where, seat, m)]
+
+
 def defence_of(d: Duel, m: Mon) -> int:
     return m.base[1] if m.base else m.card.df
 
