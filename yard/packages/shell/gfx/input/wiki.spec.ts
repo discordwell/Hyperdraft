@@ -179,7 +179,10 @@ test("an ending has one Rules control: the run bar's where it draws the bar, els
     test.skip(!drawn && (await rules()).length === 0, "the game gives no terms");
     if (!drawn) {
       expect(await rules()).toEqual(["page"]);
-      await page.evaluate(() => document.querySelector("[data-region=page-rules]")!.insertAdjacentHTML("beforebegin", '<div data-region="run-bar"><button data-control="rules">?</button></div>'));
+      // A bar with no such control leaves the page its own.
+      await page.evaluate(() => document.querySelector("[data-region=page-rules]")!.insertAdjacentHTML("beforebegin", '<div data-region="run-bar"></div>'));
+      expect(await rules()).toEqual(["page"]);
+      await page.evaluate(() => (document.querySelector("[data-region=run-bar]")!.innerHTML = '<button data-control="rules">?</button>'));
     }
     expect(await rules()).toEqual(["bar"]);
     if (!drawn) await page.evaluate(() => document.querySelector("[data-region=run-bar]")!.remove());

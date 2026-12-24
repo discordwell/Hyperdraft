@@ -10,6 +10,7 @@ import { LEVEL, STEPS_IN } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -249,7 +250,9 @@ describe("Scouts", () => {
     expect(lineIn(game, next).grabbedBy).toBe(first(next));
     expect(hurt(lineFor(next, 500), `land:${first(next)}`), "the landing that wins costs nothing").toBe(0);
   });
-  it("bites her for a tenth of the drag, before it, which Block stops: the sign and Ride on have both numbers", () => {
+  // Regression (2026-12-24, somebody new with a deck that has much Block): he bit for a tenth of the whole drag and Block took it all, 79
+  // of it for a man who had 79 health left, so every turn was a ride.
+  it("bites her for a tenth of the health he loses by the drag, past Block and before it: the sign and Ride on have both numbers", () => {
     const S = unhurt(withGrip(spotFight("a2-first-scouts"), 1)), him = first(S);
     const block = (s: GameState, n: number): GameState => edit(game, s, (es) => void (es.enc.player.block = n));
     const ride = (s: GameState) => { const after = endTurn(game, s, "ride").state; return { after, took: s.run.hp - after.run.hp, says: viewOf(s).ride }; };
@@ -259,10 +262,14 @@ describe("Scouts", () => {
     expect([sign(small).n, sign(small).bad, sign(small).marks.map((m) => m.n)]).toEqual(["5", true, ["50", "\u22125"]]);
     expect([rode.says.trick?.says, rode.says.takes]).toEqual(["You drag him along: he takes 50, and bites you for 5.", 5 + 2]);
     expect([hpOf(rode.after, him), rode.took]).toEqual([144 - 50, 5 + 2]);
-    expect(ride(block(small, 7)).took).toBe(0);
-    // It fells him, and he has bitten all the same; the line is still hers, and the next has hold of her.
-    const large = block(lineFor(S, 400), 0), felled = ride(large);
-    expect([felled.took, felled.says.takes]).toEqual([20, 20]);
+    // Block has what they close in for, and nothing of the bite.
+    expect(ride(block(small, 80)).took).toBe(5);
+    // It fells him, and he has bitten all the same, for what he had left and no more; the line is still hers, and the next has hold of her.
+    const large = block(lineFor(S, 2000), 80), felled = ride(large);
+    expect([sign(large).n, felled.took, felled.says.takes, felled.says.trick?.says]).toEqual(["14", 14, 14, "You drag him along: he takes 144, and bites you for 14."]);
+    // What his own Block stops he doesn't bite for.
+    const behind = edit(game, small, (es) => void (es.enc.enemies[0]!.block = 30));
+    expect([sign(behind).n, sign(behind).marks[0]!.n, hpOf(ride(behind).after, him), ride(behind).took]).toEqual(["2", "20", 144 - 20, 2 + 2]);
     expect([lineIn(game, felled.after).cards.length, lineIn(game, felled.after).grabbedBy]).toEqual([1, first(felled.after)]);
     expect(first(felled.after)).not.toBe(him);
     // Nothing on the line drags nobody.
@@ -545,7 +552,7 @@ describe("Two Licences", () => {
   });
   // Regression (2026-12-23, a test player's F13): in hand it read "(26 now)", and added nothing, since its own flip made
   // the two kinds level.
-  it("Come At Me says in hand what it adds, with its own flip on the bar", () => {
+  it("Come At Me says in hand what it adds, with its own flip on the bar: level, nobody but the hit they close in with", () => {
     const S = plantHand(game, fightOf(game, fight("a2-fees"), [...STARTER, "come_at_me"], { difficulty: "hard", act: 2, hp: 60 }), ["come_at_me"]);
     const read = (tricks: readonly (readonly [number, Kind])[]) => {
       const s = tricksFor(S, tricks);
@@ -553,9 +560,10 @@ describe("Two Licences", () => {
       const says = v.view === "encounter" ? /\((\d+) now\)/.exec(v.hand[0]!.text ?? "")?.[1] : null;
       return [Number(says), viewOf(play(game, s, inHand(game, s, "come_at_me")[0]!).state).points.tricks - viewOf(s).points.tricks];
     };
-    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([0, 0]);
+    const { first } = lineTuning(game).closing;
+    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([first, first]);
     const [says, adds] = read(two);
-    expect(says, "and here it makes them uneven").toBeGreaterThan(0);
+    expect(says, "and here it makes them uneven").toBeGreaterThan(first);
     expect(adds).toBe(says);
   });
 });
