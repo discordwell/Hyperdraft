@@ -1,5 +1,5 @@
 {
-  "seed": 65,
+  "seed": 98,
   "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Drag yourself to the forest, to dig there for wood.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },

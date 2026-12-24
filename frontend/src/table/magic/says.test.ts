@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Card, Combat, Lane, MagicBoard } from './shape';
-import { countersSay, lifeSays, speedSays, throughSays } from './says';
+import { awayIn, countersSay, heldSays, lifeSays, speedSays, throughSays } from './says';
 
 const lane = (more: Partial<Lane> = {}): Lane => ({ attacker: 'rat', at: 'p1', blockers: [], dies: false, kills: [], through: 2, ...more });
 const board = (ask: string | null = null) => ({ you: { id: 'p1', life: 16 }, foe: { id: 'p2', life: 9 }, ask: ask && { kind: ask }, cards: { rat: { name: 'Rat' }, vivien: { name: 'Vivien Reid' } } }) as unknown as MagicBoard;
@@ -35,4 +35,14 @@ it('a counter says that it is in the numbers already', () => {
 it('speed says what it is for and how it goes on', () => {
   expect(speedSays(4, 'foe')).toBe('Speed 4, the most. What says “Max speed” works now.');
   expect(speedSays(2, 'foe')).toBe('Speed 2 of 4. It goes up once in each of their turns in which you lose life. At 4 what says “Max speed” on their cards works.');
+});
+
+it('an exiled card says whether it comes back, and when', () => {
+  const then = (card: Partial<Card>) => ({ cards: { elf: { name: 'Elf', ...card } } }) as unknown as MagicBoard, out = { kind: 'dies', from: 'foe.creatures', to: 'foe.exile' } as const;
+  expect(awayIn(then({ held_by: 'Seam Rip' }), 'elf', out)).toBe('It is gone for as long as Seam Rip is here.');
+  expect(awayIn(then({ returns: 'end' }), 'elf', out)).toBe('It goes, and comes back when this turn ends.');
+  expect(awayIn(then({}), 'elf', out)).toBe('It is exiled and does not come back.');
+  expect(awayIn(then({}), 'elf', { ...out, to: 'foe.graveyard' })).toBeUndefined();
+  expect(heldSays({ held_by: 'Deep-Cavern Bat' } as Card)).toBe('Held by Deep-Cavern Bat. It comes back when Deep-Cavern Bat leaves the table.');
+  expect(heldSays({} as Card)).toBeUndefined();
 });

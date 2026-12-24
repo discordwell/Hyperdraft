@@ -14,16 +14,23 @@ export const attackSays = (by: Who, n: number, blocked: Blocked): string => `${o
 
 export const sum = (parts: readonly Took[]): number => parts.reduce((all, p) => all + p.n, 0);
 
+/** "Hyena takes 6 and Monopoly takes 1.", or "Fat Cat gives 3 back."; three and more are counted first. */
+function cardsSay({ n, cards = [] }: Took): string {
+  const gives = n < 0, all = Math.abs(n), back = gives ? ' back' : '';
+  if (cards.length > 2) return `${cards.length} cards ${gives ? 'give' : 'take'} ${all}${back}: ${cards.map((c) => `${c.name} ${Math.abs(c.n)}`).join(', ').replace(/, (?=[^,]*$)/, ' and ')}.`;
+  return `${cards.map((c) => `${c.name} ${gives ? 'gives' : 'takes'} ${Math.abs(c.n)}${back}`).join(' and ') || `Cards ${gives ? 'give' : 'take'} ${all}${back}`}.`;
+}
+
 /** What takes it, thing by thing; what is smaller comes after. A card may give some back. */
 function each(parts: readonly Took[], who: Who, purse: Purse, blocked: Blocked): string[] {
   const other = who === 'you' ? 'foe' : 'you';
-  return parts.map(({ why, n }) => {
-    if (n < 0) return `Cards give ${-n} back.`;
+  return parts.map((part) => {
+    const { why, n } = part;
+    if (why === 'cards') return cardsSay(part);
     if (why === 'attack') return attackSays(other, n, blocked);
     if (why === 'rate') return `${ofWho(who)} next bill takes ${n}${purse.debt * purse.rate === n ? `: ${purse.debt} Debt at Rate ${purse.rate}` : ''}.`;
     if (why === 'due') return `The Debt of those who die takes ${n}.`;
-    if (why === 'dry') return `Drawing from an empty library takes ${n}.`;
-    return `Cards take ${n}.`;
+    return `Drawing from an empty library takes ${n}.`;
   });
 }
 

@@ -549,7 +549,8 @@ def _fire(w: Game, seat: int, threat: int) -> tuple[int, Optional[str]]:
     best: tuple[int, Optional[str]] = (threat, None)
     if not w.may_take(foe) or w.sides[seat].life <= 0:
         return 0, None
-    starts = [n for n in _powered(w, seat) if not n.over and n.ask is None]  # mana that the power has used is not lost with the stone
+    # Mana that the power has used is not lost with the stone. Whoever let it burn a second card may have fallen in the power's blow.
+    starts = [n for n in _powered(w, seat) if not n.over and n.ask is None and n.may_take(foe)]
     for stone in w.sides[foe].hearth:
         if stone.down:
             continue
