@@ -23,7 +23,7 @@ import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
-import { addsTo } from "../mechanics/train/forecast.ts";
+import { givenBy } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
@@ -202,16 +202,16 @@ export type Given = { readonly glyph: string; readonly n: number; readonly sure:
 /** What a pull may give, in the order a notch has room for it: what a card in the hand says of itself too, damage and Block first. */
 const GIVES = [["hit", "damage"], ["guard", "block"], ["draw", "draw"], ["energy", "energy"], ["heat", "heat"]] as const;
 
-/** What a pull adds to the turn only ended (forecast.ts `addsTo`), two things at the most; one that adds nothing says 0 damage. */
-export function givesOver(end: TurnAhead, pulled: TurnAhead | null): readonly Given[] {
-  const adds = pulled === null ? null : addsTo(end, pulled);
-  const all = GIVES.map(([glyph, of]) => ({ glyph, ...(adds?.[of] ?? { n: 0, sure: true }) }));
+/** What a pull gives in all (forecast.ts `givenBy`), two things at the most; one that gives nothing says 0 damage. */
+export function givesInAll(pulled: TurnAhead | null): readonly Given[] {
+  const by = pulled === null ? null : givenBy(pulled);
+  const all = GIVES.map(([glyph, of]) => ({ glyph, ...(by?.[of] ?? { n: 0, sure: true }) }));
   const some = all.filter((g) => g.n !== 0 || !g.sure).slice(0, 2);
   return some.length > 0 ? some : all.slice(0, 1);
 }
 
 /** A number of a turn ahead, as the page writes it: "≥14" for one that is so much or more, "?" where nothing is known. */
-export const countWords = (n: number, sure: boolean): string => (sure ? (n < 0 ? `\u2212${-n}` : String(n)) : n <= 0 ? "?" : `≥${n}`);
+export const countWords = (n: number, sure: boolean): string => (sure ? String(n) : n <= 0 ? "?" : `≥${n}`);
 
 // ---- one carriage's work ---------------------------------------------------------------------------------------------
 

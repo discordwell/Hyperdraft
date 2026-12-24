@@ -77,9 +77,9 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler b
 const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
 const listed = (xs: readonly string[]): string => xs.join(" and ");
 
-/** The signs a pull's notch has for what it adds, in words. */
+/** The signs a pull's notch has for what it gives, in words. */
 export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
-  `Adds ${listed(gives.map((g) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? "no" : `${g.sure ? "" : "at least "}${g.n < 0 ? `\u2212${-g.n}` : g.n}`)))}.`;
+  `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
 /** The signs on a notch for who falls by it, in words. */
 export const fellsLine = (fells: readonly string[]): string =>

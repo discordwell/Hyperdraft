@@ -94,8 +94,8 @@ export type CowsClimb = { readonly when: When; readonly card: number | null; rea
 export type Left = { readonly n: number; readonly sure: boolean };
 
 /**
- * What a turn's end comes to by a moment of it: the health gone of the foes who stand now, all of them together, as their
- * plates say it, the Block Daisy meets them with, and the cards, the energy and the Heat it brings her.
+ * What a turn's end comes to by a moment of it: the damage her side deals the foes who stand now, all of them together, the Block and the Heat Daisy has then over what she had as it began (below 0: what it cost her), and the
+ * cards and the energy it brings her.
  */
 export type Came = Readonly<Record<"damage" | "block" | "draw" | "energy" | "heat", number>>;
 
@@ -340,9 +340,10 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let unseen = false;
   let { mixed } = before;
   let blinded: Read["blinded"] = before.guess === null ? null : { ...before.guess, acted: false };
-  /** The health gone of the foes she has met that nothing of hers took: what one pays itself, and what one that leaves takes with it. */
-  let paid = 0;
-  const cameNow = (): Came => ({ damage: now.reduce((n, e) => n + e.hp - hp.get(e.uid)!, 0) - paid, block: es.enc.player.block, draw: s.next.draw, energy: s.next.energy, heat: s.heat });
+  /** The damage her side has dealt the foes who stood: not what one pays of its own health, nor what one that leaves takes with it, and no less for what another gives back. */
+  let damage = 0;
+  const had = { block: es.enc.player.block, heat: s.heat };
+  const cameNow = (): Came => ({ damage, block: es.enc.player.block - had.block, draw: s.next.draw, energy: s.next.energy, heat: s.heat - had.heat });
   const sureOf = (): Came => ({ ...cameNow(), block: 0, heat: 0 });
   let guessed: Came | null = before.guess === null ? null : { ...sureOf(), draw: 0, energy: 0 };
   let byFoes: Read["byFoes"] | null = null;
@@ -529,8 +530,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         }
         hp.set(e.unit.uid as number, Math.max(0, e.after));
         // What a foe pays of its own health (the Town for its models, and for the house it throws) nothing of hers dealt.
-        if (e.delta < 0 && e.by?.src !== "enemy") dealt(e.unit.uid as number, -e.delta);
-        else if (e.delta < 0 && known.has(e.unit.uid as number)) paid -= e.delta;
+        if (e.delta >= 0 || e.by?.src === "enemy") break;
+        dealt(e.unit.uid as number, -e.delta);
+        if (known.has(e.unit.uid as number)) damage -= e.delta;
         break;
       case "block":
         if (e.unit.unit === "player" && e.delta > 0 && top !== undefined) top.block += e.delta;
@@ -563,7 +565,6 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         arrives.push({ foe: e.enemy as number, key: String(e.def), came: e.hp });
         break;
       case "defeated":
-        if (e.how === "fled" && known.has(e.enemy as number)) paid += hp.get(e.enemy as number)!;
         hp.set(e.enemy as number, 0);
         if (known.has(e.enemy as number)) felled.set(e.enemy as number, !acts.some((a) => a.foe === (e.enemy as number)) ? "before" : e.how === "fled" ? "leaves" : "after");
         break;
@@ -817,26 +818,21 @@ function gainsOf(reads: readonly Read[]): Gains {
 }
 
 /**
- * What one end of the turn adds to another, each draw held against the same draw: Block by the time the foes act, all else
- * by the time the player acts again, as the plates and the counts say it. Regression (a player's look, 2026-12-24): damage
- * was counted no further than the foes' turn, and a Wide open that said 10 took 17, for the next turn's pass goes on
- * burning.
+ * What one end of the turn gives in all, never less than nothing: Block by the time the foes act, all else by the time the
+ * player acts again. Regressions: damage was counted no further than the foes' turn, and a Wide open that said 10 took 17,
+ * for the next turn's pass goes on burning (a player's look, 2026-12-24); it was said as what the pull adds to the turn only
+ * ended, and with a fitting that deals damage for the energy left over a HIGHBALL that dealt damage stood as "-4" (a
+ * stranger's look, 2026-12-24); and what the Company Town gives a model back was taken off it.
  *
  * Where something nobody can know comes into it (a foe in smoke, a card off the draw pile, a Cinder that may come up), it
- * is so much or more: the least of what is known by the foes' turn and of what the draws played come to. (A card nobody
- * knows can still do by itself what the pull would have added.) Nothing is known where the end it adds to is not known even
- * that far.
+ * is so much or more: the least of what is known by the foes' turn and of what the draws played come to.
  */
-export function addsTo(end: TurnAhead, pulled: TurnAhead): Readonly<Record<keyof Came, Left>> {
-  const [a, b] = [end.gains, pulled.gains];
-  const draws = Array.from({ length: Math.max(a.on.length, b.on.length) }, (_, i) => [a.on[i % a.on.length]!, b.on[i % b.on.length]!] as const);
+export function givenBy({ gains: { on, sure } }: TurnAhead): Readonly<Record<keyof Came, Left>> {
   return each((k) => {
-    if (!a.sure.foes) return { n: 0, sure: false };
-    const by = draws.map(([x, y]) => y.foes[k] - x.foes[k]);
-    if (!b.sure.foes) return { n: Math.min(...by), sure: false };
-    const next = draws.map(([x, y]) => y.next[k] - x.next[k]);
-    const sure = (k === "block" || (a.sure.next && b.sure.next)) && next.every((n) => n === next[0]);
-    return sure ? { n: next[0]!, sure } : { n: Math.min(...by, ...next), sure };
+    const [by, next] = (["foes", "next"] as const).map((at) => on.map((x) => Math.max(0, x[at][k]))) as [number[], number[]];
+    if (!sure.foes) return { n: Math.min(...by), sure: false };
+    const known = (k === "block" || sure.next) && next.every((n) => n === next[0]);
+    return known ? { n: next[0]!, sure: true } : { n: Math.min(...by, ...next), sure: false };
   });
 }
 

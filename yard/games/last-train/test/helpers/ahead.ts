@@ -58,23 +58,21 @@ export function done(game: Game, before: GameState, payload: string) {
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
   const came = new Map<number, number>();
-  const stood = encOf(before)!.enemies.map((e) => [e.uid as number, e.hp] as const);
-  /** The health her side has taken of all who stood, so far. */
-  const damage = (): number => stood.reduce((n, [uid, had]) => n + had - hp.get(uid)!, 0) - paid;
-  /** What of it nothing of hers took: what the Town pays of its own health, and what one that leaves takes with it. */
-  let paid = 0;
-  /** As the foes begin to act, or the fight is over: that, and Daisy's Block; and how many carriages the lever set alight. */
-  const by = { damage: 0, block: encOf(before)!.player.block };
+  const stood = new Set(hp.keys());
+  /** The damage her side has dealt all who stood, so far: not what the Town pays of its own health, and no less for what a foe gives back. */
+  let damage = 0;
+  /** As the foes begin to act, or the fight is over: that, and the Block Daisy has over what she had; and how many carriages the lever set alight. */
+  const by = { damage: 0, block: 0 };
   let theirs = false;
   let lit = 0;
   for (const e of fightEvents) {
     if (e === "foes") {
       theirs = true;
-      by.damage = damage();
+      by.damage = damage;
       continue;
     }
     if (e !== "act" && !theirs) {
-      if (e.e === "block" && e.unit.unit === "player") by.block = e.after;
+      if (e.e === "block" && e.unit.unit === "player") by.block = e.after - encOf(before)!.player.block;
       if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
     }
     if (e === "act") {
@@ -84,22 +82,21 @@ export function done(game: Game, before: GameState, payload: string) {
     }
     if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
     if (e.e === "mech" && e.ev === "standsUp") stands = e.n;
-    if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && e.by?.src === "enemy" && hp.has(e.unit.uid as number)) paid -= e.delta;
+    if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && e.by?.src !== "enemy" && stood.has(e.unit.uid as number)) damage -= e.delta;
     if (e.e === "hp" && e.unit.unit === "enemy" && hp.has(e.unit.uid as number)) hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "arrived") came.set(e.enemy as number, e.hp);
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
     if (e.e === "defeated" && hp.has(e.enemy as number)) {
-      if (e.how === "fled") paid += hp.get(e.enemy as number)!;
       hp.set(e.enemy as number, 0);
       felled.set(e.enemy as number, !acted.has(e.enemy as number) ? "before" : e.how === "fled" ? "leaves" : "after");
     }
   }
-  if (!theirs) by.damage = damage();
+  if (!theirs) by.damage = damage;
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, damage: damage(), lit, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, damage, lit, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
