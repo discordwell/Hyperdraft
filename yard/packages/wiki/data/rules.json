@@ -529,7 +529,7 @@
     {
       "n": 29,
       "section": "2.3",
-      "text": "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
+      "text": "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any symbol they showed, or for a Hunch's wilds, you get 1 wild, which is placed on the case, whatever the optional step took and whatever a Fill put there this turn.",
       "order": false,
       "terms": [
         "Floor"
@@ -657,7 +657,7 @@
     {
       "n": 43,
       "section": "2.4",
-      "text": "When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96).",
+      "text": "When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96); what you have that happens whenever a step fills happens then too.",
       "order": false,
       "terms": [],
       "cites": [
@@ -899,7 +899,7 @@
     {
       "n": 71,
       "section": "2.6",
-      "text": "A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.",
+      "text": "A card that targets an enemy can be played only while an enemy is on the board, unless it also gives you something (Block, a card, energy, Grit): then it can be played with nobody there, for that alone. A card without a target can always be played.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1328,7 +1328,7 @@
     {
       "n": 118,
       "section": "2.11",
-      "text": "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.",
+      "text": "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that still pays its gold and its relic but gives 3 cards to choose from instead of 5, and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.",
       "order": false,
       "terms": [
         "vanishes",
@@ -1400,7 +1400,7 @@
     {
       "n": 126,
       "section": "2.12",
-      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock on every visit.",
+      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock after a visit where you bought something, and with each new act.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1613,7 +1613,7 @@
     {
       "n": 150,
       "section": "2.15",
-      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant, so the profile never changes what a seed deals.",
+      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant. The cases met last time are kept back, so the same seed can open on others; the cards and the odds never change by it.",
       "order": false,
       "terms": [
         "profile"
@@ -1673,7 +1673,7 @@
     {
       "n": 157,
       "section": "2.9",
-      "text": "A card that \"becomes Paired\" as you draw it is the drawn card only, not the card to its left that it pairs with, so Matchbook gives Block once per draw.",
+      "text": "A card you draw that pairs with the one to its left counts as one card that \"becomes Paired\", so Matchbook gives its Block once; a card in your hand that something makes Paired, or that comes back to it Paired, counts too.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1885,7 +1885,7 @@
     {
       "n": 180,
       "section": "2.5",
-      "text": "The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.",
+      "text": "The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once; while beaten people lie there who will get up, a wave with a turn of its own waits for that turn.",
       "order": false,
       "terms": [],
       "cites": []

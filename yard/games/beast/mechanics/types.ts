@@ -453,7 +453,7 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
  * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
- * egg is one of them from then on (index.ts `layEgg`); their n is read by nobody.
+ * egg is one of them from then on (port.ts `layEgg`); their n is read by nobody.
  */
 export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
 export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
@@ -617,8 +617,13 @@ export type CageState = {
   through?: number[];
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
-  /** Cards drawn this turn beside the deal's five, whatever drew them: the port's `draw` counts them (Extra! Extra!). */
+  /**
+   * The extra cards (Extra! Extra!, Check the Locks): every card that came to his hand this turn beside the deal's five,
+   * whoever brought it. The port counts them (`extra`), and the turn's start those that came before the first deal.
+   */
   drawn: number;
+  /** The cards things took from his hand this turn, by uid: one that comes back the same turn is no extra card. */
+  tookNow?: number[];
   /** Cards played this turn whose Loud landed at Party Popper's size or more (`popperLoud`): it draws at the `popperNth`. */
   popperCount: number;
   /**
@@ -866,10 +871,12 @@ export type CagePort = {
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
+  /** Half of all a thing has goes into an egg of its own at the end of the row (cage/foes/scp_3199.ts). */
+  readonly layEgg: (uid: number) => void;
   /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */
   readonly handToBox: (box: CardUid[]) => void;
-  /** The cards of the box go back to his hand (box.ts). */
-  readonly fromBox: (uids: readonly CardUid[]) => void;
+  /** The cards of the box go back to his hand (box.ts); the last `kept` of them are the hand he kept, and no extra cards. */
+  readonly fromBox: (uids: readonly CardUid[], kept: number) => void;
 };
 
 /**

@@ -71,6 +71,8 @@ export type Rule =
   | "asOne"
   /** Every card is free, all but Powers burn, and the energy of each turn goes as it starts. Every third card happens twice, counted on from turn to turn with n 1. */
   | "boats" | "third"
+  /** What is aimed at one foe goes to every foe while the energy left counts as 1; with n 1, on 2 as well. */
+  | "beam"
   /** Hits do n more for each Bleeding on the foe. What is set for next turn happens n times. */
   | "red" | "waves"
   /** The rest are relics, by name. */

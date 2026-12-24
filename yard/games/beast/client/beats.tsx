@@ -166,10 +166,15 @@ function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
 }
 
-/** An egg comes out of the one that laid it (mechanics/cage/foes/scp_3199.ts; 2026-12-24), at its feet. */
-function outOfItsMother(cue: EventCue): { readonly out?: WayOut } {
-  const lays = earlier(cue).flatMap((x) => signIn(x) ?? []).at(-1);
-  return lays?.kind === "lays" ? { out: { of: thingFigure(lays.foe), laid: true } } : {};
+/**
+ * An egg comes out of the one that laid it (mechanics/cage/foes/scp_3199.ts; 2026-12-24), at its feet. The one that is there
+ * as the fight opens on Hard was laid before he came, and told by no sign: it comes out of the one that comes in with it.
+ */
+function outOfItsMother(e: Of<"arrived">, cue: EventCue): { readonly out?: WayOut } {
+  const before = earlier(cue);
+  const lays = before.flatMap((x) => signIn(x) ?? []).at(-1);
+  const mother = lays?.kind === "lays" ? lays.foe : e.def === actTwoThingId("scp_3199") ? before.flatMap((x) => (x.e === "arrived" && x.def === e.def ? [x.enemy as number] : []))[0] : undefined;
+  return mother === undefined ? {} : { out: { of: thingFigure(mother), laid: true } };
 }
 
 /** The Doorman's first form as the step opens, which his second is once his cell is open. */
@@ -1350,7 +1355,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.def === BOSSES_LATER.enemies.scp3125 && at.level !== "off") return [hold(INTO_THE_LIGHT, at)];
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
-      const laid = outOfItsMother(cue);
+      const laid = outOfItsMother(e, cue);
       if (laid.out !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...laid }];
       // SCP-2317 comes up in the open cage, a figure of the stage that no entrance of the stage's own brings (chained.tsx `huge`).
       if (staysIn(e.def as string)) return [{ beat: "sound", sound: "cage.rattle" }, ...(at.level === "off" ? [] : [hold(RISE_MS + 300, at)])];

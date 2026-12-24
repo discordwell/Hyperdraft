@@ -133,7 +133,6 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const chosen = useSnap().selected;
   // Chosen by a key, a card stands up though the pointer rests on another.
   useEffect(() => {
-    dragOf(store).lifted(chosen);
     const yields = chosen !== null && chosen !== places.pointed();
     places.yields(yields);
     // What the pointed one says would lie on the chosen one's cost and name (played, 2026-12-24).

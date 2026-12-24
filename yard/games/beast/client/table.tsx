@@ -45,7 +45,7 @@ import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesO
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
-import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale, look, reachDrawn } from "./art.tsx";
+import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale, look } from "./art.tsx";
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
 import type { OfCard } from "./card-now.ts";
@@ -616,7 +616,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; /** In the cage with a part of it out over the top: how wide its body is to either side of its place, and how high it is without that part (skin/reach.ts `CAST_LIES`). */ readonly lies?: { readonly reach: number; readonly low: number; readonly least: number; readonly whole?: true; readonly out?: number }; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; /** How many like it stand side by side in the cage, more of them behind those (shares.ts `cagedLines`). */ readonly heaps?: number; /** How many signs its next move has at the most, where it is more than one (its peck and its egg). */ readonly marks?: number; readonly place?: "front" | "back" | "alone" | "door" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** In the cage with a part of it out over the top: how wide its body is to either side of its place, and how high it is without that part (skin/reach.ts `CAST_LIES`). */ readonly lies?: { readonly reach: number; readonly low: number; readonly least: number; readonly whole?: true; readonly out?: number }; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; /** How many like it stand side by side in the cage, more of them behind those (shares.ts `cagedLines`). */ readonly heaps?: number; /** How many signs its next move has at the most, where it is more than one (its peck and its egg). */ readonly marks?: number; readonly place?: "front" | "back" | "alone" | "door" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -632,7 +632,7 @@ export function weightOf(def: string, g: Game = game): Weight {
  */
 export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
-  const size = { scale: figureScale(key), reach: figureReach(key), right: figureRight(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key), ...(CAST_LIES[key] === undefined ? {} : { lies: CAST_LIES[key] }) };
+  const size = { scale: figureScale(key), reach: figureReach(key), right: figureRight(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", ...(CAST_LIES[key] === undefined ? {} : { lies: CAST_LIES[key] }) };
   if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "door" };
   // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
   return enemy === BOSSES_LATER.enemies.scp3125 || isRisen(enemy) ? { ...size, place: "alone" } : size;
@@ -2206,10 +2206,11 @@ export function enemyShown(e: EnemyView, v: Presented | null): EnemyView {
  * A thing's line as the replay has folded it: its Fright from the nerve it has left in the presented view, and its panic
  * only while it is at its nerve (Fright past its nerve is only ever on a thing at its nerve: a replay that has folded a
  * burst's calm shows none). Regression (round 1's looker-screen, 2026-12-12): in a burst the moth's plate held the calm's
- * nerve with the panic the burst had already taken, "7/8" with "+3", for 2.2 s.
+ * nerve with the panic the burst had already taken, "7/8" with "+3", for 2.2 s. Nor is it ever under none: SCP-3199 comes
+ * in on Hard with half of it in its egg (2026-12-24), and the replay tells of the whole of it first.
  */
 export function thingNow(x: CageThing, e: Pick<EnemyView, "hp"> | null): CageThing {
   if (e === null) return x;
   const panic = e.hp > 0 ? 0 : x.panic;
-  return { ...x, fright: x.nerve - e.hp + panic, panic };
+  return { ...x, fright: Math.max(0, x.nerve - e.hp) + panic, panic };
 }

@@ -41,10 +41,11 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   runRiskTurnEnd(es, payload, heard);
 }
 
-/** How many cards a turn's draw is before what anything you hold adds: the game's number, or its deal's (content `DealRules` draws). */
-function drawOf(es: EncSim, chassis: number): number {
+/** How many cards this turn's draw is before the modules size it: the game's number, or its deal's (content `DealRules` draws), and what anything you hold adds. */
+export function drawBeforeRoom(es: EncSim): number {
   const deal = dealRule(es.game, "draws");
-  return deal === undefined ? chassis : es.enc.turn === 1 ? deal.first : deal.later;
+  const chassis = deal === undefined ? es.game.content.tuning.draw : es.enc.turn === 1 ? deal.first : deal.later;
+  return Math.max(0, chassis + staticTotal(es, "drawPerTurn"));
 }
 
 /**
@@ -77,7 +78,7 @@ export function startPlayerTurn(es: EncSim): void {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
+    drawCards(es, mechDraw(es, drawBeforeRoom(es)), drunkChances(enc.turnState.drunkRead, tuning));
     // A full hand draws nothing, and the cards a case lays out lie there all the same.
     turnUp(es);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
@@ -183,10 +184,9 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     log.close();
     return false;
   }
-  const room = hasStatic(es, "roomCarry") ? spendLimit(es) : 0;
-  const before = enc.turnState.spentNow?.length ?? 0;
+  // What the payload itself spends counts toward the limit (rule 7: a card with Both does not).
+  const left = hasStatic(es, "roomCarry") ? spendLimit(es) - (parseSpendPayload(payload)?.spend.length ?? 0) : 0;
   runTurnEnd(es, payload);
-  const left = room - ((enc.turnState.spentNow?.length ?? 0) - before);
   if (left > 0) enc.roomLeft = left;
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
@@ -239,16 +239,16 @@ const NOWHERE: SentTo = {};
  * The spend as an end-turn payload (mechanic.ts): the cards spent as a set, ascending uids joined by commas, each with
  * "@" and the step it was put on, if any, and ":opt" when an open optional step takes symbols first (rule 42): "4,9",
  * "4,9:opt", "4@the_night_gate,9", "". The first game's defining module reads it; the examples' spend form and its tests
- * write it.
+ * write it. `asPut`: in the order given, where the last of them counts (run/off-duty.ts `closerCounts`).
  */
-export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE): string {
-  const cards = [...spend].sort((a, b) => a - b);
+export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = NOWHERE, asPut = false): string {
+  const cards = asPut ? [...spend] : [...spend].sort((a, b) => a - b);
   return `${(sent === NOWHERE ? cards : cards.map((c) => (sent[c] === undefined ? c : `${c}@${sent[c]}`))).join(",")}${optionalFirst ? ":opt" : ""}`;
 }
 
 /** The end of the turn with this spend. */
-export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE): Action {
-  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent) };
+export function spendAction(spend: readonly CardUid[], optionalFirst = false, sent: SentTo = NOWHERE, asPut = false): Action {
+  return { t: "endTurn", payload: spendPayload(spend, optionalFirst, sent, asPut) };
 }
 
 const UID_TEXT = new RegExp("^[1-9][0-9]{0,8}$");

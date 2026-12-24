@@ -109,6 +109,10 @@ describe("the run's page on Hard", () => {
     const harder = Object.values(game.content.enemies).filter((e) => saysOf(e.id, true) !== saysOf(e.id, false));
     expect(harder.length).toBeGreaterThan(0);
     for (const e of harder) expect(said).toContain(`${e.name}: ${saysOf(e.id, true)}`);
+    // SCP-3199, whose hover says the same on both: what it has done as the fight opens there (2026-12-24), here and on its own page.
+    const egg = "Its first egg is there as the fight opens, so there are two of them on turn one.";
+    expect(parts.find((p) => p.act === 2)!.lines).toContain(`SCP-3199: ${egg}`);
+    expect(enemyParts(game, "beast_a2_scp_3199").flatMap((p) => p.lines)).toContain(`On Hard: ${egg}`);
     // The manual tells nothing past Act 1, and the run's page folds the last act: both go by the part's act.
     for (const p of parts) expect(p.title).toBe(`On Hard in Act ${p.act}`);
   });
@@ -157,7 +161,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
-    expect(blows("beast_a3_gate_chains")).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf("chains").blow} harder once he has come back.`]);
+    for (const way of ["chains", "fire"] as const) expect(blows(`beast_a3_gate_${way}`)).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf(way).blow} harder once he has come back.`]);
   });
 });
 

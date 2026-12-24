@@ -49,8 +49,8 @@ import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
 import { type Kept, keptRun, openRunStore } from "./run-store.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
-import { PageDied } from "./page-up.ts";
-import { UNDO, undoHolds } from "./undo-holds.ts";
+import { PageDied, openUp } from "./page-up.ts";
+import { named, undoHolds } from "./undo-holds.ts";
 import { readWiki } from "./wiki-open.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
@@ -61,6 +61,9 @@ const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "w
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
+/** How long a page opened a second time may take to come up, and how many times as long as at its first opening on top of that. */
+const AGAIN_MS = 15_000;
+const AGAIN = 5;
 const SIZE = "1440x900";
 /** The most ways on pressed, one after another, before the page is taken to have none that leads to the action. */
 const PANELS = 8;
@@ -182,13 +185,14 @@ const PLANTS: Readonly<Record<string, () => void>> = { leaving: plantLeavingThro
  * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
  * gathers the files the page asked for in vain: it goes on without a picture its build does not carry, and says nothing.
  */
-async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: (() => void) | null, own: boolean, flat: boolean, absent: Set<string>): Promise<Played> {
+async function play(browser: Browser, dist: string, client: Client, seed: number, newPick: () => Pick, plant: (() => void) | null, own: boolean, flat: boolean, absent: Set<string>): Promise<Played> {
   const e = client.engine;
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
   const page = await ctx.newPage();
   const kept = await openRunStore();
-  await page.route("**/runlog", async (route) => route.fulfill({ status: await kept.take(route.request().postData()) }));
+  // The server takes the record: a page with a route of the test's keeps nothing in the browser's cache.
+  const site = await serve(0, dist, (body) => kept.take(body));
   if (flat) await page.addInitScript(no3d);
   if (plant !== null) await page.addInitScript(plant);
   const logged: string[] = [];
@@ -261,7 +265,14 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
     try {
-      await startRun(page, url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular" });
+      // Opened, and opened again: the run is played as most people play, with the scripts in the browser's cache. The pages of undo-holds.ts are first openings.
+      // Every title answered no press after a reload in Chromium for four hours, and nothing here had opened a page twice (2026-12-24).
+      const [t0, title] = [performance.now(), `${site.url}index.html?hooks=1`];
+      await openUp(page, title);
+      const back = await openUp(page, title, AGAIN_MS + AGAIN * (performance.now() - t0)).then(() => null, (x: unknown) => x);
+      if (back instanceof PageDied) throw back;
+      if (back !== null) return await found("stuck", `opened once it comes up, and opened again, as by whoever comes back, it never does: its title answers no press. The browser has the page's files at hand then and may run them in another order (${words(back)})`);
+      await startRun(page, site.url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular" });
       await told("instant", "off");
     } catch (x) {
       if (!(x instanceof PageDied)) return await found("stuck", `the page did not start a run: ${words(x)}`);
@@ -404,7 +415,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       parted = true;
       logged.push(`the page plays another run than the rules do from the same seed, so no recorded run of it can be read back: ${when}, ${d}. A page built before the rules were last changed is one way, an order the build changes another (the names of an \`import *\`)`);
     };
-    const canUndo = async (): Promise<boolean> => (await page.locator(UNDO).count()) > 0;
+    const canUndo = async (): Promise<boolean> => (await (await named(page, "undo")).count()) > 0;
     let undone = 0;
     /** How the run ended, where a step the page took by itself ended it. */
     let gone: "won" | "lost" | null = null;
@@ -415,7 +426,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     const takeBack = async (key: ActionKey, before: S): Promise<{ readonly wrong: string | null; readonly stops: string | null }> => {
       undone++;
       const was = await revisionOf(page);
-      const pressed = await page.locator(UNDO).first().click({ timeout: 10_000 }).then(() => null, words);
+      const pressed = await (await named(page, "undo")).first().click({ timeout: 10_000 }).then(() => null, words);
       await still(page, WAIT_MS);
       await pastPanels(page);
       if ((await revisionOf(page)) === was) return { wrong: `UNDO was pressed after ${key} and took nothing back${pressed === null ? "" : ` (${pressed})`}`, stops: null };
@@ -518,6 +529,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     if (byItself.size > 0) notes.push(`the page took steps by itself, which nobody pressed here, and was followed by its run's own record: ${[...byItself].join(", ")}`);
     if (plain.size > 0) notes.push(`an upgraded card has a small + right behind its name, wherever it stands: ${[...plain].map(([kind, name]) => `none on "${name}" on ${kind}`).join("; ")}`);
     await ctx.close();
+    site.close();
     kept.close();
   }
 }
@@ -578,7 +590,7 @@ async function main(argv: readonly string[]): Promise<number> {
         const absent = new Set<string>();
         const flat = await drawsSlowly(browser);
         const [p, undo] = await Promise.all([
-          play(browser, server.url, client, run.seed, run.newPick, plant, own, flat, absent),
+          play(browser, dist, client, run.seed, run.newPick, plant, own, flat, absent),
           undoHolds(browser, server.url, client.engine, run, { flat, size: sizeOf(SIZE), waitMs: WAIT_MS, plant }),
         ]);
         if (!browser.isConnected()) {

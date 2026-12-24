@@ -273,6 +273,8 @@ export type WordEntry = Entry & {
   readonly sign?: string;
   /** What it means without another of the game's words in it, in one or two sentences. */
   readonly plain?: string;
+  /** Everybody knows it once a fight or two is over: its own page says it, and the box beside a card or a stop leaves it out. */
+  readonly known?: true;
   readonly short: Marked;
   /** The rules of it to the letter, a line each. */
   readonly exact?: readonly Marked[];
@@ -287,7 +289,8 @@ export type WordEntry = Entry & {
 };
 
 export type DeckEntry = Entry & { readonly line: string; readonly text?: readonly Marked[]; readonly cards: readonly { readonly id: string; readonly n: number }[]; readonly pic?: Pic };
-export type PageEntry = Entry & { readonly text: readonly Marked[] };
+/** `pic`: a picture of whom or what it is about. `under`: the head it is listed under at the end of how to play, "Who you meet". */
+export type PageEntry = Entry & { readonly text: readonly Marked[]; readonly pic?: Pic; readonly under?: string };
 
 /** A small question with its answer, on the page of what it is about. */
 export type Ask = { readonly id: string; readonly on: Address; readonly q: string; readonly a: Marked; /** Other ways to ask the same. Nothing shows them. */ readonly also?: readonly string[] };
