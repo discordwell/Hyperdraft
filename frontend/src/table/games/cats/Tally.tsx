@@ -32,21 +32,19 @@ export function useEnd(at: Layout, board: CatsBoard, { over }: BoardProps<CatsBo
       if (winner) callOff = endScene(room, winner, at, wakes);
       else if (counted) callOff = acrossScene(room, at, wakes);
     };
+    const told = () => {
+      goOn('told');
+      toldScene(room, winner, at, counted);
+      after(HELD_MS, falls);
+    };
+    // One after the other, each from when the one before it came: on a slow machine the last tick would be heard after the end.
     if (still()) after(420, falls);
-    else {
-      const told = counted ? COMES_MS + count.ms : 0;
-      if (counted) {
-        after(COMES_MS, () => {
-          goOn('counts');
-          countsScene(count, board, at);
-        });
-        after(told, () => {
-          goOn('told');
-          toldScene(room, winner, at);
-        });
-      } else toldScene(room, winner, at, false);
-      after(told + HELD_MS, falls);
-    }
+    else if (counted) after(COMES_MS, () => {
+      goOn('counts');
+      countsScene(count, board, at);
+      after(count.ms, told);
+    });
+    else told();
     return () => {
       timers.forEach(clearTimeout);
       callOff();
