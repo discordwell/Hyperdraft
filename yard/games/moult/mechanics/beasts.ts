@@ -419,7 +419,8 @@ const rulesAt = (a: At, are: (rule: RuleOf<Rule>, r: Rule) => boolean): readonly
 /** What it carries of its own rule now, beside the rule itself, and its rules that rest. */
 function marks(a: At): FoeTrait[] {
   const out: FoeTrait[] = [...smellsNow(a), ...rulesAt(a, (rule, r) => rule.rests?.(a, r) === true && rule.over?.(a, r) !== true).flatMap((r) => traitsOf([r]).map((t): Resting => ({ ...t, rests: true })))];
-  ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
+  // Two rules may hold it at the same quarter, as they do the Dowager's last size: that is told once.
+  ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? []).filter((t) => t.id !== "keeps" || !out.some((was) => was.id === "keeps"))));
   // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
   if (a.s.unwound?.includes(a.e.uid) === true) return out.filter((t) => t.id !== "next");

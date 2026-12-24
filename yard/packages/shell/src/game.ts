@@ -28,6 +28,7 @@ import type { HandMoves } from "./ui/hand/way.ts";
 import type { NumberLook, StampLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
+import type { TextSize } from "./theme/text.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
@@ -38,7 +39,7 @@ import type { Begins } from "./session/way.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
-export type { RunKept, RunSaid };
+export type { RunKept, RunSaid, TextSize };
 export type { DesignBox, FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
@@ -287,6 +288,8 @@ export type Settings = {
   readonly motion: MotionSetting;
   /** Label mode: each glyph's name printed under it, for a player who wants words. */
   readonly labels: boolean;
+  /** How large the words stand (theme/text.ts). */
+  readonly text: TextSize;
   /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
@@ -298,7 +301,7 @@ export type Settings = {
   readonly effects: number;
 };
 
-export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
+export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, text: "normal", record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
@@ -1194,6 +1197,11 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /**
+   * How high its drawings stand, in its own height, for one whose pictures show more than itself: somebody who stands on
+   * it, whom a stage of the game's own (`Theatre`) puts there. Absent: they are as high as it is.
+   */
+  readonly drawn?: number;
   /** How it lies on the ground where it fell, for one that is `down` and has no drawing of itself lying. Its `feet` are where it lies. */
   readonly lies?: Lies;
   /**
@@ -1422,7 +1430,8 @@ export type StageTable = {
   readonly bleeds?: true;
   /**
    * The pages the stage stands on (`Views.stage` is asked for a scene on each), one stage across all of them, so what
-   * moves on it goes on moving from page to page. Absent: the fight alone.
+   * moves on it goes on moving from page to page. Absent: the fight alone. None (`[]`): a game that draws its fights in its
+   * own page and says so, for which no stage is fetched: 170 KB of canvas had the line before such a game's own pictures (2026-12-24).
    */
   readonly pages?: readonly PageKind[];
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */

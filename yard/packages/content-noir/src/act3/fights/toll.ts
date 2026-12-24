@@ -25,7 +25,7 @@ const gate = (id: string, name: string, at: number): CaseStepDef => step(id, nam
 const people: readonly EnemyDef[] = [
   {
     id: GATEKEEPER, name: "The Man at the Gate", acts: [3], role: "hostage", hp: 1, untouchable: true, triggers: [],
-    traits: [{ id: "behind_the_bars", name: "Behind the bars", says: "You can't reach him. What he takes, he keeps." }],
+    traits: [{ id: "not_yours_to_hit", name: "Behind the bars", says: "You can't reach him. What he takes, he keeps." }],
     pattern: cycle([], [stoppedBy({ gold: PRICE, more: DEARER, orCard: true }, action("the_toll", "The Toll", [attack({ base: TOLL, per: RISES, of: { count: "turn" } })], "flame"))]),
   },
 ];

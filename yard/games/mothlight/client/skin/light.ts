@@ -17,6 +17,8 @@ export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 export const AHEAD = "ahead", PLACES = "places";
 /** The lanterns offered to a new run, by name, for a body of each to be there as they are. */
 export const WARES = "wares";
+/** The lantern the run began with, by name: it is in Pip's hand for the whole of it. */
+export const HOLDS = "holds";
 /** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
 export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
 /** In a cove he sits, sleeps or works; before what is in the dark water he stands. */

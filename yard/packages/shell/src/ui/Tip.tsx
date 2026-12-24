@@ -46,6 +46,8 @@ import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
+import { asText } from "../theme/text.ts";
+import { useTextPx } from "./text-px.ts";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -1466,7 +1468,8 @@ export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: numb
 /**
  * The attribute of a part of the page that says where the words of what is in it stand (`placeAt`): `"side"`, beside it at its
  * own top, left of it before right; `"foot 552"`, over what they explain with their foot at that height of the page, in design
- * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do.
+ * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do,
+ * unless they would hide more of what is kept clear there than between those two, or at the page's foot (`placeLeast`).
  */
 export const TIP_STANDS = "data-tip-stands";
 
@@ -1485,6 +1488,21 @@ export function placeAt(says: string | null, anchor: Box, part: Box, tip: { read
   // Over it; else to a side by the least that leaves clear what is.
   const xs = [mid, ...kept.flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to, x))).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
   return xs.map((x) => ({ x, y })).find(free) ?? null;
+}
+
+/**
+ * Of `other` and the best places between the two a part says (`"foot 552 10 390"`), the one that hides least of what is kept clear: words too
+ * tall for the room over that height stand on what lies under it there, sooner than on what she weighs them against, and at the page's own foot
+ * where that hides less by more than a tenth of a part. Regression (2026-12-24, on a phone, a finger held on RIDE ON): its explanation lay over
+ * two of the three LANDs and the bars, and by a place's own thing over the price of landing on that.
+ */
+export function placeLeast(says: string | null, anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], other: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
+  const [way, foot, from, to] = (says ?? "").split(" ").map((x, i) => (i === 0 ? x : Number(x))) as [string, number?, number?, number?];
+  if (way !== "foot" || foot === undefined || from === undefined || to === undefined || anchor.y < foot - GAP) return other;
+  const y = Math.max(GAP, Math.min(foot, room.h - GAP) - tip.h), low = Math.max(GAP, room.h - GAP - tip.h), mid = anchor.x + anchor.w / 2 - tip.w / 2;
+  const weigh = (at: { readonly x: number; readonly y: number }): number => hidesWhole({ ...at, ...tip }, clear) + (meets({ ...at, ...tip }, anchor) ? WHOLE : 0) + (at.y === low && low !== y ? WHOLE / 10 : 0);
+  const xs = [mid, ...[anchor, ...clear].flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to - tip.w, x))), near = [y, low].flatMap((top) => xs.map((x) => ({ x, y: top })));
+  return near.reduce((a, b) => (weigh(b) < weigh(a) ? b : a), other);
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1677,12 +1695,12 @@ export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonl
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
-  const { ups, part } = props;
+  const { ups, part } = props, px = useTextPx();
   // Beside its words the card's own name, with its mark of an upgrade, says what it is.
   const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
   const upgrades = ups !== null && ups.length > 0 && (
     <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
         {said}
       </div>}
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
@@ -1692,8 +1710,8 @@ function CardSection(props: { /** One part of it, where a slip has the two besid
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && wordsOf(props.face) !== "" && (
-        <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
+        <div data-explain-words="" style={{ fontSize: props.phone ? asText(PHONE.rules + 1) : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <RulesText text={wordsOf(props.face)} size={px(props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm)} tips={true} names="after" />
         </div>
       )}
       {ups?.length === 0 && (
@@ -1711,7 +1729,7 @@ const PAD = { y: 7, x: 10 } as const;
 /** A slip's edge has none: its band and its body keep their own. */
 const NO_PAD = { y: 0, x: 0 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
-const HINT = "min(var(--fs-xs), 14px)";
+const HINT = `min(var(--fs-xs), ${asText(14)})`;
 /**
  * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
  * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
@@ -2129,7 +2147,7 @@ export function TipLayer() {
         const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
         const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
         const says = root.el.closest(`[${TIP_STANDS}]`), its = says === null ? null : placeAt(says.getAttribute(TIP_STANDS), anchor, rel(says.getBoundingClientRect()), size, room, clear);
-        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeLeast(says === null ? null : says.getAttribute(TIP_STANDS), anchor, size, room, clear, placeSparing(anchor, size, room, clear, spare(), beside)));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;

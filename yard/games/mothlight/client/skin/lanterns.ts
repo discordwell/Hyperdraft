@@ -3,46 +3,12 @@
 // by a fire of its own that it is told by across the water: a spark, a flame, coals, a red glass, a lens that goes round.
 
 import * as THREE from "three";
-import type { Build, Finish, Kit, Model, P2, Paint, Part } from "./foes/kit.ts";
-import { TAU, assemble, bronze, clamp, fade, gold, ink, lit, mix, sides, times } from "./foes/kit.ts";
+import type { Build, Paint } from "./foes/kit.ts";
+import { TAU, bronze, clamp, fade, gold, ink, lit, sides, times } from "./foes/kit.ts";
+import { FIRE, brass, cold, coldEdge, darkIron, darkTin, darkWood, facets, flame, flameEdge, handle, heart, iron, pane, paper, slate, tin, warmPane, wood } from "./finds/stuff.ts";
+import type { Body } from "./finds/stuff.ts";
 
 const { sin, cos, abs, max, PI } = Math;
-/** The lamp of the kit that is its fire. */
-export const FIRE = 2;
-
-const iron: Finish = ["#56658c", 0.62, 0.36, 0.05], darkIron: Finish = ["#27304c", 0.5, 0.42, 0.03], tin: Finish = ["#2fa39b", 0.32, 0.3, 0.07], darkTin: Finish = ["#135a62", 0.34, 0.36, 0.04];
-const wood: Finish = ["#8a5438", 0.08, 0.62, 0.05], darkWood: Finish = ["#4c2b26", 0.08, 0.66, 0.03], slate: Finish = ["#8492b4", 0.12, 0.6, 0.05], paper: Finish = ["#f2e6cc", 0.02, 0.8, 0.12];
-const pane: Finish = ["#bfe3ff", 0.2, 0.08, 0.02], warmPane: Finish = ["#ffe2b0", 0.2, 0.08, 0.02];
-const heart: Finish = ["#fff4cd", 0.05, 0.25, 1.7, FIRE], flameEdge: Finish = ["#ff9b3a", 0.05, 0.3, 1.05, FIRE], cold: Finish = ["#f1fcff", 0.05, 0.2, 1.8, FIRE], coldEdge: Finish = ["#7fd6ff", 0.05, 0.25, 1.1, FIRE];
-const brass = fade(bronze, gold, -90, 40);
-
-/** A house with flat sides, `n` of them, one toward you: half its width at each height. */
-function facets(part: Part, paint: Paint, n: number, profile: readonly P2[]): void {
-  const flat = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r / cos(PI / n), h)), n).rotateY(PI / n).toNonIndexed();
-  flat.computeVertexNormals();
-  part.shape(flat, paint);
-}
-
-/** The bow it is carried by, from its two ends at `foot`: it swings a little by itself. */
-function handle(kit: Kit, paint: Paint, wide: number, foot: number, top: number, thick = 2.8): void {
-  const bow = kit.joint(kit.body, 0, foot, 0);
-  bow.tube(paint, 28, 10, (t) => [-wide * cos(PI * t), (top - foot) * sin(PI * t) ** 0.8, 0], () => thick);
-  for (const side of sides) bow.oval(paint, side * wide, 0, 0, thick * 1.7);
-  kit.moves(({ time }) => { bow.rotation.x = 0.2 + 0.07 * sin(time * 1.9); });
-}
-
-/** A flame `high`, its foot at the point given: it leans and leaps. */
-function flame(kit: Kit, x: number, y: number, z: number, high: number, seed = 0, edge = flameEdge, core = heart): void {
-  const at = kit.joint(kit.body, x, y, z);
-  at.plume(edge, 0.9, [0, -high * 0.04, 0, high * 0.05], [0, high * 0.16, 0, high * 0.2], [high * 0.02, high * 0.42, 0, high * 0.17], [-high * 0.04, high * 0.72, 0, high * 0.08], [high * 0.03, high, 0, 0]);
-  at.plume(core, 0.9, [0, 0, high * 0.05, high * 0.03], [0, high * 0.13, high * 0.09, high * 0.13], [high * 0.01, high * 0.32, high * 0.07, high * 0.1], [-high * 0.02, high * 0.62, high * 0.02, 0]);
-  kit.moves(({ time }) => {
-    const up = kit.lamps[FIRE]!, leap = sin(time * 7.3 + seed * 2.1) * 0.05 + sin(time * 12.7 + seed) * 0.035;
-    at.scale.set(mix(0.5, 1, clamp(up)) * (1 - leap * 0.6), max(0.05, clamp(up, 0, 1.25) * (1 + leap)), 1);
-    at.rotation.z = 0.06 * sin(time * 2.3 + seed) + 0.03 * sin(time * 9.1 + seed);
-  });
-}
-
 /** Two flints point to point in a tall glass cage, and the cold spark between them. */
 const flint: Build = (kit) => {
   const { body } = kit;
@@ -192,24 +158,10 @@ const bullseye: Build = (kit) => {
   for (const r of [17, 28]) eye.ring(["#d98f34", 0.1, 0.2, 0.5, FIRE], 0, 0, r > 20 ? 11.5 : 16, r, 1);
 };
 
-type Lantern = { readonly build: Build; /** What it throws on the water, and where its fire is, of its height from the middle up. */ readonly light: string; readonly at: number; readonly beams?: "turn" | "one"; /** How wide its fire shows through paper or coloured glass, of its height. */ readonly through?: number };
-export const LANTERNS: Readonly<Record<string, Lantern>> = {
+export const LANTERNS: Readonly<Record<string, Body>> = {
   moth_flint: { build: flint, light: "#8fd8ff", at: -0.04 }, moth_storm: { build: storm, light: "#ffb75a", at: -0.06 }, moth_coal: { build: coal, light: "#ff7a3a", at: -0.1 },
   moth_jar: { build: jar, light: "#ffb545", at: -0.12 }, moth_paper: { build: paperBall, light: "#ff8a5c", at: -0.06, through: 0.5 }, moth_port: { build: port, light: "#ff4a3a", at: -0.06, through: 0.4 },
-  moth_turning: { build: turning, light: "#ffd68a", at: 0.06, beams: "turn" }, moth_bullseye: { build: bullseye, light: "#ffcf78", at: -0.12, beams: "one" },
+  moth_turning: { build: turning, light: "#ffd68a", at: 0.06, beams: "turn" }, moth_bullseye: { build: bullseye, light: "#ffcf78", at: -0.12, aside: -0.12, beams: "one" },
 };
-/** Whether a thing offered has a body, by its picture's name ("relic/moth_flint"). */
-export const lanternOf = (art: string): Lantern | null => (art.startsWith("relic/") ? LANTERNS[art.slice(6)] ?? null : null);
-
-export function makeLantern(art: string): Model {
-  const of = lanternOf(art)!;
-  return assemble(art, 1, (kit) => {
-    of.build(kit);
-    kit.rest = { light: 1 };
-    // Afloat: it rocks as the water does, a little turned so that its side is seen.
-    kit.stance = ({ time, tell }) => {
-      kit.body.rotation.set(0.1 + 0.02 * sin(time * 1.3), -0.34 + 0.05 * sin(time * 0.6), 0.03 * sin(time * 1.1));
-      kit.lamps[FIRE] = max(0, tell("light")) * (1 + 0.035 * sin(time * 8.3) + 0.03 * sin(time * 13.1));
-    };
-  }, { inside: true });
-}
+/** The lantern a picture is of ("relic/moth_flint"), or null. */
+export const lanternOf = (art: string): Body | null => (art.startsWith("relic/") ? LANTERNS[art.slice(6)] ?? null : null);
