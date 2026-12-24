@@ -3,13 +3,15 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/brothers.test.ts
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
+import type { SpotTrickView } from "../../mechanics/types.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { beatenOf } from "../diary.ts";
 import { engine } from "../engine.tsx";
 import { upOf } from "../plank.ts";
+import { liveThings } from "../spot-board.tsx";
 import { foesLaid, intentOf } from "../table.tsx";
 
 const at = (left: number, right: number): GameState =>
@@ -30,6 +32,14 @@ describe("the Two Brothers' plank", () => {
     }
     expect(ups(900, 0)[0]).toBe(0);
     expect(ups(0, 900)[1]).toBe(0);
+  });
+
+  it("goes over as her landing hits, by the health the page shows them with, and not when all of the turn has been shown", () => {
+    const enc = encOf(at(900, 900)), trick = (enc.mech as unknown as { line: { spot: { trick: SpotTrickView } } }).line.spot.trick;
+    const [left, right] = enc.enemies as [EnemyView, EnemyView];
+    expect(trick.things["plank"]).toBe(0.5);
+    expect(liveThings(trick, [{ ...left, hp: 300 }, right])["plank"]).toBeGreaterThan(0.5);
+    expect(liveThings(trick, [left, { ...right, hp: 0 }])["plank"]).toBe(0);
   });
 
   it("keeps what stands over a head by the head: lower over whoever is lower", () => {

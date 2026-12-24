@@ -1195,7 +1195,9 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         const blow = { ...hit, ...goesOn(e, hit, cue) } as Extract<Beat, { readonly beat: "hit" }>;
         const held = blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }), goes = felled(e.target.uid, cue, at, held);
         // The last of them is seen to lie: the quiet begins as he does, however long his body takes for it.
-        return [slowed(goes) ? { ...blow, next: held + fallsIn(e.target.uid as number, at) } : blow, ...again(times), ...goes];
+        // The Two Brothers' plank creaks over as one of them is lighter for it.
+        const tips: readonly Beat[] = keyAt(at) === "a2-plank" && e.amount > e.absorbed ? [{ beat: "sound", sound: "foe.breech", rate: 0.52, gain: -5, after: held + 60 }] : [];
+        return [slowed(goes) ? { ...blow, next: held + fallsIn(e.target.uid as number, at) } : blow, ...again(times), ...tips, ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];
