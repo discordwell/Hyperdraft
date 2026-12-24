@@ -56,7 +56,7 @@ function does(s, act) {
   if (to !== undefined) for (const p of s.ships.filter((q) => q.id >= had)) send(s, sid(p), 'him', to)
   return true
 }
-/** What a card of his can do in the very turn in which he lays it: a gun that is fired or goes off by itself, a ship or a torpedo that leaves at once, all his ships or torpedoes twice. */
+/** What a card of his can do in the very turn in which he lays it: a gun that is fired or goes off by itself, a ship or a torpedo that leaves at once, all his ships or torpedoes twice, his other side with its guns toward her (Barrel Roll). */
 function lays(s) {
   const rail = worksOn(s, 'catapult'), out = []
   for (const id of new Set(s.hand.map((c) => c.id))) {
@@ -64,7 +64,7 @@ function lays(s) {
     if (K.gun) for (const b of bays) out.push(`card ${id} ${b}`)
     else if (K.ship) for (const at of PARTS_OF) { const b = once.find((b) => { const t = clone(s), had = t.next; return does(t, `card ${id} ${b}`) && t.ships.some((p) => p.id >= had && send(t, sid(p), 'him', String(at))) }); if (b !== undefined) out.push(`card ${id} ${b} ${at}`) }
     else if (K.torp || K.mine) out.push(...once.map((b) => `card ${id} ${b}`), ...(K.torp && inTube(s, id) ? [`card ${id} bow`] : []))
-    else if (['again', 'rerun'].includes(plain(id)) && marksOf(s, id).includes('me')) out.push(`card ${id} me`)
+    else if (['again', 'rerun', 'roll'].includes(plain(id)) && marksOf(s, id).includes('me')) out.push(`card ${id} me`)
   }
   return out
 }

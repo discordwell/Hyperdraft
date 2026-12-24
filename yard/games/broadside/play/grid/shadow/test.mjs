@@ -778,8 +778,9 @@ test('a great ship that is lost, his or hers, is told as the last thing of the t
     assert.equal(rules.over(state), who === 'him' ? 'won' : 'lost'); assert.deepEqual([told.at(-1).do, told.at(-1).id], ['dies', who]); assert.ok(bodies(rules.see(state)).some((q) => q.id === who && q.hull <= 0))
   }
 })
-test('what his ships that are out and his loaded guns bring next turn is never more than the most that is told', () => { // a fresh player, 2026-12-23: "next turn -1", and it was 7
-  const names = Object.keys(rules.CAPTAIN_OF), kinds = ['send', 'twice', 'fire', 'load']; let turns = 0, worse = 0
+test('what he does next turn with what lies open is never more than the most that is told', () => { // a fresh player, 2026-12-23: "next turn -1", and it was 7
+  const names = Object.keys(rules.CAPTAIN_OF), kinds = ['send', 'twice', 'fire', 'load'], open = (q) => kinds.includes(q.kind) || /^(ring|tugs):/.test(q.key); // everything but his cards and the Combat Mass: those stand in `laid` and at the way that needs them
+  let turns = 0, worse = 0
   for (let seed = 1; turns < 200; seed++) {
     const die = dice(seed * 31), deck = Array.from({ length: 14 }, () => ALL[Math.floor(die() * ALL.length)]), pick = (list) => list[Math.floor(die() * list.length)]
     let s = rules.start(seed, names[seed % names.length], 'hard', { deck, parts: Object.keys(PARTS).filter(() => die() < 0.1) })
@@ -789,12 +790,39 @@ test('what his ships that are out and his loaded guns bring next turn is never m
       const { sure, most } = rules.see(s).later ?? {}, next = press(s, 'end'); if (most === undefined || rules.over(next)) { s = next; continue }
       turns++; assert.ok(most >= sure)
       for (let j = 0; j < 6; j++) {
-        const keys = []; let t = rules.turned(next); for (let k = 0; k < 9; k++) { const may = rules.legal(t).filter((q) => kinds.includes(q.kind) && !q.again); if (!may.length) break; const q = pick(may); keys.push(q.key); t = press(t, q.key) }
+        const keys = []; let t = rules.turned(next); for (let k = 0; k < 9; k++) { const may = rules.legal(t).filter((q) => open(q) && !q.again); if (!may.length) break; const q = pick(may); keys.push(q.key); t = press(t, q.key) }
         const { events } = rules.step(rules.afloat(press(next, `his:${keys.join(';')}`)), 'end'), n = events.reduce((a, e) => a + (e.t === 'hit' && e.to === 'me' ? e.dmg : e.t === 'ram' ? (e.to === 'him' ? e.cost : e.dmg) : 0), 0)
-        assert.ok(n <= most, `${seed}, turn ${s.turn}: told ${sure} to ${most}, came ${n} by ${keys.join(' ')}`); if (n > sure) worse++
+        assert.ok(Math.min(n, next.lights) <= most /* the count stops at her end */, `${seed}, turn ${s.turn}: told ${sure} to ${most}, came ${n} by ${keys.join(' ')}`); if (n > sure) worse++
       }
       s = next
     }
   }
   assert.ok(worse > 40, `more than what was sure came ${worse} times`)
+})
+// A fight in which he has only what is given here: what later says is played through, and has to come out so.
+const only = (more, his) => { const s = rules.now(rules.start(1, 'match.onepass', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, helm: null, face: 0, rubble: [], ships: [], torps: [], hand: [], ...more }); Object.assign(s.him, { helm: null, hand: [], deck: [], pile: [], ships: [], bays: Array(6).fill(null), ...his }); return s }
+const guarding = (id, x, y) => ({ id, kind: 'corvette', card: 'corvette', x, y, face: 2, hull: 2, of: 2, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [0, 2], bay: null, prey: null, boarded: 0, age: 1, struck: 0 })
+const abeam = (more = {}, his = {}) => only({ x: 19, y: 23, speed: 2, lights: 16, lightsMax: 30, ...more }, { face: 2, x: 23, y: 27, speed: 3, bays: [null, null, null, null, { card: 'gun2', what: 'gun', hull: 2 }, null], deck: ['gun2'], ships: [guarding(901, 20, 25), guarding(902, 20, 29), guarding(903, 23, 29)], ...his })
+test('what he can do only by his Throttle is told at that way, with what he needs for it, and comes to just that', () => { // 2026-12-24: the reckoning beside the rules knew nothing of the Throttle, and he ran into her stern for 5 where it had said 0
+  const s = only({ speed: 2 }, { face: 0, x: 0, y: 0, speed: 2 }); s.him.x = s.x - 7; s.him.y = s.y
+  const { most, sure, ways: all } = rules.see(s).later, way = all.find((w) => w.go === 3), next = press(s, 'end')
+  assert.deepEqual([sure, ...all.filter((w) => !w.needs).map((w) => w.most)].filter(Boolean), []); assert.deepEqual([way.needs, way.who.map((q) => [q.id, q.side])], [['telegraph'], [['ram', 'stern']]]); assert.ok(way.most > 0); assert.equal(most, way.most)
+  assert.equal(next.lights - press(next, 'his:ring:1', 'end').lights, way.most); assert.equal(press(next, 'his:', 'end').lights, next.lights)
+})
+test('her end by a card he may lay is told the turn before, apart from what lies open, with the card', () => { // 2026-12-24: a gun laid and fired in the same turn was in no number at all
+  const s = abeam(), { most, left, laid } = rules.see(s).later, next = press(s, 'end'), [{ uid }] = next.him.hand
+  assert.ok(most < left); assert.ok(laid.n >= left); assert.deepEqual(laid.cards, ['gun2']); assert.equal(left, next.lights)
+  assert.equal(rules.over(press(next, 'his:twice:s901', 'end')), null); assert.equal(rules.over(press(next, `his:card:${uid}:5;twice:s901`, 'end')), 'lost')
+})
+test('what is told of next turn stops at what her Bulkheads let through', () => { // 2026-12-24: it said 24 where 4 came
+  const bare = rules.see(abeam()).later, kept = rules.see(abeam({ parts: ['bulkheads'] })).later
+  assert.ok(bare.most > PARTS.bulkheads.most); assert.equal(kept.most, PARTS.bulkheads.most); assert.ok(kept.ways.every((w) => (w.most ?? 0) <= PARTS.bulkheads.most))
+})
+test('what is told of next turn says nothing of what he holds: the same cards in his hand, his deck or his pile give the same', () => {
+  const told = [{ deck: ['gun2', 'guard2'] }, { deck: ['guard2'], pile: ['gun2'] }, { deck: ['guard2'], hand: [{ uid: '9.1', id: 'gun2' }] }].map((his) => JSON.stringify(rules.see(abeam({}, his)).later))
+  assert.match(told[0], /"cards":\["gun2"\]/); assert.equal(told[1], told[0]); assert.equal(told[2], told[0])
+})
+test('what is told of next turn can be thought out bit by bit, and is kept for the state', () => {
+  const s = abeam(); assert.equal(rules.loomed(s), undefined); let bits = 0; for (const _ of rules.looming(s)) bits++
+  assert.ok(bits > 3); assert.equal(rules.loomed(s), rules.see(s).later)
 })
