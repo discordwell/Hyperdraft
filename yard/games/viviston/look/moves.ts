@@ -6,6 +6,11 @@ export const up = (a: number, b: number, t: number): number => { const k = clamp
 /** Slowly first, then all its weight. */
 export const fall = (a: number, b: number, t: number, weight = 2.2): number => clamp((t - a) / (b - a)) ** weight;
 const SETS = 0.75, WORKS = 0.55, HOME = 0.65;
+/** Seconds for which a weight of the Court stands in its hollow, and in which it is up again. */
+const SEALED = 0.5, RISEN = 1.1;
+/** How far down a weight of theirs is, `t` seconds after it lands: lifted a little first, slow as it begins to fall; then it is there, stops dead, and rises slowly (asked for so, 2026-12-24). */
+export const sealed = (t: number): number => (t < 0 ? -LIFTS * up(-0.8, -0.34, t) * (1 - fall(-0.34, 0, t, 2.6)) + fall(-0.34, 0, t, 2.6) : 1 - up(SEALED, SEALED + RISEN, t));
+const LIFTS = 0.16;
 /** It draws back, hangs a moment, comes with everything, and shakes as it hits. `far`: which part of the way it comes. */
 const comes = (t: number, far = 1): number => (t < 0 ? -0.15 * up(-SETS, -0.5, t) + (far + 0.15) * fall(-0.5, 0, t) : far * (1 - up(WORKS, WORKS + HOME, t)) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7));
 /** Whoever strikes from afar stays over her arms and their names: only what it sends out goes down between them. So much of its own way down it goes (asked for so, 2026-12-23). */
@@ -101,5 +106,7 @@ export const SPEARS = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.2, 0.4
 export const SLICES = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.26, 0.56, t), late: t < 0 ? up(-0.74, -0.34, t) : 1 - up(0.5, 0.86, t), open: t > -0.75 && t < 0.88 ? 1 : 0, bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.26, home: 0.62, still: true });
 /** Absolute and its shutters: a post of its own stone comes out between the slabs, draws back a little first, and is on her for as long as any ram (asked for so, 2026-12-24). The board draws it (client/fight/gates.ts). */
 export const POSTS = way(0, (t) => ({ near: comes(t) }), { blunt: true });
+/** The Court does not hurry: it comes a little nearer, level, while its slabs are lifted, and stays there; they fall into their hollows as the blow lands, and stand; then they rise slowly, and it goes back (asked for so, 2026-12-24). `open`: how far down they are, less than 0 lifted. */
+export const SEALS = way(0, (t) => ({ near: t < 0 ? 0.16 * up(-SETS, -0.2, t) : 0.16 * (1 - up(SEALED, SEALED + RISEN, t)), open: sealed(t) }), { stays: SEALED, home: RISEN, lies: 0, still: true, heavy: true });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

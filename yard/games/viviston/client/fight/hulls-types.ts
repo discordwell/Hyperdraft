@@ -55,6 +55,8 @@ export type Hull = {
   readonly marks?: readonly number[];
   /** The blow it strikes just now. */
   readonly blow?: Doing | null;
+  /** Seconds since each of the blows of others fell for which it gave the order, less than 0 before that (asked for so, 2026-12-24). */
+  readonly orders?: readonly number[];
   /** What it takes something with, on its way there and back. */
   readonly takes?: Taking | null;
   /** It strikes a hand of hers aside: at which place, and since when, s. */
