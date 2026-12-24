@@ -470,7 +470,9 @@ function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Rec
 const turnedRound = (r: Readonly<Record<string, number>>, last: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(last + 1 - Number(k)), v]));
 
 function foldPan(pan: number, e: GameEvent): number {
-  if (e.e === "mech" && e.by === ASH) return e.ev === "dropped" ? pan + e.n : e.ev === "tipped" || e.ev === "out" || e.ev === "gone" ? pan - e.n : pan;
+  // A furnace that bursts takes them all, and they are seen to go to it before `gone` says so (beats.tsx `BURST_MS`).
+  if (e.e === "mech" && (e.ev === "bursts" || e.ev === "gone")) return 0;
+  if (e.e === "mech" && e.by === ASH) return e.ev === "dropped" ? pan + e.n : e.ev === "tipped" || e.ev === "out" ? pan - e.n : pan;
   return clearsLays(e) && e.e !== "turnStarted" ? 0 : pan;
 }
 

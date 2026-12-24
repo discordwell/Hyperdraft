@@ -1,27 +1,15 @@
-// A furnace that has had its fill (beats.tsx, the foe-word `bursts`): the ash pan's Cinders go across to it one behind another, and
-// it goes off: one white flash cut to a star, its iron thrown out all round it in lumps, and a hoop of its own in two halves.
-// All of it by the stage's time, so Fast has every part of it, sooner.
+// A furnace that has had its fill goes off (beats.tsx `burstOf`): one white flash cut to a star, its iron thrown out all round
+// it in lumps, and a hoop of its own in two halves, by the stage's time, so Fast has every part of it, sooner.
 
 import { DRAW } from "../skin.tsx";
 import type { Marks, Point } from "./marks.ts";
 import { out, over, star } from "./marks.ts";
-import { shoot } from "./shots.ts";
 import { seed } from "./smoke.ts";
 
-/** The most Cinders drawn going across, and how long each is on its way. */
-const MOST = 15;
-const FLIES_MS = 190;
 /** How long the flash is seen, and how long the iron is in the air. */
 const FLASH_MS = 170;
 const IRON_MS = 640;
 const LUMPS = 16;
-
-/** `n` Cinders on their way from `from` to `to`, the last of them there at `lands`, the first setting out at `t`. */
-export function feeds(marks: Marks, o: { readonly n: number; readonly from: () => Point; readonly to: () => Point; readonly t: number; readonly lands: number; readonly k: number }): void {
-  const n = Math.min(o.n, MOST);
-  const first = o.t + FLIES_MS;
-  for (let i = 0; i < n; i++) shoot(marks, { kind: "ember", size: 0, from: o.from, to: o.to, lands: first + (n === 1 ? 0 : ((o.lands - first) * i) / (n - 1)), k: o.k });
-}
 
 /** It goes off at `t`: `r` px is half the pot. */
 export function goesOff(marks: Marks, at: () => Point, r: number, t: number, k: number): void {

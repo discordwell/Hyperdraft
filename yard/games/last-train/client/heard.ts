@@ -362,7 +362,7 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
     // One taken out of the ash pan is heard where it gets to, and one thrown away as a card is.
     if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
-    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
+    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);

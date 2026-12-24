@@ -42,7 +42,7 @@ import type { Sound } from "./audio.ts";
 import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
-import { COAL, COAL_MS, poursFor } from "./thrown.tsx";
+import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
 import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES } from "./said.ts";
@@ -552,11 +552,8 @@ const torn = (flatcar: number): Beat => ({ beat: "scenery", cue: "torn", who: FI
 /** How long a blow on a carriage is watched. */
 const SOAK_MS = 260;
 
-/**
- * A furnace that bursts (rail/blast.ts), at Normal: the Cinders on their way to it, the moment it stands still, how long it is
- * seen after it has gone off, and the same where that fells it.
- */
-const BURST_MS = { fills: 560, still: 250, seen: 900, fells: 260 } as const;
+/** A furnace that bursts (rail/blast.ts), at Normal: the moment it stands still once it is fed, how long it is seen after it has gone off, and the same where that fells it. */
+const BURST_MS = { still: 250, seen: 900, fells: 260 } as const;
 /** Its burst, told with the health it costs it: its own picture of it, the number, and the iron thrown out of it. Null for any other loss of health. */
 function burstOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
   const said = beside(e, parent).before[0];
@@ -611,9 +608,11 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return [{ beat: "hold", ms: 150 }];
     // A furnace has had its fill: the pan's Cinders cross to it one behind another, and it stands a moment, still. What it does then is told with the health it costs it (`burstOf`).
     case "bursts": {
-      const who = hook === null ? {} : { who: FIG.foe(hook) };
-      const n = beside(e, parent).after.find((x) => x.e === "mech" && (x as Mech).ev === "gone") as Mech | undefined;
-      return [{ beat: "scenery", cue: "fills", ...who, n: n?.n ?? 1, ms: BURST_MS.fills }, heard("fire.catch", { gain: 2 }), heard("fire.catch", { rate: 1.2, after: 180 }), heard("fire.catch", { rate: 1.4, after: 340, dip: 12 }), { beat: "hold", ms: BURST_MS.fills + BURST_MS.still }];
+      const n = (beside(e, parent).after.find((x) => x.e === "mech" && (x as Mech).ev === "gone") as Mech | undefined)?.n ?? 0;
+      if (hook === null || n === 0) return [];
+      if (at.level === "off") return [{ beat: "hold", ms: BURST_MS.still }];
+      const ms = fedFor(n);
+      return [{ beat: "status", who: FIG.foe(hook), glyph: COAL.fed, delta: n, ms }, ...[0, 0.4, 0.8].map((u, i) => heard("fire.catch", { rate: 1 + 0.2 * i, after: Math.round(u * ms), gain: 1, ...(i === 2 ? { dip: 12 } : {}) })), { beat: "hold", ms: ms + BURST_MS.still }];
     }
     default:
       return [];
