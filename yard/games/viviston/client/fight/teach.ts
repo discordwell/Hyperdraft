@@ -6,7 +6,7 @@ import { BAR } from "../words.ts";
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { benched, caughtIn, foeOf, goesIn, handsOn } from "./seam.ts";
+import { benched, caughtIn, foeOf, handsOn, open } from "./seam.ts";
 import { ownKey } from "../keys.ts";
 
 const KEY = ownKey("fight.seen");
@@ -44,11 +44,6 @@ export const stays = (said: Line & { readonly turn: number | null }, now: Line |
 export const asNow = <L extends Line>(said: L, now: Line | null): L => (now?.what === said.what && now.at === said.at ? { ...said, text: now.text } : said);
 /** Where a line stands that is about the end of the turn: beside its button. */
 export const END = "end";
-/** The worst shot that comes to a rib with nothing in front of it as this turn ends. */
-export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n: number } | null {
-  const all = rules.ends(f).events.flatMap((e) => (goesIn(e) && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
-  return all.sort((a, b) => b.n - a.n)[0] ?? null;
-}
 /** What is new on the board now and has never been spoken of: the first of these. */
 /** `turned`: the hand whose act was just taken back. `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. `fewer`: a container she had is gone. `act`: of the run. */
 export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map(), fewer = false, act = 1, turned: string | null = null): Line | null {
