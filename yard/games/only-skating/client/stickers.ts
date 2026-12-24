@@ -146,6 +146,9 @@ ${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box
 ${LINED} .card-window${BARE} { position: absolute !important; inset: var(--pad); }
 ${LINED} .card-bar${BARE} { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(var(--words) - var(--in) + var(--pad)); }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
+/* Where a card is as narrow as a phone's beside the map (map-offers.tsx), its name has the strip to itself, and the number stands on that over the cost. */
+[data-name-alone] > ${CARD} .card-bar { padding-right: 3cqw !important; }
+[data-name-alone] > ${CARD} > [data-card-points] { left: 13cqw; right: auto; translate: 0 calc(-50% - var(--strip) / 2); padding: 1px 4px 0; background: var(--game-ink); border-radius: 4px 4px 0 0; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 /* One that is fixed has its face further in, and its words the same room as the plain one's: read side by side in a list, they break alike and are as large. */
 ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding: 0.3cqw 2.1cqw 0.8cqw !important; }

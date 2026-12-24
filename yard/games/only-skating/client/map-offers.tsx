@@ -38,7 +38,7 @@ function Offer(props: { readonly face: CardFace; readonly size: Size; readonly w
     <span {...tip} role="img" aria-label={name} style={{ display: "block", width: size.w }}>
       {whole !== null ? <ListFace face={face} zone={ZONE} at={whole} /> : (
         <CardBarred face={face} w={size.w} small>
-          <span {...oneLine({ ...lineFor(size.w, 0), words: EDGE }, { display: "flow-root" })}>
+          <span data-name-alone="" {...oneLine({ ...lineFor(size.w, 0), words: EDGE }, { display: "flow-root" })}>
             <Card face={{ ...face, text: "" }} w={size.w} h={size.h} zone={ZONE} kindWord={false} tips={false} />
           </span>
         </CardBarred>

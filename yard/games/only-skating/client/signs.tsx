@@ -114,6 +114,9 @@ export function TakeMarks(props: { readonly takes: readonly Take[] }) {
   ));
 }
 
+/** Where a part of a card begins, from the card's top. */
+const topIn = (part: HTMLElement | null | undefined): number => (part == null ? 0 : part.offsetTop + ((part.offsetParent as HTMLElement | null)?.offsetTop ?? 0));
+
 /**
  * The cut of a card `h` px high, and its signs where it lays more than one, in the lower corner of its picture. Where the
  * picture is low and the card's words show the same signs, they stand in the words alone: a plate over a low picture hides
@@ -134,18 +137,20 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
     if (bar == null) return;
     bar.style.setProperty("--points", `${el.offsetWidth}px`);
     bar.style.setProperty("--points-high", `${el.offsetHeight}px`);
-    el.style.top = `${bar.offsetTop + ((bar.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + (bar.offsetHeight - el.offsetHeight) / 2}px`;
+    el.style.top = `${topIn(bar) + (bar.offsetHeight - el.offsetHeight) / 2}px`;
   });
   // The card fits itself as it is laid out, and is drawn again for each step: its picture is found after each.
   useLayoutEffect(() => {
     for (const el of [plate.current, price.current]) {
       const card = el?.closest<HTMLElement>(".card") ?? null, picture = card?.querySelector<HTMLElement>(".card-window");
       if (el == null) continue;
-      const hides = picture == null ? 1 : (el.offsetHeight * el.offsetWidth) / (picture.offsetHeight * picture.offsetWidth);
-      const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE && (hides <= LIES_ON || !wordsShow(card, each));
+      // A picture that goes on under the strip with the name ends for these where that begins.
+      const top = topIn(picture), bar = topIn(card?.querySelector<HTMLElement>(".card-bar")), high = picture == null ? 0 : bar > top ? Math.min(picture.offsetHeight, bar - top) : picture.offsetHeight;
+      const hides = picture == null ? 1 : (el.offsetHeight * el.offsetWidth) / (high * picture.offsetWidth);
+      const holds = picture != null && high >= el.offsetHeight + INSIDE && (hides <= LIES_ON || !wordsShow(card, each));
       el.style.visibility = holds || el === price.current ? "" : "hidden";
       if (picture != null && el === plate.current) el.style.scale = String(plateScale(el.offsetWidth, picture.offsetWidth));
-      if (picture != null) el.style.top = `${picture.offsetTop + ((picture.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
+      if (picture != null) el.style.top = `${top + high - el.offsetHeight - INSIDE}px`;
     }
   });
   const px = Math.max(14, Math.min(28, Math.round(props.h * 0.11)));
