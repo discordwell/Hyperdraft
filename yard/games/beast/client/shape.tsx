@@ -265,6 +265,8 @@ export type FallenIn = (runSeed: number, act: number, row: number, caseId: strin
  * wrapper, so every page of the template that reads an `Observation` reads this one unchanged.
  */
 export type BeastObs = Observation & {
+  /** Each act's last fight as the run was dealt it, by its case, in the acts' order (engine.tsx `bossesDealt`). */
+  readonly bosses: readonly string[];
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */

@@ -38,6 +38,7 @@ import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { HowHeComes, placeOnPlan } from "../how-he-comes.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
@@ -315,6 +316,7 @@ export function PhoneRun(props: Dressed) {
         </span>
       )}
       {choice.plain.length > 0 && <div style={{ position: "absolute", left: l.plan.x, top: l.plan.y, zIndex: 2 }}><Plain legal={choice.plain} /></div>}
+      <HowHeComes o={o} at={placeOnPlan(map, l.geometry, gameAt(o))} />
     </PhonePage>
   );
 }
@@ -930,6 +932,7 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
       <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, marginTop: 6, overflowX: "auto", overflowY: "hidden" }}>
         <div style={{ position: "relative", width: span, height: h }}>
           <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
+          <HowHeComes o={o} at={placeOnPlan(map, geometry, g)} />
         </div>
       </div>
     </div>

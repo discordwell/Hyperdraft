@@ -68,7 +68,7 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
-import { byFlags, moreAhead } from "./behind.ts";
+import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
@@ -82,6 +82,7 @@ import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { deskPlanGeometry, rowsOf } from "./plan-lies.ts";
+import { AtTheEnd, placeOnLine, placeOnPlan } from "./how-he-comes.tsx";
 import { PAYS } from "./beats.tsx";
 import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
@@ -536,6 +537,7 @@ function Run(props: Dressed) {
           <>
             <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
             <Plan model={props.model} room={room} at={{ side: PLAN_SIDE }} open over={over || null} />
+            <AtTheEnd model={props.model} at={() => placeOnLine(props.box.size)} />
           </>
         );
       }}
@@ -1455,15 +1457,10 @@ export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "
  * holds (content `MapRules.passed`; behind.ts `byFlags`: a slot's `ifFlag`, or the gate's queue), its boss picked by
  * the run's flags as the core picks it. None where that fight reads no such flag.
  */
-export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly string[] {
-  const held = new Set<string>(o.run.flags);
+export function caughtAtGate(g: Game, o: Parameters<typeof lastCaseOf>[1]): readonly string[] {
   const passed = new Set<string>(Object.values(g.content.map?.passed ?? {}));
-  const lastAct = Math.max(...g.content.acts.map((a) => a.act));
-  const boss = g.content.acts.find((a) => a.act === lastAct)?.boss;
-  const kase = boss === undefined ? undefined : (boss.variants.find((v) => v.when.every((c) => c.cond === "flag" && held.has(c.flag) === c.set))?.case ?? boss.fallback);
-  const def = kase === undefined ? undefined : g.content.cases[kase];
-  if (def === undefined) return [];
-  return byFlags(g, def, new Set([...held].filter((f) => passed.has(f))));
+  const def = lastCaseOf(g, o, lastActOf(g));
+  return def === undefined ? [] : byFlags(g, def, new Set(o.run.flags.filter((f) => passed.has(f))));
 }
 
 /** What the gate's mark on the end card says behind its hover. */
@@ -1622,7 +1619,7 @@ function Ending(props: Dressed) {
     // Other controls than a page before the last has, never one of those with another name on it.
     <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !inRow ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
-        {from !== null && gateAsked() ? "OTHER DECKS" : "TITLE SCREEN"}
+        {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
       {from === null && <ChooseButton send={props.send} deals={!offer} style={quiet} />}
       {again}
@@ -1801,10 +1798,11 @@ const DiscardDrawer = (props: Props) => <PileDrawer {...props} pile="discard" />
 function MapDrawer(props: Props) {
   // On a phone, the plan across, scrolled to his row (phone/views.tsx).
   if (props.box.form === "phone") return <PhoneMapDrawer model={props.model} size={props.box.size} />;
-  const room = wideDrawer(props.box.size);
+  const room = wideDrawer(props.box.size), at = { side: 4, top: 60 };
   return (
     <div style={{ position: "relative", width: room.w, height: room.h }}>
-      <Plan model={props.model} room={room} at={{ side: 4, top: 60 }} open={false} />
+      <Plan model={props.model} room={room} at={at} open={false} />
+      <AtTheEnd model={props.model} at={(map, o) => placeOnPlan(map, deskPlanGeometry(rowsOf(map), room, at), gameAt(o))} />
     </div>
   );
 }

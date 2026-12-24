@@ -102,9 +102,13 @@ export type ThingData = {
  * the Doorman's second form (`risen`, in when his first is shut in), the open door of SCP-3125's room (`door`, the
  * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
- * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts.
+ * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
+ * ways he fights his second form is (2026-12-24; content/act3/ways.ts).
  */
+export type GateWay = "queue" | "chains" | "fire";
+export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
 export type GateData = {
+  readonly comes: GateWay;
   readonly risen: string;
   readonly door: string;
   readonly part: string;
