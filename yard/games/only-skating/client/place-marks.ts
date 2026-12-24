@@ -23,6 +23,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   harder: { glyph: "hit", says: "hits you harder" },
   up: { glyph: "gets_up", says: "gets up again" },
   plate: { glyph: "plate", says: "off the Pay Wagon" },
+  gate: { glyph: "boss", says: "health for whoever waits at the gate" },
 };
 /** A trick that is not to be done is shown by its kind where the rule has one. */
 export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);

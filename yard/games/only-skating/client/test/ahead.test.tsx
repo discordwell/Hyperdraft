@@ -16,11 +16,11 @@ import { cutOut } from "../art.tsx";
 import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
-import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
-import { HER, caseAt, standsAt } from "../stop-figure.tsx";
+import { HER, bossFoe, caseAt, standsAt } from "../stop-figure.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -221,14 +221,14 @@ describe("the run page's view of the act ahead", () => {
   it("says a fight's own trick and what it pays in the place of the kinds its spot helps", () => {
     const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
     expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
-    const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", 2, reads).line;
+    const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", reads).line;
     expect(hard).toContain("Land for 90 to 120");
     // What it pays is on its sign, the one the fight will have, and in the words of that sign's picture.
     const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => ("n" in p ? p.n : null));
     expect(coin).toEqual([30]);
     expect(signRows(spotSign(trickOf(stop)!, true)!.figure, spotSign(trickOf(stop)!, true)!.pays).at(-1)!.says).toMatch(/coin/i);
     expect(hard).not.toContain("The spot helps");
-    expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
+    expect(stopWords(stop, "Fight").line).toContain("Land for 60 to 80");
     expect(spotKindsOf(stop)).toEqual([]);
     expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
   });
@@ -280,7 +280,7 @@ describe("the run page's view of the act ahead", () => {
   // Regression (2026-12-23): the boss was looked for at the front of his room, two of his men stood there, and a sign of a
   // house stood at the road's end in every act.
   it("ends the road on the act's boss himself, never on his sign", () => {
-    expect([1, 2, 3].map((act) => bossFoe(act))).toEqual(["pay_wagon", "cook", "lord"]);
+    expect(BOSSES.slice(0, 3).map((b) => bossFoe(caseIdOf(b.key)))).toEqual(["pay_wagon", "cook", "lord"]);
     const html = renderState(client, ways, [1440, 900]);
     expect(html).toContain('data-region="at-the-end"');
     expect(html).not.toContain('data-glyph="boss"');

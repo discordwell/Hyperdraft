@@ -26,7 +26,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, stepped, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -232,6 +232,8 @@ export function spotTurnStarts(es: EncSim, s: LineState): void {
   }
   // Nobody is sure it was her (Wanted): each Provost of the act looks twice before he moves.
   if (es.enc.turn === 1 && holdsMark(s, "unseen") > 0) for (const uid of [...kindOf(es, "provost"), ...kindOf(es, "marshal")]) waits(es, uid);
+  const [men, him] = [atTheGate(es, s), greatest(es)];
+  if (men > 0 && him !== null) placeHits(es, him, men * gateOf(isHard(es)));
   const at = openAt(es, s);
   if (at === null) return;
   if (es.enc.turn === 1) at.row.opens?.(at);
@@ -377,12 +379,15 @@ export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttac
   return at?.row.attack?.(at, uid as number, as) ?? null;
 };
 
+/** The men she sent home (Pressed Men) who have been at the act's boss, as his fight opens. */
+const atTheGate = (es: EncSim, s: LineState): number => (es.enc.turn === 1 && caseDef(es.game.content, es.enc.caseId).tier === "boss" ? holdsMark(s, "home") : 0);
+
 /** What stands on one of them by the place's rule, or by what an earlier place left her with. */
 export function spotTraits(es: EncSim, s: LineState, uid: EnemyUid): readonly FoeTrait[] {
   const at = openAt(es, s);
   const own = at?.row.stands?.(at, uid as number) ?? [];
-  const men = holdsMark(s, "home");
-  if (men > 0 && kindOf(es, "pay_wagon").includes(uid as number)) return [...own, homeTrait(men)];
+  const men = atTheGate(es, s);
+  if (men > 0 && greatest(es) === uid) return [...own, homeTrait(men, isHard(es))];
   return holdsMark(s, "licence") > 0 && kindOf(es, "privateer").includes(uid as number) ? [...own, LICENCE_TRAIT] : own;
 }
 

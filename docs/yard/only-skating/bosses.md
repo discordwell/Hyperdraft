@@ -101,8 +101,8 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
   played" was three turns of it with two landings held back, and that is what this asks for every time. The shop's stock
   in its strongbox, and the closing picture.
 - **Goes:** Collect Back Pay, the single Trooper it called and paid out of its own health, and the Levy's one more hit
-  for each man standing. Pressed Men still pays what its board says: each man she sent home is one the Wagon calls who
-  goes straight to a plate and home.
+  for each man standing. Pressed Men pays against whoever waits at the gate: each man she sent home takes 50 health off
+  him as his fight opens (80 on Regular).
 
 | Tried | | 1, 2, 3 | Turns | Health | Runs it ended |
 |---|---|---|---|---|---|

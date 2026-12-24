@@ -2,6 +2,7 @@
 // the starting cards before anything else, the act she skates before a later one, and every picture a page draws at last.
 
 import { describe, expect, it } from "vitest";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { FINAL_NAMES, art } from "../art.tsx";
 import client from "../index.tsx";
@@ -53,6 +54,16 @@ describe("the pictures that come next", () => {
     expect(at(list, ART.card("ollie"))).toBe(0);
     expect(at(list, "scene.a2-close")).toBeLessThan(at(list, "scene.a3-open"));
     expect(at(list, "scene.a3-close")).toBeLessThan(at(list, "scene.a1-home"));
+  });
+
+  it("fetches no scene of a boss who was dealt to another run among her own act's", () => {
+    const waits = (kase: string) => ({ run: { act: 2, deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
+    const his = nextPictures(waits("a2_boss")), other = nextPictures(waits("a2_another"));
+    const home = (list: readonly (string | null)[]) => at(list, "scene.a3-open");
+    expect(at(his, "scene.a2-mid")).toBeLessThan(home(his));
+    expect(at(his, "scene.a2-mid-any")).toBeGreaterThan(home(his));
+    expect(at(other, "scene.a2-mid-any")).toBeLessThan(home(other));
+    expect(at(other, "scene.a2-late")).toBeGreaterThan(home(other));
   });
 
   it("names every picture a page draws in the end, and no pose of the flat stage; the shell is given it", () => {

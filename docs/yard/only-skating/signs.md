@@ -129,7 +129,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Boots on the Stair | `helmets` | 2: men behind the front one, two at most | a line up, so she can ride on | **does not hit** |  |
 | Wrights at the Bottom | `pram` | 1: the Wright who would run after it: 1 with an energy left, else 0 | an energy left | **does not hit** |  |
 | The Morning Bell | `bell` | 1: turns until it rings; no number on the turn it rings | the turn it rings | **does not hit** |  |
-| Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **plate** 80, 40 for each of them, at the Pay Wagon | as many plates off the Pay Wagon |
+| Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **gate** −100, 50 for each of them, off whoever waits at the gate | health off whoever waits at the gate |
 | The Holy Stair | `steps` | =1: tricks a landing must have | exactly one trick on the line | none: it only pays | a second card |
 | Sisters on the Stair | `flight` | >24: the landing to beat, once there is one; before that 0/3 | a landing bigger than that | none: it only pays | a Throw |
 | The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants | three or more, first and last of one kind | none: it only pays | 25 coin |
@@ -277,8 +277,8 @@ if it is landed on him, and what is seized does not.
    is a trick × so much, their hit is the sword. The bell belongs to the place.
 3. **Nine pictures for one hit.** `hit`, `bayonet`, `bayonet_coin`, `jaw`, `broom_hit`, `bell_hit`, `hammer`, `burst` and
    `cue` are all explained as "Hit". One sword. Only what differs has a mark of its own: a coin under it, ×2 if she rides.
-4. **`plate` counts two things**: plates at the Pressed Men ("2 plates off"), health at the Pay Wagon (40). Always the
-   health it takes: 80 and 40.
+4. **`plate` counted two things**: plates at the Pressed Men ("2 plates off"), health at the Pay Wagon (40). It is the
+   Wagon's now, the health it takes; the Pressed Men's is `gate`, health off whoever this run's boss is.
 5. **Taking a trick has five pictures**: `broom` (Polish), `wheel` (Seize), `hook` (Reach), `seized`, `framed`. And "Polish"
    is the name of a hit as well. One picture, `seized`. Then the wheel is the Wrights' alone.
 6. **`elite` is a hard fight on the map and a pay on the board** (one more part to pick from at the next one). As a pay it is
