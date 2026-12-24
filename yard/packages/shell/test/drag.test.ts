@@ -6,8 +6,8 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
-import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
-import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
+import { DragStore, SLOP, dropUnder, heldAt, refit } from "../src/ui/drag.ts";
+import { DragLayer, ghostAt } from "../src/ui/DragLayer.tsx";
 import { sendHome, undoneMs } from "../src/ui/hand/undone.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -143,8 +143,9 @@ describe("a drop", () => {
 // Regression (the Beast's fresh player on a phone, 2026-12-22): a card held by its foot over a thing near the top of the
 // window went out of the window by its name.
 it("draws a card dragged to the window's top with its name inside the window", () => {
-  expect(ghostTop({ y: 60, grab: { x: 40, y: 150 } })).toBeGreaterThan(0);
-  expect(ghostTop({ y: 260, grab: { x: 40, y: 150 } }), "where there is room").toBe(110);
+  const at = (y: number) => heldAt({ x: 200, y, grab: { x: 40, y: 150 }, w: 120, h: 170 });
+  expect(at(60).y).toBeGreaterThan(0);
+  expect(at(260), "where there is room").toEqual({ x: 160, y: 110, w: 120, h: 170 });
 });
 
 describe("a drag through a resize", () => {

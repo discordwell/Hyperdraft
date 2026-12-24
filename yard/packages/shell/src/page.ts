@@ -51,6 +51,8 @@ export const ATTR = {
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
   dragGhost: "data-drag-ghost",
   drop: "data-drop",
+  /** On a drop target that goes by the pointer ("pointer"), and not by the middle of what is held over it (ui/drag.ts). */
+  dropBy: "data-drop-by",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
   veil: "data-veil",
   /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */

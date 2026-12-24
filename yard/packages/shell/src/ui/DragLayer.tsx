@@ -1,5 +1,4 @@
-// The card under the pointer while it is dragged (drag.ts), drawn over the page at the pointer at the size of the card
-// it lifted, and the card that springs back when nothing took it. The game's view hands its faces in (`faceOf`), since
+// The card that is held while it is dragged (drag.ts `heldAt`), drawn over the page at the size of the card it lifted, and the card that springs back when nothing took it. The game's view hands its faces in (`faceOf`), since
 // only its model knows them. (The X5 check, 2026-12-08: one size for every ghost drew a bench card two slots wide at a
 // hand card's size.)
 
@@ -8,16 +7,14 @@ import { useSyncExternalStore } from "react";
 import type { CardFace, Rect } from "../game.ts";
 import { Card } from "./card/Card.tsx";
 import type { DragBack, DragState, DragStore } from "./drag.ts";
-import { drags, refit } from "./drag.ts";
+import { HELD_TOP, drags, heldAt, middleOf } from "./drag.ts";
 
-/**
- * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
- * Regression (the Beast's phone page, 712 by 300, 2026-12-22): a small card rides over the finger, and dragged up to a
- * thing it went out of the window by its name.
- */
-export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(GHOST_TOP, s.y - s.grab.y);
-/** Room over the ghost for the corner its tilt lifts. */
-const GHOST_TOP = 6;
+/** Where the held card is drawn at a size that is not its own: about the middle of where it is, or that far `above` it. */
+export function ghostAt(held: Rect, size: { readonly w: number; readonly h: number; readonly above?: number } | null): Rect {
+  if (size === null) return held;
+  const mid = middleOf(held), y = size.above === undefined ? mid.y - size.h / 2 : mid.y - size.above - size.h;
+  return { x: mid.x - size.w / 2, y: Math.max(HELD_TOP, y), w: size.w, h: size.h };
+}
 
 /** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (2026-12-23). */
 const OWN_LAYER = { willChange: "transform" } as const;
@@ -28,8 +25,8 @@ const homeward = (from: DragBack, to: Rect): CSSProperties =>
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
- * so it covers no more than its place; null where it keeps the size it was lifted at; with `above`, it hangs whole that
- * far over the pointer, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
+ * so it covers no more than its place, about its middle, which says what it is on; null where it keeps the size it was
+ * lifted at; with `above`, it hangs whole that far over its middle, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
  * not the shell's whole card. `brief`: the card in the hand is drawn with no words (Card `brief`), where it is lifted that
  * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
  * much of it is left (0 where the page already draws what it is about to become).
@@ -38,18 +35,16 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   const store = props.store ?? drags;
   const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const size = held === null ? null : (props.sizeAt?.(held) ?? null);
-  const fit = held === null || size === null ? held : refit(held, size, held);
-  const s = fit === null || size?.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
+  const at = held === null ? null : ghostAt(heldAt(held), props.sizeAt?.(held) ?? null);
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
-  const face = s === null ? null : props.faceOf(s.uid);
+  const face = held === null ? null : props.faceOf(held.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);
-  const clear = s === null ? false : (props.clear?.(s.over) ?? false);
+  const clear = held === null ? false : (props.clear?.(held.over) ?? false);
   return (
     <>
-      {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
-          {draw(face, s.w, s.h)}
+      {held !== null && at !== null && face !== null && (
+        <div data-drag-ghost={held.uid} data-drag-over={held.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+          {draw(face, at.w, at.h)}
         </div>
       )}
       {back !== null && back.home !== null && backFace !== null && (
