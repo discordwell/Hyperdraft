@@ -37,6 +37,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 
 **Fights**
 - No dull plan may win: not "move it so you're not being shot at and you can shoot at them, rinse and repeat". (12-22)
+- The best play has to be fun too: a card that came along from the end of one fight to the next "leads to optimal play being unfun where people
+  cycle through their decks to pick the right card". (12-24) Nothing kept past a fight gets better by staying in a fight that is won.
 - "It's like the game is choosing for me instead of doing things to me." (12-21, of a forced ability)
 - "Taking unavoidable T1 damage feels bad." (12-21) New foes "should not attack right away". (12-06)
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.

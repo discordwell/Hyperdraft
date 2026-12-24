@@ -1,9 +1,7 @@
 // The title once the game has come (TitlePage.tsx draws it): its facts from the save, and the night behind it, Augie on
-// Lantern Row in 3D (stage/title.tsx), or the same picture flat in a browser with no 3D. Those who may tell a run on Hard
-// stand on the same page: the name and the picture stay, what he leaves slides out at the left and what he came to slides
-// in there.
+// Lantern Row in 3D (stage/title.tsx), or the same picture flat in a browser with no 3D.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { TuningName } from "@yard/core";
 import { unavailable } from "../../../shell/src/cinema/available.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -17,15 +15,14 @@ import { hasBody } from "../stage/made.ts";
 import { useAnim } from "./parts.tsx";
 import type { Press } from "./TitlePage.tsx";
 import TITLE_FLAT from "./title-flat.webp";
-import { TitleBackdrop, TitleMenu, TitleStill, frontChoice, usePhoneTitleSize } from "./TitlePage.tsx";
-import { Tellers, tellersOf } from "./Tellers.tsx";
+import { TitlePage, TitleStill, frontChoice } from "./TitlePage.tsx";
+import { titleTellers } from "./Tellers.tsx";
 import { hardDoes } from "./hard-does.ts";
 import type { TitleRun } from "./starts.ts";
-import { firstTime, givesUpOf } from "./starts.ts";
+import { firstTime, givesUpOf, tellerIn } from "./starts.ts";
 import { titleComes } from "./title-key.ts";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { useForm } from "../shared/layout/phone.ts";
-import { paced } from "../shared/app/pace.ts";
 import { startLessons } from "./teach/course.ts";
 import { variantShown } from "./variant.ts";
 
@@ -50,7 +47,7 @@ function Street(props: { readonly still: boolean }) {
   );
 }
 
-/** The night behind the title and the page after it: one picture, which goes on from one to the other. */
+/** The night behind the title. */
 export function Night(props: { readonly still: boolean }) {
   return unavailable() ? <TitleStill sharp={TITLE_FLAT} /> : <Street still={props.still} />;
 }
@@ -86,11 +83,8 @@ export function pressTitle(store: Store, what: Press): void {
       store.continueRun();
       break;
     case "regular":
-      store.startRun("regular");
-      break;
     case "hard":
-      if (tellersOf(store).length > 0) store.openTellers();
-      else store.startRun("hard");
+      store.startRun(what);
       break;
     case "tutorial":
       startLessons(store, "title");
@@ -101,55 +95,25 @@ export function pressTitle(store: Store, what: Press): void {
     case "settings":
     case "credits":
       store.openDrawer(what);
+      break;
+    default:
+      store.callWitness(what);
   }
 }
 
-/** How long the choices he leaves take to be gone (`front-goes`, run/style.ts). */
-const GOES_MS = 100;
-
-/** The title, and those who may tell a run: `was`, the choices on their way out. */
+/** The title. */
 export function Front() {
   const store = useStore();
   const snap = useSnap();
-  const { save, past, screen, coming } = snap;
+  const { save, past, profile, coming } = snap;
   const still = !useAnim();
-  const phone = useForm() === "phone";
   useEffect(() => titleComes(store.getSnapshot().session > 0), [store]);
-  const page = screen === "tellers" ? "tellers" : "title";
-  const [at, setAt] = useState<{ readonly page: "tellers" | "title"; readonly was: "tellers" | "title" | null }>({ page, was: null });
-  // Read as it is drawn, so no frame shows the new choices alone before the old ones begin to go.
-  if (at.page !== page) setAt({ page, was: at.page });
-  useEffect(() => {
-    if (at.was === null) return;
-    const gone = setTimeout(() => setAt((x) => ({ ...x, was: null })), paced(GOES_MS));
-    return () => clearTimeout(gone);
-  }, [at.page, at.was]);
-  // Once he has gone from one to the other, whatever comes, comes from the left.
-  const [turned, setTurned] = useState(false);
-  if (at.was !== null && !turned) setTurned(true);
   const state = save.kind === "ok" ? save.envelope.state : null;
-  const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", over: state.screen.screen === "over" ? state.screen.result : null };
+  const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", teller: tellerIn(state.run.tuning), over: state.screen.screen === "over" ? state.screen.result : null };
   const note = save.kind === "stale" ? { rows: 1, node: <div className="serif small">This save was made by a different version of the game.</div> } : save.kind === "otherVariant" ? { rows: 2, node: <OtherVariant saved={save.saved} /> } : null;
   const slot = slotEnvelope(save), open = slot !== null && slot.state.screen.screen !== "over" ? slot.state.run : null;
   const givesUp = open !== null ? givesUpOf(open, store.givesUp()?.ends ?? 0) : save.kind === "stale" ? givesUpOf(null, 0) : null;
   const hard = useMemo(() => hardDoes(store.pageGame.content), [store]);
-  const facts = { run, past, fresh: firstTime(snap), givesUp, records: store.recordNotice, hard, press: (what: Press) => pressTitle(store, what), pressed: coming, note };
-  const size = usePhoneTitleSize(facts);
-  const menu = (p: "tellers" | "title") => (p === "tellers" ? <Tellers /> : <TitleMenu {...facts} />);
-  return (
-    <TitleBackdrop region={page} still={still} behind={<Night still={still} />} size={page === "title" ? size : undefined}>
-      {phone ? menu(page) : (
-        <>
-          {at.was !== null && (
-            <div key={`${at.was}-goes`} className="front-side" data-goes="" inert aria-hidden="true">
-              {menu(at.was)}
-            </div>
-          )}
-          <div key={page} className="front-side" data-comes={turned ? "" : undefined}>
-            {menu(page)}
-          </div>
-        </>
-      )}
-    </TitleBackdrop>
-  );
+  const tellers = useMemo(() => titleTellers({ profile, past }), [profile, past]);
+  return <TitlePage run={run} past={past} fresh={firstTime(snap)} givesUp={givesUp} tellers={tellers} records={store.recordNotice} hard={hard} press={(what) => pressTitle(store, what)} pressed={coming} note={note} still={still} behind={<Night still={still} />} />;
 }

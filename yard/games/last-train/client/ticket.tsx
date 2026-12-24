@@ -19,6 +19,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { CardAlso, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { RarityCorner, rarityCornerRoom } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PLATE, SINKS } from "./cardwords.ts";
 import type { PlaysIn } from "./ahead.tsx";
 import type { Gives, Sign } from "./gives.ts";
@@ -52,24 +53,29 @@ export const FOOT = 15;
 /** The least size a card's words are read at, in design px: 16 on a window 1728 wide, 11 on a phone. Under it they stand only where nothing else holds them whole. */
 export const WORDS_READ = { desk: 15.5, phone: 11 } as const;
 type Sizes = { readonly read: readonly number[]; readonly under: readonly number[] };
-/** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. `drawn`: how large the window draws a px of a phone's page. */
-export function wordSizes(w: number, h: number, phone: boolean, drawn = 1): Sizes {
+/** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. `drawn`: how large the window draws a px of a phone's page. `larger`: the player has asked for larger words (Settings, TEXT). */
+export function wordSizes(w: number, h: number, phone: boolean, drawn = 1, larger = false): Sizes {
   if (!phone) return { read: h >= 320 ? [18, 17, 16] : h >= 290 ? [17.5, 16.5, 15.5] : [15.5], under: [14.5, 13.5, 12.5, 11.5, 11, 10.5, 10, 9.5, 9] };
   if (w >= 190) return { read: [14.5, 14, 13.5, 13], under: [12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9] };
-  const read = w >= 156 ? [13, 12.5, 12, 11.5, 11] : h >= 170 ? [12, 11.5, 11] : [11.5, 11];
+  const read = w >= 156 ? [13, 12.5, 12, 11.5, 11] : h >= 170 || larger ? [12, 11.5, 11] : [11.5, 11];
   // Regression (the look at the stops, 2026-12-23): on a window 667 wide, which draws the page smaller, 11 px were 10.3.
   const least = WORDS_READ.phone / Math.min(1, drawn);
   return { read: [...read.filter((px) => px > least), least], under: [11, 10.5, 10, 9.5, 9].filter((px) => px < least) };
 }
-/** The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand on it. */
-const PICTURE = 0.34;
+/**
+ * The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand
+ * on it. On a phone whose player has asked for larger words the painting gives them more. Regression (a stranger's look,
+ * 2026-12-24): at Largest the shop's fittings took their room from the cards over them, whose words fell from 12 px to 11.
+ */
+export const PICTURE = 0.34;
+export const PICTURE_LARGER = 0.2;
 const pictureLeast = (cut: Cut): number => cut.disc + 5;
 /** The room a name `lines` lines high at `px` leaves the words of a ticket `all` high (its foot not counted), its painting over them. */
 export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);
 
 /** The size a ticket's words stand at, `high` tall at each: the largest that leaves the painting its share, else the largest with which they stand whole, else null. */
-export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: Sizes): number | null {
-  return sizes.read.find((px) => high(px) <= all * (1 - PICTURE)) ?? [sizes.read.at(-1)!, ...sizes.under].find((px) => high(px) <= most) ?? null;
+export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: Sizes, picture = PICTURE): number | null {
+  return sizes.read.find((px) => high(px) <= Math.min(all * (1 - picture), most)) ?? [sizes.read.at(-1)!, ...sizes.under].find((px) => high(px) <= most) ?? null;
 }
 
 const round = (r: number, x: number, y: number): string => `A${r} ${r} 0 0 0 ${x} ${y}`;
@@ -289,7 +295,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
   const drawn = useDesignBox()?.scale ?? 1;
-  const sizes = wordSizes(w, h, phone, drawn);
+  const larger = useTextPx()(1) > 1 && phone;
+  const sizes = wordSizes(w, h, phone, drawn, larger);
   // As low as that its cost stands beside its name, as on a whole one.
   const column = narrow && !(phone && h < LOW.name);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
@@ -298,7 +305,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const dearer = inPlace && face.was!.cost !== face.cost;
   const room = column ? seen - (phone ? 6 : 9) : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
   const title = `${face.title}${face.upgraded ? "+" : ""}`;
-  const key = [title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone, sizes.read.at(-1), quiet, plate].join("|");
+  const key = [title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone, sizes.read.at(-1), larger, quiet, plate].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2, ends: w });
   const name = useRef<HTMLSpanElement>(null);
@@ -327,7 +334,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
     let set: Pick<Fit, "words" | "cut"> = { words: sizes.read.at(-1)! };
     if (!quiet) {
       const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);
-      const size = wordsAt(high, all, wordsMost(cut, all, named), sizes);
+      const size = wordsAt(high, all, wordsMost(cut, all, named), sizes, larger ? PICTURE_LARGER : PICTURE);
       set = size === null ? { words: sizes.under.at(-1)!, cut: true } : { words: size };
       el.style.fontSize = `${set.words}px`;
     }

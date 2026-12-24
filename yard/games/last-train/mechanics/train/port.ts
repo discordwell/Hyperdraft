@@ -46,6 +46,7 @@ import {
   loseBlock,
   loseHp,
   moveAfter,
+  movesNow,
   realHp,
   showsNext,
   shuffleIn,
@@ -134,7 +135,7 @@ function foesOn(es: EncSim): FoeView[] {
     if (e.hp <= 0) continue;
     const d = foeDataOf(es.game, e.enemy);
     const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
-    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged, ...(d?.flees === true ? { flees: true as const } : {}) });
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged, ...(d?.flees === true ? { flees: true as const } : {}), ...(e.justIn || e.moved === true ? { moved: true as const } : {}) });
   }
   return views;
 }
@@ -375,6 +376,7 @@ export function portOf(es: EncSim): TrainPort {
       return intent === null || intent.hesitate ? null : intent.action;
     },
     showsNext: (foe, moves, turns) => showsNext(es, foe as EnemyUid, moves as readonly ActionId[], turns),
+    movesNow: (foe) => movesNow(es, foe as EnemyUid),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

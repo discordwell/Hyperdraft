@@ -1,6 +1,6 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
-// the introduction's; the kerb every page stands on; the cards of the deck; what the page after a won fight stands on; who stands on the act's map; the act's
+// the introduction's; the kerb every page stands on; the cards of the deck; what the page after a won fight stands on; who stands on the act's map; the pages at the stops she may ride to next; the act's
 // scenes in the order the map plays them, with the plate its pages stand on, and the next act's opening; the foes' heads; the cards a win or the shop may offer; each later act's scenes; and at the end
 // every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
 // never fetched ahead.
@@ -69,6 +69,19 @@ const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
   heldOn(o),
 ];
 
+/** What the pages at the stops are drawn with, by the stop's kind: the Rest (rest.tsx), with who sells there (sellers.tsx, which comes with those pages' script), and the Stash (stash.tsx). */
+const STOP_PAGES: Readonly<Record<string, readonly string[]>> = {
+  rest: ["thing/rest", "thing/hang_rest", "thing/hang_upgrade", "char/villain/sit"],
+  stash: ["thing/hide", "thing/hide_upgrade", "thing/hide_copy", "thing/hide_remove", "thing/hide_gold"],
+};
+/** Her ride along the map (ride.tsx), and the pages of the stops she may ride to next. */
+const nextStops = (o: SkateObs | null): readonly Picture[] => {
+  const map = o?.run.map as MapFacts | undefined;
+  if (map === undefined) return [];
+  const open = [...(map.next ?? []), ...(map.after ?? [])];
+  return ["char/player/grind", ...map.stops.filter((s) => open.includes(s.id)).flatMap((s) => STOP_PAGES[s.kind] ?? [])].map((key) => art.picture(key));
+};
+
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
 function storyLeft(before: boolean): readonly Picture[] {
   const pictures = INTRO.screens!.map((s) => art.picture(s.picture));
@@ -119,6 +132,7 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
     ...cardsOf(o),
     ...(o === null ? [] : wonOn(o)),
     ...pageOf(act, o),
+    ...nextStops(o),
     ...storyOf(act, boss),
     // The next act's opening is the page after this act's closing.
     ...later.slice(0, 1).flatMap((a) => storyOf(a, dealtAt(o, a)).slice(0, 1)),

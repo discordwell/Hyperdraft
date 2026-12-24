@@ -798,6 +798,8 @@ function paidOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEv
   return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, heard("by.iron", { gain: 1, dip: 8 }), heard("wood.1", { after: 60 }), ...(falls ? [] : [heard("scrip.in", { after: 450, gain: -2 })]), { beat: "hold", ms: falls ? BURST_MS.fells : PAYS_MS.seen }];
 }
 
+/** How long the foe that moves before her Highball is seen to start. */
+const QUICK_MS = 220;
 /** How long a foe that joins the train is seen there before the carriage does anything, and how long after a moo it is heard again. */
 const HIRED_MS = 420;
 const MOOS_AGAIN_MS = 900;
@@ -891,6 +893,12 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker.
     case "tuned":
       return [heard("hand.better", { rate: 1.25, gain: -2 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
+    // The first to move before her Highball is seen to start, with a crack; those after it follow on its heels.
+    case "quick": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined || beside(e, parent).before.some((x) => isTrain(x) && x.ev === "quick")) return [];
+      return [{ beat: "turn", who: FIG.foe(foe) }, heard("by.whip", { rate: 1.2, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    }
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];

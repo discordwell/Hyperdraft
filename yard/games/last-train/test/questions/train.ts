@@ -1006,8 +1006,9 @@ export const PROOFS: Proofs = {
   },
   "sit-out-listens": {
     says: "no",
-    shows: "Salvage Crew held by Drag draws nothing for a Headbutt in the pass, and draws for one when the Drag is not there. Under Drag, Dead Man's Switch and Powder Car still go off when Cut Loose takes them.",
+    shows: "Salvage Crew held by Drag draws nothing for a Headbutt in the pass, and draws for one when the Drag is not there. Under Drag, Dead Man's Switch and Powder Car still go off when Cut Loose takes them, and Dead Ringers still has a Cinder hit as the Headbutt ahead of it does.",
     plays: [
+      { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Ring", "dead_ringers"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Ring}@3"), now(sits(3, "drag"), foeHp("Gang", healthOf("rail_gang") - 4 * HEAD))] },
       { setup: gang([c("Head", "headbutt"), c("Crew", "salvage_crew"), ...spares(9)]), script: [end("{Head}@1,{Crew}@2"), now(sits(2, "drag"), foeHp("Gang", healthOf("rail_gang") - 2 * HEAD), seen("drawnPast", 0))] },
       { setup: drovers([c("Head", "headbutt"), c("Crew", "salvage_crew"), ...spares(9)]), script: [end("{Head}@1,{Crew}@2"), now(sits(2, null), seen("drawnPast", 1))] },
       {

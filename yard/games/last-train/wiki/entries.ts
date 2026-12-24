@@ -23,6 +23,7 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 import type { TermId } from "./reads.ts";
+import { signs } from "./signs.ts";
 
 const { herd: HERD } = ACT3_FOES.night_herd.data;
 /** What the Bailiff's bag takes. */
@@ -395,10 +396,10 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
 const SIGN_LOOKS: OwnEntries["signLooks"] = {
   // Over a foe.
   hit: "a sword pointing up",
-  "car-hit": "a sword over a skateboard",
+  "car-hit": "sword over skateboard, cart, wheels",
   guard: "a plain shield",
   drag: "a wheel under a bucket",
-  board: "a boot on a skateboard",
+  board: "boot on skateboard, cart, wheels",
   hook: "a fish hook",
   pull: "a lamp post on wheels",
   light: "a flame on a line",
@@ -490,6 +491,9 @@ const HOW: OwnEntries["how"] = {
 };
 
 const LOOKS: OwnEntries["looks"] = {
+  // What a stranger took these signs for, besides what is drawn (`SIGN_LOOKS`).
+  "t:drag": "a ball and chain, a whistle",
+  "t:alight": "a campfire",
   "r:big_stack": "chimney funnel smokestack",
   "r:brass_boiler": "gas bottle cylinder yellow",
   "r:pressure_gauge": "dial clock meter",
@@ -658,6 +662,7 @@ export const entries: OwnEntries = {
   moved: { "u:train.car-hit": "t:carriage" },
   without: { "c:boxcar": "an empty boxcar is no card of a deck: it stands on the train at the start of some fights" },
   looks: LOOKS,
+  signs,
   signLooks: SIGN_LOOKS,
   foes: FOES,
   unhidden,

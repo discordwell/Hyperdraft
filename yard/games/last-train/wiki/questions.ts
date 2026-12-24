@@ -21,7 +21,7 @@ import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { capital, numberWord } from "../mechanics/train/say.ts";
 import { HOOKED } from "./parts.ts";
-import { CLIMBS_AGAIN, actOn, cardsThat, fittingNumber, limitWith, numberOn, spendsHeat } from "./reads.ts";
+import { CLIMBS_AGAIN, MOVES_FIRST, actOn, cardsThat, fittingNumber, limitWith, numberOn, spendsHeat } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
@@ -146,7 +146,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:sit-out": [
     { id: "sit-out-why", q: "Why did my carriage do nothing in the pass?", a: "A carriage does nothing in the pass when a foe stands on it, or when it is near the back and Drag holds it. It also does nothing when its Couple line needs something you don't have, such as Heat, Block or a Cinder.", also: ["my carriage isn't working", "why didn't my carriage activate", "why is my back carriage not doing anything", "why didn't my car do anything this turn", "why did my car not fire", "why is my wagon not working"] },
     { id: "sit-out-hit", q: "Can a carriage that sits out still be hit?", a: "Yes. It still rides, and it still counts as your front or back carriage.", also: ["is a dragged carriage safe", "can foes destroy a carriage that isn't working"] },
-    { id: "sit-out-listens", q: `Does ${card("salvage_crew")} draw while it sits out the pass?`, a: `No. A carriage that sits out does nothing in that pass. ${card("dead_mans_switch")} and ${card("powder_car")} still go off when their own carriage is destroyed.`, also: ["does Dining Car work under Drag", "do carriages that listen still work when they sit out"] },
+    { id: "sit-out-listens", q: `Does ${card("salvage_crew")} draw while it sits out the pass?`, a: `No. A carriage that sits out does nothing in that pass, and draws again for what happens after it. ${card("dead_mans_switch")} and ${card("powder_car")} still go off when their own carriage is destroyed, and a line that changes a rule, such as ${card("dead_ringers")}', goes on in the pass too.`, also: ["does Dining Car work under Drag", "do carriages that listen still work when they sit out"] },
   ],
   // ---- Heat -----------------------------------------------------------------------------------------------------------
   "t:heat": [
@@ -171,7 +171,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the lever ------------------------------------------------------------------------------------------------------
   "t:highball": [
-    { id: "highball-before-foes", q: "Does a Highball come before the foes act?", a: "Yes. A foe it beats never makes its move.", also: ["do my carriages hit first in a highball", "is a highball before the enemy turn"] },
+    { id: "highball-before-foes", q: "Does a Highball come before the foes act?", a: `Yes, and a foe it beats never makes its move. But some foes move before it: ${listed(MOVES_FIRST.map((n) => n.replace(/^The /, "the ")))}. A sign on the foe says so.`, also: ["do my carriages hit first in a highball", "is a highball before the enemy turn", "why did it hit me before my highball"] },
     { id: "highball-boarded", q: "Does a carriage with a foe on it activate in a Highball?", a: "No. It sits out until you beat the foe. A Highball goes past Drag, not past a foe.", also: ["does a highball free a boarded carriage", "do boarded carriages activate in a highball"] },
     { id: "highball-cinders", q: "How many Cinders does a Highball drop?", a: `One for every carriage that activated in it: three carriages drop three. One a foe stands on doesn't count, and neither does a dead carriage, unless ${card("dead_ringers")} has it activate.`, also: ["how many Cinders will I get", "do I get a Cinder for every carriage", "does a dead carriage drop a Cinder", "how many Cinders does a Highball throw"] },
     { id: "highball-idle", q: "Does a carriage that did nothing in a Highball still count for its Cinders?", a: `Yes, if it activated. A ${card("steam_hammer")} with no Heat to spend counts like any other.`, also: ["does Steam Hammer drop a Cinder with no Heat", "do all my carriages drop a Cinder"] },
@@ -272,7 +272,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- foes -----------------------------------------------------------------------------------------------------------
   "t:intent": [
-    { id: "intent-number", q: "What does the number over a foe mean?", a: "The number by an arrow is the damage its next hit will do, before your Block. The number by a fist is Strength it is about to gain.", also: ["what does the number over the enemy mean", "what is the number above a foe", "how much damage will a foe do", "how hard will the enemy hit", "what do the signs over a foe mean"] },
+    { id: "intent-number", q: "What does the number over a foe mean?", a: "The number by a sword is the damage its next hit will do, before your Block. The number by a fist is Strength it is about to gain.", also: ["what does the number over the enemy mean", "what is the number above a foe", "how much damage will a foe do", "how hard will the enemy hit", "what do the signs over a foe mean"] },
     { id: "intent-order", q: "How does a foe choose its next move?", a: "It doesn't choose. Every foe has a set order of moves and goes round it again. Hover over the foe, or hold it, to see its next moves in order, by their signs. Their numbers include the Strength it already has.", also: ["do foes attack at random", "what will the foe do after this", "what will the enemy do next turn", "what is this foe's attack pattern", "how do I know what the enemy will do two turns from now", "do enemies repeat their moves"] },
     { id: "intent-decoy", q: "If I couple a card at the back, does the foe hit that one instead?", a: "Yes, if it is going for your back carriage. A card you couple is on your train before the foes act, so it is the back carriage by then.", also: ["can I change which carriage a foe hits", "how do I protect my back carriage", "can I put something behind my best carriage"] },
     { id: "intent-arrow", q: "What does the arrow pointing at a carriage mean?", a: "The foe goes for a carriage. The one it will hit has the damage on it. If any of the hit gets past your Block, the carriage is destroyed: its card is torn.", also: ["what is the arrow over the carriage", "what does the arrow with a number mean"] },

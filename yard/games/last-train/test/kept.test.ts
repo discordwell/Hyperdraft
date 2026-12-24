@@ -4,7 +4,7 @@
 // said of it (helpers/scene.ts).
 
 import { describe, expect, it } from "vitest";
-import { legalAction, legalActions, playActionsOf } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions, observe, playActionsOf } from "../../../packages/core/src/index.ts";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
@@ -19,6 +19,7 @@ import type { RiderKey } from "../content/riders.ts";
 import { RIDER_KEYS } from "../content/riders.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { turnStarts } from "../mechanics/train/turn.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart } from "../players/record.ts";
 
@@ -217,9 +218,13 @@ describe("Carry On", () => {
     turnStarts(ctx);
     expect(ctx.s.cars).toEqual({ 1: uid.cinder, 2: uid.self });
   });
-  it("coupled, the energy left is kept for the next turn, and it blocks 2", () => {
+  it("coupled, the energy left is kept for the next turn, and it blocks 2; under Drag the energy alone, as it says", () => {
     const s = scene({ cars: ["carry_on"], energy: 2 }).end();
     expect([s.energy, s.block]).toEqual([5, 2]);
+    const dragged = scene({ cars: ["carry_on"], energy: 2, drag: 1 });
+    const { train } = (observe(dragged.game, dragged.s).screen as unknown as { readonly mech: { readonly train: TrainView } }).mech;
+    expect(train.flatcars[0]!.chip).toBe("Sits out: Drag. This still works: You keep your energy between turns.");
+    expect([dragged.end().energy, dragged.end().block]).toEqual([5, 0]);
     expect(scene({ cars: ["brace"], energy: 2 }).end().energy).toBe(3);
   });
   it("played, draws cards", () => {
