@@ -152,8 +152,8 @@ export function buildEntries(from: EntriesFrom): Entries {
   const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? [])])];
-    const [looks, beside] = [own.looks?.[to], own.beside?.[to]];
-    return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === undefined ? {} : { looks }) };
+    const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.once?.[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
+    return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
 
   return {

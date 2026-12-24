@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
-import { straysOf } from "../src/made/strays.ts";
+import { stillSaid, straysOf } from "../src/made/strays.ts";
 
 const tiny: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
@@ -88,5 +88,12 @@ describe("what is wrong with a file", () => {
     const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
     expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
     expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+  });
+
+  it("is said of a renamed card's old name written out by hand, and never where a link or the search has it", () => {
+    const now: Entries = { ...tiny, cards: tiny.cards.map((c) => ({ ...c, looks: "Fence" })), relics: [{ id: "lamp", name: "Lamp", text: "Keep a Fence up. [[c:low_wall|Low Walls]] beat Fences." }] };
+    expect(stillSaid({ once: { "c:low_wall": "Fence", "e:crab": "Lamp" } }, now)).toEqual(["relics lamp.text still says Fence, which is now called Low Wall"]);
+    expect(stillSaid({}, now)).toEqual([]);
+    expect(straysOf({ own: { once: { "c:high_wall": "Hedge" } } }, tiny)).toEqual(["once speaks of c:high_wall, which is not there"]);
   });
 });

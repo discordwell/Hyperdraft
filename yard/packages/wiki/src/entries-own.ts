@@ -61,6 +61,8 @@ export type OwnEntries = {
   readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
   readonly looks?: Readonly<Partial<Record<Address, string>>>;
+  /** What a renamed thing was called until lately, by its address: whoever types the old name finds it (`looks`), and no page says it. It can go again after a month. */
+  readonly once?: Readonly<Partial<Record<Address, string>>>;
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
   readonly beside?: Readonly<Partial<Record<Address, string>>>;
 

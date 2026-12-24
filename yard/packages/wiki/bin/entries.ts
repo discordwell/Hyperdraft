@@ -22,7 +22,7 @@ import type { OwnEntries } from "../src/entries-own.ts";
 import { termsOf } from "../src/game-terms.ts";
 import type { Hints } from "../src/hints.ts";
 import { loadTermsFile } from "../src/load-terms.ts";
-import { straysOf } from "../src/made/strays.ts";
+import { stillSaid, straysOf } from "../src/made/strays.ts";
 import type { Reader } from "../src/made/turns.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { packSource } from "../src/pack.ts";
@@ -162,5 +162,5 @@ if (import.meta.main) {
     writeFileSync(join(resolve(out), "entries.json"), text);
   }
   if (say !== undefined) console.log(JSON.stringify(allEntries(e).find((x) => x.to === say)?.it ?? null, null, 1));
-  for (const line of [...told(e, text), ...straysOf(from, e).map((x) => `- ${x}`)]) console.log(line);
+  for (const line of [...told(e, text), ...[...straysOf(from, e), ...stillSaid(from.own, e)].map((x) => `- ${x}`)]) console.log(line);
 }

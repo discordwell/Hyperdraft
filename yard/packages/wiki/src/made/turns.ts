@@ -45,6 +45,9 @@ function idleName(game: Game, s: GameState, uid: number): string | undefined {
   return e === undefined ? undefined : game.content.enemies[e.enemy]?.pattern.actions.find((a) => a.id === e.intent?.action)?.name;
 }
 
+/** What stands in place of a move where a foe is there from the first and still sits the first turn out, and its page has no sign for that. */
+const SITS_OUT = "Just came in";
+
 /** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them. */
 export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS): Played[] {
   const g = toughened(game);
@@ -65,7 +68,8 @@ export function playFight(game: Game, caseId: string, difficulty: Difficulty, re
       const was = met.get(uid) ?? { foe: e.enemy as string, from: t, turns: [] };
       met.set(uid, was);
       while (was.turns.length < t - was.from) was.turns.push({ signs: [] });
-      was.turns.push(turnOf(e.justIn === true ? undefined : (e.intent?.name ?? idleName(g, shown, uid)), read.signs(shown, uid) ?? []));
+      const signs = read.signs(shown, uid) ?? [];
+      was.turns.push(turnOf(e.justIn === true ? (signs.length === 0 ? SITS_OUT : undefined) : (e.intent?.name ?? idleName(g, shown, uid)), signs));
     }
     const end = legalActions(g, s).find((a) => a.action.t === "endTurn");
     if (end === undefined) break;
