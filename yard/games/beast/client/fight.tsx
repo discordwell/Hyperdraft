@@ -108,6 +108,7 @@ import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
+import { blowOf, withSteps } from "./from-far.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
@@ -2243,7 +2244,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && uid !== he && (
               <div data-tip-clear="" {...(lifted === null ? {} : OVER_IT_ATTRS)} style={{ position: "absolute", left: s.intent.x, top: s.intent.y + (sleeps(room, uid) ? s.height * 0.18 : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid)} u={1} style={sign.style} />
+                <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid), x, aimedAt(uid))} u={1} style={sign.style} />
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
@@ -2309,6 +2310,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
             // What a Clerk cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
             const cut = cutOf(ends, h.uid);
+            // SCP-1471's last step: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
+            const blow = blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
@@ -2420,7 +2423,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={seen} size={28} />}
                   {wasCut !== undefined ? (
                     <CutStamp key="was" n={wasCut.n} w={seen} h={size.h} spine={covered} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
-                  ) : (cut !== null || spared) && <CutStamp n={cut?.n ?? 0} w={seen} h={size.h} spine={covered} />}
+                  ) : (cut !== null || spared || blow !== null) && <CutStamp n={cut?.n ?? blow ?? 0} w={seen} h={size.h} spine={covered} brings={blow !== null} />}
                   {input === "keys" && i < HAND_KEYS.length && <KeyOf n={HAND_KEYS[i]!} at={seen / 2} />}
                 </div>
               </div>

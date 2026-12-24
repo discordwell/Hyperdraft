@@ -15,6 +15,7 @@ import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { SCP_939_FIGURE } from './scp_939.ts';
 import { SCP_2006_FIGURE } from './scp_2006.ts';
+import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
@@ -91,6 +92,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...OLD_THINGS,
   ...SCP_939_FIGURE,
   ...SCP_2006_FIGURE,
+  ...SCP_1471_FIGURE,
   ...SIDE_DOOR_FIGURE,
 };
 

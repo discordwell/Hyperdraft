@@ -297,6 +297,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     emit: () => undefined,
     sign: () => touch(true),
     strikeFlat: (_by, n) => touch(n > 0),
+    lands: real.lands,
     card: real.card,
     firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
@@ -439,6 +440,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     // No attack to core, so no status adds to it or takes from it (core `computeHit`).
     strikeFlat: (uid, amount) => {
       if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
+    },
+    lands: (uid, amount) => {
+      const e = find(uid);
+      return e === undefined ? 0 : computeHit(amount + hardBlowOn(es, e.enemy, { amount, times: 1, flags: [] }), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),
