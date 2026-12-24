@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { B, newFight, W } from '../core.mjs'
 import { turned } from '../duel.mjs'
 import * as rules from '../rules.mjs'
+import { RULE as RAKE } from './rake.mjs'
 
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
 const DECK = ['torpedo', 'torpedo', 'torpedo', 'fighters', 'corvette', 'gun', 'slow', 'tug', 'grapple', 'mine']
@@ -98,6 +99,11 @@ test('The Rake: whoever lies under an arm strikes once and is crushed as he goes
   const s = raked(); for (const [id, t, o] of [[1, 2, 2], [2, -1, -2], [3, -3, 2], [4, 4, 0], [5, 0, 2, 'fighters']]) beside(s, 800 + id, t, o, id === 5 ? 'fighters' : 'corvette')
   const told = rules.see(s), { state, events } = rules.step(s, 'end'), lost = ['s801', 's802', 's805'], sweeps = new Set(told.him.end.sweeps.map(String)); assert.deepEqual(events.filter((e) => e.t === 'gone' && e.why === 'crushed').map((e) => e.id).sort(), lost); assert.deepEqual(state.ships.map((p) => p.id), [803, 804])
   assert.deepEqual(told.ships.filter((q) => q.ends === 'crushed').map((q) => q.id).sort(), lost); for (const q of told.ships) assert.equal(sweeps.has(String(q.cell)), lost.includes(q.id), q.id); assert.ok(events.some((e) => e.t === 'hit' && e.by === 's801' && e.to === 'him'))
+})
+test('The Rake: an arm that goes over her great ship takes hull, once a turn and past her armor, and it is told; where he lies still or the arm is gone it takes nothing', () => {
+  const near = (hits) => { const s = raked(hits), [dx, dy] = B.dirs[s.him.face], [x, y] = [s.him.x + 3 * dx - 4 * dy, s.him.y + 3 * dy + 4 * dx]; Object.assign(s, { x, y, face: s.him.face, still: 1 }); return s } // she lies beside him, under his starboard arm
+  const arms = (s) => rules.step(s, 'end').events.filter((e) => e.t === 'hit' && e.by === 'arm'), s = near(), [hit, ...more] = arms(s); assert.deepEqual([hit.to, hit.dmg, more.length], ['me', RAKE.takes, 0]); assert.equal(rules.falls(s), RAKE.takes); assert.deepEqual(rules.losses(s, 1)[0].sides[0].by, ['arm']); assert.equal(rules.step(s, 'end').state.lights, s.lights - RAKE.takes)
+  const lies = near(); lies.him.still = 1; assert.equal(arms(lies).length, 0); const off = near(); off.him.bound = { arms: [1, 0], by: [-1] }; assert.equal(arms(off).length, 0)
 })
 test('The Rake: while he lies still nobody is crushed', () => { const s = raked(); s.him.still = 1; beside(s, 801, 2, 2); assert.deepEqual(rules.see(s).him.end.sweeps, []); assert.equal(quiet(s).ships.length, 1) })
 test('The Rake: eight on one side in one turn breaks that arm, seven do not; then he turns to that side only, and with both gone to either', () => {
