@@ -66,25 +66,27 @@ export function isBack(ctx: TrainCtx, card: number): void {
   turn.returned = [...(turn.returned ?? []).filter((c) => c !== card), card];
 }
 
-/** A card is played: drawn again this turn, it is one that was drawn. */
+/** A card is played: drawn again this turn, it is one that was drawn, and what made it free is spent. */
 export function isPlayed(ctx: TrainCtx, card: number): void {
   const { turn } = ctx.s;
   if (turn.returned?.includes(card) === true) turn.returned = turn.returned.filter((c) => c !== card);
+  if (turn.free?.[String(card)] !== undefined) delete turn.free[String(card)];
 }
 
 /**
- * Whether a card lays for nothing because it came back to the hand this turn (`freeBack`). One whose carriage has done its
- * Play line does not: Iron Hide behind a coupled Cut Loose, with Milk It or Go Down Swinging, doubled her Block every turn
+ * Whether a card lays for nothing because it came back to the hand this turn, by what brought it back (`return`'s `free`)
+ * or by a `freeBack`. By that, one whose carriage has done its Play line does not: Iron Hide behind a coupled Cut Loose, with Milk It or Go Down Swinging, doubled her Block every turn
  * for no energy (2026-12-24).
  */
 function backForNothing(ctx: TrainCtx, card: number): boolean {
   const { turn, lined } = ctx.s;
+  if (turn.free?.[String(card)] !== undefined) return true;
   return turn.returned?.includes(card) === true && lined?.includes(card) !== true && holdsNow(ctx, "freeBack");
 }
 
 /**
  * What laying this card costs now: the cost printed on it and never under `layFloor` (a Cinder's, too), or nothing for one
- * that a `freeBack` lays, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
+ * that came back for nothing, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
  * before it, `gone`: the carriages those took the place of. What makes a play cheaper is no part of it.
  */
 export const layCost = (ctx: TrainCtx, card: number, nth = 0, gone?: ReadonlySet<number>): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays", gone) ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));

@@ -121,7 +121,7 @@ function foesOn(es: EncSim): FoeView[] {
     if (e.hp <= 0) continue;
     const d = foeDataOf(es.game, e.enemy);
     const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
-    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged });
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged, ...(d?.flees === true ? { flees: true as const } : {}) });
   }
   return views;
 }
@@ -278,6 +278,15 @@ export function portOf(es: EncSim): TrainPort {
     copies: (uid, n) => {
       const c = es.run.deck[uid as CardUid];
       if (c !== undefined && !isBoxcar(uid)) for (let i = 0; i < n; i++) newInHand(defOf(es.game, es.run, c.uid), c.tier);
+    },
+    // An upgrade puts a new instance in the deck: copies of a fight share the old one.
+    better: (uid) => {
+      const c = es.run.deck[uid as CardUid];
+      if (c !== undefined && c.tier === 0) es.run.deck[c.uid] = { ...c, tier: 1 };
+    },
+    hers: (uid) => {
+      const life = es.run.deck[uid as CardUid]?.lifetime;
+      return (life === "run" || life === "act") && !isBoxcar(uid);
     },
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),

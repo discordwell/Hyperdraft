@@ -88,6 +88,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   role: [(x) => typeof x === "string" && Object.hasOwn(ROLE, x), "a boss's part, or herd"],
   town: [TOWN, "a model, a health of 1 or more, a step and a shell"],
   pricks: [some, "a health of 1 or more"],
+  flees: [(x) => x === true, "true"],
   mad: [some, "a Strength of 1 or more"],
   herd: [(x) => isObj(x) && some(x["stampede"]) && some(x["spared"]), "a stampede and the cows that are spared"],
   calls: [OTHER, "a foe and a health of 1 or more"],

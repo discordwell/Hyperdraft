@@ -117,8 +117,8 @@ type Had = Pick<Came, "block" | "heat">;
  */
 export type Gains = { readonly on: readonly { readonly had: Had; readonly foes: Came; readonly next: Came }[]; readonly sure: { readonly foes: boolean; readonly next: boolean } };
 
-/** A carriage that burns up, as this turn ends or as the next one does, where it stands then, the foes that fall as it goes, and whether its card comes `back` to the hand as the turn after starts. */
-export type Gone = { readonly at: "this" | "next"; readonly card: number; readonly flatcar: number; readonly fells: readonly number[]; readonly back: boolean; readonly sure: boolean };
+/** A carriage that burns up, as this turn ends or as the next one does, where it stands then, the foes that fall as it goes, and whether its card comes `back` to the hand as the turn after starts, `better` where it is upgraded as it goes. */
+export type Gone = { readonly at: "this" | "next"; readonly card: number; readonly flatcar: number; readonly fells: readonly number[]; readonly back: boolean; readonly better?: true; readonly sure: boolean };
 
 /**
  * What the fires come to, two turn ends ahead, were the next turn only ended.
@@ -663,7 +663,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   endTurn(es, payload);
   // They are in the hand before the pass, so a fight won in it had them back too.
   const returned = beforeDraw === null ? [] : (s.turn.returned ?? []);
-  for (const g of gone) g.back = returned.includes(g.card);
+  /** Whether something has upgraded a card on this copy since the turn as it stands. */
+  const grown = (card: number): { readonly better?: true } => ((es.run.deck[card as CardUid]?.tier ?? 0) > (state.run.deck[card as CardUid]?.tier ?? 0) ? { better: true } : {});
+  for (const g of gone) Object.assign(g, { back: returned.includes(g.card) }, grown(g.card));
 
   const blind = s.blind ?? [];
   const byThen = byFoes ?? { ...cameNow(), known: guessed, mixed };
@@ -715,7 +717,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   closed = () => {};
   opened = (block) => {
     // As in the first turn's end: what comes back to the hand is promised by now, and is in it before anything is drawn.
-    if (block === "turnStart") for (const g of gone) if (g.at === "next") g.back = s.next.hand.includes(g.card);
+    if (block === "turnStart") for (const g of gone) if (g.at === "next") Object.assign(g, { back: s.next.hand.includes(g.card) }, grown(g.card));
     if (block !== "enemyTurn") return;
     burntOut = true;
     if (es.enc.enemies.some((e) => e.hp > 0 && !e.justIn && smoke.has(e.uid))) unknown ??= new Map(hp);

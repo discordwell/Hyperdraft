@@ -209,6 +209,29 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "laidTimes", n: 4 }],
     ],
   },
+  all_change: {
+    name: "All Change!", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "change" }],
+      [{ do: "change", less: 1 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "swingLay", less: 1 }],
+      [{ do: "while", what: "swingLay", less: "all" }],
+    ],
+  },
+  carry_on: {
+    name: "Carry On", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "activate", who: { first: 1 } }, { do: "carry", who: { first: 1 } }],
+      [{ do: "activate", who: { first: 2 } }, { do: "carry", who: { first: 2 } }],
+    ],
+    coupled: [
+      [{ do: "while", what: "carriesOn", who: "ahead" }],
+      [{ do: "while", what: "carriesOn", who: "allAhead" }],
+    ],
+    own: { played: ["Your front carriage activates, and starts the next fight coupled.", "Your two front carriages activate, and start the next fight coupled."] },
+  },
   golden_calf: {
     name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",
     played: [

@@ -165,8 +165,9 @@ export function blockShare(block: number, hits: number, typicalHits: number): nu
  * (`playRuns`). `standing`: the foes standing now.
  */
 export function needless(standing: readonly FoeView[], uid: number): boolean {
-  const role = standing.find((f) => f.uid === uid)?.role;
-  return role === "herd" || (role === "model" && standing.some((f) => f.role === "town"));
+  const foe = standing.find((f) => f.uid === uid);
+  const role = foe?.role;
+  return role === "herd" || foe?.flees === true || (role === "model" && standing.some((f) => f.role === "town"));
 }
 
 /** A foe on the copy: its health and Block, and the turns it is Flagged for. */
@@ -200,6 +201,8 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     at.discard = at.discard.filter((c) => c !== uid);
   };
   const herdOf = (uid: number): boolean => foes.some((f) => f.uid === uid && f.role === "herd");
+  /** The cards upgraded on the copy. */
+  const better = new Set<number>();
   return {
     foes: views,
     names: real.names,
@@ -212,8 +215,10 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     money: real.money,
     turn: () => real.turn() + at.turns,
     // The Cinders of the copy's own hand (`copyOf`) are no cards of the run.
-    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : real.card(uid)),
+    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : better.has(uid) ? { ...real.card(uid), tier: 1 } : real.card(uid)),
     cost: real.cost,
+    better: (uid) => void better.add(uid),
+    hers: (uid) => uid >= 0 && real.hers(uid),
     topCard: () => null,
     discarded: () => at.discard,
     inDrawPile: () => false,

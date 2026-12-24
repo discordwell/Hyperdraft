@@ -10,7 +10,7 @@ import { dataOfCard } from "./side.ts";
 import { loadedCars } from "./who.ts";
 
 /** The acts that need a carriage to do anything. */
-const ON_CARRIAGES: ReadonlySet<Act["do"]> = new Set(["activate", "swap", "destroy", "sitOut", "light", "putOut", "tune", "copy"]);
+const ON_CARRIAGES: ReadonlySet<Act["do"]> = new Set(["activate", "swap", "destroy", "sitOut", "light", "putOut", "tune", "carry", "copy"]);
 
 /** Why it does nothing at all, or what it won't do again of what it says; null for a card that does all it says. */
 export function idleWhy(ctx: TrainCtx, card: number): string | null {

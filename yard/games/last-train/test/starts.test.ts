@@ -79,6 +79,24 @@ describe("the Slag Run, opened by itself", () => {
   });
 });
 
+describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
+  const cook = (): GameState => startState(game, "cook", 7);
+
+  it("opens on turn 1 with all three in the hand, and Twice Cooked at the back", () => {
+    const s = cook();
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
+    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
+    expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
+    expect(STARTS.cook.coupled.at(-1)).toBe("twice_cooked");
+  });
+
+  it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {
+    const s = take(take(cook(), "endTurn:").state, "endTurn:").state;
+    const back = enc(s).piles.hand.filter((h) => s.run.deck[h.uid]!.tier > 0).map((h) => kindOf(s, h.uid));
+    expect(back).toHaveLength(2);
+  });
+});
+
 describe("Milk It, Moove Over and Go Down Swinging, opened by themselves", () => {
   const milk = (runSeed = 7): GameState => startState(game, "milk", runSeed);
 

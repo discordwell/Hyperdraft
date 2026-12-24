@@ -64,8 +64,8 @@ describe("the tools", () => {
     },
     train_robbery: { says: "Play: Deal # damage. If the foe falls, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
     tune_up: {
-      says: "Play: Your two front carriages work as if upgraded for this fight. Draw a card. Couple: The carriages on either side work as if upgraded.",
-      plus: "Play: Your three front carriages work as if upgraded for this fight. Draw a card. Couple: Every other carriage works as if upgraded.",
+      says: "Play: Upgrade your two front carriages for this fight and draw a card. Couple: The carriages on either side work as if upgraded.",
+      plus: "Play: Upgrade your three front carriages for this fight and draw a card. Couple: Every other carriage works as if upgraded.",
     },
     copycow: {
       says: "Play: Put a copy of your front carriage's card in your hand. It lasts only this fight. Couple: Does what the carriage ahead of it does.",
@@ -78,6 +78,14 @@ describe("the tools", () => {
     loading_dock: {
       says: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you couple activate three times as that turn ends.",
       plus: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you couple activate four times as that turn ends.",
+    },
+    all_change: {
+      says: "Play: Your hand and your train change places. Couple: You may couple on a loaded carriage. The old card comes back to your hand and costs # less to play this turn.",
+      plus: "Play: Your hand and your train change places. The cards you get cost # less to play this turn. Couple: You may couple on a loaded carriage. The old card comes back to your hand, free to play this turn.",
+    },
+    carry_on: {
+      says: "Play: Your front carriage activates, and starts the next fight coupled. Couple: When you win, this carriage and the one ahead stay coupled for the next fight.",
+      plus: "Play: Your two front carriages activate, and start the next fight coupled. Couple: When you win, this carriage and every one ahead stay coupled for the next fight.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {

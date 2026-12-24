@@ -105,6 +105,18 @@ export const WRECKERS_CARDS = {
       coupled: "Deal {hit} damage. Each carriage destroyed generates {heat} Heat.",
     },
   },
+  twice_cooked: {
+    name: "Twice Cooked", rarity: "uncommon", cost: [1, 1], paint: "ash",
+    played: [
+      [{ do: "tune", who: { last: 1 } }, { do: "light", who: { last: 1 } }],
+      [{ do: "tune", who: { last: 2 } }, { do: "light", who: { last: 2 } }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "lost", by: "fire", who: "others", then: [{ do: "tune", who: "heard" }, { do: "return", who: "heard", to: "hand", free: "couple" }] }],
+      [{ do: "on", hears: "lost", by: "fire", who: "others", then: [{ do: "tune", who: "heard" }, { do: "return", who: "heard", to: "hand", free: "both" }] }],
+    ],
+    own: { played: ["Upgrade your back carriage for this fight and set it alight.", "Upgrade your two back carriages for this fight and set them alight."] },
+  },
   spare_parts: {
     name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",
     played: [

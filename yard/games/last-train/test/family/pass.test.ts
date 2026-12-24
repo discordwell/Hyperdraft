@@ -174,7 +174,7 @@ describe("Tune-Up", () => {
   it("played: your front carriage works as if upgraded for this fight, and it stays so when it couples again", () => {
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "tune", who: "front" }, { do: "draw", n: 1 }] } });
     const { s, hand, cars: on } = stood(game, { hand: ["coal_shovel", "coal_shovel"], cars: ["headbutt", "headbutt"] });
-    expect(words(game, s, hand[0]!)).toContain("Play: Your front carriage works as if upgraded for this fight. Draw a card.");
+    expect(words(game, s, hand[0]!)).toContain("Play: Upgrade your front carriage for this fight and draw a card.");
     const tuned = playsAsSaid(game, s, `play:${hand[0]!}`);
     expect([chip(game, tuned, 1), chip(game, tuned, 2)]).toEqual(["Deal 3 damage.", "Deal 2 damage."]);
     expect(told(play(s, hand[0]!, null, game).events, "tuned")).toHaveLength(1);
