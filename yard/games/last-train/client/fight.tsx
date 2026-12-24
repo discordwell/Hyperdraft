@@ -1270,7 +1270,7 @@ function Pan(props: PanShown) {
   const { box } = PAN[phone ? "phone" : "desk"];
   const k = labels ? NAMED_PAN : 1;
   return (
-    <span {...(can ? {} : { ...tip, role: "img", "aria-label": `Ash pan ${props.n}` })} data-zone={ZONE.pan} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", ...(phone ? { width: "100%", height: "100%", justifyContent: "center" } : { width: box.w * k, marginTop: labels ? 0 : PAN_LOWER }) }}>
+    <span {...(can ? {} : { ...tip, role: "img", "aria-label": `Ash pan ${props.n}` })} data-zone={ZONE.pan} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", ...(phone ? PILE_FILL : { width: box.w * k, marginTop: labels ? 0 : PAN_LOWER }) }}>
       <span style={{ position: "relative", flex: "none", display: "block", width: box.w * k, height: box.h * k }}>
         <AshPan {...drawn} />
       </span>
