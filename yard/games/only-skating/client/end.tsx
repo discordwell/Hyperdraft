@@ -12,7 +12,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Send } from "../../../packages/shell/src/game.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
-import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -117,7 +117,7 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
         <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{ON_HARD}</p>
         <div className="row" style={{ gap: phone ? 8 : 12, flexWrap: "wrap", marginTop: phone ? 2 : 12 }}>
           <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} />
-          <ChooseButton send={props.send} />
+          <OtherButton difficulty={o.run.difficulty} />
           <TitleButton send={props.send} />
         </div>
       </div>
@@ -151,7 +151,7 @@ function LostPage(props: LostProps) {
         again={(look) => <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={look} />}
         ways={
           <>
-            <ChooseButton send={props.send} className="tape" />
+            <OtherButton difficulty={o.run.difficulty} className="tape" />
             <TitleButton send={props.send} style={{}} />
           </>
         }
@@ -238,7 +238,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   const ways = (
     <div className="row" style={{ gap: phone ? 8 : 12, alignItems: "center", alignSelf: "stretch", marginTop: "auto" }}>
       <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={send} noDeal style={QUIET} />
-      <ChooseButton send={send} deals={false} />
+      <OtherButton difficulty={o.run.difficulty} />
       <TitleButton send={send} />
       {!phone && <span style={{ marginLeft: "auto" }}>{wall}</span>}
     </div>

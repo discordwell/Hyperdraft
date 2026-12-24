@@ -1,5 +1,4 @@
-// The first lesson's box, over the game's own fight page (play.ts): the one thing to do, in one sentence. It is played when
-// it is asked for, and never lies itself over a run (the owner, 2026-12-24: "a tutorial that you can click on").
+// The box of the Tutorial that is a lesson, over the game's own fight page (play.ts): the one thing to do, in one sentence.
 
 import { useEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
@@ -9,7 +8,6 @@ import { focusQuietly } from "../ui/Tip.tsx";
 /** `covered`: the page is covered and inert (the run's introduction, a panel, a drawer, the wiki): the lesson waits. */
 export function LessonLayer(props: { readonly covered: boolean }) {
   const store = useStore();
-  // Drawn anew as the lesson says something else.
   useSnap();
   const phone = useForm() === "phone";
   const on = useRef<HTMLButtonElement>(null);

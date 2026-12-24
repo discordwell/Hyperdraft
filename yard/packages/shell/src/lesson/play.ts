@@ -1,10 +1,9 @@
-// Plays a game's first lesson over its run (game.ts `GameClient.lesson`): each step's position is laid on the page
+// Plays a game's lesson, its Tutorial, over its run (game.ts `GameClient.lesson`): each step's position is laid on the page
 // (store.ts `lay`) with only the step's orders open, and the run waits under it as it stands.
 
 import type { Store } from "../app/store.ts";
 import type { ActionKey, GameShape, Namespace, ObsOf, StateOf } from "../game.ts";
 import { storageKey } from "../game.ts";
-import { readGuide } from "../wiki/taught.ts";
 import type { Step, Table, Turns } from "./lead.ts";
 import { lead } from "./lead.ts";
 
@@ -28,39 +27,8 @@ export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
   order(key: ActionKey): string | null;
 };
 
-/** What it is called, on every title and in Settings (the owner, 2026-12-24: "as well as a tutorial that you can click on"). */
-export const LESSON_LABEL = "TUTORIAL";
-export const LESSON_TIP = { title: "Tutorial", line: "A few short steps that show you how to play." } as const;
-
-/** The same as it stands here: a run to go on with waits, and pictures of the story that have gone by come again, which asking for the lesson brings back (`askLesson`). */
-export function lessonTip(store: Store<GameShape>): { readonly title: string; readonly line: string } {
-  const { save } = store.getSnapshot().shell;
-  const more = [...(save.kind === "ok" && !save.won ? ["Your run waits."] : []), ...(store.tells ? ["The story's pictures come again."] : [])];
-  return { ...LESSON_TIP, line: [LESSON_TIP.line, ...more].join(" ") };
-}
-
-/** A press on the control: the lesson, and from then on the pictures of the story's way again. */
-export function askLesson(store: Store<GameShape>): void {
-  store.tellAgain();
-  playLesson(store);
-}
-
 /** The lesson's mark on this device: how it was left. Absent until then. */
 export const lessonKey = (ns: Namespace): string => storageKey(ns, "lesson");
-/** The pages it was left on, for a device that keeps nothing. */
-const left = new WeakSet<object>();
-
-/** Whether this device has finished or skipped it. */
-export function lessonLeft(store: Store<GameShape>): boolean {
-  try {
-    return left.has(store) || (store.deviceStore()?.getItem(lessonKey(store.game.ns)) ?? null) !== null;
-  } catch {
-    return left.has(store);
-  }
-}
-
-/** Whether somebody has played here: a run is behind him, or the guide beside a fight was left. */
-export const hasPlayed = (store: Store<GameShape>): boolean => store.past.last.length > 0 || readGuide(store.deviceStore(), store.game.ns) === "done";
 
 /** Plays the lesson over whatever the page shows, and gives that back when it is over or skipped. */
 export function playLesson(store: Store<GameShape>): void {
@@ -95,11 +63,10 @@ export function playLesson(store: Store<GameShape>): void {
   };
   lead(table, lesson.steps(), (said) => store.say(said), (how) => {
     off();
-    left.add(store);
     try {
       store.deviceStore()?.setItem(lessonKey(store.game.ns), how);
     } catch {
-      // A store that refuses: it is not played again on this page.
+      // A store that refuses: the title lights the Tutorial again.
     }
     store.lift();
   });
