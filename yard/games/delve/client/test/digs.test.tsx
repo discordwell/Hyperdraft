@@ -6,6 +6,7 @@ import type { Stamp } from "../skin/batch.ts";
 import { DIG, DigScene } from "../skin/digs.ts";
 import { METAL } from "../skin.tsx";
 import { look } from "../art.tsx";
+import { remainsOf } from "../skin/remains.ts";
 import { drawLies, liesAcross } from "../skin/rock.ts";
 import { edgeOf, wonPlaces } from "../slabs.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
@@ -61,6 +62,14 @@ describe("the room a fight was won in", () => {
     expect(by(drawn("delve_tor"))).toHaveLength(1);
     expect(by(drawn("delve_wolf"))).toHaveLength(0);
     expect(wolf.w).toBeLessThan(lies.w);
+  });
+
+  // Regression (each boss's end filmed, 2026-12-24): his maul had flown out of his hands and his stones had come down after him, and here he lay with it in his hands and no stone about.
+  it("has the Mason lie with nothing in his hands, his stones about him and his maul apart", () => {
+    const { raster: r } = remainsOf(look.figureArt("delve_maren"), 1)!, full = Array.from({ length: r.w }, (_, x) => Array.from({ length: r.h }, (_, y) => r.pixels[y * r.w + x]).some(Boolean)), gap = full.indexOf(false, full.indexOf(true));
+    expect(gap).toBeGreaterThan(r.w * 0.2);
+    expect(gap).toBeLessThan(r.w * 0.5);
+    expect(full.slice(gap + 6, full.lastIndexOf(true)).every(Boolean)).toBe(true);
   });
 
   // 2026-12-24, as asked: "nothing of a foe's lies on what is hers".
