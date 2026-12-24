@@ -444,7 +444,6 @@ def test_more_blue_and_delve():
 @plays("draft", "Whose creatures count for Blood Artist?", "When does Tragic Slip kill a large creature?", "Is it worth a creature to make Vicious Offering stronger?")
 def test_when_something_dies():
     s = Scene(hand=["Doom Blade", "Raise the Alarm", "Village Rites"], theirs=["Blood Artist"], colours="WB").cast("Raise the Alarm").cast("Village Rites")
-    D.apply(s.g, ("pick", D.PLAYERS[0]))
     assert through(s).life == (19, 21), "my token died"
     s = Scene(hand=["Doom Blade"], mine=["Blood Artist"], theirs=[ELVES], colours="B").cast("Doom Blade", ELVES)
     s.pick("them") if asked(s) else None
