@@ -235,6 +235,8 @@ function apart(t) {
 /** Last of all: no words lie on other words, under a panel or outside the picture. Who comes later in this order gives way, by as little as it takes. (Letters 8 and 14, 2026-12-23: "labels of two things must not lie on each other"; "Chaser" stood half beyond the left edge.) */
 const FIRST = ['less', 'next', 'chip', 'able', 'then', 'needs', 'work', 'own', 'line', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i || (/^(me|him)$/.test(e.dataset.of) ? 0 : 0.5) }, firm = (e) => e.matches('.less:not(.small)') // the number of a part of a great ship stands on that part and gives way to nothing; that of a small ship stands over it, and what is hollow gives way first
 let stood = null // where each button on the board stood while nobody pointed at it: { state, at: key -> [x, y] }
+/** Where the mouse is, and where it was when it came upon the one it points at. */
+let mouse = null, came = null; addEventListener('pointermove', (e) => { mouse = e.pointerType === 'touch' ? null : [e.clientX, e.clientY] }, true)
 function clear(t) {
   const phone = t.root.classList.contains('phone'), room = { left: 4, top: 4, right: innerWidth - 4, bottom: innerHeight - 4 }, plain = (b) => ({ left: b.left, right: b.right, top: b.top, bottom: b.bottom })
   const whole = (e) => [e, ...e.querySelectorAll('b,i,em,span,u,q')].map((q) => q.getBoundingClientRect()).filter((b) => b.width > 1 && b.height > 1).map(plain).reduce((a, b) => ({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }), { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 })
@@ -253,6 +255,8 @@ function clear(t) {
     } return best
   }
   const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry]')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship")
+  if (t.focus !== came?.id) came = t.focus && mouse ? { id: t.focus, at: mouse } : null
+  if (came && !t.over) { const [x, y] = came.at; small.push({ left: x - 12, right: x + 12, top: y - 22, bottom: y + 12 }) } // nothing comes up under the pointer: the ×2 of the Drones that were pointed at lay there, and the press that should take them up was an order (24 December 2026)
   // The button that is pointed at stays under the pointer, and all else gives way to it. (A stranger, 2026-12-23: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place.)
   const button = (e) => e.querySelector('button[data-key]'), shut = [...t.glass.svg.querySelectorAll('[data-key^=shield]')].map((e) => plain(e.getBoundingClientRect())), mid = (e) => { const b = button(e).getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2] }, on = all.findIndex((e) => button(e)?.dataset.key === t.over), at = on >= 0 && stood?.state === t.state && stood.at.get(t.over)
   if (at) { const [e] = all.splice(on, 1), [r] = boxes.splice(on, 1), [x, y] = mid(e).map((v, i) => at[i] - v); moves.push([e, x, y]); stand.push({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y }) }
@@ -471,7 +475,7 @@ function sign(t, q, on, f) {
   if (hangs(t)) return { html: onward(t) }
   const out = new Set(turn?.gone.map((e) => e.id)), stops = rules.stands(t.state, t.over).stops.filter((o) => o.id !== 'guns' && o.id !== 'ram' && o.id !== gripped(t) && (o.in !== 2 || out.has(o.id))).map((o) => [o.id, o.left]), says = (left) => (left ? `leaves ${left}` : 'stops it')
   const stop = stops.find(([id]) => id === on) ?? stops[0], work = done.filter((w) => w.to === (done.find((w) => w.to === on) ?? done[0])?.to), hits = work.filter((w) => w.how === 'hit').reduce((n, w) => n + w.n, 0)
-  if (stop && (stop[0] === on || !hits)) return says(stop[1]); if (hits) { const foe = f.seen.foes.find((o) => o.id === work[0].to); return work[0].to === 'him' ? '' /* his side says how much of it goes through, with this one (signs.js): "−1" stood here where his armor takes it all */ : foe?.ends === 'destroyed' ? 'breaks' : foe?.size && !turn.events.some((e) => e.t === 'hit' && e.to === foe.id && e.dmg) ? `+${missing(foe)}` : `−${hits}` } const [w] = work; return w ? w.how === 'clear' ? says(0) : HOWS[w.how]?.(w) ?? null : null
+  if (stop && (stop[0] === on || !hits)) return says(stop[1]); if (hits) { const foe = f.seen.foes.find((o) => o.id === work[0].to); return work[0].to === 'him' ? '' /* his side says how much of it goes through, with this one (signs.js): "−1" stood here where his armor takes it all */ : foe?.ends === 'destroyed' ? 'breaks' : foe?.size && !turn.events.some((e) => e.t === 'hit' && e.to === foe.id && e.dmg) ? `+${missing(foe)}` : `−${hits}` } const [w] = work; return w ? w.how === 'clear' ? says(0) : w.how === 'rob' ? { html: loot(w.card) } : HOWS[w.how]?.(w) ?? null : null
 }
 /** One of hers is held over a free space: the key that sends it there. */
 const hangs = (t) => (/^send:[^:]+:c/.test(t.over ?? '') && t.over.split(':')[1] === t.held ? t.over : null)
