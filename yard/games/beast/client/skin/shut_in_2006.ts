@@ -14,7 +14,7 @@ function sits(): string {
   const lit = "M40 -150C46 -180 58 -206 66 -222C58 -186 52 -150 50 -110C48 -80 46 -50 48 -24C28 -60 30 -110 40 -150Z";
   const eye = (x: number, y: number, r: number): string => flat(ellipse(x, y, r * 1.25, r * 1.3), INK) + flat(ellipse(x, y, r, r * 1.04), EYE) + flat(ellipse(x + r * 0.35, y, r * 0.42, r * 0.46), INK);
   const toes = [62, 88, 114, 146, 172, 198].map((x) => inked(ellipse(x, -9, 15, 11), HIDE, 2.6) + inked(`M${x - 7} -9C${x - 10} -2 ${x - 7} 4 ${x - 2} 5C${x + 3} 2 ${x + 5} -4 ${x + 4} -10Z`, BONE, 1.6)).join("");
-  return inked(sheet, SHEET) + flat(lit, LIT) + stroke(folds, FOLD, 3) + eye(100, -196, 21) + eye(152, -204, 15) + toes;
+  return inked(sheet, SHEET) + flat(lit, LIT) + stroke(folds, FOLD, 3) + eye(130, -156, 20) + eye(188, -162, 14) + toes;
 }
 
 /** What is laid over the painting. */
