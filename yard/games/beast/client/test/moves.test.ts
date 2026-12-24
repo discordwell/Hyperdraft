@@ -3,7 +3,7 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/moves.test.ts
 
 import { describe, expect, it } from "vitest";
-import { bounces, seldom, slides, type Kind, type Once, type Part, type Pose } from "../skin/moves.ts";
+import { bounces, knocks, seldom, slides, type Kind, type Once, type Part, type Pose } from "../skin/moves.ts";
 import { isQuiet, quietBut } from "../skin/quiet.ts";
 import { ROOMS } from "../skin/rooms/index.ts";
 
@@ -53,7 +53,7 @@ describe("what moves in a room", () => {
 
 // Asked for so (2026-12-24): what moves with nobody at it moves seldom and stops, once in 15 to 25 s, never while a foe acts.
 describe("what moves with nobody at it", () => {
-  const things: readonly (readonly [string, Once])[] = [["a ball", bounces({ high: 170, times: 6 })], ["a box", slides({ far: 168, takes: 2.6, stays: 4 })]];
+  const things: readonly (readonly [string, Once])[] = [["a ball", bounces({ high: 170, times: 6 })], ["a box", slides({ far: 168, takes: 2.6, stays: 4 })], ["a door that is knocked on", knocks({ times: 3, wide: 0.02, seen: 0.4, flares: 0.3 })]];
   const still = (a: Pose, b: Pose): boolean => JSON.stringify(a) === JSON.stringify(b);
   /** The seconds, of `long`, in which it moved, `playing` said for each. */
   const moved = (does: Kind, long: number, turn: (at: number) => void = () => undefined): readonly number[] => {

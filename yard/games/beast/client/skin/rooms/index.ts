@@ -53,7 +53,7 @@ import { paper_cell } from "./paper_cell.ts";
 import { post_room } from "./post_room.ts";
 import { quiet } from "./quiet.ts";
 import { radio_room } from "./radio.ts";
-import { ramp } from "./ramp.ts";
+import { rammed_door } from "./rammed_door.ts";
 import { rat_hole } from "./rat_hole.ts";
 import { rot } from "./rot.ts";
 import { scanner } from "./scanner.ts";
@@ -74,7 +74,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   stair, drains, swing_doors,
   light_well, own_cell, next_door,
   corner, lengthwise, cloakroom,
-  cube, bench, ramp,
+  cube, bench, rammed_door,
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
   filing, canteen, goods_lift, post_room, clockworks, rot,
   kitchen, service_lift, paper_cell, wish_cell, mirror,

@@ -155,6 +155,15 @@ export const slides = (o: { readonly far: number; readonly takes: number; readon
   const soft = (u: number): number => 0.5 - 0.5 * cos(PI * max(0, min(1, u)));
   return { lasts: 2 * o.takes + o.stays, pose: (t) => ({ right: o.far * (soft(t / o.takes) - soft((t - o.takes - o.stays) / o.takes)) }), rests: (t) => t };
 };
+/** Hit from behind, `times` times: it gives at once and comes back slowly. */
+export const knocks = (o: Most & { readonly times: number; readonly seen?: number; readonly flares?: number }): Once => {
+  const EVERY = 0.8, HIT = 0.09;
+  return {
+    lasts: o.times * EVERY,
+    pose: (t) => { const u = t % EVERY, up = u < HIT ? sin((PI / 2) * (u / HIT)) : (1 - (u - HIT) / (EVERY - HIT)) ** 2; return { ...partly(o, up), seen: (o.seen ?? 1) + (o.flares ?? 0) * up }; },
+    rests: (t) => (t % EVERY === 0 ? t : (floor(t / EVERY) + 1) * EVERY),
+  };
+};
 
 /** A part of a room that moves, or stands still over one that does. The later in the list, the nearer. */
 export type Part = {

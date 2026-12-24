@@ -1010,7 +1010,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_coat_rack: "cloakroom",
   beast_room_096: "cube",
   beast_room_1048: "bench",
-  beast_third_chair: "ramp",
+  beast_third_chair: "rammed_door",
   beast_a2_quiet_room: "quiet",
   beast_a2_late: "control",
   beast_a2_surgery: "ward",

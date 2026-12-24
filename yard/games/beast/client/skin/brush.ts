@@ -45,7 +45,7 @@ export const ROOM_INKS = {
   cloakroom: { deep: "#1c1212", steel: "#9a6a5c", light: "#ffe6c0", signal: "#f0a070" },
   cube: { deep: "#0c1016", steel: "#7f8b99", light: "#cfe4ff", signal: "#ff2f2a" },
   bench: { deep: "#1b1226", steel: "#7f86c0", light: "#ffe3a0", signal: "#ff9f4a" },
-  ramp: { deep: "#14181c", steel: "#7a8a6a", light: "#fff0b8", signal: "#f2c230" },
+  rammed_door: { deep: "#0f1719", steel: "#7a8f92", light: "#fff3c4", signal: "#ffc23a" },
   quiet: { deep: "#1e1226", steel: "#b08a8c", light: "#fff0c0", signal: "#ffc060" },
   control: { deep: "#1c0812", steel: "#a87a78", light: "#d4fff2", signal: "#7fe0d0" },
   ward: { deep: "#110b1a", steel: "#a690b4", light: "#fff4dc", signal: "#ffe0b8" },
