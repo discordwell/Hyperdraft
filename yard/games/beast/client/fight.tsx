@@ -2632,9 +2632,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
       <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />
       <DragLayer
-        // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
+        // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23); over a key that
+        // ends the turn far more so, for the key and its price are read there and the press plays no card.
         draw={(f, w, h) => <Card face={f} w={w} h={h} />}
-        clear={(over) => (over !== null && over !== DROP.stage ? 0.72 : false)}
+        clear={(over) => (onEnd !== null ? 0.2 : over !== null && over !== DROP.stage ? 0.72 : false)}
         foot={(held) => (pressed === null ? null : plateUnder(l, pressed, held, on))}
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);
