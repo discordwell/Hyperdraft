@@ -24,7 +24,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE, TAKES } from "./board/skin-paint.ts";
-import { berth, hollowOf, emptyOf, placesOfSix, restOf } from "./board/stand.ts";
+import { berth, hollowOf, openPlaces, placesOfSix, restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
@@ -200,7 +200,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const named = new Set(view?.aims.followers ?? []);
   // The empty places, for a card that closes them. The last of all takes no sign, and says so.
   const could = new Set(held?.plays.any?.of ?? []);
-  const hollows = view === null || view.aims.places.length === 0 ? [] : emptyOf(live.spots, b.fish).map((i): Place => {
+  const hollows = view === null || view.aims.places.length === 0 ? [] : openPlaces(live.spots, b.fish).map((i): Place => {
     const [name, r] = [DROP.hollow(i + 1), hollowRect(u, i)];
     const marked = held!.now.marked.includes(name);
     return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: marked ? "It stays open after all." : "Closed for this fight and the next.", ...(could.has(name) ? {} : { shut: "Your last place stays open" }) };

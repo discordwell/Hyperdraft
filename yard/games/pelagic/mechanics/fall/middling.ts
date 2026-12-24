@@ -342,6 +342,7 @@ function heldOf(game: Game, card: string, tier: number, kin: With): Yield {
       x.s.kept.push({ card: uid, key: card, tier, num: 0 });
     }
     aTurn(x);
+    x.s.ledger.turn.bled += BLED;
     // Where food pays, two go for mana in a turn, and nobody eats those.
     const paid = foodPays(x.es, x.s) === 0 ? 0 : Math.min(2, x.s.fall);
     x.s.fall -= paid;
@@ -352,6 +353,8 @@ function heldOf(game: Game, card: string, tier: number, kin: With): Yield {
   };
   return less(run(true), run(false));
 }
+/** The health a round in the middle of a fight takes off her, which the soft blows here do not. */
+const BLED = 3;
 
 /** Its own Act, the first there is. */
 function act({ es, s }: At, f: Follower): void {

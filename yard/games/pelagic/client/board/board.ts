@@ -189,6 +189,8 @@ export type Board = {
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** What each pays of a cost, and what is left of the last that did (Paid in Fish). */ readonly pays: FallView["foodPays"]; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
+  /** What falls as her next turn starts for the health that goes in this one: so much for each, and all of it by the orders shown (Chum). */
+  readonly bait: Outcome["bait"];
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
   readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number };
   /** A hidden strike of the hunt's may do more than anything here says. */
@@ -499,6 +501,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hard,
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, pays: fall.foodPays, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
+    bait: out === null || out.after.hp === 0 || over ? { each: 0, comes: 0 } : out.bait,
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,

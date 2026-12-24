@@ -64,7 +64,7 @@ import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
+import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -82,6 +82,8 @@ type Props = {
   readonly stage: Rect;
   readonly measure: Measure;
   readonly turn: TurnView | null;
+  /** What each empty place gives by the card in her hand that is held; 0 for none. */
+  readonly rooms: number;
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
@@ -178,6 +180,41 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
     </span>
   );
 }
+
+/** The food that falls as her next turn starts for health that goes in this one (Chum): the sign of food on the colour of its flakes, dashed, as what is still to come. */
+export function Bait(props: { readonly n: number; readonly size: number; readonly of: string }) {
+  if (props.n <= 0) return null;
+  const { size } = props;
+  return (
+    <span data-bait={props.n} data-bait-of={props.of} className="display" style={{ ...PILL, height: Math.round(size * 1.42), gap: 2, padding: `0 ${Math.round(size * 0.36)}px`, borderRadius: size, border: "2px dashed var(--ink)", background: "var(--paper)", color: "var(--ink)", fontSize: size }}>
+      <Glyph name="fall" size={Math.round(size * 0.95)} />+{props.n}
+    </span>
+  );
+}
+
+const ROOMS_CSS = `[data-room]:not([data-held]) { opacity: 0; transition: opacity calc(.14s * var(--pace, 1)); }
+[data-region="water"]:has([data-rooms]:hover, [data-rooms]:focus-visible, [data-rooms][data-selected]) [data-room] { opacity: 1; }`;
+/**
+ * What each empty place gives, written in it: while the card that counts them is held (`held`), in each but the one it takes itself, and while the follower
+ * that does is pointed at. So the rule is seen before a word of it is read (the owner, 2026-12-23: "something that a human will infer, without text").
+ */
+function Rooms(props: { readonly board: Board; readonly u: Measure; readonly k: number; readonly size: number; readonly held: number }) {
+  const { board: b, u } = props;
+  const stands = Math.max(0, ...b.fish.map((f) => f.view.rooms));
+  const n = props.held > 0 ? props.held : stands;
+  if (n === 0 || b.playing || b.hunter === null) return null;
+  const open = openPlaces(live.spots, b.fish).slice(props.held > 0 ? 1 : 0);
+  return (
+    <>
+      <style>{ROOMS_CSS}</style>
+      {open.map((i) => {
+        const at = berth(i, u);
+        return <span key={i} data-room={i} data-held={props.held > 0 ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: at.x, y: at.y + 6 }, props.k), pointerEvents: "none", zIndex: 2 }}><Tag size={props.size} tone="plain" attrs={ROOM_LOOK}>+{n}/+{n}</Tag></span>;
+      })}
+    </>
+  );
+}
+const ROOM_LOOK = { "data-room-gives": "" };
 
 /**
  * A life: on hers an arm's curl, what it is, and what this turn leaves of it ("62 → 54"), the piece about to go already loose in the
@@ -562,6 +599,8 @@ export function Water(props: Props) {
         <FishAnchor key={f.id} f={f} box={boxes.get(f.fig)} pin={pin(`fig:${f.fig}`)} k={k} planning={b.planning} line={fishSaid(f, b, (id) => names.get(id) ?? "a follower", { guard: b.lanes.some((l) => may(f.id, { kind: "g", guards: l.ref })) })} n={i + 1} picked={pick === f.id} naming={naming} send={props.send} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
+      <Rooms board={b} u={u} k={k} size={small} held={props.rooms} />
+
       {/* Those that ride on them, each right over its host: what it brings is read here, and a hand on it is a hand on its host. */}
       {b.fish.flatMap((f) => f.riders.map((g) => (
         <RiderAnchor key={g.id} g={g} host={f} box={boxes.get(g.fig)} pin={pin(`fig:${g.fig}`)} k={k} naming={naming} send={props.send} grabs={b.planning} onDown={grab(f)} />
@@ -606,7 +645,7 @@ export function Water(props: Props) {
       {clasp !== null && clasp.harder > 0 && !b.playing && b.fish.filter((f) => f.strike !== null && f.order.kind === "s").map((f) => (
         <Pinned key={f.id} name={`sleeve:${f.fig}`} at={pin(`sleeve:${f.fig}`)} k={k} style={{ zIndex: 3 }}><Sleeve n={clasp.harder} size={Math.round(small * 0.92)} of={f.fig} /></Pinned>
       ))}
-      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} light={lights.at(squeeze.ref)} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} /></Pinned>}
+      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} light={lights.at(squeeze.ref)} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} bait={b.playing ? 0 : b.bait.each * squeeze.reaches} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
       <Heap board={b} m={u} size={size} math={math} />
@@ -860,6 +899,7 @@ function FishAnchor(props: { readonly f: Fish; readonly box: Rect | undefined; r
         {...SPARED}
         data-control={CONTROL.follower(f.id)}
         data-figure-of={f.fig}
+        data-rooms={f.view.rooms > 0 ? f.view.rooms : undefined}
         data-order={f.order.kind}
         data-selected={props.picked ? "true" : undefined}
         aria-pressed={props.picked}
@@ -1029,6 +1069,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
               </>
             )}
           </Tag></Aimed>
+          <span style={BAIT_AT}><Bait n={b.playing || lane.hidden ? 0 : b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>
         </span>
       )}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
@@ -1131,6 +1172,7 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
         {/* It is money too: so much of the mana that has no colour. */}
         {worth > 0 && <span data-food-pays={worth} style={{ marginLeft: Math.round(size * 0.35), display: "inline-flex", alignItems: "center", gap: 2 }}><Glyph name="generic" size={Math.round(size * 0.8)} />{worth}</span>}
       </Tag>
+      {!b.playing && <span style={{ position: "absolute", left: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Bait n={b.bait.comes} size={Math.round(size * 0.86)} of="heap" /></span>}
       {/* Its working stands over the heap, between those that eat of it: two abreast, and up as it needs. A phone has room for one, clear of her life. */}
       {props.math && b.food.parts.length > 0 && (
         <span data-parts="" {...WORKING} style={{ position: "absolute", ...(u.phone ? { left: "50%", marginLeft: -12 } : { left: "50%", translate: "-50% 0" }), bottom: "100%", width: "max-content", marginBottom: Math.round((22 - (now === 0 ? 0 : heapAt(now - 1, now, 11).y)) * u.k), display: "grid", gridTemplateColumns: `repeat(${u.phone ? 1 : Math.min(2, b.food.parts.length)}, auto)`, gap: 2 }}>
@@ -1410,14 +1452,17 @@ function Spent(props: { readonly blind: BlindView; readonly size: number }) {
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
   return <Tag size={props.size} tone="strike" attrs={{ "data-sleeve-of": props.of }}><Glyph name="clasp" size={Math.round(props.size * 0.9)} />+{props.n}</Tag>;
 }
+/** On the strike's own arm, before its number: the next strike's comes right under that. */
+const BAIT_AT: CSSProperties = { position: "absolute", right: "calc(100% + 3px)", top: "50%", translate: "0 -50%", pointerEvents: "none" };
 /** A strike's number with a Dazzle on it. */
 const LIT = { "data-lit": "" };
 /** The squeeze and how hard it is, on the ring round Maren; beside it, with the working shown, what it takes of her: under it is her life. */
-function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null }) {
+function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null; readonly bait: number }) {
   const tip = useTip({ title: "Squeeze", line: withLine(`She squeezes you for ${props.lane.amount}. No guard stops it.`, aimSaid(props.light)) }, { page: THING.term(TERM.strikeIntent) });
   return (
     <span data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
       <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit && <Bead size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
+      <span style={BAIT_AT}><Bait n={props.bait} size={Math.round(props.size * 0.8)} of={String(props.lane.ref)} /></span>
       {props.math !== null && (
         <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
           <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)} attrs={WORKING}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>

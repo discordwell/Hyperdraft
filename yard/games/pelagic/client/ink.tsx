@@ -407,7 +407,7 @@ export function Ink(props: Props) {
       </div>}
       {props.planning && <InkPrice has={has} takes={takes} next={done ? takes : next} done={done} asleep={few} u={u} stage={stage} />}
       {/* A card in her arm costs nothing and joins nobody: its price and its numbers lay there under what it does in the ink, "2" and "3/4" side by side. */}
-      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; }`}</style>}
+      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; } [data-in-arm] .card-band:has([data-body]) { display: none; } [data-in-arm] div:has(> .card-window):has(~ .card-band [data-body]) { bottom: 4px !important; }`}</style>}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);
         const face = props.faceOf(c.card);

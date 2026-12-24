@@ -174,6 +174,19 @@ export const DRIFT: Cards = {
     fact: "Eats a fish's tongue, then sits there and does the tongue's work.",
   }),
 
+  chum: trick({
+    name: "Chum", rarity: "common", step: 6, builds: ["gulp", "vent"],
+    cost: cost(1, "drift"),
+    plain: {
+      text: "This fight: as your turn starts, drop 1 food for each health Maren lost last turn.",
+      rule: ["keep: starts: drop(lastbled)"],
+    },
+    practised: {
+      text: "This fight: as your turn starts, drop 2 food for each health Maren lost last turn.",
+      rule: ["keep: starts: drop(2*lastbled)"],
+    },
+  }),
+
   // ---- uncommon --------------------------------------------------------------------------------------------------
 
   "marine-snow": trick({

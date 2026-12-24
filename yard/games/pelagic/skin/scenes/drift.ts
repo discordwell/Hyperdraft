@@ -32,6 +32,22 @@ export const drift: Scenes = {
       path('M-150 160L-116 250L-82 160ZM-76 160L-42 262L-8 160ZM0 160L34 262L68 160ZM76 160L110 250L144 160Z',p.foam,line(),10) + stroke('M-60 -270L-20 -200L-50 -160L-10 -110',line(),12),8) +
     arm([[1150,440],[1130,240],[960,110],[730,120],[650,250],[730,330]],74,16,1) +
     shape(blob([[600,740],[690,640],[820,620],[960,640],[1080,650],[1160,760]]),'#5d4a80') + path(ring(560,560,20)+ring(1240,600,26)+ring(1190,520,14)+ring(500,650,14),'#5d4a80',line(),8)),lilac),
+  // Her own blood goes up blue under the light, and what sinks out of it is dinner.
+  chum: () => scene(['#cdc3ec','#8f7cc4','#4a3a7c'],inked('sparks',() => {
+    const billow = '#3561c8', deep = '#1f3f94', pale = '#6f9cf0'
+    const wisp = (x: number, y: number, k: number, flip = false) => at(x,y,path(band([[0,-120],[14,0],[-30,90],[30,170],[8,240]],78,6),billow) + stroke('M-14 -20Q-46 80 4 160',pale,12,.6),0,k,flip)
+    const puff = blob([[130,300],[180,140],[370,70],[520,140],[640,30],[860,20],[980,120],[1130,60],[1360,110],[1470,270],[1380,400],[1190,360],[1120,460],[950,410],[850,500],[690,430],[560,490],[440,390],[270,430]])
+    const cloud = glow(800,270,900,420,'#8fb4ff') + wisp(300,420,.9) + wisp(560,490,.7,true) + wisp(850,500,.75) + wisp(1120,460,.8,true) + wisp(1350,400,.95) + path(puff,coat(pale,deep),billow,20)
+    const curls = stroke('M300 300Q340 190 450 220T500 340M700 160Q820 90 900 190T820 330M1080 220Q1200 150 1280 240T1200 330M560 300Q620 230 690 290M960 330Q1010 260 1070 310',deep,26,.75) +
+      stroke('M270 240Q310 170 390 160M640 120Q720 70 800 84M1040 150Q1120 110 1210 130','#b7d0ff',18,.8)
+    const flake = (x: number, y: number, k: number, a: number) => at(x,y,shape('M-52 0Q-20 -34 34 -22L58 6Q20 36 -30 28Z','#eef4ff',10) + stroke('M-26 2Q4 -14 32 -8','#9fb4dc',8),a,k)
+    const trail = [[430,470,560],[700,500,600],[980,480,610],[1220,420,570]].map(([x,y,to]) => stroke(`M${x} ${y!-60}Q${x!+24} ${(y!+to!)/2-40} ${x} ${to}`,p.foam,14,.35)).join('')
+    const mouth = (x: number, y: number, k: number, back: string, flip = false) => at(x,y,shape('M-150 130C-190 10 -150 -90 -96 -104Q0 -140 96 -104C150 -90 190 10 150 130Z',coat(back,'#efe0f4')) +
+      shape(ring(0,-96,104,52),'#4a1f4c') + oval(0,-72,66,24,'#e08aa8') + eye(-96,4,34,[.2,-.4],'#e9d77e') + eye(96,4,34,[-.2,-.4],'#e9d77e') + shape('M-150 60Q-230 40 -236 96Q-190 130 -146 112ZM150 60Q230 40 236 96Q190 130 146 112Z',coat(back),10),0,k,flip)
+    return glow(800,40,900,420,p.foam) + beams(800,1100,6) + cloud + curls + trail + ground(690,'#e6dcf0','#a892c8') +
+      flake(330,520,1,-20) + flake(600,560,.86,24) + flake(800,610,1.1,-8) + flake(1070,540,.9,30) + flake(1290,480,1,-28) + flake(480,430,.6,60) + flake(930,470,.7,-50) +
+      mouth(300,700,.92,'#8d7ac0') + mouth(800,745,.86,'#c08ab4') + mouth(1270,695,1,'#7a9ab8')
+  }),p.foam),
   // It all comes back up, and there was twice as much of it.
   cough_it_up: () => scene(['#8d78b8','#6b558f','#c0a0b8'],inked('sparks',() => shape('M-40 60C160 20 420 60 600 210L760 170Q800 210 770 270L560 390L790 560Q790 640 720 650L560 640C420 760 160 790 -40 760Z',coat('#7f9a6e','#d3dcaa')) +
     path('M744 208L560 390L760 604Q700 520 690 400Q690 290 744 208Z','#7a2f5c',line(),edge) + stroke('M610 380Q700 420 730 540','#e08aa8',30) + stroke('M260 160L400 250L250 320M160 420Q240 520 190 640M250 430Q330 520 290 640',line(),24) + freckles([[80,170],[120,300],[380,600],[440,170],[520,540],[60,560]],30,'#4a5f42',.6) +

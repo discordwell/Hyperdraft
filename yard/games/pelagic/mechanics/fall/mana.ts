@@ -14,7 +14,7 @@ import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { SHUT, WAITS, blindTo, gives } from "./verbs/ground.ts";
+import { DRY, DRY_NOW, SHUT, WAITS, blindTo, gives } from "./verbs/ground.ts";
 import { MORE_MANA, NEXT_FREE } from "./verbs/index.ts";
 
 /** How many sources she may lay on her first turn and on each after it: what she holds and who is with her adds to both. */
@@ -31,19 +31,32 @@ export function refillMana(es: EncSim, s: FallState): void {
   s.mana = { glow: 0, drift: 0, heat: 0, any: (s.flags[WAITS] ?? 0) + (s.flags[MORE_MANA] ?? 0) };
   delete s.flags[WAITS];
   delete s.flags[SHUT];
+  if ((s.flags[DRY] ?? 0) > 0) dries(s);
   for (const x of s.sources) {
     x.rested = false;
     gives(es, s, x);
   }
-  for (const c of s.stones.colours ?? []) if (!blindTo(es, s, c)) s.mana[c] += 1;
+  if (s.flags[DRY_NOW] !== 1) for (const c of s.stones.colours ?? []) if (!blindTo(es, s, c)) s.mana[c] += 1;
   const each = laysEach(es, s);
   // What a keepsake gave as the fight opened is for the first turn.
   s.lays = es.enc.turn <= 1 ? each.first + s.lays : each.later;
 }
 
+/** One of the turns her sources skip has come. */
+function dries(s: FallState): void {
+  if (s.flags[DRY]! > 1) s.flags[DRY]! -= 1;
+  else delete s.flags[DRY];
+  s.flags[DRY_NOW] = 1;
+}
+
+/** How much of the mana she has now is there next turn, were this one to end. */
+const holds = (es: EncSim, s: FallState): number => Math.min(manaNow(s), floorSum(es, s, "hold") + keepsakeStatic(es, s, "hold"));
+/** Whether her sources skip this turn, and, where they skip the next, all the mana she starts it with as things stand; null where they do not. */
+export const dryness = (es: EncSim, s: FallState): { readonly now: boolean; readonly next: number | null } => ({ now: s.flags[DRY_NOW] === 1, next: (s.flags[DRY] ?? 0) > 0 ? holds(es, s) : null });
+
 /** Unspent mana is gone, but for what her followers and a keepsake hold for her. */
 export function loseMana(es: EncSim, s: FallState): void {
-  const held = Math.min(manaNow(s), floorSum(es, s, "hold") + keepsakeStatic(es, s, "hold"));
+  const held = holds(es, s);
   if (held > 0) s.flags[WAITS] = held;
   s.flags[SHUT] = 1;
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };

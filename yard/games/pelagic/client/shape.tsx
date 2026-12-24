@@ -28,7 +28,7 @@ import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
-import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers, StealView } from "../mechanics/fall/observe.ts";
+import type { BaitView, Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers, StealView } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
@@ -160,6 +160,8 @@ export type Outcome = {
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
   readonly reaches: number;
+  /** The food that falls as her next turn starts for the health that has gone by then, whatever took it. */
+  readonly bait: BaitView;
   /** The strikes the hunt shows as her next turn starts, if this one ends so; none where the fight is over by then. */
   readonly next: readonly NextStrike[];
   /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
