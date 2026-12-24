@@ -110,7 +110,7 @@ const VEINS = [[5,3,-8.6],[8,8,-10],[6,17,-9.6]] as const;
 const round: Body = (m, s) => m.sized(.662, () => {
   const rolls = Math.abs(s.spin) > 12, b = m.add.bind(m), up = rolls || s.down ? 0 : Math.max(0, 3-s.low), mid = 14;
   if (!rolls) for (const [x, way] of [[0,1],[11,-1]] as const) about(m, x+3,5, way*s.stride, () => b(I.granite, x-2,0,-4, 7,4,9, "rock"));
-  about(m, 7,up+mid, s.tilt, () => m.joint(7,up,0, () => {
+  about(m, 7,up+mid, s.tilt+(s.rise+s.reach)*1.4, () => m.joint(7,up,0, () => {
     // Its rows from the foot up: how high each is, and how far out from its middle it goes.
     [[0,3,7],[3,3,10.6],[6,5,13],[11,7,14],[18,4,12.6],[22,3,10],[25,2.4,6.4]].forEach(([y, h, r], i) => b(i%2 ? I.stone : I.slateLight, -r!,y!,1-r!*.72, r!*2,h!,r!*1.44, "rock", i%3-1));
     // Grass where it lay longest, and rings of lichen.
@@ -130,7 +130,7 @@ const round: Body = (m, s) => m.sized(.662, () => {
 
 /** A stone of the circle, old and thin, that has begun to fall and has not fallen yet. */
 const leaning: Body = (m, s) => {
-  const b = m.add.bind(m), lean = s.tilt*(s.tilt < 0 ? 1.9 : 1.2)-13, h = s.down ? 40 : 58;
+  const b = m.add.bind(m), lean = (s.tilt < 0 ? s.tilt*1.9 : Math.min(15, s.tilt*1.2)+(s.rise+s.reach)*.8)-13, h = s.down ? 40 : 58;
   // The sods its foot has torn up.
   b(I.furDeep, 0,0,-4, 17,3,14, "hide"); b(I.turf, -1,2,-5, 5,2.4,15, "leaf"); b(I.turf, 13,1.4,-5, 6,3.4,15, "leaf"); b(I.granite, 17,0,-7, 5,4,5, "rock");
   about(m, 8,2-s.low*.4, s.down ? -70 : lean, () => {

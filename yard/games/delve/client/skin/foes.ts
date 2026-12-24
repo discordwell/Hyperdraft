@@ -38,6 +38,8 @@ const BLOWS = {
   snatch: { keys: [[0,STILL],[.24,{low:4,reach:4,nod:-10}],[.4,{low:0,tilt:34,stride:20,reach:0},out],[.5,{tilt:20,stride:50,reach:-8,nod:-22},fall],[.66,{tilt:-10,up:7,stride:-34,reach:3,nod:24},out],[.8,{up:0,low:3,stride:0,tilt:0}],[1,STILL]] },
   /** Both fists up over its head, and down. */
   slam: { keys: [[0,STILL],[.34,{arm:168,tilt:14,rise:1},out],[.5,{arm:62,tilt:-20,low:3,rise:-1,stride:14},fall],[.7,{arm:54,tilt:-18,low:3}],[1,STILL]], backs: { arm: 150, tilt: 6, low: 0 } },
+  /** The Leaning Stone: back as far as it ever stood upright, and over the way it leans. */
+  leans: { keys: [[0,STILL],[.32,{tilt:15,rise:1},out],[.5,{tilt:-21,low:2,rise:-1},fall],[.6,{tilt:-16,low:3}],[.7,{tilt:-19,low:2}],[1,STILL]], backs: { tilt: 13 } },
   /** It comes over and over, and off her back the way it came. */
   roll: { keys: [[0,STILL],[.14,{low:1,spin:14}],[.36,{up:9,spin:-210,low:0}],[.5,{up:3,spin:-360},fall],[.7,{up:8,spin:-200},out],[.88,{up:0,spin:-30}],[1,STILL]], backs: { up: 9, spin: -250 } },
   /** What it holds goes up behind its head and comes down on her. */
@@ -177,6 +179,8 @@ const BLOWS = {
   sprawl: { keys: [[0,{tilt:8,nod:22,reach:2,jaw:4,low:1}],[.24,{tilt:34,nod:44,reach:4,jaw:5,up:6,low:0,stride:-44},out],[.6,{tilt:-3,nod:-16,reach:-1,jaw:3,up:0,stride:78,low:7},fall],[.72,{tilt:3,nod:2,up:1,low:6}],[.84,{tilt:0,nod:-20,reach:-2,jaw:2,up:0,low:8}],[1,{nod:-24,jaw:1,stride:84}]] },
   keels: { keys: [[0,{tilt:12,nod:15,arm:30}],[.22,{tilt:22,nod:26,arm:96,wrist:-40,spin:16,up:2,stride:30,low:0},out],[.6,{tilt:6,nod:-10,arm:150,wrist:-20,spin:88,up:-6,stride:8},fall],[.72,{spin:80,up:-5,arm:140,stride:22}],[.84,{spin:89,up:-7,arm:160,stride:4}],[1,{tilt:4,nod:-6,arm:164,stride:6}]] },
   heels: { keys: [[0,{tilt:6}],[.2,{tilt:12,spin:10,up:1,arm:24},out],[.3,{spin:14}],[.62,{tilt:4,spin:88,up:-4,arm:50},fall],[.74,{spin:81,up:-3}],[.86,{spin:88,up:-4,arm:30}],[1,{spin:88}]] },
+  /** The Leaning Stone falls where it leaned (2026-12-24, as asked): the blow sets it upright, it hangs there, and it comes down over its own foot towards her. */
+  topples: { keys: [[0,{tilt:7}],[.18,{tilt:13,up:1},out],[.3,{tilt:9,up:0}],[.6,{tilt:-39,low:2},fall],[.72,{tilt:-36}],[.84,{tilt:-39.5}],[1,{tilt:-39,low:2}]] },
   founders: { keys: [[0,{bend:20,nod:14,jaw:3}],[.24,{bend:50,nod:26,jaw:6,reach:2},out],[.6,{bend:-96,nod:46,jaw:4,low:2},fall],[.72,{bend:-86,nod:40,jaw:3}],[.86,{bend:-98,nod:50,jaw:2}],[1,{bend:-98,jaw:1}]] },
   upends: { keys: [[0,{low:2,reach:3,tilt:4}],[.24,{tilt:18,spin:46,up:9,low:0,reach:5,stride:40},out],[.6,{tilt:0,spin:168,up:-1,stride:-30,arm:40},fall],[.7,{spin:180,up:2,stride:26}],[.84,{spin:174,up:-1,stride:-14}],[1,{spin:176,stride:4,arm:10}]] },
 
@@ -192,7 +196,7 @@ export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
 export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
   bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
-  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
+  stone: ["slam", "stand"], ringstone: ["leans", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
   noonman: ["hew", "stand"], delver: ["fells", "stand"], delver2: ["fells", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["sweeps", "stand"],
   hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["draws", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
@@ -201,7 +205,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
-const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", snap: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
+const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", leans: "rock", snap: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
 /** The motion of a foe struck for `amount` (none of it where its Guard or a wall takes all), how far it goes (0 to 1) and for how long, ms. */
 export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): { readonly blow: BlowName; readonly much: number; readonly ms: number } {
   if (blocked || amount <= 0) return { blow: "jar", much: 1, ms: 260 };
@@ -211,9 +215,11 @@ export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): 
 
 /** How each goes down, by how it takes a blow. */
 const DOWN: Readonly<Partial<Record<BlowName, BlowName>>> = { yelp: "sprawl", rock: "heels", whip: "founders", tuck: "upends" };
+/** Who goes down in a way of its own, by how it strikes. */
+const OWN_DOWN: Readonly<Partial<Record<BlowName, BlowName>>> = { leans: "topples" };
 /** From the blow that fells it to where it lies still, and how much of that is over as it meets the ground; and how far back it is thrown, of its height; one that will lie there for a Mender, to where its picture lies (cast.ts `standIn`). */
 export const FALLS = { ms: 470, down: .6, back: .1, lies: .05 } as const;
-export const fallsBy = (strikes: BlowName): BlowName => DOWN[TAKES[strikes] ?? "stagger"] ?? "keels";
+export const fallsBy = (strikes: BlowName): BlowName => OWN_DOWN[strikes] ?? DOWN[TAKES[strikes] ?? "stagger"] ?? "keels";
 
 /** The bosses' own turns: what each does with his blows in it, and with none (The King's rows have come by themselves, or what she wears keeps his dark off her). */
 export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
