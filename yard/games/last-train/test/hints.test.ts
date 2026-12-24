@@ -113,6 +113,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   "cold_front: the one coupled last sits out on the turns it halves": () => when("cold_front", word("freeze:newest")).join() === when("cold_front", word("halve")).join(),
   "auditor: he stays on the third": (r) => !r.auditor.cycle.some((m) => m.does.some((d) => "train" in d && d.train.startsWith("board"))),
   "company_town: it mends its models": (r) => r.company_town.data.mends === true && r.town_model.data.inWay === true,
+  "company_town and company_house: it throws the house, which hits for what it has left": (r) => r.company_town.data.throws?.foe === "company_house" && r.company_house.cycle.every((m) => m.does.length === 1 && m.does.some(word("crash"))),
   "outriders: each its own colour, and most that hit are blue": () => {
     const hitters = CARD_KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some((a) => a.do === "hit"));
     return when("outrider", onCar("blue")).length > 0 && when("outrider_white", onCar("white")).length > 0 && when("outrider_yellow", onCar("yellow")).length > 0 && 2 * hitters.filter((k) => KINDS[k].paint === "azure").length > hitters.length;

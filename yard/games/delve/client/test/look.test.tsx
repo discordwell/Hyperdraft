@@ -1,6 +1,6 @@
 // Voxel coverage, geometry, contrast and the shell's contracts.
 import { monolith } from "../skin/cards.ts";
-import { construction, farHit, guardStone, implement, tiers } from "../skin/equipment.ts";
+import { construction, farHit, implement, tiers } from "../skin/equipment.ts";
 import { panel } from "../skin/story.ts";
 import { figure } from "../skin/cast.ts";
 import { room, section } from "../skin/rooms.ts";
@@ -19,11 +19,11 @@ import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { PLATE, art, cutFace, figureAspect, look, ownLook, stage, standInFamily } from "../art.tsx";
-import { BAR_INK } from "../bar.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
-import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, ramp, skins, voxel } from "../skin.tsx";
+import { GROUND, INK, METAL, RUN, cardFrame, ramp, skins, voxel } from "../skin.tsx";
+import { ROSE } from "../skin/places/rose.ts";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -44,18 +44,18 @@ const ENEMIES = Object.keys(game.content.enemies);
  * change list, `pnpm art:handoff --game delve`). A kind painted is taken off the list, which the test below asks.
  */
 const ADDED_FOES: ReadonlySet<string> = new Set(
-  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
+  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer", "delver2"].map((k) => `delve_${k}`),
 );
 const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "turf", "turf-flat", "hurdle", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
-/** The glyphs G2 adds (shape.tsx `GLYPHS`): the run bar's depth, the statistics, a hint, the house, the kit, a peek. */
+/** The glyphs G2 adds (shape.tsx `GLYPHS`): the depth, the statistics, a hint, the house, the kit, a peek. */
 const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "hint", "house", "kit", "peek"];
 
 /** Every ink the skin names. */
 const INKS = new Set(
-  [...Object.values(INK), ...Object.values(METAL), ...Object.values(GROUND).flatMap((g) => [g.sky, g.skyLow, g.far, g.top, g.course, g.lip, g.under, ...g.strata.map(([ink]) => ink)]), ...Object.values(RUN).flatMap((v) => (typeof v === "string" ? [v] : [...v]))].flatMap(ramp).map((c) => c.toUpperCase()),
+  [...Object.values(INK), ...Object.values(METAL), ...Object.values(ROSE), ...Object.values(GROUND).flatMap((g) => [g.sky, g.skyLow, g.far, g.top, g.course, g.lip, g.under, ...g.strata.map(([ink]) => ink)]), ...Object.values(RUN).flatMap((v) => (typeof v === "string" ? [v] : [...v]))].flatMap(ramp).map((c) => c.toUpperCase()),
 );
 const coloursIn = (svg: string): string[] => [...svg.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase());
 
@@ -122,11 +122,11 @@ describe("the glyphs", () => {
     expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");
   });
 
-  // Packet section 8: a falling pick-head for a hit, three stones for Guard, a horn for the call, a shut eye for an
+  // Packet section 8: a falling pick-head for a hit, the plate's shield for Guard, a horn for the call, a shut eye for an
   // intent the dark hides.
   it("draws the intents as the packet gives them, each in an ink of its own", () => {
     expect(coloursIn(glyphs.hit.svg)).toContain(INK.hit);
-    expect(glyphs.guard.svg.split(`fill="${INK.guard}"`).length - 1).toBe(3);
+    expect(coloursIn(glyphs.guard.svg)).toContain(INK.guard);
     expect(coloursIn(glyphs.arrive.svg)).toContain(INK.gold);
     expect(coloursIn(glyphs.unread.svg)).toContain(INK.unread);
     expect(glyphs.unread.svg).not.toMatch(/\?|<text/);
@@ -145,7 +145,7 @@ describe("the glyphs", () => {
   });
 
   it("draws each of a foe's marks with an ink of its own beside the keyline, so none reads as a letter", () => {
-    for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
+    for (const name of ["front", "lit", "dark", "night"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
   });
 
   // LN108 (the maintainer, 2026-12-11): the laid lamp glyph was shared by the light that stays and the light that leaves.
@@ -322,7 +322,6 @@ describe("the drawings made in code", () => {
   });
 
   it("uses the equipment projections in the marks, at the shell's glyph size", () => {
-    expect(glyphs.guard.svg.split(guardStone().paths())).toHaveLength(4);
     expect(glyphs.far.svg).toContain(farHit().paths());
     expect(glyphs.stands.svg).toContain(monolith(INK.slateLight).paths());
     expect(glyphs.tier.svg).toContain(tiers().paths());
@@ -398,9 +397,8 @@ describe("the figures' band (art.screens, L57)", () => {
     expect(Math.abs(luma(t.plate.trough) - luma(t.plate.fill))).toBeLessThan(EDGE_STEP);
   });
 
-  // T7 r7 fixer, 2026-12-10 (looker-screen 1): the run bar in a strong blue was the largest share of a screen's blue.
-  it("draws the run bar in the furniture's dark slab, which the hue count does not read as a colour", () => {
-    expect(BAR_INK).toBe("var(--game-band)");
+  // T7 r7 fixer, 2026-12-10 (looker-screen 1): a run bar in a strong blue was the largest share of a screen's blue.
+  it("has the furniture's dark slab in an ink the hue count does not read as a colour", () => {
     expect(lab(voxel.game["band"]!).C).toBeLessThan(20);
     expect(lab(voxel.tokens.ink).C).toBeGreaterThanOrEqual(20);
   });
@@ -457,6 +455,12 @@ describe("the skin", () => {
     });
   });
 
+  // As asked, 2026-12-23: Guard has one sign. Three cubes stood over the foe who would gain it, and a shield on his plate once he had it.
+  it("draws Guard over a head as the shield a plate holds it in", () => {
+    const shield = /viewBox="0 0 24 26"[^>]*>\s*<path d="(M[^"]+Z)" style={{ fill: "currentColor"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
+    expect(glyphs.guard.svg).toContain(shield);
+  });
+
   // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the
   // shell's BlockShield, filled with the chip's ink) was the plate's colour, and "10 123/123" read as one number.
   it("draws Guard's shield apart from its plate, its number readable on it", () => {
@@ -472,19 +476,9 @@ describe("the skin", () => {
     expect(ratio(number, shield), `Guard's number ${number} on its shield ${shield}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F3, looker-screen 4 and 14, looker-rules 7): a display face whose
-  // capitals rise past its ascent lost their tops in a box one line high. The rounded face's line box holds them, centred.
-  it("draws its display in the rounded face, its capitals inside a line box one size high, centred", () => {
-    expect(voxel.fonts.faces.display.startsWith(`"${ROUND.family}"`)).toBe(true);
-    const baseline = ROUND.ascent + (1 - ROUND.ascent - ROUND.descent) / 2;
-    expect(baseline - ROUND.cap).toBeGreaterThanOrEqual(0.05);
-    expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
-    expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
-  });
-
   // 2026-12-22: a card's rules were printed in one face in the hand and in another at a reward, where a button's letters took them.
-  it("prints a card's rules in the rounded face, on a button and off it", () => {
-    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.display);
+  it("prints a card's rules in the words' face, on a button and off it", () => {
+    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.body);
   });
 });
 

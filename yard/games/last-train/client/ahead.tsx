@@ -142,6 +142,7 @@ export function foeAfterLine(a: TurnAhead | null, uid: number): string {
   if (f === undefined) return ".";
   if (f.falls === "before") return ", and it falls this turn before it can act.";
   if (f.falls === "after") return burstsIn(a, uid) ? ", and it falls this turn, once it has burst." : ", and your train fells it this turn, after it acts.";
+  if (f.falls === "leaves") return ".";
   return `, and ${f.n}${f.sure ? "" : " or less"} after this turn.`;
 }
 
@@ -154,6 +155,9 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
   const up = a.daisy.stands;
   return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` On the way it reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`}`;
 }
+
+/** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
+export const fells = (a: TurnAhead | null, uid: number): boolean => ["before", "after"].includes(a?.foes[String(uid)]?.falls ?? "");
 
 /** Whether a foe never acts this turn: it falls first. */
 export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
@@ -238,7 +242,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the extra pass", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "As your next turn starts" };
 
 /**
  * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
@@ -512,7 +516,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} in each pass.` });
+export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} each time.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
@@ -705,6 +709,26 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
           </Fragment>
         ))}
       </span>
+    </span>
+  );
+}
+
+/**
+ * What a foe does once it is down to half its health, as a small house on the line across its bar (table.tsx `halfOf`): lit
+ * where the turn as it is laid out brings it there, and cracked as it goes. A finger finds more round it than is drawn.
+ */
+export function HalfMark(props: { readonly half: { readonly glyph: string; readonly title: string; readonly line: string }; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
+  const { half, lit, goes, u } = props;
+  const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
+  return (
+    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.title} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+      <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-10 * u}px ${-14 * u}px` }} />
+      <Glyph name={half.glyph} size={17 * u} />
+      {goes && (
+        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+          <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />
+        </svg>
+      )}
     </span>
   );
 }

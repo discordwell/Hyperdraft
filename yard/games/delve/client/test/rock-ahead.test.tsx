@@ -1,5 +1,5 @@
 // The act's map comes with its rock (2026-12-23, as asked: "No longer wait for the player, nothing flat in between"): it is
-// painted while the page before it still stands (offered.tsx `useDrawnAhead`), and a map come to before that has that page
+// painted while the page before it still stands (offered.tsx `DrawnAhead`), and a map come to before that has that page
 // stay a little for it (views.tsx `whole`, the shell's app/turn.ts), once what the press set off there is over.
 
 import type { ReactElement } from "react";
@@ -20,6 +20,7 @@ import client from "../index.tsx";
 import { aheadOf } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
+import { route } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -58,8 +59,9 @@ describe("the act's map", () => {
     for (const id of [FRAME.rewardPaid, FRAME.trader, FRAME.bench, FRAME.restSlept])
       for (const b of BOXES) {
         const at = `${id}, ${b.form}`, from = opened(save(id));
-        const [rock, ...more] = rocksOf(from, b);
-        expect([rock === undefined, more.length], at).toEqual([false, 0]);
+        // The next map's own page, and the map that opens over this one (map-over.tsx); the night's save alone opens on the map itself.
+        const [[rock, ...more], over] = [rocksOf(from, b).filter((r) => r.over === undefined), rocksOf(from, b).filter((r) => r.over)];
+        expect([rock === undefined, more.length, over.length], at).toEqual([false, 0, route(from.getSnapshot().model).view === "run" ? 0 : 1]);
         paintRockAhead(rock!, b.scale);
         while (idle.length > 0) idle.shift()!();
         // A night's page stands over its map, and gives way to it with no step.

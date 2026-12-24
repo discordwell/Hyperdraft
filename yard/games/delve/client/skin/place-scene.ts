@@ -3,7 +3,7 @@
 // place's painting (wayside.ts), in its own texels.
 
 import { INK as I } from "../skin.tsx";
-import { DUG, STAYS, type Dug } from "../place-times.ts";
+import { COSTS, DUG, STAYS, type Dug } from "../place-times.ts";
 import { Actor, reachOf } from "./actor.ts";
 import { moveOf } from "./acts.ts";
 import type { Stamp } from "./batch.ts";
@@ -44,6 +44,12 @@ const lump = cached(12, key => {
   return r.contact();
 });
 
+/** Where she digs in the place's painting, `w` by `h` texels: her feet, and how tall she stands. */
+export function digsAt(dug: Dug, w: number, h: number, rooms: Rooms): { readonly x: number; readonly y: number; readonly tall: number } {
+  const { anvil, tin: at, floor } = digSpots(w, h, rooms), x = dug === "anvil" ? anvil.x-reachOf(moveOf(STRIKES)) : at.x-FROM_TIN;
+  return { x, y: Math.round(floor(dug === "anvil" ? 0 : 1, x)), tall: tallOf("hero") };
+}
+
 export class DigScene {
   private readonly actor: Actor;
   private readonly spots: ReturnType<typeof digSpots>;
@@ -57,9 +63,9 @@ export class DigScene {
     this.dug = dug;
     this.w = w;
     this.h = h;
-    const { anvil, tin: at } = this.spots = digSpots(w, h, rooms), move = moveOf(STRIKES);
-    const home = dug === "anvil" ? anvil.x-reachOf(move) : at.x-FROM_TIN;
-    this.floor = Math.round(this.spots.floor(dug === "anvil" ? 0 : 1, home));
+    this.spots = digSpots(w, h, rooms);
+    const { x: home, y } = digsAt(dug, w, h, rooms);
+    this.floor = y;
     this.actor = new Actor({ home, tall: tallOf("hero"), cell: 1, spots: [], foe: () => null, foes: () => [] });
     const { by } = DUG[dug];
     this.todo = [
@@ -67,7 +73,7 @@ export class DigScene {
       ...(dug === "anvil" ? DUG.anvil.blows.map((blow, i) => {
         const from = i === 0 ? by : DUG.anvil.blows[i-1]!+50;
         return { at: from, does: () => this.actor.begin(STRIKES, { spot: null, lead: blow-from, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, from, null) };
-      }) : []),
+      }).concat({ at: DUG.anvil.ends+COSTS.anvil, does: () => this.actor.struck(DUG.anvil.ends+COSTS.anvil, true) }) : []),
     ];
   }
 
@@ -124,7 +130,7 @@ export class DigScene {
     stamp(image, Math.round(px-image.width/2), Math.round(py-image.height+4*unit)-rattles, image.width, image.height);
   }
 
-  /** What leaps out as the lid goes back; the rest of the coins go to the bar (../won.tsx). */
+  /** What leaps out as the lid goes back; the rest of the coins go to her purse (../won.tsx). */
   private glints(v: View, s: number) {
     if (s < 0 || s > 620) return;
     const { x, y } = this.spots.sets, u = s/1000;

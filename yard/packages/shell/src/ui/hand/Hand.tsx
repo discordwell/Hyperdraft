@@ -22,6 +22,7 @@ import type { AimInks } from "../AimLayer.tsx";
 import { AimLayer, BESIDE } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
+import { titleOf } from "../card/name.ts";
 import { lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
 import type { HeldSize } from "../drag.ts";
@@ -34,7 +35,7 @@ import { TAP_WHOLE, focusQuietly, tips, useTip } from "../Tip.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
-import { RAISED } from "./lay.ts";
+import { RAISED, reachOf } from "./lay.ts";
 import { movesOf } from "./moves.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
@@ -124,6 +125,8 @@ const KEY_UP = 16;
 const MORE_W = 44;
 /** What a row that scrolls leaves over its cards for one that stands out of it, with its ring. Regression (phone pictures of twelve cards, 2026-12-23): it was half the way such a card goes, and cut its top off. */
 const SCROLL_PAD = LIFT + 6;
+/** And under them, for what a face draws over its lower edge. Regression (a look at a phone, 2026-12-24): the row cut the cards' lowest line. */
+const SCROLL_FOOT = 4;
 const BARE: CSSProperties = { position: "absolute", top: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", letterSpacing: "normal", textAlign: "inherit", fontFamily: "var(--font-body)" };
 const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", borderWidth: 2, borderStyle: "dashed", borderColor: "var(--focus)", borderRadius: "var(--radius)" };
 /** A place lit: its ring whole and its ground tinted; the open table by its ring alone, since a tint as large as the scene washes the scene out. */
@@ -203,7 +206,7 @@ const ruleOf = (card: HandCard): string | null => (card.rule !== undefined && ca
 
 function tipOf(card: HandCard, how: string): TipWords {
   const rule = ruleOf(card);
-  return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
+  return card.tip ?? { title: titleOf(card.face), line: rule === null ? how : `${rule} ${how}` };
 }
 
 /** How long the mouse rests on a raised card before the rule its face does not say is told beside it, in ms. */
@@ -930,7 +933,7 @@ export function Hand(props: HandProps) {
           )}
         </div>
       )}
-      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
+      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad + (scrolls ? SCROLL_FOOT : 0) }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
         {/* What stands over the row is the table's: only the row itself takes a finger between its cards. */}
         {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: pad, width: span, height: row.h, pointerEvents: "auto" }} />}
         {cards.map((c, i) => {
@@ -998,7 +1001,7 @@ export function Hand(props: HandProps) {
       )}
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
-      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(row)} />}
+      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(reachOf(row, stand))} />}
       {hintOver !== null && (!ownLook || beside) && (
         <div data-where-it-goes="" data-words="prompt" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - HINT.w - 4, hintOver.x + hintOver.w / 2 - HINT.w / 2)), top: hintOver.y - HINT.h - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), width: HINT.w, height: HINT.h, zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
           <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>

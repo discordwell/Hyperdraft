@@ -2,7 +2,7 @@
 // the acts' seams and the bosses' openings make of a run, through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, GameState, MapState } from "../../../packages/core/src/index.ts";
+import type { CaseId, Difficulty, GameState, MapState } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP,
   NEW_PROFILE,
@@ -136,9 +136,9 @@ describe("the plan of every act (synthesis 12.1)", () => {
     for (let n = 1; n <= 12; n++) expect(opens("hard", n), `seed ${n}`).not.toBe("Wolves at the Door");
   });
 
-  it("an act has three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
+  it("an act has two or three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
     for (const ids of MIDDLES) expect(new Set(ids.map((id) => caseDef(game.content, id).enemies.map((e) => e.enemy).join())).size, ids.join()).toBe(ids.length);
-    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 1]);
+    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 2]);
     expect(caseDef(game.content, MIDDLES[0]![0]!)).toMatchObject({ id: fightId(2), name: "An Old Tunnel" });
   });
 
@@ -149,8 +149,11 @@ describe("the plan of every act (synthesis 12.1)", () => {
       for (const id of ids.length > 1 ? ids : [])
         for (let n = 1; n <= 20; n++) {
           const { run } = newRun(game, { seed: seed(n), difficulty: "hard", profile: { ...NEW_PROFILE, runsPlayed: 1, met: { [id]: 1 } } });
-          const act = ACTS[i]!;
-          expect(makeMap(game, { ...run, act }, act).stops.find((s) => s.row === 3)!.case, `seed ${n}, after ${id}`).not.toBe(id);
+          const act = ACTS[i]!, { stops } = makeMap(game, { ...run, act }, act), at = (row: number) => stops.find((s) => s.row === row)!.case!;
+          // Act 3 has two, and one of them opens with the lone Miner the cold open The Miners has. The map's own rule comes
+          // first (`apart`: no fight right after one with the same foes), so there the other may stand twice running.
+          const opens = (c: CaseId) => caseDef(game.content, c).enemies.map((e) => e.enemy).join();
+          if (ids.some((x) => x !== id && opens(x) !== opens(at(0)))) expect(at(3), `seed ${n}, after ${id}`).not.toBe(id);
         }
   });
 });
@@ -200,7 +203,7 @@ describe("what each stop shows and does (LN28, LN46)", () => {
         }
         expect(new Set(hard).size, `seed ${n}, act ${act}`).toBe(hard.length);
       }
-    expect([...met].sort()).toEqual(["3 Standing Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Great Tor", "The King", "The Mason", "The Thaw"]);
+    expect([...met].sort()).toEqual(["3 Leaning Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Adder", "The Badger", "The Gas Toad", "The Great Tor", "The King", "The Mason", "The Thaw"]);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of
@@ -227,22 +230,35 @@ describe("what each stop shows and does (LN28, LN46)", () => {
   // ADDENDUM 10 item 7 (2026-12-19): the boss's row waits on the map with the boss its one stop (content/map.ts `waits`);
   // it went straight into the fight before (WORDS rule 8, LN46), which read as a skipped choice.
   it("the boss's row shows the map with the boss its one stop, and its fight opens on the boss's own line, where he can speak (ask T7-boss-opening)", () => {
-    const said: (string | null)[] = [];
-    for (const act of ACTS) {
-      const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
-      startDay(sim(s));
-      expect(s.screen.screen, `act ${act}`).toBe("board");
-      const boss = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
-      expect(waysOn(s), `act ${act}`).toEqual([{ t: "travel", stop: boss.id }]);
-      const r = step(game, s, waysOn(s)[0]!);
-      if (!r.ok) throw new Error(r.rejected.reason);
-      if (r.state.screen.screen !== "encounter") throw new Error(`act ${act}: the boss's stop opened no fight (${r.state.screen.screen})`);
-      expect(caseDef(game.content, r.state.screen.enc.caseId).tier).toBe("boss");
-      const v = observe(game, r.state).screen;
-      if (v.view !== "encounter") throw new Error("not a fight");
-      said.push(v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`);
-    }
-    expect(said).toEqual([null, "The Mason: This stair comes up under your house.", "The King: You’re building on my roof."]);
+    // An act ends on one of several bosses, whom its map draws: over these maps each of them is met.
+    const said: Record<string, string | null> = {};
+    for (let n = 1; n <= 20; n++)
+      for (const act of ACTS) {
+        const at = `seed ${n}, act ${act}`;
+        const s = boardAt(n, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
+        startDay(sim(s));
+        expect(s.screen.screen, at).toBe("board");
+        const boss = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
+        expect(waysOn(s), at).toEqual([{ t: "travel", stop: boss.id }]);
+        const r = step(game, s, waysOn(s)[0]!);
+        if (!r.ok) throw new Error(r.rejected.reason);
+        if (r.state.screen.screen !== "encounter") throw new Error(`${at}: the boss's stop opened no fight (${r.state.screen.screen})`);
+        const fight = caseDef(game.content, r.state.screen.enc.caseId);
+        expect(fight.tier, at).toBe("boss");
+        const v = observe(game, r.state).screen;
+        if (v.view !== "encounter") throw new Error("not a fight");
+        said[fight.name] = v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`;
+      }
+    expect(said).toEqual({
+      "The Great Tor": null,
+      "The Adder": null,
+      "The Badger": null,
+      "The Mason": "The Mason: This stair comes up under your house.",
+      "Bad Air": null,
+      "The King": "The King: You’re building on my roof.",
+      "The King in His House": "The King: You’re building on my roof.",
+      "The King in Gold": "The King: You’re building on my roof.",
+    });
   });
 });
 

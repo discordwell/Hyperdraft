@@ -332,7 +332,7 @@ function subjectCard(has: Sym | "drink"): string {
  */
 /** Words that make a sentence of a flag's meaning: forms of be and have, and the common verbs a meaning says. */
 const VERBS: ReadonlySet<string> = new Set(
-  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
+  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit shut shuts gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
 );
 
 /**
@@ -738,7 +738,7 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
   if (first.op === "attack" && fixed !== null && hits !== null && !sizedByWords(vtc, first)) {
-    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
+    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 && first.counting !== true ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));

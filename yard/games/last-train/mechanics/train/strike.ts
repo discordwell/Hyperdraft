@@ -5,9 +5,9 @@
 import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, shareOf } from "./acts.ts";
-import { aimOf } from "./aim.ts";
+import { aimOf, foesThere } from "./aim.ts";
 import { copyDealt } from "./foe-words/copies.ts";
-import { foeOwn, kinFell } from "./foes.ts";
+import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
 
@@ -21,7 +21,7 @@ export const targetOf = (ctx: TrainCtx, d: Doing): number | null => (d.at.face =
 
 /** The foes an act means (language.ts `Foes`), in board order. */
 export function foesOf(ctx: TrainCtx, d: Doing, to: Foes | undefined): number[] {
-  const all = ctx.port.foes().map((f) => f.uid);
+  const all = foesThere(ctx).map((f) => f.uid);
   switch (to) {
     case undefined: {
       const foe = targetOf(ctx, d);
@@ -45,6 +45,7 @@ export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
   const rounds = (act.times ?? 1) + (act.timesPer === undefined ? 0 : roundsOf(ctx, d, act.timesPer));
   let felled = false;
   for (let i = 0; i < rounds && !ctx.port.over(); i++) felled = (act.to === undefined ? hitOne(ctx, d, n) : hitEach(ctx, d, act.to, n)) || felled;
+  makesRoom(ctx);
   if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);
 }
 

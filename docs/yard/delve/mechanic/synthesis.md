@@ -263,6 +263,8 @@ A4 and A6 set the game's. No target's number is written here: targets live in `y
 - **The dark.** Each place's dark does one thing and a light answers it. On the meadow a foe behind the front strikes
   past Guard, and a night thing shies from a light set down. The dark hides what a foe will do next. It never hides
   the order of the moves a foe repeats (round 3; LN53).
+  (2026-12-24: Guard meets every hit now, from the meadow's dark too, which only hides the next move. What this document
+  says of a hit past Guard is how it was until then; bible/rules.json has the rules as they are.)
 - **The ladder.** Keld raises a card a tier with ore: wood, stone, bluesilver, lake-iron, roots-metal. The last step
   is a jump: twice the tier before. Position raises tiers inside a fight too, so a forged card and a well-laid row
   multiply.

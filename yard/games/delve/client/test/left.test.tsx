@@ -101,7 +101,7 @@ describe("the cards left in the hand", () => {
     const t = turnOf(s);
     expect(t.left.fires.map((f) => f.uid)).toEqual([uids[4], uids[2]]);
     const page = render(s);
-    expect(marks(page, uids[4]!)).toEqual([`fires: Activates from your hand. After this Work it activates from your hand, 1st, at level ${t.left.fires[0]!.tier} (${t.left.fires[0]!.tier === 1 ? "stone" : "bluesilver"}).`]);
+    expect(marks(page, uids[4]!)).toEqual([`fires: Activates from your hand. After this Work it activates from your hand, 1st, at level ${t.left.fires[0]!.tier}.`]);
     expect(marks(page, uids[2]!)[0]).toContain(", 2nd, at level");
     expect(marks(page, uids[3]!)).toEqual([]);
     const without = turnOf(dealt(["lamp", "brace", "pick", "brace", "mattock", "lamp"], [[0, 0], [1, 1], [5, 2]]).s);

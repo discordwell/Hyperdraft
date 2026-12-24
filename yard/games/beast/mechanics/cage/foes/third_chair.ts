@@ -10,7 +10,7 @@ export const thirdChair: Foe = {
   says: (hard) => `Every time a door shuts without it, it rams you at once for ${ram(hard)}.`,
   more: [
     "Any door: one you held, one a card shut in the middle of your turn, or A Hundred Days.",
-    "Block stops it. It's always that much: Cornered doesn't make it harder, and Starstruck doesn't make it softer.",
+    "Block stops it. It's always that much: getting out doesn't make it harder, and Starstruck doesn't make it softer.",
     "In the cage it rams nobody, and neither does a door that shuts nobody in. The ram takes no move of its own, so a prize doesn't stop it.",
   ],
   shut: (x) => {

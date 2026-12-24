@@ -278,7 +278,8 @@ describe("what a foe has of its own", () => {
     const { badgeOf } = await import("../table.tsx");
     const signs = new Map<string, string>();
     for (const [kind, d] of Object.entries(game.content.enemies)) {
-      const { at: _at, role: _role, town: _town, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
+      // What the Company Town throws is on its bar, at half its health (ahead.test.tsx holds it there).
+      const { at: _at, role: _role, town: _town, throws: _throws, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
       const badge = badgeOf(foeDataOf(game, enemyId(kind)));
       expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {

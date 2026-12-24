@@ -226,14 +226,14 @@ export const HAND_X = 150;
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
 /**
- * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, their
- * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
- * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, five at 1024.
+ * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, side by side
+ * while each is `whole` wide or more, with room for a name on one line and both its signs: eight on a window 1728 wide, six
+ * at 1440 and at 1280, five at 1024.
  */
 export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, covered: 148, gap: 12 };
-/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face: smaller words are read, none are not. */
+/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face. */
 const DEALT = { n: 5, lay: { ...HAND_LAY, whole: FACE_LEAST.w, gap: 6 } } as const;
-/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
+/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as the narrowest that stand side by side, so that more of each is in sight. */
 export function handSpots(n: number, room: number): readonly HandSpot[] {
   const wide = layHand(n, room, HAND_LAY);
   return n <= DEALT.n && wide.some((s) => s.narrow) ? layHand(n, room, DEALT.lay) : wide;
@@ -243,8 +243,13 @@ const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
 /** Whether a foe kind is the Devil riding: its train data's role is the Devil's (content foes.ts). */
 export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil";
+/**
+ * The house the Company Town throws: more than half as large again as it stood on it (its picture's height against the
+ * Town's), and as tall as the least a figure of a fight may stand (layout.test.tsx `STRUCK_LEAST`).
+ */
+const HOUSE = 0.74;
 /** How many times the one height a foe on the ground stands. */
-export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
+export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : 1);
 /** Whether a foe stands under her engine, with a train of its own under hers (content/foes/rows.ts `stands`). */
 export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === true;
 /** Where the middle of one stands that is `w` wide: under the engine, and before the first carriage, whose copy stands under that. */
@@ -255,14 +260,17 @@ const MODELS = trainTuning(game).townModels;
 /**
  * The fight's foes with the places kept for those still to come on the line ahead, each `gone` until it comes: the Company
  * Town builds its models there, and nothing moves when one comes on. They come on from the left, so the first
- * has the place furthest in and the next none to go through.
+ * has the place furthest in and the next none to go through. The house it throws comes down as far left as there is room,
+ * under her cowcatcher: the place kept free is behind it then.
  */
 export function withComing(foes: LayoutInput["foes"]): LayoutInput["foes"] {
   const model = foes.map((f) => foeData(f.kind)?.town?.model as string | undefined).find((m) => m !== undefined);
   if (model === undefined) return foes;
   const built = foes.filter((f) => f.place.at === "ahead").reverse();
   const missing = Math.max(0, MODELS - built.length);
-  return [...Array.from({ length: missing }, (_, i) => ({ uid: -1 - i, kind: model, place: { at: "ahead" } as const, gone: true as const })), ...built, ...foes.filter((f) => f.place.at !== "ahead")];
+  const kept = Array.from({ length: missing }, (_, i) => ({ uid: -1 - i, kind: model, place: { at: "ahead" } as const, gone: true as const }));
+  const first = foeData(built[0]?.kind ?? "")?.role === "house" ? 1 : 0;
+  return [...built.slice(0, first), ...kept, ...built.slice(first), ...foes.filter((f) => f.place.at !== "ahead")];
 }
 
 const bottomOf = (r: Rect): number => r.y + r.h;
@@ -357,9 +365,10 @@ type NearLine = { readonly tall: number; readonly rail: number; readonly centres
  * The line ahead with its foes `tall` times a foe's height: the first at the window's left, Daisy's plate under her engine
  * between what the first means to do and what the second does, over their heads; the rest behind it, then the foes
  * alongside. `fits`: they stand clear of each other, no lower than their plates let them. Where they don't, the
- * line is drawn closer, the last of it at the ground's end.
+ * line is drawn closer, the last of it at the ground's end. `throws`: what a foe beside the train may throw into the first's
+ * place, which has room for either from the start, so that nobody moves as it comes.
  */
-function nearLine(o: { readonly H: number; readonly line: readonly string[]; readonly beside: readonly string[]; readonly aboard: boolean; readonly bandTop: number; readonly LO: number; readonly HI: number; readonly engine: { readonly x: number; readonly w: number; readonly h: number }; readonly tall: number; readonly wide: (art: string) => number }): NearLine {
+function nearLine(o: { readonly H: number; readonly line: readonly string[]; readonly throws: string | undefined; readonly beside: readonly string[]; readonly aboard: boolean; readonly bandTop: number; readonly LO: number; readonly HI: number; readonly engine: { readonly x: number; readonly w: number; readonly h: number }; readonly tall: number; readonly wide: (art: string) => number }): NearLine {
   const { H } = o;
   const usual = groundOf(H);
   const tall = o.tall * usual.foe;
@@ -374,11 +383,13 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const width = (kind: string): number => tall * stature(kind) * o.wide(ART.foe(kind));
   // Each stands by its feet, its picture to either side of them. Regression (2026-12-23): reckoned about its middle, the
   // Yard Bull and the Gandy Dancer at the line's left lost an arm and a boot to the window's edge.
-  const sides = o.line.map((kind, i) => {
+  const sidesOf = (kind: string, i: number): { readonly left: number; readonly right: number } => {
     const w = width(kind);
     const reach = lineReach(ART.foe(kind), i);
     return { left: reach.left * w, right: reach.right * w };
-  });
+  };
+  const thrown = o.throws === undefined ? { left: 0, right: 0 } : sidesOf(o.throws, 0);
+  const sides = o.line.map(sidesOf).map((s, i) => (i > 0 ? s : { left: Math.max(s.left, thrown.left), right: Math.max(s.right, thrown.right) }));
   const first = o.LO - EDGE + NEAR.in + sides[0]!.left;
   const heroW = Math.max(PLATE.least, Math.min(PLATE.w, o.engine.w * 0.8));
   // Past one who stands alone there, as far as the plate stays under the engine. Regression (a player's run, 2026-12-23): it
@@ -437,7 +448,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // ---- the foes ahead: how tall they stand, how high that lays the track, and each one's place on their line
   const kindsAt = (at: FoePlace["at"]): readonly string[] => placed.filter((f) => f.place.at === at).map((f) => f.kind);
   const beside = kindsAt("alongside");
-  const ways = near ? NEAR.tall.filter((k) => k === 1 || !beside.some(isRider)).map((tall) => nearLine({ H, line: kindsAt("ahead"), beside, aboard: kindsAt("aboard").length > 0, bandTop, LO, HI, engine: { x: bareX, w: bareEl, h: bareEl / engineAspect }, tall, wide })) : [];
+  const ways = near ? NEAR.tall.filter((k) => k === 1 || !beside.some(isRider)).map((tall) => nearLine({ H, line: kindsAt("ahead"), throws: beside.map((k) => foeData(k)?.throws?.foe).find((k) => k !== undefined), beside, aboard: kindsAt("aboard").length > 0, bandTop, LO, HI, engine: { x: bareX, w: bareEl, h: bareEl / engineAspect }, tall, wide })) : [];
   const ahead = ways.find((x) => x.fits) ?? ways.at(-1) ?? null;
   const usual = groundOf(H);
   const rail = ahead?.rail ?? usual.rail;

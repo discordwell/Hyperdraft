@@ -68,8 +68,8 @@ const seen = (): Promise<Seen> =>
     const ticket = document.querySelector<HTMLElement>("[data-lesson]");
     const box = ticket?.getBoundingClientRect();
     const over = (r: DOMRect): boolean => box !== undefined && r.width > 0 && r.left < box.right - 1 && box.left < r.right - 1 && r.top < box.bottom - 1 && box.top < r.bottom - 1;
-    // The sight gives way to a ticket, and WIDE OPEN's box holds the corner outside the lever's round rim.
-    const covers = [...document.querySelectorAll<HTMLElement>(".plate, [data-hand-card], button, [data-value-of], [data-words=line]")].filter((e) => ticket?.contains(e) !== true && !e.matches("[data-control=aim-sight], [data-control=wide-open]") && over(e.getBoundingClientRect())).map((e) => e.getAttribute("aria-label") ?? e.dataset["control"] ?? e.dataset["valueOf"] ?? e.className);
+    // The sight gives way to a ticket, and the boxes of the lever's two upper notches hold the corner outside its round rim.
+    const covers = [...document.querySelectorAll<HTMLElement>(".plate, [data-hand-card], button, [data-value-of], [data-words=line]")].filter((e) => ticket?.contains(e) !== true && !e.matches("[data-control=aim-sight], [data-control=highball], [data-control=wide-open]") && over(e.getBoundingClientRect())).map((e) => e.getAttribute("aria-label") ?? e.dataset["control"] ?? e.dataset["valueOf"] ?? e.className);
     return { fight: screen?.view === "encounter", turn: screen?.turn ?? 0, energy: screen?.energy ?? 0, step: ticket?.dataset["lesson"] ?? null, says: ticket?.querySelector("[data-words=line]")?.textContent ?? null, ways, covers };
   });
 /** Waits until the page takes a press again and the ticket has come. */

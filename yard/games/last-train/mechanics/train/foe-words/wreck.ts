@@ -93,7 +93,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   },
 };
 
-export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps" | "twice">, FoeTraitRow>> = {
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "throws" | "keeps" | "twice">, FoeTraitRow>> = {
   mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
   herd: {
     says: ({ herd }) =>
@@ -105,6 +105,10 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   // Regression (a look at the Devil, 2026-12-23): a train that felled the horse in three turns with one carriage coupled
   // read only that the fight wasn't over, and was dead a turn later.
   then: { says: ({ then }) => `When it falls, the fight isn't over: it climbs aboard your back carriage with ${then!.hp} health.` },
+  throws: {
+    says: () => "At half its health it throws one of its houses in front of your train. When your next turn ends you run into it, and it hits you for the health it has left.",
+    more: ({ throws }) => `The house has ${throws!.hp} health, which the Town pays. It lands after the pass that opens your next turn. It comes even if the Town falls first, and the fight isn't won until it is gone. Damage and Block count the same against it.`,
+  },
   // Every foe of that kind has it, the one that holds among them where it is of the kind itself.
   keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!).replace(/^an? /, "every ")} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
   twice: { says: () => "It makes two moves each turn." },

@@ -203,8 +203,8 @@ describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () =
     };
     const text = (id: string) => course.rules.find((r) => r.id === id)!.text;
     expect([gives(0), gives(1)]).toEqual([1, 1]);
-    expect(text("course.fold-strike")).toContain(`It gives its own size, ${gives(2)} times that with two other walls standing, ${gives(3)} times with three, ${gives(4)} times with four, and more after. It never counts itself or a second Fold.`);
-    expect(text("course.count")).toContain("Raise the Fold the other walls standing from the second,");
+    expect(text("course.fold-strike")).toContain(`It gives the number on its card, ${gives(2)} times that with two other walls standing, ${gives(3)} times with three, ${gives(4)} times with four, and more after. It never counts itself or a second Fold.`);
+    expect(text("course.count")).toContain("Raise the Fold your other walls,");
     // Under Mason's Plumb it pays from the first of them, and a Fold alone gives no more.
     expect([gives(0, KEEP.masonplumb.from), gives(1, KEEP.masonplumb.from)]).toEqual([1, 3]);
     expect(KEEPSAKE_WORDS.masonplumb).toContain("Raise the Fold grows one wall sooner");
