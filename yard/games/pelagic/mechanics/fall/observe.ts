@@ -175,7 +175,7 @@ export type HunterView = {
   readonly name: string;
   readonly growth: number;
   readonly stung: number;
-  /** How many of its next strikes are halved. */
+  /** How many of its strikes are halved this turn. */
   readonly dazzled: number;
   readonly stage: 1 | 2 | 3;
   readonly stages: readonly { readonly stage: 1 | 2 | 3; readonly from: number }[];
