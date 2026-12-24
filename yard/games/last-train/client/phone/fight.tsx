@@ -193,7 +193,10 @@ export function phoneLeverPlace(size: { readonly w: number; readonly h: number }
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
   // Two as wide as the Hangman and the Hook Car on the lowest phone leave no room for two rows of chips: joined, they have it.
-  const lowBox = ([false, true] as const).flatMap((joins) => LOW_WAYS.map((x) => ({ ...x, joins })));
+  // One who goes under her train stands under its engine, so the counts leave that corner to it where they can.
+  const [lone, ...others] = input.foes;
+  const low = lone !== undefined && others.length === 0 && goesUnder(lone.kind) ? LOW_WAYS.toSorted((x, y) => Number(y.gaugeAt === "rail") - Number(x.gaugeAt === "rail")) : LOW_WAYS;
+  const lowBox = ([false, true] as const).flatMap((joins) => low.map((x) => ({ ...x, joins })));
   const ways: readonly Way[] = [...(phoneRows(box.size.w, box.size.h).clear ? COLUMNS : []), ...lowBox];
   let best: ReturnType<typeof arrange> | null = null;
   for (const which of ways) {

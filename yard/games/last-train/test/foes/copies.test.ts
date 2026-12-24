@@ -17,7 +17,7 @@ import { edit, trainIn } from "../helpers/train-fixture.ts";
 const HIGHBALL = ":hb";
 const WIDE = ":wo";
 /** Its numbers on Hard: the hit it casts with, and what the copies' own hit begins at. */
-const [CASTS, STRIKES] = [16, 8];
+const [CASTS, STRIKES] = [20, 14];
 
 type Set = { readonly hand?: readonly CardKey[]; readonly difficulty?: Difficulty };
 
@@ -154,6 +154,6 @@ describe("a fight of any length has to do with it", () => {
 
   it("begins lower on Regular, where the half stays a half", () => {
     const s = cast(["slag_shot"], { difficulty: "regular" });
-    expect([encOf(s)!.enemies[0]!.maxHp, hits(end(works(["brace"], { difficulty: "regular" }))), hits(end(s))]).toEqual([368, [14], [7 + 1 + 4]]);
+    expect([encOf(s)!.enemies[0]!.maxHp, hits(end(works(["brace"], { difficulty: "regular" }))), hits(end(s))]).toEqual([368, [18], [12 + 1 + 4]]);
   });
 });

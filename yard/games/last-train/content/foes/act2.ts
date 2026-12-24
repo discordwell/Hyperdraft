@@ -132,6 +132,6 @@ export const ACT2_FOES = {
   // (mechanics/train/foe-words/copies.ts). So a train of any kind has to do with it by turn 2.
   copy_works: {
     name: "The Copy Works", role: "boss", hp: 420, data: { at: "alongside" }, stands: { tall: 1.3, on: "rails", under: true },
-    cycle: [move("Casting Call", "club", [hit(16), word("cast")], 1), move("Same to You", null, [word("copies", 8)], 1)],
+    cycle: [move("Casting Call", "club", [hit(20), word("cast")], 1), move("Same to You", null, [word("copies", 14)], 1)],
   },
 } as const satisfies FoeRows;

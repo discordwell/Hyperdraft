@@ -242,7 +242,7 @@ const WORKS_AT = [1950, 2600] as const;
 const COPY_WORKS: Way = {
   art: "enemy/copy_works",
   pose: "cast",
-  shape: 1.202,
+  shape: 1.21,
   lies: 2600,
   parts: [
     { name: "wagon", about: [0.5, 0.98], turn: [[0, 0], [460, 0], [500, 0.5], [560, -0.4], [640, 0], [1250, 0], [1480, -1.4, "in"], [1620, 1, "out"], [1760, 0, "in"]], y: [[1480, 0], [1560, 0.008], [1700, 0]], left: WORKS_AT },

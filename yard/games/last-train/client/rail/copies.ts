@@ -7,8 +7,7 @@
 //
 // Every time here is the stage's own, so Fast has all of it, sooner.
 
-import { Container, Graphics, Sprite } from "pixi.js";
-import type { Texture } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { figureSheet } from "../art.tsx";
 import { ART, FIG } from "../shape.tsx";
@@ -30,7 +29,10 @@ const PIN = [-0.277, 0.758] as const;
 /** The arm's hub and its spout, by its painting: shares of the painted part from its left and its top. */
 const HUB = [0.962, 0.427] as const;
 const SPOUT = [0.168, 0.97] as const;
-/** How high the arm is drawn, as a share of the Works', folded; it grows flatter as it goes out, and no flatter than this. */
+/** Where the arm's painting is cut, as shares of it from its left: its head ends, its bars begin and end, and its hub begins. The bars alone stretch, from the hub to where the head is held. */
+const CUT = { head: 0.214, bars: [0.2, 0.95], hub: 0.922 } as const;
+const HELD = [0.207, 0.42] as const;
+/** How high the arm is drawn, as a share of the Works', folded; its bars grow flatter as it goes out, and no flatter than this. */
 const TALL = 0.3;
 const FLATTEST = 0.55;
 
@@ -44,6 +46,8 @@ const MELTS = { hot: 110, down: 330, slag: 900 } as const;
 const GIVES_MS = 300;
 /** How far behind her carriage's a copy's moves are. */
 const LATE_MS = 90;
+/** The most a wagon goes up with the carriage over it, as a share of its width. */
+const SHAKES = 0.04;
 /** One that the page says is there, or is gone, and whose moment is not told: it is there so soon after. */
 const UNTOLD_MS = 1400;
 /** As the Works falls, each wagon is let go so long after the one behind it. */
@@ -77,7 +81,8 @@ export class Copies {
   private readonly shade = new Graphics();
   private readonly turning = new Graphics();
   private readonly spokes = new Pen(this.turning);
-  private readonly arm = new Sprite();
+  private readonly arm = new Container();
+  private readonly armOf = { bars: this.arm.addChild(new Sprite()), hub: this.arm.addChild(new Sprite()), head: this.arm.addChild(new Sprite()) } as const;
   private readonly marks = new Marks();
   private readonly outlines: Outlines;
   private readonly looks = new Map<string, Look>();
@@ -262,7 +267,8 @@ export class Copies {
       if (car !== null) {
         // It goes as her carriage goes, a beat later.
         const k = !g.moving || w.x === null || works !== null && Math.abs(dx) > 60 ? 1 : 1 - Math.exp(-g.dt / LATE_MS);
-        const y = feet.y + 0.6 * (car.y - g.rail);
+        // A carriage let down onto hers from over the train shakes it, and no more.
+        const y = feet.y + 0.6 * Math.max(-SHAKES * car.w, car.y - g.rail);
         w.x = w.x === null || k === 1 ? car.x + dx : w.x + (car.x + dx - w.x) * k;
         w.y += (y - w.y) * k;
         w.w = car.w;
@@ -339,19 +345,29 @@ export class Copies {
     if (o === null || tip === null || this.pin === null || this.feet === null) return;
     const { art: a } = o;
     const [w, h] = [a.right - a.left, a.bottom - a.top];
-    this.arm.texture = a.texture;
-    this.arm.anchor.set((a.left + HUB[0] * w) / a.texture.width, (a.top + HUB[1] * h) / a.texture.height);
+    const { bars, hub, head } = this.armOf;
+    if (head.texture === Texture.EMPTY) {
+      const cut = (from: number, to: number): Texture => new Texture({ source: a.texture.source, frame: new Rectangle(a.left + from * w, a.top, (to - from) * w, h) });
+      [bars.texture, hub.texture, head.texture] = [cut(CUT.bars[0], CUT.bars[1]), cut(CUT.hub, 1), cut(0, CUT.head)];
+      bars.anchor.set((HUB[0] - CUT.bars[0]) / (CUT.bars[1] - CUT.bars[0]), HUB[1]);
+      hub.anchor.set((HUB[0] - CUT.hub) / (1 - CUT.hub), HUB[1]);
+      head.anchor.set(SPOUT[0] / CUT.head, SPOUT[1]);
+    }
     const tall = (TALL * this.feet.h) / h;
-    const [dx, dy] = [tip.x - this.pin.x, tip.y - this.pin.y];
-    const stretch = Math.max(0.2 * tall, Math.hypot(dx, dy) / ((HUB[0] - SPOUT[0]) * w));
-    const flat = tall * Math.max(FLATTEST, Math.min(1, (1.4 * tall) / stretch));
-    // It is painted to the left of its hub, and goes out to the right.
-    this.arm.scale.set(-stretch, flat);
-    this.arm.rotation = Math.atan2(dy, dx);
-    this.arm.position.set(this.pin.x, this.pin.y);
+    // It is painted to the left of its hub, and goes out to the right. Its head hangs level, its spout where it pours.
+    head.scale.set(-tall, tall);
+    head.position.set(tip.x, tip.y);
+    hub.scale.set(-tall, tall);
+    hub.position.set(this.pin.x, this.pin.y);
+    const [dx, dy] = [tip.x - (HELD[0] - SPOUT[0]) * w * tall - this.pin.x, tip.y + (HELD[1] - SPOUT[1]) * h * tall - this.pin.y];
+    const stretch = Math.max(0.2 * tall, Math.hypot(dx, dy) / ((HUB[0] - HELD[0]) * w));
+    bars.scale.set(-stretch, tall * Math.max(FLATTEST, Math.min(1, (1.4 * tall) / stretch)));
+    bars.rotation = Math.atan2(dy, dx);
+    bars.position.set(this.pin.x, this.pin.y);
   }
 
   destroy(): void {
+    for (const s of Object.values(this.armOf)) if (s.texture !== Texture.EMPTY) s.texture.destroy();
     this.back.destroy({ children: true });
     this.front.destroy({ children: true });
     for (const l of this.looks.values()) for (const x of [l.iron, l.hot]) x.destroy(true);

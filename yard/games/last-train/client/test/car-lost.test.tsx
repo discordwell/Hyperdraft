@@ -155,7 +155,7 @@ describe("a foe's hover", () => {
     };
     const each = "Timber: destroys your back carriage, unless you Highball this turn.";
     expect(tips("")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
-    const none = `${each} Nothing comes of it this turn.`;
+    const none = `${each}\nNothing comes of it this turn.`;
     expect(tips(":hb")).toEqual([none, none]);
   });
 });

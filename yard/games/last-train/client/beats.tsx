@@ -623,8 +623,8 @@ function burstOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtE
   return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, { beat: "pose", who, pose: "burst" }, { beat: "scenery", cue: "bursts", who, ms: falls ? BURST_MS.fells : BURST_MS.seen }, heard("fire.burst", { rate: 0.8, gain: 3, dip: 14 })];
 }
 
-/** The Copy Works casts (rail/copies.ts): how long for each carriage, and for all of them at most; how long its arm takes to fold in; and how soon after one copy has given its share the next gives. */
-const CASTS_MS = { each: 260, all: 1500, folds: 180, gives: 80 } as const;
+/** The Copy Works casts (rail/copies.ts): how long for each carriage, and for all of them at most; how long its arm takes to fold in; how soon after one copy has given its share the next gives, and how long the last share is on its way (`GIVES_MS`): the hit lands with all of it. */
+const CASTS_MS = { each: 260, all: 1500, folds: 180, gives: 80, comes: 320 } as const;
 /** How far into its time a copy's iron is poured, and stands. */
 const POURS = { at: 0.4, stands: 0.95 } as const;
 /** What is told of a copy: it is cast, it gives back its share as the copies strike, or it goes as its carriage does. */
@@ -638,7 +638,7 @@ function copyBeats(e: Mech, parent: Block<LtEvent> | undefined, hook: number | n
   const last = !after.some(same);
   if (e.ev === "melts") return [{ beat: "scenery", cue: "melts", who }, ...(nth === 0 ? [heard("fire.burst", { rate: 1.3, gain: -8 })] : [])];
   if (at.level === "off") return [];
-  if (e.ev === "gives") return [{ beat: "scenery", cue: "gives", who, n: e.n, ms: CASTS_MS.gives }, heard("train.couple", { rate: 1.5 + 0.06 * nth, gain: -9 })];
+  if (e.ev === "gives") return [{ beat: "scenery", cue: "gives", who, n: e.n, ms: CASTS_MS.gives }, heard("train.couple", { rate: 1.5 + 0.06 * nth, gain: -9 }), ...(last ? [{ beat: "hold", ms: CASTS_MS.comes } as Beat] : [])];
   const ms = Math.round(Math.min(CASTS_MS.each, CASTS_MS.all / (nth + 1 + after.filter(same).length)));
   return [
     ...(hook === null ? [] : [{ beat: "pose", who: FIG.foe(hook), pose: "cast" } as Beat]),
