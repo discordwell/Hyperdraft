@@ -399,6 +399,7 @@ const CREDITS = [{ title: "Story", lines: [{ line: "A line of credit.", page: nu
 const video = (html: string, control: string): string => new RegExp(`<button\\b[^>]*data-control="${control}"[^>]*>[\\s\\S]*?</button>`).exec(html)![0];
 
 describe("the cover", () => {
+  const lit = (html: string): string[] => [...html.matchAll(/<button[^>]*data-lit[^>]*>/g)].map((m) => /data-control="([^"]*)"/.exec(m[0])![1]!);
   // As asked, 2026-12-24: three things to start, one press each, and CONTINUE before them over a run that waits.
   it.each([false, true])("stands one chalk arrow outside every button, at the way to begin that is lit, with a saved run = %s", async (saved) => {
     const store = titleStore(await clientWith(CREDITS), saved);
@@ -411,20 +412,21 @@ describe("the cover", () => {
     expect(joke).toContain(`color:${INKS.chalk}`);
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      expect(textOf(html).split(JOKE)).toHaveLength(2);
+      // It stands beside each way, and is seen at the lit one alone (title-ways-css.ts).
+      expect(textOf(html).split(JOKE)).toHaveLength(saved ? 5 : 4);
       expect(html).toContain(joke);
       expect(html.replace(/<button\b[\s\S]*?<\/button>/g, "")).toContain(joke);
-      expect(html).toContain(`data-lit="${saved ? "continue" : "tutorial"}"`);
+      expect(lit(html)).toEqual([saved ? "continue" : "lesson"]);
     }
   });
   it("begins or teaches by one press, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
     const store = titleStore(await clientWith(CREDITS));
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "tutorial", "settings", "credits"]);
+      expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "lesson", "settings", "credits"]);
       for (const c of controls(html)) expect(`${c.name}: ${c.tip}`).not.toBe(`${c.name}: `);
       // Each is a video: a still of its own, his play disc's drawing on it, its word in the loud face.
-      for (const [control, word] of [["new-regular", "Regular"], ["new-hard", "Hard"], ["tutorial", "Tutorial"]] as const) {
+      for (const [control, word] of [["new-regular", "Regular"], ["new-hard", "Hard"], ["lesson", "Tutorial"]] as const) {
         const v = video(html, control);
         expect(v).toContain(markup(play));
         expect(v).toMatch(/data-art="title\/\w+"/);
@@ -439,7 +441,7 @@ describe("the cover", () => {
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const [most, share] = /data-region="cover"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
+      const [most, share] = /data-region="cover-words"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
       const column = Math.min(most!, (share! / 100) * w);
       const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
       expect(widthOf("Everybody", size, "loud")).toBeLessThanOrEqual(column);
@@ -461,16 +463,16 @@ describe("the cover", () => {
     const store = titleStore(await clientWith(CREDITS), true);
     expect(store.getSnapshot().shell.save.kind).toBe("ok");
     const html = cover(store);
-    expect(controls(html).map((c) => c.name)).toEqual(["continue", "new-regular", "new-hard", "tutorial", "settings", "credits"]);
-    expect(html).toContain('data-lit="continue"');
+    expect(controls(html).map((c) => c.name)).toEqual(["continue", "new-regular", "new-hard", "lesson", "settings", "credits"]);
+    expect(lit(html)).toEqual(["continue"]);
     expect(textOf(video(html, "continue"))).toBe("Continue");
-    expect(/<small data-region="goes-on"[^>]*>(.*?)<\/small>/.exec(html)?.[1]).toMatch(/^\d+ rooms? into act one, \d+ health$/);
+    expect(/data-region="goes-on"[^>]*>(.*?)</.exec(html)?.[1]).toMatch(/^Act 1, stop \d+ of \d+\. \d+ of \d+ health\.$/);
   });
   // Regression (2026-12-22): over a run that was won the big disc said CONTINUE, and all it did was play the ending again.
   it("lights a way to begin over a run that is won, and opens its ending from a quiet key", async () => {
     const html = cover(titleStore(await clientWith(CREDITS), "won"));
-    expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "tutorial", "continue", "settings", "credits"]);
-    expect(html).not.toContain('data-lit="continue"');
+    expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "lesson", "continue", "settings", "credits"]);
+    expect(lit(html)).not.toContain("continue");
     const ending = video(html, "continue");
     expect(textOf(ending)).toBe("SEE THE ENDING");
     expect(ending).not.toContain("beast-way");

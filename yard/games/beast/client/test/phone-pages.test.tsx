@@ -18,6 +18,7 @@ import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PILE_OPENS } from "../fight.tsx";
@@ -251,7 +252,7 @@ describe("the cover on a phone", () => {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       const box = phoneBox(s);
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-      const l = phoneTitleLayout(s, { keys: ["SETTINGS", "CREDITS"], ran: false, title: client.words.title, hook: client.words.hook ?? "", saved: false });
+      const l = phoneTitleLayout(s, { keys: ["SETTINGS", "CREDITS"], ran: false, title: client.words.title, hook: client.words.hook ?? "", saved: false, notice: RECORD_NOTICE });
       expect(tagsWith(markup, { "data-region": "cover-words" })[0], at(s)).toContain(`width:${l.wordsW}px`);
       expect(markup, at(s)).toContain(`width:min(${l.most}px, ${l.rowW}px)`);
       expect(markup, at(s)).toContain(`font-size:${l.titlePx}px`);
