@@ -73,7 +73,8 @@ describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficul
       const said = signs(first);
       expect(first.run.hp - endTurn(first).run.hp, p.key).toBe(said.reduce((n, x) => n + x.hits, 0));
       const second = signs(endTurn(first));
-      for (const [i, x] of said.entries()) if (x.winds !== null) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
+      // SCP-650 is in the cage and out of it again by then, for no card made a sound, and hits harder (test/got-out.test.ts).
+      for (const [i, x] of said.entries()) if (x.winds !== null && p.things[i] !== "tapper") expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
     }
   });
 });
@@ -96,22 +97,22 @@ describe.each(["regular", "hard"] as const)("a plain room of Act 1's first four 
   });
 });
 
-// 2026-12-22: both hands of Cell Nine wound up on turn one and struck together on turn two, for 26, or 38 after a burst
-// cage, and took 28 of a hurt man's 34.
-describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
-  it("has its two hands strike one after the other, each when its sign says", () => {
+// 2026-12-22: the first two of a last guard post wound up on turn one and struck together on turn two, for 26, or 38 after a burst
+// cage, and took 28 of a hurt man's 34. It was Cell Nine's; the two at the ends of the block in Knock, Knock wind up so now.
+describe.each(["regular", "hard"] as const)("Knock, Knock on %s", (difficulty) => {
+  it("has the two of them strike one after the other, each when its sign says", () => {
     const texts: string[][] = [];
     const coming: number[] = [];
-    let s = enter("cell_nine", difficulty);
+    let s = enter("third_chair", difficulty);
     for (let t = 0; t < 3; t++) {
       texts.push(view(s).enemies.map((e) => e.intent!.text));
       coming.push(view(s).incoming.total);
       s = endTurn(s);
     }
-    const blow = signs(enter("cell_nine", difficulty))[0]!.winds!;
-    expect(texts[0]).toEqual([`Brace the Shield: winds up, and hits for ${blow} next turn`, `Brace the Shield: winds up, and hits for ${blow} the turn after next`]);
-    expect(texts[1]).toEqual([`Bash and Shoot ${blow}`, `Brace the Shield: winds up, and hits for ${blow} next turn`]);
-    expect(texts[2]![1]).toBe(`Bash and Shoot ${blow}`);
+    const blow = signs(enter("third_chair", difficulty))[0]!.winds!;
+    expect(texts[0]).toEqual([`Look Round the Door: winds up, and hits for ${blow} next turn`, `Look Round the Door: winds up, and hits for ${blow} the turn after next`]);
+    expect(texts[1]).toEqual([`Out of Both Doorways ${blow}`, `Look Round the Door: winds up, and hits for ${blow} next turn`]);
+    expect(texts[2]![1]).toBe(`Out of Both Doorways ${blow}`);
     expect(coming.slice(0, 2)).toEqual([0, blow]);
     expect(coming[2]).toBeLessThanOrEqual(20);
   });
@@ -132,10 +133,11 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
   });
 });
 
-// 2026-12-22: two rooms where a run lost most of its health on turn two, as everything in them struck together.
+// 2026-12-22: rooms where a run lost most of its health on turn two, as everything in them struck together.
 describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
   it.each([
-    ["barricade", [0, 15, 21]],
+    ["showers", [4, 21, 20]],
+    ["chairs", [3, 20, 17]],
   ] as const)("%s has one more thing strike each turn", (key, hits) => {
     const came: number[] = [];
     let s = noDoor(enter(key, difficulty));
@@ -182,21 +184,21 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
 
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
-    const s = enter("guards", "regular");
+    const s = enter("third_chair", "regular");
     const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []);
-    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", 15]));
+    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", 12]));
   });
 
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
-    let s = enter("guards", "regular");
-    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Shake Out the Net: winds up, and hits for 15 ${when}`));
+    let s = enter("third_chair", "regular");
+    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Look Round the Door: winds up, and hits for 12 ${when}`));
     expect(view(s).incoming).toMatchObject({ total: 0 });
     const names: string[] = [];
     for (let t = 0; t < 4; t++) {
       s = endTurn(s);
       if (s.screen.screen === "encounter") names.push(view(s).enemies[0]!.intent!.name);
     }
-    expect(names).toEqual(["Baton and Net", "Baton", "Throw the Net", "Baton"]);
+    expect(names).toEqual(["Out of Both Doorways", "Step Out", "Both Doorways", "Lean Through"]);
   });
 });
 
@@ -219,10 +221,10 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
 
 // 2026-12-23: Law's Left Hand was the only thing in it, and no deck lost more than a health or two to him.
 describe.each(["regular", "hard"] as const)("No Such Department on %s", (difficulty) => {
-  it("has Law's Left Hand alone hit on turn one, and both swarms next turn for just what their signs said", () => {
+  it("has the Researcher alone hit on turn one, and both swarms next turn for just what their signs said", () => {
     const first = enter("a2_department", difficulty);
-    expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [4, null], [0, 9]]);
-    expect(signs(endTurn(first), true).slice(0, 3).map((x) => x.hits)).toEqual([9, 4, 9]);
+    expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [6, null], [0, 9]]);
+    expect(signs(endTurn(first), true).slice(0, 3).map((x) => x.hits)).toEqual([9, 7, 9]);
   });
 });
 

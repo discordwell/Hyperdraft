@@ -19,5 +19,6 @@ const lift = (bars: number, dreams: number, [first, second, top]: readonly [numb
   ],
 });
 
-export const SERVICE_LIFT = lift(6, 3, [4, 9, 14]);
-export const GOODS_LIFT = lift(8, 6, [4, 11, 17]);
+/** Act 1's three push 9 together (2026-12-24; the three people who slept there pushed 12). */
+export const SERVICE_LIFT = lift(5, 3, [3, 7, 11]);
+export const GOODS_LIFT = lift(8, 6, [4, 12, 18]);
