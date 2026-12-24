@@ -16,6 +16,7 @@ import { metalInk } from "./bar.tsx";
 import { COMES, type Swung, fliesOut, swingSounds, swungNow } from "./dig-times.ts";
 import { digBeats } from "./digon.tsx";
 import { cameBack, useFilms } from "./lively.ts";
+import { paysOut } from "./place-times.ts";
 import { OUT } from "./taken.tsx";
 import type { DelveObs, Gained, Model } from "./shape.tsx";
 import { HERO, VALUE } from "./shape.tsx";
@@ -77,8 +78,8 @@ const inPieces = (kinds: readonly Kind[]): readonly Piece[] =>
 
 export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m));
 
-/** The gold of a tin dug out at the flattened cottage (place-times.ts), once the page after it stands: it comes in as a won fight's. */
-const inTin = (m: Model): number => (m.dug === "tin" ? ((m.shown ?? m.obs)?.event?.gave.reduce((n, g) => (g.k === "gold" ? n + g.n : n), 0) ?? 0) : 0);
+/** The gold of a tin dug out at the flattened cottage, or of the old camp's pan (place-times.ts), once the page after it stands: it comes in as a won fight's. */
+const inTin = (m: Model): number => (paysOut(m.dug ?? null) ? ((m.shown ?? m.obs)?.event?.gave.reduce((n, g) => (g.k === "gold" ? n + g.n : n), 0) ?? 0) : 0);
 const outOfTin = (n: number): readonly Piece[] => inPieces([{ to: "gold", n, mark: "[data-tin]" }]);
 /** What is heard as it lands, from the step's own replay. */
 export const goldLands = (n: number): readonly Beat[] => outOfTin(n).map((p) => ({ beat: "sound", sound: "gold.lands", rate: 1 + 0.045 * p.i, after: p.at + WON.ms }));

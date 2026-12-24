@@ -11,7 +11,7 @@ import { plateInks } from "../fight.tsx";
 import { usePace } from "../lively.ts";
 import { Cells, cellOf } from "../painted.tsx";
 import { feltAt, swungNow } from "../dig-times.ts";
-import { COSTS, type Dug, STAYS } from "../place-times.ts";
+import { COSTS, type Dug, STAYS, staysAt } from "../place-times.ts";
 import { moving } from "../plate-moves.tsx";
 import { HERO } from "../shape.tsx";
 import type { Model } from "../shape.tsx";
@@ -78,11 +78,11 @@ const hollow = cached(3, (key): Raster => {
 /** What she stands in or on: a hollow in the act's rock, open down from `top`, or a rock of the act's `deep` tall; nothing where the page has its own ground at her feet. */
 type Ground = { readonly act: number; readonly top: number } | { readonly act: number; readonly deep: number };
 
-/** Whether she is out at the flattened cottage's heap, which draws her there until she goes (place-moves.tsx `Digging`). `past`: the page after stands. Regression (filmed, 2026-12-24): she stood on her rock and dug beside it, two of her at once. */
+/** Whether she is out at the flattened cottage's heap or in the old camp, which draws her there until she goes (place-moves.tsx `Digging`). `past`: the page after stands. Regression (filmed, 2026-12-24): she stood on her rock and dug beside it, two of her at once. */
 function useOut(dug: Dug | null, past: boolean): boolean {
   const pace = usePace(), [back, setBack] = useState(past);
   useEffect(() => {
-    const id = setTimeout(() => setBack(past), past ? STAYS.ms * pace : 0);
+    const id = setTimeout(() => setBack(past), past && dug !== null ? staysAt(dug) * pace : 0);
     return () => clearTimeout(id);
   }, [past]);
   return dug !== null && pace > 0 && !back;
