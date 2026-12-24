@@ -87,7 +87,7 @@ import { godName } from "./gods.ts";
 import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
 import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
-import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
+import { Foretold, Num, WORSE_INK, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import type { Numbers, Ridden } from "./would.ts";
 import { costWith, doesNothing, endThen, fallsWith, hitsMore, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -422,7 +422,7 @@ export function HitMark(props: { readonly more: number | null; readonly size: nu
   const { more, size } = props;
   if (more === null) return null;
   return (
-    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? "var(--hot)" : undefined) }}>
+    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? WORSE_INK : undefined) }}>
       {more > 0 ? "+" : "\u2212"}
       {Math.abs(more)}
     </span>
@@ -496,7 +496,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0", line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
     if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0", line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
   }
-  const falls = d === null ? null : dropsStamp(mech.line.spot.trick, d.symbols[h.tier > 0 ? 1 : 0] ?? {});
+  const falls = d === null ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return falls;
   const share = mech.line.worn[String(h.uid)];
   if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
@@ -791,6 +791,7 @@ export function Fight(props: Props) {
     // A card picked up is put back by a click anywhere off a foe, a card or a control (packet section 6; Escape too).
     <div
       data-region="fight"
+      {...(m.landed == null ? {} : { "data-lands": "" })}
       style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}
       onClick={(e) => {
         if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });

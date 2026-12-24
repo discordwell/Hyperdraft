@@ -1,6 +1,7 @@
 import { Vector3, type Mesh, type Object3D } from 'three';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../packages/shell/src/stage/director.ts';
+import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { aliases } from './cast.ts';
 import { BOOT, isBelow, staysPut } from './below/names.ts';
 import type { Does, Move, Steps } from './poses.ts';
@@ -31,7 +32,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   levy: { ...MAN, reach: .92 }, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
   attendant: { ...MAN, reach: .8, kicks: .46 }, alabaster: { ...MAN, stride: 120, reach: .52, kicks: .46 },
   unbending: { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 }, greedygut: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
-  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
+  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
   provost: OFFICER, marshal: OFFICER, velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
   shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };
@@ -80,7 +81,7 @@ function doesNow(way: Way, swing: Told['swing']): Does | undefined {
   return { what, by, kicks: kicks*soft(swing.left) };
 }
 /** How wide open what takes hold of her stands: as wide as it goes on its way to her, and shut on her as it lands (../blows.ts `pullsHer`). */
-const opens = (swing: Told['swing']): number => swing?.with !== 'grab' ? 0 : swing.at < 1 ? soft(clamp(swing.at*2)) : 1-clamp((swing.held ?? 1)*4);
+const opens = (swing: Told['swing']): number => swing?.with !== 'grab' ? 0 : swing.held === undefined ? soft(clamp(swing.at*2)) : 1-clamp(swing.held*4);
 
 /** His rig posed by what the stage tells of him: his weapon drawn back and brought down, and his legs under him. */
 export function onLegs(way: Way, pose: (move: Move, time: number, attack: number, hit: number, trick: null, steps: Steps | null) => void): Cast['animate'] {
@@ -95,6 +96,13 @@ export const byItself = (animate: Cast['animate']): Cast['animate'] => (time, at
 
 /** How high each stride takes one, in his heights, how he rocks over it, and how one that rides leans into his way. */
 const STEP = { up: .018, hop: .06, rock: .03, leans: .1 } as const;
+
+/** Where his soles are, up from the middle he is posed about (theatre.tsx `fightCast`). */
+const GROUND = FEET_DROP-.53/DRAWN_SHARE;
+/** How low on her body a weapon may end, in her heights over her ground, and where it is brought to if it would end below that. */
+const ON_HER = { low: .25, aim: .5 } as const;
+/** The least of the way down his weapon comes, and how finely the place it stops at is looked for. */
+const DOWN = { least: .7, by: .02 } as const;
 
 /** The far end of what he strikes with, in its own joint: its corner furthest from his hand, and of a boot its toe. Null for one with neither by name. */
 function endOf(joint: Object3D | undefined): { readonly joint: Object3D; readonly at: Vector3 } | null {
@@ -112,14 +120,39 @@ function endOf(joint: Object3D | undefined): { readonly joint: Object3D; readonl
 export function goes(way: Way, root: Object3D, inner: Cast['animate']): Pick<Cast, 'animate' | 'gait' | 'reach' | 'strikes' | 'tip'> {
   const weapon = endOf(root.getObjectByName('weapon')), boot = endOf(root.getObjectByName('shoe-1'));
   let ends: typeof weapon = null;
+  const stops = new Map<string, number>(), at = new Vector3();
+  /**
+   * How much of the way down his weapon comes in a blow at her, 1 all of it: a cleaver laid to end on his own ground
+   * went by under her board where she stands higher, or is small beside him.
+   */
+  function stopsAt({ rises = 0, tall }: NonNullable<Told['swing']>): number {
+    if (weapon === null || tall === undefined) return 1;
+    const key = `${rises.toFixed(2)} ${tall.toFixed(2)}`, known = stops.get(key);
+    if (known !== undefined) return known;
+    const over = (part: number): number => {
+      inner(0, 0, 0, null, { struck: null, walked: null, swing: { at: .5+.5*part, left: 1 } });
+      weapon.joint.updateWorldMatrix(true, false);
+      return ((root.worldToLocal(weapon.joint.localToWorld(at.copy(weapon.at))).y-GROUND)*DRAWN_SHARE-rises)/tall;
+    };
+    let best = 1;
+    const down = over(1);
+    if (down < ON_HER.low) for (let part = 1, off = Math.abs(down-ON_HER.aim); part >= DOWN.least; part -= DOWN.by) {
+      const now = Math.abs(over(part)-ON_HER.aim);
+      if (now < off) [best, off] = [part, now];
+    }
+    stops.set(key, best);
+    return best;
+  }
   return {
     ...(way.does ? { strikes: true as const } : {}),
     gait: { stride: way.stride, jolt: way.jolt ?? 0 },
     reach: (using) => using === BOOT ? way.kicks ?? way.reach : (using === null ? undefined : way.does?.[using]?.reach) ?? way.reach,
     tip: (at) => ends && ends.joint.localToWorld(at.copy(ends.at)),
     animate(time, attack, hit, act, told) {
-      const moved = inner(time, attack, hit, act, told), steps = told?.steps, swing = told?.swing;
+      const steps = told?.steps, swing = told?.swing;
       ends = swing === undefined || swing.at <= .5 || told?.shoots || doesNow(way, swing) ? null : swing.with === BOOT ? boot : weapon;
+      const short = ends !== null && ends === weapon ? stopsAt(swing!) : 1;
+      const moved = inner(time, attack, hit, act, short === 1 ? told : { ...told!, swing: { ...swing!, at: .5+(swing!.at-.5)*short } });
       if (!steps) return moved;
       const { by, turned } = strides(steps);
       if (way.on === 'rides') { root.rotation.z += -steps.way*STEP.leans*by; return moved; }

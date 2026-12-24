@@ -94,10 +94,10 @@ export function makeStage(style:Cinema) {
     }
     // Where each blow under way landed: what struck ends there on the first frame of it, and its light stays there.
     const landed = new WeakMap<object,Vector3|null>();
-    function landedAt({took}:Rig):Vector3|null {
+    function landedAt({who,took}:Rig):Vector3|null {
       if (took === null || took.by === null) return null;
-      const at = landed.get(took) ?? scene.tipOf(took.by);
-      landed.set(took,at);
+      let at = landed.get(took);
+      if (at === undefined) landed.set(took,at = scene.metAt(took.by,who));
       return at;
     }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
