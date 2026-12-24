@@ -554,7 +554,7 @@ export const SYMBOLS = {
     family: "table",
     svg: `<rect x="7.6" y="2.6" width="12.4" height="16" rx="1.6"/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6" ${CUT(1.6)}/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6"/><path d="M10.2 10.2l2.4 3.4-2.4 3.4-2.4-3.4Z" ${CUT(1.4)}/>`,
     name: "Draw pile",
-    title: "Draw pile, {n} unseen",
+    title: "Draw pile, {n}",
     line: "You don't know their order, except the cards you've seen on top.",
     key: "D",
   },
@@ -709,7 +709,7 @@ export const SYMBOLS = {
     svg: `<path d="M3.2 3.6h17.6v17H3.2Z" ${S} stroke-width="2"/><path d="M2.2 2.2h19.6v5H2.2Z"/><path d="M6.6 10.4v7.8M6.6 15.6h10.8v2.6" ${S} stroke-width="1.8"/><path d="M9.6 11.6h5.2a2.6 2.6 0 0 1 2.6 2.6v.6H9.6Z"/>`,
     name: "Days off left",
     title: "{n} days off left",
-    line: "Resting, studying and shopping take a whole day each.",
+    line: "Resting, studying and shopping take a whole day each. You can't take a day off two days running.",
   },
   casebook: {
     family: "run",

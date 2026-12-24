@@ -18,7 +18,7 @@ import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
-import { artManifest, personEntry } from "../shared/assets/resolve.ts";
+import { artManifest, newcomer, personEntry } from "../shared/assets/resolve.ts";
 import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
@@ -45,6 +45,8 @@ export type Extra = {
   readonly kind: "person" | "waiting";
   /** A person id, or an enemy id. */
   readonly id: string;
+  /** The figure a waiting enemy is drawn as, where that is not his kind's own (stage/scene.ts `StageWaiting.figure`). */
+  readonly figure?: string;
   readonly name: string;
   /** A waiting enemy's fixed cast name (rule 146: "the beat cop"), which a line's speaker may name; null for a person. */
   readonly cast: string | null;
@@ -92,6 +94,8 @@ export type EncounterModel = {
   readonly castOf: (uid: number) => string | null;
   /** The figure an enemy is drawn as: the person its cast name shows (art top-up 3), else its kind; null when unknown. */
   readonly drawnAs: (uid: number) => string | null;
+  /** The figure the next of an enemy kind would come in as now: whoever of it waits in the picture first. */
+  readonly comesAs: (enemy: string) => string;
   /** An enemy's max HP, a dying one's included. */
   readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
@@ -216,6 +220,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const right = (layout.enemySlots[0]?.x ?? layout.intentLane.x) - 8 - pw;
   const behind = layout.augieBack - 8 - pw;
   const px = right < reach && behind > layout.stage.x + 8 ? behind : Math.max(layout.stage.x + 8, Math.min(right, (reach + right) / 2));
+  const extras = extrasOf(layout, snap, enc, content);
   return {
     obs,
     enc,
@@ -238,7 +243,11 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
     augieHand: { x: layout.augie.feet.x + (augie.faces === "left" ? -1 : 1) * layout.augie.height * 0.25, y: layout.augie.feet.y - layout.augie.height * 0.62 },
     augie,
-    extras: extrasOf(layout, snap, enc, content),
+    comesAs: (enemy) => {
+      const waits = extras.find((e) => e.kind === "waiting" && e.id === enemy);
+      return (waits !== undefined ? waits.figure : newcomer(enemy, null, [...snap.knownEnemies.values()].filter((k) => k.comes === undefined), []).figure) ?? enemy;
+    },
+    extras,
   };
 }
 
@@ -252,7 +261,7 @@ export function augieOf(enc: EncounterView, pv: Presented, placing: StepKey | nu
 }
 
 function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {
-  const st = standersOf(layout, snap.stage === null ? standingOf(enc, content) : { ...snap.stage, woken: wokenIn(enc, content), lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id);
+  const st = standersOf(layout, snap.stage === null ? standingOf(enc, content) : { ...snap.stage, woken: wokenIn(enc, content), lean: leanOf(enc), room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id, snap.knownEnemies);
   const m = artManifest();
   // A figure seen through an opening shows only inside it: its box is the part of it there.
   const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined, clip: readonly Point[] | null) => {
@@ -266,7 +275,7 @@ function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, c
   };
   return [
     ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.drawn ?? p.who), p.clip) })),
-    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, w.drawn !== undefined ? m?.people[w.drawn] : m?.characters[w.id], w.clip) })),
+    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, ...(w.figure === undefined ? {} : { figure: w.figure }), name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, w.drawn !== undefined ? m?.people[w.drawn] : m?.characters[w.figure ?? w.id], w.clip) })),
   ];
 }
 

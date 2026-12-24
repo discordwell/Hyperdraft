@@ -75,11 +75,22 @@ export async function wantBodies(ids: readonly BodyId[]): Promise<void> {
   for (const id of new Set(ids)) await bodyOf(id).want();
 }
 
-/** The same for the fight that is next: on a slow line the first copies of those that are not on their way yet, which are here in half the time. */
-export async function wantBodiesSoon(ids: readonly BodyId[]): Promise<void> {
+/**
+ * The same for the fight that is next: on a slow line the first copies of those that are not on their way yet, which are here in half the time.
+ * The next is asked for as the last has come over the line and not once it is unpacked, or the line stands still meanwhile and for a way there
+ * and back. `free`: called then, as the line is free of the last of these.
+ */
+export async function wantBodiesSoon(ids: readonly BodyId[], free: () => void = () => {}): Promise<void> {
   if (!(await CITY.want())) return;
+  const { cameOver } = CITY.now().it!, reads: Promise<unknown>[] = [];
   if (slowLine()) for (const id of ids) if (!FIRST.has(id) && !begun.has(id)) FIRST.set(id, bodyPart((city) => city.fetchFirstCopy(id)));
-  for (const id of new Set(ids)) await soonest(id).want();
+  for (const id of new Set(ids)) {
+    const read = soonest(id).want();
+    reads.push(read);
+    await cameOver(id, read);
+  }
+  free();
+  await Promise.all(reads);
   tell();
 }
 

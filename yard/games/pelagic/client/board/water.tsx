@@ -1089,6 +1089,9 @@ function HunterAnchor(props: AnchorProps) {
   return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={h.own === null ? hunterSaid(b, termShort(TERM.hunter)) : ruleSaid(h.own, b)} box={props.box} pin={props.pin} k={u.k} naming={props.naming} />;
 }
 
+/** A mark beside a strike's number. The arrow through a guard goes the way the strike does. */
+const Mark = (props: { readonly of: GlyphName; readonly size: number }) => <Glyph name={props.of} size={props.size} {...(props.of === "through" ? { style: { transform: "scaleX(-1)" } } : {})} />;
+
 /**
  * A lane's numbers: at the foe that throws it, what the strike is (always for the hunter's; for a kin only where it is not
  * the power on its plate), with its words as marks, the Dazzle that lies on it before all; at Maren's end what of it lands on her, with MATH on.
@@ -1118,7 +1121,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
               <>
                 {lane.lit && <Bead size={big} />}
                 <span data-strike-of={String(lane.ref)}>{lane.amount}</span>
-                {flags.filter((g) => g !== "dazzled").map((g) => <Glyph key={g} name={g} size={Math.round(big * 0.86)} />)}
+                {flags.filter((g) => g !== "dazzled").map((g) => <Mark key={g} of={g} size={Math.round(big * 0.86)} />)}
                 {harder > 0 && <span data-sleeve-of={String(lane.ref)} style={{ display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(big * 0.74), opacity: 0.94 }}><Glyph name="clasp" size={Math.round(big * 0.7)} />+{harder}</span>}
               </>
             )}
@@ -1469,7 +1472,7 @@ function NextNumbers(props: { readonly board: Board; readonly u: Measure; readon
       {[...nextTags(b, new Set(at.keys()), u, [...nextWays(b, at, u).values()])].map(([w, pin]) => (
         <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} data-tip-clear="" className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(pin, props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
           {w.lane.hidden ? <Glyph name="hidden" size={props.size} /> : w.lane.amount}
-          {marksOf(w.lane).map((g) => <Glyph key={g} name={g} size={Math.round(props.size * 0.86)} />)}
+          {marksOf(w.lane).map((g) => <Mark key={g} of={g} size={Math.round(props.size * 0.86)} />)}
         </span>
       ))}
     </>

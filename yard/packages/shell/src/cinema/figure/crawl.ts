@@ -324,7 +324,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
   function footfalls(steps: Told["steps"] | null): void {
     const was = walked;
     walked = steps;
-    if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of - was.at < 1)) as.foot?.(was.way !== toward);
+    if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of - was.at < 1)) as.foot?.(was.way !== toward, !steps);
   }
   /** How far ahead of its middle its teeth are as it bites. */
   const reach = ((): number => {

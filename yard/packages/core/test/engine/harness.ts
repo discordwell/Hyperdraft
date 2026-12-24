@@ -329,6 +329,7 @@ export const goals: CaseGoals = {
     }
   },
   renew: () => {},
+  layWaiting: () => {},
   describeStep: () => "step",
   describeGoal: () => "goal",
 };
