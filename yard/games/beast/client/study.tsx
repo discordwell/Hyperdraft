@@ -10,7 +10,7 @@ import type { CardFaceView, Observation } from "../../../packages/core/src/index
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { ListLay } from "../../../packages/shell/src/ui/CardList.tsx";
-import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
+import { CardList, WITH_TAKEN, listLay, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BlackBars, Bright, FULL, barsOver, drawBars, tugged } from "./black-bar.tsx";
 import { LIST, ListFace } from "./list.tsx";
@@ -20,12 +20,13 @@ import type { Stop } from "./stops.ts";
 import { STOPS } from "./stops.ts";
 import type { BeastFace } from "./table.tsx";
 import { faceOf, readAgainst } from "./table.tsx";
+import { PALETTE } from "./skin.tsx";
 import { SHORT } from "./trays.tsx";
 import type { StudyPlace } from "./views.tsx";
 import { MadeMark, PAGE_WORK, keptWhy, madeTip, workOf } from "./views.tsx";
 
 /** How Ruth's page lies in `room`: its list, and beside it two large cards where a card becomes another (`pair`). */
-export const studyLay = (room: Size, pair: boolean): ListLay => listLay(room, LIST, pair ? 2 : 1);
+export const studyLay = (room: Size, pair: boolean): ListLay => listLay({ w: room.w, h: room.h - ACT_H - GAP_UNDER }, LIST, pair ? 2 : 1);
 
 /** Equal cards on Ruth's page, one entry of the list: the one a press works on, how many are left to work on, and how many she has done on this visit. */
 export type Stack = StudyPlace & { readonly key: string; readonly n: number; readonly done: number };
@@ -81,13 +82,13 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at
   );
 }
 
-/** The card pointed at, large: as it is and, beside it, as she makes it. `away`: she has it in her hands. */
-export function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly away?: boolean }) {
+/** The card pointed at or taken up, large: as it is and, beside it, as she makes it. `up`: it is taken up, and what she does with it is a button under it. `away`: she has it in her hands. */
+export function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly up?: boolean; readonly away?: boolean }) {
   const { s, o, lay, pair } = props;
   const { w, h } = lay.large;
   const { now, then, why } = facesOf(s, o);
   return (
-    <div data-study-large={s.uid} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", gap: GAP_UNDER }}>
+    <div data-study-large={s.uid} {...WITH_TAKEN} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", gap: GAP_UNDER }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {pair && <span style={{ width: w, height: h }}>{now !== null && <Card face={now} w={w} h={h} zone="now" tips read />}</span>}
         {pair && now !== null && <Glyph name="raised" size={LIST.between - 12} style={{ transform: "rotate(90deg)" }} />}
@@ -96,18 +97,31 @@ export function LargeCard(props: { readonly s: Stack; readonly o: Observation; r
           {s.made && <MadeMark />}
         </span>
       </div>
-      {why !== null && <span style={{ fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "center" }}>{why}</span>}
+      {why !== null ? (
+        <span style={{ fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "center" }}>{why}</span>
+      ) : (
+        <span style={{ display: "flex", alignSelf: pair ? "flex-end" : "center", width: w, height: ACT_H }}>
+          {props.up === true && (
+            <ActionButton actionKey={s.k} tip={null} control={`better-${s.uid}`} style={{ flex: 1, minHeight: ACT_H, whiteSpace: "nowrap", outline: `3px solid ${PALETTE.pink}` }}>
+              {PAGE_WORK[workOf(o)].act}
+            </ActionButton>
+          )}
+        </span>
+      )}
     </div>
   );
 }
 const GAP_UNDER = 10;
+/** The button under the large card, whose room stands empty until a card is taken up. */
+const ACT_H = 48;
 
-/** The list and the card pointed at beside it, `room` tall at the most. `at`: the card a step works on as it is told. The first of the list is large until another is pointed at, and the last one pointed at stays. */
-export function StudyCards(props: { readonly places: readonly StudyPlace[]; readonly o: Observation; readonly room: { readonly w: number; readonly h: number }; readonly at: number | null }) {
+/** The list and the card pointed at beside it, `room` tall at the most. The first press on a card takes it up, and the next one, or the button under it, has her work on it (2026-12-23). `now`: the newest observation. `at`: the card a step works on as it is told. The first of the list is large until another is pointed at, and the last one pointed at stays. */
+export function StudyCards(props: { readonly places: readonly StudyPlace[]; readonly o: Observation; readonly now: unknown; readonly room: { readonly w: number; readonly h: number }; readonly at: number | null }) {
   const { o, room } = props;
   const cards = stacked(props.places), pair = workOf(o) === "upgrade", lay = studyLay(room, pair);
   const [pointed, point] = useState<string | null>(null);
-  const large = cards.find((s) => s.uid === props.at) ?? cards.find((s) => s.key === pointed) ?? cards[0];
+  const taken = useTaken(props.now);
+  const large = cards.find((s) => s.uid === props.at) ?? cards.find((s) => s.key === (taken.up ?? pointed)) ?? cards[0];
   return (
     <div style={{ display: "flex", justifyContent: "center", gap: LIST.aside, flex: "0 1 auto", minHeight: 0, maxHeight: room.h }}>
       <CardList
@@ -119,11 +133,13 @@ export function StudyCards(props: { readonly places: readonly StudyPlace[]; read
         tall={room.h}
         name="study"
         point={(s) => s !== null && point(s.key)}
+        taken={taken}
+        takes={(s) => s.k !== null}
         attrs={{ "data-study-list": "" }}
         rows={{ "data-zone": "study", "data-glide": "" }}
         place={(s) => ({ ...studyPlace(s.uid), ...(s.n > 1 && !s.made ? { "data-study-more": "" } : {}) })}
       />
-      {large !== undefined && <LargeCard s={large} o={o} lay={lay} pair={pair} away={props.at !== null} />}
+      {large !== undefined && <LargeCard s={large} o={o} lay={lay} pair={pair} up={taken.up === large.key} away={props.at !== null} />}
     </div>
   );
 }

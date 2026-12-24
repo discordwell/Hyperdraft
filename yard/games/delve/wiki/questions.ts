@@ -14,13 +14,15 @@
 // `fires-twice-on-the-face` (LN447).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import { oreRaises } from "../mechanics/course/words.ts";
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:cracks": [
     {
       id: "give-cracks",
       q: "How do I give a foe Cracks?",
-      a: "Lay a card whose words say a foe gains Cracks, such as Wedge. A card that adds them only to a foe that has some does nothing to a foe with none.",
+      a: "Lay a card that says it gives Cracks, such as Wedge. One that only adds to a foe's Cracks does nothing to a foe with none.",
       also: [
         "How do I put Cracks on an enemy?",
         "How do I get Cracks on a monster?",
@@ -51,7 +53,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "how-many-lights",
       q: "How many lights do I have?",
-      a: "Look at the lamp by Wren's health, Lights lit: it counts every light standing, beside the course too, but not Wren's own lamp. One light already lights every foe, and more help only the cards that count them.",
+      a: "Look at the lamp by Wren's health, Lights lit: it counts every light standing, beside the blocks too, but not Wren's own lamp. One light already lights every foe, and more help only the cards that count them.",
       also: [
         "How many lights are lit?",
         "How many lights do I have going?",
@@ -61,7 +63,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Is one light enough?",
         "Does a second light do anything?",
         "Does Wren's lamp count as a light?",
-        "Does a light beside the course still count?",
+        "Does a light beside the blocks still count?",
       ],
     },
     {
@@ -96,7 +98,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How does a foe choose its next move?",
-      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, on every other turn where a fight opens with two of them, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. Some put in a move of their own at times: their pages say when, and their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
       also: [
         "How does the enemy decide what to do?",
         "Do foes attack at random?",
@@ -128,7 +130,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lifted-cairn",
       q: "Does a Cairn that was lifted lift more?",
-      a: "No. The levels a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, heal, crack and dig.",
+      a: "No. The levels a card gives go by its own level, never by one it was given, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, heal, crack and dig.",
       also: [
         "Does lifting a Cairn make it lift more?",
         "Does a Swing Through after a Cairn give more levels?",
@@ -212,7 +214,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leaves-its-block",
       q: "When does a card that stays on its block leave it?",
-      a: "When the fight ends, and before that only if it is a wall that breaks, a card throws it down, or you lay a card over it. You can lay over it only when no block is free.",
+      a: "When the fight ends. Before that only if it is a wall that breaks, a card or a foe throws it down, or you lay a card over it. You can lay over it only when no block is free.",
       also: [
         "How do I get rid of a card that stays on its block?",
         "How do I free a block?",
@@ -220,8 +222,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Can I lay a card over a Cairn?",
         "Can I replace a wall with another card?",
         "How long does a card stay on its block?",
-        "Does a card on the course ever go away?",
-        "Can I take a card back off the course?",
+        "Does a card on a block ever go away?",
+        "Can I take a card back off a block?",
       ],
     },
   ],
@@ -243,14 +245,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lifted-dig",
       q: "Does lifting a card help it dig?",
-      a: "Yes. A card digs at the level it activates at, so with a Cairn to its left it digs more ore, and it can dig a seam too hard for its own metal.",
+      a: "Yes. A card digs at the level it activates at, so with a Cairn to its left it digs more ore, and it can dig ore too hard for its own level.",
       also: [
         "Does a Cairn help me dig?",
         "Does a higher level dig more ore?",
         "Do gained levels count for digging?",
         "How do I dig more ore?",
         "How do I dig a seam that is too hard?",
-        "Can a stone Pick dig a harder seam?",
+        "Can a level 1 Pick dig a harder seam?",
         "Why won't my Pick dig?",
       ],
     },
@@ -391,7 +393,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "forge-metals",
       q: "Why can't the forge raise my card when I have ore?",
-      a: "Each raise is paid whole in one metal, and that metal must be harder than the card's own. Ore of two metals never adds up to one price, and the price goes by the metal you pay in.",
+      a: `Each ore stops at a level: ${oreRaises(COURSE_TUNING)}. A raise is paid whole in one ore, two kinds never add up to one price, and each kind has a price of its own.`,
       also: [
         "Why can't I forge my card?",
         "Why can't I upgrade this card?",

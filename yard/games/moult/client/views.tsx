@@ -25,7 +25,7 @@ import type { Shown } from "./pages/scene.tsx";
 import { Scene } from "./pages/scene.tsx";
 import { Shop } from "./pages/shop.tsx";
 import { takesOut } from "./pages/more.ts";
-import { NewRun, Title } from "./pages/title.tsx";
+import { Title } from "./pages/title.tsx";
 import { sceneOf } from "./stage/scene.ts";
 import { encounterOf } from "./table.tsx";
 
@@ -107,7 +107,6 @@ const CAME = bound(After);
 
 export const views: Views<Shape> = withLesson({
   title: Title,
-  newRun: NewRun,
   run: bound(Run),
   layer: layerOf,
   fight: Fight,

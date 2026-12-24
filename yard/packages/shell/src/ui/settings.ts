@@ -7,12 +7,11 @@ import { RECORD_NOTE } from "../../../protocol/src/runlog/words.ts";
 import { sayTried } from "../audio/touch.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Settings } from "../game.ts";
-import { lessonOf, playable } from "../game.ts";
-import { LESSON_TIP as PLAYED, askLesson, lessonTip } from "../lesson/play.ts";
+import { playable } from "../game.ts";
+import { TUTORIAL_TIP } from "../app/starts.ts";
 import { openWiki } from "../wiki/store.ts";
-import { guideAgain } from "../wiki/taught.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
-import { RULES_TIP } from "./RunBar.tsx";
+import { rulesTip, storyTip } from "./RunBar.tsx";
 
 /** One choice of a row: its value, its name, and what it does in a sentence. */
 export type SettingOption = { readonly v: string; readonly label: string; readonly line: string };
@@ -41,7 +40,7 @@ export type SettingRow = {
 
 /** A way out of the settings, which is no setting. Its control on the page is `data-control="<id>"`. */
 export type SettingWay = {
-  readonly id: "rules" | "lesson" | "guide-again" | "credits" | "to-title";
+  readonly id: "rules" | "lesson" | "story" | "credits" | "to-title";
   readonly title: string;
   readonly line: string;
   readonly note?: string;
@@ -70,13 +69,6 @@ const VOLUMES = [
   { v: "mid", n: 0.65, label: "Medium", say: "a medium" },
   { v: "high", n: 1, label: "High", say: "full" },
 ] as const;
-
-/** The row that plays the game's first lesson again, for each kind (game.ts `lessonOf`). */
-export const LESSON_WAY = {
-  lesson: PLAYED,
-  boards: { title: "The first steps", line: "Small fights. A saved run waits." },
-  coached: { title: "Play the lesson", line: "Your run waits where it is." },
-} as const;
 
 /** What the player can set now, and the ways out: a hook, for a page that is drawn again as one of them changes. */
 export function useSettings(): { readonly rows: readonly SettingRow[]; readonly ways: readonly SettingWay[] } {
@@ -110,13 +102,11 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
     { id: "record", title: "Record runs", note: RECORD_NOTE, options: ON_OFF("Each run is recorded.", "No run is recorded."), value: s.record ? "on" : "off", pick: (v) => set({ record: v === "on" }) },
     ...(skins.length > 1 ? [{ id: "skin", title: "Look", options: skins.map((k) => ({ v: k.id, label: k.title, line: `Draw the game in its ${k.title} look.` })), value: skin, pick: (v) => v !== skin && switchSkin(() => set({ skin: v })) } satisfies SettingRow as SettingRow] : []),
   ];
-  const first = lessonOf(game), guided = (game.tutorial ?? []).length > 0 && first !== "boards" && first !== "coached";
-  const opens = { lesson: () => askLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
   const run = shell.mode === "run";
   const ways: SettingWay[] = [
-    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...RULES_TIP, go: () => openWiki() }]),
-    ...(first === null || shell.coached !== null ? [] : [{ id: "lesson" as const, ...(first === "lesson" ? lessonTip(store) : LESSON_WAY[first]), go: opens[first] }]),
-    ...(guided ? [{ id: "guide-again" as const, title: "Show the guide again", line: "The next fight shows the first steps again.", go: () => (guideAgain(store.deviceStore(), game.ns), store.tellAgain(), store.openDrawer(null)) }] : []),
+    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...rulesTip(game), go: () => openWiki() }]),
+    ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...TUTORIAL_TIP, go: () => void store.openTutorial() }]),
+    ...(shell.screen === "title" && store.story ? [{ id: "story" as const, ...storyTip(store), go: () => store.readStory() }] : []),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),
     ...(obs === null ? [] : [{ id: "to-title" as const, title: "Back to the title", line: run ? "Stop here. Your run is saved." : "Leave this and go to the title.", ...(run ? { note: "The run is saved after every action. Continue on the title returns to this moment." } : {}), go: () => store.send({ kind: "title" }) }]),
   ];

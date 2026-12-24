@@ -65,11 +65,10 @@ export const tide: Readonly<Record<string, Picture>> = {
   },
   low: (p) => {
     const { c } = p;
-    // From under the pier: what is dark on the legs was sea.
-    const leg = (x: number, w: number, foot: number, wet: number) => p.solid(`M${x - w} -4H${x + w}L${x + w * 1.12} ${foot}Q${x} ${foot + w * 0.5} ${x - w * 1.12} ${foot}Z`, p.lin(x - w, 0, x + w, 0, [0, c.own], [1, c.body]), { rim: c.hot, from: [w * 0.22, 0], on: p.fill(`M${x - w * 2} ${wet}q${w * 0.7} ${-w * 0.5} ${w * 1.3} 0t${w * 1.4} 0t${w * 1.4} 0V104H${x - w * 2}Z`, c.ink) });
-    const star = Array.from({ length: 10 }, (_, i) => { const a = (i * 36 - 78) * (Math.PI / 180), r = i % 2 === 0 ? 14 : 5.4; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; }).join("L");
-    return p.sky(76, [0, c.low], [0.5, c.haze], [1, c.hot]) + p.sea(76, [0, c.hot], [0.4, c.haze], [1, c.low]) + p.line("M0 76H200", c.own, 1.2, 0.7) + leg(88, 4, 79, 46) + leg(112, 4, 79, 46) + leg(60, 6.500, 82, 42) + leg(136, 11, 85, 33) + p.fill("M-4-4H204V6H-4ZM50 0H150V13H50Z", c.body) + leg(24, 13, 90, 36) + leg(186, 12, 90, 38) + p.fill("M-4-4H204V7H-4Z", c.ink) + p.line("M4 14L56-4M198 14L146-4", c.ink, 5) +
-      p.fill("M56 86H66V104H54ZM127 90H146L149 104H124Z", c.own, 0.4) + p.line("M44 88H84M96 92H150M60 97H110", c.own, 1.4, 0.6) + p.at(134, 49, p.solid(`M${star}Z`, c.warm, { rim: c.hot, from: [1, 1.2] }) + p.line(`M${star}Z`, c.warm, 2.6), 8, 1.1);
+    // A small boat, and how much there is under it.
+    const whale = "M-58-4C-44-22-8-26 24-18C40-14 50-8 58-2C68-8 80-10 90-18C88-6 84 0 76 4C84 8 88 14 88 24C78 18 68 12 56 8C40 18 12 24-16 22C-40 20-58 10-58-4Z";
+    return p.sky(20, [0, c.sky], [1, c.haze]) + p.fill("M0 20H200V104H0Z", p.lin(0, 20, 0, 100, [0, c.low], [0.25, c.sea], [0.6, c.body], [1, c.ink])) + p.rays(100, 6, 110, 7, 50, 130, c.hot, 0.4) + p.line("M-4 20C20 17 40 23 62 20S104 17 126 20S180 23 204 19", c.hot, 2) +
+      p.fill("M84 13H116L110 23H90Z", c.ink) + p.line("M99 13V-1", c.ink, 2) + p.fill("M101-1L113 11H101Z", c.hot) + p.at(96, 68, p.solid(whale, p.lin(0, -22, 0, 24, [0, c.own], [0.5, c.body], [1, c.ink]), { rim: c.haze, from: [0, 2.2] }) + p.fill(oval(-40, -4, 3.4), c.warm) + p.line("M-56 6C-46 8-38 8-30 4", c.ink, 1.8) + p.solid("M-12 14C-8 26 2 34 16 36C14 26 10 20 6 14Z", c.body, { rim: c.low, from: [1.2, 0] }), 4, 1.06) + p.specks([[34, 50, 1.8], [30, 42, 1.4], [38, 36, 1.2], [168, 44, 1.4], [174, 36, 1.1]], c.haze, 0.8);
   },
   sluice: (p) => {
     const { c } = p;
@@ -122,5 +121,25 @@ export const tide: Readonly<Record<string, Picture>> = {
     let courses = ""; for (let i = 0; i < 7; i++) { const y = 4 + i * 9; courses += `M-4 ${y}H204`; for (let x = (i % 2) * 14 - 6; x < 204; x += 28) courses += `M${x} ${y}v9`; }
     return p.fill("M0 0H200V66H0Z", p.lin(0, 0, 0, 66, [0, c.deep], [1, c.body])) + p.line(courses, c.ink, 1.3, 0.7) + p.glow(100, 38, 76, c.warm, 0.9) + p.solid("M75 58V32C75 8 125 8 125 32V58H117V33C117 17 83 17 83 33V58Z", c.own, { rim: c.haze, from: [1.6, 1.4], on: p.line("M74 44H84M74 32L84 34M83 16L90 22M100 10V20M117 16L110 22M126 32L116 34M126 44H116", c.ink, 1.3, 0.6) }) + p.fill("M83 52V33C83 17 117 17 117 33V52Z", p.rad(100, 40, 34, [0, c.hot], [1, c.warm])) + p.solid("M117 22V52L129 60V30Z", c.ink, { rim: c.warm, from: [1.6, 0] }) +
       step(52, 28, 6) + step(58, 38, 9) + p.sea(65, [0, c.own], [0.3, c.sky], [1, c.deep]) + p.line("M56 71H144M46 78H154M34 87H166", c.haze, 1.6, 0.35) + p.fill("M84 65H116L132 104H68Z", p.lin(0, 65, 0, 100, [0, c.warm, 0.95], [1, c.warm, 0.25])) + p.glitter(100, 65, 100, 44, c.hot, 1) + p.line("M0 65H200", c.hot, 1.8) + p.line("M10 72H44M150 74H190M20 84H52M148 90H182", c.haze, 1.4, 0.6);
+  },
+  current: (p) => {
+    const { c } = p;
+    // Whatever is rooted leans the way the cold goes, and what is loose in it is drawn out.
+    const kelp = (x: number, y: number, size: number, color: string, turn: number) => p.at(x, y, p.line("M0 0C-6-26-4-48 10-62S44-78 70-68", color, 3.2) + p.line("M-4-23h0M-4-38h0M2-52h0M15-65h0M32-71h0M50-72h0", color, 6.4) + p.fill([[-3, -16, -40], [-4, -30, -30], [-1, -44, -22], [22, -68, -8], [40, -72, 4], [58, -71, 14], [70, -68, 26], [34, -70, 24]].map(([u, v, turn]) => { const a = (turn! * Math.PI) / 180, at = (l: number, w: number) => `${Math.round(u! + l * Math.cos(a) - w * Math.sin(a))} ${Math.round(v! + l * Math.sin(a) + w * Math.cos(a))}`; return `M${u} ${v}C${at(8, -7)} ${at(20, 0)} ${at(32, -3)}C${at(22, 7)} ${at(10, 4)} ${u} ${v}Z`; }).join(""), color), turn, size);
+    const band = (off: number, wide: number, wave = 0) => ribbon([[-8, 40, 4], [30, 24, 7], [66, 20, 11], [98, 35, 15], [128, 53, 19], [164, 57, 25], [208, 44, 34]].map(([x, y, w], i) => `${x} ${(y! + off * w! + wave * (i % 2)).toFixed(1)} ${(w! * wide).toFixed(1)}`).join(" "));
+    const drop = (x: number, y: number, r: number, turn: number) => p.at(x, y, p.fill(oval(0, 0, r * 2.2, r), c.haze, 0.3) + p.line(oval(0, 0, r * 2.2, r), c.hot, 1.2), turn);
+    return p.sky(100, [0, c.own], [0.5, c.sea], [1, c.top]) + p.fill("M40-4H64L30 104H-30ZM110-4H124L118 104H84ZM160-4H190L206 104H164Z", c.haze, 0.13) + kelp(92, 104, 0.58, c.top, 0) + p.fill(band(0, 1.7), c.low, 0.45) + p.fill(band(0, 1), c.haze) + p.fill(band(-0.28, 0.16, 2) + band(0.2, 0.12, -3), c.hot) + p.fill(band(0.36, 0.14, 2) + band(-0.05, 0.08, -1), c.low) +
+      kelp(20, 108, 1, c.ink, 2) + kelp(136, 106, 0.72, c.ink, 12) + p.fill("M-4 95C50 90 110 99 204 93V104H-4Z", c.ink) + drop(118, 25, 3, 34) + drop(160, 34, 3.6, -4) + drop(92, 12, 1.8, 28) + p.fill(oval(106, 14, 1.7, 1.2) + oval(132, 33, 2, 1.4) + oval(142, 27, 1.5, 1.1) + oval(178, 26, 2.2, 1.4) + oval(76, 7, 1.5, 1), c.hot);
+  },
+  sandbar: (p) => {
+    const { c } = p;
+    const bar = "M-6 57C6 48 26 45 52 44C84 42 104 38 132 39S184 42 206 40V72C186 77 168 71 146 74S108 80 84 75S38 72 20 68S-2 64-6 63Z";
+    const bird = (x: number, y: number, s: number, side = 1) => p.at(x, y, p.line("M-1-7V0M2-7V0", c.ink, 1) + p.fill("M-8-8C-4-13 2-14 5-12C5-17 8-18 10-17L17-15.500L10-14.500C8-9 2-6-2-7Z", c.ink), 0, `${side * s} ${s}`);
+    // Each rib is a step down: its lip in the light, its face in the shade.
+    const ribs = [[34, 52, 84, 47, 178, 50, 3], [10, 59, 70, 56, 196, 58, 4.5], [44, 67, 100, 65, 206, 67, 4]] as const, rib = (off: number, k: number) => ribs.map(([a, b, d, e, f, g, w]) => ribbon(`${a} ${b + off} 0 ${d} ${e + off} ${w * k} ${(d + f) / 2} ${e + 2 + off} ${w * k} ${f} ${g + off} 0`)).join("");
+    return p.sky(13, [0, c.sky], [1, c.haze]) + p.fill("M0 13H200V60H0Z", p.lin(0, 13, 0, 44, [0, c.sea], [1, c.deep])) + p.line("M10 20H60M96 18H150M168 23H196M40 26H84M116 27H128", c.own, 1.3, 0.8) + p.sea(58, [0, c.own], [0.4, c.sea], [1, c.deep]) +
+      p.fill(ribbon("70 25 0 96 23 3 130 24 4 160 22 1") + ribbon("-4 31 2 20 29 4 44 31 0"), c.haze) + p.fill(billow("-6 56 2 49 12 48 26 40 36 42 47 34 66 35 74 41 86 38 95 40 112 34 120 36 133 26 152 23 168 28 176 36 190 33 206 36 206 50 180 50 150 48 120 48 90 50 60 52 30 54"), c.hot) + p.fill(billow("20 54 30 47 42 49 52 44 66 45 78 47 90 44 104 41 118 42 128 37 142 38 154 34 168 38 182 42 206 42 206 54 170 50 130 50 90 52 50 54"), c.low, 0.7) + p.specks([[60, 24, 1.8], [52, 27, 1.4], [70, 29, 1.3], [142, 15, 2], [152, 12, 1.4], [160, 18, 1.8], [132, 19, 1.4], [170, 22, 1.2]], c.hot) +
+      p.fill("M-6 66C40 74 84 82 146 80S190 80 206 78V92C160 96 60 92-6 74Z", c.haze, 0.35) + p.solid(bar, p.lin(0, 40, 0, 78, [0, c.hot], [1, c.haze]), { rim: c.own, from: [0, -2] }) + p.fill(bar, c.warm, 0.4) +
+      p.fill(rib(0, 1), c.own, 0.8) + p.fill(rib(-2.4, 0.5), c.hot, 0.9) + bird(116, 56, 0.9) + bird(98, 53, 0.65, -1) + p.line("M30 88H88M110 91H170M70 96H120", c.haze, 1.2, 0.5);
   },
 };

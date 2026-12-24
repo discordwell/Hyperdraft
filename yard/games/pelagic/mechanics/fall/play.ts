@@ -456,7 +456,7 @@ export function fallPlayedTo(_es: EncSim, s: FallState, card: CardUid): PlayedTo
 // ---- a follower's Act, the ink, the stones ----------------------------------------------------------------------------------------
 
 /** How many cards the next ink takes. */
-export const inkTakes = (es: EncSim, s: FallState): number => Math.max(1, s.ledger.fight.inks + 1 - floorSum(es, s, "ink_less"));
+export const inkTakes = (es: EncSim, s: FallState, before = s.ledger.fight.inks): number => Math.max(1, before + 1 - floorSum(es, s, "ink_less"));
 /** What a card's cloud does, by colour; empty for one of no colour, where she picks. */
 export function cloudsOf(es: EncSim, uid: number): readonly Colour[] {
   const card = cardByUid(es, uid);

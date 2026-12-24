@@ -35,7 +35,7 @@ import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
 import { caseDef, defOf, enemyDef, faceOf, touchable } from "./lookup.ts";
-import { runCondition } from "../run/flags.ts";
+import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { mechCount, runTurnBegun } from "../mechanic.ts";
 
@@ -83,10 +83,10 @@ const announced = new WeakMap<Frame, { readonly event: GameEvent; readonly befor
 
 function driveDownTo(es: EncSim, floor: number): void {
   while (es.stack.length > floor && es.enc.pending === null && es.enc.outcome === null) {
-    const frame = es.stack[es.stack.length - 1]!;
+    let frame = es.stack[es.stack.length - 1]!;
     if (frame.gate !== undefined) {
-      const gate = frame.gate;
-      delete frame.gate;
+      const { gate, ...opened } = frame;
+      es.stack[es.stack.length - 1] = frame = opened;
       if (gate.when !== null && !evalCondition(es, gate.when, frame.ctx)) {
         es.stack.pop();
         continue;
@@ -98,8 +98,10 @@ function driveDownTo(es: EncSim, floor: number): void {
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();
-      const fired = announced.get(frame);
-      if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
+      if (es.log.enabled) {
+        const fired = announced.get(frame);
+        if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
+      }
       if (frame.done?.done === "cardPlayed") finishCardPlay(es, frame.done.card, frame.ctx);
       if (frame.done?.done === "turnBegun") runTurnBegun(es);
       continue;
@@ -171,6 +173,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
+      if (ctx.his !== undefined && c.status === "grit" && unit?.unit === "player") return idiv(ctx.his.grit, c.every ?? 1);
       return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
     case "stepsLeft":
@@ -195,7 +198,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return him === undefined ? 0 : blowsOf(es, him).reduce((n, b) => n + b, 0);
     }
     case "tookFromYou":
-      return enc.tookFromYou ?? 0;
+      return enc.turnState.tookFromYou ?? 0;
     case "met":
       return enc.enemies.length + enc.defeated.length + (enc.down ?? []).length;
     case "inHand":
@@ -303,7 +306,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "piece":
       return kitHolds(es.run.kit, cond.kind) === cond.held;
     case "boss":
-      return runCondition(es.run, cond);
+      return dealtBoss(es.game, es.run, cond.case) === cond.is;
   }
 }
 

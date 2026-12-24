@@ -16,8 +16,11 @@ import { loudOf, panicIn, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-/** The Hype a card that spends it would spend: all of it, half under Confetti Cannon (rules.ts `spendHype`). */
-export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => (ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype);
+/** The Hype a card that spends it would count: all of it, half under Confetti Cannon, twice that under Second Camera (rules.ts `spendHype`). */
+export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => {
+  const spent = ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype;
+  return acts("hypeRead") ? at.hypeRead({ s, ctx }, spent) : spent;
+};
 
 /** What each of the cage's own words that counts something would give now; a word whose count is on its target is not here. */
 const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => number | null>>> = {
@@ -42,7 +45,7 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
   // The Loud it would land with: its own count's (Encore) where that is over the one printed, and all that lifts or hushes it.
   loud: (n, { s, ctx, port }) => {
-    const { loud, silent } = loudOf(beforeItsLoud(s, ctx), ctx, port.card(), Math.max(n, s.loudAs ?? 0));
+    const { loud, silent } = loudOf(beforeItsLoud(s), ctx, port.card(), Math.max(n, s.loudAs ?? 0));
     return silent ? 0 : Math.max(0, loud);
   },
 };
@@ -54,7 +57,7 @@ const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = 
 export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
-const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "hypeByCamera", "hypeByPush"]);
+const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose"]);
 
 /** What a word that gives `n` gives with what is down: a card's bars (Deluxe Cage), a card's first Hype (Superfan). */
 function putBy(op: Op | undefined, n: number, p: PointCtx | null): number {

@@ -55,7 +55,7 @@ const EDGES = /* glsl */ `
     vec3 way = (viewMatrix * vec4(moonWay, 0.)).xyz;
     float edge = pow(1. - saturate(dot(out_, toEye)), 3.2);
     // The moon is behind: it finds the edges that lean toward it.
-    outgoingLight += moonTint * edge * smoothstep(-.25, .75, dot(out_, way)) * (.35 + .65 * diffuseColor.rgb);
+    outgoingLight += moonTint * edge * smoothstep(-.25, .75, dot(out_, way)) * (.35 + .65 * diffuseColor.rgb) * RIM;
     vec3 to = (viewMatrix * vec4(lampAt, 1.)).xyz + vViewPosition;
     float d2 = dot(to, to), through = pow(saturate(-dot(out_, normalize(to)) * .85 + .15), 1.6) * THIN;
     outgoingLight += warmth * lampPower * through * diffuseColor.rgb * 8. / (1. + d2 * .36);
@@ -76,17 +76,20 @@ export function edged(material: THREE.Material, l: Light, thin = 0): void {
   material.onBeforeCompile = (shader) => {
     share(shader, l);
     near_(shader);
-    shader.fragmentShader = `${LIGHTS}\n${shader.fragmentShader.replace("#include <opaque_fragment>", `${EDGES.replace("THIN", thin.toFixed(2)).replace("BOUNCE", ".9")}${SOFT}\n#include <opaque_fragment>`)}`;
+    shader.fragmentShader = `${LIGHTS}\n${shader.fragmentShader.replace("#include <opaque_fragment>", `${EDGES.replace("RIM", "1.").replace("THIN", thin.toFixed(2)).replace("BOUNCE", ".9")}${SOFT}\n#include <opaque_fragment>`)}`;
   };
   material.customProgramCacheKey = () => `cove-guest-${thin}`;
 }
 
+/** Lets go of what a light has its shadows in: the largest picture of a place, and made anew as soon as it is drawn again. */
+export function unshade(l: THREE.PointLight): void { l.shadow.dispose(); l.shadow.map = null; }
+
 const PATCHES = ["#a93f28", "#d98f3a", "#e2cfa6", "#4d6f86", "#7b5a78", "#c96a3a", "#8d9a86", "#ecdcb8"] as const;
 /** The one material all stuff is drawn with. `patches`: the eight cloths a quilt is sewn of. `sways`: what hangs, moved by the wind the more the further it is from where it is held (the grain's z). */
-export function makeStuff(l: Light, { sways = false, patches = PATCHES, ground }: { readonly sways?: boolean; readonly patches?: readonly string[]; /** What an act's own ground does to `diffuseColor`, `height` and `wet` at the grain's x and y. */ readonly ground?: string } = {}): THREE.MeshStandardMaterial {
+export function makeStuff(l: Light, { sways = false, patches = PATCHES, ground, bounce = 0.8, rim = 1 }: { readonly sways?: boolean; /** How much of the moon lies along what is seen edgewise: next to none on a floor, all of which is. */ readonly rim?: number; /** How much of the lantern's light all about gives back: less under the open sky. */ readonly bounce?: number; readonly patches?: readonly string[]; /** What an act's own ground does to `diffuseColor`, `height` and `wet` at the grain's x and y. */ readonly ground?: string } = {}): THREE.MeshStandardMaterial {
   const quilt = { value: patches.map((c) => new THREE.Color(c)) };
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  material.customProgramCacheKey = () => `cove ${sways} ${ground ?? ""}`;
+  material.customProgramCacheKey = () => `cove ${sways} ${bounce} ${rim} ${ground ?? ""}`;
   material.onBeforeCompile = (shader) => {
     share(shader, l);
     near_(shader);
@@ -111,7 +114,7 @@ export function makeStuff(l: Light, { sways = false, patches = PATCHES, ground }
           float dark = smoothstep(.3, .8, line * .55 + rings * .3 + knot * .5), crack = smoothstep(.70, .77, fibre(vec3(g.x * .7, g.y * 15., g.z * 15.) + 5.)) * SEEN(20.);
           diffuseColor.rgb = mix(diffuseColor.rgb * (1.12 + .2 * line), lower, dark * .75) * (.82 + .3 * knit(vec3(g.x * .9, g.y * 2., 4.)));
           diffuseColor.rgb *= 1. - .6 * crack;
-          height = line * .0045 * SEEN(46.) - crack * .010;
+          height = line * .0045 * SEEN(46.) - crack * .010 * SEEN(70.);
         } else if (kind == 2) {
           // A plain weave, seen as threads close by and as cloth from further off; worn paler in places.
           vec2 t = fine.xy * 130.; float over = step(.5, fract((floor(t.x) + floor(t.y)) * .5)), warp = mix(abs(sin(t.x * 3.14159)), abs(sin(t.y * 3.14159)), over), near_ = SEEN(130.);
@@ -146,7 +149,7 @@ export function makeStuff(l: Light, { sways = false, patches = PATCHES, ground }
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(made.y, .16, wet);")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = kind == 0 ? made.w : 0.;")
       .replace("#include <normal_fragment_maps>", "normal = leaned(-vViewPosition, normal, height, faceDirection);")
-      .replace("#include <opaque_fragment>", `${EDGES.replace("THIN", "(kind == 0 ? 0. : made.w)").replace("BOUNCE", "(kind == 4 ? .25 : .8)")}
+      .replace("#include <opaque_fragment>", `${EDGES.replace("RIM", rim.toFixed(2)).replace("THIN", "(kind == 0 ? 0. : made.w)").replace("BOUNCE", `(kind == 4 ? .25 : ${bounce.toFixed(2)})`)}
         // What is polished has the night in it.
         if (kind == 0) { vec3 away = reflect(-normalize(vViewPosition), normal); float shine = (1. - made.y) * (1. - made.y);
           outgoingLight += mix(vec3(.10), diffuseColor.rgb, made.w) * shine * (mix(vec3(.01, .02, .04), vec3(.10, .17, .28), smoothstep(-.3, .9, away.y)) + warmth * lampPower * .5 * pow(max(dot(away, normalize((viewMatrix * vec4(lampAt, 1.)).xyz + vViewPosition)), 0.), 14.)); }
@@ -269,14 +272,15 @@ export class Heap {
     return this.add(joined, s, (x, y, z) => [x + seed, y, z]);
   }
 
-  mesh(material: THREE.Material, casts = true): THREE.Mesh {
+  /** `casts` may say how coarse the shape is that throws its shadow. */
+  mesh(material: THREE.Material, casts: boolean | number = true): THREE.Mesh {
     const g = new THREE.BufferGeometry();
     for (const [name, of, n] of [["position", this.at, 3], ["normal", this.out, 3], ["color", this.colors, 3], ["under", this.unders, 3], ["make", this.makes, 4], ["grain", this.grains, 3]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(of, n));
     g.setIndex(this.index);
     const m = new THREE.Mesh(g, material);
-    m.castShadow = casts;
+    m.castShadow = casts !== false;
     m.receiveShadow = true;
-    if (casts) throwsLess(m, 0.1);
+    if (casts !== false) throwsLess(m, casts === true ? 0.1 : casts);
     return m;
   }
 }

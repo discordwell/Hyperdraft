@@ -19,6 +19,7 @@ const MET: Readonly<Record<string, string>> = {
   crawler: "fight_10",
   hornblower: "a2_horn",
   hungry: "fight_17",
+  kinghouse: "fight_308",
 };
 
 describe("a move a foe's own rule puts in", () => {

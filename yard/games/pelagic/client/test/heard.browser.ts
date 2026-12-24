@@ -138,8 +138,8 @@ async function run(): Promise<void> {
   await click("START", control("start"), 1500);
   for (const n of [1, 2, 3]) await click(`CONTINUE, picture ${n}`, control("intro-continue"), 1300);
   await see("slope");
-  await click("THE GANG", control("gang"), 700);
-  await click("the drawer's cross", control("drawer-close"), 600);
+  await click("THE GANG", control("deck"), 700);
+  await click("the same sign", control("deck"), 600);
   await over("a stop far off", control("plot-4a"));
   await click("a stop, a hunt", '[data-action-key="travel:1a"]', 1200);
   await still(page);
@@ -201,7 +201,7 @@ async function run(): Promise<void> {
     await page.waitForTimeout(1200);
     await see("after");
     // The card it sent home is put back by a click, another goes home by the mouse, and a third may not.
-    await click("THE GANG", control("gang"), 900);
+    await click("THE GANG", control("deck"), 900);
     const middle = async (sel: string): Promise<Point> => {
       const b = (await page.locator(sel).first().boundingBox())!;
       return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -225,7 +225,7 @@ async function run(): Promise<void> {
     await see("deck");
     await over("one that cannot stay", await middle(mine));
     await press("one that cannot stay", 900);
-    await click("the drawer's cross", control("drawer-close"), 700);
+    await click("the same sign", control("deck"), 700);
   }
 
 }
@@ -267,7 +267,7 @@ async function others(): Promise<void> {
   await drag("a pearl, into its stone", pearl, hole);
   await open("fight-followers");
   await click("the pile", control("pile-unseen"), 700);
-  await click("the drawer's cross", control("drawer-close"), 700);
+  await click("the same sign", control("deck"), 700);
   await click("RULES", control("rules"), 1200);
   await click("the rules' cross", "[data-wiki-close]", 700);
   await open("shop");

@@ -192,8 +192,17 @@ export function hitWords(flag: string, mine?: number | null): string | null {
   return car === "mine" && mine === null ? "it stands on no carriage, so it hits you" : `on ${FOE_CAR[car]}`;
 }
 
-/** The Block core leaves you as your turn starts: up to what a `keepBlock` keeps, and all of it for a `blockToHeat` to take. */
-export const keptBlock = (ctx: TrainCtx): number => (holding(ctx, "blockToHeat", 0) > 0 ? ctx.port.block() : Math.min(ctx.port.block(), holding(ctx, "keepBlock", 0)));
+/** The Block she still has as a turn starts, noted before it goes (`blockLeft`). */
+export function noteBlockLeft(ctx: TrainCtx, n: number): void {
+  if (n > 0) ctx.s.fight.blockLeft = { turn: ctx.port.turn(), n };
+}
+
+/** The Block core leaves you as your turn starts: up to what a `keepBlock` keeps, and all of it for a `blockToHeat` to take. Core asks it only where there is some, and then what there was is noted. */
+export function keptBlock(ctx: TrainCtx): number {
+  const block = ctx.port.block();
+  noteBlockLeft(ctx, block);
+  return holding(ctx, "blockToHeat", 0) > 0 ? block : Math.min(block, holding(ctx, "keepBlock", 0));
+}
 
 /** As your turn starts, the Block you still have becomes Heat, and none is left to keep. */
 export function blockToHeat(ctx: TrainCtx): void {

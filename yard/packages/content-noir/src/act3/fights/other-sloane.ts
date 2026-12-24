@@ -21,11 +21,11 @@ const THROWN = 5;
 const THROWN_ON_HARD = 10;
 /** How much it takes to have him out of the door on his feet. */
 const OUT = 10;
-const rule = (thrown: number): CaseRules => ({ says: { line: `Your Block covers him, not you, until it's settled which of you signed. He plays your next cards at you, and any that neither hits nor covers he throws: ${thrown}.`, short: "Your Block covers him", sign: { pic: "beside_you" } }, rule: { id: "covers", who: OTHER, until: SIGNED } });
+const rule = (thrown: number): CaseRules => ({ says: { line: `Your Block covers him, not you, until it's settled which of you signed. He plays your next cards at you, without your Grit, and any that neither hits nor covers he throws: ${thrown}.`, short: "Your Block covers him", sign: { pic: "beside_you" } }, rule: { id: "covers", who: OTHER, until: SIGNED } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];
-/** What you would do: your next cards, at you, every turn from the second on. Nothing stops his hand but what stops anybody's: a card of yours that makes him Hesitate, or the floor. What lies on top as your turn ends is yours to choose. */
+/** What you would do: your next cards, at you, every turn from the second on, as they are printed: he has your cards and not your Grit, which in every hit of a Flurry made the one turn that could end somebody whole. Nothing stops his hand but what stops anybody's: a card of yours that makes him Hesitate, or the floor. What lies on top as your turn ends is yours to choose. */
 const does = onHard(plays(PLAYS_ON_HARD, THROWN_ON_HARD), action("does_what_youd_do", "Does What You'd Do", plays(PLAYS, THROWN), "fist"));
 
 const people: readonly EnemyDef[] = [

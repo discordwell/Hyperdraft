@@ -3,7 +3,8 @@
 
 import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
-import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY, recordsRuns, runlogAt } from "../shared/session/keys.ts";
+import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY } from "../shared/session/keys.ts";
+import { recordsRuns, runlogAt } from "../shared/session/records.ts";
 import { firstPast } from "../shared/session/past.ts";
 import type { TitleRun } from "./starts.ts";
 import { givesUpOf, neverPlayed } from "./starts.ts";

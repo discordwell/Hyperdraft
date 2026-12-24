@@ -18,6 +18,8 @@ import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
 import { BREATH_CSS } from "../title-breath.tsx";
+import { TITLE_SMALL } from "../skin/title-small.ts";
+import { titleSoft } from "../skin/title-soft.ts";
 
 // The title's canvas says whether it was told to stand still; the rest of what the page reads of the 3D is the real one.
 vi.mock("../skin/site.tsx", async (real) => ({
@@ -79,11 +81,30 @@ describe("the cover's 3D title", () => {
 });
 
 describe("the cover's picture before it comes", () => {
-  it("is a hall drawn in code, never the box of a picture that is missing", async () => {
-    const { art } = await import("../art.tsx");
-    const size = { w: 420, h: 400 };
+  const size = { w: 1728, h: 934 };
+
+  // Regression (filmed 2026-12-23): for the first half second of every start, and longer on a slow line, the title stood in
+  // the last boss's room, his legs behind the wall. "is a hall drawn in code" was all that was asked of it.
+  it("is the hall's own, and nothing of any later act's", async () => {
+    const { ACT_PLATE, ROOMS, art } = await import("../art.tsx"), { CONTAINMENT, drawnRoom } = await import("../skin/drawn-room.ts");
+    const early = art.standIn(ART.title)(size);
     expect(art.picture(ART.title)).not.toBeNull();
-    expect(art.standIn(ART.title)(size)).not.toBe(art.standIn("nothing/known")(size));
+    expect(early).toBe(titleSoft(size));
+    for (const other of [CONTAINMENT, ...Object.values(ACT_PLATE), ...Object.values(ROOMS)]) expect(early, other).not.toBe(art.standIn(other)(size));
+    // Nor does it lend a piece of his: none of the shapes his room is drawn of.
+    const shapes = new Set([...drawnRoom(size).matchAll(/ d="([^"]+)"/g)].map((m) => m[1]));
+    expect([...early.matchAll(/ d="([^"]+)"/g)].filter((m) => shapes.has(m[1]))).toEqual([]);
+  });
+
+  it("has what the picture has where the picture has it: the red sign over the door, him right of the middle", () => {
+    const wide = TITLE_SMALL[0]!.length / 3;
+    const at = (x: number, y: number): readonly number[] => [...TITLE_SMALL[Math.floor(y * TITLE_SMALL.length)]!.slice(Math.floor(x * wide) * 3).slice(0, 3)].map((c) => parseInt(c, 16));
+    const [red, green, blue] = at(0.5, 0.17);
+    expect(red!).toBeGreaterThan(Math.max(green!, blue!) + 3);
+    // His head, over the blue wall, and his teeth, the lightest thing in the picture's middle.
+    const head = at(0.61, 0.3), teeth = at(0.62, 0.42);
+    expect(head[0]!).toBeGreaterThan(head[1]!);
+    expect(Math.min(...teeth)).toBeGreaterThan(5);
   });
 });
 
