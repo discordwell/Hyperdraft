@@ -22,7 +22,7 @@ import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts
 import { partsOf } from "../mechanics/fall/parts.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
-import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { AGAIN, fallCanPlay } from "../mechanics/fall/play.ts";
 import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
@@ -316,6 +316,30 @@ export function offerOf(t: TurnView, keys: ReadonlyMap<number, ActionKey>): Offe
   }
   const made = { bodies, less };
   had.set(id, made);
+  return made;
+}
+
+const repeats = new WeakMap<TurnView, Map<string, boolean>>();
+/**
+ * Whether a trick does anything more where it happens again: this play of it made on two copies of the fight, once and
+ * twice. No Vacancy closes a place once; the second time finds it shut.
+ */
+export function doesAgain(t: TurnView, key: ActionKey): boolean {
+  const inner = behind.get(t);
+  if (inner === undefined) return true;
+  const had = repeats.get(t) ?? new Map<string, boolean>();
+  repeats.set(t, had);
+  const was = had.get(key);
+  if (was !== undefined) return was;
+  const g = played(inner);
+  const comes = (more: number): string | null => {
+    const at = cloneState(inner);
+    fallOf(quiet(at))!.flags[AGAIN] = more;
+    const action = legalAction(g, at, key)?.action;
+    return action === undefined ? null : JSON.stringify(runAhead(g, at, action)?.after ?? null);
+  };
+  const made = comes(1) !== comes(0);
+  had.set(key, made);
   return made;
 }
 

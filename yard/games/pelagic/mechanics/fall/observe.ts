@@ -26,7 +26,7 @@ import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, change, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
-import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, wantsPlace, youngAsked } from "./play.ts";
+import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, trickTimes, wantsPlace, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
@@ -387,6 +387,8 @@ export type FallView = {
   readonly simmers: number;
   /** Strikes at Maren that will miss. */
   readonly misses: number;
+  /** How often the next trick she plays happens: 1, or more for a card or a keepsake that says so (Same Again). */
+  readonly tricks: number;
   readonly handLimit: number;
   /** The limit before this one, on the one turn it changes; null on any other. */
   readonly limitWas: number | null;
@@ -894,6 +896,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     putDown: s.ledger.turn.mydropped,
     simmers: simmers(es, s),
     misses: s.flags["turn.miss"] ?? 0,
+    tricks: trickTimes(es, s),
     handLimit: handLimit(game, es.run),
     limitWas: limitWas(es),
     hunter: hunterView(es, s),
@@ -1146,6 +1149,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   ];
   if (ends.length > 0) lines.push(`If you end the turn as the first "End turn" below says: ${ends.map((e, i) => (i === 0 ? e : e[0]!.toUpperCase() + e.slice(1))).join(" ")}`);
   if (v.deeds.length > 0) lines.push(`${v.deeds[0]!.pays} catch more ${v.deeds.length === 1 ? "" : "each "}if, as you win, ${v.deeds.map((d) => `${d.says} (${d.now ? "true now" : "not now"})`).join("; ")}.`);
+  if (v.tricks > 1) lines.push(`The next trick you play happens ${v.tricks === 2 ? "twice" : `${v.tricks} times`}.`);
   if (v.misses > 0) lines.push(v.misses === 1 ? "The next strike at Maren misses." : `The next ${v.misses} strikes at Maren miss.`);
   if (v.stones.wait) lines.push(`First choose the colour of ${v.stones.n === 1 ? "your mana stone" : `your ${v.stones.n} mana stones`}: "stones: ${COLOURS.slice(0, v.stones.n).map((c) => COLOUR_WORD[c]).join(", ")}".`);
   const given = [...v.sources.map((x) => `${colourWords(x.colours)}${!x.rested ? "" : x.colours.length === 2 ? " (spent)" : " (gives none this turn)"}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];

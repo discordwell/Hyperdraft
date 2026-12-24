@@ -511,7 +511,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     next: soon,
     hard,
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, pays: fall.foodPays, paid: key === null ? null : (key.told ?? []).reduce((n, x) => (x.ev === FALL_EV.paid ? n + x.n : n), 0), parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
-    floor: { now: key?.fall.floor ?? fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
+    // A place that the card in the hand opens is open while it is held (Says Who? against a ring); one it closes has its sign (scene.ts `offers`), and stays a place to let it go on.
+    floor: { now: Math.max(fall.floor, key?.fall.floor ?? 0), all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
     bait: out === null || out.after.hp === 0 || over ? { each: 0, comes: 0 } : out.bait,
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes, given: fall.armsOff, gives: (key?.fall.armsOff ?? 0) > fall.armsOff },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,

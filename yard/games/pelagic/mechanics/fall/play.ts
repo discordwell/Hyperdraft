@@ -365,16 +365,22 @@ export const TWIN = "twin";
 
 /** A trick she took hold of this turn, by its card. */
 const TAKEN = "turn.taken.";
-/** She plays a trick: it is heard, then it happens, once or as often as other cards say. */
-function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
-  const again = s.flags["turn.again"] ?? 0;
-  delete s.flags["turn.again"];
-  const bottle = keepsakeStatic(es, s, "firsttrick_free") > 0 && s.flags[CAST.trick] === undefined ? 1 : 0;
-  if (bottle > 0) s.flags[CAST.trick] = 1;
+/** How many times more the next trick she plays this turn happens, for a card that says so (Same Again). */
+export const AGAIN = "turn.again";
+const firstFree = (es: EncSim, s: FallState): boolean => keepsakeStatic(es, s, "firsttrick_free") > 0 && s.flags[CAST.trick] === undefined;
+/** How often the next trick she plays would happen. */
+export function trickTimes(es: EncSim, s: FallState): number {
   // The first OTHER trick of the turn: a trick she holds does not count its own playing.
   const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
+  return 1 + (s.flags[AGAIN] ?? 0) + first + (firstFree(es, s) ? 1 : 0);
+}
+/** She plays a trick: it is heard, then it happens, once or as often as other cards say. */
+function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
+  const times = trickTimes(es, s);
+  delete s.flags[AGAIN];
+  if (firstFree(es, s)) s.flags[CAST.trick] = 1;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
-  happens(es, s, uid, named, cause, 1 + again + first + bottle);
+  happens(es, s, uid, named, cause, times);
   // Counted once the play is over: one that happens twice is played once.
   const card = cardByUid(es, uid)!;
   if (wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("comeback")) === true) s.flags[`${PLAYED}${uid}`] = (s.flags[`${PLAYED}${uid}`] ?? 0) + 1;

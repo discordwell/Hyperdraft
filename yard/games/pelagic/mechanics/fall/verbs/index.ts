@@ -18,7 +18,7 @@ import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
 import type { Aim, Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
 import { floorNow, hushes } from "../own.ts";
-import { castTrick } from "../play.ts";
+import { AGAIN, castTrick } from "../play.ts";
 import { DID, LAST, SANK, countTurn } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -409,7 +409,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (f !== undefined) doOwn(c.es, c.s, f, "joins");
   }),
   again: v("n", 1, (c, n) => {
-    c.s.flags["turn.again"] = (c.s.flags["turn.again"] ?? 0) + Math.max(1, whole(n));
+    c.s.flags[AGAIN] = (c.s.flags[AGAIN] ?? 0) + Math.max(1, whole(n));
     given(c, "again", Math.max(1, whole(n)));
   }),
   allnow: v("times", 0, (c, times = 1) => {
