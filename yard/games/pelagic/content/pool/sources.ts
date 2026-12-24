@@ -61,7 +61,7 @@ export const SOURCES: Cards = {
   }),
 
   "nodule-field": source({
-    name: "Nodule Field", rarity: "uncommon", step: 2, builds: ["ink", "rise"],
+    name: "Field of Stones", rarity: "uncommon", step: 2, builds: ["ink", "rise"],
     gives: ["glow", "drift", "heat"], rested: true,
     text: "You can lay one more source this turn. From next turn it gives any colour.",
     rule: ["laid: morelay(1)"],

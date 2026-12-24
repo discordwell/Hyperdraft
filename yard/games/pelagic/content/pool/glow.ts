@@ -319,7 +319,7 @@ export const GLOW: Cards = {
   }),
 
   "bait-ball": trick({
-    name: "Bait Ball", rarity: "uncommon", step: 3, builds: ["shoal", "sting"],
+    name: "Strike and Guard", rarity: "uncommon", step: 3, builds: ["shoal", "sting"],
     cost: cost(1, "glow"),
     plain: {
       text: "This round, all followers can strike and still guard.",
@@ -332,7 +332,7 @@ export const GLOW: Cards = {
   }),
 
   "follow-the-light": trick({
-    name: "Follow the Light", rarity: "uncommon", step: 2, builds: ["rise", "shoal"],
+    name: "Everyone Again", rarity: "uncommon", step: 2, builds: ["rise", "shoal"],
     cost: cost(2, "glow"),
     plain: {
       text: "Whatever your followers did as they joined this turn, they do again.",
@@ -402,7 +402,7 @@ export const GLOW: Cards = {
   }),
 
   "the-shoal-turns": trick({
-    name: "The Shoal Turns", rarity: "rare", step: 5, builds: ["shoal", "gulp"],
+    name: "All Strike Now", rarity: "rare", step: 5, builds: ["shoal", "gulp"],
     cost: cost(3, "glow", "glow"),
     plain: {
       text: "All followers strike now, new ones too. They do not tire.",

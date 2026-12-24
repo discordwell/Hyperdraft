@@ -21,7 +21,7 @@ const OVER_ROW = 6;
 
 /**
  * While a card is up, the box that explains it lies on no card of the row, however tall it is: it stands on the row's upper
- * edge beside the one that is up. The lead, 2026-12-23: The Shoal Turns' lay over three neighbours, prices and names too.
+ * edge beside the one that is up. The lead, 2026-12-23: All Strike Now lay over three neighbours, prices and names too.
  * Between the row and the water's numbers there is not always room for it, so those give way: it goes to the side where it
  * hides the least of them (Tip.tsx `placeSparing`, which weighs Maren's group first, for she is the first in the water).
  */

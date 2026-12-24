@@ -123,7 +123,7 @@ export const NONE: Cards = {
   }),
 
   "carry-stones": trick({
-    name: "Carry Stones", rarity: "common", step: 3, builds: ["ink"],
+    name: "Move Two Sources", rarity: "common", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "Take two of your sources back to your hand. You can lay two more this turn.",
@@ -141,7 +141,7 @@ export const NONE: Cards = {
   // ---- uncommon --------------------------------------------------------------------------------------------------
 
   "turncoat-octopus": follower({
-    name: "Turncoat Octopus", animal: "turncoat octopus", rarity: "uncommon", step: 3, builds: ["ink", "gulp"], starts: true,
+    name: "Trickster Octopus", animal: "turncoat octopus", rarity: "uncommon", step: 3, builds: ["ink", "gulp"], starts: true,
     cost: cost(2), body: [1, 3],
     plain: {
       text: "When you play a trick, its power doubles this turn.",

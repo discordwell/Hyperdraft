@@ -3,7 +3,7 @@
 //
 // One grammar says and reads. After a card's name and the foe it is aimed at (core's "-> Squid 3"):
 //   young | aboard Bosun 1 | on Whisk 2 | with Nip #5 and Krill #6
-// An act: "Sea Spider 3 acts on Whisk 2"; "ink with Nip #5 (Glow) and Settle #7"; "stones: Glow and Heat".
+// An act: "Sea Spider 3 acts on Whisk 2"; "ink with Nip #5 (Glow) and Leftovers #7"; "stones: Glow and Heat".
 // A follower is said with its number on the floor ("Bosun 1"), a card with its own ("Nip #5"), as core says a foe.
 
 import type { CardUid, EncSim, EnemyUid, Game, PlayWay, TypedAt } from "../../../../packages/core/src/index.ts";

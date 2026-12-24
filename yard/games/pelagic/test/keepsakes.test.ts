@@ -376,8 +376,8 @@ it("Jawbone gives no Gulp to a ghost, which eats nothing", () => {
   expect(fallView(w.es, w.s).followers.map((f) => [f.name, f.gulp])).toEqual([["Ghost", 0], ["Krill", 0]]);
 });
 
-// Regression (one of four players at a whole run, 2026-12-23): nothing told a Bill Chip already used from one still to come.
-it("the Manganese Heart's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
+// Regression (one of four players at a whole run, 2026-12-23): nothing told a Sword Tip already used from one still to come.
+it("the First Stone's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
   const laid = new Set<string>();
   for (let n = 1; n <= 12; n++) {
     const state = fightStart(game, { fight: "a1-mackerel", seed: n, deck: { cards: STARTER_CARDS, keepsakes: ["manganese-heart"], act: 1 } });
@@ -401,10 +401,10 @@ describe("a keepsake that does nothing more this turn is seen as spent", () => {
     expect(spent(w.cast("sinking", { name: ["krill"] }))).toEqual(["Music Box", "Ship's Bell", "Rusty Bell", "Torn Sail"]);
     expect(spent(w.end([["pup", "s"]]))).toEqual(["Ship's Bell"]);
   });
-  it("the Bill Chip too, once a strike has landed in her own turn", () => {
+  it("the Sword Tip too, once a strike has landed in her own turn", () => {
     const w = new Water({ floor: ["pup^3"], hand: ["punch"], keepsakes: ["bill-chip"] });
     expect(spent(w)).toEqual([]);
-    expect(spent(w.cast("punch", { name: ["pup"] }))).toEqual(["Bill Chip"]);
+    expect(spent(w.cast("punch", { name: ["pup"] }))).toEqual(["Sword Tip"]);
   });
 });
 
