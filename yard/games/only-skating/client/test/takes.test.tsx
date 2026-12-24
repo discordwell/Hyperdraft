@@ -8,8 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CardFace, GameState, Op } from "../../../../packages/core/src/index.ts";
-import { cardId } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -84,18 +83,8 @@ const kept = (id: string): GameState => client.frames.scripted().find((f) => f.i
 const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "kickflip"], { parts: ["wood_chipper"] }), ["kickflip", "brace", "ollie", "ollie"], ["ollie"]);
 const FIGHTS: Readonly<Record<string, () => GameState>> = { fight: () => kept("fight"), "fight-line": () => kept("fight-line"), "fight-hand-10": () => kept("fight-hand-10"), "the Wood Chipper": withChipper };
 
-/** A copy of the pack where Carve hits one of them: no card of the real one is for a foe. */
-function withAimed(run: (s: GameState, uid: number) => void): void {
-  const def = game.content.cards[cardId("carve")] as unknown as { base: CardFace; upgraded: CardFace }, was = { ...def };
-  const hits = { op: "damage", amount: 1, times: 1, target: { sel: "chosen" } } as Op;
-  Object.assign(def, { base: { ...was.base, effect: [...was.base.effect, hits] }, upgraded: { ...was.upgraded, effect: [...was.upgraded.effect, hits] } });
-  try {
-    const hand: CardKey[] = ["carve", "ollie", "ollie", "brace", "boneless"], s = lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "carve"]), hand, []);
-    run(s, handUid(s, "carve"));
-  } finally {
-    Object.assign(def, was);
-  }
-}
+/** A fight of several with a card of the hand that is for one of them. */
+const aimed = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "stomp"]), ["stomp", "ollie", "brace"], ["ollie"]);
 
 afterEach(() => drags.set(null));
 
@@ -120,14 +109,12 @@ describe("a thing picked up in a fight", () => {
   }
 
   it.each(SIZES)("marks each foe a card is for, and nothing of hers, at %i by %i", (...size) => {
-    withAimed((s, uid) => {
-      const foes = read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number)).sort();
-      expect(foes.length).toBeGreaterThan(1);
-      expect(takenBy(s, uid).map((p) => p.mark)).toEqual(foes);
-      holds(s, uid, size, "Carve");
-      // Let go over the open stage it is for nobody: nothing shines, and it goes home.
-      expect(marks(carried(s, size, uid, DROP.stage)).filter((m) => m.over)).toEqual([]);
-    });
+    const s = aimed(), uid = handUid(s, "stomp"), foes = read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number)).sort();
+    expect(foes.length).toBeGreaterThan(1);
+    expect(takenBy(s, uid).map((p) => p.mark)).toEqual(foes);
+    holds(s, uid, size, "Stomp");
+    // Let go over the open stage it is for nobody: nothing shines, and it goes home.
+    expect(marks(carried(s, size, uid, DROP.stage)).filter((m) => m.over)).toEqual([]);
   });
 
   it("marks a place that matters more in the other ink: the last of her energy, or a landing that puts one down", async () => {
