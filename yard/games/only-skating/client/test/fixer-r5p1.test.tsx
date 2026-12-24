@@ -33,7 +33,8 @@ import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor } from "../table.tsx";
-import { fixWords, overPictures, storyEnding, toldAs, views } from "../views.tsx";
+import { overPictures, storyEnding, toldAs } from "../over.tsx";
+import { fixWords } from "../views.tsx";
 import { handUid, lay, plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {

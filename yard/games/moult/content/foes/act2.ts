@@ -81,7 +81,7 @@ export const beasts2: EnemyDef[] = [
     acts, hp: 270, role: "elite",
     moves: [move("jab", "Fist, bang", "fist", strikes(13), bang(13)), move("folds", "Folds the arm back", null, winds()), move("blow", "Fist, bang", "fist", strikes(26), bang(26))],
     lunge: move("lunge", "The other fist", "fist", strikes(23)),
-    rules: [{ is: "bangs", cracks: 3 }], grows: { jab: 3, blow: 3 },
+    rules: [{ is: "bangs", cracks: 3 }, { is: "hair", on: "blow" }], grows: { jab: 3, blow: 3 },
   }),
   ...SUITS.map(([id, name, hp, hit, holds, how], at) => beast(id, name, {
     acts, hp, role: "elite" as const,

@@ -40,7 +40,7 @@ export const relics: readonly RelicDef[] = [
   relic("peg", "Claw Peg", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
   relic("jack", "Boot-jack", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
   relic("gauge", "Brass Gauge", "common", `End your turn in ${HEAVY} Shell or more and gain 1 energy next turn.`, [turnEnd([next(energy(1))], atLeast(worn, HEAVY))], { emptiedBy: ["grease"] }),
-  relic("steel", "Butcher's Steel", "common", "Might counts twice in the first attack you play each turn.", [thing("steel", 1)]),
+  relic("steel", "Butcher's Steel", "common", "The first attack you play each turn counts Might once more.", [thing("steel", 1)]),
   relic("pauldron", "Cheap Pauldron", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
   relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)]),
   relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most.", [thing("hook")], { emptiedBy: ["belt"] }),
@@ -51,7 +51,7 @@ export const relics: readonly RelicDef[] = [
   relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn. Win a fight and heal the damage of the first hit that hurt.", [thing("moss", 1), on("hurt", [thingDoes("dress", came)]), won([heal(just({ count: "mech", id: MOULT, of: "wound" satisfies ThingCount }))])]),
   relic("couple", "Two Collars", "uncommon", "Damage left over from a kill goes on to another foe. A foe left alone, or met alone, is Cracked 2.", [thing("couple", 2)]),
   relic("blanket", "Drover's Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
-  relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft, as if you wore 10 Shell.", [thing("shoehorn", 10)]),
+  relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft, as if you wore 10 Shell. After the first in a turn, each costs 2 health.", [thing("shoehorn", 10), thing("shoehornAgain", 2)]),
   relic("apron", "Butcher's Apron", "uncommon", "Health you lose to hits counts as Shell shed in your next moult.", [on("hurt", [thingDoes("apron", came)]), on("moulted", [thingDoes("apronPays")])], { emptiedBy: ["grease"] }),
   relic("cover", "Oilcloth Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
@@ -77,7 +77,9 @@ export const relics: readonly RelicDef[] = [
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. You have 35 less max health.", [thing("awake"), thing("frail", 35)]),
-  relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, for no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
+  // Its moults cost nothing once, and two of five hand players who held it weighed nothing any more. The lead asked for a price
+  // (2026-12-23): for energy, as any moult, they were worth nothing.
+  relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn. Each costs 1 health and no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), rule("strained", 1), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
   // Its price is on the moult, for that is the choice it took away: with every attack doubled four hand players of four moulted
   // and ended the fight on turn 1 (2026-12-23).
   relic("trap", "Gin Trap", "boss", "Your attacks hit twice. After a moult they hit once for the rest of that turn.", [thing("trap")], { ways: ["long", "short"] }),

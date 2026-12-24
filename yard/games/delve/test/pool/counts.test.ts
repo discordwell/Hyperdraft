@@ -180,17 +180,17 @@ describe("P-counts: the words, the measure's words and the lines", () => {
   const text = (d: CourseCardData): string => courseText(d, STONE, COURSE_TUNING);
 
   it("each op says its count in its numbers at the card's tier", () => {
-    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }] })).toBe("Every card to the right gains a tier per Cairn.");
+    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }] })).toBe("Cards to its right gain a level per Cairn.");
     // A4 r2 (2026-12-18, LN444): the one count of light is said "lights lit" on every card.
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }] })).toBe(
-      "Every card to the right gains a tier with two lights, 3 with three.",
+      "With two lights, cards to its right gain a level; with three, 3.",
     );
-    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 2, from: 3 }] })).toBe("The next card gains 2 tiers per Cairn past two.");
+    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 2, from: 3 }] })).toBe("The next card gains 2 levels per Cairn past two.");
     expect(text({ kind: "move", ops: [{ op: "guardPer", count: "foes", size: size(1) }] })).toBe(`Guard ${M()} per foe.`);
     expect(text({ kind: "move", ops: [{ op: "guardRise", count: "cairn", size: size(1), base: 1 }] })).toBe(
-      `Guard ${M()}, more with each Cairn: ${2 * M()} with one, ${4 * M()} with two, ${7 * M()} with three, and so on.`,
+      `Guard ${M()}, ${2 * M()} with one Cairn, ${4 * M()} with two.`,
     );
-    expect(text({ kind: "stands", ops: [{ op: "countDouble", count: "light" }] })).toContain("Every light counts twice, four times with two of these.");
+    expect(text({ kind: "stands", ops: [{ op: "countDouble", count: "light" }] })).toBe("Every light counts twice.");
   });
 
   it("each count has its own words, and none holds another's, so the plan's scalesSaid can tell them apart", () => {
@@ -198,8 +198,8 @@ describe("P-counts: the words, the measure's words and the lines", () => {
     // As a card says them, "per foe." and "per foe in the dark." (2026-12-23).
     const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && `per ${wa}.`.includes(`per ${wb}.`)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
-    // The integrator (2026-12-12; LN159): "an edge", the keyword, in place of every edge by name (Tinker's Kit was 48 words).
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind: Cairn, wall, light, edge, Cracks");
+    // Which kinds there are is the tip's to say (wiki/terms.ts `kinds`; 2026-12-23, as asked for plain words).
+    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind of card");
   });
 
   it("the measure's word for each count is scales.ts's, and each op names the count it reads (Mirror Stone none)", () => {

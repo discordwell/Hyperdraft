@@ -33,6 +33,7 @@ const TOLD: { readonly [N in DoorName]: (t: Told) => readonly Heard[] } = {
   turn: row("page.turn", 0),
   flip: row("card.flick"),
   fly: row("card.slide"),
+  taken: row("card.gather"),
   coin: row("coin", 30),
   stamp: () => [{ sound: "ui.stamp", note: 0 }],
   step: row("step.stone", 0),

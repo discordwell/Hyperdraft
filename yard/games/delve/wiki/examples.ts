@@ -6,6 +6,7 @@
 
 import type { Json, MechCheck } from "../../../packages/core/src/index.ts";
 import type { ExampleMoment, ExampleStyle, ExampleWords, ModuleAct } from "../../../packages/wiki/src/examples.ts";
+import { sizes } from "../mechanics/course/who.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 
@@ -58,7 +59,7 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
       case "free":
         return `${block(i).replace(/^b/, "B")} is ${is === true ? "free" : "taken"}.`;
       case "face":
-        return is === true ? `${block(i).replace(/^b/, "B")} is the seam's face.` : `${block(i).replace(/^b/, "B")} is not the seam's face.`;
+        return is === true ? `${block(i).replace(/^b/, "B")} is where the ore is dug.` : `${block(i).replace(/^b/, "B")} is not where the ore is dug.`;
       case "rime":
         return `${block(i).replace(/^b/, "B")} is ${is === true ? "frozen" : "not frozen"}.`;
       case "stands":
@@ -70,7 +71,7 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
       case "stands.n":
         return `${standing(m, i)} has reached ${String(is)}.`;
       case "stands.flat":
-        return `${standing(m, i)} ${is === true ? "lies flat" : "stands up"}.`;
+        return `${standing(m, i)} ${is === true ? "is down" : "stands up"}.`;
       default:
         return null;
     }
@@ -105,7 +106,7 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
 /** An arrival as the noise's view shows it: "a Starving Wolf at level 2". */
 function arrivalSaid(a: Json | null): string | null {
   if (!isObj(a)) return null;
-  return `${oneOf(String(a["name"]))} at level ${String(a["level"])}, with ${String(a["hp"])} health`;
+  return `${oneOf(String(a["name"]))} of size ${String(a["level"])}, with ${String(a["hp"])} health`;
 }
 
 /** What the noise shows at a path, as a sentence. */
@@ -119,7 +120,7 @@ function noiseShown(path: string, is: Json, m: ExampleMoment): string | null {
       case "name":
         return `${which} is ${oneOf(String(is))}.`;
       case "level":
-        return `${which} comes at level ${String(is)}.`;
+        return `${which} comes at size ${String(is)}.`;
       case "hp":
         return `${which} has ${String(is)} health.`;
       case "turns":
@@ -130,7 +131,7 @@ function noiseShown(path: string, is: Json, m: ExampleMoment): string | null {
   }
   const next = /^next\.(name|level|hp)$/.exec(path);
   if (next !== null) {
-    const what = next[1] === "name" ? `is ${oneOf(String(is))}` : next[1] === "level" ? `wakes at level ${String(is)}` : `has ${String(is)} health`;
+    const what = next[1] === "name" ? `is ${oneOf(String(is))}` : next[1] === "level" ? `wakes at size ${String(is)}` : `has ${String(is)} health`;
     return `What sleeps by the seam ${what}.`;
   }
   switch (path) {
@@ -145,9 +146,9 @@ function noiseShown(path: string, is: Json, m: ExampleMoment): string | null {
     case "wakesAt":
       return `What sleeps by the seam wakes the ${["", "first", "second", "third", "fourth", "fifth"][Number(is)]} time the dark hears you.`;
     case "level":
-      return `The noise level is ${String(is)}.`;
+      return `What wakes now comes at size ${String(is)}.`;
     case "carried":
-      return is === 0 ? "The act's noise makes nothing heavier here." : `The act's noise opened this fight at level ${String(is)}.`;
+      return is === 0 ? "The act's noise makes nothing bigger here." : `The act's noise makes what wakes here ${sizes(Number(is))} bigger.`;
     case "owed":
       return is === null ? "Nothing waits behind a braced door." : `Behind the braced door: ${arrivalSaid(is) ?? "something"}.`;
     case "next":
@@ -186,7 +187,7 @@ function carriedSaid(id: string, path: string, is: Json): string | null {
 function fireSaid(fire: string, m: ExampleMoment): string {
   const f = /^(.+)@(\d+):(\d+)(?:x(\d+))?$/.exec(fire);
   if (f === null) return fire;
-  const again = f[4] === undefined ? "" : ` (its fire number ${f[4]})`;
+  const again = f[4] === undefined ? "" : ` (time ${f[4]})`;
   return `${m.card(f[1]!)} on ${block(f[2]!)} at ${tierName(Number(f[3]))}${again}`;
 }
 
@@ -204,7 +205,7 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment): stri
     case "forecast": {
       const row = listed(rowSaid(c.payload, m));
       if (c.fires.length === 1 && c.fires[0] === "refused") return `With ${row}, the forecast shows nothing: that row cannot be laid.`;
-      return `With ${row}, the forecast shows the Work fire ${listed(c.fires.map((f) => fireSaid(f, m)))}.`;
+      return `With ${row}, the forecast shows the Work activate ${listed(c.fires.map((f) => fireSaid(f, m)))}.`;
     }
     case "refused": {
       const row = listed(rowSaid(c.payload, m));

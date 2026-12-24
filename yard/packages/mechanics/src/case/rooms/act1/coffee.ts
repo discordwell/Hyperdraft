@@ -54,7 +54,7 @@ export const coffeeRule: RoomRule<Fire | null> = {
   },
   observe: (es, s) => {
     const left = es.enc.enemies.filter((e) => wantsOne(es, e.uid) && !fire(s).hit.includes(e.uid)).length;
-    return allSit(es, s) ? { short: "Nobody stands by him now" } : left === 0 ? { short: "Nobody left wants a cup" } : {};
+    return allSit(es, s) ? { short: "Nobody stands by him now", sign: { done: true } } : left === 0 ? { short: "Nobody left wants a cup", sign: { off: true } } : { sign: { n: left } };
   },
 };
 

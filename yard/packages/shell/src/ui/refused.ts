@@ -25,7 +25,7 @@ export const SHUT = `button:disabled, [aria-disabled=true], [${ATTR.whyNot}]`;
 export const whyNot = (words: string | null | undefined): Readonly<Record<string, string>> => (words == null || words === "" ? {} : { [ATTR.whyNot]: words });
 
 /** A card of the hand: a finger's tap on one that can go nowhere reads it, and is no press refused. */
-const IN_HAND = "[data-hand-card], [data-card-zone=hand]";
+const IN_HAND = "[data-hand-card], [data-card-zone=hand], [data-raised]";
 /** How far over a finger the foot of what is said there stands, in design px. */
 export const OVER_FINGER = 30;
 /** How far a finger may move, in the window's px, and how long it may stay down, and still be a tap. */
@@ -37,6 +37,12 @@ export type RefusedWorld = {
   /** Says the words where it was pressed (ui/Refused.tsx). */
   readonly say: (why: string, at: Refusal, finger: boolean) => void;
 };
+
+/** What is seen of a thing that refuses: a card of the hand that is raised is seen over its row, its control under it. */
+function seenOf(thing: HTMLElement, doc: Document): HTMLElement {
+  const uid = thing.closest("[data-hand-card]")?.getAttribute("data-hand-card");
+  return (uid == null ? null : doc.querySelector<HTMLElement>(`[data-raised="${uid}"]`)) ?? thing;
+}
 
 /** Answers every press on what refuses it. Returns the uninstall. */
 export function watchRefused(world: RefusedWorld, doc: Document = document): () => void {
@@ -51,9 +57,10 @@ export function watchRefused(world: RefusedWorld, doc: Document = document): () 
     if (!thing.dispatchEvent(new CustomEvent(REFUSES, { bubbles: true, cancelable: true, detail: at }))) return;
     if (why !== null) world.say(why, at, finger);
     if (!world.moves()) return;
-    thing.removeAttribute(REFUSED);
-    void thing.offsetWidth;
-    thing.setAttribute(REFUSED, "");
+    const seen = seenOf(thing, doc);
+    seen.removeAttribute(REFUSED);
+    void seen.offsetWidth;
+    seen.setAttribute(REFUSED, "");
   };
   const down = (e: PointerEvent): void => {
     if (e.button !== 0) return;

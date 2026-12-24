@@ -78,9 +78,11 @@ and 18, and 18 and 14 for the marks.
 - **It wakes** (`--hot`, the colour the ring on the thing wakes in) when the line on the bar would do it, or when the place
   does it this turn. It is `wouldDo` and `wakes` as they are, for the board's edge, the thing and its number.
 - **In the colour of a loss** where the number is a bad one: the next trick wakes a Crawler, the next is a fist.
-- **Done**: the pay flies off its stamp to where it goes, and the sign goes with it. A trick that can be done again stays.
-- **No longer to be done**: the sign goes. Where a price of the place outlives its trick (`still`), the thing stays with
-  that price alone. The kinds that count here stay in either case, for the whole fight.
+- **Done**: the pay flies off its stamp to where it goes, and the thing alone stays, in `--hot`. A trick that can be done
+  again keeps its sign.
+- **No longer to be done**: the thing alone stays, dim and struck out. Where a price of the place outlives its trick
+  (`still`), the thing stays with that price. Pointed at, either says which it is. The kinds that count here stay in
+  either case, for the whole fight.
 - **The kinds this place favours go into the sign**, at its end, each with what it gives: a grind the shield and +3, a hand
   trick the hit that closes in and −1 (for each Grip), a flip one more kept at the turn's end, a spin +1/3 in place of +1/4.
   It counts in eight fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Teeming, Grown; The

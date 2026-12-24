@@ -150,8 +150,8 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
       const uid = handUid(s, AIMED);
       const plays = playsOf(client.engine.legal(client.engine.observe(s)), uid);
       expect(plays.map((p) => DROP.foe(p.target!)).sort()).toEqual(foesOf(s));
-      expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
-      expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: true, plays })).toEqual({ t: "pick" });
+      expect(clickOnCard({ touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
+      expect(clickOnCard({ touch: false, spine: false, aimed: true, plays })).toEqual({ t: "pick" });
       const rest = pageOf(s);
       expect(tagsWith(rest, "data-tip-line").map((t) => t.value.replaceAll("&#x27;", "'"))).toContain(AIM_LINE);
       // Its control is the aim's, never one that does nothing; Enter plays it at once with one foe (its key on the
@@ -223,7 +223,7 @@ describe("a card fed to the Wood Chipper", () => {
     const uid = handUid(s, "ollie");
     const legal = client.engine.legal(client.engine.observe(s));
     const feed = feedOf(legal, uid)!;
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, feeds: true, plays: [] })).toEqual({ t: "pick" });
+    expect(clickOnCard({ touch: false, spine: false, aimed: false, feeds: true, plays: [] })).toEqual({ t: "pick" });
     expect(tapPick([], null, uid, true)).toEqual({ t: "aim", card: uid });
     expect(pageOf(s, null)).not.toContain(`data-action-key="${feed}"`);
     expect(pageOf(s, uid)).toContain(`data-action-key="${feed}"`);
