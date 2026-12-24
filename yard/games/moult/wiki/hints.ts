@@ -154,7 +154,7 @@ export const hints: Hints = {
     number_nine: "While its door is shut, play as few cards as you can. Or moult, because then it comes out at you and you can hit it that turn.",
     robber: `Make the last card you play each turn a cheap one, a ${card("cut")} for instance. When it has several, keep your strongest turn for taking ${rule("robber", "robs").drops} health off it, and you get them all back.`,
     upholsterer: "She tells you this turn how much Shell she wants on you at the end of the next. Moult on a turn when she wants little, and put the rest of your Shell on for a turn when she wants much.",
-    porter: "He gives a relic back for every wound that is deep enough, so hit hard on the first turns and hold little back. Take the one first that helps you do more damage, and the one that wants a moult only when you are about to.",
+    porter: "Hit hard on the first turns: every relic you get back makes the rest easier. First take one that helps you do damage, and take one for the moult only when you are about to moult.",
     victualler: "Put on Shell for the blow that is coming and not much more, because Shell you still have on as your turn ends makes you Red faster. Moult on the turn it would sit down to eat, and not sooner than you must.",
 
     // ---- Act 3 ----

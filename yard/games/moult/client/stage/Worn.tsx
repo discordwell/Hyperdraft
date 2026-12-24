@@ -1,5 +1,6 @@
 // Her relics on the Porter's back (mechanics/beasts/hasp.ts `carries`): each hangs there in its own picture and says what it does when it
-// is pointed at. While he owes her one they come up larger, and a press on one takes it back: it goes to its place in the margin.
+// is pointed at. While he owes her one they come up larger, and a press on one takes it back: it goes to its place in the margin, as all
+// that are left do when he falls.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
@@ -35,17 +36,21 @@ function rowsOf(n: number): number[] {
   return Array.from({ length: high }, (_, r) => Math.floor(n / high) + (r < n % high ? 1 : 0));
 }
 
-type Props = { readonly relics: readonly Hers[]; readonly f: Placed; readonly loy: boolean; readonly owes: number; readonly keys: ReadonlyMap<string, ActionKey>; readonly phone: boolean; /** A card is held, and who is under the pointer is whom it is for. */ readonly held: boolean; readonly take: (key: ActionKey) => void };
+type Props = { readonly relics: readonly Hers[]; /** Who has them on; undefined once nobody has. */ readonly f: Placed | undefined; readonly loy: boolean; readonly owes: number; readonly keys: ReadonlyMap<string, ActionKey>; readonly phone: boolean; /** A card is held, and who is under the pointer is whom it is for. */ readonly held: boolean; readonly take: (key: ActionKey) => void };
 
-export function Worn({ relics, f, loy, owes, keys, phone, held, take }: Props) {
-  const back = loy ? PACK : BACK;
+export function Worn({ relics, f: now, loy, owes, keys, phone, held, take }: Props) {
+  const back = loy ? PACK : BACK, stood = useRef(now);
+  if (now !== undefined) stood.current = now;
+  const f = stood.current;
   // One she has just taken is still seen on its way.
   const [shown, show] = useState(relics), open = keys.size > 0, has = (all: readonly Hers[], r: Hers): boolean => all.some((x) => x.relic === r.relic);
   if (relics.some((r) => !has(shown, r))) show(relics);
+  // What one of them says stands clear of all of them, so the next can be pointed at.
+  const heap = useRef<HTMLSpanElement>(null);
+  if (f === undefined || shown.length === 0) return null;
   const spots = hangs(relics.length, 2 * back.w * f.height, 2 * back.h * f.height, open ? PRESSED[phone ? "phone" : "desk"] : 0);
   const mid = { x: f.feet.x + back.x * f.height, y: f.feet.y - back.y * f.height };
-  // What one of them says stands clear of all of them, so the next can be pointed at.
-  const heap = useRef<HTMLSpanElement>(null), reach = (of: (s: Spot) => number): number => Math.max(0, ...spots.map((s) => Math.abs(of(s)) + s.size / 2)), rx = reach((s) => s.x), ry = reach((s) => s.y);
+  const reach = (of: (s: Spot) => number): number => Math.max(0, ...spots.map((s) => Math.abs(of(s)) + s.size / 2)), rx = reach((s) => s.x), ry = reach((s) => s.y);
   return (
     <div data-region="worn" data-owes={owes > 0 ? "" : undefined} style={{ position: "absolute", left: mid.x, top: mid.y, width: 0, height: 0, zIndex: open ? "var(--z-live)" : undefined }}>
       <style>{CSS}</style>
