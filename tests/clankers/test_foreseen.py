@@ -86,7 +86,7 @@ def done(s: C.State, m: C.Move) -> C.State:
 
 
 def their_turn(s: C.State) -> int:
-    """What a turn of theirs leaves of the workshop: they attack with all they have, and the most body stands in the way of the
+    """What a turn of theirs leaves of the workshop, below nothing by how much it is lost: they attack with all they have, and the most body stands in the way of the
     hardest hit. What they are asked as it begins they answer with that in mind."""
     s, i = C.clone(s), s.active
     if s.sent:
@@ -117,7 +117,7 @@ def they_attack(s: C.State, i: int) -> int:
                 C.do(s, ("block", guard.id, x))
         C.do(s, ("hold",))
         nothing(s)
-    return max(0, C.turn_ended(s).seats[i].life)
+    return C.turn_ended(s, to_the_end=True).seats[i].life
 
 
 def test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it():
@@ -145,6 +145,29 @@ def test_that_number_has_the_part_in_it_that_their_crane_welds_on_as_the_turn_be
     s.yard = [C.Piece(C.new_id(s), C.card(x)) for x in ("Containment Lining", "Forge-Cannon")]
     foretold = told(s, "p1")["you"]["workshop_if_they_all_strike_back"]
     assert foretold == their_turn(s) <= before - C.card("Forge-Cannon").power
+
+
+def test_of_a_workshop_that_is_lost_it_is_said_by_how_much_and_each_block_brings_it_nearer(s):
+    """18 against 17: the same broken sign lay there with every block and without one (critic-13b, 2026-12-24)."""
+    hitters = [stand(s, 0, "Tungsten Walker"), stand(s, 0, "Carbon-Steel Drudge")]
+    stand(s, 0, "Embankment", "Riot Mortar")  # it stays at home, and fires at the end of the turn
+    guards = [stand(s, 1, "Containment Sergeant"), stand(s, 1, "Embankment")]
+    hits = [C.power(s, 0, r) for r in hitters]
+    s.seats[1].life = 1
+    for r in hitters:
+        C.do(s, ("send", r.id))
+    C.do(s, ("fight",))
+    seen = [told(s, "p2")["attack"]]
+    for r, b in zip(hitters, guards):
+        C.do(s, ("block", b.id, r.id))
+        seen.append(told(s, "p2")["attack"])
+    assert seen[0]["workshop_after"] == 1 - sum(hits) and seen[0]["workshop_at_the_end_of_the_turn"] == 1 - sum(hits) - 2
+    after = [x["workshop_at_the_end_of_the_turn"] for x in seen]
+    assert after == sorted(set(after)) and after[0] < 0
+    assert f"the workshop attacked comes down, to {-after[0]} below 0" in GAME.tell(told(s, "p2") | {"attack": seen[0] | {"workshop_after": after[0]}})
+    C.do(s, ("hold",))
+    board = told(s, "p2")
+    assert (board["you"]["workshop"], board["you"]["workshop_below"]) == (max(0, seen[-1]["workshop_after"]), min(0, seen[-1]["workshop_after"]))
 
 
 def test_who_asks_in_text_is_told_that_number_in_the_words_of_the_page(s):

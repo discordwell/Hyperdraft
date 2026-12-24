@@ -823,10 +823,11 @@ def hits_for(s: State) -> dict[str, int]:
     return hits
 
 
-def turn_ended(s: State) -> State:
-    """A copy in which the side whose turn it is does nothing more: its cards have done what they do at the end of it."""
+def turn_ended(s: State, to_the_end: bool = False) -> State:
+    """A copy in which the side whose turn it is does nothing more: its cards have done what they do at the end of it. ``to_the_end``:
+    also where a workshop is down by then, for who asks by how much."""
     c = clone(s)
-    if c.phase != "over":
+    if c.phase != "over" or to_the_end:
         c.asks = []
         fire(c, c.active, "end")
         settle(c)

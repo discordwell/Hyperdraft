@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { atRest } from '../../kit/Over';
 import { has, outOf, type Card, type MagicBoard } from '../../magic';
 import { climbs, great, useRise } from '../../magic/rises';
 import { burst, ring, wool, type Bit, type Bits } from '../../magic/bits';
@@ -30,7 +31,7 @@ const ALONE = 300, JOINS = 260;
 export const standsIn = (card: Card | undefined): number => GOES + weaving(card) + (great(card) ? 50 + ALONE : 0);
 
 /** The shuttle, back and forth over the row that is being woven. */
-const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number, weaves: number): Bit => ({
+export const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number, weaves: number): Bit => ({
   after, lives: weaves,
   draw(c, t) {
     const row = Math.floor((t / weaves) * ROWS), side = Math.abs((((t / weaves) * 5) % 2) - 1), at = x - 14 + (w + 28) * side, top = y + h * (1 - row / ROWS);
@@ -235,7 +236,7 @@ export function useClimbs(own: RefObject<HTMLElement>, bits: RefObject<Bits | nu
     if (!rise?.row.length || !home || !table) return;
     if (still()) return say('grow', { gain: -2 });
     const { by, row, much } = rise, k = Math.min(1, much / 6), on = (id: string) => el(`thing:${id}`)?.querySelector<HTMLCanvasElement>('.ty-on');
-    const footOf = (id: string) => { const r = el(`thing:${id}`)?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2 - home.left, y: r.bottom - home.top - 4 } : null; };
+    const footOf = (id: string) => { const it = el(`thing:${id}`), r = it && atRest(it, () => it.getBoundingClientRect()) /* who does it may be on its way yet */; return r?.width ? { x: r.left + r.width / 2 - home.left, y: r.bottom - home.top - 4 } : null; };
     const first = by ? footOf(by) : null, colours = coloursOf(by ? on(by) : null), last: Partial<Record<-1 | 1, { x: number; y: number; at: number }>> = {}, begins = Math.max(0, row[0].late - (row[1].late - row[0].late) * 1.6);
     if (by) el(`thing:${by}`)?.querySelector<HTMLElement>('.ty-lift')?.animate([{ transform: 'none' }, { transform: `scale(${1 + 0.05 + k * 0.09}, ${1 + 0.02 + k * 0.05})`, offset: 0.4 }, { transform: 'none' }], { duration: 330, delay: begins, easing: 'ease-out', composite: 'add' });
     row.forEach(({ id, late }, i) => {

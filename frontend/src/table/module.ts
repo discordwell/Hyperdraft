@@ -19,6 +19,8 @@ export interface DoorTopProps {
   onLearn?: () => void;
   /** The tutorial is being dealt. */
   busy: boolean;
+  /** While a deck that is ready is picked it lies aside, small, and this brings it back. */
+  back?: () => void;
 }
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -54,7 +56,7 @@ export interface EndingProps<B extends Board = Board> {
   did: { id: string; card: CardOf<B> } | null;
   /** The game's own `Story`. Null: it has none. */
   story: ReactElement | null;
-  /** One small line: the last matches, the streak, the best. Null in a watched match and in a run. */
+  /** One small line: a sign for each of the last matches (`sign.ts` of the game), and how many were won in a row. Null in a watched match and in a run. */
   record: ReactElement | null;
   /** What most people press: "Again on Regular", "Again against Claude", "To the next match". It has the focus. `.t-end-again` in CSS. */
   again: ReactElement;
@@ -147,8 +149,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType<{ you: string; foe: string }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
@@ -199,8 +201,8 @@ export interface GameModule<B extends Board = Board> {
    * no name put before it: a thing did it. Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
-   * Default: as it came, if it has something the frame can draw. */
-  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+   * Default: as it came, if it has something the frame can draw. `met`: how often its side has used or played the same card before in this match. */
+  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>, met?: number) => Beat | null;
   /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
    * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
@@ -233,7 +235,9 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
-  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck; a press or a key ends the wait. Together with the deal it is over in about two seconds. */
+  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck, counted from when the board stands (nothing of it is `data-arriving`);
+   * a press or a key ends the wait. Together with the deal it is over in about two seconds.
+   * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
   opening?: number;
 
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does

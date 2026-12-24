@@ -56,3 +56,13 @@ function installLocalStorage() {
 
 installLocalStorage();
 beforeEach(installLocalStorage);
+
+/** happy-dom holds the listener of a MutationObserver by nothing but a WeakRef: at the next collection it is gone, and the page or
+ * the test hears of no change any more. "burns as the small one" went red that way on a busy machine, twice in one evening (2026-12-24). */
+globalThis.WeakRef = class<T extends WeakKey> extends WeakRef<T> {
+  readonly kept: T | null;
+  constructor(of: T) {
+    super(of);
+    this.kept = typeof of === 'function' ? of : null;
+  }
+};

@@ -234,6 +234,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: 
     <Thing
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-fights={comes === null ? undefined : comes === who ? 'attacks' : 'blocks'} data-turned={turned ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-goes={table.beat?.kind === 'hurt' && list(table.beat.goes).includes(id) ? '' : undefined}
+      data-cut={list(table.beat?.cuts).includes(id) ? '' : undefined}
       data-does={list(table.beat?.doers).includes(id) ? '' : undefined}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}

@@ -2,12 +2,13 @@
  * The last page: the great curtain opens once more, on a wall of whoever has won. The guards cut the words into their plaster, the
  * thieves leave them in chalk on the bricks of the drain; under them hangs what was won, and open the curtains nobody opened (`Story`).
  */
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { Painting } from '../../kit';
 import { still } from '../../kit/motion';
 import type { EndingProps } from '../../module';
 import { Face, focusOf } from './Face';
+import { closeFore, leaveFore, openFore } from './fore';
 import { Cloth, greatPower } from './Reveal';
 import { known, sideOf, type Scp } from './types';
 import './ending.css';
@@ -39,6 +40,13 @@ function Loot({ board, seen }: Pick<EndingProps<Scp>, 'board' | 'seen'>) {
 
 export function Ending({ won, words, cause, told, did, story, record, again, decks, back, board, seen }: EndingProps<Scp>) {
   const winner = won === null ? 'none' : (sideOf(board, 'guards') === 'you') === won ? 'guards' : 'thieves';
+  const busy = !!(again.props as { busy?: boolean }).busy, went = useRef(false);
+  useEffect(() => { // the next match begins behind the same curtain as one from the door
+    if (busy) closeFore();
+    else if (went.current && document.querySelector('.t-end-failed')) openFore();
+    else if (went.current) leaveFore();
+    went.current = busy;
+  }, [busy]);
   const loot = won === true && board.you.won.length > 0;
   return (
     <div className="scp-end" data-winner={winner} data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-loot={loot ? '' : undefined}>

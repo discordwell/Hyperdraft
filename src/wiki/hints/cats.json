@@ -92,7 +92,9 @@
     "which place first",
     "couch or the sunny spot at the start",
     "which place gives the most points",
-    "should i take the couch first"
+    "should i take the couch first",
+    "couch or bowl first",
+    "bowl or sunbeam"
    ]
   },
   {
@@ -165,6 +167,18 @@
     "sunbeam or bowl",
     "is the sun better than the bowl",
     "where should i play for when i am ahead"
+   ]
+  },
+  {
+   "ask": "Couch, sunbeam or bowl in the last round?",
+   "answer": "The bowl if both cats still fit there: 3 points each. Else the sunbeam, 2 each. The couch only helps in later rounds, and there is none left, unless [Mittens McSophisticated] on it makes each cat there worth 2.",
+   "also": [
+    "last round couch or bowl",
+    "where do i play in the last round",
+    "where do i lead in round 10",
+    "is the couch worth it at the end",
+    "which place in the last round",
+    "what do i do in the last round"
    ]
   }
  ]

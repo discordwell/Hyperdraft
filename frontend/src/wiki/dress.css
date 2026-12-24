@@ -13,6 +13,9 @@
 /* What lies on the game's own ground and not on a leaf. */
 .wk-rail, .wk-tray, .wk-sg, .wk-many > b { color: var(--t-ink); --w-ink-2: color-mix(in srgb, var(--t-ink) 80%, var(--t-ground)); --w-ink: var(--t-ink); }
 
+/* On a phone held upright the way back is as high as its row, and a button's middle would lie lower than the page that stands in it. */
+[data-form=tall] .wk-back { align-self: flex-start; }
+
 .gw-pic, .gw-img { display: block; }
 .gw-img { width: 100%; height: 100%; object-fit: cover; }
 .gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }

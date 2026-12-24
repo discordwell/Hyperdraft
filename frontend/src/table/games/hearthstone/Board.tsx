@@ -1,5 +1,5 @@
 /** The board: a wall with three windows, two hearths, a table before it with your hand on it, and the kiln. */
-import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { BoardProps } from '../../module';
 import { say } from '../../audio';
@@ -15,6 +15,7 @@ import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
 import { UsePower } from './Power';
+import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
 import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
@@ -162,7 +163,8 @@ function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone
 }
 
 /** Everything on the board, once it is known how large the board is. */
-function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
+function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; box: RefObject<HTMLElement> }) {
+  useSetIn(box);
   const { zone, preview, sent, table: { coming } } = usePlay<Hearthstone>();
   const doing = useDoing(), left = useLeft(board);
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
@@ -243,7 +245,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
   return (
     <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-own-spent="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}
       data-finger={points && by === 'drag' && pointer.current.touch ? '' : undefined}>
-      {l && <Stage board={board} table={table} l={l} />}
+      {l && <Stage board={board} table={table} l={l} box={own} />}
     </div>
   );
 }
