@@ -6,6 +6,7 @@ import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
 import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
+import lesson from './lesson.json';
 import { Opening } from './Opening';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, guessSign, passedBy, wordsOf } from './signs';
@@ -17,6 +18,7 @@ import { withAnswers, withSigns } from './Told';
 import { SIDES, type Card, type DuelBoard, type Side } from './types';
 import './yugioh.css';
 import './read.css';
+import './lesson.css';
 
 layCourt();
 
@@ -170,6 +172,7 @@ export default defineGame<DuelBoard>({
   about,
   intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
   Intro: Opening,
+  lesson,
   wiki: true,
   tell,
   beat,

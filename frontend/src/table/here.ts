@@ -30,6 +30,8 @@ export interface Look {
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
+export const NEAR = { finger: 34, mouse: 14 };
 
 export interface Note {
   words: string;

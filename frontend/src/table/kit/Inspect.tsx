@@ -197,7 +197,7 @@ export function Inspect() {
     const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = under ? room.top : Math.max(room.top, foot - it.offsetHeight);
     Object.assign(it.style, { left: `${left}px`, top: `${top}px` });
     it.dataset.side = under ? 'below' : 'above';
-    if (!touch) for (const [side, much] of [['top', slot.top - top], ['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
+    if (!touch) for (const [side, much] of [['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
     const face = it.querySelector<HTMLElement>('.t-read-face');
     if (!face) return null;
     return new DOMRect(left + face.offsetLeft, top + face.offsetTop, face.offsetWidth, face.offsetHeight);
@@ -221,7 +221,7 @@ export function Inspect() {
     return () => {
       delete at.dataset.read;
       if (!own) return;
-      for (const side of ['top', 'left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
+      for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;
       const big = own.width / to.width, { x, y } = awayBy(at, own.left + own.width / 2 - to.left - to.width / 2, own.top + own.height / 2 - to.top - to.height / 2, big);
@@ -243,6 +243,8 @@ export function Inspect() {
   }, [told]);
 
   if (id === null || !card || !told) return null;
+  // A word whose sentence stands there already has nothing more to tell when it is touched ("Haste" under the sign of Haste).
+  const unsaid = Object.fromEntries(Object.entries(spoken).filter(([, says]) => !told.text?.includes(says)));
   const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
@@ -250,7 +252,7 @@ export function Inspect() {
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face"><Face id={id} card={card} size="large" /></div>}
-          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
+          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
           {!hasWords(told) && close}
         </div>
       )}

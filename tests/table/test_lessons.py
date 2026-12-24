@@ -103,3 +103,38 @@ def test_nine_fires_ends_no_turn_in_which_something_is_left_to_do():
             others = [m for m in open_moves if m.kind != "end"]
             match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
     assert len(said) >= 10, said
+
+
+def test_yugioh_tells_only_what_is_so():
+    """Whoever goes their own way in it is told nothing that is not so, at any of its steps: no attack that loses, no "end your turn" over
+    a monster that could be summoned or a trap that could be laid."""
+    lesson, said = lesson_play.lesson_of("yugioh"), set()
+    for seed in range(8):
+        rng, match = random.Random(seed), lesson_play.sit("yugioh", "regular", None if seed < 2 else 100 + seed)
+        while not match.ended and len(match.steps) < 120:
+            lesson_play.wait(match)
+            open_moves, board = [m for m in match.legal() if not m.disabled_reason], match.board()
+            if match.ended or not open_moves:
+                break
+            cards, kinds = board["cards"], {m.kind for m in open_moves}
+            for at in range(len(lesson["steps"])):
+                told, fits = lesson_play.says(lesson, at, board, open_moves)
+                said.add(told)
+                if "so end your turn" in told:
+                    assert not kinds & {"summon", "play", "use", "flip"}
+                    assert not any(m.kind == "set" and cards[m.source]["kind"] == "trap" for m in open_moves)
+                if told == lesson["later"]:
+                    assert "end" in kinds
+                if "The way is free" in told:
+                    assert not any(board["foe"]["monsters"])
+                if "the weaker one is destroyed" in told:
+                    for m in fits:
+                        theirs = cards[m.targets[0]]
+                        assert theirs.get("hidden") or cards[m.source]["atk"] >= theirs["atk" if theirs["stands"] == "atk" else "def"]
+                if "Lay your trap" in told:
+                    assert all(cards[m.source]["kind"] == "trap" for m in fits)
+                if "a right guess" in told:
+                    assert all(m.source in board["foe"]["backs"] and cards[m.source]["hidden"] for m in fits)
+            others = [m for m in open_moves if m.kind != "end"]
+            match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
+    assert len(said) >= 9, said

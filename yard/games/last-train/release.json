@@ -1,14 +1,14 @@
 {
- "commit": "8a24fc54c2b013c060d2b616e306c21edcf71fb3",
+ "commit": "0f8e0cd28fb2898230138e3559f8d52fb021c36c",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T00:33:58Z",
+ "moved": "2026-12-24T02:33:45Z",
  "news": {
-  "said": "The lever answers at once",
-  "at": "2026-12-24T00:33:58Z"
+  "said": "The map on every page",
+  "at": "2026-12-24T02:33:45Z"
  }
 }
