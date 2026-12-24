@@ -67,6 +67,8 @@ export function coated(kit: Kit, make: Make, { map = null, holes = [], both = fa
       .replace('#include <map_fragment>', `#include <map_fragment>
         float sheen = ${map === null ? '1.0' : 'diffuseColor.a'};
         ${holes.map(([x, y, z, w]) => `if (distance(normalize(bored), vec3(${[x, y, z].map(n => n.toFixed(4)).join()})) < ${w.toFixed(4)}) discard;`).join('\n')}`)
+      // What it shines by itself is its own colour, the picture's with it.
+      .replace('diffuse * vColor.rgb * polish.y', 'diffuseColor.rgb * polish.y')
       .replace('#include <lights_physical_fragment>', `roughnessFactor = ${rough};\n#include <lights_physical_fragment>`)
       .replace('outgoingLight *= diffuse;', `
         float facing = saturate(dot(normal, geometryViewDir));
