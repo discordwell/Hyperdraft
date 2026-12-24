@@ -1,3 +1,0 @@
-the same files passed at 18:09, not run again:
-64 modules compiled
-882 passed, 9 skipped in 61.04s (0:01:01)

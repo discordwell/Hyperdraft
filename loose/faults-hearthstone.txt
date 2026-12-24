@@ -1,1 +1,0 @@
-== hearthstone: 378 matches, 44249 moves, 0 with a fault {}

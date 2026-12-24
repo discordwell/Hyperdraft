@@ -1,7 +1,0 @@
-✓ built in 10.54s
-mtg: Error: ENOENT: no such file or directory, open '/tmp/shelf-9632/mtg/frontend/src/table/games/mtg/outlines.json'
-draft: door, 80 KB and 26 KB
-clankers: turn5, 100 KB and 25 KB
-kindling: turn4-played, 104 KB and 27 KB
-mtg: NOT TAKEN, the old picture stays
-old beside new: /tmp/tmp.1j2zHOWiAw/sheet.png

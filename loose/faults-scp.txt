@@ -1,2 +1,0 @@
-scp 7120 ('secondchance', 'corridor') 0 ['Unlicensed Heaven broke: its effect was skipped'] ['    return fn(*args, **facts)', '           ^^^^^^^^^^^^^^^^^^', '  File "~/wt/server-look-2/src/cards/scp/guards.py", line 83, in _heaven_picks', '    s.gone[side].remove(card)', 'ValueError: list.remove(x): x not in list']
-== scp: 1789 matches, 228356 moves, 37 with a fault {'Unlicensed Heaven broke: its effect was skipped': 37}

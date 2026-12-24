@@ -18,9 +18,9 @@ for (const game of games.split(',')) for (const side of sides) { const [name, po
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.HOME}/lab/smooth/shelf-${name}.png` })
   at = Date.now(); const link = p.locator(`a[href="/draft/${game}"]`).first(); if (await link.count()) await link.click(); else await p.goto(`${base}/draft/${game}`)
   await p.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }); const door = Date.now() - at; await wait(4000); await say(`door stood after ${door} ms,`, at)
-  if (!(await p.locator('.t-start').count())) { await p.locator('.t-door-ready .t-button').first().click(); await wait(800) }
+  if (!(await p.locator('.t-door-foot .t-start').count())) { await p.locator('.t-door-ready .t-button').first().click(); await wait(800) }
   await p.evaluate((g) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])); localStorage.setItem(`hyperdraft:table:lesson`, '{}') }, game); at = Date.now(); reqs = new Map(); t0 = 0
-  await p.locator('.t-start').click(); await p.waitForSelector('.t-play', { timeout: 40000 }); const tbl = Date.now() - at; await p.waitForSelector('.t-hand-card, .t-hand [data-thing]', { timeout: 20000 }).catch(() => {}); const card = Date.now() - at; await wait(6000); await say(`table after ${tbl} ms, first card ${card} ms,`, at)
+  await p.locator('.t-door-foot .t-start').first().click(); await p.waitForSelector('.t-play', { timeout: 40000 }); const tbl = Date.now() - at; await p.waitForSelector('.t-hand-card, .t-hand [data-thing]', { timeout: 20000 }).catch(() => {}); const card = Date.now() - at; await wait(6000); await say(`table after ${tbl} ms, first card ${card} ms,`, at)
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.HOME}/lab/smooth/table-${game}-${name}.png` })
   await c.close() }
 await b.close()

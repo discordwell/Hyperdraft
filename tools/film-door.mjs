@@ -11,9 +11,9 @@ const mark = (s) => { said.push(s); reel.mark(s) }
 const press = async (loc, what) => { const l = loc.first(); if (!(await l.count())) { said.push(`(no ${what})`); return false } await l.scrollIntoViewIfNeeded().catch(() => {}); if (!touch) { await l.hover({ timeout: 4000 }).catch(() => {}); await wait(500) } mark(`press ${what}`); await (touch ? l.tap({ timeout: 6000, force: true }) : l.click({ timeout: 6000, force: true })).catch((e) => said.push(`(${what}: ${String(e).slice(0, 80)})`)); return true }
 mark('the shelf'); await page.goto(`${base}/`); await wait(3000)
 const link = page.locator(`a[href*="/draft/${game}"]:not([href*="guest"])`); if (!(await press(link, `${game} on the shelf`))) { mark('its door'); await page.goto(`${base}/draft/${game}`) }
-await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }).catch(() => {}); await wait(2500)
-if (!(await page.locator('.t-start').count())) { await press(page.locator('.t-door-ready .t-button'), 'the button that leads to the start'); await wait(1500) }
-await press(page.locator('.t-start'), 'start'); await wait(4000)
+await page.waitForSelector('.t-start', { timeout: 30000 }).catch(() => {}); await wait(2500)
+const way = process.env.WAY ?? 'Regular' // or Hard, Tutorial: since 24 December one press on the door begins
+await press(page.locator('.t-ways').first().getByRole('button', { name: way, exact: true }), way); await wait(4000)
 for (let i = 0; i < 8; i++) { // whatever stands before the first hand: the pages that explain, the opening hand
   if (await page.locator('.t-intro button, .t-intro .t-button').count()) { await press(page.locator('.t-intro .t-button').last(), `the first pages (${i + 1})`); await wait(1800); continue }
   const end = page.locator('.t-play:not([data-watching]) .t-end'); if (await end.count() && i < 7) { await press(end, `the big button: ${(await end.first().textContent())?.slice(0, 40)}`); await wait(3500); if (i > 1) break; continue }
