@@ -13,7 +13,7 @@ const ATONCE = 700;
 /** The first three of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
 const PARTS = 240;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
-const SPLITS = 700;
+const SPLITS = 250;
 /** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
 const FALLS = 1400, LIES = 420, EACH = 300;
 
@@ -82,7 +82,8 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const caseOf = (kind: string): Case => ({ by: isOfNewLook(kind) ? biteOf(kind) : weaponOf(kind), whose: peopleOf(kind) ?? "melk" });
   const appeal = (e: Ev): boolean => {
     if (wall === null) return false;
-    if (e.t === "pushes" && e.id === wall) { sound.cases(cases); return false; }
+    // As it comes, each of the three is seen in its niche; the first of them is let out at once.
+    if (e.t === "niche" || e.t === "lets") { const one = cases[e.at ?? 0]; if (one !== undefined) sound[e.t === "lets" ? "retried" : "tried"](one); return true; }
     if (e.t === "enter" && due.has(e.kind ?? "")) { sound.retried(caseOf(e.kind ?? "")); return true; }
     if (e.t === "mend") { sound.mends(held.has(e.id ?? "") || held.has(wall)); return true; }
     // With each of the three a third of the wall goes; with the last of them all of it, and that says so itself.
