@@ -78,7 +78,7 @@ const WAKING = `Any hit wakes him, and so does ${NOISE_TUNING.mark} noise`;
 export const badger: Foe = {
   // 2026-12-24, his words as asked, and "The longer he has slept, the weaker it is" on the number over his head (client/table.tsx `asleepHead`).
   says: () => `Three times he digs in, sleeps and heals ${BADGER.heals} each turn. ${WAKING}. Whoever wakes him gets his blow from below, past every wall; the longer he has slept, the weaker it is. So you choose when to wake him.`,
-  brief: () => `At each notch he digs in and sleeps. ${WAKING}: he comes up past your walls that very turn, weaker the longer he has slept.`,
+  brief: () => `At each notch he digs in and sleeps. ${WAKING}: he comes up past your walls at once, weaker the longer he slept.`,
   more: [
     "When your Work has brought him down to a notch, he strikes on his own turn as ever, and then he digs in.",
     `A hit wakes him at once, from a card or from a thing that stands. Noise adds up from when he digs in: ore dug and rings, whatever makes them, less what a card takes off. At ${NOISE_TUNING.mark} he wakes as the Work ends, and the next time he digs in it starts from 0. Cracks do not wake him.`,
