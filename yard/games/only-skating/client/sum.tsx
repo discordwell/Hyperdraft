@@ -278,7 +278,7 @@ export function WillHit(props: { readonly layout: FightLayout; readonly wide: nu
     const f = props.layout.foes.find((x) => x.uid === uid);
     if (f === undefined || n <= 0) return null;
     const at = blowOn(f, u), says = figure(n);
-    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.5, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
+    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.72, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
   });
 }
 
