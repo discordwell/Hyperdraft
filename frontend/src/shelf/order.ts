@@ -7,7 +7,7 @@
  * should be smaller near the end because I haven't had as much chance to play them."
  */
 const LARGE = ['last-train', 'four-dollars', 'mothlight', 'beast', 'viviston', 'only-skating'];
-const SMALL = ['delve', 'pelagic', 'moult', 'broadside'];
+const SMALL = ['delve', 'pelagic', 'moult', 'broadside', 'put-it-down'];
 
 const place = (list: readonly string[], id: string): number => list.indexOf(id) + 1 || Infinity;
 
