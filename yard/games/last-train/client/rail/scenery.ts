@@ -17,7 +17,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, HOOKED_MS, LAYS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, HOOKED_MS, LAYS_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -35,6 +35,7 @@ import { makeGear } from "./gear.ts";
 import { makeHeaven } from "./heaven.ts";
 import { goesBy, makeLand } from "./land.ts";
 import { Light } from "./light.ts";
+import { lash, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
 import { Marks, thud } from "./marks.ts";
@@ -79,6 +80,8 @@ const LURCH: Readonly<Record<Size, { readonly push: number; readonly pitch: numb
   3: { push: 44, pitch: 2 * DEG, hold: 150 },
 };
 const BRACED = 0.35;
+/** Where a rider's hand is as he strikes, from the middle of his horse's feet: so far on, and up, as shares of its height. */
+const HAND = { x: 0.8, up: 0.68 } as const;
 /** How far a laid card presses its flatcar down, px at scale 1, and a carriage off the train pushes the ones beside it. */
 const CARD_PRESSES = 7;
 const TORN_PUSH = 12;
@@ -238,6 +241,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const s = id === FIG.hero ? null : figure(id);
     return s === null ? met(FIG.hero) : { x: s.x, y: s.y - 0.5 * s.h };
   };
+  /** The hand a rider stretches out at the train as he strikes. */
+  const handOf = (id: FigureId, faces: StageFigure["faces"]): Point => {
+    const s = figure(id) ?? inPlace(id);
+    return s === null ? { x: 0, y: 0 } : { x: s.x + (faces === "left" ? -1 : 1) * HAND.x * s.h, y: s.y - HAND.up * s.h };
+  };
   const ground = (): number => running.rail + GROUND * (view.height - running.rail);
   /** How far a foe may run the way `dir` before it meets the next one on its rail. */
   const clearAhead = (at: Standing, dir: 1 | -1): number =>
@@ -254,6 +262,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const f = scene?.figures.find((x) => x.id === b.who);
       const at = b.at[0];
       if (f !== undefined && at !== undefined && gear.strideOf(f.art)?.throw !== undefined) ropes.throw(b.who, t, t + dur, Math.min(1, dur / WINDS_MS), () => loadOf(at), k);
+      if (f !== undefined && at !== undefined && lashes(f.art)) lash(marks, () => handOf(b.who, f.faces), () => loadOf(at), t + dur, Math.min(1, dur / WINDS_MS), k);
     }
     else if (b.beat === "pose") {
       if (b.who === FIG.hero) played = b.pose;
@@ -266,9 +275,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const [from, engine] = [striker === null ? null : figure(striker), figure(FIG.engine)];
         const toward: 1 | -1 = from !== null && engine !== null && from.x < engine.x ? 1 : -1;
         const share = b.blocked ? BRACED : 1;
-        ride.strike(t, 0, toward * push * share, toward * pitch * share, hold * share);
-        plates.struck(t, sizeOf(b.amount), toward);
-        if (b.blocked && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(b.amount), k);
+        // What her Block holds of it rings off the iron as it lands, and she is thrown by the rest as that breaks.
+        const held = b.blocked ? b.amount : (b.held ?? 0);
+        ride.strike(t + (held > 0 && !b.blocked ? TEARS_MS : 0), 0, toward * push * share, toward * pitch * share, hold * share);
+        plates.struck(t, sizeOf(b.blocked ? held : b.amount + held), toward);
+        if (held > 0 && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(held), k);
       } else if (n !== null && n > 0) ride.strike(t, n, 0, -0.9 * DEG, 40);
       else if (f !== undefined && n === null) bearing.struck(b, f, t);
     } else if (b.beat === "defeat") {
@@ -340,7 +351,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (at === null) return true;
         ride.strike(t, place(who) ?? 0, 0, -1.6 * DEG, 50);
         ride.strike(t, (place(who) ?? 0) - 1, -TORN_PUSH, 0, 0);
-        if (b.cue === "torn") lost.torn(at, t, paintOn(at.art), () => travel.way * k, view.right, k);
+        if (b.cue === "torn") lost.torn(at, t, paintOn(at.art), () => travel.way * k, k);
         else if (b.n !== undefined) {
           const { hold, off, there } = lost.hooked(FIG.foe(b.n), at, t, paintOn(at.art), ground(), k, Math.min(1, dur / HOOKED_MS));
           drives.holds(FIG.foe(b.n), off, there, hold);
@@ -439,10 +450,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // A turn the lesson brings back (lesson.ts).
       if (!first && moving && running.page === "fight" && was.page === "fight" && was.fight === running.fight && (running.turn ?? 0) < (was.turn ?? 0)) travel.back();
       // What they stand on, and the herd's painting: a still stage draws once these are in.
-      const vehicles = s.figures.filter((x) => place(x.id) !== null).map((x) => outlines.load(x.art));
+      const vehicles = s.figures.filter((x) => place(x.id) !== null).map((x) => (running.page === "fight" && flatcarOfFigure(x.id) !== null ? lost.readies(x.art) : outlines.load(x.art)));
       const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...vehicles] : [];
       // The carriages of the cards laid: each is on the page the moment its card couples.
-      for (const art of running.laid?.split(" ") ?? []) void outlines.load(art);
+      for (const art of running.laid?.split(" ") ?? []) void lost.readies(art);
       return [...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...pictures];
     },
     covers: () => (field.on ? field.ready : land.ready()),
@@ -691,6 +702,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       pass.destroy();
       arrival.destroy();
       falls.destroy();
+      lost.destroy();
       field.destroy();
       aloft.destroy();
       marks.root.destroy({ children: true });
