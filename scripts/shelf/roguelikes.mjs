@@ -42,10 +42,10 @@ async function photograph(page, trim, old) {
 
 const figures = (page, old) => (old ? 0 : page.evaluate(() => window.__yard.stage?.()?.figures?.length ?? 0));
 
-/** A game that brings no moments of its own is played: `start` is the button that begins, `play` the moves, each the
+/** A game that brings no moments of its own is played: `start` is the button that begins, or the buttons one after another, `play` the moves, each the
  * first that may be made whose name matches. */
 async function played(page, id, { start, play, trim = 0 }) {
-  await page.getByRole('button', { name: start, exact: true }).click();
+  for (const name of [start].flat()) await page.getByRole('button', { name, exact: true }).click();
   for (const wanted of play) {
     await page.waitForFunction(() => window.__yard.legal().length, null, { timeout: 60000 });
     const move = (await page.evaluate(() => window.__yard.legal())).find((m) => wanted.test(m.name));

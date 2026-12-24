@@ -109,7 +109,9 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
                    keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & MARKS) | _passing(g, o)))
     elif c.creature or "Vehicle" in c.subs:
         p, t = c.pt(g, o) if c.pt is not None and o.zone in ("hand", "stack") else (c.p, c.t)    # one that counts something: as it would come now
-        out.update(power=p, toughness=t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
+        out.update(power=p, toughness=t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw), sick=o.zone == "bf" and D.sick(g, o))
+    if o.zone == "exile":
+        out.update(_awaits(g, o))
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
                    held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
@@ -119,6 +121,15 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     if uses:
         out["uses"] = uses
     return {k: x for k, x in out.items() if k in ("name", "types", "line", "text") or not (x is None or x is False or x == [] or x == {})}
+
+
+def _awaits(g: D.Game, o: D.Obj) -> dict[str, str]:
+    """What brings an exiled card back: ``held_by``, who holds it for as long as they stand, or ``returns``, the step it waits for."""
+    held = (o.id, o.stamp)
+    by = next((g.obj[i].card.name for i in g.bf if held in g.obj[i].link), None)
+    if by is not None:
+        return {"held_by": by}
+    return next(({"returns": when} for when, _, _, data, _, _ in g.delayed if isinstance(data, tuple) and held in data), {})
 
 
 def words_of(cost: D.Cost) -> str:

@@ -3,7 +3,8 @@
  * on a card drawn in a panel. (On a thing of the board a long press is one of what a finger may turn out to be doing: `play.tsx`.)
  */
 import { useEffect, type MutableRefObject } from 'react';
-import type { Look } from './here';
+import type { Grip, Look } from './here';
+import { TABLE, type Spot } from './kit/acting';
 import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
 
 const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
@@ -32,7 +33,7 @@ export const dataset = (el: Element | null, name: string) => el?.closest<HTMLEle
 export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop }: {
   /** The board, and what lies over it. */
   parts: [HTMLElement | null, HTMLElement | null];
-  live: MutableRefObject<{ hold: unknown; looking: Look | null }>;
+  live: MutableRefObject<{ hold: unknown; by?: Grip | null; aim?: Spot | null; looking: Look | null }>;
   /** There is something to read of this id. */
   isCard: (id: string) => boolean;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
@@ -56,9 +57,11 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     };
     /** What is drawn uppermost where the mouse has come to rest, whatever it lets the pointer through to. */
     const tell = () => {
-      const { hold, looking } = live.current;
-      if (hold || looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
+      const { hold, by, aim, looking } = live.current;
+      if (looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
+      if (hold && (by === 'drag' || (aim && aim !== TABLE))) return; // what is being aimed at has its own answer there
       const it = asked(at.x, at.y, false);
+      if (hold && it && !('sign' in it)) return; // some signs stand only while a card is taken up (Depths' shields): a mouse at rest can ask them too
       if (it && ('sign' in it ? it.sign !== looking?.at : it.id !== looking?.id || signOn(it) !== (looking.on ?? null))) show(it);
     };
     /** Still on it, and nothing else has come to lie over it there. */
