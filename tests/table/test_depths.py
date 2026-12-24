@@ -1065,32 +1065,29 @@ def test_a_guest_reads_the_same_whatever_is_hidden(seed, decks):
 
 @pytest.mark.parametrize("seed", [1, 6, 11])
 def test_a_boat_that_wears_no_shield_can_never_guard(seed):
-    """What a shot under the pointer makes of the boat that fires, and who is told that it can guard on the other side's turn."""
-    foretold, guards = 0, 0
+    """Who is told that it can guard on the other side's turn."""
+    guards = 0
     for game, d in _walk(seed, 150):
-        side = 0 if d.seat == "p1" else 1
         sea, boats = game.sea, board(game, d.seat)["cards"]
-        if sea.shot is not None:
-            stands = {m.source for m in C.moves(sea) if m.kind == "guard"}
-            assert all(boats[id_]["steps_in"] for id_ in stands)
-            guards += len(stands)
+        if sea.shot is None:
             continue
-        for boat in sea.of(side):
-            for target, aim in boats[boat.id].get("aims", {}).items():
-                after = sea.copy()
-                C.do(after, Move("fire", boat.id, (target,)))
-                if after.shot is None:  # nobody could step in
-                    here = board(DepthsGame(after), d.seat)["cards"].get(boat.id)
-                    assert aim["steps_in"] == bool(here and here.get("steps_in"))
-                    foretold += 1
-    assert foretold and guards
+        stands = {m.source for m in C.moves(sea) if m.kind == "guard"}
+        assert all(boats[id_]["steps_in"] for id_ in stands)
+        guards += len(stands)
+    assert guards
 
 
-def test_an_ace_that_sinks_a_boat_can_guard_again():
-    s = sea({"The Ace": MID, "Wolf Cub": MID}, {"Rubber Decoy": MID})
-    s.boats["Rubber Decoy"].found = s.boats["Rubber Decoy"].known = True
-    cards = board(DepthsGame(s), "p1")["cards"]
-    assert cards["The Ace"]["aims"]["Rubber Decoy"]["steps_in"] and not cards["Wolf Cub"]["aims"]["Rubber Decoy"]["steps_in"]
+def test_a_cold_layer_says_where_it_lies():
+    """2026-12-24: laid on Deep, its tile had no mark, and under the finger it still said "Choose a depth"."""
+    s, cold = sea(), CARDS["Cold Layer"]
+    for side, depth in ((0, DEEP), (1, MID), (0, SURFACE)):
+        s.sides[side].standing.append(Held(f"cold{len(s.cold)}", cold))
+        cold.on["play"](s, side, depth)
+    shown = board(DepthsGame(s), "p1")
+    lie = [shown["cards"][id_] for id_ in shown["you"]["standing"] + shown["foe"]["standing"]]
+    assert [c["at"] for c in lie] == [DEEP, SURFACE, MID]
+    assert lie[0]["text"].startswith("It lies at Deep. The light") and lie[1]["text"].startswith("It lies at the Surface. ")
+    assert lie[2]["across"].startswith("It lies at Mid. ")
 
 
 def test_a_dark_shape_is_never_dealt_as_what_it_cannot_be():

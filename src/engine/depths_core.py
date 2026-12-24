@@ -235,6 +235,10 @@ class Sea:
         price = max(1, boat.depth - self.light) + 2 * sum(1 for cold in self.cold if cold == (boat.depth, boat.side))
         return price + sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side == boat.side and b is not boat)
 
+    def silent(self, boat: Boat) -> bool:
+        """Whether this boat may pay to stay dark when it fires."""
+        return self.sides[boat.side].sonar >= 1 and "silent" in boat.card.keys and not self.seen(boat)
+
     def dive_price(self, side: int) -> int:
         """The Sonar it costs this side to dive a boat."""
         return 0 if self.standing(side, "free dives") else 1
@@ -601,7 +605,7 @@ def moves(sea: Sea) -> list[Move]:
             continue
         if boat.loaded and (not boat.fresh or "quick" in boat.card.keys):
             power = sea.power(boat)
-            dark = side.sonar >= 1 and "silent" in boat.card.keys and not sea.seen(boat)
+            dark = sea.silent(boat)
             for target in aims:
                 if sea.reach(boat, target.depth, power) > 0:
                     listed.append(Move("fire", boat.id, (target.id,)))
