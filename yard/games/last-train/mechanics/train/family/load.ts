@@ -24,7 +24,7 @@ import { howMany } from "./pass.ts";
 
 const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
 /** The Cinders she has: those in the hand and those in the ash pan. */
-const cinderCount = (ctx: TrainCtx): number => ctx.port.hand().filter((c) => c.cinder).length + ctx.port.pan();
+export const cinderCount = (ctx: TrainCtx): number => ctx.port.hand().filter((c) => c.cinder).length + ctx.port.pan();
 /** The next of them to be used up, the hand's first, then one out of the pan; null with none. Whoever asks puts it somewhere at once. */
 export const nextCinder = (ctx: TrainCtx): number | null => ctx.port.hand().find((c) => c.cinder)?.uid ?? (ctx.port.pan() > 0 ? ctx.port.takeCinder() : null);
 /** The cows aboard the train, by the head: none in the cab. */
@@ -181,7 +181,7 @@ function burn(ctx: TrainCtx, a: ActOf<"burn">, d: Doing): void {
 function burnSays(a: ActOf<"burn">, w: Saying): Part {
   const other = a.else === undefined ? "" : `; without one, ${without(a.each, a.else, w)}`;
   if (a.n === 1) return alone(`burn a Cinder to ${inner(a.each, w)}${other}`);
-  return alone("burn every Cinder you have", `${inner(a.each, w)} for each${other}`);
+  return alone((w.cinders ?? 0) > 1 ? `burn all ${w.cinders} Cinders you have` : "burn every Cinder you have", `${inner(a.each, w)} for each${other}`);
 }
 
 // ---- carriages, cows and fires -------------------------------------------------------------------------------------

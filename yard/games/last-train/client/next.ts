@@ -14,6 +14,8 @@ import { fight } from "../content/keys.ts";
 import { SCENES } from "../content/map.ts";
 import { STARTS } from "../content/starts.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
+import type { Bosses } from "./chart.tsx";
+import { bossFight } from "./chart.tsx";
 import { ALL_LAND, landOf, lineOf, mayStand, opensOn, ridesIn, scenePicture, stopOpens } from "./arrive.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
 import { INTRO } from "./intro.ts";
@@ -36,11 +38,11 @@ const card = (kind: string): Picture => art.picture(`card/${kind}`);
 const car = (kind: string): readonly Picture[] => [figureUrl(ART.car(kind), "idle"), figureUrl(ART.car(kind), "attack")];
 
 /** The foes of an act's fights as its days come: those the first day may bring (or `now`'s, a start's own fight), then the other fights', the hard ones' and the boss's. */
-function foesOf(act: number, now?: string): { readonly first: readonly string[]; readonly later: readonly string[] } {
+function foesOf(act: number, bosses: Bosses, now?: string): { readonly first: readonly string[]; readonly later: readonly string[] } {
   const first = now === undefined ? (game.content.acts[act - 1]?.coldOpens.map(String) ?? []) : [now];
   const at = { normal: 1, elite: 2, boss: 3 } as Readonly<Record<string, number>>;
   const order = (c: { readonly id: unknown; readonly tier: string }) => (first.includes(String(c.id)) ? 0 : (at[c.tier] ?? 1));
-  const cases = Object.values(game.content.cases).filter((c) => c.act === act).sort((a, b) => order(a) - order(b));
+  const cases = Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || c === bossFight(act, bosses))).sort((a, b) => order(a) - order(b));
   const foes = (cs: typeof cases): string[] => [...new Set(cs.flatMap((c) => c.enemies.map((e) => String(e.enemy))))];
   const opening = foes(cases.filter((c) => order(c) === 0));
   return { first: opening, later: foes(cases).filter((f) => !opening.includes(f)) };
@@ -64,9 +66,9 @@ function onTheWay(o: LtObs): { readonly near: readonly Picture[]; readonly far: 
   const open = map.stops.filter((s) => map.next.includes(s.id) || (s.id === map.at && s.kind === "water")).sort(byLeast);
   const later = map.stops.filter((s) => s.been === undefined && !map.next.includes(s.id)).sort((a, b) => a.row - b.row || byLeast(a, b));
   const told = (stops: typeof open): readonly Picture[] => [...new Set(SCENES.filter((s) => s.act === act && stops.some((x) => x.row === s.row)).map((s) => s.id))].flatMap(scenePicture);
-  const opens = (stops: typeof open): readonly Picture[] => stops.flatMap((s) => stopOpens(act, s));
+  const opens = (stops: typeof open): readonly Picture[] => stops.flatMap((s) => stopOpens(act, s, o.bosses));
   const fights = open.filter((s) => ["open", "fight", "hard", "boss"].includes(s.kind));
-  return { near: [...told(open), ...opens(open)], far: [...told(later), ...opens(later), ...afterLast(act)], foes: fights.flatMap((s) => mayStand(act, s)) };
+  return { near: [...told(open), ...opens(open)], far: [...told(later), ...opens(later), ...afterLast(act)], foes: fights.flatMap((s) => mayStand(act, s, o.bosses)) };
 }
 
 /** The cards Buck holds out now (mechanics/train/runstate.ts), by the acts the page offers. */
@@ -78,7 +80,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const deck = [...new Set(run === undefined ? game.content.starterDeck.map(String) : run.deck.map((c) => String(c.card)))];
   const cards = Object.values(game.content.cards);
   const offers = OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => String(c.id)));
-  const { first, later } = foesOf(act, o?.start === undefined ? undefined : String(fight(STARTS[o.start.id].fight)));
+  const { first, later } = foesOf(act, o?.bosses, o?.start === undefined ? undefined : String(fight(STARTS[o.start.id].fight)));
   const way = o === null ? null : onTheWay(o);
   const now = o === null ? [] : [...seamPictures(o).flatMap((_, n) => opensOn(o, n)), ...held(o).map(card), ...opensOn(o, seamPictures(o).length)];
   const met = (o === null ? null : encounterOf(o))?.enemies.map((e) => String(e.enemy)) ?? null;

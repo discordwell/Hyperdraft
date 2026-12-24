@@ -193,6 +193,8 @@ export type LtObs = {
   readonly billed?: readonly number[];
   /** The stops she took in each act behind her (`LtState.went`). */
   readonly went?: readonly (readonly StopSeen[])[];
+  /** Who waits at the end of each act this run, by the case of the fight, Act 1's first (core run/deal.ts). Absent: each act's own. */
+  readonly bosses?: readonly string[];
 };
 
 /** A start of the game's on the page (content/starts.ts): waiting at its fight, in it, or past it, won or lost. */
@@ -496,7 +498,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -528,7 +530,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "gold", "deck", "relic", "energy", "draw", "discard",
+  "health", "gold", "deck", "relic", "energy", "draw", "discard", "hand",
   // the train's counts and acts
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses

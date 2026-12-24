@@ -26,7 +26,7 @@ import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { ON_BOARD } from "./board.tsx";
-import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
+import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
 import { ROPED_HEARD } from "./rope.ts";
@@ -94,9 +94,10 @@ const sinks = (on: Touched, a: Ask | null): boolean => on.kind === "control" && 
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: GRIP, [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest; and the rope of a card that is aimed takes hold, small and quiet, for it does so at every foe it passes. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, its money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest; and the rope of a card that is aimed takes hold, small and quiet, for it does so at every foe it passes. */
 const MOVED: Readonly<Record<string, Ask>> = {
   [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
+  [PAID_HEARD]: ask("scrip.in"),
   [CLOSES_HEARD]: CHART_TURNS,
   [OWED_HEARD]: ask("hand.mark"),
   [PULLED_HEARD]: ask("lever.drop"),

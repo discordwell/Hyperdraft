@@ -60,6 +60,32 @@ the shell takes over can go out here.
 24. `goesOn` on a file bed: wanted again, it plays on from where it was left, so a track gets past its first bars.
     `AudioBed.begins`: where in itself a drawn tune may begin, the next one each time it is wanted.
 
+**Since the evening of the 23rd**
+a. Hand: `mark(place, lit, over)`: over one place the others' marks may go out. `heldOver(place)`: where a held card stands
+   beside the place it is for (`HeldLook` in drag.ts), and it glides there. The row's arrow is a button.
+b. `Presses` (App.tsx): a press that took a step, or hurried one, pressed again within half a second in the same place does
+   nothing, in every game. With it END TURN takes a press as soon as nothing is pulled: 40 to 55 ms after the foes' turn.
+   Of the trunk's own manners of the hand all stand; two doors of ours stay beside them: a held card stands beside its place,
+   over no number (`HeldLook.at`, `lean`), and a finger's hold shows the card in the game's own look (`atOnce`).
+c. An explanation with no line opens nothing by pointing; a card's how-to line stops after it has been shown often enough.
+d. `Views.credits`, `Views.rules` with `RulesPage`, `wiki.lettered`: the ground and the head of these pages are the game's, the
+   keys, the focus, the way back and what is read stay the shell's. `WikiBody more`, `CreditPage` exported.
+e. `Carry.past`: a figure the scenery brings in from past the page's edge, or takes out over it, is not held inside
+   (`edgeBehind` leaves it alone): a train that rolls in, a boss who comes up from behind.
+f. `StageFigure.bare`: a figure that is part of a painting is drawn without the skin's keyline.
+g. A blow whose picture has its burst painted bursts there alone, at the weapon's end (game.ts, effects.ts).
+h. `Beat under`: a cue over so soon after it began that what it shows runs on, with motion off too and never nearer than
+   200 ms (`APART_MS`); `withItsBlow` takes a fall's own scenery with it, so the last one felled falls with the blow. A letter, a number or Enter hurries a replay that the player did
+   not start, as Space and Escape do.
+i. `looks.passes`: one left behind goes past others nearer the eye; one who leaps home comes in one arc, over or behind whoever
+   stands in the way.
+j. core: a mechanic's `acts.play` may say which of its acts are plays (`is`, `menu`), so that a search weighs them with the cards (a Cinder thrown
+   out of the ash pan); `hooks.shuffling` is told before the discard pile is shuffled in (what it holds goes into the draw pile).
+
+k. The attacker's crouch and lean begin with his attack (director.ts `springs`), and a `light` hit does not flash.
+l. The rules on a page of the game's own (`Views.rules`) and the trunk's early index (`wiki.index`) stand together: Layer.tsx
+   reads `read` for both.
+
 ## A page gives way to the next (client/going.ts, land.tsx, turn.tsx)
 25. "This thing goes to that number": a card taken, a thing bought, money, flying from one page to the bar of the next,
    whose number counts as it lands. Mothlight has written it, and Last Train again.

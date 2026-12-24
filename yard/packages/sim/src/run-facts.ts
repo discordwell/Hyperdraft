@@ -358,7 +358,7 @@ function byShell(base: Game, { id, engine: e, replay }: Shell, log: RunLog): Rea
   return { start: inner(start), facts: (reading ?? new Reading(base, inner(start))).done(result, e.legal(e.observe(structuredClone(final) as never)).length) };
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {
+if (import.meta.main) {
   const [log, played] = process.argv.slice(2);
   let out: Facts;
   try {

@@ -39,23 +39,23 @@ function* cards(): Generator<{ readonly id: string; readonly model: Model; reado
 describe("a hand card let go", () => {
   // The owner, 2026-12-24, of a card that needs a foe: let go over a foe it is the blow, and anywhere else "the card lies as
   // before". One foe alone on the page had taken it from anywhere until then.
-  it("on the open ground is played where it needs no foe and has one way to be played, stays up where it can only be laid, and goes back where it needs a foe", () => {
-    let [needs, laid] = [0, 0];
+  it("on the open ground is played where it needs no foe, and goes back where it needs one, though one stands alone", () => {
+    let [needs, plain] = [0, 0];
     for (const { id, model, uid, aims, letGo } of cards()) {
       const plays = playsOf(model.legal, uid);
       if (aims) {
         if (plays.length === 1) needs++;
         expect(letGo(DROP.stage), id).toEqual({ t: "back" });
       } else if (plays.length === 1) {
+        plain++;
         expect(letGo(DROP.stage), id).toEqual({ t: "play", key: plays[0]!.key });
       } else {
         const lays = laysOf(model.legal, uid).length;
-        if (lays > 0) laid++;
         expect([plays.length, letGo(DROP.stage)], id).toEqual([0, lays > 0 ? { t: "up", marked: [] } : { t: "back" }]);
       }
     }
     expect(needs).toBeGreaterThan(0);
-    expect(laid).toBeGreaterThan(0);
+    expect(plain).toBeGreaterThan(0);
   });
 
   it("is played at the foe or laid on the carriage it is let go over, and goes back over the hand", () => {

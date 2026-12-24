@@ -1122,7 +1122,7 @@ export const PROOFS: Proofs = {
   },
   "strength-lose": {
     says: "fact",
-    shows: "The Hangman Express has 1 Strength from its move and 1 from the hook. The Hook Car falls and it has 1, and that stays and grows. A Heeler's never goes.",
+    shows: "The Hangman Express has 1 Strength from its move and 1 from the hook. The Hook Car falls and it has 1, and that stays and grows. A Vulture has 1 for the carriage another holds, until that one falls. A Heeler's never goes.",
     plays: [
       {
         setup: fightOf("a1_hangman", HANGMAN, [c("Rear", "brace"), ...spare(4), ...BLAST, ...spare(12, 5)]),
@@ -1134,6 +1134,10 @@ export const PROOFS: Proofs = {
           end(),
           now(strength("Engine", 2)),
         ],
+      },
+      {
+        setup: fightOf("a3_birds", VULTURES, [c("Head", "headbutt"), ...spare(9), ...KILLER, ...spare(5, 10)]),
+        script: [end("{Spare1}@1,{Head}@2"), end(), now(strength("VultureA", t.hangmanStep)), ...kill("VultureC"), now(foesAre("VultureA", "VultureB"), strength("VultureA", 0))],
       },
       { setup: fightOf("a1_heelers", HEELERS, spare(20)), script: [end(), now(strength("HeelerA", 1)), end(), now(strength("HeelerA", 2)), end(), now(strength("HeelerA", 3))] },
     ],
