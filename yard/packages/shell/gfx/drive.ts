@@ -109,8 +109,12 @@ export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ rea
   }, [sel, nth] as const);
 }
 
-/** What makes the gestures: the mouse and the keyboard (the desk), or a finger and nothing else (a phone). */
-export type By = { readonly kind: "desk" } | { readonly kind: "touch"; readonly finger: Finger };
+/**
+ * What makes the gestures: the mouse and the keyboard (the desk), or a finger and nothing else (a phone). `held`: whoever
+ * plays holds the whole page to a copy of the game after every action (loops/whole.ts), so an action that a control on the
+ * way to another takes late is found there, and none is waited for here: `LATE_MS` for each card lifted was most of a run's time.
+ */
+export type By = ({ readonly kind: "desk" } | { readonly kind: "touch"; readonly finger: Finger }) & { readonly held?: true };
 export const DESK: By = { kind: "desk" };
 
 /** How long a finger rests on a drop target before it lifts: long enough that the browser reads no fling. */
@@ -196,10 +200,14 @@ async function until(page: Page, ok: () => Promise<boolean>, ms: number): Promis
   }
 }
 
+/** Whether a tap acts on it, where it says so itself (ui/Tip.tsx). */
+const ACTS = "data-tip-acts";
+
 /**
  * Presses the `nth` element `s` names where it is seen (`seenPoint`), brought into its scroller's view first, by the
  * mouse or by a finger; returns the point pressed, on the window. `what` names it in the error when no point of it can
- * be pressed. `before` runs with the point just before the press.
+ * be pressed. `before` runs with the point just before the press. What a finger's first tap only lifts and reads (`data-tip-acts`
+ * is "false": a stop on a phone's map) is tapped again once it says that a tap acts.
  */
 async function press(page: Page, s: string, by: By, what: string, nth = 0, before?: (p: Point) => Promise<void>): Promise<Point> {
   const control = page.locator(s).nth(nth);
@@ -207,8 +215,14 @@ async function press(page: Page, s: string, by: By, what: string, nth = 0, befor
   const p = await seenPoint(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
   await before?.({ x: p.x, y: p.y });
-  if (by.kind === "touch") await tap(by.finger, p);
-  else await control.click({ position: { x: p.dx, y: p.dy } });
+  const reads = by.kind === "touch" && (await control.getAttribute(ACTS)) === "false";
+  if (by.kind === "touch") {
+    await tap(by.finger, p);
+    if (reads) {
+      if (!(await until(page, async () => (await control.getAttribute(ACTS)) !== "false", ACT_MS))) throw new Error(`${what} ${s} was tapped and still says that a tap does nothing`);
+      await tap(by.finger, (await seenPoint(page, s, nth)) ?? p);
+    }
+  } else await control.click({ position: { x: p.dx, y: p.dy } });
   return { x: p.x, y: p.y };
 }
 
@@ -275,10 +289,11 @@ async function step(page: Page, key: string, way: Way, d: number, by: By, nth = 
   const which = drawn[nth];
   if (which === undefined) throw new Error(`${key}: ${way.rest[d]} names ${drawn.length} control${drawn.length === 1 ? "" : "s"} drawn, and no ${ordinal(nth)}`);
   const opener = pressedName(way, d, nth, drawn.length);
-  const was = await calmNow(page);
+  const calm = async (quiet?: number): Promise<Now> => (by.held === true ? (await still(page), gameNow(page)) : calmNow(page, quiet));
+  const was = await calm();
   const at = await press(page, way.rest[d]!, by, d === 0 ? `${key}: the control that opens its control,` : `${key}: a control on the way to its control,`, which, before);
   const came = await until(page, async () => brought(way, d, await controlOf(page, key)) || (await gameNow(page)).revision !== was.revision, ACT_MS);
-  const now = await calmNow(page, LATE_MS);
+  const now = await calm(LATE_MS);
   if (now.revision !== was.revision) throw new Error(`${key}: pressing ${opener} took an action (the game moved from revision ${was.revision} to ${now.revision}): a control that opens a list shows it and takes nothing`);
   if (!came) throw new Error(`${key}: pressing ${opener} did not bring ${d + 1 < way.rest.length ? `${nextOf(way, d)}, the next on the way to its control ${way.g.at},` : `its control ${way.g.at}`} in ${ACT_MS / 1000} s`);
   return at;
