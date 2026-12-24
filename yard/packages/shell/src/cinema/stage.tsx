@@ -256,7 +256,7 @@ export function makeStage(style:Cinema) {
       end.ask();
     });
     update.current();
-    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
+    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,strays:who => director.strays(who,driver.time.now())});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }

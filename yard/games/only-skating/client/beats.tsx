@@ -371,8 +371,9 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
   },
 };
-/** Whether what he does comes to her as a thing of the place already: his cart. */
-const carted = (at: At): boolean => BOSS_MOVES[keyAt(at) ?? ""]?.["cart"] !== undefined;
+/** Whether what he does comes to her as a thing of the place already: his cart, or a piece of the park he lets go over her. */
+const comesOver = (at: At): boolean =>
+  BOSS_MOVES[keyAt(at) ?? ""]?.["cart"] !== undefined || (at.log ?? []).flatMap(flat).some((e) => isMech(e, LINE, LINE_EV.spotMoved) && (e.about?.own as SpotMoved | undefined)?.thing?.startsWith("fall-") === true && e.about?.foe !== undefined);
 /** The fight whose place this is, by its key. */
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
@@ -757,7 +758,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }), ...(pullsHer(using) ? { pulls: true as const } : {}) };
   if (hits === 0 || at.level === "off" || !(melee(swing) || swing === "sweep"))
     return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, ...by, ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
-  const shown = actOf(uid, at)?.shown, sends = shown === undefined || carted(at) ? undefined : sentBy(shown);
+  const shown = actOf(uid, at)?.shown, sends = shown === undefined || comesOver(at) ? undefined : sentBy(shown);
   return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(sends === undefined ? {} : { sends }), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
 }
 

@@ -174,6 +174,22 @@ describe("the one a thing of the place takes the ground from", () => {
   });
 });
 
+// Regression (filmed, 2026-12-24): she was struck as she rode back, and the number of it stood at her place, ahead of her.
+describe("what lies on a body", () => {
+  it("is as far from his place as he is, on his way to a blow and home from it, on a stage with a ground", () => {
+    for (const ground of [null, { floor: 650, raised: [] }]) {
+      const m = mount(CAST, { motion: "full", prune: false }), d = m.driver.director, home = d.rigs.get("hero")!.slot.final();
+      d.ground = ground;
+      m.play(act("hero", "e1", { amount: 4 }));
+      m.settle();
+      const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, away = m.look("hero", hit)!.x - home;
+      expect(away).toBeGreaterThan(40);
+      expect(d.strays("hero", hit)).toBeCloseTo(ground === null ? 0 : away, -1);
+      expect(d.strays("hero", hit + 3000)).toBe(0);
+    }
+  });
+});
+
 describe("a blow from afar", () => {
   it("sends something over that is with her on the frame of its number, and takes no longer for it", () => {
     const lands = [undefined, "stone"].map((sends) => {

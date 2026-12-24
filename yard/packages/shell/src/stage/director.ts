@@ -1126,6 +1126,16 @@ export class Director {
     return r === undefined ? null : { x: r.slot.at(t), y: r.feetY + r.dy.at(t), height: r.height * r.grow.at(t) };
   }
 
+  /**
+   * How far the ground under one has gone from his place, px to the right, on a stage with a ground (`StageScene.ground`):
+   * on his way to a blow, and home from it. A blow's number goes along with the body it stands on. A shake or a throw back
+   * leaves it where it is.
+   */
+  strays(who: FigureId, t: number): number {
+    const r = this.rigs.get(who);
+    return r === undefined || this.ground === null ? 0 : r.slot.at(t) + r.side * r.lunge.at(t) - r.slot.final();
+  }
+
   /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */
   sampleOf(r: Rig, t: number, o: SampleOpts): Sample {
     return this.ridden(r, t, o, 0);
