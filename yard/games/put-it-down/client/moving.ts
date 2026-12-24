@@ -179,7 +179,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     return [{ uid, b, n, x: p.x, head, sum: ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null }];
   });
   const caged = new Set(inLift(now).map((x) => x.uid)), cabin = cabinIn(l);
-  const inside = fallIn(falling.filter((o) => caged.has(o.uid)).map((o) => ({ ...o, sum: o.sum !== null })), { ...cabin, top: l.floor - now.floor[1] * l.u - CABIN.h, h: CABIN.h }, q);
+  const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - now.floor[1] * l.u - CABIN.h, h: CABIN.h }, q);
   for (const { uid, b, n, x: his, head, sum } of falling) {
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0, cage = inside.get(uid);
     const size = cage?.size ?? q * Math.min(66, 36 + n);
@@ -199,7 +199,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     if (cage !== undefined) el.dataset["caged"] = "";
     el.textContent = `-${n}`;
     // Where it comes from: so many places, and what each took off at this slope.
-    if (sum !== null) el.append(Object.assign(document.createElement("div"), { textContent: sum, style: `font-size: ${SUM.size * q}px; -webkit-text-stroke-width: ${6 * q}px; color: ${INK.lacquer}` }));
+    if (sum !== null) el.append(Object.assign(document.createElement("div"), { textContent: sum, style: `font-size: ${cage?.small ?? SUM.size * q}px; -webkit-text-stroke-width: ${6 * q}px; color: ${INK.lacquer}` }));
     Object.assign(el.style, { position: "absolute", left: `${x - 80 * q}px`, top: `${top}px`, width: `${160 * q}px`, textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `${7 * q}px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
     const delay = from / rate, soon = (a: Animation): Animation => (delay > 0 && waits.push({ a, delay }), a);

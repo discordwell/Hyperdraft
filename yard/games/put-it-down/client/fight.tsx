@@ -158,7 +158,7 @@ export function FightPage(props: Props) {
     // A key that came back in this turn costs more, and shows it.
     const cost = costNow(f, uid);
     const printed = faceOf(id, level, uidOf(uid)), says = saysNow(f, uid);
-    const face = { ...printed, cost: cost === null ? null : cost[0] + cost[1], ...(says === null ? {} : { text: says, was: { text: printed.text, cost: printed.cost } }) };
+    const face = { ...printed, cost: cost === null ? null : cost[0] + cost[1], ...(says === null ? {} : { text: says.now, was: { text: says.printed, cost: printed.cost } }) };
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });

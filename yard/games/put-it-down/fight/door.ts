@@ -81,13 +81,16 @@ const targets = (f: Fight, uid: string): Body[] => people(f).filter((w) => w.pla
  * What a key says when it moves an end by fewer rungs than are printed on it: the ladder is broken off above it, the end is tied fast, or it hangs too
  * low to go further down. Null: it does what is printed. Counted for what a key begins with, since that moves the end before what comes later. A key
  * that asks which end is counted at both, and goes on saying what is printed where they are not alike: which one is meant nobody knows yet.
- * Regression (12-23): a HOIST that said 4 gave 2, and nothing told the stranger why.
+ * Regression (12-23): a HOIST that said 4 gave 2, and nothing told the stranger why. `printed`: the same sentence with what is printed on it, so that
+ * the page shows which number is less.
  */
-export function saysNow(f: Fight, uid: string): string | null {
+export function saysNow(f: Fight, uid: string): { readonly now: string; readonly printed: string } | null {
   const { does } = faceOf(f, uid);
   let cut = false;
+  const printed: (typeof does)[number][] = [];
   const room = (e: End): number => (f.tied === e ? 0 : Math.max(0, f.reach[e] - f.h[e]));
   const now = does.flatMap((u, i): typeof does => {
+    printed.push(u);
     // Nothing but these came before it.
     if (!does.slice(0, i + 1).every((x) => ["choose", "up", "both", "trade"].includes(x.v)) || u.v === "choose") return [u];
     const n = u["n"] as number;
@@ -99,14 +102,16 @@ export function saysNow(f: Fight, uid: string): string | null {
     if (u.v === "both") {
       const goes = ENDS.map((e) => Math.min(n, room(e))) as [number, number];
       cut ||= goes[0] < n || goes[1] < n;
-      return goes[0] === goes[1] ? [{ ...u, n: goes[0] }] : ENDS.map((e) => ({ v: "up", e, n: goes[e] }));
+      if (goes[0] === goes[1]) return [{ ...u, n: goes[0] }];
+      printed.splice(-1, 1, ...ENDS.map((e) => ({ v: "up", e, n })));
+      return ENDS.map((e) => ({ v: "up", e, n: goes[e] }));
     }
     const [one, two] = (u["e"] === "chosen" ? ENDS : [u["e"] as End]).map((e) => ((down) => ({ down, ups: Math.min(down, room(other(e))) }))(f.tied === null ? Math.min(n, Math.max(0, f.h[e] - f.floor[e] - 1)) : n));
     if (two !== undefined && (one!.down !== two.down || one!.ups !== two.ups)) return [u];
     cut ||= one!.down < n || one!.ups < n;
     return [{ ...u, n: one!.down, ...(one!.ups < one!.down ? { ups: one!.ups } : {}) }];
   });
-  return cut ? words.words(now) : null;
+  return cut ? { now: words.words(now), printed: words.words(printed) } : null;
 }
 /** Whether a key in the hand does this. */
 export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));

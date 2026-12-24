@@ -7,7 +7,7 @@ import type { Fight } from "../fight/beam.ts";
 import { cardOf, door, saysNow, whyNot } from "../fight/door.ts";
 import { act, landing } from "./landing.ts";
 
-const hoist = (change: (f: Fight) => void, says: (f: Fight, uid: string) => string | null = saysNow): string | null => {
+const hoist = (change: (f: Fight) => void, says: (f: Fight, uid: string) => string | null = (f, uid) => saysNow(f, uid)?.now ?? null): string | null => {
   const s = game.rules.newRun({ seed: 1, difficulty: "hard" });
   const f = door.start({ seed: 1, act: 1, rank: "fight", group: "lunch", foes: ["sitter", "aunt"], deck: s.deck, artifacts: [], health: 16, healthMax: 16, rules: rulesOf(book, s) } as never);
   f.h = [4, 4];
@@ -30,13 +30,15 @@ test("a key that only lifts can't be played on an end that hangs from its top ru
 });
 
 /** What `id` says on a piano that hangs so, on ladders that reach so far; `aim`: the end it is let go at. And how far each end then goes. */
-const says = (id: string, h: readonly [number, number], reach: readonly [number, number]): string | null => saysNow(landing(h, [["sitter", -1]], [id], reach), "c1");
+const says = (id: string, h: readonly [number, number], reach: readonly [number, number]): string | null => saysNow(landing(h, [["sitter", -1]], [id], reach), "c1")?.now ?? null;
 const goes = (id: string, h: readonly [number, number], reach: readonly [number, number], aim = ""): readonly number[] => ((f) => act(f, `play:c1${aim}`).h.map((x, e) => x - h[e]!))(landing(h, [["sitter", -1]], [id], reach));
 
 test("a key that lifts both says how far each goes, where that is not as far as is printed", () => {
   expect(says("three", [4, 4], [8, 8])).toBeNull();
   expect([says("three", [4, 4], [6, 6]), goes("three", [4, 4], [6, 6])]).toEqual(["Both ends up 2.", [2, 2]]);
   expect([says("three", [4, 4], [5, 8]), goes("three", [4, 4], [5, 8])]).toEqual(["His end up 1. Her end up 3.", [1, 3]]);
+  // Hers is as printed, and only his is less.
+  expect(saysNow(landing([4, 4], [["sitter", -1]], ["three"], [5, 8]), "c1")!.printed).toBe("His end up 3. Her end up 3.");
   expect(whyNot(landing([4, 4], [["sitter", -1]], ["three"], [4, 4]), "c1")).toBe("Both ends are as high as they go.");
 });
 
