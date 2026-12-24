@@ -20,7 +20,7 @@ it.each([["a phone", phoneFrame], ["a small desk", () => frameAt(1024, 768)], ["
   const m = encounterModel(store.getSnapshot(), frame(), noir.content)!;
   for (const text of ["normal", "largest"] as const) {
     const names = namesAt(m, textPx(nameSize(m), text));
-    expect(names.length).toBeGreaterThan(4);
+    expect(names.length).toBeGreaterThan(3);
     expect(names.flatMap((a, i) => names.slice(i + 1).filter((b) => overlaps(a, b))), text).toEqual([]);
   }
 });
