@@ -13,20 +13,27 @@ export const stepsOf = (x: Pick<CageThing, "foe" | "inCage"> | null): number | n
 
 /** How tall it is and how far up the floor it stands with all its steps to go, and how tall it is right behind him, in his heights. */
 const AWAY = { tall: 0.3, up: 0.43 }, BEHIND_HIM = { tall: 1.38, up: 0.02 };
+/** Its skull's middle and the room it takes on its right, in its own heights. */
+const SKULL = { up: 0.91, right: 0.1 };
+
+/** The room it comes near in: no part of it stands over `top`, and its sign (`w` by `h`) begins at `left` or right of it. */
+export type NearRoom = { readonly top: number; readonly left: number; readonly sign: { readonly w: number; readonly h: number } };
 
 /**
  * Where it stands with `steps` to go: from over its plate at the far end of the room to right behind him, larger with each
- * by the same share, as a thing that comes nearer is. `top`: its sign's head is no higher than this.
+ * by the same share, as a thing that comes nearer is. Its sign stands over its head, and beside it once no room is left there.
  */
-export function stoodAt<S extends Stood>(steps: number, home: S, hero: Stood, top: number): S {
+export function stoodAt<S extends Stood>(steps: number, home: S, hero: Stood, room: NearRoom): S {
   const near = Math.min(1, Math.max(0, (FAR - steps) / (FAR - 1)));
-  const most = Math.min(BEHIND_HIM.tall * hero.height, hero.feet.y - top), least = AWAY.tall * hero.height;
+  const most = Math.min(BEHIND_HIM.tall * hero.height, hero.feet.y - BEHIND_HIM.up * hero.height - room.top), least = AWAY.tall * hero.height;
   const height = least * (most / least) ** near;
   // Its way over the floor goes with its size, so it comes straight at him.
   const way = (height - least) / (most - least);
   const x = home.feet.x + (hero.feet.x - home.feet.x) * (0.45 * near + 0.55 * way);
   const y = hero.feet.y - hero.height * (AWAY.up + (BEHIND_HIM.up - AWAY.up) * way);
-  return { ...home, feet: { ...home.feet, x, y }, height, intent: { ...home.intent, x, y: y - height - 12 } };
+  const { w, h } = room.sign, over = y - height - 12, beside = over - h < room.top;
+  const sign = beside ? { x: x + SKULL.right * height + 14 + w / 2, y: y - SKULL.up * height + h / 2 } : { x, y: over };
+  return { ...home, feet: { ...home.feet, x, y }, height, intent: { ...home.intent, x: Math.max(sign.x, room.left + w / 2), y: sign.y } };
 }
 
 /** What the steps are, in words, for their sign. As asked (2026-12-24): the end of the turn is named too. */

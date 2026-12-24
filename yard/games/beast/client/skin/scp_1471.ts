@@ -11,7 +11,7 @@ const hair = coat(0x141b22, 0, 0), under = coat(0x0b1016, 0, 0), bone = coat(0xe
 /** How far its hands lie before the rest of it, in hundredths of its height: he stands between the two. */
 const BEFORE_HIM = 78;
 /** Where they lie, from the floor under it: his shoulders, as it stands behind him. */
-const SHOULDERS = [{ x: -25, y: 40 }, { x: 14, y: 39 }] as const;
+const SHOULDERS = [{ x: -28, y: 45 }, { x: 16.5, y: 44.5 }] as const;
 
 const behind: Build = kit => {
   kit.turn(0);
@@ -27,8 +27,9 @@ const behind: Build = kit => {
       all.tuft(k % 2 ? hair : under, x, up + 1.6 * sin(k * 2.3), wide * .62 * sin(at), 3.5, long, PI + x * .012);
     }
   }
-  const skull = kit.joint(kit.joint(all, 1, 91, 3.4));
+  const skull = kit.joint(kit.joint(all, 1, 90, 3.4));
   skull.parent!.rotation.y = .98;
+  skull.parent!.scale.setScalar(1.15);
   skull.rotation.z = .36;
   skull.ball(bone, 1, 1.4, 0, 8.4, 6.8, 6.9);
   skull.ball(bone, -13.4, -1.4, 0, 11.4, 3.9, 3.9, .05);

@@ -524,7 +524,8 @@ describe("the facts", () => {
           // Asleep in a room one hand long: it makes no move until a card frightens it (one-hand.tsx `idleSign`).
           expect(h.intent?.chips.map((c) => c.glyph), f.id).toEqual(["asleep"]);
         } else if (x.intent !== null) {
-          const want = x.intent.parts.flatMap((p) => (p.part === "hit" ? [{ n: p.perHit, times: p.hits }] : []));
+          // A blow that waits till it is right behind him has no hit yet, and shows as one (SCP-1471).
+          const want = x.intent.parts.flatMap((p) => (p.part === "hit" ? [{ n: p.perHit, times: Math.max(1, p.hits) }] : []));
           expect(h.intent!.chips.filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times })), `${f.id} ${x.name}`).toEqual(want);
           hits += want.length;
           cuts += h.intent!.chips.filter((c) => c.glyph === "cut").length;

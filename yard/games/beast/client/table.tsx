@@ -66,7 +66,7 @@ import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
-import { phoneFightLayout } from "./phone/fight.tsx";
+import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
@@ -980,16 +980,18 @@ export function platesRule(m: Pick<Model, "told">): string | null {
  * figure and the signs over its head. Its plate stays at its home, as every plate does.
  */
 function comesNearer(m: Model, l: FightLayout): FightLayout {
-  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!, top = onPhone(l) ? l.counts.y + 28 : l.stage.y + HEAD + INTENT_H + 12;
+  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!;
+  // On a phone it comes up to his counts, and its sign keeps clear of the card he holds, which stands over him.
+  const room = onPhone(l) ? { top: l.counts.y + l.counts.h + 1, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, left: 0, sign: { w: 112, h: INTENT_H } };
   let to = l;
   for (const t of l.things) {
     const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;
     if (steps === null) continue;
-    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, top);
+    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, room);
     to = { ...to, stands: new Map(to.stands).set(t.figure, s), things: to.things.map((x) => (x === t ? { ...x, box: { ...x.box, x: Math.round(s.feet.x - s.height * BOX_HALF), y: Math.round(s.feet.y - s.height), w: Math.round(2 * s.height * BOX_HALF), h: Math.round(s.height) } } : x)) };
     if (!onPhone(to)) continue;
     const at = to.phone.intents.get(t.uid)!;
-    to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...at, x: Math.round(s.feet.x - at.w / 2), y: Math.round(s.intent.y - at.h) }) } } as FightLayout;
+    to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...at, x: Math.round(s.intent.x - at.w / 2), y: Math.round(s.intent.y - at.h) }) } } as FightLayout;
   }
   return to;
 }
