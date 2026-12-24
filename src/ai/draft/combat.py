@@ -4,7 +4,7 @@ A ``Unit`` is a creature as numbers; a fight between one attacker and its blocke
 an attack is a sum of fights plus what gets through to the player."""
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Sequence
 
 from src.ai.draft.value import life_value, permanent_value
 from src.engine import draft_core as D
@@ -19,7 +19,7 @@ _ODD = FIRST | DOUBLE | DEATH       # words that make one creature against one m
 
 
 class Unit:
-    __slots__ = ("id", "p", "t", "f", "worth")
+    __slots__ = ("id", "p", "t", "f", "worth", "hit")
 
     def __init__(self, g: D.Game, o: D.Obj, v: D.Seen):
         self.id, self.p, self.t = o.id, max(v.p, 0), v.t - o.dmg
@@ -32,12 +32,16 @@ class Unit:
             self.f |= SAFE
         if "Wall" in o.card.subs:
             self.f |= WALL
-        self.worth = permanent_value(g, o, v)
+        self.worth = permanent_value(g, o, v)       # what its side loses when it dies
+        self.hit = 0.0      # what its side gets beside the damage when it hits a player
 
 
 def units(g: D.Game, ids: Iterable[str]) -> list[Unit]:
     vw = D.view(g)
-    return [Unit(g, g.obj[i], vw[i]) for i in ids if i in vw]
+    out = [Unit(g, g.obj[i], vw[i]) for i in ids if i in vw]
+    if g.comes is not None:
+        g.comes(g, out)
+    return out
 
 
 def may_block(b: Unit, a: Unit) -> bool:
@@ -114,12 +118,14 @@ def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, kno
         if got is None:
             if a.f & MENACE and len(bs) == 1:
                 through, dies, dead, link = fight(a, ())
-                loss = 0.05
+                loss = 0.05 + a.hit
             else:
                 through, dies, dead, link = fight(a, bs)
                 loss = -a.worth if dies else 0.0
                 for b in dead:
                     loss += b.worth
+                if through > 0:
+                    loss += a.hit
             for b in bs:
                 if b.f & LINK:
                     through -= min(b.p, a.t)
@@ -258,14 +264,14 @@ def strike(att: list[Unit], able: list[Unit], life: int, my_life: int, back: Opt
     return best_score or 0.0, best_group, worth(best_group)[1]
 
 
-def taking(att: Iterable[Unit], life: int, foe_life: int, come: list[Unit], stay: list[Unit], known: Optional[dict] = None) -> Optional[float]:
+def taking(att: Sequence[Unit], life: int, foe_life: int, come: list[Unit], stay: list[Unit], known: Optional[dict] = None) -> Optional[float]:
     """What it costs a defender with ``life`` to block nobody and strike back with all of ``come`` at who stayed home.
     None where that cannot decide the match: the attack is deadly itself, or the strike back is too small to be."""
     hits = [fight(a, ()) for a in att]
     dmg, link = sum(h[0] for h in hits), sum(h[3] for h in hits)
     if dmg >= life or sum(u.p * (2 if u.f & DOUBLE else 1) for u in come) < foe_life + link:
         return None
-    return life_value(life) - life_value(life - dmg) - reply(come, stay, foe_life + link, life - dmg, known)
+    return life_value(life) - life_value(life - dmg) + sum(a.hit for a in att) - reply(come, stay, foe_life + link, life - dmg, known)
 
 
 def defence(g: D.Game) -> tuple[tuple[str, str], ...]:
@@ -291,7 +297,7 @@ def reply(come: list[Unit], stay: list[Unit], life: int, their_life: int, known:
     """What their best simple attack back costs: everybody who does not die for nothing, or everybody."""
     if not stay:
         dmg = sum(u.p * (2 if u.f & DOUBLE else 1) for u in come)
-        return life_value(life) - life_value(life - dmg)
+        return life_value(life) - life_value(life - dmg) + sum(u.hit for u in come)
     everyone = best_blocks(come, stay, life, their_life, known)
     worst = everyone.cost
     free = [u for u in come if u.id not in everyone.lost or not any(may_block(b, u) for b in stay)]
