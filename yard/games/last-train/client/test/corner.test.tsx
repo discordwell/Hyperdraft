@@ -60,7 +60,8 @@ describe("the corner of a run's page", () => {
     for (const [kind, id] of pages)
       for (const [form, size] of FORMS) {
         const markup = redrawOver(drawnAt(id, size, form).store, size, form);
-        expect(signsIn(markup), `${kind} (${id}) on a ${form}`).toEqual(FOUR);
+        // UNDO stands before them where the page has none of its own.
+        expect(signsIn(markup).filter((c, i) => i > 0 || c !== "undo"), `${kind} (${id}) on a ${form}`).toEqual(FOUR);
         expect(cornerIn(markup).slice(0, 80), kind).not.toContain("inert");
         // The bar keeps the corner's place at its end, after the last thing she holds.
         const bar = markup.slice(markup.lastIndexOf('data-region="run-bar"'), markup.lastIndexOf('data-region="corner"'));
@@ -158,6 +159,6 @@ function OverPage(props: { readonly store: Store<Shape>; readonly box: ReturnTyp
   return createElement(
     StoreContext.Provider,
     { value: store },
-    createElement(BoxContext.Provider, { value: props.box }, createElement(CornerLayer, { box: props.box, panel: null, inert: false }), drawer === null ? null : createElement(DrawerLayer, { box: props.box, name: drawer }), props.alone === true ? null : createElement(Page, { box: props.box })),
+    createElement(BoxContext.Provider, { value: props.box }, createElement(CornerLayer, { box: props.box, fight: false, panel: null, inert: false }), drawer === null ? null : createElement(DrawerLayer, { box: props.box, name: drawer }), props.alone === true ? null : createElement(Page, { box: props.box })),
   );
 }
