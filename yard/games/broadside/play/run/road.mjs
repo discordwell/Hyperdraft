@@ -272,10 +272,11 @@ export function road(toy) {
     lays(s); s.here = { offer: each(s, dice(seed, 'start'), START.offer) }; return s
   }
   const over = (s) => s.end
-  function legal(s) {
+  /** again: with what is chosen already, which can be pressed and changes nothing. */
+  function legal(s, again = true) {
     if (s.end) return []
     if (s.place === 'fight') return toy.legal(s.fight)
-    const keys = wants(s).map(({ key }) => ({ key, kind: 'want' }))
+    const now = JSON.stringify(s.want), keys = wants(s).filter(({ want }) => again || JSON.stringify(want) !== now).map(({ key }) => ({ key, kind: 'want' }))
     if (s.want.further) keys.push({ key: 'look', kind: 'go' }); else if (!asks(s) && paid(then(s))) keys.push({ key: 'sail', kind: 'go' })
     return keys
   }

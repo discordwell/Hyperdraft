@@ -33,7 +33,7 @@ declare module "*/run/road.mjs" {
     /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door, before?: Ship): Run;
     /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     /** who holds the end of an act in this run, of the act she is in or of another */ holds(s: Run, act?: number): string;
-    legal(s: Run): readonly Key[];
+    /** again: with what is chosen already at a stop, as when it is left out */ legal(s: Run, again?: boolean): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };
     migrate(s: Run): Run | null;
     replay(match: Match): readonly { readonly key: string | null; readonly state: Fight; readonly events: readonly Happened[] }[];
