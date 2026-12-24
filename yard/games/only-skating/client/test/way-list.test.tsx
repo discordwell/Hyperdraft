@@ -92,8 +92,8 @@ describe("UNDO", () => {
       let s: Shape["state"] = { ...fresh, run: { ...fresh.run, hp: 9999 as never, maxHp: 9999 as never } };
       for (let n = 0; n < 500 && s.screen.screen !== "over"; n++) {
         const obs = engine.observe(s), g = gameForRun(game, s.run), legal = legalActions(g, s);
-        for (const l of obs.legal) said.add(didBy(engine, obs, l.key).did);
-        const next = engine.step(s, (s.screen.screen === "encounter" && r.below(12) > 0 ? greedyPolicy(r, legal, s, g) : legal[r.below(legal.length)]!).key);
+        for (const l of obs.legal) said.add(didBy(engine, obs, l.key as never).did);
+        const next = engine.step(s, (s.screen.screen === "encounter" && r.below(12) > 0 ? greedyPolicy(r, legal, s, g) : legal[r.below(legal.length)]!).key as never);
         if (!next.ok) throw new Error(next.reason);
         s = next.state;
       }

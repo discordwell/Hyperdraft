@@ -469,7 +469,7 @@ export class Tips {
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
    * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
    * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up); and so does
-   * one on the control whose own words they are. Regression (Only Skating by finger, 2026-12-24): RIDE ON was held to read
+   * one on the control whose own words they are. Regression (by finger, 2026-12-24): a control was held to read
    * it, and the tap that then pressed it only closed the words.
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole

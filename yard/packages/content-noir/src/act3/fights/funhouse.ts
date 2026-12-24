@@ -40,7 +40,7 @@ export const funhouse: Fight = {
     scene: { name: "The House of Mirrors", pattern: cycle([], [...waits, trade] as unknown as NonEmpty<ActionDef>) },
     beats: [
       together(
-        step(DOOR, "Which one is the door", [symbols(6, "lens", "key")], { at: 0.2, pose: "lens" }),
+        step(DOOR, "Which one is the door", [symbols(6, "lens", "key")], { at: 0.2, pose: "lens", subject: { thing: "the first mirror", at: { x: 0.27, lift: 0.2 } } }),
         step("break_the_rest", "Break the rest", [symbols(6, "boot", "key")], { at: 0.3, pose: "boot" }),
       ),
     ],

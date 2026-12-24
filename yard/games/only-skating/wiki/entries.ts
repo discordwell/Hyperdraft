@@ -4,7 +4,7 @@
 // words with their rules in terms.ts, and every number here is read from the game.
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, enemyId, goldRange } from "../../../packages/core/src/index.ts";
+import { cardTextAt, caseId, enemyId, goldRange } from "../../../packages/core/src/index.ts";
 import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -217,7 +217,7 @@ const LOOKS: Readonly<Record<string, string>> = {
 const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep"];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
-const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases.a4_park.name };
+const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
 
 const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
 const NUMBER = /\d+|\b(?:one|two|three|four|five|six)\b/g;

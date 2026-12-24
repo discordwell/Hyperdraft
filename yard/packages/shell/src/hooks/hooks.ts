@@ -16,6 +16,7 @@ import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
 import { gestureFor } from "../app/gesture.ts";
 import { isGuarded, isGuarding } from "../ui/click.ts";
+import { designPoint, drags, pointerFor } from "../ui/drag.ts";
 import { handMoving } from "../ui/hand/moves.ts";
 import { numbersMoving } from "../ui/numbers.ts";
 import { allSettled, wouldTake } from "../ui/settle.ts";
@@ -212,6 +213,12 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const at = performance.now();
       if (p === undefined) return !isGuarding(at) && (store.settling === null || allSettled(store.settling, document, at));
       return !isGuarded({ ...p, at }) && (store.settling === null || wouldTake(store.settling, document.elementFromPoint(p.x, p.y), at));
+    },
+    holding: (to) => {
+      const s = drags.get();
+      if (s === null) return to;
+      const [o, u] = [designPoint(0, 0), designPoint(1, 0)], p = pointerFor(s, designPoint(to.x, to.y)), k = 1 / (u.x - o.x);
+      return { x: (p.x - o.x) * k, y: (p.y - o.y) * k };
     },
     settle: async () => {
       store.settleNow();

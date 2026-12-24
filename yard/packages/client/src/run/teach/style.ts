@@ -8,5 +8,5 @@ export const TEACH_CSS = `
 .teach-kicker .teach-leave { margin: -6px -8px -6px 0; padding: 6px 8px; min-height: 0; background: none; border: 0; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .teach-row { gap: 8px; }
 [data-form="phone"] .teach-note p { font-size: var(--fs-md); }
-[data-form="phone"] .teach-kicker .teach-leave { margin: -14px -12px -14px 0; padding: 14px 12px; }
+.teach-out { position: absolute; top: 0; z-index: calc(var(--z-preview) + 1); }
 `;

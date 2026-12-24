@@ -176,7 +176,8 @@ describe("RIDE ON's number", () => {
     expect(of("falls")).toBeGreaterThan(0);
     expect(hits + of("closes") + of("falls")).toBe(lost);
     // The hits stand over whoever deals them, and what riding adds beside the price.
-    expect(face(s)).toMatchObject({ price: `−${lost}`, parts: [`closes ${of("closes")}`, `falls ${of("falls")}`, "energy 2"] });
+    expect(face(s).price).toBe(`−${lost}`);
+    expect([...face(s).parts].sort()).toEqual([`closes ${of("closes")}`, "energy 2", `falls ${of("falls")}`]);
     expect(rideLines(ride, s.run.hp, 0)).toEqual([`They hit you for ${hits}.`, `They close in for ${of("closes")}. It doubles each turn you don't land.`, `You wipe out: ${of("falls")} health.`, "Your next turn begins with 2 energy instead of 3."]);
   });
 

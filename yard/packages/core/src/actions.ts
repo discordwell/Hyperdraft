@@ -9,7 +9,7 @@ import type { Brand, CardId, CardUid, EnemyUid, FavorId, LeadId, RelicId } from 
 export type Action =
   // Encounter (rules 15, 21, 86)
   /**
-   * `target` is required exactly when the card targets an enemy (rule 71). `how`: whatever else the play names, in the
+   * `target` is required exactly when the card targets an enemy (rule 71) and one is there. `how`: whatever else the play names, in the
    * defining module's own text (mechanic.ts Plays), never empty: absent, the play names nothing more.
    */
   | { readonly t: "play"; readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }

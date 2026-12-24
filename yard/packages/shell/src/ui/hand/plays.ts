@@ -239,18 +239,21 @@ const past = (r: Rect, x: number, y: number): number => Math.hypot(Math.max(r.x 
 const SEAM = 4;
 
 /**
- * Where a dragged card is, at a point of the page: over one of its places, the last given first; over the hand (null);
- * just past a place that takes a slip (`Place.near`); over the open table (`TABLE`); or over nothing (null).
+ * Where a dragged card is, by the point of the page its middle is at (drag.ts `DragState`; an arrow's, by its own point):
+ * over one of its places, the last given first; else over the one at the height of the finger it hangs clear of (`low`); over
+ * the hand (null); just past a place (`reach`, `Place.near`), the nearest; over the open table (`TABLE`); or over nothing
+ * (null). Only a place that takes the card reaches past its edge, and only where the open table is none for it itself.
  */
-export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number): string | null {
-  for (const by of [0, SEAM]) {
-    for (let i = spots.length - 1; i >= 0; i--) {
-      const s = spots[i]!;
-      if (s.name !== TABLE && holds(s.rect, x, y, by)) return s.id;
+export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number, low: number | null = null, reach = SEAM): string | null {
+  const own = spots.filter((s) => s.name !== TABLE);
+  for (const at of low === null ? [y] : [y, low]) {
+    for (const by of [0, SEAM]) {
+      for (let i = own.length - 1; i >= 0; i--) if (holds(own[i]!.rect, x, at, by)) return own[i]!.id;
     }
   }
   if (holds(hand, x, y)) return null;
-  const close = spots.filter((s) => s.name !== TABLE && s.near !== undefined && holds(s.rect, x, y, s.near)).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y))[0];
+  const further = (s: Spot): number => Math.max(s.near ?? 0, own.length < spots.length || s.does.t === "shut" ? 0 : reach);
+  const close = own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y))[0];
   if (close !== undefined) return close.id;
   const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
   return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;
