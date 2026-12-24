@@ -37,8 +37,8 @@ export const TURN = { goes: 90, comes: 190 } as const;
 /** She sails for so long, ms as drawn: long enough for each day's light to be seen to go while she is still on her way, three days in less than twice the time of one, and the whole way is never long (asked for so, 2026-12-24). */
 const DAY = 960, MORE = 380, WAY = 2300;
 export const sails = (days: number): number => (days <= 0 ? 0 : Math.min(DAY + MORE * (days - 1), WAY));
-/** And so long she lies there before the page goes on. */
-export const ARRIVED = 120;
+/** The page goes on so long before she lies still, ms as drawn: it takes some pictures to be there, and she grows into it as she arrives, in the same movement (asked for so, 2026-12-24). */
+export const EARLY = 100;
 /** How far along her way she is, 0 to 1, after so much of its time: she is heavy, sets out slowly and comes to rest where she goes. */
 export const along = (t: number): number => t * t * (3 - 2 * t);
 /** When she passes the stroke of each of so many days: it lies in the middle of its day. ms as drawn, from the moment she sets out. */

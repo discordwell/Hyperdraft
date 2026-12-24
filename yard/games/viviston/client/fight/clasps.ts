@@ -1,6 +1,8 @@
 // Her hands on what they hold: one that is brought to something closes, and only then does it count; as the turn ends all of a ship's draw together on it, and
 // the hull gives. The last grip that catches a ship is the same once more and harder. Where each palm is follows from this; the fingers are the arms' own.
 
+/** Of the time a ship is dragged past one bay in, so much is gone as it is over the rib. */
+export const CROSSES = 0.6;
 /** Seconds until the fingers are shut, and between two notches of a ring as it fills. */
 export const SHUTS = 0.15; const NOTCH = 0.035;
 /** Seconds after the hull has given until nothing of it is left to be seen; and for how long everything stays pressed before it springs back. */

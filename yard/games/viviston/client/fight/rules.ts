@@ -203,7 +203,7 @@ function decks(s: State): State[] {
 const nexts = new WeakMap<Fight, Next | null>();
 function begins(f: Fight): Next | null {
   if (f.over !== null || rules.ends(f).state.over !== null) return null;
-  const all = decks(state(f)).map((s) => { const it = step(door.known, s, "end"), at = it.state as unknown as Fight, came = new Set((it.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : []))); return { at, ask: door.ask(it.state), came: came.size, stay: at.arms.reduce((n, a) => n + (came.has(a.id) ? 0 : rules.places(a)), 0) }; });
+  const all = decks(state(f)).map((s) => { const it = step(door.known, s, "end"), at = it.state as unknown as Fight, now = /* what is on a card is not what it takes: a hand in tow takes none */ new Engine(door.known, it.state), came = new Set((it.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : []))); return { at, ask: door.ask(it.state), came: came.size, stay: it.state.arms.reduce((n, a) => n + (came.has(a.id) ? 0 : now.placesOf(a)), 0) }; });
   /** What every one of them says; null: they do not agree. */
   const sure = <T>(of: (q: (typeof all)[number]) => T): T | null => { const [one, ...more] = all.map(of); return one !== undefined && more.every((x) => x === one) ? one : null; };
   if (sure(({ at }) => at.over) !== null) return null;
