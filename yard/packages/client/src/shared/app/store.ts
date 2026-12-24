@@ -101,8 +101,6 @@ export type Hub =
 export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number } | { readonly phase: "act" }) & {
   /** Settings' PROLOGUE: the panels again over the run, which goes on where it was after them. */
   readonly replay?: true;
-  /** A run begun straight from the end of the last, or as a witness tells it: black, then the run, with no act's card between. */
-  readonly straight?: true;
 };
 
 /** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
@@ -655,7 +653,8 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.morning = null;
-    if (beats && straight) this.prologue = { phase: "black", straight: true };
+    // The next run from the end of the last has no opening again: the case's name and the hand.
+    if (beats && straight) this.goesIn();
     else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
       // the fight with the case's name over it; a fixture or a lesson goes straight to the fight.
@@ -705,23 +704,25 @@ export class Store {
     if (p === null || s === null) return;
     const replay = p.replay === true;
     const panels = replay || s.profile.introSeen < INTRO_VERSION ? PROLOGUE_PANELS : 0;
-    const bare = replay || p.straight === true;
-    const more = { ...(replay ? { replay: true as const } : {}), ...(p.straight === true ? { straight: true as const } : {}) };
+    const more = replay ? { replay: true as const } : {};
     let next: Prologue | null;
     if (p.phase === "freeze") next = { phase: "black" };
     else if (toCard || p.phase === "act") next = null;
     // A profile that has seen the intro still gets Act 1's card after black (VOICE.md, the act card; BUILD-WORDS W3: Act 1
     // goes from the act card to its cold open): the words build's lookers (2026-12-09) found a second run with no card.
-    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : bare ? null : { phase: "act" };
+    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : replay ? null : { phase: "act" };
     // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
-    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
+    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
     if (!replay && ((next?.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) || (toCard && p.phase === "panel"))) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && !replay) {
-      this.nameTheCase();
-      this.dealFirst();
-    }
+    if (next === null && !replay) this.goesIn();
     this.emit();
+  }
+
+  /** The run's first case is before him: its name stands over it a moment, and the hand is dealt. */
+  private goesIn(): void {
+    this.nameTheCase();
+    this.dealFirst();
   }
 
   /** The run's first hand is dealt as its opening lifts (opening.ts), where anything moves. */
@@ -1013,7 +1014,7 @@ export class Store {
     this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
   }
 
-  /** Begins here a run asked for on this page, or on the one before it (newest.ts). `again`: from a run's end, straight in on the black. */
+  /** Begins here a run asked for on this page, or on the one before it (newest.ts). `again`: from a run's end, straight into its first case. */
   beginAsked(run: NextRun): void {
     this.newRun(run.difficulty, { straight: run.again, tuning: run.variant });
   }
@@ -1060,10 +1061,14 @@ export class Store {
     this.askFor({ difficulty: run.difficulty, variant: run.tuning?.name ?? null, again: true });
   }
 
-  /** The next witness is called: a run on Hard as they tell it, or as Augie does (null). */
-  callWitness(tuning: TuningName | null): void {
-    const own = this.pageVariant ?? defaultTuning(this.deps.game);
-    this.askFor({ difficulty: "hard", variant: tuning ?? own, again: true });
+  /** REGULAR or HARD on the page a run ended on: as Augie tells it. */
+  next(difficulty: Difficulty): void {
+    this.askFor({ difficulty, variant: this.pageVariant ?? defaultTuning(this.deps.game), again: true });
+  }
+
+  /** The next witness is called: a run on Hard as they tell it. */
+  callWitness(tuning: TuningName): void {
+    this.askFor({ difficulty: "hard", variant: tuning, again: true });
   }
 
   /** The witnesses laid out on a page have been called by name, `first` with a word from Strand. */

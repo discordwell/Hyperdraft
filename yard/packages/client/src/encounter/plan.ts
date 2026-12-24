@@ -20,16 +20,17 @@ import { stepsOf } from "./beats.ts";
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
 
 /**
- * The move an actor's chips draw. With a spend staged, only one that lands: none for an actor gone first or a case
- * that closes first (the task of 2026-12-04: "a closing spend clears every chip that will not land"). With nothing
- * staged, rule 155's view: an action that would do nothing shows its glyph dashed with 0 and why. One just in (rule 54)
+ * The move an actor's chips draw. One that comes to nothing, the actor gone first or the case closed first, is drawn as
+ * the pause (chips.ts `pause`), the same with a spend staged and without (2026-12-24; before, a staged spend cleared its
+ * chips, the task of 2026-12-04); of one who is not here yet nothing is drawn then. One just in (rule 54)
  * lands nothing in the coming enemy turn: while he stands to act in the turn after, staged or not, his move is that
  * turn's, drawn behind the just-in mark (ChipRow), so an arrival a spend brings in walks in with it.
  */
 export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   if (a.intent === null) return null;
   if (a.justIn && a.intent.nothing === null) return a.intent;
-  return sp.staged && !a.acts ? null : a.intent;
+  if (!sp.staged || a.acts) return a.intent;
+  return a.arrival !== null ? null : a.intent.nothing !== null || a.intent.hesitate ? a.intent : { ...a.intent, nothing: sp.plan.closes ? "closes" : "falls" };
 }
 
 /** Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes him Hesitate. */
