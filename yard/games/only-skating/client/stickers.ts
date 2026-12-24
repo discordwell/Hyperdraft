@@ -149,8 +149,10 @@ ${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }
-/* One she can't play this turn whatever she pays has its picture out. */
-[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.45); }
+/* One of her hand she cannot pay goes dark as a whole, looked at or not (the owner's sheet, 2026-12-24: these two numbers). */
+${CARD}:is([data-card-zone="hand"], [data-card-zone="peek"]):has(.card-cost[data-playable="false"]) { filter: saturate(0.45) brightness(0.6); }
+/* One she can't play this turn whatever she pays has its picture out besides. */
+[data-roped] ${CARD} .card-window { filter: grayscale(1) brightness(0.75); }
 [data-roped] ${CARD} .card-text > div { opacity: 0.55; }
 ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }

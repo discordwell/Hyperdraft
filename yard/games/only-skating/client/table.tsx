@@ -68,8 +68,7 @@ export const COUNTERS_W = 150;
 const END = STICKER_W + 12 + 56 + 8;
 /** On a narrow page UNDO stands over the sticker: her hand has the room beside them, about the page's middle. */
 export const endW = (wide: number): number => marginOf(wide, false) + (wide < NARROW ? STICKER_W + 8 : END);
-/** The slots the hand always lays, and a slot's size: a card's. */
-export const SLOTS = 5;
+/** A card's size in the hand, and what stands between two. */
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /**
  * The most a slot grows to where the row has the room (hand-row.ts): the owner's window, 1728 by 934,
@@ -587,8 +586,8 @@ const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
-/** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn; one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
-export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172, least: SLOTS };
+/** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172 };
 /** The same in a fight's layout, about the page's middle. */
 export const handRules = (l: Pick<FightLayout, "hand" | "stage">): HandRules => ({ ...HAND_ROW, middle: l.stage.w / 2 - l.hand.x });
 

@@ -124,15 +124,18 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
 }
 
 /**
- * How large a foe's health is sprayed on the stone, in px. On a desk its bar lies under it, so that the two end over the
- * landing's sign (line.tsx `landRect`); `low`: a sign of three rows, which begins higher.
+ * How large a foe's health is sprayed on the stone, in px: 46 on a page of 1728, and 36 where a crowd's columns are
+ * narrow (`low`: a landing's sign of three rows, which begins higher; line.tsx `landRect`).
  */
-export const foeFigures = (high: number, wide: number, phone: boolean, low = false): number => (phone ? (wide < 100 ? 24 : 32) : (low ? 36 : 42) * (high / STONE));
+export const foeFigures = (high: number, wide: number, phone: boolean, low = false): number => (phone ? (wide < 100 ? 24 : 32) : (low ? 31.5 : 40) * (high / STONE));
+
+/** A foe's bar beside that number on a desk: how high and at most how wide it is, the gap before it, his shield over its left end, and how far down the stone the two stand, in the px of a stone `STONE` high. */
+const BAR = { high: 26, low: 23, most: 143, gap: 7, shield: 35, feet: 41.5, feetLow: 35 } as const;
 
 /**
- * A foe's health on the stone under him (sheet.ts): its number as hers is sprayed there, on a desk under his very middle, with
- * his Block before it, what stands on him after it and its bar under them; on a phone the bar is beside it, where the
- * landing's sign comes. On a desk the sign has the stone below them (line.tsx `landRect`).
+ * A foe's health on the stone under him (sheet.ts), his column centred under his feet: its number as hers is sprayed there,
+ * and beside it the red bar, on one foot over the landing's sign (line.tsx `landRect`). What is stuck to him stands over the
+ * bar and his Block's shield over its left end, and neither takes anything of it. On a phone the sign comes where the bar is.
  */
 export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number; /** One of this fight's signs has three rows: every foe's health stands as high as his whose has. */ readonly low?: boolean; /** What the landing pointed at leaves him, where it runs on to him. */ readonly then?: number | undefined }) {
   const { high, wide: across, low, then, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
@@ -143,15 +146,17 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high
       <Num now={String(p.hp)} would={written(then)} by={HP_THEN.by} ink={wayInk(p.hp, then, "more")} size={HP_THEN.size * px} attrs={{ "data-value-of": valueField.hp(p.figure) }} />
     </span>
   );
+  const by = high / STONE, bar = Math.min(BAR.most * by, wide - String(p.hp).length * 0.4 * px - (BAR.gap + 8) * by);
+  const at = phone ? { "--foe-bar": "17px" } : { "--foe-bar": `${Math.round((low ? BAR.low : BAR.high) * by)}px`, "--foe-wide": `${Math.round(bar)}px`, "--foe-gap": `${BAR.gap * by}px`, "--foe-feet": `${Math.round((low ? BAR.feetLow : BAR.feet) * by)}px`, "--foe-shield": (BAR.shield * by) / (30 * u) };
   // On a phone, with Block and no room beside the number for its shield too: the shield stands with the bar (sheet.ts `TIGHT`).
   const tight = phone && p.block > 0 && wide - String(p.hp).length * 0.4 * px < MARK.shield * u;
   return (
-    <span {...(tight ? { "data-tight": "" } : {})} style={{ display: "contents", ["--foe-bar" as string]: `${phone ? 15 : Math.round((low ? 8 : 9) * (high / STONE))}px` }}>
+    <span {...(tight ? { "data-tight": "" } : {})} style={{ display: "contents", ...(at as CSSProperties) }}>
       <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
     </span>
   );
 }
-/** What a mark on a foe and his Block's shield take beside his number with the gap before them, in a mark's own unit, and the least of that. */
+/** What a mark on a foe and his Block's shield take over his bar with the gap before them, in a mark's own unit, and the least of that. */
 const MARK = { w: 48, shield: 44, least: 0.72 } as const;
-/** What a foe's marks and his Block's shield take beside his number at the size they are drawn at where there is room, in px. */
+/** What a foe's marks and his Block's shield take beside his number, over his bar, at the size they are drawn at where there is room, in px. */
 export const besideHealth = (p: { readonly statuses: readonly unknown[]; readonly block: number }): number => p.statuses.length * MARK.w + (p.block > 0 ? MARK.shield : 0);

@@ -13,7 +13,7 @@ type Group = ReturnType<Kit['pin']>;
 
 /** Each piece's paint: its kind's own ink, sixty winters worn. */
 const DYE: Readonly<Record<Kind, number>> = { spin: 0xcfa83f, grind: 0xc87f3c, hands: 0x8fae5c, flip: 0x5f9bcf };
-const CONCRETE = 0x8b908c, FACE = 0xa9ada4, BROKEN = 0x5d625f;
+const CONCRETE = 0x8b908c, FACE = 0xa9ada4, TREAD = 0xc9ccc0, BROKEN = 0x5d625f;
 
 /** The edge it was torn out along: lumps of what it stood on, and the iron that was in it. */
 function torn(p: Group, w: number, y: number, r: () => number): void {
@@ -49,13 +49,15 @@ const PIECE: Readonly<Record<Kind, (p: Group, r: () => number) => void>> = {
     box(p, CONCRETE, 0, -210, 0, 296, 27, 92); box(p, FACE, 0, -196.5, 0, 290, 3, 88);
     torn(p, 144, -222, r);
   },
-  // Six stairs with the paint still on their edges.
+  // Six stairs with the paint still on their edges, turned so that one could walk up them.
   hands(p, r) {
-    slings(p, [[-116, -96], [104, -190]]);
-    const n = 6, w = 262, h = 126, steps: XY[] = [[-w/2, -222], [-w/2, -222+h]];
-    for (let i = 0; i<n; i++) { const x = -w/2+w*(i+1)/n, y = -222+h*(n-i)/n; steps.push([x, y], [x, y-h/n]); }
-    plate(p, CONCRETE, steps, -44, 88, 0);
-    for (let i = 0; i<n; i++) { const x = -w/2+w*(i+.5)/n, y = -222+h*(n-i)/n; box(p, FACE, x, y, 0, w/n, 3, 90); box(p, DYE.hands, x+w/n/2-5, y+.6, 0, 11, 4.4, 92); box(p, DYE.hands, x+w/n/2+.6, y-7, 0, 2, 13, 92); }
+    slings(p, [[-108, -92], [112, -176]]);
+    const b = group(p, 0, -222); b.rotation.set(.3, -.62, 0);
+    const n = 6, w = 272, h = 132, deep = 130, steps: XY[] = [[-w/2, 0], [-w/2, h]];
+    for (let i = 0; i<n; i++) { const x = -w/2+w*(i+1)/n, y = h*(n-i)/n; steps.push([x, y], [x, y-h/n]); }
+    plate(b, CONCRETE, steps, -deep/2, deep, 0);
+    for (let i = 0; i<n; i++) { const x = -w/2+w*(i+.5)/n, y = h*(n-i)/n; box(b, TREAD, x, y, 0, w/n, 3, deep+2); box(b, DYE.hands, x+w/n/2-6, y+.8, 0, 13, 4.6, deep+4); box(b, DYE.hands, x+w/n/2+.8, y-h/n/2, 0, 2.4, h/n, deep+4); }
+    box(b, DYE.hands, -w/2+7, h+1, 0, 15, 4, deep+4);
     torn(p, 128, -222, r);
   },
   // A little halfpipe on its ribs, both lips worn bright.

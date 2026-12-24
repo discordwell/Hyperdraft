@@ -1421,6 +1421,13 @@ export type Skin = {
   /** The game's own tokens, installed as `--game-<name>` custom properties. */
   readonly game: Readonly<Record<string, string>>;
   readonly card?: CardSlots;
+  /** How the game's explanations (ui/Tip.tsx) differ from the shell's. */
+  readonly tips?: {
+    /** `false`: none says how the mouse holds it. */
+    readonly sayHold?: false;
+    /** `"beside"`: a card's word is explained beside the whole card, on the side towards the page's middle (`placeOff`), where it otherwise keeps clear of the word's own sentence alone. */
+    readonly cardWord?: "beside";
+  };
   /**
    * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
    * (app/turn.ts). The title that stands before the script has them too. Colours by `var(--…)` alone.

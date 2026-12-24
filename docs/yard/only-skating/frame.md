@@ -277,7 +277,8 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
     What is left between him and it he steps most of the way after, as far as nobody comes to stand in another (`stepped` in `client/table.tsx`).
 - **The grid** (2026-12-23) is `client/margins.ts`: one margin for every edge of every page (26 px; 16 under 1300 wide; 12 on a phone), one top line, and
-  where the wall ends. The hand lies about the page's middle, a foe's number and his bar under his own, and all of them at one height. The sum is not
+  where the wall ends. The hand lies about the page's middle however few cards it is, a foe's number with his red bar beside it under his own, and all
+  of them at one height; what is stuck to him stands over the bar and takes nothing from it. The sum is not
   on the page while no card is on the line. `client/test/margins.test.tsx` holds the edges and the middles.
 - **What an end of the turn does is seen before it is pressed.** With the pointer on RIDE ON the line shows what Decay leaves of it, the cards that go stand
   grey, and a foe who loses his turn wears that sign alone. On a LAND, a hit that runs on is seen on the next man's own number.

@@ -3,7 +3,7 @@
 // before the half came off, a part for sale, and the card of the deck taken out: a tile that opens the deck over the
 // page (`TakeOutDeck`), where one is looked at and only then paid for, with a way back that costs nothing.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import type { CardFaceView, CardView, FenceView } from "../../../packages/core/src/index.ts";
 import { shelfParts } from "../../../packages/core/src/index.ts";
@@ -94,8 +94,14 @@ export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
   return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={p.fit} left /> }, take: buy(p.price), ...short(p.key, p.price) };
 }
 
-/** What a price says when pointed at: what buying takes, or that her coin does not reach it. */
-export const priceLine = (can: boolean): string => (can ? "Buying it takes this much of your coin." : "You don't have the coin for it yet, or it's gone.");
+/** What a price says when pointed at: what buying takes, or that her coin does not reach it. What is sold has no price any more: its place says so (`Sold`). */
+export const priceLine = (can: boolean): string => (can ? "Buying it takes this much of your coin." : "Too dear for now.");
+
+/** The place of a thing bought, kept empty so that nothing on the shelf moves. */
+export function Sold(props: { readonly style: CSSProperties }) {
+  const tip = useTip({ title: "Sold", line: "" }, { focusable: false });
+  return <span {...tip} data-sold="" role="img" aria-label="Sold" style={{ boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5, ...props.style }} />;
+}
 
 /** The coin and a number, and before it what the thing would have cost where the half is off. */
 function Coin(props: { readonly n: number; readonly full?: number | undefined; readonly px?: number }) {
@@ -157,7 +163,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly form: "desk"
   const t = PART_TILE[props.form];
   const box = { flex: "1 1 0", minWidth: 0, maxWidth: t.most, boxSizing: "border-box" } as const;
   // A part bought is gone from the cart, its place kept.
-  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ ...box, border: "var(--stroke) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
+  if (part.sold) return <Sold style={box} />;
   return (
     <LookAt at={shelfName.part(part.relic)} label={`${part.name}: ${part.text}`} tip={{ title: `${part.name}: ${part.price} coin`, line: priceLine(part.key !== null) }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ ...box, display: "flex", alignItems: "center", gap: t.gap, padding: t.pad, textAlign: "left", whiteSpace: "normal" }}>
       <span aria-hidden="true" style={{ width: t.art, height: t.art, flex: "none" }}>
