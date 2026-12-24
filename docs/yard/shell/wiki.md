@@ -115,6 +115,8 @@ A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx
 
 - the shelf with a tab for each section that has something in it, and the way back to the page
 - the lit page: each thing's name, and a short answer beside what is pointed at
+- the same page as a list, a press on the place over the shelf (`#/now`): each foe with its health, what it does now and next, the
+  hand, what is laid, and every sign that is there with its line. It says of a thing what the thing's own tooltip says of it
 - the line one types in, which finds by names, by looks and by whole questions
 - the lists of cards with their groups, costs, rarities and what they do; two cards held side by side; the upgraded side
 - a foe's page with its turns on Regular and on Hard, and the act's own place behind it

@@ -62,7 +62,7 @@ for (const [w, h] of [[390, 844], [430, 932], [360, 740]] as const)
 
     test("no page is wider than the phone, nothing on it is written small, and two cards stand in a row", async ({ page }) => {
       await open(page);
-      for (const at of ["/how", "/cards", "c:one", "/foes", "e:wolf", "/relics", "/events", "/words", "t:burn"]) {
+      for (const at of ["/now", "/how", "/cards", "c:one", "/foes", "e:wolf", "/relics", "/events", "/words", "t:burn"]) {
         await page.evaluate((at) => (window as unknown as Win).Tall.go(at), at);
         await page.waitForTimeout(60);
         const got = await page.locator(".wk-leaf").evaluate((leaf) => {
@@ -121,6 +121,19 @@ for (const [w, h] of [[390, 844], [430, 932], [360, 740]] as const)
       expect([small.y >= foot.y, small.y + small.height <= h]).toEqual([true, true]);
       await page.locator("[data-wk-home]").tap();
       expect(await place(page)).toBe(undefined);
+    });
+
+    test("the same place in the foot leads to the page as a list and back to it as it stands", async ({ page }) => {
+      await open(page);
+      const list = await box(page, "[data-wk-aslist]");
+      expect([list.x < 20, list.height >= 44]).toEqual([true, true]);
+      await page.locator("[data-wk-aslist]").tap();
+      expect(await place(page)).toBe("/now");
+      await expect(page.locator(".wk-nf-name")).toHaveText(["Wolf", "Crow"]);
+      await expect(page.locator(".wk-nowpage .wk-cardbox")).toHaveCount(5);
+      await page.locator("[data-wk-home]").tap();
+      expect(await place(page)).toBe(null);
+      await expect(page.locator("[data-wk-lit]")).toHaveCount(7);
     });
 
     test("what is asked takes the page, and what was pointed at gives way to it", async ({ page }) => {
