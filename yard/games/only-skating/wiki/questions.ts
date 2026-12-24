@@ -634,7 +634,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "one-kind-or-a-mix",
       q: "Should I play one kind of trick or a mix?",
       a: `Either works. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Look at what your parts want and go that way.`,
-      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What deck should I build?", "What kind of trick is best?"],
+      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What kind of trick is best?"],
     },
     {
       id: "own-symbol",
@@ -1185,6 +1185,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:draw-pile": [
+    {
+      id: "a-good-deck",
+      q: "What deck should I build?",
+      a: "One whose cards go together. Four that win: big spins, many free tricks, throw your Block, and one of each kind. Start from the best card or part you're offered early, and leave what doesn't go with it. Hints has the cards for each.",
+      also: ["What is the best deck?", "Best deck", "Best build", "What is a good deck?", "Which deck wins?", "What cards should I take?", "Which cards should I take?", "Which cards are good?", "What are the best cards?", "How do I build a deck?", "What should I build?", "What should my deck look like?", "Good decks"],
+    },
     {
       id: "what-i-start-with",
       q: "What is in my deck when I start?",
