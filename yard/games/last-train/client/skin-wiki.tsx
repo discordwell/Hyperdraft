@@ -24,7 +24,7 @@ const SKY_CSS = SKY === null ? "" : `background: linear-gradient(180deg, color-m
 const CSS = `
 .wk {
   --w-leaf: ${BOOK.leaf}; --w-deep: ${BOOK.deep}; --w-raise: ${BOOK.raise}; --w-line: ${INK.plumLight}; --w-ink: ${INK.bone}; --w-ink-2: ${INK.wash};
-  --w-paper: ${INK.bone}; --w-paper-2: ${BOOK.stub}; --w-paper-ink: ${INK.plumDeep}; --w-hot: ${INK.lemon}; --w-hot-ink: ${INK.plumDeep};
+  --w-paper: ${INK.bone}; --w-paper-2: ${BOOK.stub}; --w-paper-ink: ${INK.plumDeep}; --w-hot: ${INK.lemon}; --w-hot-ink: ${INK.plumDeep}; --w-sky-hot: ${PAINT.pink};
   --w-bad: ${DEVIL.light}; --w-badge: ${DEVIL.deep}; --w-badge-ink: ${INK.white}; --w-link: ${INK.brim}; --w-veil: ${BOOK.veil}; --w-veil-o: .74;
   --w-common: ${RARITY.plain}; --w-starter: ${RARITY.plain}; --w-uncommon: ${RARITY.uncommon}; --w-rare: ${RARITY.rare}; --w-boss: ${DEVIL.light}; --w-special: ${RARITY.plain};
   --w-head-weight: 800; --w-head-space: .01em; --w-lean: -10deg;
@@ -40,38 +40,45 @@ const CSS = `
 /* One dusk runs behind the whole shelf. The loaded tabs share a short piece of the painted
    flatcar, so their loads belong to one train instead of six toy boxes. */
 .wk .wk-rail { ${SKY_CSS} }
+.wk .wk-rail:not(:has(.lt-shelf-pic)) { background: var(--w-deep); }
 .wk .lt-shelf-pic { position: relative; display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
-.wk .lt-shelf-pic::before { content: ""; position: absolute; z-index: 0; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 78%, color-mix(in srgb, var(--w-hot) 38%, transparent), transparent 72%); pointer-events: none; }
+.wk .lt-shelf-pic::before { content: ""; position: absolute; z-index: 0; inset: 0; opacity: 0; background: linear-gradient(180deg, transparent 42%, color-mix(in srgb, var(--w-sky-hot) 58%, transparent) 72%, transparent 96%); pointer-events: none; }
+.wk .lt-shelf-pic::after { content: ""; position: absolute; z-index: 1; left: -30%; right: -30%; bottom: 19px; height: 2px; background: ${INK.steel}; box-shadow: 0 3px 0 var(--w-line); pointer-events: none; }
+.wk .lt-shelf-engine::after { left: 78%; right: -55%; }
+.wk .lt-shelf-caboose::after { left: -55%; right: 78%; }
 .wk .lt-shelf-flatcar { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
-.wk .lt-shelf-flatcar > img { position: absolute; left: 5%; bottom: 5px; width: 90%; height: auto; max-width: none; }
+.wk .lt-shelf-flatcar > img { position: absolute; left: 5%; bottom: 11px; width: 90%; height: auto; max-width: none; }
 .wk .lt-shelf-pic > img { position: absolute; z-index: 2; display: block; max-width: none; object-fit: contain; object-position: 50% 100%; }
 .wk .lt-shelf-engine > img, .wk .lt-shelf-caboose > img, .wk .lt-shelf-foe > img, .wk .lt-shelf-fitting > img, .wk .lt-shelf-event > img, .wk .lt-shelf-hint > img { z-index: 2; }
-.wk .lt-shelf-cardload { position: absolute; z-index: 3; left: 28%; top: 1px; width: 44%; height: 68%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(2deg); }
+.wk .lt-shelf-cardload { position: absolute; z-index: 3; left: 28%; top: 1px; width: 44%; height: 78%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(2deg); }
 .wk .lt-shelf-cardload > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .wk .lt-shelf-cardcost { position: absolute; z-index: 1; left: 2px; top: 2px; display: grid; place-items: center; width: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--w-hot); color: var(--w-hot-ink); font: 800 8px/1 var(--w-head); }
-.wk .lt-shelf-cardback { position: absolute; z-index: 2; left: 22%; top: 4px; width: 44%; height: 64%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(-8deg); }
+.wk .lt-shelf-cardback { position: absolute; z-index: 2; left: 22%; top: 4px; width: 44%; height: 74%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(-8deg); }
 .wk .lt-shelf-cardback > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.wk .lt-shelf-wordload { position: absolute; z-index: 3; left: 13%; top: 4px; width: 74%; height: 60%; display: grid; place-items: center; box-sizing: border-box; }
-.wk .lt-shelf-wordload .lt-flaps { display: flex; gap: calc(var(--u) * .09); }
+.wk .lt-shelf-wordload { position: absolute; z-index: 3; left: 13%; top: 0; width: 74%; height: calc(100% - 11px); display: grid; place-items: end center; box-sizing: border-box; }
+.wk .lt-shelf-wordload .lt-flaps { display: flex; align-items: end; gap: calc(var(--u) * .09); }
 .wk .lt-shelf-wordload .lt-flap { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--u); height: calc(var(--u) * 1.36); border: 1px solid ${INK.plum}; border-radius: calc(var(--u) * .09); background: linear-gradient(color-mix(in srgb, ${INK.white} 5.5%, ${INK.plumDeep}) 50%, ${INK.plumDeep} 50%); color: ${INK.bone}; font-family: var(--w-head); font-weight: 800; font-style: italic; font-size: calc(var(--u) * 1.12); line-height: 1; overflow: hidden; }
 .wk .lt-shelf-wordload .lt-flap > i { grid-area: 1 / 1; font-style: inherit; }
 .wk .lt-shelf-wordload .lt-flap[data-c]::before, .wk .lt-shelf-wordload .lt-flap > i::before { content: attr(data-c); }
 .wk .wk-tab.wk-on .lt-shelf-pic { filter: drop-shadow(0 0 7px var(--w-hot)); }
-.wk .wk-tab.wk-on .lt-shelf-pic::before { opacity: .32; }
+.wk .wk-tab.wk-on .lt-shelf-pic::before { opacity: .78; }
 .wk .wk-tab.wk-on .wk-pic:has(.lt-shelf-pic) { transform: none; }
 .wk .wk-tab:hover .wk-pic:has(.lt-shelf-pic) { transform: none; }
-.wk .lt-shelf-small .lt-shelf-wordload { font-size: 9px; border-width: 1px; }
+.wk .lt-shelf-small .lt-shelf-wordload { font-size: 9px; }
 .wk .lt-shelf-small .lt-shelf-cardload, .wk .lt-shelf-small .lt-shelf-cardback { border-width: 1px; padding: 1px; }
 .wk .lt-shelf-small .lt-shelf-cardcost { width: 6px; font-size: 6px; }
 .wk .wk-tabs { background: none; }
-.wk .wk-tab { flex: 1 1 0; }
-.wk .wk-tab { background: linear-gradient(180deg, transparent 0 calc(100% - 30px), var(--w-deep) calc(100% - 30px)); }
-.wk .wk-tab:has(.wk-pic)::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; bottom: 27px; height: 3px; background: ${INK.steel}; box-shadow: 0 4px 0 var(--w-line), 0 5px 0 var(--w-raise); pointer-events: none; }
-[data-form="phone"] .wk-tab:has(.wk-pic)::after { bottom: 20px; height: 2px; box-shadow: 0 3px 0 var(--w-line); }
+.wk .wk-tab { flex: 1 1 0; overflow: hidden; background: linear-gradient(180deg, transparent 0 calc(100% - 30px), var(--w-deep) calc(100% - 30px)); }
+.wk .wk-tab:last-child { background: linear-gradient(180deg, transparent 0 calc(100% - 24px), var(--w-deep) calc(100% - 24px)); }
+.wk .wk-tab:has(.wk-pic) .wk-pic:has(.lt-shelf-pic) { overflow: visible; }
+.wk .wk-tab:has(.wk-pic)::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; bottom: 33px; height: 3px; background: ${INK.steel}; box-shadow: 0 4px 0 var(--w-line), 0 5px 0 var(--w-raise); pointer-events: none; }
+[data-form="phone"] .wk-tab:has(.wk-pic)::after { bottom: 26px; height: 2px; box-shadow: 0 3px 0 var(--w-line); }
 [data-form="tall"] .wk-tabs { background: var(--w-deep); }
-[data-form="tall"] .wk-tab { background: var(--w-deep); }
-[data-form="tall"] .wk-tab { flex: 1 0 auto; }
-[data-form="tall"] .wk-tab:has(.wk-pic)::after { bottom: 10px; height: 2px; box-shadow: 0 3px 0 var(--w-line); }
+[data-form="tall"] .wk-tab { flex: 1 0 auto; background: var(--w-deep); }
+[data-form="tall"] .wk-tab:last-child { background: var(--w-deep); }
+[data-form="tall"] .wk-tab:has(.wk-pic)::after { bottom: 27px; height: 2px; box-shadow: none; }
+[data-form="tall"] .lt-shelf-pic::after { bottom: 10px; }
+[data-form="tall"] .lt-shelf-flatcar > img { bottom: 2px; }
 [data-form="desk"] .wk-rail { overflow: hidden; }
 `;
 
@@ -164,15 +171,16 @@ function shelfUrl(key: string): string | null {
   return figureUrl(key, "idle") ?? art.picture(key);
 }
 
-function paintedStyle(key: string, w: number, h: number, x = 0, y = 0): CSSProperties | null {
+function paintedStyle(key: string, w: number, h: number, x = 0, y = 0, anchor: "center" | "start" = "center"): CSSProperties | null {
   const id = paintedId(key), sheet = id === null ? null : figureSheet(id, "idle");
   if (sheet === null) return null;
   const [l, t, r, b] = sheet.box, scale = Math.min(w / (r - l), h / (b - t));
-  return { position: "absolute", width: sheet.w * scale, height: sheet.h * scale, left: x + w / 2 - ((l + r) / 2) * scale, top: y + h / 2 - ((t + b) / 2) * scale, maxWidth: "none" };
+  const left = anchor === "start" ? x + ((l + r) / 2) * scale - w / 2 : x + w / 2 - ((l + r) / 2) * scale;
+  return { position: "absolute", width: sheet.w * scale, height: sheet.h * scale, left, top: y + h / 2 - ((t + b) / 2) * scale, maxWidth: "none" };
 }
 
-function Painted(props: { readonly keyName: string; readonly w: number; readonly h: number; readonly x?: number; readonly y?: number }) {
-  const url = shelfUrl(props.keyName), style = paintedStyle(props.keyName, props.w, props.h, props.x, props.y);
+function Painted(props: { readonly keyName: string; readonly w: number; readonly h: number; readonly x?: number; readonly y?: number; readonly anchor?: "center" | "start" }) {
+  const url = shelfUrl(props.keyName), style = paintedStyle(props.keyName, props.w, props.h, props.x, props.y, props.anchor);
   if (url === null) return null;
   if (style !== null) return <Picture url={url} style={style} />;
   if (props.keyName.startsWith("relic/")) return <Picture url={url} style={{ position: "absolute", left: "10%", top: 0, width: "80%", height: `${props.h}px`, maxWidth: "none", objectFit: "contain" }} />;
@@ -211,16 +219,21 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
     );
   }
   if (shelf.kind === "engine" || shelf.kind === "caboose") {
+    const compactScale = props.w < 40;
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
-        <Painted keyName={shelf.key} w={shelf.kind === "engine" ? props.w * 1.55 : props.w} h={props.h - 5} />
+        {shelf.kind === "engine" ? (
+          <Painted keyName={shelf.key} w={props.w * 2.3} h={props.h - 2} y={compactScale ? 0 : -9} anchor="start" />
+        ) : (
+          <Painted keyName={shelf.key} w={props.w * 1.4} h={compactScale ? props.h - 2 : props.h - 11} />
+        )}
       </span>
     );
   }
   if (shelf.kind === "event") {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
-        <Painted keyName={shelf.key} w={props.w} h={props.h - 5} />
+        <Painted keyName={shelf.key} w={props.w * 1.6} h={props.w < 40 ? props.h - 2 : props.h - 11} />
       </span>
     );
   }
