@@ -872,6 +872,8 @@ export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock
   const b = m.local.brought ?? null;
   const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
   if (paid !== null) told.add(paid);
+  // Gone back to: what came here has come.
+  if (m.shell.back === true) return;
   const factor = speedFactor[m.shell.settings.speed];
   const app = appOf();
   if (levelOf(m.shell.settings.motion) === "off" || factor === 0 || app === null) return paid === null ? undefined : heardOnly(paid);

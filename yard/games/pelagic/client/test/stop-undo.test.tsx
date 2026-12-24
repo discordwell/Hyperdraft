@@ -79,8 +79,8 @@ describe("what she chose at a stop", () => {
     expect(kept.size).toBeGreaterThan(0);
   });
 
-  it("is given back one press a step after the page is left, and no more once she has set out", () => {
-    const store = storeOf(come(STOP.shop));
+  it.each([["Regular", 3], ["Hard", 0]] as const)("on %s is given back one press a step after the page is left, and %i steps once she has set out", (on, left) => {
+    const store = storeOf(on === "Hard" ? HARD(come(STOP.shop)) : come(STOP.shop));
     const was = [store.obs()];
     const buy = keys(store).find((k) => k.startsWith("buyCard:"))!;
     for (const key of [buy, keys(store).find((k) => k.startsWith("mech:fall:practice:"))!, "leaveFence"]) {
@@ -96,7 +96,7 @@ describe("what she chose at a stop", () => {
     press(store, buy);
     press(store, "leaveFence");
     press(store, keys(store).find((k) => k.startsWith("travel:"))!);
-    expect(store.getSnapshot().shell.undoDepth).toBe(0);
+    expect(store.getSnapshot().shell.undoDepth).toBe(left);
   });
 
   it("puts one thing bought back on its shelf, and leaves a practice with the card it was paid for", () => {
@@ -170,5 +170,28 @@ describe("UNDO between two hunts", () => {
     expect(farWords({ to: { stop: "the map" }, before: "Go to the shop" }, "travel:1a", "yet")).toBe("Back to the map, before you chose where to go.");
     expect(farWords({ to: turn, before: "Play Krill" }, "play:7", "yet")).toBe("Back to turn 3: before Play Krill.");
     expect(farWords(null, null, "boss")).toMatch(/last boss stays beaten/);
+  });
+
+  it("right after a boss on Regular stands dimmed and says why, and is on no page where nothing was done yet", () => {
+    const store = storeOf(EACH_PAGE["a boss's keepsakes"]());
+    expect(undoOn(store, DESK)).toBeUndefined();
+    store.nothingToUndo = () => "boss";
+    expect(undoOn(store, DESK)).toMatch(/ disabled=/);
+  });
+});
+
+// The owner, 2026-12-24 (the way back): "a page that plays a film as it opens must not play it again on the way back."
+// Regression: the cards of a hunt that was won rose again, and their animals swam out of the hunter once more.
+describe("a page she went back to", () => {
+  it.each(["a boss's keepsakes", "three cards to take"] as const)("%s: all of it is in its place", (what) => {
+    const store = storeOf(EACH_PAGE[what]());
+    store.setSettings({ speed: "normal" });
+    const snap = store.getSnapshot(), Page = client.views.reward;
+    const still = (back: boolean): boolean => {
+      const model = { ...snap.model, shell: { ...snap.model.shell, back } };
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: DESK }, createElement(Page, { model, box: DESK, send: () => null }))));
+      return tagsWith(html, { "data-won-page": "" })[0]!.includes("data-still");
+    };
+    expect([still(false), still(true)]).toEqual([false, true]);
   });
 });

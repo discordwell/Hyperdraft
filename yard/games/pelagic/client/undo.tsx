@@ -196,11 +196,22 @@ export function roadUndo(m: Model, box: DesignBox): Rect {
   return { x: box.size.w - PHONE.edge - w, y: box.size.h - Math.max(PHONE.gap, sand) - h, w, h };
 }
 
-/** UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back. A page of practices with BACK has none: its stones fill that side. */
+/** No page between two hunts has the shell's UNDO: ours stands there, or BACK does its work. */
+function Owned(): null {
+  useOwnUndo();
+  return null;
+}
+
+/**
+ * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back, and right
+ * after a boss, dimmed, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
+ */
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
-  const o = pageObs(m);
-  if (o === null || m.shell.undoDepth === 0 || m.shell.drawer !== null || ["fight", "ending"].includes(route(m).view)) return null;
-  if (m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return null;
+  const o = pageObs(m), store = useStore();
+  if (o === null || ["fight", "ending"].includes(route(m).view)) return null;
+  const { undoDepth, free, drawer } = m.shell;
+  const stands = drawer === null && (undoDepth > 0 || (free === true && store.nothingToUndo() === "boss"));
+  if (!stands || m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return <Owned />;
   const r = roadUndo(m, box);
   return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;
 }
