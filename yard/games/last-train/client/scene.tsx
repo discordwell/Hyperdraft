@@ -12,6 +12,7 @@
 // running gear read of the scene is `StageScene.scenery` (rail/scenery.ts): the act, the rail's row, how large the train
 // is drawn, the Heat.
 
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { DesignBox, FigureId, PageKind, Rect, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
 import { aspectOf, figureId, hasOwnCar, isPainted } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
@@ -122,6 +123,8 @@ export type Running = {
   readonly over?: 1;
   /** She is near her end (beds.ts `nearEnd`): the smoke comes thin. */
   readonly low?: 1;
+  /** Her health is gone: the stack gives nothing more from this blow on. */
+  readonly out?: 1;
   /** The last field, and who comes down into it from her train as it stops there (last-field.ts `FieldSeen`), in JSON. */
   readonly field?: string;
   /** The kinds of the cards laid, whose carriages come as the turn ends: their pictures are fetched before; absent for none. */
@@ -141,7 +144,8 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const coming = enc === null || m.shell === undefined || m.view.inner.encounter.turn > 0 || m.shell.hurried === true ? null : comingIn({ shell: m.shell }, enc, o.inner.run.day);
   const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside };
   const lost = m.land !== undefined && m.land.fell === null;
-  const hers: Pick<Running, "heat" | "over" | "low"> = lost ? { heat: 0, over: 1 } : { heat: o.fight.train.heat, ...(isLow(m.view.inner.hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
+  const hp = m.view.inner.hp;
+  const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
@@ -159,7 +163,7 @@ function houseUp(l: TrainLayout, view: LtView): Pick<Running, "house"> {
 function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "laid"> {
   const block = view.inner.encounter?.block ?? 0;
   const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
-  const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined;
+  const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined;
   const hooked = Object.fromEntries(
     foes.flatMap((e) => {
       const kinds = holdsFor(String(e.enemy)) === null ? [] : hookedBy(o.fight!.train, e.uid as number, String(e.enemy)).flatMap((n) => kindOf(n) ?? []);

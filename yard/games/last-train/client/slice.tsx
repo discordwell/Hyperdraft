@@ -6,6 +6,7 @@
 // run's map is the engine's own (core `MapView`), so nothing of the route is kept here.
 
 import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -116,7 +117,7 @@ export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | nu
   const b = a === null || a.t !== "mech" ? null : berthOfPayload(a.payload);
   if (b === null || b.flatcar === null) return null;
   const card = after.inner.run.deck.find((c) => (c.uid as unknown as number) === b.card);
-  return card === undefined ? null : { flatcar: b.flatcar, name: card.name };
+  return card === undefined ? null : { flatcar: b.flatcar, name: cardLabel(card) };
 }
 
 /**

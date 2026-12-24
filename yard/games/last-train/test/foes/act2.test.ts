@@ -216,7 +216,7 @@ describe("each fight of Act 2 asks its own question, and a plan that answers it 
     beats("a2_band", [deck, first("drum")], [deck, first("tuba")]);
   });
 
-  it("The Cold Front: what do you spend before he halves your Heat?", () => {
+  it("The Ice Car: what do you spend before it halves your Heat?", () => {
     const deck: CardKey[] = [...many("headbutt", 4), ...many("brace", 4), ...many("coal_shovel", 3), "steam_hammer", "steam_hammer", "firebox_blast", "firebox_blast"];
     const spends = (turn: number): Plan => (t) => ({ play: t % 3 === turn ? ["firebox_blast", "firebox_blast", ...HIT] : [...HIT, ...GUARD], lay: ["coal_shovel", "steam_hammer"], keep: 1 });
     beats("a2_cold", [deck, spends(1)], [deck, spends(2)]);

@@ -88,7 +88,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   slag_ladle: { ...MACHINE, voice: "voice.ladle", by: "by.fire" },
   tuba: { voice: "voice.tuba", on: "iron", falls: "falls.machine" },
   drum: { voice: "voice.drum", on: "hide", falls: "falls.man" },
-  cold_front: { voice: "voice.cold", on: "flesh", falls: "falls.man" },
+  cold_front: { voice: "voice.cold", on: "wood", falls: "falls.machine", by: "by.club" },
   model_two: { ...MACHINE, rate: 0.8, by: "by.hammer" },
   auditor: { ...CLERK, rate: 0.92 },
   turntable: { ...MACHINE, voice: "voice.horn", by: "by.steam" },
@@ -131,7 +131,7 @@ type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound:
  */
 const GOES_BY: Readonly<Record<string, GoesBy>> = {
   hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
-  hook_car: { lies: "falls.machine", parts: [["train.couple", 180, { rate: 0.8 }], ["falls.machine", 270], ["goes.ploughs", 650, { gain: -6, rate: 1.2 }]] },
+  hook_car: { lies: "falls.machine", parts: [["train.couple", 560, { rate: 0.8 }], ["falls.machine", 860]] },
   company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
   // Its boards come down, and her wheels go over them.
   company_house: { lies: "goes.house", parts: [["goes.house", 60, { dip: 8 }], ["train.clatter", 430]] },

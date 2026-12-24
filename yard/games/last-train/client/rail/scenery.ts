@@ -142,7 +142,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const signs = new Signs();
   const house = new House(outlines, marks);
   const ropes = new Ropes();
-  back.addChild(land.back, light.root, field.back, under.root, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  back.addChild(land.back, light.root, field.back, under.root, falls.back, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
   front.addChild(field.front, falls.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
@@ -609,8 +609,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         speed: moving ? travel.quick * CRUISE : 0,
         pace: moving ? travel.quick : 0,
         rush: moving ? travel.rush : 0,
-        breath: running.over === undefined && running.field === undefined ? 1 : moving ? travel.breath : 0,
+        breath: running.over === undefined && running.field === undefined && (moving || running.out === undefined) ? 1 : moving ? travel.breath : 0,
         low: running.low !== undefined,
+        out: running.out !== undefined,
         falls: falls.on,
         dark: falls.dark,
         scale,
@@ -702,7 +703,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         plates.dress(on.plates, stage, moving);
       }
       lost.dress(who, at, on.load, stage, moving, travel.clock);
-      if (place(who) === null && man !== undefined) bearing.saw(who, man.x, man.y);
+      if (place(who) === null && man !== undefined) bearing.saw(who, man.x, man.y, travel.ahead * scaleNow());
       return whole;
     },
     camera: () => camera,

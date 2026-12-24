@@ -8,12 +8,12 @@
 // go by the stage's time from the fall's own cue, so Fast has every part of it, sooner. Turns are in degrees, clockwise;
 // lengths in shares of the picture's longer side.
 
-import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Color, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { standsOf } from "../../content/keys.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
-import { DRAW } from "../skin.tsx";
+import { DRAW, INK } from "../skin.tsx";
 import { goesBy } from "./land.ts";
 import type { Point } from "./marks.ts";
 import { Pen, out, over, scrap } from "./marks.ts";
@@ -45,8 +45,8 @@ type Part = {
   readonly cut?: readonly number[];
   /** The picture, where it is not the one the figure falls in. */
   readonly pose?: string;
-  /** What is drawn over a hole another part leaves in it. */
-  readonly mended?: readonly { readonly shape: readonly number[]; readonly ink: string }[];
+  /** What shows through a hole another part leaves in it: each under those before it, and all of them under its own paint. */
+  readonly mended?: readonly { readonly shape: readonly number[]; /** The painting's own colour at a place in it, or one of the skin's. */ readonly ink: string | Place }[];
   /** The point it turns about. */
   readonly about: Place;
   readonly x?: Track;
@@ -82,8 +82,6 @@ type Way = {
   readonly hiss?: Burst;
   /** When her own train feels it. */
   readonly jolts?: readonly number[];
-  /** What it runs into, coming on behind: the left end of its own part comes to that place in the other's fall by then. */
-  readonly into?: { readonly art: string; readonly on: string; readonly at: Place; readonly by: number };
   /** When it is over and he stands there again. */
   readonly stands?: number;
   /** What tells it, where that is not his fall: his coming, or that the train runs into it. */
@@ -92,6 +90,9 @@ type Way = {
 
 const box = (l: number, t: number, r: number, b: number): readonly number[] => [l, t, r, t, r, b, l, b];
 const px = (w: number, h: number, ...at: readonly number[]): readonly number[] => at.map((v, i) => v / (i % 2 === 0 ? w : h));
+
+/** The land takes his whole train by the same measure, so nothing of it comes apart. */
+const BRAKES = [300, 1250] as const;
 
 const HANGMAN: Way = {
   art: "enemy/hangman",
@@ -102,10 +103,10 @@ const HANGMAN: Way = {
     {
       name: "engine",
       about: [0.65, 0.97],
-      turn: [[0, 0], [60, 0.4], [130, -0.4], [200, 0.6], [290, 6, "out"], [467, -4.4, "in"], [560, -2.6], [680, -4.2], [890, -3.7], [960, -2.2, "out"], [1200, -4.2, "in"]],
-      y: [[200, 0], [330, -0.02, "out"], [467, 0, "in"], [890, 0.01], [960, 0.004, "out"], [1200, 0.022, "in"]],
+      turn: [[0, 0], [60, 0.3], [130, -0.3], [200, 0.4], [290, 0.9, "out"], [467, -4.4, "in"], [560, -2.8], [680, -4.2], [890, -3.7], [960, -2.2, "out"], [1200, -4.2, "in"]],
+      y: [[330, 0], [467, 0.004, "in"], [890, 0.01], [960, 0.004, "out"], [1200, 0.022, "in"]],
       tall: [[890, 1], [960, 1.03, "out"], [1200, 0.93, "in"]],
-      left: [200, 1100],
+      left: BRAKES,
     },
     { name: "stack", on: "engine", cut: [0.118, -0.02, 0.23, -0.02, 0.23, 0.14, 0.2, 0.3, 0.202, 0.425, 0.152, 0.425, 0.155, 0.3, 0.139, 0.2, 0.118, 0.14], about: [0.177, 0.22], x: [[890, 0], [1420, 0.14]], y: [[890, 0], [1090, -0.15, "out"], [1420, 0.12, "in"]], turn: [[890, 0], [1420, 235]] },
     { name: "hat", on: "engine", cut: [0.45, -0.02, 0.545, -0.02, 0.534, 0.138, 0.53, 0.153, 0.522, 0.167, 0.51, 0.168, 0.5, 0.178, 0.49, 0.189, 0.48, 0.199, 0.474, 0.207, 0.465, 0.214, 0.45, 0.21], about: [0.492, 0.12], x: [[467, 0], [1080, 0.12]], y: [[467, 0], [700, -0.11, "out"], [1080, 0.14, "in"]], turn: [[467, 0], [1080, 200]] },
@@ -115,8 +116,8 @@ const HANGMAN: Way = {
       about: [0.958, 0.98],
       turn: [[0, 0], [100, -0.6], [200, 0], [540, 1], [720, 16, "out"], [890, 22, "out"], [1090, 13, "in"], [1140, 16, "out"], [1200, 14, "in"]],
       x: [[467, 0], [890, -0.1, "in"], [1200, -0.09]],
-      y: [[540, 0], [890, -0.032, "out"], [1090, 0.008, "in"]],
-      left: [200, 1100],
+      y: [[540, 0], [720, -0.006, "out"], [1090, 0.008, "in"]],
+      left: BRAKES,
     },
   ],
   earth: { on: "engine", at: [0.09, 0.93], from: 450, to: 1130 },
@@ -125,37 +126,52 @@ const HANGMAN: Way = {
   jolts: [467, 890],
 };
 
-/** His crane, whose cue comes as his tender has stopped before it. */
+/**
+ * His crane, coupled behind and falling with him, from one cue: it runs on into his tender as he goes into the ground, its
+ * rear kicks up, and its jib is torn from its stay and comes down on what stopped it.
+ */
 const CRANE: Way = {
   art: "enemy/hook_car",
   pose: "idle",
   shape: 1.928,
-  lies: 820,
-  into: { art: HANGMAN.art, on: "tender", at: [0.98, 0.8], by: 180 },
+  lies: 1200,
   parts: [
     {
       name: "flat",
       mended: [{ shape: [0.52, 0.742, 0.925, 0.742, 0.962, 0.786, 0.52, 0.786], ink: DRAW.steel }],
-      about: [0.865, 0.98],
-      turn: [[180, 0], [340, 7.5, "out"], [600, 2, "in"], [660, 3.4, "out"], [740, 2.4, "in"]],
-      x: [[180, 0], [270, 0.024, "out"], [600, 0.03]],
-      left: [180, 460],
+      about: [0.15, 0.98],
+      turn: [[560, 0], [700, -6, "out"], [860, 0, "in"], [920, -1.6, "out"], [980, 0, "in"]],
+      x: [[467, 0], [560, -0.05, "in"], [640, -0.035, "out"]],
+      left: BRAKES,
     },
     {
-      name: "crane",
-      cut: [-0.01, -0.01, 1.01, -0.01, 1.01, 0.69, 0.921, 0.69, 0.921, 0.764, 0.822, 0.764, 0.822, 0.773, 0.754, 0.773, 0.754, 0.764, 0.535, 0.764, 0.535, 0.737, -0.01, 0.737],
-      about: [0.92, 0.765],
-      turn: [[0, 0], [180, 2], [280, -5, "out"], [650, 41, "in"], [720, 34, "out"], [820, 42, "in"]],
-      x: [[180, 0], [270, 0.024, "out"], [650, 0.075]],
-      y: [[290, 0], [650, 0.108, "in"]],
-      left: [180, 460],
+      name: "house",
+      on: "flat",
+      cut: px(961, 497, 721, -10, 971, -10, 971, 343, 885, 343, 885, 380, 790, 380, 790, 384, 725, 384, 725, 380, 514, 380, 514, 338, 540, 338, 546, 316, 565, 290, 585, 262, 615, 245, 628, 215, 640, 190, 690, 137, 721, 137),
+      mended: [{ shape: px(961, 497, 541, 345, 547, 305, 568, 262, 604, 230, 650, 215, 670, 300, 670, 345), ink: DRAW.devil }],
+      about: [0.56, 0.765],
+      turn: [[560, 0], [760, -4, "out"], [900, -2, "in"], [980, -3, "out"]],
+    },
+    {
+      name: "jib",
+      on: "house",
+      cut: px(961, 497, -10, -10, 175, -10, 175, 28, 700, 104, 721, 104, 721, 137, 690, 137, 640, 190, 628, 215, 615, 245, 585, 262, 565, 290, 546, 316, 500, 305, 500, 286, 126, 138, 126, 170, 60, 170, -10, 170),
+      about: [0.58, 0.6],
+      turn: [[560, 0], [640, 3, "out"], [890, -27, "in"], [950, -20, "out"], [1030, -26, "in"], [1070, -24, "out"], [1110, -26, "in"]],
+    },
+    {
+      name: "hook",
+      on: "jib",
+      cut: px(961, 497, -10, 170, 60, 170, 126, 170, 135, 235, 135, 340, 90, 368, -10, 368),
+      about: [0.085, 0.2],
+      turn: [[467, 0], [640, 34, "out"], [890, 10, "in"], [1000, 78, "out"], [1110, 70, "in"]],
     },
   ],
   bursts: [
-    { on: "flat", at: [0, 0.82], t: 180, ms: 200, r: 0.041 },
-    { on: "crane", at: [0.93, 0.76], t: 650, ms: 260, r: 0.05 },
+    { on: "flat", at: [0, 0.82], t: 560, ms: 220, r: 0.05 },
+    { on: "jib", at: [0.1, 0.2], t: 890, ms: 260, r: 0.06 },
   ],
-  jolts: [180, 650],
+  jolts: [560],
 };
 
 /** The Company Town: the row of its houses stands on a frame of iron, two of them against the rims of its wheels. */
@@ -168,8 +184,8 @@ const TOWN: Way = {
     {
       name: "frame",
       about: [0.78, 0.99],
-      turn: [[0, 0], [70, 0.6], [140, -0.6], [200, 0], [540, 1.5], [800, -0.8], [1030, -5, "in"], [1120, -3, "out"], [1240, -4.6, "in"]],
-      y: [[200, 0], [900, 0], [1030, -0.01], [1240, 0.01]],
+      turn: [[0, 0], [70, 0.3], [140, -0.3], [200, 0], [540, 0.4], [800, -0.5], [1030, -5, "in"], [1120, -3, "out"], [1240, -4.6, "in"]],
+      y: [[900, 0], [1240, 0.01]],
       left: [900, 1600],
     },
     { name: "third", cut: [0.615, -0.02, 1.02, -0.02, 1.02, 0.44, 0.95, 0.44, 0.95, 0.413, 0.857, 0.413, 0.83, 0.394, 0.805, 0.384, 0.78, 0.381, 0.755, 0.384, 0.73, 0.394, 0.703, 0.413, 0.631, 0.413, 0.63, 0.25, 0.615, 0.225], about: [0.893, 0.413], turn: [[200, 0], [540, 46, "in"], [610, 38, "out"], [720, 43, "in"]], x: [[200, 0], [540, 0.1]], y: [[270, 0], [540, 0.287, "in"], [610, 0.265, "out"], [720, 0.29, "in"]], left: [480, 640] },
@@ -256,18 +272,22 @@ const RUN_INTO: Way = {
   jolts: [150, 260],
 };
 
-/** The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`). */
+/**
+ * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
+ * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
+ */
 const HORSE: Way = {
   art: "enemy/devil",
   pose: "hit",
-  shape: 1.227,
+  shape: 1.223,
   lies: 0,
   parts: [
     {
       name: "horse",
       mended: [
-        { shape: px(700, 572, 238, 322, 262, 300, 290, 318, 330, 336, 378, 345, 372, 420, 352, 462, 300, 452, 240, 450, 212, 408), ink: DRAW.devil },
-        { shape: px(700, 572, 178, 440, 214, 412, 246, 452, 268, 470, 240, 500, 196, 492), ink: DRAW.ironDeep },
+        { shape: px(1400, 1145, 513, 548, 519, 505, 530, 476, 548, 461, 592, 447, 616, 428, 631, 411, 636, 440, 652, 468, 682, 488, 722, 500, 766, 503, 802, 497, 822, 506, 818, 532, 780, 545, 604, 560, 604, 641, 584, 639, 560, 628, 536, 604, 519, 576), ink: [0.443, 0.507] },
+        { shape: px(1400, 1145, 466, 560, 600, 560, 600, 690, 557, 678, 516, 656, 474, 626), ink: [0.464, 0.568] },
+        { shape: px(1400, 1145, 405, 640, 600, 640, 600, 764, 560, 762, 527, 758, 490, 750, 450, 736, 405, 712), ink: [0.429, 0.624] },
       ],
       about: [0.68, 0.98],
       turn: [[0, 0], [230, 9, "out"], [300, 9], [430, -14, "in"], [560, -4, "out"], [760, -12, "in"]],
@@ -275,7 +295,13 @@ const HORSE: Way = {
       x: [[240, 0], [900, 0.35, "in"]],
       left: [240, 420],
     },
-    { name: "rider", on: "horse", cut: px(700, 572, 196, 500, 176, 470, 206, 402, 240, 335, 268, 300, 318, 268, 330, 250, 356, 238, 352, 190, 330, 170, 352, 140, 420, 105, 470, 105, 560, 130, 556, 220, 500, 300, 460, 345, 420, 350, 404, 372, 388, 345, 300, 366, 272, 400, 250, 505, 216, 512), about: [0.5, 0.5], until: 330 },
+    {
+      name: "rider",
+      on: "horse",
+      cut: px(1400, 1145, 645, 293, 668, 303, 692, 312, 712, 308, 720, 290, 764, 292, 792, 340, 803, 346, 836, 280, 786, 228, 756, 214, 748, 186, 760, 180, 742, 150, 758, 132, 800, 116, 880, 98, 925, 70, 960, 76, 968, 50, 1010, 38, 1034, 50, 1018, 84, 1036, 86, 1044, 48, 1085, 60, 1104, 110, 1102, 138, 1160, 182, 1160, 226, 1090, 228, 1074, 244, 1040, 250, 1030, 280, 1050, 310, 1042, 356, 976, 414, 954, 450, 890, 460, 870, 452, 846, 513, 814, 508, 806, 516, 760, 523, 680, 521, 640, 519, 602, 521, 594, 530, 593, 592, 559, 676, 525, 716, 532, 727, 534, 766, 522, 800, 503, 834, 440, 812, 436, 808, 385, 792, 365, 757, 378, 724, 404, 724, 414, 712, 440, 686, 469, 687, 476, 716, 485, 704, 491, 650, 513, 566, 521, 545, 526, 480, 545, 462, 590, 450, 632, 411, 712, 352, 690, 342, 662, 334, 645, 322),
+      about: [0.5, 0.5],
+      until: 330,
+    },
   ],
 };
 
@@ -353,6 +379,8 @@ const long = (art: PoseArt): number => Math.max(art.right - art.left, art.bottom
 export class Falls {
   /** Behind the train and before the sky's own country: the dark. */
   readonly sky = new Graphics();
+  /** On the ground under the figures: the shadow of each that falls, in place of the shell's, which goes with its own picture. */
+  readonly back = new Graphics();
   /** Over the figures. */
   readonly front = new Container();
   private readonly g = new Graphics();
@@ -546,6 +574,7 @@ export class Falls {
     if (this.drawn) {
       this.g.clear();
       this.sky.clear();
+      this.back.clear();
     }
     this.drawn = this.under.length > 0;
     this.dusk = 0;
@@ -565,13 +594,7 @@ export class Falls {
       root.y = feet + g.rail - u.rail;
       const by = goesBy(Math.max(feet, g.rail), { rail: g.rail, height: g.view.height, scale: g.scale });
       const land = g.speed * by;
-      const { into } = u.way;
       if (u.way.how === "run") u.ran = u.room * EASE.in(over(now, 0, RAMS_MS));
-      const met = into === undefined || now >= into.by + 40 ? undefined : this.under.find((o) => o.way.art === into.art);
-      if (met !== undefined && into !== undefined) {
-        const { art: a } = this.cuts.get(Falls.key(u.way, u.way.parts[0]!))!;
-        u.ran = (this.at(met, into.on, into.at).x - (u.base.x + u.base.k * (a.left - a.feetX))) * EASE.in(over(now, 0, into.by));
-      }
       for (const p of u.way.parts) {
         const c = u.sprites.get(p.name)!;
         const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : gone * by * over(now, p.left[0], p.left[1] - p.left[0]));
@@ -591,6 +614,7 @@ export class Falls {
         c.scale.set(size, size * valueAt(p.tall, now, 1));
         c.visible = (p.from === undefined || now >= p.from) && (p.until === undefined || now < p.until) && !(p.name === "rider" && thrown);
       }
+      this.shadow(u, now, g.rail - u.rail);
       if (u.way === HORSE && now < 330) this.saddle = this.at(u, "horse", [0.62, 0.42]);
       if (u.way === LAST) this.night(g, g.moving ? over(now, DARK.from, DARK.by - DARK.from) : 1);
       if (!g.moving) continue;
@@ -598,6 +622,18 @@ export class Falls {
       for (const b of u.way.bursts ?? []) this.burst(u, b, now, unit);
       this.hiss(u, now, unit, land);
     }
+  }
+
+  /** It lies under him from the blow until the land has taken him, as wide as the shell has it (its actors.ts); under one thrown from her train it comes up as he comes down to it. */
+  private shadow(u: Under, now: number, dy: number): void {
+    if (u.way === THROWN) return;
+    // What is left of him once the rest is cut away is what stands on the ground.
+    const first = u.way.parts.find((p) => p.cut === undefined) ?? u.way.parts[0]!;
+    const { art: a } = this.cuts.get(Falls.key(u.way, first))!;
+    const down = u.drop > 0 ? over(now, u.way.drops![0], u.way.drops![1] - u.way.drops![0]) : 1;
+    const wide = 0.42 * (a.right - a.left) * u.base.k * (u.way === LAST ? 1 + 0.6 * down : 1);
+    const x = u.base.x + u.ran + (u.far.get(first.name) ?? 0) + valueAt(first.x, now) * this.unit(u);
+    if (down > 0) this.back.ellipse(x, u.base.y + u.drop + dy, wide * down, Math.max(3, 0.12 * wide) * down).fill({ color: INK.plumDeep, alpha: 0.55 });
   }
 
   /** The earth heaped before what ploughs it, and the clods that fly from it. */
@@ -669,6 +705,7 @@ export class Falls {
   destroy(): void {
     this.front.destroy({ children: true });
     this.sky.destroy();
+    this.back.destroy();
     for (const c of this.cuts.values()) c.texture.destroy(true);
   }
 }
@@ -689,27 +726,29 @@ function cutOut(art: PoseArt, way: Way, part: Part): Texture {
     for (let i = 0; i < shape.length; i += 2) g.lineTo(PAD + shape[i]! * w, PAD + shape[i + 1]! * h);
     g.closePath();
   };
+  g.save();
   if (part.cut !== undefined) {
     trace(part.cut);
     g.clip();
   }
   g.drawImage(art.texture.source.resource as HTMLCanvasElement, art.left - PAD, art.top - PAD, c.width, c.height, 0, 0, c.width, c.height);
-  if (part.cut !== undefined) return Texture.from(c);
+  g.restore();
+  const inks = (part.mended ?? []).map(({ ink }) => (typeof ink === "string" ? ink : new Color(g.getImageData(PAD + ink[0] * w, PAD + ink[1] * h, 1, 1).data).toHex()));
   g.globalCompositeOperation = "destination-out";
-  for (const p of way.parts) {
+  for (const p of part.cut === undefined ? way.parts : []) {
     if (p.cut === undefined || (p.pose ?? way.pose) !== (part.pose ?? way.pose)) continue;
     trace(p.cut);
     g.fill();
   }
-  g.globalCompositeOperation = "source-over";
-  g.lineWidth = Math.max(2, 0.006 * w);
+  g.globalCompositeOperation = "destination-over";
+  g.lineWidth = Math.max(2, 0.0042 * w);
   g.lineJoin = "round";
   g.strokeStyle = DRAW.line;
-  for (const { shape, ink } of part.mended ?? []) {
+  for (const [i, { shape }] of (part.mended ?? []).entries()) {
     trace(shape);
-    g.fillStyle = ink;
-    g.fill();
     g.stroke();
+    g.fillStyle = inks[i]!;
+    g.fill();
   }
   return Texture.from(c);
 }
