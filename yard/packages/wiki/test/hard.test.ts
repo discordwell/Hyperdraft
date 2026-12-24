@@ -150,9 +150,9 @@ describe("a foe's own page", () => {
   it("gives a trait's words on Hard where they are others", () => {
     const other = Object.values(skating.content.enemies).flatMap((e) => (e.traits ?? []).filter((t) => t.hardSays !== undefined && t.hardSays !== t.says).map((t) => ({ e, t })));
     expect(other.length).toBeGreaterThan(0);
-    for (const { e, t } of other) expect(traitLines(e).join("\n"), e.name).toContain(` On Hard: ${t.hardSays}`);
+    for (const { e, t } of other) expect(traitLines(skating, e).join("\n"), e.name).toContain(` On Hard: ${t.hardSays}`);
     const same = Object.values(skating.content.enemies).filter((e) => (e.traits ?? []).length > 0 && !other.some((o) => o.e === e));
-    for (const e of same) expect(traitLines(e).join("\n"), e.name).not.toContain("On Hard:");
+    for (const e of same) expect(traitLines(skating, e).join("\n"), e.name).not.toContain("On Hard:");
   });
 });
 
