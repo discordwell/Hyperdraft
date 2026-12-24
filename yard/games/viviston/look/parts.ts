@@ -132,6 +132,7 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'pile-up': { w: 603, h: 470, knuckles: 160, wrist: { x: 349, y: 428 }, half: 74, heel: 366, pinch: { x: 297, y: 119 }, works: { x: 297, y: 119, way: 0.00 }, edge: 'below', angle: 0 },
   'arm-dead-ahead': { w: 715, h: 425, knuckles: 150, wrist: { x: 351, y: 383 }, half: 47, heel: 330, pinch: { x: 276, y: 143 }, works: { x: 112, y: 138, way: -1.57 }, edge: 'below', angle: 0 },
   'arm-thin-skin': { w: 441, h: 436, knuckles: 145, wrist: { x: 218, y: 394 }, half: 48, heel: 340, pinch: { x: 222, y: 240 }, works: { x: 222, y: 240, way: -0.00 }, edge: 'below', angle: 0 },
+  'keelhaul': { w: 473, h: 820, knuckles: 205, wrist: { x: 153, y: 778 }, half: 69, heel: 697, pinch: { x: 251, y: 288 }, works: { x: 302, y: 145, way: 0.42 }, edge: 'right', angle: -1.571 },
 };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => { const soon = SOON[find]; return soon === undefined ? (PICTURE[find] ?? null) : PAINTED[soon[0]] === undefined ? soon[1] : soon[0]; };

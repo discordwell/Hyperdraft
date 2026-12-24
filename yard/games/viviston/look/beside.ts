@@ -87,6 +87,7 @@ export const BESIDE: Readonly<Record<string, readonly [readonly number[], readon
   'pile-up': [[75, 146, 196, 219, 237, 342, 348, 290, 243, 304, 337, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [76, 81, 113, 124, 127, 137, 220, 170, 175, 249, 251, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   'arm-dead-ahead': [[46, 309, 326, 327, 327, 327, 327, 327, 327, 299, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [48, 59, 62, 62, 284, 364, 361, 283, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   'arm-thin-skin': [[46, 66, 199, 198, 198, 157, 182, 181, 102, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [50, 92, 132, 161, 199, 222, 134, 128, 136, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  'keelhaul': [[67, 70, 102, 135, 149, 153, 148, 135, 113, 74, 69, 20, 4, 7, 0, 0, 0, 0, 0, 0, 0, 0], [68, 69, 76, 95, 106, 120, 128, 123, 82, 91, 152, 173, 183, 224, 262, 282, 310, 319, 319, 304, 0, 0]],
 };
 /** How far the hand goes by itself, without what it holds: to the left of its wrist, to the right, and up to its fingertips. */
 export const ITSELF: Readonly<Record<string, readonly [left: number, right: number, up: number]>> = {
@@ -176,4 +177,5 @@ export const ITSELF: Readonly<Record<string, readonly [left: number, right: numb
   'pile-up': [235, 137, 314],
   'arm-dead-ahead': [223, 71, 318],
   'arm-thin-skin': [182, 220, 394],
+  'keelhaul': [153, 127, 383],
 };
