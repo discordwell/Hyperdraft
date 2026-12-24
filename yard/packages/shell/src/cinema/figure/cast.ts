@@ -673,7 +673,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     ...(forNow.rises === undefined || body === null || !kneed ? {} : { rises: forNow.rises.ms }),
     lies: () => lies,
     ...(body === null ? {} : { strikes: true as const, answers: true as const, reach, tip }),
-    ...(copies === null ? {} : { watches: true as const }),
+    ...(copies === null ? {} : { watchful: true as const }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       falls = felled?.back ? forNow : forGood;
