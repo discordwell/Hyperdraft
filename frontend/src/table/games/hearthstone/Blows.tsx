@@ -399,6 +399,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (gem && r?.width && to) {
       const like = copyOf(gem), from = centre(r), ms = at - leaves, far = { x: to.x - from.x, y: to.y - from.y }, big = l.phone ? 1.9 : 1.6, side = far.x < 0 ? -1 : 1;
       const way = (s: number) => ({ x: far.x * s, y: far.y * s - Math.sin(Math.PI * s) * 70 * u }), LIFTS = 0.3;
+      like.querySelector('.hs-will')?.remove(); // the 0 it was foreseen to go to stays behind
       Object.assign(like.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, right: 'auto', bottom: 'auto', width: `${r.width}px`, height: `${r.height}px`, zIndex: '45' });
       root.append(like);
       go(like, [{ opacity: 0 }, { opacity: 0 }], { duration: leaves });
