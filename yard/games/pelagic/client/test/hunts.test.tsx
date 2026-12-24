@@ -427,7 +427,7 @@ describe("the sign of a hunter's own rule", () => {
   /** What stands on it, as words. */
   const text = (parts: readonly Part[]): string => parts.map((x) => `${typeof x.mark === "string" ? x.mark : "picture"} ${x.then ?? x.n ?? ""}`.trim()).join(", ");
   /** These count on from turn to turn, so what one turn promises is what the next one says. */
-  const GOES_ON = ["fewer", "ring", "ribbons", "breath", "tall", "leaves"];
+  const GOES_ON = ["fewer", "ring", "ribbons", "breath", "tall", "leaves", "lights", "wards"];
 
   it.each(FIGHTS.map((f) => f.key))("%s: it is there or in the beads, a boss's is neither, and what it promises is what comes", (hunt) => {
     const word = HUNTER_SPECS[hunt]!.own?.word;
@@ -449,6 +449,12 @@ describe("the sign of a hunter's own rule", () => {
         expect([was.turn, text([...sign.left, ...sign.right])]).toEqual([was.turn, bare([...next.left, ...next.right])]);
       }
     }
+  });
+
+  it("the Cookiecutters bite no more out of anybody than there is of it, and each of those they bite has a number of its own", () => {
+    const { was } = turns({ hunt: "a2-cookies", floor: ["rockfish", "krill"], health: 90 }, 1, none)[0]!;
+    expect(was.fish.map((f) => f.plate.toughness)).toEqual([2, 1]);
+    expect(text(signOf(was)!.right)).toBe("biggest −2, −1");
   });
 
   it("the strike a lamp of the Dragonfish's is said to make is the one that comes, in its frenzy too", () => {

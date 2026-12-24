@@ -24,7 +24,6 @@ import type { Given } from "./board/ink/painter.ts";
 import { COLOURS, InkPainter, armSlot, orbsAt, signsAt } from "./board/ink/painter.ts";
 import { slotsAt, slotsBox } from "./board/ink/skin-arms.ts";
 import type { Wrung } from "./board/live.ts";
-import { DIVED } from "./board/scene.ts";
 import { capital } from "./board/said.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
@@ -34,7 +33,6 @@ import { armsOut, colourAt, colourInk, inkOf, inkSoFar } from "./play.ts";
 import type { InkCard, TurnView } from "./shape.tsx";
 import { DROP, THING, ZONE } from "./shape.tsx";
 import { idleInk } from "./turn.tsx";
-import { diving } from "./turns.ts";
 
 export const inkPainter = new InkPainter();
 
@@ -145,9 +143,6 @@ function Price(props: { readonly says: string; readonly size: number; readonly l
     </span>
   );
 }
-/** What an ink takes comes up with her arm: as a hunt begins she is still on her way down to it. */
-const COMES = `ink-price calc(180ms * var(--pace, 1)) calc(${Math.round(DIVED * 1000 + 120)}ms * var(--pace, 1)) backwards`;
-const COMES_CSS = "@keyframes ink-price { from { opacity: 0 } }";
 /**
  * What this ink takes and what the next one will, in the crook of her arms under the places its cards go to. The lead,
  * 2026-12-24, of a newcomer who took one card, then two, then three for growing power: "It is a price", "something to be
@@ -157,10 +152,8 @@ function InkPrice(props: { readonly has: number; readonly takes: number; readonl
   const { has, takes, next, done, u, stage } = props;
   const box = slotsBox(takes, u);
   const size = Math.round(letter(u, 24, 15));
-  const [dives] = useState(diving);
   return (
-    <span {...(done ? {} : { "data-ink-count": `${has}/${takes}` })} data-ink-next={next} aria-hidden="true" className="display" style={{ ...(dives ? { animation: COMES } : {}), position: "absolute", left: stage.x + ((box.l + box.r) / 2) * u.k, top: stage.y + (box.b - 4) * u.k, translate: "-50% 0", display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.18), color: "var(--foam, #fcfff5)", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: props.asleep ? 0.55 : 1, zIndex: 5, pointerEvents: "none" }}>
-      {dives && <style>{COMES_CSS}</style>}
+    <span {...(done ? {} : { "data-ink-count": `${has}/${takes}` })} data-ink-next={next} aria-hidden="true" className="display" style={{ position: "absolute", left: stage.x + ((box.l + box.r) / 2) * u.k, top: stage.y + (box.b - 4) * u.k, translate: "-50% 0", display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.18), color: "var(--foam, #fcfff5)", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: props.asleep ? 0.55 : 1, zIndex: 5, pointerEvents: "none" }}>
       {!done && <Price says={has > 0 && takes > 1 ? `${has}/${takes}` : `${takes}`} size={size} later={false} begun={has > 0} />}
       <Price says={`${next}`} size={u.phone ? size : Math.round(size * 0.84)} later begun={false} />
     </span>

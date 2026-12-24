@@ -41,6 +41,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
+import { DIVED } from "./board/scene.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { actOf } from "./board/shield.ts";
@@ -78,6 +79,7 @@ import { PILES, PileMark } from "./pile-mark.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, raisedSize, sizesOf, slotsOf, wordsAt } from "./table.tsx";
+import { diving } from "./turns.ts";
 import { ROW_SHEET, raisedLook } from "./raised.tsx";
 import { GuardGone, Whose } from "./whose.tsx";
 import { purseOf } from "./told.ts";
@@ -354,6 +356,19 @@ const LOOMS = `[data-region="fight"][data-looms="in"] > ${ROUND} { transition: o
 [data-region="fight"][data-looms="dark"] > ${ROUND} { opacity: 0 !important; }
 [data-region="fight"][data-looms] > [data-region="band"] { background: rgb(10 34 42) !important; }`;
 
+/** As a hunt begins nothing is written in its water till she is there: her life, the strikes and what an ink takes come up with her arm. */
+const DIVES = `@keyframes pg-written { from { opacity: 0; } }
+[data-dives] [data-region="water"] > *, [data-dives] [data-ink-count] { animation: pg-written .28s ease-out ${DIVED}s backwards; }`;
+function useDives(still: boolean): boolean {
+  const [on, set] = useState(() => !still && diving());
+  useEffect(() => {
+    if (!on) return;
+    const then = setTimeout(() => set(false), DIVED * 1000 + 400);
+    return () => clearTimeout(then);
+  }, [on]);
+  return on;
+}
+
 /** Everything that is written on the page and in its water, and all there is to press. */
 const written = (on: string): string => [`${on} > :not([data-region="band"], [data-in-water])`, `${on} > [data-in-water] > :not([data-region="water"])`, `${on} [data-region="water"] > *`].join(", ");
 /** While she swims on nothing is written, not her own life either: it is another's by the time she is there. Then it all comes up, and her hand with it. */
@@ -396,6 +411,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
+  const dives = useDives(levelOf(m.shell.settings.motion) === "off");
   const told = boardOf(m, held);
   const drawn = told !== null && props.taught ? { ...told, next: [] } : told;
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
@@ -554,10 +570,11 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   );
 
   return (
-    <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
+    <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} data-dives={dives ? "" : undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
       <style>{LOST + WON + FINDS_NONE}</style>
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
+      {dives && <style>{DIVES}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
