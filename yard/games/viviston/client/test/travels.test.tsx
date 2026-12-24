@@ -8,7 +8,7 @@ class El {
   readonly dataset: Record<string, string> = {};
   readonly children: El[] = [];
   readonly moves: string[] = [];
-  getAnimations() { const says = (what: string) => (): void => void this.moves.push(what); return [{ effect: { updateTiming: () => undefined }, pause: says("pause"), play: says("play"), finish: says("finish") }]; }
+  getAnimations() { const says = (what: string) => (): void => void this.moves.push(what); return [{ effect: { updateTiming: () => undefined, getComputedTiming: () => ({ endTime: 240 }) }, pause: says("pause"), play: says("play"), finish: says("finish") }]; }
   matches(): boolean { return false; }
 }
 const TITLE: Seat = { at: { x: 800, y: 300 }, long: 1500 }, FIGHT: Seat = { at: { x: 700, y: 600 }, long: 1000 };
