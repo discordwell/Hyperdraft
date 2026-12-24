@@ -12,7 +12,7 @@ import { type Far, Hide, blend, carved, cut, drawn, egg, horn, knee, limb, melt,
 // left eye and the same chipped tooth, so all of them keep one time: they blink, turn, gape and snap together.
 const { sin, cos, abs, max, min, floor, exp, sqrt, PI } = Math;
 
-const HIDE = 0xffffff, BONE = 0xe9dcb8, CLAW = 0x2b2822, GUM = 0xc07a70, SCAR = 0xcf9a90, IRIS = 0xa8762a, PUPIL = 0x070604, WATER = 0x040b11, EDGE = 0x7fa3b2, DROP = 0xb9d6de, WOOD = 0xe0ad2e, LEAD = 0x2c2c2e, RUBBER = 0xd98f8a, BRASS = 0xb9a25a;
+const HIDE = 0xffffff, BONE = 0xe9dcb8, CLAW = 0x2b2822, GUM = 0xb07068, SCAR = 0xcf9a90, IRIS = 0xa8762a, PUPIL = 0x070604, WATER = 0x040b11, EDGE = 0x7fa3b2, DROP = 0xb9d6de, WAVE = 0x35505c, WOOD = 0xe0ad2e, LEAD = 0x2c2c2e, RUBBER = 0xd98f8a, BRASS = 0xb9a25a;
 
 /** What every one of them goes by: one time, and the snap of whichever bites. */
 const herd = { now: 0, lead: 0, quiet: 0, many: 0, snap: 0, by: 0 };
@@ -87,10 +87,10 @@ export const gator: Build = kit => {
     const side_ = (x: number, y: number, z: number): readonly [number, number] => [x / 24, (abs(z) - y * 1.1) / 27];
     put.rigid(head, HIDE, wet(.72), carved(SKULL, [-36, -2.4, -13], [10, 11, 13], .82), { lies: side_, shade: (x, y, z, _nx, ny) => { if (ny < -.62 && abs(z) < mouth(x) - 1 && x < 1) return [.34 + .06 * sin(x * 2.2), .13, .115]; const jaw_ = rise(3.4, .2, y) * (1 - rise(2, 7, x) * .5); return hue(.34 * (1 - ny) * .7 + .72 * jaw_, x + 60, y, z); } });
     put.rigid(jaw, HIDE, wet(.7), carved(JAW, [-34, -11, -11], [15, 2.4, 11], .86), { lies: side_, shade: (x, y, z, _nx, ny) => { if (ny > .7 && abs(z) < mouth(x) - 1.2 && x < 2) return [.4, .16 + .02 * sin(x), .14]; return hue(.82 + .2 * rise(-2, -6, y), x + 90, y, z); } });
-    put.rigid(jaw, GUM, wet(.85, .05), hide([[1, -.9, .5, 1, 3.6], [-3, -.5, .9, 1, 4.3], [-10, -.3, 1, 1, 4.4], [-18, -.3, .8, 1, 3.6], [-23, -.5, .3, .6, 1.8]], 20, 16, (a, x) => .16 * sin(x * 1.4) * max(0, cos(a))));
+    put.rigid(jaw, GUM, wet(.4, .03), hide([[1, -.9, .5, 1, 3.6], [-3, -.5, .9, 1, 4.3], [-10, -.3, 1, 1, 4.4], [-18, -.3, .8, 1, 3.6], [-23, -.5, .3, .6, 1.8]], 20, 16, (a, x) => .16 * sin(x * 1.4) * max(0, cos(a))));
     // Inside it is smooth: its palate and the floor of its mouth.
     const lining = (up: 1 | -1): THREE.BufferGeometry => { const at_: number[] = [], idx: number[] = [], N = 26, M = 10; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const x = 1.6 - i * 1.24, w = max(.1, mouth(x) - 1.15), z = (j / M * 2 - 1) * w, bow = (1 - (z / w) ** 2); at_.push(x, lip(x) + (up > 0 ? -.34 - 1.1 * rise(-2, 6, x) : -.1) + .08 * up * sin(x * 2.1) * bow, z); } for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; if (up > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(at_, 3)); g.computeVertexNormals(); return g; };
-    put.rigid(jaw, GUM, wet(.8, .03), lining(1), { shade: x => .62 + .38 * rise(-30, -8, -x - 38) }); put.rigid(head, GUM, wet(.7, .02), lining(-1), { shade: () => .62 });
+    put.rigid(jaw, GUM, plain(-.6, .03, -.6), lining(1), { shade: x => .62 + .38 * rise(-30, -8, -x - 38) }); put.rigid(head, GUM, plain(-.6, .03, -.6), lining(-1), { shade: () => .62 });
     // Its teeth, no two alike, but each the same on every one of them; the third big one on the left is broken off.
     const UPPERS = [1.5, 1.9, 3.1, 4.6, 3, 2, 1.7, 2.2, 3.4, 4, 2.7, 1.9, 1.6, 1.3], LOWERS = [2.2, 2.6, 3.4, 4.4, 2.2, 1.7, 1.6, 1.9, 2.8, 2.4, 1.8, 1.5];
     const tooth = (l: number, broken = false): THREE.BufferGeometry => loft(broken ? [[.5, l * .2, l * .21], [-l * .3, l * .19, l * .2], [-l * .46, l * .15, l * .12, .1]] : [[.6, l * .2, l * .21], [-l * .4, l * .16, l * .17, .02 * l], [-l * .8, l * .08, l * .085, .07 * l], [-l, .03, .03, .12 * l]], { round: 9, steps: 2, shade: (_a, t) => .66 + .42 * t });
@@ -100,7 +100,7 @@ export const gator: Build = kit => {
     }
     // The scar over its left eye.
     const at: Point = [-8.6, 8.6, 5.6], from: Point = [-.1, .8, .62], up: Point = [-.72, .1, .3];
-    put.rigid(head, SCAR, wet(.35, .07), patch(SKULL, at, from, up, 6.6, u => { const j = .14 * sin(u * 9) + .12 * sin(u * 23), t = .5 * (1 - u * u) ** .7 + .06; return [j - t + 1.3 * u, j + t + 1.3 * u]; }, .1, .28, 40, 4), { shade: (x, _y, z) => .82 + .3 * sin(x * 3 + z * 4) });
+    put.rigid(head, SCAR, wet(.35, .07), patch(SKULL, at, from, up, 6.6, u => { const j = .14 * sin(u * 9) + .12 * sin(u * 23), t = .38 * (1 - u * u) ** .7 + .06; return [j - t + 1.3 * u, j + t + 1.3 * u]; }, .1, .28, 40, 4), { shade: (x, _y, z) => .82 + .3 * sin(x * 3 + z * 4) });
     for (const [n, side] of sides.entries()) {
       put.rigid(head, IRIS, wet(.99, .34), new THREE.SphereGeometry(1.5, 18, 14), { at: [-10, 6.7, side * 6.1] }); put.rigid(head, PUPIL, wet(.9, 0), new THREE.SphereGeometry(1, 12, 10).scale(.26, 1.16, .4), { at: [-10.6, 6.7, side * 7.32] }); put.rigid(head, DROP, plain(0, 1, -1), new THREE.SphereGeometry(.2, 8, 6), { at: [-10.9, 7.3, side * 7.4] });
       put.rigid(lids[n]!, HIDE, wet(.6), new THREE.SphereGeometry(1.8, 16, 10).scale(1, 1, .92), { at: [-.1, -.3, side * -.8], lies: (x, y) => [x / 10, y / 14], shade: (x, y, z) => hue(.2, x + 40, y, z) });
@@ -123,7 +123,7 @@ export const gator: Build = kit => {
     put.rigid(pool, WATER, plain(-1, .3, -1), disc(1, .1), { at: [27, 0, 0], shade: (x, _y, z) => .7 + .9 * lumps(x * .1 + 30, z * .34 + 30) ** 2 }); put.rigid(pool, EDGE, plain(0, .55, -1), disc(1.01, .16, .99), { at: [27, 0, 0] });
     rings.forEach(b => put.rigid(b, EDGE, plain(0, .3, -1), disc(.62, .2, .608)));
     // The wave before it is a bow of water round its snout, highest in the middle.
-    put.rigid(wave, DROP, wet(.95, .1), horn(Array.from({ length: 13 }, (_, k): readonly [number, number, number, number] => { const a_ = (k / 12 - .5) * 2.5, h = cos(a_ * 1.2) ** .8; return [-17 * cos(a_) - 3 * h, 17 * sin(a_), .3 + 2.2 * max(0, h), .3 + 4.6 * max(0, h)]; }), 5, 14).rotateX(PI / 2), { shade: (_x, y, z) => .3 + .13 * max(0, y) + .06 * sin(z * 1.9) });
+    put.rigid(wave, WAVE, wet(.5, .02), horn(Array.from({ length: 13 }, (_, k): readonly [number, number, number, number] => { const a_ = (k / 12 - .5) * 2.5, h = cos(a_ * 1.2) ** .8; return [-17 * cos(a_) - 3 * h, 17 * sin(a_), .3 + 2.2 * max(0, h), .3 + 4.6 * max(0, h)]; }), 5, 14).rotateX(PI / 2), { shade: (_x, y, z) => .5 + .34 * max(0, y) + .1 * sin(z * 1.9) });
     for (const b of drops) put.rigid(b, DROP, wet(.95, .3), loft([[1.5, .03, .03], [.6, .2, .2], [0, .36, .36], [-.4, .24, .24], [-.5, .03, .03]], { round: 7, steps: 2, shade: () => 1 })); for (const b of splash) put.rigid(b, DROP, wet(.95, .25), new THREE.SphereGeometry(.5 + .7 * roll(), 8, 6));
   });
   pencil.scale.setScalar(who === 1 ? 1 : .0001); pencil.rotation.set(0, .16, .12);

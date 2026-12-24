@@ -70,7 +70,7 @@ export const hawk: Build = kit => {
     const swells = (x: number, y: number, z: number): number => { const d = hypot(x + 20, y - HIGH - 33, z * .8); return max(0, 1 - d / 19) ** .8; };
     const hangs = (x: number, y: number, z: number): readonly (readonly [THREE.Bone, number])[] => { const h = y - HIGH, u = min(3.999, max(0, ((h - 44) * .85 - (x + 15) * .5) / 3.7)), k = floor(u); if (u > .02) { const row = [trunk, ...neck, head]; return [[row[k]!, 1 - u + k], [row[k + 1]!, u - k]]; } const s = swells(x, y, z); return s > .02 ? [[chest, s], [trunk, 1 - s]] : [[trunk, 1]]; };
     const up = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.translate(0, HIGH, 0), dim = hollows(BODY, 4, .5);
-    put.soft(CREAM, plain(-.8, .04), up(carved((x, y, z) => BODY(x, y, z) + 1.1, [-34, 0, -17], [28, 64, 17], 1.9)), hangs, { shade: (x, y, z, nx, ny, nz) => { const back = min(1, max(0, .5 + .7 * ny + .5 * nx)), t = run(cream, brown, back), l = .62 * dim(x, y - HIGH, z, nx, ny, nz); return [t[0] / cream[0] * l, t[1] / cream[1] * l, t[2] / cream[2] * l]; } });
+    put.soft(CREAM, plain(-.8, .04, -.7), up(carved((x, y, z) => BODY(x, y, z) + 1.1, [-34, 0, -17], [28, 64, 17], 1.9)), hangs, { shade: (x, y, z, nx, ny, nz) => { const back = min(1, max(0, .5 + .7 * ny + .5 * nx)), t = run(cream, brown, back), l = .62 * dim(x, y - HIGH, z, nx, ny, nz); return [t[0] / cream[0] * l, t[1] / cream[1] * l, t[2] / cream[2] * l]; } });
     const axis = (s: number): THREE.Vector3 => { const t = min(LEAN.length - 1.001, max(0, s * (LEAN.length - 1))), k = floor(t), a = LEAN[k]!, b = LEAN[k + 1]!; return new THREE.Vector3(a[0] + (b[0] - a[0]) * (t - k), a[1] + (b[1] - a[1]) * (t - k), 0); };
     /** A place on its skin, `s` of the way from its head to its tail and `a` round it from its back, which way it looks there, and which way is to its tail. */
     const at = (s: number, a: number): readonly [Point, Point, Point] => { const c = axis(s), d = axis(min(1, s + .05)).sub(axis(max(0, s - .05))).normalize(), rise = new THREE.Vector3(-d.y, d.x, 0), dir: Point = [rise.x * cos(a), rise.y * cos(a), sin(a)], [spot_, out] = onSkin(BODY, [c.x, c.y, 0], dir); return [spot_, out, [d.x, d.y, 0]]; };
@@ -158,14 +158,14 @@ export const hawk: Build = kit => {
     const flap = still ? 0 : sin(time * 13);
     const thin = 1 - .3 * fright - .1 * down, tall = 1 + .06 * fright, puffs = 1 + .05 * sleeps + .02 * swells;
     bird.position.set(3 * hit - 2.4 * cry + 1.6 * swells, perch + flies * (6 + 3 * flap) + .4 * shoves, 0); bird.rotation.set(0, (caged > .5 ? .1 : 0) + (flees < 0 ? PI * .75 * runs : 0), .1 * cry - .16 * hit - .07 * swells + .34 * flies - .06 * fright);
-    trunk.scale.set(thin * puffs, tall * puffs * (1 - .3 * fright), thin * puffs); trunk.position.y = STANDS - 1.6 * sleeps - .8 * fright; trunk.rotation.z = -.05 * listens + .1 * cry + .12 * down;
+    trunk.scale.set(thin * puffs, tall * puffs * (1 - .3 * fright), thin * puffs); trunk.position.y = STANDS - 1.6 * sleeps - .8 * fright; trunk.rotation.z = .02 * listens + .04 * cry + .12 * down;
     chest.scale.setScalar(1 + .3 * big + .05 * (still ? 0 : sin(time * 31)) * big - .16 * cry * (thunder ? 1 : .4) + .01 * breath);
 
     // It listens with its head on one side, and turns it over its shoulder to sleep.
-    const tilt = listens * .75, beg = penned * (1 - down), quick = still ? 0 : sin(time * 21), turn = -2.4 * sleeps + .2 * listens - .1 * swells, nod = -.34 * cry - .2 * swells + .12 * listens - .4 * beg + .34 * down - .26 * hit - .3 * flies;
+    const hears = listens * (1 - cry), tilt = hears * .75, beg = penned * (1 - down), quick = still ? 0 : sin(time * 21), turn = -2.4 * sleeps + .2 * hears - .1 * swells, nod = -.62 * cry - .2 * swells + .12 * hears - .4 * beg + .34 * down - .26 * hit - .3 * flies;
     neck.forEach((b, k) => { b.position.set(-15 - k * 2.4 + 2.2 * down, 45 + k * 3.6 - 2.6 * sleeps * (k + 1) - 1.2 * fright * k, 0); b.rotation.set(tilt * .16 * (k + 1), turn * .26 * (k + 1), nod * .2 * (k + 1) + .1 * sleeps * k, 'YXZ'); const s = 1 - .14 * fright + .1 * cry - .16 * sleeps; b.scale.set(s, 1, s); });
-    head.position.set(-21.6 - 3.4 * cry + 2.4 * swells + 2.6 * down + 13 * sleeps - 5.4 * listens, 55 - 1.6 * listens + .5 * swells - 2.4 * cry * .4 - 5 * fright - 5.6 * down - 13 * sleeps + (beg > 0 ? .7 * quick * beg : 0), 1.4 * listens + 9 * sleeps); head.rotation.set(tilt + .1 * quick * beg, turn, nod + .06 * beg * quick, 'YXZ');
-    const gape = max(cry, own * 1.1, beg * (.55 + .4 * quick) * (still || sin(time * 2.2) > -.3 ? 1 : .2), .6 * hit, .4 * flies, .3 * fright); beak.rotation.z = .03 + .72 * gape;
+    head.position.set(-21.6 - 3.4 * cry + 2.4 * swells + 2.6 * down + 13 * sleeps - 4 * hears, 55 - 2 * hears + .5 * swells - 2.4 * cry * .4 - 5 * fright - 5.6 * down - 13 * sleeps + (beg > 0 ? .7 * quick * beg : 0), 1.4 * hears + 9 * sleeps); head.rotation.set(tilt + .1 * quick * beg, turn, nod + .06 * beg * quick, 'YXZ');
+    const gape = max(cry, own * 1.1, beg * (.55 + .4 * quick) * (still || sin(time * 2.2) > -.3 ? 1 : .2), .6 * hit, .4 * flies, .3 * fright); beak.rotation.z = .03 + .86 * gape;
     // One slow blink now and then.
     const blinks = still ? 0 : trip(time % 6.3, 4, 4.18, 4.3, 4.6); if (sleeps < .5) { open.scale.y = max(.05, 1 - blinks); shut.visible = blinks > .6 && open.visible; }
 
