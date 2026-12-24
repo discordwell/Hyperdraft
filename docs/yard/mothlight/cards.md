@@ -55,7 +55,7 @@ You hold one energy back. Landing on 1 pays in Flame, cards and damage, and some
 | **Trim the Wick** `trim` | 1 | common | Gain 10 Block. With 1 energy left, draw 2 cards. | Gain 10 Block. With 1 or 2 energy left, draw 2 cards. | Cards for landing on 1 | the Wall |  |
 | **Moth to a Flame** `toflame` | 1 | common | Take all the Flame a foe has. Then deal 13 damage. | Take all the Flame every foe has. Then deal 13 damage to every foe. | Takes the Flame a foe has and strikes with it |  | small |
 | **Candle Stub** `stump` | 0 | common | With 0 energy left, gain 1. Counts as coming to 1 energy 2 more times. Burns. | Stays. With 0 energy left, gain 1. Counts as coming to 1 energy 2 more times. Burns. | Gets from 0 to 1, and sets off what waits for a catch |  | 2 |
-| **Leave a Light On** `leftlight` | 1 | common | Stays. Gain 10 Block. Win holding this, and each energy left is 2 Flame in your next fight. | Stays. Gain 10 Block. Win holding this: any energy left keeps your lantern lit, and each is 2 Flame in your next fight. | Block now, or held to the end as Flame for the next fight | the Wall | 1+, small |
+| **Leave a Light On** `leftlight` | 1 | common | Stays. Gain 10 Block. Win holding this with any energy left, and your lantern gains a light. | Stays. Gain 10 Block. Win holding this, and your lantern gains a light. | Block now, or held to the end, so that you may win on any energy | the Wall | 1+, small |
 | **Marsh Wisp** `wisp` | 0 | common | Gain 1 energy. Put a Shadow on top of your draw pile. Burns. | Stays. Gain 1 energy. Put a Shadow on top of your draw pile. Burns. | Energy now, paid with an empty draw | the Ash, the Wings | 4 |
 | **Pilot Light** `pilotlight` (Power) | 1 | common | Gain 7 Block. Each time you come to 1 energy, deal 6 damage to every foe. | Gain 7 Block. Each time you come to 1 energy, deal 6 damage to every foe, 1 more for each Flame you have. | Makes you cross 1 more than once a turn |  | 2 |
 | **Strike a Match** `match` | 0 | common | Gain 2 Flame, or 6 while your lantern is dark. Burns. | Gain 2 Flame, or 6 Flame and 1 energy while your lantern is dark. Burns. | Flame once the streak is broken | the Wings | 1 |
@@ -161,7 +161,7 @@ You give up part of this turn for a larger next one. What you have set stands in
 | Card | Cost | Rarity | Text | Upgraded | Job | Also | Rules |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Dusk Oil** `dusk` | 1 | common | Gain 7 Block. Next turn, gain 2 energy. Burns. | Gain 7 Block. Next turn, gain 2 energy and draw 2 cards. Burns. | Energy for a turn's wait |  |  |
-| **Bow Wave** `bow` | 1 | common | Deal 14 damage. If that wins the fight, what is left over hits every foe as your next fight starts. | Deal 14 damage. If that wins the fight, twice what is left over hits every foe as your next fight starts. | What the last blow does too much starts the next fight |  | small |
+| **Bow Wave** `bow` | 1 | common | Deal 14 damage. If that fells the foe, what is left over hits every other foe, or whoever comes next. | Deal 14 damage. If that fells the foe, twice what is left over hits every other foe, or whoever comes next. | What a blow does too much goes to the others |  | small |
 | **Owe the Ferryman** `owe` | 0 | common | Gain 2 energy. Your next turn starts with only 1 energy. Burns. | Double your energy. Your next turn starts with only 1 energy. Burns. | Two energy now, for two of the next turn | the Wick | 8 |
 | **Ripples** `ripples` | 1 | common | Deal 12 damage to every foe. Next turn, deal 12 damage again. | Deal 12 damage to every foe. Each of your next 2 turns, deal 12 damage again. | The same blow now and next turn |  | 8+ |
 | **Mooring Line** `mooring` | 1 | common | Gain 5 Block. Next turn, gain 7 Block. | Gain 5 Block. Each of your next 2 turns, gain 7 Block. | Block now and Block later | the Wall | 8+ |
@@ -286,7 +286,7 @@ A fight can be won after your turn ends, by Bleeding or by a blow set for next t
 
 ### 1. Lights
 
-Used by the upgraded Leave a Light On, by Strike a Match, Burn Both Ends, White Flame, Blow Out the Lamp, Lightkeeper, Dark Lantern, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
+Used by Leave a Light On, Strike a Match, Burn Both Ends, White Flame, Blow Out the Lamp, Lightkeeper, Dark Lantern, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 - The streak becomes a number in the fight that cards read, spend and add to. It starts as the run's streak.
 - The first light gives 2 Flame as a fight starts, and each after it 1 more. A light put out later does not take that Flame back.
@@ -294,13 +294,12 @@ Used by the upgraded Leave a Light On, by Strike a Match, Burn Both Ends, White 
 - When you win, the table below sets the lights for the next fight. Take the first row that applies. The North Star then lowers the number to 3.
 - Strike a Match and Porch Lamp read the lights at the moment they are used. Owl Feather reads the energy your turn ended on, lit or dark.
 - Reading Lamp upgrades every card that joins your deck while a light burns, from a reward, a shop or a choice on the road. The page shows the card upgraded before you take it.
-- A run with the Dark Lantern is not offered the cards and relics that would do nothing or cost nothing there. They are Blow Out the Lamp, Lightkeeper, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
+- A run with the Dark Lantern is not offered the cards and relics that would do nothing or cost nothing there. They are Leave a Light On, Blow Out the Lamp, Lightkeeper, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 | How you win | Lights for the next fight |
 | --- | --- |
 | You hold the Dark Lantern | None |
-| Your energy counts as 1, or you hold an upgraded Leave a Light On and have energy left | One more than you have now |
-| A Bow Wave wins the fight as it starts | As many as you have now |
+| Your energy counts as 1, or you hold Leave a Light On and have energy left, or you hold it upgraded | One more than you have now |
 | You hold Lamplighter's Fee, have a light and have a button | As many as you have now, and you pay 1 button |
 | None of these | None |
 
@@ -461,9 +460,9 @@ Used by Burn Both Ends, White Flame, Blow Out the Lamp, Drink the Lamp Dry, Brea
 - Letters Home burns as it is played, so it pays the same played or burned by another card.
 - With Ground Lens, First Light needs no foe chosen.
 - Moth to a Flame takes the Flame before it strikes, so its own damage has it already. Afterwards the foe has none.
-- Leave a Light On counts the energy you win on, 2 Flame for each, while the card is in your hand. Two of them count as one. The page says at the lamps what would come along.
+- Leave a Light On works while it is in your hand as the last foe falls. Two of them count as one. Nothing you keep from a fight grows with the turns you stay in it.
 - With Look Over There the foes choose as each of them strikes. With the same Flame on both sides they hit you. A ring on the water shows whom they would hit now.
-- What a Bow Wave has left over is the damage past the foe's Block and health, with Flame and Exposed in it already. It hits each foe once, before your first hand. A wave that wins that fight leaves your lantern as it was.
+- What a Bow Wave has left over is the damage past the foe's Block and health, with Flame and Exposed in it already. It hits each of the others once, and who comes in as the last foe falls. It does not go on into the next fight.
 - Moth-Eaten looks at each foe as it finds it: one with Block loses it to you, one without gets the Exposed.
 - With Round She Goes a card counts the energy left once it is paid for. The part that goes to the foe aimed at goes to every foe, and each foe's own marks and Block are read for it. What the card gives you comes once. Prism stays as it is: it already hands one foe's marks to all.
 - A foe with spines pricks for a card's own hits. A prick that lands on a foe, through Look Over There or Turn the Wave, is not answered by another.
