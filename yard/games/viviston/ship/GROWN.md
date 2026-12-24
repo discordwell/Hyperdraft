@@ -82,6 +82,20 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Gathering Lash:** each hand that let go before it this turn has added a layer to the roll, and the band strikes harder.
 - **Metal, Cuts Thrust:** the end of the band is edged with slate, goes across the engines, and every flame gets shorter.
 
+### Dead Ahead (`deadAhead`)
+- **Is:** a long straight arm from beside her brow that holds a ship out before it, and the brow itself: broad, blunt bone, with old scars across.
+- **Moves:** the arm sets the ship before her head. She gathers way, all she carries behind her, and her brow goes into its side.
+- **Outline:** a blunt wedge, and one straight arm along its upper edge.
+- **Own, Full Load:** ribs of bone behind the brow stand closer, and the wrecks in her bays push, too.
+- **Metal, Gathering Way:** a slate shoe on the brow. She does not stop between two rams, so each is harder than the last.
+
+### False Rib (`falseRib`)
+- **Is:** one of her ribs with a joint at its foot, so that it swings aside and leaves a gap right through her.
+- **Moves:** the rib swings aside. A blow comes in from the left and one from the right, they meet in the gap in a burst of sparks, and nothing in her was there. The rib swings back.
+- **Outline:** two ribs curved towards each other with a gap between them, and a spark in it.
+- **Own, Wide Gap:** the ribs on both sides have the same joint.
+- **Metal, Locked Horns:** a slate catch in the gap shuts on both weapons and lets go a turn later.
+
 ### Good Riddance (`goodRiddance`)
 - **Seen (asked for so, 2026-12-24):** a slender arm with its wrist bent back, that waves somebody off. No knot of muscle: her arms are slender.
 - **Is:** a second long muscle, joined to all shoulders, thick in the middle and thin at both ends.

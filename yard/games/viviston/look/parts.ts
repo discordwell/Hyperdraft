@@ -11,7 +11,7 @@ export type Handed = Painted & { /** So wide is this hand over its four knuckles
 export const LIKE = { high: 620, knuckles: 145 } as const;
 
 /** Which picture each part has, by what it does (asked for so, 2026-12-23). Some are named here before they are painted. */
-const PICTURE: Readonly<Record<string, string>> = {
+const NAMED: Readonly<Record<string, string>> = {
   coatHooks: 'hook', readingLamp: 'magnet', frontDoor: 'ram-plate', sorryGun: 'rib-hammer', jackInTheBox: 'ring', goodBoots: 'engine',
   coldHands: 'jaw', tinOpener: 'shears', letterbox: 'shutter', looseOne: 'second-lance', bootScraper: 'ram-head', bigLoudOne: 'stoop',
   doorstop: 'keeper', wrongWayUp: 'wound-plug', hatStand: 'perch', longNose: 'long-lance', bagOfBolts: 'net', dogLead: 'keel-line', bilgePump: 'garden-heart', paperweight: 'hull-iron', politeCough: 'quick-spur', fishSlice: 'breakers-saw', kettleLid: 'interdict',
@@ -111,6 +111,12 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'arm-phantom-limb': { w: 308, h: 590, knuckles: 150, wrist: { x: 118, y: 548 }, half: 36, heel: 380, pinch: { x: 157, y: 206 }, works: { x: 157, y: 206, way: -0.01 }, edge: 'below', angle: 0 },
   'arm-settling-copy': { w: 245, h: 533, knuckles: 145, wrist: { x: 96, y: 491 }, half: 43, heel: 340, pinch: { x: 87, y: 238 }, works: { x: 87, y: 238, way: -0.01 }, edge: 'below', angle: 0 },
 };
+/** Those whose picture is on its way: its name, and until it is here that of the one that stands for it: for a hand of her own an arm that is seldom seen beside it, for one off a ship the nearest tool. When one comes, its row goes into `PAINTED`, and nothing else changes (asked for so, 2026-12-24). */
+const AWAITED: Readonly<Record<string, readonly [name: string, until: string]>> = {
+  deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
+  pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
+};
+const PICTURE: Readonly<Record<string, string>> = { ...NAMED, ...Object.fromEntries(Object.entries(AWAITED).map(([id, [name, until]]) => [id, name in PAINTED ? name : until])) };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => PICTURE[find] ?? null;
 /** The hand that has this find, and its picture; null: it has none of its own yet. */

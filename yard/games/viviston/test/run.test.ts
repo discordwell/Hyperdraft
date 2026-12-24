@@ -323,9 +323,9 @@ describe("what a fight pays", () => {
 describe("what a wreck offers", () => {
   /** What each part does for her, in one word; some do two things. */
   const DOES: Readonly<Record<string, readonly string[]>> = {
-    hits: ["sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun"],
-    holds: ["coatHooks", "coldHands", "kettleLid", "frontDoor", "doorstop", "dogLead", "letterbox", "sundayBest", "bagOfBolts"],
-    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp"],
+    hits: ["sorryGun", "bootScraper", "looseOne", "longNose", "bigLoudOne", "stillTicking", "tinOpener", "goodSilver", "politeCough", "niceGun", "burningGlass"],
+    holds: ["coatHooks", "coldHands", "kettleLid", "frontDoor", "doorstop", "dogLead", "letterbox", "sundayBest", "bagOfBolts", "pileUp"],
+    odd: ["coldHands", "niceGun", "hatStand", "goodBoots", "teaUrn", "oneWithButtons", "captainsChair", "bilgePump", "jackInTheBox", "readingLamp", "pileUp", "convoyLine"],
   };
   const rows = Object.entries(CARRIES) as [string, readonly string[]][];
   const START = begin(1);
@@ -373,7 +373,7 @@ describe("what a wreck offers", () => {
   test("a part is on the ship that its picture says it is off", () => {
     const page = readFileSync(new URL("../ship/GRAFTS.md", import.meta.url), "utf8");
     const off = [...page.matchAll(/^### .*\(`(\w+)`\), off (?:an? |The )?([^,\n]+)/gm)];
-    expect(off).toHaveLength(34);
+    expect(off).toHaveLength(37);
     for (const [, id = "", ship = ""] of off) {
       const foe = Object.keys(book.foes).find((f) => (NAMES[f] ?? "").replace(/^The /, "") === ship);
       if (!rests(id) && foe !== undefined) expect(book.foes[foe]?.parts, `${id}, off ${ship}`).toContain(id);
