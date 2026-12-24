@@ -8,6 +8,7 @@ import importlib.util
 import json
 from collections.abc import Callable
 from functools import lru_cache
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
@@ -60,7 +61,7 @@ def entries_file(game: str) -> tuple[bytes, str]:
 
 
 @router.get("/{game}/entries.json")
-def get_entries(game: str, if_none_match: str = Header("")) -> Response:
+def get_entries(game: str, if_none_match: Annotated[str, Header()] = "") -> Response:
     """The wiki as the one frame of every game's wiki reads it (`src/wiki/entries.py`). Who has this version is not sent it again."""
     if game not in WIKI_GAMES:
         raise HTTPException(status_code=404, detail="Unknown game.")
