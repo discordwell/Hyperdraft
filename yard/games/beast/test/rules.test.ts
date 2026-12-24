@@ -304,7 +304,7 @@ function promise17(apply: ApplyFn): void {
   expect(PROMISES[16]).toMatch(/^A converter spends what it reads, and a route's reader has a floor/);
 }
 
-/** Promise 24, section 9's fixture as the owner met it: one hall moth, frightened 3 past its nerve. */
+/** Promise 24, section 9's fixture as the owner met it: one D-Class, frightened 3 past its nerve. */
 function promise24(end: EndFn, apply: ApplyFn, start: TurnStartFn): void {
   // 8 bars up: it pushes 4 and 3 of panic against 8, and the door shuts.
   const held = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 8 } });

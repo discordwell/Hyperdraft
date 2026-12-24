@@ -231,7 +231,7 @@ export type HoldRefused = "no-held-door" | "not-short" | "keeps-nobody" | "would
  * Why `hold` is not a payload now, or null where it is: the door is not held under the tuning, the cage is not short,
  * everything in it would get out as the held door shuts (cage/foes `slips`), or the price would end the run (2.6, promise
  * 6). `mid`: a card holds it, in the middle of his turn. Regression (a fresh player, 2026-12-22): HOLD DOOR stood there at
- * 18 health over a Fence Walker that steps over so low a wall all the same, so it cost the health and kept nobody in.
+ * 18 health over a SCP-3008-2 that steps over so low a wall all the same, so it cost the health and kept nobody in.
  */
 export function holdRefused(s: CageState, port: CagePort, ctx: RuleCtx, mid = false): HoldRefused | null {
   if (ctx.t.door !== "held") return "no-held-door";

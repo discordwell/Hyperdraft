@@ -29,7 +29,7 @@ const TIERS = [0, 1] as const;
 
 // ---- a fight of the pack, through the engine -----------------------------------------------------------------------
 
-/** A fight of the pack's three Hall Moths: these kinds in the deck (at a tier), these trophies, at full health. */
+/** A fight of the pack's three D-Class: these kinds in the deck (at a tier), these trophies, at full health. */
 function packFight(deck: readonly KindKey[], o: { readonly tier?: number; readonly relics?: readonly TrophyKey[] } = {}): GameState {
   const tier = o.tier ?? 0;
   return encounterState(

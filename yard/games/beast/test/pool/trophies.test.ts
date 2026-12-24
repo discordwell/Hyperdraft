@@ -441,9 +441,9 @@ describe("P-trophies: words from data, and worth", () => {
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
     expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");
-    expect(cageLine("trophies:prop_box", 6, ["Hall Moth"])).toBe("Prop Box: Hall Moth takes 6 Fright more.");
+    expect(cageLine("trophies:prop_box", 6, ["D-Class"])).toBe("Prop Box: D-Class takes 6 Fright more.");
     expect(cageLine("trophies:turnstile", 2)).toBe("Turnstile: you draw 2 cards.");
-    expect(cageLine("trophies:night_vision", 6, ["Hall Moth"])).toBe("Icicles: Hall Moth puts up 6 bars.");
+    expect(cageLine("trophies:night_vision", 6, ["D-Class"])).toBe("Icicles: D-Class puts up 6 bars.");
   });
 
   it("states a worth a fight for each trophy the cage reads, and none for the four core's passives act, which the run policy weighs", () => {

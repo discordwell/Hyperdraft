@@ -1,6 +1,6 @@
 // A card's draw takes only from below the cards put back (cage.put-back; L26; A1's rules unit, 2026-12-17). Regression: the
 // second New Plan of a turn drew the card the first had put back, so a second put-back undid the first and the
-// next hand opened on one card put back, not two. Played through the real `step` on the pack's Hall Moths fight, by Give
+// next hand opened on one card put back, not two. Played through the real `step` on the pack's D-Class fight, by Give
 // It Away, which draws two and puts one back as New Plan did until 2026-12-22.
 
 import { describe, expect, it } from "vitest";

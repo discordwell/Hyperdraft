@@ -1,4 +1,4 @@
-// The Quiet Thing (mechanics/cage/foes/quiet.ts): it eats his noise on its own side of the bars.
+// ●●|●●●●●|●●|● (mechanics/cage/foes/quiet.ts): it eats his noise on its own side of the bars.
 
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
@@ -6,10 +6,10 @@ import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const frights = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).fright);
-/** The Quiet Thing, loose or in the cage, with one thing on each side of the bars. */
+/** ●●|●●●●●|●●|●, loose or in the cage, with one thing on each side of the bars. */
 const room = (inside: boolean): ThingPut[] => [inside ? { key: "quiet", in: true } : "quiet", "vents", { key: "clerk", in: true }];
 
-describe("the Quiet Thing", () => {
+describe("●●|●●●●●|●●|●", () => {
   it("nerve 24, push 9: loose, nothing loose hears his noise, itself included, and the cage does", () => {
     const f = foeFight(room(false), ["encore"]);
     expect(lineOf(f, 0)).toMatchObject({ nerve: 24, push: 9 });
@@ -18,7 +18,7 @@ describe("the Quiet Thing", () => {
     expect(landed).toBeGreaterThan(0);
     expect(frights(g)).toEqual([0, 0, 12 + landed]);
     expect(g.signs).toEqual([{ foe: f.things[0], kind: "eatsOutside", on: { thing: f.things[0] }, n: landed }]);
-    expect(g.said).toEqual(["The Quiet Thing eats the noise, so nothing loose hears it."]);
+    expect(g.said).toEqual(["●●|●●●●●|●●|● takes the noise, so nothing loose hears it."]);
   });
 
   it("in the cage, nothing in there hears it, and everything loose does", () => {
@@ -51,7 +51,7 @@ describe("the Quiet Thing", () => {
     expect(playIn(foeFight(room(true), ["encore"], { trophies: ["earplugs"] }), 0).signs).toEqual([]);
   });
 
-  it("it no longer mends: Eat the Noise hits 4 and Hush 9, and its Fright stays", () => {
+  it("it no longer mends: Reach In hits 4 and Hush 9, and its Fright stays", () => {
     const f = foeFight([{ key: "quiet", fright: 10 }]);
     const one = asShown(f);
     expect([one.lost, lineOf(one.after, 0).fright]).toEqual([4, 10]);
