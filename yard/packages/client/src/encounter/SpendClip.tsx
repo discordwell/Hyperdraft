@@ -16,7 +16,7 @@
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardFaceView, CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
+import type { CardFaceView, CardSymbol, CardUid, CardView, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { slipRects, spendSlotRects } from "../shared/layout/encounter.ts";
@@ -53,7 +53,7 @@ import { slideIn } from "./slide.ts";
 import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace, StruckSym } from "./ClipFace.tsx";
-import { struckOn } from "./waste.ts";
+import { struckOn, summed } from "./waste.ts";
 import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
 import { COSTS_TOMORROW, sleptWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
@@ -182,6 +182,13 @@ function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; rea
       ))}
     </>
   );
+}
+
+/** What the cards he played that have Both still give as the turn ends, on the one ticket all of them share. */
+function bothWords(cards: readonly CardView[]): TipWords {
+  const [one, ...more] = cards;
+  if (more.length > 0) return { page: "t:both", title: "Both", line: `You played ${cards.length} cards with Both. Their symbols still go on the case when you end your turn.` };
+  return { page: "t:both", title: `${cardName(one!)}, Both`, line: `You played it, and its symbols (${one!.symbols.join(", ") || "none"}) still go on the case when you end your turn.` };
 }
 
 /** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, not even a wild. */
@@ -475,12 +482,17 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {layout.phone !== true && rule}
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
         {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
-        {enc.bothSpends.map((b) => (
-          <Part key={b.uid} tip={{ page: "t:both", title: `${cardName(b)}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
+        {enc.bothSpends.length > 0 && (
+          <Part key="both" tip={bothWords(enc.bothSpends)} reduced={reduced} attrs={{ "data-both-uid": enc.bothSpends.map((b) => b.uid).join(" ") }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted currentColor", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
-            {b.symbols.map((x, k) => (struck.on.get(b.uid)?.has(k) === true ? <StruckSym key={k} sym={x} size={sym} color="currentColor" /> : <Sym key={k} name={CARD_SYMBOL[x]} size={sym} />))}
+            {summed(enc.bothSpends, struck.on).map(({ symbol, n, lost: gone }) => (
+              <span key={`${symbol}${gone}`} data-both-symbol={symbol} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+                {gone ? <StruckSym sym={symbol} size={sym} color="currentColor" /> : <Sym name={CARD_SYMBOL[symbol]} size={sym} />}
+                {n > 1 && n}
+              </span>
+            ))}
           </Part>
-        ))}
+        )}
         {enc.nextPlayHasBoth && (
           <Part tip={{ page: "t:both", title: "Next card has Both", line: "The next card you play is also spent when you end your turn." }} reduced={reduced} attrs={{ "data-next-both": "true" }}>
             <Sym name="link" size={sym} />

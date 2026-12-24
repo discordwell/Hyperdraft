@@ -98,11 +98,20 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const most = useTextPx()(NAME), asked = `${shape}@${most}@${box.w}`;
   const [less, setLess] = useState<{ readonly asked: string; readonly px: number } | null>(null);
   const px = less?.asked === asked ? less.px : most;
+  // Before anything on it is drawn smaller there are fewer things on it: a step that waits says how many it takes with a
+  // number and not with a ring for each, and those that open together stand close. Regression (a first player's evening,
+  // 2026-12-24): the last case's eight signs were drawn at half their size, the names of the open steps 9 px high.
+  const [close, setClose] = useState<string | null>(null);
+  const folded = close === asked;
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
     const names = named && el.querySelector(".enc-tile-name") !== null;
     const k = Math.min(1, box.w / Math.max(1, el.offsetWidth));
+    if (k < 1 && !folded && band.beats.some((b) => b.state === "locked")) {
+      setClose(asked);
+      return;
+    }
     if (names && k < 1 && px > NAME) {
       setLess({ asked, px: Math.max(NAME, px - 1) });
       return;
@@ -123,7 +132,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tile = (t: Tile, joins: readonly Join[]) => {
     const spot = ahead !== null ? undefined : hand?.places.get(stepAt(t.key));
     const n = tears?.from.find((x) => x.step === t.key)?.n ?? 0;
-    return <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && hand.held.step === t.key} marks={n === 0 && spot === undefined && more && store.isLegal(firstKey(t.key))} wakes={wakesHim(m.enc, snap.staging.spend)} tears={n} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} press={pressed(store, hand?.uid ?? null, t.key, spot, n)} />;
+    return <TileView key={t.key} t={t} folded={folded && t.state === "locked"} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && hand.held.step === t.key} marks={n === 0 && spot === undefined && more && store.isLegal(firstKey(t.key))} wakes={wakesHim(m.enc, snap.staging.spend)} tears={n} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} press={pressed(store, hand?.uid ?? null, t.key, spot, n)} />;
   };
   // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
@@ -159,11 +168,11 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
         <Fragment key={bi}>
           {bi > 0 && <Joiner sym={then(bi)} done={band.beats[bi - 1]!.state === "done"} u={u} reduced={reduced} />}
           {b.tiles.length === 1 ? (
-            <div className="enc-beat" data-beat={bi} data-beat-state={b.state}>
+            <div className="enc-beat" data-beat={bi} data-beat-state={b.state} data-folded={folded && b.state === "locked" ? "true" : undefined}>
               {tile(b.tiles[0]!, bi < band.beats.length - 1 ? [then(bi + 1)] : [])}
             </div>
           ) : (
-            <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true">
+            <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true" data-folded={folded && b.state === "locked" ? "true" : undefined}>
               {b.tiles.map((t, ti) => (
                 <Fragment key={t.key}>
                   {ti > 0 && <Joiner sym={b.any ? "or" : "plus"} done={false} u={u} reduced={reduced} />}
@@ -279,7 +288,7 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** It takes the card he has in hand. */ readonly spot?: Spot | undefined; /** A card held over it goes there when let go. */ readonly hot?: boolean; /** You mean to sleep on it, and a card spent now costs you that. */ readonly wakes?: boolean; /** A press puts it first. */ readonly marks?: boolean; /** So many symbols can be taken off it now, one a press. */ readonly tears?: number; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** What a press on it does; null where its frame takes the press. */ readonly press: (() => void) | null }) {
+function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a number for its rings. */ readonly folded?: boolean; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** It takes the card he has in hand. */ readonly spot?: Spot | undefined; /** A card held over it goes there when let go. */ readonly hot?: boolean; /** You mean to sleep on it, and a card spent now costs you that. */ readonly wakes?: boolean; /** A press puts it first. */ readonly marks?: boolean; /** So many symbols can be taken off it now, one a press. */ readonly tears?: number; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** What a press on it does; null where its frame takes the press. */ readonly press: (() => void) | null }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
@@ -344,7 +353,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
       ) : t.state === "done" && !t.over ? (
-        <Sym name="tick" size={32 * u} />
+        <Sym name="tick" size={26 * u} />
       ) : (
         <>
           {t.name !== null && props.named !== false && <div className="enc-tile-name display">{t.name}</div>}
@@ -352,7 +361,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
             {t.ways.map((w, i) => (
               <Fragment key={i}>
                 {i > 0 && <span className="enc-way-or" aria-hidden="true" />}
-                <WayView w={w} m={m} step={t.key} reduced={props.reduced} />
+                <WayView w={w} m={m} step={t.key} folded={props.folded === true} reduced={props.reduced} />
               </Fragment>
             ))}
           </div>
@@ -481,7 +490,7 @@ function PutHere(props: { readonly step: Tile["key"]; readonly m: EncounterModel
   );
 }
 
-function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly step: string; readonly reduced: boolean }) {
+function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly step: string; readonly folded: boolean; readonly reduced: boolean }) {
   const { w, m } = props;
   const u = m.layout.u;
   if (w.way === "defeat") {
@@ -529,7 +538,13 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
         <Accepts accepts={wild ? ["wild"] : w.accepts} u={u} />
         <CoinSlot m={m} step={props.step} reduced={props.reduced} />
       </span>
-      <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />
+      {props.folded ? (
+        <span className="display num" data-pips={`${w.placed}/${w.count}`} role="img" aria-label={`${w.placed} of ${w.count}`} style={{ fontSize: `max(1em, ${18 * u}px)`, lineHeight: 1 }}>
+          {w.count - w.placed}
+        </span>
+      ) : (
+        <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />
+      )}
     </span>
   );
 }

@@ -758,7 +758,7 @@ export class EncounterFx {
         const left = [...req.symbols];
         for (const uid of req.cards) {
           this.spending.add(uid);
-          const lay = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          const lay = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid~="${uid}"]`);
           // One spent in the middle of the turn goes from where it was let go, or out of its place in the hand.
           const at = lay ?? dragOf(this.store).caught(uid)?.r ?? this.locate(`[data-hand-uid="${uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${uid}"]`);
           const face = this.faceOf(uid);
