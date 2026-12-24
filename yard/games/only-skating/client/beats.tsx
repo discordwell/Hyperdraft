@@ -141,8 +141,12 @@ const pushesOff = (): Beat => ({ ...(move(RIDES_ON, AS.card) as Extract<Beat, { 
 
 /** She goes down for good, without her board. */
 export const FALLS_POSE = "falls";
-/** The blow that ends her: how much of one it is, when she goes over from it, and how long the page stands from it before whoever struck it is home. */
-const ENDS_HER = { force: 0.68, after: 70, ms: 1250 } as const;
+/**
+ * The blow that ends her, ms at Normal: as heavy as any of the fight however little it takes (`force`, `jolt`), it has her
+ * folded over what struck her for its whole stop (`after`), then she is thrown, and lies `lies` after that; the page turns
+ * `ms` after the blow. The light stays on all of it, and goes only once she lies (last.tsx).
+ */
+const ENDS_HER = { force: 0.8, jolt: 14, after: 214, lies: 330, ms: 1250 } as const;
 
 /**
  * How her foes come for her, ms at Normal. Each draws back on his own spot first (`raises`), and nobody waits for him to be
@@ -279,11 +283,17 @@ function endsHer(cue: EventCue, at: At): boolean {
   return next !== undefined && !isBlock(next) && next.e === "hp" && next.after <= 0;
 }
 
-/** She is off her board for good, and the light goes in to her where she lies until the page turns. */
-const goesDownForGood = (at: At): readonly Beat[] => [
-  { beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: ENDS_HER.after, ms: ENDS_HER.ms - ENDS_HER.after, stays: true },
-  { beat: "hold", ms: ENDS_HER.ms, press: "ends" },
-  ...(at.level === "off" ? [] : [{ beat: "pace", rate: 1, nears: 0 } as const]),
+/** A hit as the one that ends her: `striker` for one no attack of his brings. */
+const lastOfHer = (hit: Extract<Beat, { readonly beat: "hit" }>, striker?: FigureId): Beat => ({ ...hit, force: ENDS_HER.force, jolt: ENDS_HER.jolt, pause: ENDS_HER.after, ends: true, ...(striker === undefined ? {} : { striker }) });
+
+/**
+ * She is off her board for good, `from` ms into the cue, and whoever struck her stands over her until the page turns; what
+ * she played with leaves the page as she goes over. A press goes to the page at once.
+ */
+const goesDownForGood = (at: At, from: number = ENDS_HER.after): readonly Beat[] => [
+  { beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: from, ms: ENDS_HER.ms - ENDS_HER.after, stays: true },
+  { beat: "hold", ms: from + ENDS_HER.ms - ENDS_HER.after, press: "over" },
+  ...(at.level === "off" ? [] : [{ beat: "pace", rate: 1, nears: from } as const]),
 ];
 
 /** Whether her own cards were thrown at her right before this. */
@@ -315,11 +325,14 @@ function bossComes(at: At): boolean {
 /** The quiet once he lies, back at the replay's own pace. */
 const LIES_THERE: readonly Beat[] = [{ beat: "pace", rate: 1 }, { beat: "hold", ms: PACE.quiet, press: "ends" }];
 
-/** How a cue ends the fight on the page, and how long after it begins what she plays with goes, or null for one that does not: the last of them goes, or she does. */
-export function endingIn(beats: readonly Beat[]): Ends | null {
+/** How a cue ends the fight on the page, and how long after it begins what she plays with goes, or null for one that does not: the last of them goes, or she does, and who struck her. */
+export function endingIn({ beats, replay, at }: { readonly beats: readonly Beat[]; readonly replay: number; readonly at: number }): Ends | null {
   const end = beats.find((b): b is Extract<Beat, { readonly beat: "pace" }> => b.beat === "pace" && b.nears !== undefined);
   if (end === undefined) return null;
-  return { how: beats.some((b) => b.beat === "pose" && b.pose === FALLS_POSE) ? "lost" : "won", after: Math.ceil(end.nears! / end.rate) };
+  const after = Math.ceil(end.nears! / end.rate);
+  if (!beats.some((b) => b.beat === "pose" && b.pose === FALLS_POSE)) return { how: "won", after };
+  const by = beats.flatMap((b) => (b.beat === "hit" && b.ends === true && b.striker !== undefined ? [b.striker] : []))[0] ?? null;
+  return { how: "lost", after, lies: after + ENDS_HER.lies, by, replay, at };
 }
 
 /** Whether nothing more reaches foe `uid` between this event and its defeat. */
@@ -1073,8 +1086,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // motion off none flies, and the number says it.
       const boss = e.about?.foe, own = e.about?.own as unknown as Thrown | undefined;
       if (boss === undefined || own === undefined || at.level === "off") return [];
-      const { lands, all } = volley(own.landed.length + own.hand.length), ends = endsHer(cue, at);
-      return [{ beat: "turn", who: FIG.foe(boss as number) }, { beat: "pose", who: FIG.foe(boss as number), pose: "attack", ms: all, at: [HERO] }, ...lands.map((after): Beat => ({ beat: "hit", who: HERO, amount: 1, blocked: false, by: null, after, pause: 0, force: 0, jolt: 2 })), ...(ends ? [{ beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: all, ms: ENDS_HER.ms - ENDS_HER.after } as const] : []), { beat: "hold", ms: all + (ends ? ENDS_HER.ms - ENDS_HER.after : 0), ...(ends ? { press: "ends" } : {}) }];
+      const { lands, all } = volley(own.landed.length + own.hand.length), ends = endsHer(cue, at), him = FIG.foe(boss as number);
+      const struck = lands.map((after) => ({ beat: "hit", who: HERO, amount: 1, blocked: false, by: null, after, pause: 0, force: 0, jolt: 2 }) as const), last = struck.at(-1);
+      return [{ beat: "turn", who: him }, { beat: "pose", who: him, pose: "attack", ms: all, at: [HERO] }, ...(ends && last !== undefined ? [...struck.slice(0, -1), lastOfHer(last, him), ...goesDownForGood(at, last.after + ENDS_HER.after)] : [...struck, { beat: "hold", ms: all } as const])];
     }
     case FOE_EV.lifted:
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), hold(liftsOf(e.n).all, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
@@ -1173,7 +1187,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [blow, ...again(times), ...felled(e.target.uid, cue, at, blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }))];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (e.amount > e.absorbed && endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
+      if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];
       return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
@@ -1205,7 +1219,10 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.unit.unit === "player" && e.delta < 0) {
         const last = e.after <= 0 && at.obs?.run.hp === 0;
         // The clock's strike is a blow to her: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
-        if (struckBefore(cue)) return [{ ...hurts(-e.delta), ...(last ? { force: ENDS_HER.force } : {}), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }, ...(last ? goesDownForGood(at) : [])];
+        if (struckBefore(cue)) {
+          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const, clock = foesIn(at.before).find((x) => x.enemy === "town_clock");
+          return last ? [lastOfHer(strikes, clock && FIG.foe(clock.uid as number)), ...goesDownForGood(at)] : [strikes];
+        }
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at);
       }
