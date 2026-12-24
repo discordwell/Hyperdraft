@@ -2,7 +2,7 @@
 // slow line whoever slid for the first time was not to be seen, and a fight or the page after it stood empty (test/ahead.test.ts).
 
 /** What a run begins with (begins.tsx): it has a slow line to itself, for whoever presses waits for it. */
-const STREET = /^(?:bg\.house|street|man\.below|lift\.open)/;
+const STREET = /^(?:bg\.house|street\.sign|man\.below\.(?:goes|hangs)|lift\.open)$/;
 /** Then what stands about in it, the map it goes up to, the landing of the first floors and the one that stands in for it, and all who move on it, their keys; then the pages after a fight, and the rest. */
 const ORDER = [STREET, /^(?:foe\.crate\.sits|relic\.(?:cage|rice))$/, /^map/, /^bg\.fight(?:\.low)?$/, /^(?:grand|mover)/, /^foe\.(?:sitter|aunt|boy|crate)/, /^card/, /^foe/, /^bg\.offer/, /^bg/, /./];
 export const inOrder = (names: readonly string[]): readonly string[] => ((nth) => [...names].sort((a, b) => nth(a) - nth(b)))((name: string) => ORDER.findIndex((r) => r.test(name)));

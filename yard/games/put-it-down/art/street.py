@@ -66,5 +66,5 @@ clears((630, 872), lambda y: 1030 if y < 728 else 1036, 1112, 1070)
 a = Image.fromarray(out.clip(0, 255).astype("uint8"))
 a.paste(him[0], (602, 626), him[1])
 a.paste(her[0], (1025, 686), her[1])
-a.save(HERE / "bg.house.webp", quality=86, method=6)
+a.save(HERE / "bg.house.webp", quality=72, method=6)  # Whoever presses waits for it (client/begins.tsx): at 86 it was 341 KB.
 print(a.size, (HERE / "bg.house.webp").stat().st_size, sign.crop(box).size)
