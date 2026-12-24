@@ -2,6 +2,7 @@
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/parts.test.tsx
 
 import { describe, expect, it } from "vitest";
+import type { GameEvent, LogEntry } from "../../../../packages/core/src/index.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { OrderKind } from "../../mechanics/types.ts";
 import { fallView } from "../../mechanics/fall/observe.ts";
@@ -9,7 +10,9 @@ import { Water } from "../../test/helpers/water.ts";
 import { boardOf, strikesPart } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { homes, kinSize } from "../board/stand.ts";
+import { engine } from "../engine.tsx";
 import type { PgState } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { DESK, modelOf } from "./told.ts";
@@ -84,6 +87,19 @@ describe("the Fire Body", () => {
     const w = whole();
     const said = (...who: readonly string[]) => { const h = planned(w, ...who.map((k) => [k, "s"] as const)).b.hunter!; return [h.hp, h.after, h.splits, h.own!.turns]; };
     expect([said("krill"), said("sperm-whale")]).toEqual([[mark + 8, mark + 7, null, false], [mark + 8, mark - 1, mark - 1, true]]);
+  });
+
+  // Regression (by finger, 2026-12-24): its new half was given its health and no event told it, so the page showed another fight than the game's own.
+  it("breaks on the page as in the game: what the turn's events make of the view is the next state's own", () => {
+    const w = whole();
+    const orders = [{ follower: w.follower("sperm-whale").id, kind: "s" as const }];
+    const before: PgState = { inner: w.state, draft: { ...NO_DRAFT, orders }, spending: false };
+    const r = engine.step(before, KEY.endTurn({ orders, spend: [] }));
+    if (!r.ok) throw new Error(r.reason);
+    const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
+    const events = flat(engine.shown(r.log, engine.observe(before), engine.observe(r.state)) as unknown as readonly LogEntry[]);
+    expect(events.some((e) => e.e === "arrived")).toBe(true);
+    expect(engine.differ(events.reduce((v, e) => engine.fold(v, e), engine.present(before)), engine.present(r.state))).toBeNull();
   });
 
   it.each([["desk", DESK], ["phone", PHONE]] as const)("broken, its halves are apart from one another on a %s, inside the water, and each shows its own", (_, screen) => {

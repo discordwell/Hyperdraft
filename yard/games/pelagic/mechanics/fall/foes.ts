@@ -314,7 +314,10 @@ export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly
   const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
   const e = enemyByUid(es, uid);
   if (e !== null) e.justIn = false;
-  if (e !== null && health !== undefined) (e as { maxHp: number }).maxHp = e.hp = health;
+  if (e !== null && health !== undefined) {
+    (e as { maxHp: number }).maxHp = health;
+    healEnemy(es, uid, health - e.hp);
+  }
   const mark = foeMark(s, uid);
   if (e !== null && foeData(es, e)?.part === true) mark.part = true;
   if (of !== undefined) mark.was = of.was.key;
