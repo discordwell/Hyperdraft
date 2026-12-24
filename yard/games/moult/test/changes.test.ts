@@ -11,7 +11,7 @@ import type { Action, EnemyId, GameState } from "../../../packages/core/src/inde
 import { createLog, enemyDef, gainFavor, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game as moult } from "../content/index.ts";
 import { fight } from "../content/foes/kit.ts";
-import { SHELLS } from "../mechanics/beasts/loy.ts";
+import { SHELLS, shellsOf } from "../mechanics/beasts/loy.ts";
 
 const ALL = process.env["CHANGES"] === "all";
 /** Otherwise each move of a foe meets one mover in so many, every mover in its turn. */
@@ -49,7 +49,7 @@ function facing(foe: string, move: string, mover: string): GameState {
   e!.intent = { action: move as never, hesitate: false };
   const { loy } = kept(state).beasts;
   if (loy !== null) {
-    const shells: readonly string[] = [SHELLS.king, `loy_${SHELLS.second[0]}`, `loy_${SHELLS.first[0]}`, SHELLS.hers], at = foe === SHELLS.king ? 0 : foe === SHELLS.hers ? 3 : SHELLS.second.some((x) => foe === `loy_${x}`) ? 1 : 2;
+    const [second, first] = [shellsOf(moult.content, 2), shellsOf(moult.content, 1)], shells: readonly string[] = [SHELLS.king, second[0]!, first[0]!, SHELLS.hers], at = foe === SHELLS.king ? 0 : foe === SHELLS.hers ? 3 : second.includes(foe) ? 1 : 2;
     Object.assign(loy, { shells: shells.map((x, i) => (i === at && foe !== "loy_open" && foe !== "loy_cast" && foe !== "loy" ? foe : x)), at, left: 40 });
   }
   enc(state).player.block = 12;

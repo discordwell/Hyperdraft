@@ -11,7 +11,7 @@ import { packWiki } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
 import { jarCards } from "../content/potions.ts";
-import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import { CAST, MAN, OPEN, SHELLS, shellsOf } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { LOOK } from "./look.ts";
@@ -56,7 +56,7 @@ export const wikiData: PackWikiData = {
   look: LOOK,
   own: { enemyParts: leafPart },
   // In the game a page of his comes only once he has stood there so.
-  comesBack: { [SHELLS.king]: [...[...SHELLS.second, ...SHELLS.first].map((id) => `loy_${id}`), SHELLS.hers, CAST, OPEN, MAN] },
+  comesBack: { [SHELLS.king]: [...shellsOf(game.content, 2), ...shellsOf(game.content, 1), SHELLS.hers, CAST, OPEN, MAN] },
 };
 
 /** What a fight leaves is three cards to everybody who has not signed the Dealer's Contract, and that says so itself. */
