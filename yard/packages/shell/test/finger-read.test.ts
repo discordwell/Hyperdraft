@@ -23,8 +23,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A finger held on a card, at its middle, that then goes through `way`. */
-function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CARDS)[number] = 12) {
+/** A finger held on a card, at its middle, that then goes through `way`; `atOnce`: it does not stand first, in a hand read so. */
+function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CARDS)[number] = 12, atOnce = false) {
   const from = 50 + 100 * CARDS.indexOf(uid);
   const said: { read: (number | null)[]; lifted: number | null } = { read: [], lifted: null };
   const at = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "touch", button: 0, clientX: x, clientY: y }) as unknown as PointerEvent;
@@ -35,8 +35,9 @@ function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CA
     row: () => ({ top: 300, bottom: 350 }),
     read: (uid) => said.read.push(uid),
     lift: (uid) => (said.lifted = uid),
+    atOnce,
   });
-  vi.advanceTimersByTime(READ_MS + 200);
+  if (!atOnce) vi.advanceTimersByTime(READ_MS + 200);
   let [x, y]: readonly [number, number] = [from, 330];
   for (const [tx, ty] of way) {
     // A finger's moves come a few px apart.
@@ -100,6 +101,21 @@ describe("a finger's hold on a page too busy to run its timer", () => {
   it("goes by when the finger first went, where many moves are heard as one", () => {
     expect(moves(500, [[80, 158], [300, 200], [500, 230]])).toEqual({ read: [], dragged: 12 });
     expect(moves(500, [[80, 152], [440, 158], [500, 230]])).toEqual({ read: [12, 13], dragged: null });
+  });
+});
+
+describe("a finger that slides along a hand read at once", () => {
+  it("reads each card it passes, and takes none of them along the row", () => {
+    const said = held([[350, 322], [20, 335]], 12, true);
+    expect(said.read).toEqual([12, 13, 14, 13, 12, 11]);
+    expect(said.lifted).toBeNull();
+  });
+
+  it("takes the card that is up once it goes out of the row by its top", () => {
+    expect(held([[150, 280]], 12, true).lifted).toBe(12);
+    const said = held([[350, 326], [380, 250]], 11, true);
+    expect(said.read).toEqual([11, 12, 13, 14, null]);
+    expect(said.lifted).toBe(14);
   });
 });
 
