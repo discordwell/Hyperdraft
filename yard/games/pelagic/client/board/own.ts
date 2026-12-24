@@ -70,6 +70,7 @@ export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: short
 export function rowOf(own: Own): string {
   // Its first half alone says nothing.
   if (own.word === "parts") return "When one falls, others strike harder";
+  if (own.word === "blinds") return own.turned ? "She takes your two top colors" : "Your most spent color goes dark";
   const { says } = plateOf(own);
   return (says.length <= 36 ? says : says.split(/[.,;]/)[0]!).replace(/\.$/, "");
 }

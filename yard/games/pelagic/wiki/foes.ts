@@ -234,6 +234,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
   inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",
+  blinds: "From the turn after she is down to that she takes two colors at a time and frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */

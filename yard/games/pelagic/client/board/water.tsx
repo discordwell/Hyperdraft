@@ -36,10 +36,11 @@ import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE } from "../shape.ts
 import { ORDER, RISE } from "../foes.ts";
 import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
-import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
+import type { BlindView, EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, orderOf, putAt, sameOrder } from "../turn.tsx";
 import { countWhat } from "../../mechanics/fall/own.ts";
+import { COLOURS } from "../../mechanics/types.ts";
 import { actKeyOn, riseKey } from "./act.ts";
 import { fishSaid, foodSaid, hunterSaid, kinSaid, ruleSaid, strikeSaid } from "./said.ts";
 import type { Board, Fish, Ghost, Hunter, Kin, Lane, Rider } from "./board.ts";
@@ -1197,7 +1198,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const over = fallen(b);
   const sign = h.own === null || h.boss || over ? null : signOf(b);
   const rule = h.own === null || over ? null
-    : h.boss ? <OwnRule own={h.own} line={ruleSaid(h.own, b)} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
+    : h.boss ? <OwnRule own={h.own} blind={h.blind} line={ruleSaid(h.own, b)} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
     : <RuleSign h={h} sign={sign} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
   const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
@@ -1287,7 +1288,7 @@ function useWaits(telling: boolean): boolean {
 }
 
 /** A boss's own rule: one line of it, how his fight turns, and what it counts by its side; what is left out is told whoever points at it. With no `width` it is one row; a tap says the rest. */
-function OwnRule(props: { readonly own: Own; readonly line: string; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
+function OwnRule(props: { readonly own: Own; readonly blind: BlindView | null; readonly line: string; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
   const { count, then, turns } = props.own;
   const { says, later } = plateOf(props.own);
   const waits = useWaits(props.telling);
@@ -1295,7 +1296,7 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly tel
   if (props.width === null) {
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? rowOf(props.own) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
+        {props.blind !== null && spentAny(props.blind) ? <Spent blind={props.blind} size={props.size} /> : count === null || count.what === "health to go" ? rowOf(props.own) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }
@@ -1304,6 +1305,7 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly tel
       <span style={says.length * props.size * 0.7 <= props.width * 1.12 ? { whiteSpace: "nowrap" } : undefined}>{says}</span>
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. As it comes in it is the other sentence alone (2026-12-23), and this one's place is kept. */}
       {later !== null && <span data-own-later="" data-waits={waits ? "" : undefined} data-turns={turns ? "" : undefined} style={{ opacity: waits ? 0 : 1, transition: waits ? undefined : "opacity calc(.4s * var(--pace, 1)) ease-out", margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
+      {props.blind !== null && <Spent blind={props.blind} size={props.size} />}
       {count !== null && count.what !== "health to go" && (
         <span style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "0 .5em", fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>
           {count.of !== null && <Pips n={count.n} of={count.of} then={then ?? count.n} />}
@@ -1314,6 +1316,23 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly tel
           </span>
         </span>
       )}
+    </span>
+  );
+}
+const spentAny = (blind: BlindView): boolean => COLOURS.some((c) => blind.spent[c] > 0);
+/** What she has spent on each colour this turn, under the rule that goes by it: the one that goes dark next turn is lit, as her lamp is. */
+function Spent(props: { readonly blind: BlindView; readonly size: number }) {
+  const { blind, size } = props;
+  return (
+    <span data-spent="" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: ".45em", fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+      {COLOURS.map((c) => {
+        const [n, dark] = [blind.spent[c], blind.next.includes(c)];
+        return (
+          <span key={c} data-spent-on={c} data-dark={dark ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: ".2em", padding: "0 .4em", borderRadius: "1em", opacity: n === 0 ? 0.45 : 1, ...(dark ? { background: `var(--game-${c})`, color: "var(--ink)" } : { color: "var(--paper)" }) }}>
+            <Glyph name={c} size={Math.round(size * 1.05)} />{n}
+          </span>
+        );
+      })}
     </span>
   );
 }
