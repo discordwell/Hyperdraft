@@ -416,7 +416,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   );
 }
 
-const Trolley = () => (
+export const Trolley = () => (
   <svg viewBox="-1.15 -1.25 2.3 1.6">
     <circle cx="-.75" cy="-1.02" r=".2" fill="#2c3638" /><circle cx=".75" cy="-1.02" r=".2" fill="#2c3638" />
     <rect x="-1.1" y="-.98" width="2.2" height="1.22" rx=".1" fill="#c64a22" stroke="#3b150a" strokeWidth=".06" />
@@ -424,7 +424,7 @@ const Trolley = () => (
     <path d="M-.97-.84H.97" stroke="rgba(255,236,206,.55)" strokeWidth=".08" /><circle cy="-.45" r=".19" fill="#20282a" />
   </svg>
 );
-const Hook = () => (
+export const Hook = () => (
   <svg viewBox="-20 -16 40 44">
     {([['#1f2527', 9], ['#d2a02a', 5.4], ['rgba(255,240,196,.7)', 1.4]] as const).map(([ink, w]) => (
       <path key={w} d="M0-13V-2A10 10 0 1 1-9 12.300" fill="none" stroke={ink} strokeWidth={w} strokeLinecap="round" />

@@ -12,6 +12,7 @@ import { Dresses, SOFT, picture, type Hull } from './hulls';
 import { PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
+import { sharesOf } from '../losses';
 import { bend, calm, glide, line, run, type Way } from './way';
 
 /** The seconds a torpedo has to get there: what the beat has that tells of it, so that the number changes as it hits. */
@@ -24,6 +25,8 @@ const HEELS = 0.11;
 const LAST_S = 0.2;
 /** What leaves the tube when everything is decided already goes off with this. */
 const OFF: Way = { at: 0, speed: 0.8 };
+/** Of the lights in the water, which one is a Cold Layer. */
+const COLD = 'cold';
 /** While it is undecided the torpedo's own sonar is heard, `every` so many seconds, each time by `then` of that: sooner and sooner while they
  * think, and seldomer while you do, until it is quiet: nobody is to be hurried. */
 const SEEKS = { they: { every: 0.36, then: 0.88, most: 8, louder: 0.9 }, you: { every: 0.42, then: 1.4, most: 4, louder: -2 } };
@@ -57,8 +60,8 @@ export interface Held {
   long: number;
   /** It hangs on the pointer; otherwise it only shows what would be. */
   pulled: boolean;
-  /** Where it would lie, if it is only shown. */
-  berth?: Berth;
+  /** Over a depth it can go to: the gap that it will get there, with the pointer at `x`. */
+  lies?: (x: number) => Berth;
   /** It has been let go where it may go, and the answer is on its way: it goes there and does not come home first. */
   sent: boolean;
 }
@@ -137,12 +140,16 @@ export interface Blow {
   n: number;
   /** The boat goes down with it. */
   sinks: boolean;
+  /** One of a volley: what all of it does together, on the last to strike, and 0 on those before it (`sharesOf`). */
+  whole?: number;
+  /** And what it has taken with this one. */
+  sofar?: number;
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
 export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
-export type Tells = (id: string, by: number) => void;
+export type Tells = (id: string, by: number, sofar?: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
 
 /** What a card does to its targets when it is not a torpedo from a tube. */
@@ -493,7 +500,7 @@ export class Stage {
   private lights({ flares, cold, m }: View): void {
     const now = new Map<string, Omit<Glow, 'a' | 'on'>>([
       ...flares.map((depth): [string, Omit<Glow, 'a' | 'on'>] => [`flare${depth}`, { depth, colour: 'rgba(255,236,176,.30)', x: [0, m.W] }]),
-      ...cold.map(({ depth, who }): [string, Omit<Glow, 'a' | 'on'>] => [`cold${depth}${who}`, { depth, colour: 'rgba(120,176,226,.26)', x: who === 'you' ? [0, m.middle] : [m.middle, m.W] }]),
+      ...cold.map(({ depth, who }): [string, Omit<Glow, 'a' | 'on'>] => [`cold${depth}${who}`, { depth, colour: COLD, x: who === 'you' ? [0, m.middle] : [m.middle, m.W] }]),
     ]);
     for (const w of this.glows.values()) w.on = false;
     for (const [key, w] of now) {
@@ -713,8 +720,8 @@ export class Stage {
       if (b) b.shake = 0.6;
       this.say('pressure', { pan: this.pan(base.x) });
     } else if (how === 'volley') {
-      const all = blowOf(first.id), k = Math.max(1, out.length), part = (i: number) => Math.floor((all.n * i) / k); // each takes its own, and says so
-      (out.length ? out : [base]).forEach((a, i) => this.torpedoes.push(flying({ from: '', to: first.id, a, b: { x: first.x + (i - (out.length - 1) / 2) * 24, y: first.y }, c: course(a, first, i % 2 ? -46 : 46), size: 0.5, dur: has, delay: i * 0.07, blow: { n: part(i + 1) - part(i), sinks: all.sinks && i === k - 1 } })));
+      const each = sharesOf(blowOf(first.id), Math.max(1, out.length));
+      (out.length ? out : [base]).forEach((a, i) => this.torpedoes.push(flying({ from: '', to: first.id, a, b: { x: first.x + (i - (out.length - 1) / 2) * 24, y: first.y }, c: course(a, first, i % 2 ? -46 : 46), size: 0.5, dur: has, delay: i * 0.07, blow: each[i] })));
       this.say('launch', { pan: this.pan(base.x), gain: -2 });
     } else {
       const thrown = how === 'dive' ? this.bodies.get(base.id) : undefined;
@@ -797,22 +804,23 @@ export class Stage {
 
   /** It is there. */
   private arrives(o: Torpedo): void {
-    const { n, sinks } = o.blow ?? { n: 2, sinks: false };
+    const { n, sinks, whole, sofar } = o.blow ?? { n: 2, sinks: false };
     const l = Math.hypot(o.b.x - o.a.x, o.b.y - o.a.y) || 1;
     const dir = { x: (o.b.x - o.a.x) / l, y: (o.b.y - o.a.y) / l };
     if (o.as === 'star') {
       this.splash(o.b.x, o.b.y, 0.5, true);
       this.flash = 0.45;
-    } else if (n > 0) this.contact(o.to, o.b, n, dir, sinks);
-    else { // it had nothing left: it knocks on the plates
+    } else if (n > 0) this.contact(o.to, o.b, n, dir, sinks, whole, sofar);
+    else if (whole === undefined) { // it had nothing left: it knocks on the plates
       this.splash(o.b.x, o.b.y, 0.2);
       this.say('blocked', { pan: this.pan(o.b.x) });
     }
   }
 
   /** The contact, and what it does to who is hit: he gives way in the direction of the blow, and so does everything near. */
-  private contact(id: string, at: XY, n: number, dir: XY, sinks = false): void {
+  private contact(id: string, at: XY, takes: number, dir: XY, sinks = false, whole = takes, sofar?: number): void {
     const { m } = this.view!;
+    const n = whole || takes; // the last of a volley is as large as all of it
     const b = this.bodies.get(id);
     const last = sinks && !!b?.card.flagship;
     const z = m.phone ? 0.56 : 1;
@@ -823,7 +831,7 @@ export class Stage {
     const own = b?.who === 'you';
     if (b) {
       this.fresh.set(id, this.T);
-      if (n > 0) this.tells(id, -n);
+      if (takes > 0) this.tells(id, -takes, sofar);
     }
     if (b && !this.still) {
       const light = 1.3 - this.weight(b.card) * 0.6;
@@ -840,6 +848,7 @@ export class Stage {
       this.jolted = dir;
     }
     const pan = this.pan(at.x);
+    if (!whole) return;
     this.say(n <= 1 ? 'graze' : n >= 5 || last ? 'slam' : 'hit', { pan, gain: last ? 3 : clamp((n - 3) * 0.6, -1.5, 2) });
     if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship && !last ? 0 : -4, after: 0.05 });
   }
@@ -1077,7 +1086,7 @@ export class Stage {
       let want = 0;
       let k = 60;
       let at = pose ? this.home(pose) : { x: b.x, y: b.y };
-      const dir = b.who === 'you' ? 1 : -1;
+      const dir = b.who === 'you' ? 1 : -1, gap = held?.id === b.id ? held.lies?.(pointer.x) : undefined;
       if (pose) { // the others close the gap once she is gone
         const { depth } = pose.berth;
         if (this.T < this.parts && b.goal?.depth === depth) at = { x: b.goal.x, y: b.goal.y };
@@ -1087,19 +1096,22 @@ export class Stage {
       if (held?.id === b.id) {
         const [lo, hi] = held.between;
         if (b.ghost) {
-          at = held.berth ? this.home({ berth: held.berth }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: held.depth === null ? pointer.y : held.depth === 0 ? m.water + 3 : m.band[held.depth] };
-          if (held.berth) b.long = mix(b.long, held.berth.long, 1 - Math.exp(-dt * 6));
-          if (held.depth !== null) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
+          at = gap ? this.home({ berth: gap }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: pointer.y };
+          if (gap) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
           k = 190;
         } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
           at = held.can.guard ? this.inTheWay(at, pointer) : { x: at.x + Math.cos(a) * 14, y: at.y + Math.sin(a) * 14 * 0.6 };
           want = clamp(a * 0.3, -0.14, 0.14);
+        } else if (gap) { // pulled there it lies there already; a tap shows it on its way
+          const to = this.home({ berth: gap }), far = held.pulled || held.sent ? 1 : 0.4;
+          at = { x: mix(at.x, to.x, far), y: mix(at.y, to.y, far) - (held.pulled ? (m.phone ? 9 : 20) : 0) };
+          k = 190;
         } else if (held.pulled) {
           at.y = clamp(pointer.y, lo === 0 ? m.water : m.band[lo], m.band[hi]);
           at.x += clamp((pointer.x - at.x) * 0.12, -30, 30);
           k = 260;
-        } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, held.sent ? 1 : 0.4);
+        }
       } else if (pose?.ahead) at.x += this.ahead(b);
       if (b.sinking === null && !this.still) {
         const o = this.torpedoes.find((x) => runsAt(x) && (x.to === b.id || (x.glides !== null && x.stirs.includes(b.id))));
@@ -1145,7 +1157,7 @@ export class Stage {
       if (b.signals !== null && (b.signals += dt) > SIGNALS) b.signals = null;
       if (b.vents) this.vent(b, dt);
       this.leak(b, dt);
-      if (pose) b.long = mix(b.long, pose.berth.long, 1 - Math.exp(-dt * 6));
+      if (gap ?? pose) b.long = mix(b.long, (gap ?? pose!.berth).long, 1 - Math.exp(-dt * 6));
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
       b.took = Math.max(0, b.took - dt * 1.9);
@@ -1507,7 +1519,8 @@ export class Stage {
       w.a = clamp(w.a + (w.on ? 1 : -1) * dt * 1.4, 0, 1);
       if (w.a === 0 && !w.on) this.glows.delete(key);
       g.globalAlpha = w.a;
-      this.band(g, m, w.depth, w.colour, ...w.x);
+      if (w.colour === COLD) this.cold(g, m, w.depth, ...w.x);
+      else this.band(g, m, w.depth, w.colour, ...w.x);
     }
     g.globalAlpha = 1;
     if (!this.still) this.shoal.draw(g, dt, m);
@@ -1654,6 +1667,38 @@ export class Stage {
       const r = m.pitch * (0.75 + 0.5 * s) * (0.5 + 0.5 * wide), x = mix(from, mix(x0, x1, (Math.floor(i / 3) + 0.3 + 0.4 * s) / n), wide) + Math.sin(this.T * 2 + i) * 6;
       g.globalAlpha = a * (m.phone ? 0.5 : 0.7) * (1 - 0.24 * row);
       g.drawImage(ink, x - r * 1.25, y - m.pitch * (0.35 + 0.55 * row + 0.35 * s) * Math.min(1, 0.3 + q) - r, r * 2.5, r * 2);
+    }
+    g.restore();
+  }
+
+  /** A layer of cold water over one side of a depth: pale, with a skin above and below that the light breaks in. It is what one hides under, and was not to be seen (2026-12-24). */
+  private cold(g: CanvasRenderingContext2D, m: Metrics, depth: number, x0: number, x1: number): void {
+    const mid = depth ? m.band[depth] : m.water + 24, [top, foot] = [Math.max(m.water + 4, mid - m.pitch * 0.4), mid + m.pitch * 0.4];
+    const open = x0 === 0 ? x1 : x0, wall = x0 === 0 ? x0 : x1, across = (a: number) => { // it thins out towards the other side's water
+      const G = g.createLinearGradient(wall, 0, open, 0);
+      for (const [at, k] of [[0, 1], [0.72, 1], [1, 0]]) G.addColorStop(at, `rgba(190,224,246,${(a * k).toFixed(3)})`);
+      return G;
+    };
+    const from = x0 - 20, to = x1 + 20, wave = (x: number, y: number, turn: number) => y + Math.sin(x * 0.021 + turn + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + turn * 2) * 4;
+    const skin = (y: number, turn: number, back = false) => {
+      for (let i = 0, n = Math.ceil((to - from) / 14); i <= n; i++) { const x = mix(from, to, (back ? n - i : i) / n); g.lineTo(x, wave(x, y, turn)); }
+    };
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    g.beginPath();
+    skin(top, 0);
+    skin(foot, 2, true);
+    g.closePath();
+    g.fillStyle = across(0.15);
+    g.fill();
+    for (const [y, turn, k] of [[top, 0, 1], [foot, 2, 0.5]]) { // the light breaks in its skins, more in the upper one
+      g.beginPath();
+      skin(y, turn);
+      for (const [wide, a] of [[0.24 * m.pitch, 0.06], [0.1 * m.pitch, 0.08], [m.phone ? 1.4 : 1.8, 0.5]]) {
+        g.lineWidth = wide;
+        g.strokeStyle = across(a * k);
+        g.stroke();
+      }
     }
     g.restore();
   }

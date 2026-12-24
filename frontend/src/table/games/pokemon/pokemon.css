@@ -295,6 +295,7 @@
 .pk-looked > span { width: calc(134 * var(--u)); }
 .pk-looked > span[data-no] { opacity: .5; }
 :is(.pk-hand, .pk-spread) .pk-heap { position: absolute; width: auto; height: auto; left: calc(-6 * var(--u)); top: calc(-8 * var(--u)); padding: 0 calc(8 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--edge); color: #fff; font-size: calc(18 * var(--u)); font-weight: 800; box-shadow: 0 0 0 2px #fff; z-index: 2; }
+.pk-spread .pk-heap { left: 4%; top: auto; bottom: 3%; } /* a chosen neighbour grows over the edge, and the mark of a chosen one has the upper corner */
 .pk-end { position: absolute; right: calc(50% - 834 * var(--u)); bottom: calc(24 * var(--u)); width: calc(268 * var(--u)); z-index: 7; display: grid; gap: calc(14 * var(--u)); }
 .pk-end .t-controls { flex-direction: row; }
 .pk-end .t-controls .t-button { min-height: calc(62 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(17 * var(--u)); border-radius: calc(16 * var(--u)); box-shadow: 0 3px 10px rgb(20 35 60 / .35); }
@@ -471,7 +472,8 @@
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
 /* A first hand without a Basic is shown by whoever had it, where the new one comes: mine at the foot, theirs at the head. */
-.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: .95s; }
+.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: 2.4s; } /* seven cards to read; a press goes on */
+.pk-shown[data-kind=mulligan][data-told] { animation: none; opacity: 0; transition: opacity .16s; } /* the new hand comes to lie there */
 .pk-shown[data-seat=foe] { --way: -1; top: calc(56px + 8 * var(--u)); bottom: auto; }
 .pk-shown[data-seat=foe] > small { order: 1; }
 .pk-shown[data-kind=mulligan] > div > * { flex: none; width: var(--shown); }
@@ -655,7 +657,7 @@
   .pk-spread-cards { gap: 10px; padding: 10px 10px 12px; align-content: flex-start; }
   .pk-spread-group { gap: 9px; }
   .pk-spread-card { width: calc((100vw - 80px) / clamp(3, var(--n), 4)); } /* up to eight lie in two rows, and the two who fight stay in sight */
-  .pk-spread .pk-heap { left: -4px; top: -6px; font-size: 14px; padding: 0 7px; }
+  .pk-spread .pk-heap { font-size: 14px; padding: 0 7px; }
   .pk-spread .t-button:disabled { opacity: .6; }
   .pk-force:is([data-twice], [data-long]) { font-size: calc(17 * var(--p)); letter-spacing: -.05em; }
   .pk-looked { left: 50%; top: calc(6 * var(--p)); translate: -50% 0; gap: calc(6 * var(--p)); padding: calc(8 * var(--p)) calc(10 * var(--p)) calc(12 * var(--p)); width: calc(100% - 12px); }
@@ -734,7 +736,7 @@
 @keyframes pk-star { 0% { transform: scale(.1) rotate(0); opacity: 1; } 45% { transform: scale(1) rotate(14deg); opacity: 1; } 100% { transform: scale(1.08) rotate(20deg); opacity: 0; } }
 @keyframes pk-spark { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx) * var(--w)), calc(-50% + var(--dy) * var(--w))) rotate(var(--r)) scale(.9); opacity: 0; } }
 @keyframes pk-number { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1.25); } 36%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-34px); } }
-@keyframes pk-shown-hand { 0% { opacity: 0; transform: translateY(calc(var(--way) * 46%)) scale(.8); } 15%, 76% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(var(--way) * 34%)) scale(.84); } }
+@keyframes pk-shown-hand { 0% { opacity: 0; transform: translateY(calc(var(--way) * 46%)) scale(.8); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(var(--way) * 34%)) scale(.84); } }
 @keyframes pk-shown { 0% { opacity: 0; transform: translateY(-60px) scale(.6); } 18%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px) scale(.8); } }
 
 /* In the wiki a card is shown whole: what it prints is what it does. */

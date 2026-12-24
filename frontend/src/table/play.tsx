@@ -145,7 +145,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
-  const pressedAt = useRef<{ x: number; y: number; at?: number }>({ x: -999, y: -999 });
+  const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
   const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
@@ -841,7 +841,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
-    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now() }; };
+    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined }; };
     const down = (e: PointerEvent) => {
       const s = live.current;
       if (s.by === 'drag' && s.table.yours && !s.sent) {

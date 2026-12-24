@@ -234,6 +234,15 @@ export class Glow {
     if (!this.gone) for (const lit of ['walls lit', 'door lit'] as const) this.program(lit); // the first match is not to wait for them
   }
 
+  /** The first picture is asked for: it stands when it is drawn, which without a graphics card is up to half a second later (2026-12-24: the curtain opened on a blank table). */
+  private async asked() {
+    await breath(); // it is being asked for
+    const g = this.gl!, done = this.gone ? null : g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    g.flush();
+    for (let n = 0; done && n < 200 && !this.gone && g.getSyncParameter(done, g.SYNC_STATUS) === g.UNSIGNALED; n++) await breath(16);
+    if (!this.gone) this.seen();
+  }
+
   /** The picture stands: the numbers come with it, and the page is turned to it. */
   private seen() {
     this.canvas.setAttribute('data-lit', '');
@@ -440,7 +449,7 @@ export class Glow {
   };
 
   private draw(ms: number) {
-    if (!this.drawn) this.seen();
+    if (!this.drawn) void this.asked();
     this.drawn = true;
     const g = this.gl!, { lit, now, canvas, view, fittings: f } = this, dpr = canvas.width / Math.max(1, canvas.clientWidth), t = (ms / 1000) % 1000;
     const v: Colour = [view.x * dpr, view.y * dpr, view.u * dpr];
