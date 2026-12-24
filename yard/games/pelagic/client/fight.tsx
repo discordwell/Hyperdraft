@@ -102,6 +102,13 @@ const PILE_SAID: Record<PileKind, string> = { unseen: "still to draw", spent: "i
 
 const saidOf = (kind: PileKind, n: number): string => `${n} ${n === 1 ? "card" : "cards"} ${PILE_SAID[kind]}`;
 
+/** Her deck as a look finds it empty (`data-finds-none`): it shakes, and a word stands beside it for a moment. */
+const FINDS_NONE = `
+[data-finds-none] { animation: yard-refused 130ms linear 3; }
+[data-finds-none]::after { content: "empty"; position: absolute; left: calc(100% + 8px); top: 50%; translate: 0 -50%; padding: 3px 9px; border-radius: 9px; background: var(--ink); color: var(--paper); font-size: 16px; line-height: 20px; animation: pg-finds-none 1600ms both; }
+@keyframes pg-finds-none { from, to { opacity: 0; } 8%, 80% { opacity: 1; } }
+`;
+
 /** A pile of cards, drawn as its own mark and its count; with `onOpen`, a press opens its cards (piles.tsx). */
 function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly n: number | null; readonly title: string; readonly line: string; readonly size: number; readonly thing?: string; readonly onOpen?: () => void }) {
   const { kind, n, size, onOpen } = props;
@@ -471,6 +478,16 @@ function Hunt(props: Props) {
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
   const [draw, spent] = [hands.draw === null ? null : hands.draw - away.draw, hands.discard === null ? null : hands.discard - away.spent];
   const pileSize = 20;
+  // A look that finds her deck empty is answered there: it gives to both sides, and says so.
+  const foundNone = m.view?.foundNone ?? 0;
+  const none = useRef(foundNone);
+  useEffect(() => {
+    const pile = foundNone > none.current ? document.querySelector(`[data-zone="${ZONE.draw}"]`) : null;
+    none.current = foundNone;
+    pile?.setAttribute("data-finds-none", "");
+    const t = setTimeout(() => pile?.removeAttribute("data-finds-none"), 1600);
+    return () => clearTimeout(t);
+  }, [foundNone]);
   const limit = (style: CSSProperties): ReactNode => (
     <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={style}>
       <span aria-hidden="true">≤</span>
@@ -489,7 +506,7 @@ function Hunt(props: Props) {
 
   return (
     <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
-      <style>{LOST + WON}</style>
+      <style>{LOST + WON + FINDS_NONE}</style>
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />

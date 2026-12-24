@@ -366,8 +366,8 @@ export type PgObs = Observation & {
   readonly undoable: readonly ActionKey[];
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
-export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). `foundNone`: how many looks have found her deck empty. */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined; readonly foundNone?: number };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
