@@ -73,24 +73,24 @@ _UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick"
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
-# Each deck's name, its one sentence, and the card whose painting stands for it.
+# Each deck's name, what you do with it in a turn and how it wins, and the card whose painting stands for it.
 DECKS = {
     "mono_red_netdeck": (
-        "Mono-Red Aggro", "Quick lizards and goblins in front, burn behind them, a dragon to finish.", "Nova Hellkite"),
+        "Mono-Red Aggro", "Attack early with cheap creatures, and clear blockers away with damage spells. A flying dragon finishes it.", "Nova Hellkite"),
     "golgari_midrange_netdeck": (
-        "Golgari Midrange", "Big plain creatures, cheap removal, and an extra card every turn.", "Sentinel of the Nameless City"),
+        "Golgari Midrange", "Destroy their creatures and attack with your own. An enchantment draws you an extra card every turn.", "Sentinel of the Nameless City"),
     "simic_ouroboroid_netdeck": (
-        "Simic Ouroboroid", "Mana creatures first, then a serpent that makes all of them grow every turn.", "Ouroboroid"),
+        "Simic Ouroboroid", "Play creatures that give you mana. Ouroboroid then makes all of them bigger every turn. Attack with everything.", "Ouroboroid"),
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
-        "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
+        "Mono-Green Landfall", "Each land you play makes a creature bigger or brings a new one. Play as many lands as you can, and attack.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "Small creatures and cheap fire, until a dragon lands.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Kill their creatures with cheap damage spells. Then attack with your flying dragons and sphinxes.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
-        "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
+        "Dimir Excruciator", "Destroy their creatures, then attack with a flying 6/6 demon. It leaves you both six cards to draw, so be quick.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
         "Azorius Control", "Counters and sweepers until a dragon or Ugin ends it.", "Marang River Regent"),
     "jeskai_control_netdeck": (
-        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand. The hardest of the eight to win with.", "Jeskai Revelation"),
+        "Jeskai Control", "Counter or destroy what they play, and win late with big flying creatures. The hardest of the eight to win with.", "Jeskai Revelation"),
 }
 
 

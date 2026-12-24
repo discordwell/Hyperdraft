@@ -32,7 +32,7 @@ export default defineGame<MagicBoard>({
   wiki: true,
   signs: withSigns,
   uses,
-  line: 'Twenty life each, and eight decks that have won tournaments.',
+  line: 'Play a land each turn: lands pay for your creatures and spells. Attack until they have no life left.',
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
     '--t-ground': '#33243d', '--t-ink': '#f3e8cc', '--t-ink-2': '#cdbfa8', '--t-panel': '#f3e8cc', '--t-panel-ink': '#21172a', '--t-line': '#6b5670', '--t-accent': '#dcb25c', '--t-accent-ink': '#21172a',
