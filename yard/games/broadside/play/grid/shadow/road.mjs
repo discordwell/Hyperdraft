@@ -2,7 +2,7 @@
 // foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
 // rubble, drift, mass: the ground, ground.mjs. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
 // Each lasts five to eight turns. What they cost stands in foes.md; count it with `node grid/shadow/count.mjs fights`.
-import { AGAIN as GROWN, CAPTAINS } from './captains.mjs'
+import { AGAIN as GROWN, CAPTAINS, HARDER as SHARPER } from './captains.mjs'
 import { groundOf, rock } from './ground.mjs'
 
 const F = 'flight', L = 'torpedoBoat', G = 'gunboat', C = 'chaser', R = 'monitor', M = 'minelayer', S = 'screen', B = 'boarder', K = 'breaker'
@@ -58,9 +58,9 @@ const act3 = {
 }
 /** The three kinds of short fight. A short fight has no other name: what the map calls it is what the last page calls it (the lead, 23 December: it was Escorts here and Vanguard there). */
 export const TRADES = ['Small Craft', 'Escorts', 'Ordnance']
-const list = (o = {}, name = null) => Object.entries(o).map(([id, f], i) => ({ id: `road.${id}`, name: name ?? TRADES[i], ...f, ground: groundOf(f) }))
+const short = (id, name, { hard, ...f }) => ({ id: `road.${id}`, name, ...f, ground: groundOf(f) }), list = (o = {}, name = null) => Object.entries(o).map(([id, f], i) => short(id, name ?? TRADES[i], f))
 /** The matches, act by act: a captain in the other chair, by the same rules (../../../duel.md). Whoever `stays` is the end of the act. part: the first of his own, and what the map shows. */
-const match = ({ id, name, foes = [], rubble, drift, mass, again, first, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, who: first ?? id, great: first ?? id, form: first ? 2 : 1, ...captain } })
+const match = ({ id, name, foes = [], rubble, drift, mass, again, hard, first, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, who: first ?? id, great: first ?? id, form: first ? 2 : 1, ...captain } })
 export const BY_ACT = CAPTAINS.map((l) => l.map(match))
 /** Those of them who are met an act later than their own, as they are then: { the id of the first form: the match }. */
 export const AGAIN = Object.fromEntries(GROWN.map((c) => [`match.${c.first}`, match(c)]))
@@ -70,10 +70,12 @@ const PLAIN = [
   { id: 'match.first', name: 'The First Match', about: 'A captain with the same ship and the same cards.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 3, bombers: 1, torpedo: 3, gun: 3 }), parts: [], temper: 'plain', at: [17, 5, 2] }, foes: [], ground: groundOf({}) },
   { id: 'match.crossing', name: 'Across the Bow', about: 'A captain crosses her way, and a Chaser is behind her.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 2, frigate: 1, bombers: 2, boat: 1, tug: 1, torpedo: 2, gun: 2 }), parts: ['magazine'], temper: 'plain', at: [8, -6, 1] }, foes: [[2, 'chaser', -7, 4, 0]], ground: groundOf({}) },
 ]
+/** Whoever comes in another form on Hard, from act 2 on: { the id of the one it stands in for: the match or the short fight }. A captain has it as `hard` in captains.mjs, a short fight beside its `foes`: `hard: { foes }`, and the ground too if it is another. Its id is the same and a 2. */
+export const HARDER = Object.fromEntries([...SHARPER.map((c) => [`match.${c.was}`, match(c)]), ...[act2, act3].flatMap((a) => a.kinds.flatMap((k, i) => Object.entries(k).filter(([, f]) => f.hard).map(([id, f]) => [`road.${id}`, short(`${id}2`, TRADES[i], { ...f, ...f.hard })])))])
 /** Every match by itself, for `start`. */
-export const MATCHES = [...PLAIN, ...BY_ACT.flat(), ...Object.values(AGAIN)]
+export const MATCHES = [...PLAIN, ...BY_ACT.flat(), ...Object.values(AGAIN), ...Object.values(HARDER).filter((m) => m.captain)]
 /** In every act the hard ones and the end are matches. */
 export const ACTS = [act1, act2, act3].map((a, act) => ({ first: list(a.first), kinds: a.kinds.map((k, i) => list(k, TRADES[i])), hard: BY_ACT[act].filter((m) => !m.captain.stays), end: BY_ACT[act].filter((m) => m.captain.stays) }))
 /** The hard ones and the end of act 1 without a captain: for the counts. */
 export const OTHERS = [...list(act1.hard), ...list(act1.end)]
-export const FIGHTS = [...ACTS.flatMap((a) => [...a.first, ...a.kinds.flat()]), ...OTHERS]
+export const FIGHTS = [...ACTS.flatMap((a) => [...a.first, ...a.kinds.flat()]), ...Object.values(HARDER).filter((f) => !f.captain), ...OTHERS]
