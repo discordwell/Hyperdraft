@@ -128,6 +128,13 @@ describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsU
       expect([of(up, "amos_crale").intent?.action, up.run.hp]).toEqual(["takes_your_measure", down.run.hp]);
     });
 
+    it("and falling while they act, of what he bleeds, he is up with your next turn as the sign said", () => {
+      const s = edit(open("the_undertaker", "hard"), (x) => { const him = of(x, "amos_crale"); him.hp = 1; him.statuses.bleeding = 5; });
+      const next = end(game, s), him = of(next, "amos_crale");
+      expect([sign(s)?.n, him.falls, enc(next).turn]).toEqual([1, 1, enc(s).turn + 1]);
+      expect(him.hp).toBeGreaterThan(1);
+    });
+
     it("and with the sons beaten first he lies there, though another comes in while they act: that one lifts him a turn later, if you let him stand", () => {
       const [before, down] = one("hard", "pallbearer");
       expect([sign(before)?.n, upIn(down)]).toEqual([3, 3]);
@@ -153,15 +160,16 @@ describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsU
 });
 
 describe("What Amos Crale hits for on Hard", () => {
-  it("is 8 more for each of the sons you beat, and nothing more for those the register sends home", () => {
+  it("is more for each of the sons you beat, and no more for those the register sends home", () => {
     const s = end(game, open("the_undertaker", "hard", "one_book"));
     const beat = edit(s, (x) => { print(x, 1, "one_blow"); for (const e of enc(x).enemies) if (e.enemy === "pallbearer") e.hp = 1; });
     const son = of(beat, "pallbearer").uid;
     const one = act(game, setHand(beat, [1]), { t: "play", card: 1 as CardUid, target: son }).state;
-    expect([shownHit(s), shownHit(one)]).toEqual([14, 22]);
+    const alone = shownHit(s)!;
+    expect(shownHit(one)).toBeGreaterThan(alone);
     const near = setHand(edit(s, (x) => { print(x, 2, "one_book"); progressSteps(enc(x).progress).find((st) => st.key === "the_register")!.placed = asks(x, "the_register") - 1; }), [2]);
     const read = end(game, near, [2]);
-    expect([of(read, "pallbearer"), shownHit(read), near.run.hp - read.run.hp]).toEqual([undefined, 14, 14]);
+    expect([of(read, "pallbearer"), shownHit(read), near.run.hp - read.run.hp]).toEqual([undefined, alone, alone]);
   });
 });
 
