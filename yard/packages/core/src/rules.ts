@@ -135,6 +135,8 @@ export type OpModule<K extends OpKind> = {
   readonly execute: (op: OpOf<K>, ctx: EffectCtx, es: EncSim) => void;
   /** One clause, lower case, no final period: "deal 6 damage", "scry 3". The card renderer joins clauses. */
   readonly text: (op: OpOf<K>, tc: TextCtx) => string;
+  /** Why a card in your hand does less of it now than is printed on it, one plain sentence for whoever points at the card; null while it does it all. */
+  readonly less?: (op: OpOf<K>, tc: TextCtx) => string | null;
 };
 
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };

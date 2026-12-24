@@ -44,9 +44,8 @@ import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
-import { cardText, countedSentences, effectSentences } from "./render.ts";
+import { cardText, countedSentences, effectSentences, opLess } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
-import { drawsLess } from "../ops/draw.ts";
 
 const quiet = createLog(false);
 
@@ -88,8 +87,8 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
   const counted = countedSentences(face.effect);
   const printed = effectSentences(() => ({ game: es.game, combat: null }), face.effect);
   const rule = body.length !== printed.length ? [] : printed.filter((s, k) => counted[k]! && s !== body[k]);
-  // One that draws fewer than is printed on it says why.
-  const less = face.effect.map((op, i) => drawsLess(parts(i), op)).find((s) => s !== null) ?? null;
+  // One that does less than is printed on it says why.
+  const less = face.effect.map((op, i) => opLess(parts(i), op)).find((s) => s !== null) ?? null;
   const said = less === null ? rule : [...(rule.length > 0 ? rule : printed.filter((s, k) => s !== body[k])), less];
   return { text, against, rule: said.length === 0 ? null : said.join(" ") };
 }

@@ -154,7 +154,7 @@ export function leftBehind(session: Session | null, options: readonly PlayOption
   if (session === null || optional === null || optional.filled) return false;
   const closes = (o: PlayOption): boolean => {
     const p = session.previewPlay(o.key);
-    return (p?.cleared?.then === "cracked" || p?.cleared?.then === "passed") && !eventsOf(p.events).some(({ e }) => e.e === "placed" && e.step === optional.key && e.after >= (optional.size ?? 0));
+    return (p?.cleared?.then === "cracked" || p?.cleared?.then === "passed") && ![...eventsOf(p.events)].some(({ e }) => e.e === "placed" && e.step === optional.key && e.after >= (optional.size ?? 0));
   };
   return (options.length > 0 && options.every(closes)) || (ends?.closes === true && !ends.landing.filled.some((f) => f.optional));
 }

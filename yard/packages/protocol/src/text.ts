@@ -165,14 +165,14 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
   return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
-/** What stops his move, after it: " (a boot stops it)"; "" when nothing does. `now`: what of it can be given now. Said for a hidden intent too, as the slot shows on the page. */
+/** What stops his move, after it: " (a boot given to him stops it)", for one put on the case does not; "" when nothing does. `now`: what of it can be given now. Said for a hidden intent too, as the slot shows on the page. */
 function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: Words): string {
   const a = now ?? stop;
   if (a === undefined) return "";
   const thing = answerThing(a, w), cannot = now === undefined || now.open ? "" : ", and you cannot now";
   if (a.symbol !== null && a.does !== undefined) return ` (${thing}: ${a.does.name.toLowerCase()}${cannot})`;
   const orCard = now !== undefined && now.symbol === null && now.cards.length > 0 ? `${now.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : null;
-  return ` (${thing} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
+  return ` (${thing}${a.symbol === null ? "" : " given to him"} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
 }
 
 /**
@@ -434,7 +434,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
-  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
+  if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, (h) => `${card(h)}${v.habits.some((x) => x.uid === h.uid && x.twice === true) ? " [happens twice]" : ""}`));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
   // word for it (Words.standingPile; ask last-train T5-standing-word).
   const standing = v.standing?.length ?? 0;
@@ -443,6 +443,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.hand.some((h) => h.twice === "next")) lines.push("The next card you play this turn happens twice.");
   if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
   if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);

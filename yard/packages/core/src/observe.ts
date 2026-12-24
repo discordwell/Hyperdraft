@@ -150,8 +150,8 @@ export type HandCardView = CardView & {
    * null: not marked. It can still be spent.
    */
   readonly miss: "misses" | "sweeps" | "paid" | null;
-  /** Played now it does all it says twice (content `DealRules` landsTwice). */
-  readonly twice?: true;
+  /** Played now it does all it says twice: by a deal (content `DealRules` landsTwice), or as the next card you play (the `twice` operation). */
+  readonly twice?: "deal" | "next";
   /**
    * Rule 168: this turn's draw marked this card's symbols dead: these are the symbols it shows on other turns, and
    * `symbols` is empty, so it cannot be spent (unless `drinking.relief.deadSpendsWild`) and pairs with nothing. Empty
@@ -549,7 +549,8 @@ export type EncounterView = {
    * game whose modules state none.
    */
   readonly standing?: readonly CardUid[];
-  readonly habits: readonly CardView[];
+  /** `twice`: it happens twice for as long as it is in play (`EncounterState.habitsTwice`). */
+  readonly habits: readonly (CardView & { readonly twice?: true })[];
   readonly enemies: readonly EnemyView[];
   /**
    * The enemies a module caged this fight (ask T3-caged), in the order caged: no longer in the fight, and drawn in their
@@ -1741,7 +1742,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ...((n) => (n === null ? {} : { health: n }))(face === null || !hasEnergyPool(game) ? null : shortNow(es, playCost(es, h.uid, face))),
         paired: h.paired,
         miss,
-        ...(miss !== "misses" && landsTwice(es, h.uid) ? { twice: true as const } : {}),
+        ...(miss === "misses" || face === null ? {} : enc.turnState.nextPlayTwice === true ? { twice: "next" as const } : landsTwice(es, h.uid) ? { twice: "deal" as const } : {}),
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
         refused: face !== null && mechRefusal(es, h.uid, face) !== null,
         playable: playable.has(h.uid),
@@ -1759,7 +1760,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     discard: enc.piles.discard.map(cview),
     exhausted: enc.piles.exhausted.map(cview),
     ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
-    habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
+    habits: enc.piles.habits.map((uid) => ({ ...combatCardView(es, uid, "habits"), ...(enc.habitsTwice?.includes(uid) === true ? { twice: true as const } : {}) })),
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),

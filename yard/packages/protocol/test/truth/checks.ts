@@ -240,7 +240,7 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
   if (play.action.t !== "play") return [];
   const { game } = on;
   // Of a card that does it all twice (Old Tuesday's telling, `HandCardView.twice`) the words say the one time, so one is played.
-  if (card.twice === true) {
+  if (card.twice !== undefined) {
     const { twice: _twice, ...single } = card;
     return checkPlay(onceOf(on), seen, single, play, state, r);
   }

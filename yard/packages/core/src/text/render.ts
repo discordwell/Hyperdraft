@@ -470,6 +470,9 @@ function opText(tc: TextCtx, op: Op): string {
   return keyword ? capitalize(text) : text;
 }
 
+/** Why an operation does less now than is printed, from its own module (`OpModule.less`). */
+export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
+
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.

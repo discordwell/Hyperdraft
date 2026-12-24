@@ -46,7 +46,7 @@ describe("a card that draws", () => {
   /** The first `held` cards of a deck of `ids` in the hand, the first of them upgraded. */
   const holding = (held: number, ids: readonly string[]): GameState => {
     const s = setHand(fight("the_ice_house", ids), Array.from({ length: held }, (_, i) => i + 1));
-    s.run.deck[1 as never]!.tier = 1;
+    s.run.deck[1 as never] = { ...s.run.deck[1 as never]!, tier: 1 };
     return s;
   };
   const drawn = (s: GameState): number => {

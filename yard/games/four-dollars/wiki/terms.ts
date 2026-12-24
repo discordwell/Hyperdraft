@@ -481,8 +481,9 @@ export const terms: GameTerms = {
       name: "Your turn",
       kind: "term",
       forms: ["(?<=(?:start|end) of )your turn", "your turn (?:starts|ends)"],
-      short: `Your turn starts with ${eco.energy} energy and ${tune.draw} cards. You play what you like, then press End turn.`,
+      short: "Your energy comes back and you draw a new hand. You play what you like, then press End turn.",
       page: [
+        `You start with ${eco.energy} energy and ${tune.draw} cards, unless a card or relic changes that.`,
         "As it starts, in this order: your Block goes, Bleeding hurts you, your Drunk is read and drops by 1, your energy is set, and you draw.",
         "Play cards in any order while you can pay for them.",
         "When you press End turn, the cards in your spend slots go onto the case, then the rest of your hand is discarded.",
@@ -514,8 +515,8 @@ export const terms: GameTerms = {
     }),
     row({
       id: "energy",
-      short: `Pays for the cards you play. You have ${eco.energy} each turn.`,
-      page: ["A card's cost is the number on its corner.", "What you don't use is lost when your turn ends, unless a relic keeps it.", "Spending a card costs no energy."],
+      short: "Pays for the cards you play, and comes back each turn.",
+      page: [`You have ${eco.energy} each turn unless a card or relic changes that.`, "A card's cost is the number on its corner.", "What you don't use is lost when your turn ends, unless a relic keeps it.", "Spending a card costs no energy."],
     }),
     row({
       id: "hand",
