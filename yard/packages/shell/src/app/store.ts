@@ -1502,7 +1502,7 @@ export class Store<G extends GameShape> {
     const { engine, ns } = this.game, seed = readSeed(this.deps.storage, ns) ?? this.seedNext ?? this.deps.randomSeed() >>> 0;
     this.seedNext = seed;
     writeSeed(this.deps.storage, ns, seed);
-    return engine.observe(engine.newRun({ seed, difficulty, variant: this.withoutDeal() }, this.profileNow()));
+    return seenIn(engine, engine.newRun({ seed, difficulty, variant: this.withoutDeal() }, this.profileNow()));
   }
 
   /** The seed for a run that begins now: the one drawn for it, which no later run has. */
