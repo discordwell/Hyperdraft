@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Piece, Point } from '../kit.ts';
 import { coat, sides } from '../kit.ts';
-import { ease } from '../foe-pose.ts';
+import { ease, heave } from '../foe-pose.ts';
 import { plate, shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import type { Pen } from './nap.ts';
@@ -12,7 +12,7 @@ import { Pelt, bulb, chance, cloud, drawn, mixed, rgb, smooth } from './nap.ts';
 // again, and two plain black buttons for eyes. It lies flat behind something far too small to hide it; it shoots with a
 // slingshot, empties a bucket over him, or pulls a string on a cloud of glitter. And if it has really hurt him it drops
 // everything and walks into the cage by itself, its head hanging, a card in its paw.
-const { sin, cos, PI, abs, min, max, floor, hypot, exp, sqrt } = Math;
+const { sin, cos, PI, abs, min, max, floor, hypot, exp } = Math;
 
 type Two = readonly [x: number, y: number];
 type Three = readonly [x: number, y: number, z: number];
@@ -55,7 +55,7 @@ const HIDES: Stand = {
   back: [[-8, 11], [-2, 12.4], [6, 12], [15, 11.6], [23, 10.4], [28, 9]],
   arms: [[[-6, 11, 10], [-10, 7.6, 19], [-19, 5.6, 19.6], [-24.4, 5, 15.6]], [[-6, 11, -10], [-10, 7.6, -19], [-20, 5.6, -20], [-26, 5, -17]]],
   legs: [[[22, 9.6, 8], [25, 7, 15.4], [33, 5, 15], [38.4, 4.6, 15.6]], [[22, 9.6, -8], [27, 7, -14], [35, 5, -15], [40, 4.6, -15]]],
-  head: [-18, 12.4, 2, -1.16, .04, 0], rolls: 0, sling: [6, 1.4, 24, 1.5, .4, 1.3, 1], drawn: 0, pail: GONE,
+  head: [-18, 12.4, 2, -1.16, .04, 0], rolls: 0, sling: [8, 3, 23, 1.45, .3, 1.3, 1], drawn: 0, pail: GONE,
 };
 /** Up on its haunches, the band drawn back to its cheek. */
 const AIMS: Stand = {
@@ -103,10 +103,10 @@ const GATHERED: Stand = {
 };
 /** Sorry: its head hanging, the card held out before it. */
 const SORRY: Stand = {
-  back: [[-10, 28], [-5, 32], [2, 31], [9, 26], [14, 20], [17, 16]],
-  arms: [[[-8, 30, 11], [-17, 21.6, 15], [-25, 19, 14], [-30.6, 20, 12.6]], [[-8, 30, -11], [-14, 20.4, -14], [-14, 10.4, -14], [-16.6, 5, -14]]],
+  back: [[-10, 29], [-5, 32], [2, 31], [9, 26], [14, 20], [17, 16]],
+  arms: [[[-8, 30, 11], [-13.6, 20.4, 15], [-13, 10.4, 15.4], [-15.6, 5, 15]], [[-9, 29, -11], [-19, 22, -13], [-29, 20, -9], [-36, 21.6, -4]]],
   legs: [[[12, 17, 8], [6, 13, 12.4], [11, 7, 12.6], [6, 4.2, 13.4]], [[13, 17, -8], [12, 12, -12.4], [19, 7, -12.4], [14, 4.2, -13]]],
-  head: [-20, 27, 1, -1.05, .62, .1], rolls: 0, sling: GONE, drawn: 0, pail: GONE,
+  head: [-20.4, 31, 3, -1.02, .44, .1], rolls: 0, sling: GONE, drawn: 0, pail: GONE,
 };
 /** Dead, as it plays it: on its back with all four legs in the air. */
 const DEAD: Stand = {
@@ -125,6 +125,13 @@ const UNDER: Stand = {
 const PEEKS: Stand = { ...UNDER, arms: [[[-2, 30, 10], [-12, 35, 16], [-16, 44, 13], [-15, 49, 9]], UNDER.arms[1]!], pail: [-5, 59, 0, 0, .4, PI - .5, 1] };
 /** Behind the door: it sits and looks at him, its paws on its knees. */
 const SITS: Stand = { ...UNDER, arms: [[[-3, 29, 10], [-7, 21, 15.6], [-8, 16.4, 17], [-12, 15.6, 17]], [[-2, 29, -10], [-6, 21, -15.6], [-7, 16.4, -16.6], [-11, 15.6, -16.6]]], head: [-11, 34.6, 1, -1.1, .06, 0], pail: GONE };
+/** Both paws on the bars, and all its weight behind them. */
+const SHOVES: Stand = {
+  back: [[-7, 36], [-4, 34], [2, 29], [9, 23], [14, 17.6], [16, 14]],
+  arms: [[[-7, 33, 10], [-14, 25, 15.4], [-23, 25, 15], [-29, 27, 13]], [[-7, 33, -10], [-15, 27, -15], [-24, 29, -14], [-30, 32, -12]]],
+  legs: [[[13, 16, 8], [9, 10.6, 12.6], [17, 7, 12.6], [13, 4.2, 13.4]], [[14, 16, -8], [15, 10, -12.4], [24, 6.6, -12.4], [21, 4.2, -13]]],
+  head: [-15, 42.6, 2, -1.2, .1, 0], rolls: 0, sling: GONE, drawn: 0, pail: GONE,
+};
 /** Fallen over where it stood, its rump in the air. */
 const SLEEPS: Stand = {
   back: [[-14, 10.6], [-8, 12.4], [0, 15], [8, 20], [14, 22], [18, 18.6]],
@@ -161,14 +168,14 @@ function seam(pen: Pen, from: Two, to: Two, long: number, every: number, seed: n
   }
 }
 /** A patch sewn on: a weave of two colours, and big stitches all round it. */
-function patch(pen: Pen, x: number, y: number, wide: number, high: number, turned: number, one: number, two: number, check: number, thread = THREAD): void {
+function patch(pen: Pen, x: number, y: number, wide: number, high: number, turned: number, one: number, two: number, check: number): void {
   const c = cos(turned), s = sin(turned), a = rgb(one), b = rgb(two), at = (u: number, v: number): Two => [x + (u * c - v * s) * wide, y + (u * s + v * c) * high];
   const corners = [at(-.5, -.48), at(.02, -.54), at(.52, -.46), at(.5, .1), at(.46, .5), at(-.1, .47), at(-.5, .52)];
   pen.line(DARK, 3.4, [...corners, corners[0]!], .2);
   pen.area(corners, (px, py) => { const u = floor(((px - x) * c + (py - y) * s) / check), v = floor(((py - y) * c - (px - x) * s) / check); return mixed(mixed(a, b, ((u & 1) + (v & 1)) / 2), THREAD, .1 * ((px + py) % 2)); });
   for (let k = 0; k < corners.length; k++) {
     const [p, q] = [corners[k]!, corners[(k + 1) % corners.length]!], l = hypot(q[0] - p[0], q[1] - p[1]), many = max(1, Math.round(l / 7));
-    for (let i = 0; i < many; i++) { const u = (i + .5) / many, mx = p[0] + (q[0] - p[0]) * u, my = p[1] + (q[1] - p[1]) * u, ix = x - mx, iy = y - my, far = hypot(ix, iy) || 1; pen.line(rgb(0x15131a) === thread ? THREAD : thread, 1.8, [[mx - ix / far * 3.2, my - iy / far * 3.2], [mx + ix / far * 3, my + iy / far * 3]]); }
+    for (let i = 0; i < many; i++) { const u = (i + .5) / many, mx = p[0] + (q[0] - p[0]) * u, my = p[1] + (q[1] - p[1]) * u, ix = x - mx, iy = y - my, far = hypot(ix, iy) || 1; pen.line(THREAD, 1.8, [[mx - ix / far * 3.2, my - iy / far * 3.2], [mx + ix / far * 3, my + iy / far * 3]]); }
   }
 }
 
@@ -259,7 +266,7 @@ function bucket(kit: Parameters<Build>[0], on: Piece) {
 export const gorilla: Build = kit => {
   const { joint, mood } = kit, who = kit.who % 2;
   kit.turn(-.52);
-  const all = joint(kit.body), rig = joint(all), felt = { map: skinOf(who), long: .95, layers: 5, matted: true, deep: .5, glitter: .012 };
+  const all = joint(kit.body), rig = joint(all), felt = { map: skinOf(who), long: .95, layers: 5, matted: true, deep: .5, glitter: .016 };
   const hide = new Pelt(), back = hide.limb(34, 34, { ...TORSO, round: 76, along: 56 }), arms = ARMS.map((part, k) => hide.limb(22, 20, { ...part, round: 34, along: 40 - k }, .4)), legs = LEGS.map((part) => hide.limb(18, 20, { ...part, round: 38, along: 30 }, .4));
   hide.finish(rig, felt, -.85, .05);
 
@@ -292,10 +299,10 @@ export const gorilla: Build = kit => {
   const brow = joint(head, 0, 3.1, 8.1);
   for (const side of sides) brow.shape(lid, new THREE.SphereGeometry(1, 16, 10).scale(3.7, 1.35, 1.7).rotateZ(side * .13).rotateY(side * .34), side * 2.8, 0, .5);
   // Nostrils, and a mouth that has never laughed.
-  for (const side of sides) head.ball(black, side * 1.3, -2.5, 10.75, .85, .6, .5, side * -.4);
-  head.cord(black, .3, [0, -2.9, 11], [0, -4.8, 11.05]);
-  head.cord(black, .42, [-4.1, -6.6, 9.1], [-2, -5.5, 10.6], [0, -5.1, 11.05], [2, -5.5, 10.6], [4.1, -6.6, 9.1]);
-  for (const x of [-3, -1.2, 1, 2.8]) head.cord(black, .24, [x - .2, -4.9 - abs(x) * .22, 10.9 - abs(x) * .26], [x + .2, -6.6 - abs(x) * .22, 10.6 - abs(x) * .28]);
+  for (const side of sides) head.ball(black, side * 1.3, -2.5, 10, .85, .6, .55, side * -.4);
+  head.cord(black, .3, [0, -2.9, 10.3], [0, -5, 9.5]);
+  head.cord(black, .42, [-4.1, -6.6, 6.7], [-2, -5.5, 8.8], [0, -5.1, 9.5], [2, -5.5, 8.8], [4.1, -6.6, 6.7]);
+  for (const x of [-3, -1.2, 1, 2.8]) head.cord(black, .24, [x - .2, -4.6 - x * x * .08, 9.8 - x * x * .15], [x + .2, -6.2 - x * x * .08, 8.9 - x * x * .15]);
   kit.face(head);
 
   // The cotton that comes out at its shoulder.
@@ -327,7 +334,7 @@ export const gorilla: Build = kit => {
   const beads: Bead[] = [], own = floor(kit.who / 2) * 2.7;
   kit.move((time, attack, hit) => {
     const dt = max(0, min(.1, time - was)), at = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), blow = min(1, max(0, attack)), fright = min(1, abs(mood.flees));
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     // What has it sorry (foe-acts.ts `sorry`) runs its blow below nothing; it stays so until it has been in the cage a while.
     if (attack < -.05) sorrow = time;
     const grieves = sorrow !== null && time - sorrow < (penned > .5 ? 1.2 : 6) ? 1 : 0;
@@ -339,7 +346,7 @@ export const gorilla: Build = kit => {
 
     // Left to itself it stands, looks about, and every so often throws itself flat behind what it has.
     const lap = ((at + (who === 0 ? 0 : 8.55)) % 13.4) / 13.4, flat = ease(lap, .31, .335) * (1 - ease(lap, .56, .61)), looks = ease(lap, .38, .41) * (1 - ease(lap, .5, .52)), breath = sin(at * 1.7);
-    const free = (1 - max(first, second, third)) * (1 - penned) * (1 - sleeps) * (1 - blow) * (1 - hit) * (1 - fright) * (1 - mood.down) * (1 - sorry);
+    const free = (1 - max(first, second, third)) * (1 - penned) * (1 - shoves) * (1 - sleeps) * (1 - blow) * (1 - hit) * (1 - fright) * (1 - mood.down) * (1 - sorry);
     const stands = who === 0 ? STANDS : DRAGS, hides: Stand = who === 0 ? HIDES : { ...HIDES, sling: GONE, pail: [-33, 0, 8, 0, .9, 0, 1] };
     const up = (so: Stand, by: number, turned: number): Stand => ({ ...so, head: [so.head[0], so.head[1] + by, so.head[2], so.head[3] + turned, so.head[4] - by * .02, so.head[5]] });
     let so = between(up(stands, .4 * breath, .24 * sin(at * .8)), up(hides, 6.4 * looks, .5 * sin(at * 2.1) * looks), flat * free);
@@ -350,6 +357,8 @@ export const gorilla: Build = kit => {
     if (blow > 0) so = between(so, which === 'glitter' ? (who === 0 ? PULLS : { ...PULLS, sling: GONE, pail: hides.pail }) : which === 'pail' ? POURS : SHOOTS, blow);
     const peeks = ease((at * .19) % 1, .3, .36) * (1 - ease((at * .19) % 1, .74, .8));
     so = between(so, who === 0 ? { ...DEAD, head: [DEAD.head[0], DEAD.head[1], DEAD.head[2], DEAD.head[3] - .5 * peeks, DEAD.head[4], DEAD.head[5] - .3 * peeks] } : between(UNDER, PEEKS, peeks), penned * (1 - sorry));
+    const heaves = heave(time * 1000), leans = 3.4 * heaves, pushed = (line: readonly Three[]): Three[] => line.map(([x, y, z], i): Three => [x - (i < 2 ? leans : .3 * leans), y - .4 * leans, z]);
+    so = between(so, { ...SHOVES, back: SHOVES.back.map(([x, y], i): Two => [x - leans * (1 - i / 6), y - .5 * leans * (1 - i / 6)]), arms: SHOVES.arms.map(pushed), head: [SHOVES.head[0] - leans, SHOVES.head[1] - .6 * leans, 2, -1.2, .1 + .2 * heaves, 0] }, shoves);
     so = between(so, up(SITS, .3 * breath, 0), mood.down);
     so = between(so, SLEEPS, sleeps);
     so = between(so, { ...REELS, arms: [REELS.arms[0]!, REELS.arms[1]!.map(([x, y, z], i): Three => [x, y + i * 1.4 * sin(time * 23), z])] }, hit);
@@ -358,7 +367,7 @@ export const gorilla: Build = kit => {
       const gallops = between(GATHERED, STRETCHED, .5 + .5 * sin(beat));
       so = between(so, sorry > .4 ? SORRY : gallops, fright);
     }
-    so = between(so, SORRY, sorry * (1 - penned * .0) * (1 - mood.down) * (1 - hit));
+    so = between(so, SORRY, sorry * (1 - mood.down) * (1 - hit));
     const walks = sorry * fright;
 
     // It rolls about its own length, and lies on whatever is down then.
@@ -372,7 +381,7 @@ export const gorilla: Build = kit => {
     for (const k of [0, 1] as const) {
       const swing = walks * sin(step + k * PI);
       beads.length = 0;
-      so.arms[k]!.forEach(([x, y, z], i) => { const low = i / 3, [thick, across] = ARM[i]!; beads.push([x - (k === 1 ? 5 * swing * low : 0), y + (k === 1 ? 4 * max(0, cos(step + PI)) * walks * low : 0), z, thick, across]); });
+      so.arms[k]!.forEach(([x, y, z], i) => { const low = i / 3, [thick, across] = ARM[i]!; beads.push([x - (k === 0 ? 5 * swing * low : 0), y + (k === 0 ? 4 * max(0, cos(step)) * walks * low : 0), z, thick, across]); });
       hide.lay(arms[k]!, beads);
       if (k === 0) { const p = beads[3]!; P.set(p[0], p[1], p[2]); }
       beads.length = 0;
@@ -396,16 +405,16 @@ export const gorilla: Build = kit => {
     // Dropped, it falls where it was let go of, and lies there.
     fell = sorry > .5 && (stands === STANDS || w1 + w2 > .1) ? fell ?? time : sorry < .05 ? null : fell;
     const falls = fell === null ? null : min(1, (time - fell) / .26);
-    lies(sling.it, falls !== null && who === 0 ? [-26 + 26 * falls, max(1.2, 12 - 11 * falls * falls), 20, 1.5 * falls, .5, 1.2 * falls, 1 - ease(time - fell!, 3, 3.6)] : so.sling);
+    lies(sling.it, falls !== null && who === 0 ? [-24 + 32 * falls, max(3, 12 - 11 * falls * falls), 20 + 4 * falls, 1.45 * falls, .3, 1.3 * falls, 1 - ease(time - fell!, 3, 3.6)] : so.sling);
     lies(pail.it, falls !== null && who === 1 ? [22, .4 + 6 * falls, 22, 0, .3, -1.5 * falls, 1 - ease(time - fell!, 3, 3.6)] : so.pail);
     pail.bail.rotation.z = who === 1 && second + blow < .1 && flat * free < .1 && penned < .1 ? .5 + .04 * sin(at * 2) : -1.15;
     const draw = so.drawn * (1 - ease(blow, 0, .3)), z = 17 * draw + 1.4, y = 11 - 1 * draw;
     sling.pouch.position.set(0, y, z);
     sides.forEach((side, k) => reaches(sling.bands[k]!, P.set(side * 5.6, 11.8, 0), Q.set(side * 1.7, y, z)));
     sling.shot.visible = draw > .2;
-    const cups = who === 0 && (flat * free > .02 || third > .02) ? max(flat * free, third * (1 - .0 * blow)) : 0;
+    const cups = who === 0 && (flat * free > .02 || third > .02) ? max(flat * free, third) : 0;
     if (shown(cup, cups > .02)) { cup.scale.setScalar(min(1, cups * 1.4)); cup.position.set(-34, 0, 9); }
-    if (shown(card, sorry > .05 && mood.down < .5)) { const paw = so.arms[0]![3]!; card.scale.setScalar(sorry); card.position.set(paw[0] - 6, paw[1] + 3.6, paw[2] + 2.4); card.rotation.set(0, -.5, .06 * sin(time * 3)); leaf.rotation.y = .5 + .2 * sin(time * 2.2); }
+    if (shown(card, sorry > .05 && mood.down < .5)) { const paw = so.arms[1]![3]!; card.scale.setScalar(sorry); card.position.set(paw[0] - 5.6, paw[1] + 6.4, paw[2] + 3); card.rotation.set(-.1, -.35, .1 + .05 * sin(time * 3)); leaf.rotation.y = .5 + .2 * sin(time * 2.2); }
 
     // What flies.
     const t = flew === null ? 99 : time - flew.at, what = flew?.what;
@@ -424,6 +433,5 @@ export const gorilla: Build = kit => {
       flakes.setMatrixAt(k, one.matrix);
     }
     flakes.instanceMatrix.needsUpdate = true;
-    void sqrt;
   });
 };

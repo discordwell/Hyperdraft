@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Piece } from '../kit.ts';
 import { coat, sides } from '../kit.ts';
-import { ease } from '../foe-pose.ts';
+import { ease, heave } from '../foe-pose.ts';
 import { shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import { loft } from '../soft.ts';
@@ -14,7 +14,7 @@ import { Pelt, bulb, chance, cloud, drawn, mixed, rgb, smooth } from './nap.ts';
 // a black ring as if nothing had been. In a fright it runs with its flippers out, slips, and is in the cage on its belly.
 const { sin, cos, PI, abs, min, max, exp, sqrt } = Math;
 
-const BLACK = rgb(0x1b2029), SHEEN = rgb(0x39465a), WHITE = rgb(0xf3f1e8), WARM = rgb(0xd9d4c4), PINK = rgb(0xe08f8c), DUSK = rgb(0x11141a);
+const BLACK = rgb(0x1b2029), SHEEN = rgb(0x39465a), WHITE = rgb(0xf3f1e8), WARM = rgb(0xd9d4c4), PINK = rgb(0xdf8f8c), FLUSH = rgb(0xc9706f), DUSK = rgb(0x11141a);
 const beak = coat(0x23242a, .12, .03, .8), band = coat(0x6d7078, .05, .04), tongue = coat(0xa8474a, 0, .08), web = coat(0x9a7469, -.15, .05), toe = coat(0x6d5650, -.15, .04), nail = coat(0x15151a, .25, .02, .6);
 const eye = coat(0x120d0c, .55, .02, .6), glint = coat(0xffffff, 0, 1), rim = coat(0xd98a86, 0, .1), steel = coat(0xc3ccd2, .72, .1);
 
@@ -26,31 +26,34 @@ const BODY = { from: 0, to: .6 }, HEAD = { from: .62, to: .92 }, WING = { from: 
 
 /** Its plumage: one picture of it, drawn once for all there will ever be. */
 let plumage: THREE.DataTexture | null = null;
-const feathers = (): THREE.DataTexture => (plumage ??= drawn(320, 512, (round, along) => {
+const W = 256, H = 416;
+const feathers = (): THREE.DataTexture => (plumage ??= drawn(W, H, (round, along) => {
   const turn = off(round);
   if (along < .61) {
-    const v = along / .6, white = smooth(1.2 + .12 * sin(v * 9) - .55 * smooth(v, .74, .96), turn - .05, turn + .05);
+    const v = along / .6, edge = 1.2 + .12 * sin(v * 9) - .55 * smooth(v, .74, .96), white = smooth(edge, turn - .05, turn + .05);
     // The broad band under its throat, and the thin one, which goes down both flanks like a horseshoe.
-    const broad = smooth(v, .83 - .03 * cos(turn * 2), .85 - .03 * cos(turn * 2)) * (1 - smooth(v, .955, .975)), rises = v > .5 ? .86 * sqrt(max(0, 1 - ((v - .5) / .245) ** 2)) : .86 + .12 * (.5 - v);
-    const frays = .02 * sin(turn * 41 + 3 * sin(v * 70)), arch = v > .5 ? near(sqrt((turn / .86) ** 2 + ((v - .5) / .245) ** 2) + frays, 1, .15 + .03 * cos(turn * 3)) : near(turn + frays, rises, .15 - .1 * smooth(.35 - v, 0, .25)) * smooth(v, .1, .2);
-    let front = mixed(mixed(WHITE, WARM, .5 * smooth(turn, .3, 1.2) + .35 * smooth(.3 - v, 0, .3)), BLACK, max(broad, arch));
-    // A few dark specks on its breast, as each of them has its own.
-    for (const [a, b] of [[.31, .55], [.21, .5], [.27, .42], [.19, .6], [.33, .35], [.24, .64], [.29, .27]] as const) front = mixed(front, BLACK, .85 * (1 - smooth(Math.hypot((round - a) * 5.2, v - b), .008, .016)));
-    const tips = max(0, sin(v * 190 + 2.4 * (Math.floor(round * 46) % 2) * PI / 2)) ** 5 * (.4 + .6 * cloud(round * 30, v * 18));
-    const back = mixed(mixed(BLACK, DUSK, smooth(.25 - v, 0, .2)), SHEEN, .75 * tips);
+    let front = WHITE, back = BLACK;
+    if (white > 0) {
+      const broad = smooth(v, .83 - .03 * cos(turn * 2), .85 - .03 * cos(turn * 2)) * (1 - smooth(v, .955, .975)), rises = .86 + .12 * (.5 - v), frays = .02 * sin(turn * 41 + 3 * sin(v * 70));
+      const arch = v > .5 ? near(sqrt((turn / .86) ** 2 + ((v - .5) / .245) ** 2) + frays, 1, .15 + .03 * cos(turn * 3)) : near(turn + frays, rises, .15 - .1 * smooth(.35 - v, 0, .25)) * smooth(v, .1, .2);
+      front = mixed(mixed(WHITE, WARM, .5 * smooth(turn, .3, 1.2) + .35 * smooth(.3 - v, 0, .3)), BLACK, max(broad, arch));
+    }
+    if (white < 1) back = mixed(mixed(BLACK, DUSK, smooth(.25 - v, 0, .2)), SHEEN, .6 * max(0, sin(v * 190 + 2.4 * (Math.floor(round * 46) % 2) * PI / 2)) ** 5);
     return [...mixed(back, front, white), .8];
   }
   if (along < .93) {
     const v = (along - .62) / .3;
     // Black, with a white line from over its eye, round its cheek and under its chin; pink and bare from the beak to over the eye.
-    const cheek = Math.hypot((turn - .72) / .78, (v - .44) / .3), line = smooth(cheek, .92, 1.02) * (1 - smooth(cheek, 1.2, 1.34)) * smooth(turn, .34, .5), under = smooth(.17 - v, -.02, .05) * (1 - smooth(turn, 1.7, 2.1));
-    const bare = (1 - smooth(Math.hypot((turn - .5) / .42, (v - .685) / .085), .8, 1.06)) + (1 - smooth(Math.hypot((turn - .3) / .3, (v - .56) / .1), .7, 1.1)) * .8;
-    const plume = mixed(BLACK, SHEEN, .4 * cloud(round * 60, v * 22) * smooth(v, .3, .9));
-    return [...mixed(mixed(plume, WHITE, min(1, line + under)), PINK, min(1, bare)), .75 * (1 - min(1, bare))];
+    const cheek = sqrt(((turn - .72) / .78) ** 2 + ((v - .44) / .3) ** 2), line = smooth(cheek, .92, 1.02) * (1 - smooth(cheek, 1.2, 1.34)) * smooth(turn, .34, .5), under = smooth(.17 - v, -.02, .05) * (1 - smooth(turn, 1.7, 2.1));
+    const bare = 1 - smooth(sqrt(((turn - .44) / .46) ** 2 + ((v - .625 - .05 * (turn - .44)) / .118) ** 2) + .12 * (cloud(round * 50, v * 12) - .5), .82, 1.02);
+    return [...mixed(mixed(mixed(BLACK, SHEEN, .2 * smooth(v, .3, .9)), WHITE, min(1, line + under)), bare > 0 ? mixed(PINK, FLUSH, cloud(round * 90, v * 30)) : PINK, bare), .75 * (1 - bare)];
   }
   // Its flippers: black without, white within but for their edge and a few specks.
   const v = (along - .935) / .065, inside = smooth(cos(round * 2 * PI), -.1, .25), edge = smooth(abs(sin(round * 2 * PI)), .97, .86);
-  return [...mixed(BLACK, mixed(WHITE, BLACK, .8 * smooth(cloud(round * 40, v * 14), .74, .84)), inside * edge * smooth(v, .04, .16)), .4];
+  return [...mixed(BLACK, inside > 0 ? mixed(WHITE, BLACK, .8 * smooth(cloud(round * 40, v * 14), .74, .84)) : WHITE, inside * edge * smooth(v, .04, .16)), .4];
+}, pen => {
+  // A few dark specks on its breast, as each of them has its own.
+  for (const [a, b] of [[.31, .55], [.21, .5], [.27, .42], [.19, .6], [.33, .35], [.24, .64], [.29, .27]] as const) pen.line(BLACK, 1.8, [[a * W, b * .6 * H - 1.2], [a * W + .4, b * .6 * H + 1.2]], .8);
 }));
 
 /** One way it stands: where its feet and its middle are, how it leans, where it looks, and what its flippers and its beak do. */
@@ -199,13 +202,13 @@ export const penguin: Build = kit => {
   let boomed: number | null = null, armed = true, fled: number | null = null, slid: number | null = null;
   const beads: Bead[] = SPINE.map(() => [0, 0, 0, 0, 0]);
   kit.move((time, attack, hit) => {
-    const ready = kit.stands('braced', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), blow = min(1, max(0, attack)), fright = min(1, max(0, mood.flees));
+    const ready = kit.stands('braced', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, max(0, mood.flees));
     if (blow > .72 && armed) { boomed = time; armed = false; }
     if (blow < .1) armed = true;
     // It runs its first steps on its feet, slips, and is there on its belly; and it takes a moment to get up.
     if (fright > .02) { fled ??= time; slid = time; } else if (fled !== null && time - (slid ?? time) > .5) fled = null;
     const since = fled === null ? 0 : time - fled, slips = fled === null ? 0 : ease(since, .2, .34) * (1 - (fright > .02 ? 0 : ease(time - slid!, .06, .46)));
-    const free = (1 - ready) * (1 - penned) * (1 - sleeps) * (1 - blow) * (1 - hit) * (1 - fright) * (1 - mood.down) * (1 - slips);
+    const free = (1 - ready) * (1 - penned) * (1 - shoves) * (1 - sleeps) * (1 - blow) * (1 - hit) * (1 - fright) * (1 - mood.down) * (1 - slips);
 
     // Left to itself: two steps, a look up at him, its head on one side; two steps back, and a shake of its tail.
     const lap = (time % 8.4) / 8.4, goes = ease(lap, .02, .16) - ease(lap, .56, .7), steps = (ease(lap, 0, .03) * (1 - ease(lap, .15, .18)) + ease(lap, .54, .57) * (1 - ease(lap, .69, .72))) * free;
@@ -216,6 +219,9 @@ export const penguin: Build = kit => {
     so = between(so, { ...ASKS, jaw: .06 + .6 * speaks, head: [ASKS.head[0] - .1 * speaks, ASKS.head[1], ASKS.head[2] + (said > .5 ? .3 * ease(said, .5, .58) * (1 - ease(said, .9, .98)) : 0), ASKS.head[3]] }, ready);
     const looks = sin(time * .55), coo = max(0, sin(time * 2.3)) ** 6;
     so = between(so, { ...COOS, head: [COOS.head[0] - .2 * coo, -.75 * looks, .16 * looks, 2 + coo], jaw: .5 * coo, wings: [[.3 + .3 * coo, .2], [.3 + .3 * coo, .2]] }, penned);
+    // Against the bars, breast first, with a push of its flippers.
+    const heaves = heave(time * 1000);
+    so = between(so, { ...COOS, at: [-3 - 1.5 * heaves, 0, 2, .16 + .16 * heaves, 0, -.3], head: [-.3 - .3 * heaves, -.3, 0, 1], wings: [[.7 + .4 * heaves, .8], [.7 + .4 * heaves, .8]], jaw: .4 * heaves, feet: [[-3, 0, .1], [2, 0, 0]] }, shoves);
     so = between(so, { ...COOS, head: [-.34, -.2, 0, 1], puffed: 0 }, mood.down);
     so = between(so, SLEEPS, sleeps);
     so = between(so, GOES_OFF, blow);
@@ -234,9 +240,10 @@ export const penguin: Build = kit => {
     });
     plumes.lay(coatOf, beads);
     plumes.wears(mood.pale, attack); skull.wears(mood.pale, attack);
-    const [nods, sideways, tilted, stretch] = so.head;
+    // A card aimed at it: it nods (foe-acts.ts `politely` runs its blow below nothing).
+    const nod = attack < 0 ? .5 * max(0, sin(time * 21)) * -attack : 0, [nods, sideways, tilted, stretch] = so.head;
     head.position.set(0, 38.2 + stretch * .8 + .25 * breath, -.3 - .5 * so.puffed);
-    head.rotation.set(nods, sideways, tilted - .6 * shakes, 'YXZ');
+    head.rotation.set(nods + nod, sideways, tilted - .6 * shakes, 'YXZ');
     jaw.rotation.x = so.jaw * .62;
     beaks.rotation.x = -so.jaw * .16;
     tail.rotation.set(.1 + .12 * breath, .4 * wags * sin(time * 26) * free + .5 * hit * sin(time * 50), 0);

@@ -6,7 +6,7 @@ import type { Bead } from '../soft.ts';
 // picture that goes round each limb and along it, so a patch, a band or a dark face is where it was drawn however the limb
 // bends; and the same limb is drawn a few times over, each time a little further off, with only the strands left of it, which
 // is what makes a soft edge. The limbs lie along lines that are laid anew every frame, as those of soft.ts do.
-const { sin, cos, PI, abs, min, max, hypot, floor } = Math;
+const { sin, cos, PI, abs, min, max, hypot, floor, sqrt } = Math;
 
 type Rgb = readonly [number, number, number];
 /** A colour as three shares, as they are written. */
@@ -103,7 +103,10 @@ function coatOf({ map, long, matted = false, deep = .5, mottle = .3, glitter = 0
         ${matted ? `
         float knots = napCloud(vStrand * .55) * .6 + napCloud(vStrand * 1.7) * .4;
         if (vShell > 0. && (hair < .05 || knots < .3 + .55 * vShell)) discard;
-        skin.rgb *= (.8 + .34 * napCloud(vStrand * .16) + .16 * (knots - .5)) * mix(1. - napDeep * .4 * hair, 1.04, vShell);`
+        // Wool that lies every way: two layers of short threads, seen from near.
+        float near = 1. - smoothstep(.12, .5, max(fwidth(vStrand.x), fwidth(vStrand.y)));
+        float threads = napCloud(vec2(vStrand.x * 7. + vStrand.y * 2., vStrand.y * 1.3 - vStrand.x)) + napCloud(vec2(vStrand.x * 1.2 + vStrand.y, vStrand.y * 8. - vStrand.x * 3.)) - 1.;
+        skin.rgb *= (.8 + .34 * napCloud(vStrand * .16) + .16 * (knots - .5) + .34 * near * hair * threads) * mix(1. - napDeep * .4 * hair, 1.04, vShell);`
         : `
         // Each row stands half a strand beside the one under it, as feathers and hair do.
         vec2 at = vec2(vStrand.x + .5 * mod(floor(vStrand.y), 2.), vStrand.y), one = floor(at), off = at - one - .5;
@@ -118,7 +121,7 @@ function coatOf({ map, long, matted = false, deep = .5, mottle = .3, glitter = 0
         napTint = skin.rgb;`)
       .replace('vColor.rgb * polish.y', 'vColor.rgb * napTint * polish.y')
       .replace('outgoingLight *= diffuse;', `${glitter > 0 ? `
-        vec2 grain = vStrand * .8; float bit = napChance(floor(grain) + 5.);
+        vec2 grain = vStrand * 1.5; float bit = napChance(floor(grain) + 5.);
         if (bit < napGlitter && length(fract(grain) - .5) < .46) {
           vec3 hue = bit < napGlitter * .4 ? vec3(1., .3, .62) : bit < napGlitter * .7 ? vec3(1., .82, .3) : vec3(.35, .95, .9);
           float winks = pow(.5 + .5 * sin(napChance(floor(grain)) * 90. + dot(normal, vec3(31., 23., 0.)) + dot(vViewPosition.xy, vec2(9., 7.))), 6.);
@@ -150,7 +153,7 @@ export function bulb(round: number, rows: number, at: (turn: number, up: number)
 
 /** Where on a picture a shape has its colours: from here to there along it; and how many strands go round it and along it. */
 export type Patch = { readonly from: number; readonly to: number; readonly round: number; readonly along: number };
-type Limb = { readonly at: number; readonly rings: number; readonly round: number; readonly comb: number };
+type Limb = { readonly at: number; readonly rings: number; readonly round: number; readonly comb: number; /** The way out at each point of a ring. */ readonly ways: Float64Array };
 /** Rings that close an end. */
 const CAP = 4;
 const through = (a: number, b: number, c: number, d: number, u: number): number => b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
@@ -187,7 +190,7 @@ export class Pelt {
       const a = at + i * row + k, b = a + 1, c = a + row, d = c + 1;
       this.index.push(a, b, c, b, d, c);
     }
-    this.limbs.push({ at, rings, round, comb });
+    this.limbs.push({ at, rings, round, comb, ways: Float64Array.from({ length: 2 * row }, (_, i) => (i % 2 === 0 ? cos : sin)((i >> 1) / round * 2 * PI)) });
     return this.limbs.length - 1;
   }
 
@@ -242,35 +245,38 @@ export class Pelt {
     return this.ring;
   }
 
-  /** Lays limb `n` along `beads`, as soft.ts does. */
+  /** Lays limb `n` along `beads`, as soft.ts does. It runs for every point of every limb in every picture, so nothing in it is worked out twice. */
   lay(n: number, beads: readonly Bead[]): void {
-    const { at, rings, round, comb } = this.limbs[n]!, p = this.position!.array as Float32Array, q = this.normal!.array as Float32Array, w = this.lies!.array as Float32Array;
-    const step = .5 / (rings - 1), row = round + 1;
+    const { at, rings, round, comb, ways } = this.limbs[n]!, p = this.position!.array as Float32Array, q = this.normal!.array as Float32Array, w = this.lies!.array as Float32Array;
+    const step = .5 / (rings - 1), row = round + 1, hang = .25 * abs(comb);
     for (let i = 0; i < rings + 2 * CAP; i++) {
       const s = min(rings - 1, max(0, i - CAP)) / (rings - 1);
       let r = this.on(beads, s - step);
       const x0 = r[0]!, y0 = r[1]!, z0 = r[2]!, r0 = r[3]! + r[4]!;
       r = this.on(beads, s + step);
       let tx = r[0]! - x0, ty = r[1]! - y0, tz = r[2]! - z0;
-      const long = hypot(tx, ty, tz) || 1, swells = max(-1.2, min(1.2, (r[3]! + r[4]! - r0) / 2 / long));
+      const long = sqrt(tx * tx + ty * ty + tz * tz) || 1, swells = max(-1.2, min(1.2, (r[3]! + r[4]! - r0) / 2 / long));
       tx /= long; ty /= long; tz /= long;
       r = this.on(beads, s);
       let ax = -tz * tx, ay = -tz * ty, az = 1 - tz * tz;
-      const wide = hypot(ax, ay, az) || 1;
+      const wide = sqrt(ax * ax + ay * ay + az * az) || 1;
       ax /= wide; ay /= wide; az /= wide;
       const ux = ay * tz - az * ty, uy = az * tx - ax * tz, uz = ax * ty - ay * tx;
       const end = i < CAP ? -(CAP - i) / CAP : i >= rings + CAP ? (i - rings - CAP + 1) / CAP : 0;
-      const turn = end * PI / 2 * .985, shut = cos(turn), out = sin(turn) * min(r[3]!, r[4]!);
-      const cx = r[0]! + tx * out, cy = r[1]! + ty * out, cz = r[2]! + tz * out;
-      for (let k = 0; k <= round; k++) {
-        const a = k / round * 2 * PI, c = cos(a), d = sin(a), high = r[3]! * shut, far = r[4]! * shut, j = (at + i * row + k) * 3;
-        p[j] = cx + ux * c * high + ax * d * far;
-        p[j + 1] = cy + uy * c * high + ay * d * far;
-        p[j + 2] = cz + uz * c * high + az * d * far;
-        const n1 = c * r[4]!, n2 = d * r[3]!, m = hypot(n1, n2) || 1, lean = end === 0 ? -swells : sin(turn), up = end === 0 ? 1 : shut;
-        const nx = (ux * n1 + ax * n2) / m * up + tx * lean, ny = (uy * n1 + ay * n2) / m * up + ty * lean, nz = (uz * n1 + az * n2) / m * up + tz * lean, l = hypot(nx, ny, nz) || 1;
-        q[j] = nx / l; q[j + 1] = ny / l; q[j + 2] = nz / l;
-        w[j] = tx * comb; w[j + 1] = ty * comb - .25 * abs(comb); w[j + 2] = tz * comb;
+      const turn = end * PI / 2 * .985, shut = cos(turn), sticks = sin(turn), thick = r[3]!, across = r[4]!, out = sticks * min(thick, across);
+      const cx = r[0]! + tx * out, cy = r[1]! + ty * out, cz = r[2]! + tz * out, lean = end === 0 ? -swells : sticks, up = end === 0 ? 1 : shut;
+      const lx = tx * lean, ly = ty * lean, lz = tz * lean, hx = tx * comb, hy = ty * comb - hang, hz = tz * comb;
+      for (let k = 0, j = (at + i * row) * 3; k <= round; k++, j += 3) {
+        const c = ways[2 * k]!, d = ways[2 * k + 1]!, high = c * thick * shut, far = d * across * shut;
+        p[j] = cx + ux * high + ax * far;
+        p[j + 1] = cy + uy * high + ay * far;
+        p[j + 2] = cz + uz * high + az * far;
+        let n1 = c * across, n2 = d * thick;
+        const m = up / (sqrt(n1 * n1 + n2 * n2) || 1);
+        n1 *= m; n2 *= m;
+        const nx = ux * n1 + ax * n2 + lx, ny = uy * n1 + ay * n2 + ly, nz = uz * n1 + az * n2 + lz, l = 1 / (sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        q[j] = nx * l; q[j + 1] = ny * l; q[j + 2] = nz * l;
+        w[j] = hx; w[j + 1] = hy; w[j + 2] = hz;
       }
     }
     this.position!.needsUpdate = this.normal!.needsUpdate = this.lies!.needsUpdate = true;

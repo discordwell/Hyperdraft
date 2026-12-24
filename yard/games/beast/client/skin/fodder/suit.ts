@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import type { Build, Kit, Point } from '../kit.ts';
+import type { Build, Kit } from '../kit.ts';
 import { Piece, coat, gloss, sides } from '../kit.ts';
-import { drill, like, type Now } from '../drill.ts';
+import { drill, like } from '../drill.ts';
 import { SKINS, face, type Looks } from '../face.ts';
 import { ease, heave } from '../foe-pose.ts';
-import { block, cloth, folds, hard, lit, loft, plate, man, rod, shown, toward, type Hold, type Pose } from '../man.ts';
+import { block, cloth, hard, lit, loft, man, plate, shown, toward, type Hold, type Pose } from '../man.ts';
 import { EASY, fist, legs, open, shirt, type Look } from '../mtf.ts';
 import type { Bead } from '../soft.ts';
 import { skirt } from '../staff.ts';
@@ -269,16 +269,15 @@ export const suit: Build = kit => {
   pistol(tool); fist(him.hands[0], -1, skin, null, .9); open(him.hands[1], 1, skin, .62);
   const muzzle = shone.joint(tool, 0, 1.4, 9.4);
 
-  let asked: Now | null = null, washes = 0, seconds = 0, held = 0;
+  let washes = 0, seconds = 0, held = 0;
   const lookout = (t: number): readonly [turned: number, nods: number] => { const u = (t * .34) % 1, door = 1 - ease(u, .4, .5), clock = ease(u, .5, .58) * (1 - ease(u, .92, 1)); return [.34 * (1 - door) - .62 * door + .5 * clock, -.34 * clock]; };
   drill(shone, him, {
     easy: FOLDED, ready: POINTS, blow: FIRES, hit: STARTS, runs: FOLDED, calm: .35, before: 'braced', grips: BARE, sleeps: ROLLED,
     caged: () => HOLDS,
     own: (p, now) => {
-      asked = now;
       const t = now.time;
       if (washes > .01) p = toward(p, like(WIPES, { head: [WIPES.head[0] + .1 * sin(t * 6.4), WIPES.head[1], WIPES.head[2]], hands: [[-3.4 + .5 * sin(t * 6.4), 28.4 + 1.6 * sin(t * 6.4), 13, .5, -.8, .2, -.1, -.2, -1], WIPES.hands[1]] }), washes);
-      if (seconds > .01) p = toward(toward(p, LEANS, seconds), BOWS, seconds * max(0, now.attack));
+      if (seconds > .01) p = toward(toward(p, LEANS, seconds), BOWS, seconds * max(0, now.attack) * (1 - held));
       if (held > .01) p = toward(p, like(HOLDS, { chest: [.12 + .1 * heave(t * 1000) * kit.stands('shoves', t), -.05, 0], head: [-.04, .3 + .5 * sin(t * .5), .05 * sin(t * .7)] }), held);
       return p;
     },
@@ -340,7 +339,6 @@ export const suit: Build = kit => {
   const shade = new THREE.Group(), night = new THREE.MeshBasicMaterial({ color: 0x020409, transparent: true, opacity: .46, depthWrite: false, side: THREE.DoubleSide });
   shade.matrixAutoUpdate = false;
   kit.body.add(shade);
-  const cast = new THREE.Group(); cast.matrixAutoUpdate = false; shade.add(cast);
   const plainOf = (mesh: THREE.Mesh): THREE.BufferGeometry => { const g = new THREE.BufferGeometry(), from = mesh.geometry; g.setIndex(from.index); g.setAttribute('position', from.getAttribute('position')); g.setAttribute('normal', from.getAttribute('normal')); return g; };
   const umbra = [her, skull, ...ears.map(e => e.cup)].map(pelt => { const m = new THREE.Mesh(plainOf(pelt.mesh!), night); m.frustumCulled = false; m.matrixAutoUpdate = false; shade.add(m); return { m, of: pelt.mesh! }; });
 
@@ -353,7 +351,7 @@ export const suit: Build = kit => {
   const beads: Bead[] = [], own = who * 2.9, turned = new THREE.Matrix4(), flatten = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion();
   kit.move((time, attack, hit) => {
     const dt = max(0, min(.1, time - was)), t = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), penned = max(kit.stands('penned', time), kit.stands('shoves', time), mood.down), blow = min(1, max(0, attack)), runs = min(1, abs(mood.flees)), claws = kit.wears('braced_2', time) > kit.wears('braced', time);
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(kit.stands('penned', time), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), claws = kit.wears('braced_2', time) > kit.wears('braced', time);
     // Something goes through him (foe-acts.ts `overIt` runs its blow below nothing): he is gone for that long, and there are rings where it went.
     const gone = attack < 0 ? min(1, -attack * 1.6) : 0;
     if (gone > .4) through ??= time; else if (through !== null && time - through > .9) through = null;
@@ -423,7 +421,7 @@ export const suit: Build = kit => {
     chin.rotation.x = .85 * so.jaw;
     if (shown(gapes, so.jaw > .3)) { gapes.scale.set(1, so.jaw, 1); gapes.position.set(0, -2.1 - so.jaw * .5, out2 - 1.2); }
     // She lets go of the pistol for what she needs her mouth for.
-    const bites = 1 - min(1, 1.6 * max(licks, sat * .0, so.jaw > .3 ? so.jaw : 0, sleeps, held, seconds * blow));
+    const bites = 1 - min(1, 1.6 * max(licks, so.jaw > .3 ? so.jaw : 0, sleeps, held, seconds * blow));
     if (shown(gun, bites > .05)) { gun.scale.setScalar(bites); gun.position.set(0, -3, out2 + .3); }
     for (const p of slits) p.scale.x = 1 + 1.7 * max(hit, .6 * runs, .4 * max(aim, looks));
     // His hair stands up with hers.
@@ -443,6 +441,5 @@ export const suit: Build = kit => {
     scratches.forEach((slash, n) => { const u = claws ? ease(blow, .3 + n * .16, .62 + n * .16) : 0; if (!shown(slash, u > .02 && attack > 0)) return; slash.position.set(-20 - 4.4 * n, 30 + 1.4 * n, 26); slash.scale.setScalar(.6 + .4 * u); slash.rotation.z = -1 + u; });
     const since = through === null ? 9 : time - through;
     rings.forEach((ring, n) => { const u = (since - n * .09) / .5; ring.visible = u > 0 && u < 1; ring.scale.setScalar(ring.visible ? 2 + 15 * u : 1e-4); ring.position.set(0, 68, 6); ring.material.opacity = ring.visible ? .8 * (1 - u) : 0; });
-    void asked;
   });
 };
