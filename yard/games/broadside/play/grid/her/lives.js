@@ -67,6 +67,7 @@ export function frame(ships, clock, light) {
   lamps.count = 0
   for (const p of ships) {
     if (!p.whole || !p.parent) continue; const n = left(p), at = rows(p), long = p.lamps.step, w = long - Math.min(2.6, long * 0.28), dies = p.stall != null
+    if (p.build.cold) continue
     p.shown ??= n; if (p.shown < n) p.shown = n; if (p.shown > n && !dies && clock - (p.wentOut ?? -9) > EACH) { p.shown--; p.wentOut = clock; p.flared = p.shown }
     at.forEach(([x, y], i) => {
       const f = p.flared === i ? 1 - (clock - p.wentOut) / 0.18 : 0, lit = dies ? i < p.shown && clock - p.stall < 0.15 + Math.abs(x - (p.met?.x ?? 0)) / 260 : i < p.shown; if (p.end && !p.hull.visible) return
