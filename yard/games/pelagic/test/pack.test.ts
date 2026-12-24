@@ -153,7 +153,7 @@ describe("Pelagic's pack", () => {
 });
 
 describe("an act's two bosses", () => {
-  const both = dealing(["boss-1", "boss-1b", "boss-2", "boss-2b"]);
+  const both = dealing(["boss-1", "boss-1b", "boss-2", "boss-2b", "boss-3"]);
   const waits = (g: Game, run: RunState): readonly string[] => [1, 2, 3].map((act) => bossCase(g, { ...run, act: act as 1 | 2 | 3 }));
   const start = (g: Game, n: number, met: Readonly<Record<string, number>> = {}) => newRun(g, { seed: seed(n), difficulty: "hard", profile: { ...NEW_PROFILE, runsPlayed: Math.max(0, ...Object.values(met)), met } }).run;
 
@@ -169,6 +169,16 @@ describe("an act's two bosses", () => {
     for (const n of seeds) {
       expect(waits(both, start(both, n, { boss_1: 1 }))[0]).toBe("boss_1b");
       expect(waits(both, start(both, n, { boss_1: 2, boss_1b: 1, boss_2b: 2, boss_2: 1 }))).toEqual(["boss_1b", "boss_2", "boss_3"]);
+    }
+  });
+
+  it("Carmine comes in each of his ways, and first in one she has not met", () => {
+    const ways = bossesOf(game.content.acts[2]!).map((b) => b.fallback as string);
+    const comes = (n: number, met = {}): string => waits(game, start(game, n, met))[2]!;
+    expect([ways.length, new Set(Array.from({ length: 30 }, (_, i) => comes(i + 1)))]).toEqual([3, new Set(ways)]);
+    for (let n = 1; n <= 10; n++) {
+      expect(comes(n, { boss_3: 1 })).not.toBe("boss_3");
+      expect(comes(n, { boss_3: 2, boss_3b: 1 })).toBe("boss_3c");
     }
   });
 

@@ -144,7 +144,7 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
   const fight = FIGHTS.find((f) => idOf(hunterOf(f.key)) === id);
   /** How many could stand where a boss does. */
   const bosses = fight?.tier === "boss" ? MET.filter((f) => f.tier === "boss" && f.act === fight.act).length : 0;
-  const place = fight?.tier !== "boss" ? "" : fight.act === LAST_ACT ? ". Every run ends here." : bosses > 1 ? `, one of ${numberWord(bosses)} ${depthSaid(fight.act)}. Each run meets one of them.` : "";
+  const place = fight?.tier !== "boss" ? "" : fight.act === LAST_ACT ? `. Every run ends here.${bosses > 1 ? ` He fights in one of ${numberWord(bosses)} ways, and the map of the act shows which.` : ""}` : bosses > 1 ? `, one of ${numberWord(bosses)} ${depthSaid(fight.act)}. Each run meets one of them.` : "";
   const sign = hunt === null ? null : ruleSign(id, hunt, hard);
   const parts = enemyParts(id, hard ? "hard" : "regular")
     // Its turns stand there as signs; who it is, its rule and what that turns the fight into are beside its picture.

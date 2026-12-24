@@ -14,7 +14,7 @@ const hunt: Record<string, Animal> = {
   hunter_a2_first_lamp: 'dragonfish', hunter_a2_first_teeth: 'daggertooth', hunter_a2_first_cold: 'kit_deserter', hunter_a2_fangtooth: 'fangtooth',
   hunter_a2_red: 'loosejaw', hunter_a2_giant: 'bigfin', hunter_boss_2: 'glim', hunter_boss_2b: 'holdfast',
   hunter_a3_first_slime: 'hagfish_knot', hunter_a3_first_shells: 'giant_isopod', hunter_a3_first_frozen: 'kit_deserter_late', hunter_a3_unfed: 'unfed',
-  hunter_a3_spider: 'long_legs', hunter_boss_3: 'carmine',
+  hunter_a3_spider: 'long_legs', hunter_boss_3: 'carmine', hunter_boss_3b: 'carmine', hunter_boss_3c: 'carmine',
   hunter_a1_barracudinas: 'barracudinas', hunter_a1_tiger: 'tiger_shark', hunter_a1_gannets: 'gannets', kin_gannet: 'gannet',
   hunter_a1_mackerel: 'snake_mackerel', hunter_a1_thresher: 'thresher', hunter_a1_humpback: 'humpback',
   hunter_a2_seal: 'hooded_seal', hunter_a2_oarfish: 'oarfish', hunter_a2_cookies: 'big_cookiecutter', kin_cookie: 'cookiecutter',
