@@ -20,7 +20,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_049": 0.357,
   "enemy/beast_a2_scp_106": 0.59,
   "enemy/beast_a2_scp_914": 0.462,
-  "enemy/beast_a2_scp_1471": 0.194,
+  "enemy/beast_a2_scp_1471": 0.193,
   "enemy/beast_a2_security": 0.394,
   "enemy/beast_a2_specimen": 0.235,
   "enemy/beast_a2_typewriter": 0.744,
@@ -66,6 +66,9 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
  */
 export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard": 0.2 };
 
+/** Who is taller than the open cage and looks out over the top of it: how far up it the cage comes, in its own heights. As asked for SCP-1471 (2026-12-24). */
+export const CAST_CAGED: Readonly<Record<string, number>> = { "enemy/beast_a2_scp_1471": 0.56 };
+
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
  * it stand there: before a blow it leans back, always to the right. The last of a row ends inside the picture by these
@@ -82,7 +85,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_049": 0.37,
   "enemy/beast_a2_scp_106": 0.61,
   "enemy/beast_a2_scp_914": 0.58,
-  "enemy/beast_a2_scp_1471": 0.24,
+  "enemy/beast_a2_scp_1471": 0.2,
   "enemy/beast_a2_security": 0.49,
   "enemy/beast_a2_specimen": 0.39,
   "enemy/beast_a2_typewriter": 1.16,

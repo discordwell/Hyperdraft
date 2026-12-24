@@ -36,8 +36,8 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
-import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
-import { stepsOf, stoodAt } from "./from-far.ts";
+import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
+import { blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -45,7 +45,7 @@ import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
-import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale, look, reachDrawn } from "./art.tsx";
+import { SCENE_ART, figureAir, figureCaged, figureFeet, figureReach, figureRight, figureScale, look, reachDrawn } from "./art.tsx";
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
@@ -564,7 +564,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; /** How far up it the open cage comes, where it looks out over the top; absent, over its head. */ readonly caged?: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -580,7 +580,7 @@ export function weightOf(def: string, g: Game = game): Weight {
  */
 export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
-  const size = { scale: figureScale(key), reach: figureReach(key), right: figureRight(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
+  const size = { scale: figureScale(key), reach: figureReach(key), right: figureRight(key), air: figureAir(key), ...(figureCaged(key) === undefined ? {} : { caged: figureCaged(key)! }), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key) };
   if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "door" };
   // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
   return enemy === BOSSES_LATER.enemies.scp3125 || isRisen(enemy) ? { ...size, place: "alone" } : size;
@@ -829,13 +829,13 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   // crowd in a cage stands close; two moths each held to half the cage stood a third of their size (the fight unit's
   // own screenshots, T7 r10, 2026-12-15).
   const room = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
-  const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
-  // Each as wide as the box it stands in, so a figure drawn narrower than that is not huddled past the bars.
-  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
+  const tall = (uid: number): number => (size(uid).caged === undefined ? Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD) : styled(uid));
+  // Each as wide as the box it stands in, so a figure drawn narrower than that is not huddled past the bars; one that looks out over them as wide as it is.
+  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * Math.max(size(uid).caged === undefined ? BOX_HALF : 0, size(uid).reach) * tall(uid));
   let high = heroH * CAGE_LEAST;
   inCage.forEach((uid) => {
     const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + middle.get(uid)!, tall(uid) * fit, size(uid).air);
-    high = Math.max(high, s.height + 2 * CAGE_PAD);
+    high = Math.max(high, size(uid).caged === undefined ? s.height + 2 * CAGE_PAD : s.height * size(uid).caged!);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
   });
@@ -1005,11 +1005,11 @@ export function platesRule(m: Pick<Model, "told">): string | null {
  */
 function comesNearer(m: Model, l: FightLayout): FightLayout {
   const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!;
-  // On a phone his counts stand close over his head, so it looks over his shoulder under them, and its sign keeps clear of the card he holds.
-  const room = onPhone(l) ? { top: l.counts.y + l.counts.h + 1, clear: hero.feet.x + 0.14 * hero.height, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, clear: 0, left: 0, sign: { w: 112, h: INTENT_H } };
+  // It looks over his shoulder. On a phone his counts stand close over his head, so it stands under them, and its sign keeps clear of the card he holds.
+  const room = { clear: hero.feet.x + 0.14 * hero.height, past: l.cage.x + l.cage.w, ...(onPhone(l) ? { top: l.counts.y + l.counts.h + 1, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, left: 0, sign: { w: 112, h: INTENT_H } }) };
   let to = l;
   for (const t of l.things) {
-    const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;
+    const x = lineOf(cage, t.uid), steps = t.stand !== "loose" ? null : blowOn(x, m.told) === "over" ? FAR : stepsOf(x);
     if (steps === null) continue;
     const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, room);
     to = { ...to, stands: new Map(to.stands).set(t.figure, s), things: to.things.map((x) => (x === t ? { ...x, box: { ...x.box, x: Math.round(s.feet.x - s.height * BOX_HALF), y: Math.round(s.feet.y - s.height), w: Math.round(2 * s.height * BOX_HALF), h: Math.round(s.height) } } : x)) };
@@ -1193,7 +1193,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       const ready = readyFor(keyOf(enemy), move.intent.name);
-      // It stands beside him on a phone (`comesNearer`), so its hands lie further to its left.
+      // It is no taller than he is on a phone (`comesNearer`), so his shoulders are further up it and further to its left.
       return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).

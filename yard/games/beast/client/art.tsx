@@ -55,7 +55,7 @@ import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
-import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
+import { CAST_AIR, CAST_CAGED, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
@@ -63,6 +63,7 @@ import { titleSoft } from "./skin/title-soft.ts";
 import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { actOneThingId } from "../content/act1/things.ts";
+import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -269,6 +270,8 @@ export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
 export const figureRight = (key: string): number => CAST_RIGHT[key] ?? figureReach(key);
 /** How far right of the middle of all it is drawn with its feet are (skin/reach.ts `CAST_FEET`). */
 export const figureFeet = (key: string): number => CAST_FEET[key] ?? 0;
+/** How far up it the open cage comes, for one that looks out over the top (skin/reach.ts `CAST_CAGED`); undefined for any other. */
+export const figureCaged = (key: string): number | undefined => CAST_CAGED[key];
 
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
@@ -1668,7 +1671,8 @@ export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
+  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here.
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(unstanced(key)[0] === `enemy/${actTwoThingId("scp_1471")}` ? { enters: "stands", goes: "at once" } as const : {}) }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
