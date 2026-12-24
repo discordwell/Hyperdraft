@@ -69,6 +69,18 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
    nothing under it for pay, since a boss pays what bosses pay. The spot's bonus by kind stays at bosses and hard
    fights, and the trials were fought with it.
 
+## Who waits, on the map
+
+Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
+his dome with the sign of the way he fights this time: from the first step, on the maps of Acts 1 and 2, until he is the last stop
+himself. Pointed at or tapped, each says his name and his place's sentence. A player's second run and every later one opens on
+this page, with her before the first stop; the very first opens in its fight.
+
+![A second run's first page](signs/map-first.jpg)
+![Act 2, before the camp](signs/map-act2.jpg)
+![Lord Alabaster's three ways at the end of Act 3](signs/map-ways.jpg)
+![On a phone](signs/map-phone.jpg)
+
 ## To add one
 
 An act has as many bosses as `BOSSES` (content/keys.ts) lists for it. Each run is dealt one (the one the player met longest
@@ -86,14 +98,16 @@ one goes below it.
 3. `content/act1.ts` (or `act2.ts`): who he is and his moves in the act's foes, his room in its rooms, his spot's kinds in
    `SPOT_KINDS` (act1.ts has every act's), and `VOICES` if he speaks.
 4. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "town_clock"`. `says` is the sentence the map shows under
-   the pointer: two short ones at most. `thing` and `sign` are the sign beside him there.
+   the pointer: two short ones at most. `thing` and `sign` are the sign beside him there. In `wiki/hints.ts` one line of what
+   to do against him, and his row in signs.md.
 5. The place: `client/spots.ts` (a row of `SPOTS` with `fights: ["a1-clock"]`) and its set in `client/skin/spots/<id>.ts`; the
    place's thing as a glyph in `client/skin/spot-things.ts` if it is a new one; where its number is chalked in
    `client/spot-board.tsx` (`CHALKED`); how its blows sound in `client/beats.tsx` (`BOSS_MOVES`).
 6. His figure: a body in `client/skin/cast.ts` and his height in `client/skin/pictures.ts` and `client/table.tsx`
    (`FOE_SCALE`), his name in the portraits of `client/skin/render/page.ts`. If he is a thing and not a man, he is in
    `staysPut` (`client/skin/below/names.ts`) and in `goesOver` if he falls as one piece, and in `BUILT` (`client/art.tsx`)
-   if he stood there before her.
+   if he stood there before her. Drawn flat for where there is no picture (`client/standins.tsx`), and how broad he stands
+   (`client/spans.ts`, written by `art/spans/measure.mjs`).
 7. Pictures, from `yard/`: `client/skin/render/render.ts --only char.town_clock.idle,char.town_clock.attack,char.town_clock.hit`
    kept as webp in `art-runs/yard-only-skating/final/vigil/`, the last two with a line each in its `.gitattributes`; then
    `client/skin/render/wiki.ts town_clock,a1-clock` cuts out the one that stands on the map (`foe.town_clock`) and his
@@ -118,6 +132,8 @@ one goes below it.
    (`client/skin/spots/hung.ts`). The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
+
+If he is too much for a new player's twelve cards, his share on Regular is in `GENTLER` (content/level.ts).
 
 **To see him:** `?start=a1-clock` opens before him with what a run brings there on Hard (client/doors.ts); again deals another
 of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack,acts,forks}.test.ts`,
