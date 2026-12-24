@@ -17,10 +17,25 @@ import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
 import type { Marks, Point } from "./marks.ts";
 import { out, over } from "./marks.ts";
-import type { Stumbler } from "./ride.ts";
-import { TROLLEY_DECK, onRails, stumblerOf } from "./ride.ts";
+import { TROLLEY_DECK, afloat, gaitOf, onRails } from "./ride.ts";
 
 const DEG = Math.PI / 180;
+
+export type Stumbler = "dog" | "runner" | "rider" | "man" | "machine" | "boat" | "flier";
+/** The dogs, however they run. */
+export const DOGS: ReadonlySet<string> = new Set(["enemy/heeler", "enemy/coyote", "enemy/hound"]);
+
+/** How one takes it, by its art and whether it stands on a carriage; null for one that goes nowhere (the house the Town throws). */
+export function stumblerOf(art: string, aboard = false): Stumbler | null {
+  const gait = gaitOf(art);
+  if (gait === null) return null;
+  if (afloat(art)) return "boat";
+  if (gait === "wheels") return "machine";
+  if (gait === "trolley" || aboard) return "man";
+  if (gait === "hooves") return "rider";
+  if (gait === "air") return "flier";
+  return DOGS.has(art) ? "dog" : "runner";
+}
 
 /**
  * How it bears itself, ms after the blow on: `nose` radians its front goes up (down: less than 0), `trips` how far its

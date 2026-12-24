@@ -306,20 +306,3 @@ export class Ride {
     }
   }
 }
-
-/** The ways of losing one's pace when a scratch lands (stumble.ts). Said here, for the sound asks too and must not bring the stage with it. */
-export type Stumbler = "dog" | "runner" | "rider" | "man" | "machine" | "boat" | "flier";
-/** The dogs, however they run. */
-export const DOGS: ReadonlySet<string> = new Set(["enemy/heeler", "enemy/coyote", "enemy/hound"]);
-
-/** How one takes it, by its art and whether it stands on a carriage; null for one that goes nowhere (the house the Town throws). */
-export function stumblerOf(art: string, aboard = false): Stumbler | null {
-  const gait = gaitOf(art);
-  if (gait === null) return null;
-  if (afloat(art)) return "boat";
-  if (gait === "wheels") return "machine";
-  if (gait === "trolley" || aboard) return "man";
-  if (gait === "hooves") return "rider";
-  if (gait === "air") return "flier";
-  return DOGS.has(art) ? "dog" : "runner";
-}

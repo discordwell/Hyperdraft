@@ -7,7 +7,7 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { withSound } from "../heard.ts";
 import { Bearing } from "../rail/bearing.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
-import { stumblerOf } from "../rail/ride.ts";
+import { stumblerOf } from "../rail/stumble.ts";
 
 const STILL = { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 } as const;
 const MS = 8;
