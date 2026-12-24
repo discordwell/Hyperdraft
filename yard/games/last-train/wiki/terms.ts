@@ -596,7 +596,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["back carriages?", "rear(?:most)? carriages?"],
       short: "The last card on your train. Drag, the hook and many foes go for it first.",
-      page: ["The caboose behind it doesn't count, and neither do empty carriages.", "A dead carriage can be the back one, and then it takes what comes."],
+      page: ["The caboose behind it doesn't count, and neither do empty carriages.", "A dead carriage can be the back one, and then it takes what comes.", `So can an empty boxcar of ${fit("long_siding")}: a card that destroys your back carriage destroys the boxcar.`],
       rules: ["train.sit-out", "train.foes"],
     }),
     row({

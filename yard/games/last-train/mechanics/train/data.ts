@@ -103,7 +103,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
   beside: [(x) => isObj(x) && some(x["n"]), "how many of your places are beside it as the fight starts, 1 or more"],
-  moon: [(x) => isObj(x) && Array.isArray(x["counts"]) && x["counts"].length > 0 && x["counts"].every(whole), "how many times a hit counts at each of its moves"],
+  moon: [(x) => isObj(x) && Array.isArray(x["counts"]) && x["counts"].length > 0 && x["counts"].every(whole) && some(x["kept"]) && optional(x, "hard", some), "how many times a hit counts at each of its moves, and the damage a kept card adds to its own, 1 or more"],
   bets: [(x) => isObj(x) && some(x["first"]) && some(x["step"]) && optional(x, "hard", some), "a first bet and a step of 1 or more"],
   bottles: [(x) => Array.isArray(x) && x.length > 0 && x.every((r) => Array.isArray(r) && r.length > 0 && r.every((b) => typeof b === "string")), "the bottles of each turn"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
@@ -141,6 +141,7 @@ function read(enemy: EnemyDef): Foes {
       ...(regular.then === undefined ? {} : { then: onHard(regular.then) }),
       ...(regular.bets === undefined ? {} : { bets: { ...regular.bets, first: regular.bets.hard ?? regular.bets.first } }),
       ...(regular.throws === undefined ? {} : { throws: onHard(regular.throws) }),
+      ...(regular.moon === undefined ? {} : { moon: { ...regular.moon, kept: regular.moon.hard ?? regular.moon.kept } }),
     };
     foes.set(enemy, (data = { regular, hard }));
   }

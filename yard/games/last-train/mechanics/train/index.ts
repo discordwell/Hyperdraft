@@ -42,10 +42,10 @@ import { changesGame } from "./foe-words/bets.ts";
 import { comesBack } from "./foe-words/beside.ts";
 import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
-import { keepsAll } from "./foe-words/moon.ts";
+import { harderFor, keepsAll } from "./foe-words/moon.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { heatHere, noteHeat } from "./heat-here.ts";
-import { beginsMove, endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, movesHeld, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
+import { beginsMove, endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, foeOwn, movesAgain, movesHeld, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { blowOf } from "./hire.ts";
@@ -243,7 +243,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
       beginsMove(ctxOf(es, s), foe);
       return burst(ctxOf(es, s), foe);
     },
-    attack: (es, s, foe, as) => encoreAttack(ctxOf(es, s), foe, as),
+    attack: (es, s, foe, as) => {
+      const ctx = ctxOf(es, s);
+      const more = harderFor(ctx, foeOwn(ctx, foe));
+      return more === 0 ? encoreAttack(ctx, foe, as) : { amount: as.amount + more, times: as.times };
+    },
   },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;

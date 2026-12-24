@@ -152,13 +152,13 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
 
 /**
  * The act `change`. Which cards of the hand and which carriages is settled as it begins, so what a carriage draws as it goes
- * is no part of it, and none that comes to the hand couples again. As the turn ends what comes off is promised to the next
- * one's hand: with this one's it would go.
+ * is no part of it, and none that comes to the hand couples again. A foe's bottle is never coupled, and stays in the hand.
+ * As the turn ends what comes off is promised to the next one's hand: with this one's it would go.
  */
 function changes(ctx: TrainCtx, a: ActOf<"change">, d: Doing): void {
   const { s, port, t } = ctx;
   laysCounted(ctx);
-  const held = port.hand().map((c) => c.uid);
+  const held = port.hand().map((c) => c.uid).filter((uid) => !isBottle(ctx, uid));
   const train = coupledFlatcars(ctx).map((f) => s.cars[at(f)]!).filter((uid) => !isBoxcar(ctx, uid));
   for (const uid of held) port.couple(uid);
   const got: number[] = [];
