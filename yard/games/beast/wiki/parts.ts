@@ -214,6 +214,16 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
 }
 
 /**
+ * What makes a thing another than the rest, in one sentence, where its page opens with how hard it pushes: the first of
+ * its traits (SCP-3125 and what comes with it). Null for one whose own rule stands first, and for one with neither.
+ */
+export function ruleByTrait(game: Game, enemyId: string): string | null {
+  const says = enemyOf(game, enemyId)?.traits?.[0]?.says;
+  if (says === undefined || ruleOf(enemyId).length > 0 || pageRules(enemyId).length > 0) return null;
+  return cap(/^.*?[.!?](?=\s|$)/.exec(says)?.[0] ?? `${says}.`);
+}
+
+/**
  * The map's kinds of stop, each once by its word, with what it holds or offers, as the manual's map part says it, and the
  * word the front page's basics name it by (W1 r2, looker-first-timer 5: no stop kind there had a link or a tooltip).
  */

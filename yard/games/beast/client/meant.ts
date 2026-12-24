@@ -1,8 +1,8 @@
 // The signs over a thing as the wiki's table of turns writes them (packages/wiki, `Meant`): the page's own, read off `intentOf`.
 
-import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import type { BeastObs } from "./shape.tsx";
 import { lostBy } from "./shape.tsx";
 import { cageOf, encounterOf, intentOf } from "./table.tsx";
 
@@ -15,7 +15,7 @@ const QUIET: ReadonlySet<string> = new Set(["mend", "call", "winds", "swing", "f
  * The signs over a thing for what it does next, each with its sentence without the move's name: a row of the wiki's table
  * of turns (shell `WikiParts.meant`). None for one that hides, whose sign waits for a card aimed at it.
  */
-export function meantBy(o: Observation, thing: number): readonly Meant[] | null {
+export function meantBy(o: BeastObs, thing: number): readonly Meant[] | null {
   const e = encounterOf(o)?.enemies.find((x) => (x.uid as unknown as number) === thing);
   if (e === undefined) return null;
   const cage = cageOf(o), it = cage?.things.find((t) => t.uid === thing) ?? null;

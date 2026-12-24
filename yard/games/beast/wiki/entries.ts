@@ -14,6 +14,7 @@ import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
+import { ruleByTrait } from "./parts.ts";
 import { T } from "./terms.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
@@ -211,6 +212,12 @@ export const entries: OwnEntries = {
   does,
   goes,
   unhidden,
+  foes: Object.fromEntries(
+    Object.keys(game.content.enemies).flatMap((id) => {
+      const rule = ruleByTrait(game, id);
+      return rule === null ? [] : [[id, { rule }]];
+    }),
+  ),
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id])),
 };

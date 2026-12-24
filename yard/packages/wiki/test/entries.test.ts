@@ -77,7 +77,7 @@ describe("what is wrong with a file", () => {
       "r:lamp: nothing stands at t:oil",
       "r:lamp: a link in it is broken: Burns [[t:block|Block.",
       "e:gull: no sentence says what makes it another foe than the rest",
-      "e:gull: nothing says what it does turn by turn",
+      "e:gull: nothing says what it does",
       "v:well: no kind of event has the id sea",
       "v:well: says neither what it does nor what one can choose",
     ]);

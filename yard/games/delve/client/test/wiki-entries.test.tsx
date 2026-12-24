@@ -1,6 +1,6 @@
 // The marks the wiki's own words name (../../wiki/events.ts, ../../wiki/entries.ts) are the page's: a stop has the one the map
 // draws it by, and a word's sign is one the page has. The wiki's files cannot read them: they load in plain Node.
-// From yard/: node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/wiki-entries.test.ts
+// From yard/: node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/wiki-entries.test.tsx
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";

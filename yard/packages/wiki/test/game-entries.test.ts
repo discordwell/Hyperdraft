@@ -52,7 +52,9 @@ describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
     const shown = new Set(e.fights.flatMap((f) => f.rows.filter((r) => course(r.regular)).map((r) => r.foe)));
     // One that stands only in rooms told as events has its turns nowhere: the event says what it does.
     const told = (f: (typeof e.foes)[number]): boolean => f.fights.length > 0 && f.fights.every((id) => e.fights.find((x) => x.id === id)!.event !== undefined);
-    expect(e.foes.filter((f) => !shown.has(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign").toEqual([]);
+    // Nor has one that no fight sends and that never shows a sign: a door, a terminal. Its rules say what it does.
+    const still = (f: (typeof e.foes)[number]): boolean => f.fights.length === 0 && f.alone === undefined && f.exact !== undefined;
+    expect(e.foes.filter((f) => !shown.has(f.id) && !told(f) && !still(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign").toEqual([]);
   });
 
   it("names a move that shows no sign", () => {
@@ -61,8 +63,8 @@ describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
   });
 
   it("gives no turns to a fight that is told as an event, and leads to that event", () => {
-    const [fight, event] = [e.fights.find((f) => f.kind === "plain")!, e.events[0]!];
-    const told = buildEntries({ ...from, own: { ...from.own, toldIn: { [fight.id]: event.id } } });
+    const [fight, event] = [e.fights.find((f) => f.kind === "plain" && f.event === undefined)!, e.events[0]!];
+    const told = buildEntries({ ...from, own: { ...from.own, toldIn: { ...from.own.toldIn, [fight.id]: event.id } } });
     const its = told.fights.find((f) => f.id === fight.id)!;
     expect(its.event).toBe(event.id);
     expect(its.rows.map((r) => r.foe)).toEqual(fight.rows.map((r) => r.foe));

@@ -46,11 +46,11 @@ export function foeWaits({ game, unsaid, comesBack }: Pick<FoesFrom, "game" | "u
   return { ...(act > 1 ? { act } : {}), ...(back ? { met: [def.id] } : {}), ...(hidden ? { unsaid: true } : {}) };
 }
 
-/** What a foe no fight sends does turn by turn, on its own. */
+/** What a foe no fight sends does turn by turn, on its own; nothing for one that never shows a sign, whose rules say what it does. */
 function aloneRow({ game, read }: FoesFrom, def: EnemyDef): FoeEntry["alone"] {
   const at = aloneIn(game, def.id, firstMet(def));
   const row = rowsOf(at.game, at.caseId, read).find((r) => r.foe === def.id);
-  return row === undefined ? undefined : { regular: row.regular, ...(row.hard === undefined ? {} : { hard: row.hard }) };
+  return row === undefined || !row.regular.turns.some((t) => t.signs.length > 0) ? undefined : { regular: row.regular, ...(row.hard === undefined ? {} : { hard: row.hard }) };
 }
 
 export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker): FoeEntry[] {

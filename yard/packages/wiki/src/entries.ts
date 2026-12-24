@@ -196,7 +196,7 @@ export type FoeEntry = Entry & {
   readonly exact?: readonly Marked[];
   /** What is said of it only behind a press of its own: a second life, a last form. */
   readonly later?: readonly Marked[];
-  /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
+  /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`, but for one that never shows a sign. */
   readonly fights: readonly string[];
   readonly alone?: Omit<FightRow, "foe">;
   readonly words?: readonly string[];
@@ -451,7 +451,7 @@ export function entryFaults(e: Entries): string[] {
     texts(where, ...(f.exact ?? []), ...(f.later ?? []));
     words(where, f.words);
     if (f.rule.trim() === "") out.push(`${where}: no sentence says what makes it another foe than the rest`);
-    if (f.fights.length === 0 && f.alone === undefined) out.push(`${where}: nothing says what it does turn by turn`);
+    if (f.fights.length === 0 && f.alone === undefined && f.exact === undefined) out.push(`${where}: nothing says what it does`);
     for (const id of f.fights) if (!(fights.get(id)?.rows.some((r) => r.foe === f.id) ?? false)) out.push(`${where}: does not stand in the fight ${id}`);
     for (const a of f.aims ?? []) if (e.aims[a] === undefined) out.push(`${where}: nothing says what it means to have an eye on ${a}`);
   }

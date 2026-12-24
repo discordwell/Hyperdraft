@@ -3,9 +3,9 @@
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/meant.test.ts
 
 import { describe, expect, it } from "vitest";
-import { observe } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { engine } from "../engine.tsx";
 import { meantBy } from "../meant.ts";
 import { encounterOf } from "../table.tsx";
 
@@ -13,14 +13,14 @@ const card = game.content.starterDeck[0]!;
 /** Every thing as each fight opens, with what it means to do and the signs of it. */
 const opening = (["regular", "hard"] as const).flatMap((difficulty) =>
   Object.values(game.content.cases).flatMap((c) => {
-    const o = observe(game, encounterState(game, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: game.content.economy.maxHp, act: c.act }, 7));
+    const o = engine.observe(encounterState(game, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: game.content.economy.maxHp, act: c.act }, 7));
     return encounterOf(o)!.enemies.map((e) => ({ where: `${c.id}, ${e.enemy}, ${difficulty}`, e, signs: meantBy(o, e.uid as unknown as number) ?? [] }));
   }),
 );
 
 describe("the wiki's signs", () => {
-  it("has some for every thing that shows its move, and none for one that hides it", () => {
-    const shows = opening.filter((x) => x.e.intent !== null && x.e.intentHidden !== true);
+  it("has some for every thing that shows a move that does something, and none for one that hides it", () => {
+    const shows = opening.filter((x) => x.e.intent !== null && x.e.intentHidden !== true && x.e.intent.parts.length > 0);
     expect(shows.length).toBeGreaterThan(50);
     expect(shows.filter((x) => x.signs.length === 0).map((x) => x.where)).toEqual([]);
     expect(opening.filter((x) => x.e.intentHidden === true && x.signs.length > 0).map((x) => x.where)).toEqual([]);
