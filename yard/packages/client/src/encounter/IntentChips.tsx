@@ -238,6 +238,8 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   // Where a second line would stand on the case's file, the row keeps right of it (`from`), or to one line where that
   // leaves it too little.
   const [low, setLow] = useState<{ readonly key: string; readonly from: number } | null>(null);
+  // Where its upper line would reach the corner's buttons (a phone's last man), the row stands that much lower.
+  const [under, setUnder] = useState<{ readonly key: string; readonly by: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
     if (el === null) return;
@@ -252,6 +254,11 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     if (fit === null || fit.key !== key || fit.lines !== lines || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
       setFit({ key, left, k, lines });
       return;
+    }
+    const corner = lines === 2 && under?.key !== key ? document.querySelector("[data-region=corner]")?.getBoundingClientRect() : undefined;
+    if (corner !== undefined) {
+      const r = el.getBoundingClientRect();
+      if (r.left < corner.right && corner.left < r.right && r.top < corner.bottom) setUnder({ key, by: ((corner.bottom - r.top) * el.offsetHeight * k) / r.height + 2 * u });
     }
     if (lines === 2 && past === null) {
       const r = el.getBoundingClientRect();
@@ -275,7 +282,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
       style={{
         position: "absolute",
         left: slot.x + (placed ? fit.left : 0),
-        bottom: m.layout.backdrop.h - slot.foot,
+        bottom: m.layout.backdrop.h - slot.foot - (under?.key === key ? under.by : 0),
         // Its natural width wherever it stands, so the fit measures the row and not the room left of the screen's edge.
         width: "max-content",
         display: "flex",
