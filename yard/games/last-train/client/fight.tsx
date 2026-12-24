@@ -57,14 +57,15 @@ import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { withCount } from "./train-said.tsx";
 import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, givesOver, goneAt, meantAt, neverActs, nowHitRect, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
-import { aspectOf, hasOwnCar } from "./art.tsx";
+import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
+import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { CLAIMED_GREY, ClaimedBy, ClaimedCar, claimsOf, hatRect } from "./claimed.tsx";
 import { StruckSigns, TORN, movedOff, struckOf } from "./struck.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
-import { EDGE, INTENT, NUMBER, PLATE, RACK, UNDO, captionRoom, crateRect, firstClear, handSpots, intentRect, leverPlace, leverRect, leverRows, plateRow, undoPlace } from "./layout.tsx";
+import { EDGE, INTENT, NUMBER, PLATE, RACK, UNDO, captionRoom, chipClears, crateRect, firstClear, handSpots, intentRect, leverPlace, leverRect, leverRows, plateRow, undoPlace } from "./layout.tsx";
 import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
@@ -539,13 +540,19 @@ function CarriageSaid(props: { readonly flatcar: number; readonly rect: Rect; re
   );
 }
 
-/** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. */
-function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly onRest: (on: boolean) => void }) {
+/** A card's small face goes up out of the way of its carriage at work in so long, ms at Normal, and comes down again. */
+const CLEARS_MS = 90;
+
+/** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. `clears`: how far up it goes, px, while its carriage is seen at work. */
+function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly clears: number; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const tip = useTip(props.words, { focusable: false });
+  const store = useStore();
+  const ms = CLEARS_MS * paceOf(store.getSnapshot().shell);
+  const up = useAtWork(FIG.car(f.flatcar)) ? props.clears : 0;
   return (
     <Rests onRest={props.onRest}>
-      <span {...tip} style={{ ...at(props.rect), zIndex: "var(--z-live)" }}>
+      <span {...tip} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), zIndex: "var(--z-live)", ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
         <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} next={f.next} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
@@ -1187,7 +1194,7 @@ export function Fight(props: Props) {
             {/* The carriage pointed at: its words stand clear of its small card and of what it does over that. */}
             {phone === null && top !== null && rest?.on === "carriage" && rest.flatcar === f.flatcar && <span data-tip-clear="" aria-hidden="true" style={{ ...at(raised), pointerEvents: "none" }} />}
             {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
-            {f.coupled !== null && <CoupledChip count={o.count} f={f} card={f.coupled} rect={spot.chip} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim !== undefined && f.marked === null} marks={f.marked === null ? marks : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {f.coupled !== null && <CoupledChip count={o.count} f={f} card={f.coupled} rect={spot.chip} clears={f.coupled.kind === null ? 0 : chipClears(spot.chip, spot.box, risesAtWork(f.coupled.kind), l.bar.h)} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim !== undefined && f.marked === null} marks={f.marked === null ? marks : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim !== undefined} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {/* A card held over a free carriage is not on it yet, and the hat is where it will be. */}

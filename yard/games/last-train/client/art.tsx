@@ -157,6 +157,12 @@ export function drawnPose(key: string, pose: string): string | null {
 /** Whether a card's car is painted at work too, and not at rest alone. */
 export const paintedAtWork = (kind: string): boolean => drawnPose(`car_${kind}`, "attack") === "attack";
 
+/** How much taller a card's car stands at work than at rest (its lid up, its fire out), as a share of its height at rest: 0 for one no taller. */
+export function risesAtWork(kind: string): number {
+  const [rest, work] = [figureSheet(`car_${kind}`, "idle"), figureSheet(`car_${kind}`, "attack")];
+  return rest === null || work === null || !paintedAtWork(kind) ? 0 : Math.max(0, (rest.box[1] - work.box[1]) / (rest.box[3] - rest.box[1]));
+}
+
 /** `drawnPose` of a painted id. */
 function poseOf(id: string, pose: string): string | null {
   const has = (p: string) => FILES[`char.${id}.${p}`] !== undefined;

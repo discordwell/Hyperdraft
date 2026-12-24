@@ -448,7 +448,7 @@ export const PROOFS: Proofs = {
   },
   "lay-many": {
     says: "fact",
-    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Blowdown gives the energy for the fourth. On two flatcars only two can be laid.",
+    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Second Wind gives the energy for the fourth. On two flatcars only two can be laid.",
     plays: [
       {
         setup: drovers([c("Blow", "blowdown"), ...many("Head", "headbutt", 4), ...spares(5)], { mech: flatcars(4) }),

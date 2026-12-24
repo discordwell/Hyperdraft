@@ -10,6 +10,7 @@ import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } 
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
+import { drawnIn } from "../at-work.ts";
 import type { Night } from "../front.ts";
 import type { Running } from "../scene.tsx";
 import type { FieldSeen } from "../last-field.ts";
@@ -396,8 +397,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (!travel.arriving) travel.arrives(0, 0);
       } else if (travel.arriving) travel.lives();
       land.back.visible = land.front.visible = light.root.visible = seen === null;
-      if (running.over !== undefined) travel.dies(now);
-      else if (seen === null && was.page !== running.page || was.fight !== running.fight) travel.lives();
+      travel.fire(running.over === undefined, (seen === null && was.page !== running.page) || was.fight !== running.fight, now);
       travel.stand(running.stands === 1, now);
       // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss.
       if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls(falls.behind({ rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right }));
@@ -647,6 +647,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
+      drawnIn(who, at.pose);
       if (going === null) return false;
       let on = layers.get(layer);
       if (on === undefined) {
