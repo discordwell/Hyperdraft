@@ -8,6 +8,7 @@
 // of stone it ends on.
 
 import type { ReactNode } from "react";
+import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import type { DesignBox, MapFacts, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { type Reads, layerOf, readsOf } from "./grid.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
@@ -23,7 +24,8 @@ export const mapPlace = (box: DesignBox): Rect => ({ x: 0, y: 0, ...mapRoom(box)
 type Drawn = { readonly map: MapFacts; readonly open: Readonly<Record<string, never>>; readonly looked: true; readonly act: number; readonly reads: Reads; readonly room: Size };
 
 export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Drawn) => ReactNode }) {
-  const m = props.model, o = pageObs(m), map = layerOf(m).map;
+  // `props.box` is what the cards on offer leave of the page beside them.
+  const whole = useDesignBox() ?? props.box, m = props.model, o = pageObs(m), map = layerOf(m).map;
   if (o === null || map === undefined) return null;
   const room = mapRoom(props.box), kerb = kerbOf(props.box);
   return (
@@ -32,8 +34,8 @@ export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Dra
       {props.children({ map: map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, act: o.run.act, reads: readsOf(o.run, m.came), room })}
       {/* What sticks up over the kerb is the page's (its way on): under the map it's put away, and the stone goes on where it stood. */}
       {o.screen.view !== "encounter" && (
-        <div data-kerb-end="" style={{ position: "absolute", right: 0, top: room.h, width: tailW(props.box), height: props.box.size.h - room.h, overflow: "hidden", pointerEvents: "none" }}>
-          <div style={{ position: "absolute", right: 0, top: 0, width: props.box.size.w, height: "100%" }}>
+        <div data-kerb-end="" style={{ position: "absolute", right: 0, top: room.h, width: tailW(whole), height: props.box.size.h - room.h, overflow: "hidden", pointerEvents: "none" }}>
+          <div style={{ position: "absolute", right: 0, top: 0, width: whole.size.w, height: "100%" }}>
             <KerbStone {...kerb} />
           </div>
         </div>
