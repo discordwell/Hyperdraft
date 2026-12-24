@@ -114,7 +114,7 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   blocks.forEach((_, n) => lay(n))
 
   // ---- the other ship: of her own build, as large as she is, and small because he is far. chart.js puts him into `him`. He lies behind the gap with the next plate at his bow, and each time she goes on he pushes it in
-  const him = new T.Group(), PUSH = 0.62, BACK = 74 * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
+  const him = new T.Group(), PUSH = 0.62, BACK = (far ? 230 : 74) * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
   him.scale.setScalar(S);
   /** Everything of the last gap as it stands. u: how far he has pushed the next plate, 0 to 1; v: how far he has come from there to the one after it. */
   function shut(u = 0, v = 0) {
