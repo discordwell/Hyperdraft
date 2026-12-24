@@ -1210,6 +1210,25 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
   });
 
+  // Whoever read one card and went on along the hand to the next aimed with the first, all the way across (SCP and Nine Fires on a phone, 2026-12-24).
+  it('a finger that reads a card and goes on along the hand reads the next, and up out of it takes that one', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt'), rock = screen.getByLabelText('Rock'), read = () => document.querySelector('.t-read')?.getAttribute('aria-label');
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await waitFor(() => expect(read()).toBe('Bolt'));
+    under(rock);
+    point('pointermove', window, 60, 196, 'touch');
+    expect([read(), bolt.dataset.held]).toEqual(['Rock', undefined]);
+    under(bolt);
+    point('pointermove', window, 12, 198, 'touch');
+    expect(read()).toBe('Bolt');
+    point('pointermove', window, 14, 120, 'touch');
+    expect([read(), bolt.dataset.held]).toEqual([undefined, 'drag']);
+    point('pointercancel', window, 14, 120, 'touch');
+    expect(moves()).toEqual([]);
+  });
+
   // One's own figure, no card: rested on, its number was explained, and from then on it stayed where it was however far the finger went (Minecraft, 2026-12-24).
   it('what is no card comes along too when it is pulled while a sign on it is explained', async () => {
     const strike = move('strike', { kind: 'attack', source: 'me', targets: ['imp'] });
