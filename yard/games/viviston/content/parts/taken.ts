@@ -264,30 +264,32 @@ export const letterbox = part({
   },
 });
 
+/** A hand has opened that had so much grip left: the ship with the least hull is struck for it. */
+const hammers = (c: C, by: Hand | string, grip: number): void => { const f = c.weakest(); if (f && grip > 0) c.hurt(f, grip, by); };
 /** How many times this Gun has shot this turn. */
 const shotsNow = (c: C, a: Hand): number => (a.memo["on"] === c.s.turn ? Number(a.memo["shots"] ?? 0) : 0);
 export const sorryGun = part({
-  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 3, more: 2 },
-  text: "While it holds, each other hand that lets go, throws or slips strikes the ship with the least hull for {x}.",
-  job: "a small hammer with her clumsiness for a trigger",
-  on: { otherLetGo: (c, a, n) => { const f = c.weakest(); if (a.on !== null && f) c.hurt(f, n.x, a); } },
+  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { more: 2 },
+  // For what that hand had left, where it was the same small blow whichever hand it was: a strong hand let go of early is a blow (asked for so, 2026-12-24).
+  text: "While it holds, each other hand that lets go or throws strikes the ship with the least hull for the grip it had left.",
+  job: "a hand let go of early is a blow",
+  on: { otherLetGo: (c, a, _n, _b, l) => { if (a.on !== null) hammers(c, a, l.grip); } },
   own: {
     name: "Running Hot", grip: 3, text: "Each further time in the same turn, it strikes {more} harder.",
-    now: { text: "The next is {next}.", n: (c, a, n) => ({ next: n.x + n.more * shotsNow(c, a) }) },
+    now: { text: "The next strikes {next} harder.", n: (c, a, n) => { const k = shotsNow(c, a); return k === 0 ? null : { next: n.more * k }; } },
     on: {
-      otherLetGo: (c, a, n) => {
-        const f = c.weakest();
-        if (a.on === null || !f) return;
+      otherLetGo: (c, a, n, _b, l) => {
+        if (a.on === null || l.grip === 0 || !c.weakest()) return;
         const k = shotsNow(c, a);
         c.memo(a, "on", c.s.turn);
         c.memo(a, "shots", k + 1);
-        c.hurt(f, n.x + n.more * k, a);
+        hammers(c, a, l.grip + n.more * k);
       },
     },
   },
   metal: {
     name: "Left Loaded", grip: 2, text: "It does so while it lies among the spent, too.",
-    on: { lying: (c, card, n, m, where) => { const f = c.weakest(); if (m.t === "letGo" && where === "gone" && f) c.hurt(f, n.x, card.id); } },
+    on: { lying: (c, card, _n, m, where) => { if (m.t === "letGo" && where === "gone") hammers(c, card.id, m.l.grip); } },
   },
 });
 

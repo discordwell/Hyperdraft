@@ -74,7 +74,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   secondBreakfast: "She gets as blood what it squeezes",
   sling: { as: "Throws in the turn it grabs", own: "Throws at once, and again", metal: "Throws at once, a caught ship too" },
   somebodysAnchor: "On a hand: throws the chain",
-  sorryGun: "A hand that lets go strikes for {x}",
+  sorryGun: "Hands that let go strike a ship",
   stillTicking: "Throws harder for each turn held",
   sundayBest: { as: "Sends back the first blow on it", own: "Sends back a second blow", metal: "Sends first blows back, on all hands" },
   takeThis: "Throws a wound {x:times} as hard",

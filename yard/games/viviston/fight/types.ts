@@ -237,8 +237,8 @@ export type Seen = { readonly [K in keyof State]: State[K] extends (infer T)[] ?
 
 /** Why a hand opened. `gone`: what it held is no more. `made`: another part's words opened it. */
 export type Why = "drop" | "slip" | "throw" | "pass" | "gone" | "made";
-/** `rib`: where it stood. `caught`: a foe that was caught until now (or until this hand tired). `tame`: it could be thrown. `last`: nobody holds it any more. */
-export type Let = { readonly id: string; readonly why: Why; readonly rib: number | null; readonly caught: boolean; readonly tame: boolean; readonly last: boolean };
+/** `grip`: what the hand still held it with; one that slips has none left. `rib`: where it stood. `caught`: a foe that was caught until now (or until this hand tired). `tame`: it could be thrown. `last`: nobody holds it any more. */
+export type Let = { readonly id: string; readonly why: Why; readonly grip: number; readonly rib: number | null; readonly caught: boolean; readonly tame: boolean; readonly last: boolean };
 /** A hit that lands on something in front of a rib. A `stop` hook changes `loss` and `through`. */
 export type Hit = { readonly id: string; readonly by: string; readonly rib: number; readonly n: number; /** What the thing loses; less than 0: it grows. */ loss: number; /** What goes on into her. */ through: number };
 /** A throw that is done. `act`: she threw it, and not another part's words. `n`: what it weighed. `did`: what it did in all. `left`: what was left of it. */

@@ -63,7 +63,7 @@ export const hints: Hints = {
     },
     {
       name: "Let go and strike", cards: ["sorryGun", "itchyPalm", "whip"],
-      lines: ["While a Trip Hammer holds, every other hand that lets go, throws or slips strikes a ship. Grown into Running Hot, each one strikes harder than the last.", "So throw often and let tired hands go. A Training Fibre comes back stronger each time, and a Lash hurts every ship as it lets go."],
+      lines: ["While a Trip Hammer holds, every other hand that lets go or throws strikes a ship for the grip it had left. Grown into Running Hot, each one strikes harder than the last.", "So let strong hands go while they are fresh. A Training Fibre comes back stronger each time, and a Lash hurts every ship as it lets go."],
     },
   ],
   mistakes: [
