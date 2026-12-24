@@ -142,7 +142,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }), ...(t.carves === undefined ? {} : { carves: t.carves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: [...(base.notOffered ?? []), ...t.leaves] }), ...(t.carves === undefined ? {} : { carves: t.carves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
   if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;

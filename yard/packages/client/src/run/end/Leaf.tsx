@@ -4,6 +4,7 @@
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { sound } from "../../audio/door.ts";
 import type { RunView } from "@yard/core";
+import { reachOf } from "../../shared/assets/shapes.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { CasePicture } from "../LeadCard.tsx";
 import { EndCount } from "../Streak.tsx";
@@ -25,8 +26,25 @@ export function leafAt(size: EndSize): { readonly x: number; readonly y: number;
   return { x: size.w - LEAF.right - LEAF.w, y: size.phone ? LEAF.phoneTop : LEAF.top, w: LEAF.w, h: LEAF.h };
 }
 
-/** Whoever felled him, and him before them. */
-export function useFallen(size: EndSize): readonly OnPage[] {
+/**
+ * What Strand says beside the leaf: how wide at the most, and at the least; how far it stays from whoever felled him, who may
+ * point or swing at it; and how far in from the leaf's edge that one's reach stays on the other side.
+ */
+const SAYS = { most: 430, least: 320, clear: 14, edge: 24 } as const;
+
+/**
+ * Where whoever felled him stands, and how wide the words that begin at `says` are: he goes to the right of them as far as
+ * the leaf has room, and then they are as much narrower. Regression (the page after Royce, 2026-12-24): they lay over
+ * the hand he points with.
+ */
+export function clearOfWords(size: EndSize, says: number, reach: { readonly left: number; readonly right: number }): { readonly x: number; readonly wide: number } {
+  const at = leafAt(size);
+  const x = Math.max(at.x + 446, Math.min(says + SAYS.most + SAYS.clear + reach.left, at.x + at.w - SAYS.edge - reach.right));
+  return { x, wide: Math.max(SAYS.least, Math.min(SAYS.most, x - reach.left - SAYS.clear - says)) };
+}
+
+/** Whoever felled him, and him before them; `says`: where what Strand says begins, and `wide`, how wide it is. */
+export function useFallen(size: EndSize, says: number): { readonly people: readonly OnPage[]; readonly wide: number } {
   const store = useStore();
   const { profile, obs } = useSnap();
   const by = felledBy(store.game.content, profile.beatenBy);
@@ -34,8 +52,10 @@ export function useFallen(size: EndSize): readonly OnPage[] {
   const floor = at.y + at.h - LEAF.foot - 26;
   const his = Math.min(TALL.his, by === null ? TALL.his : (size.phone ? TALL.phone : TALL.most) / by.share);
   const him: OnPage = { file: AUGIE.file, rest: AUGIE.file, faces: AUGIE.faces, then: { file: AUGIE.down, at: KNEE_MS }, x: at.x + (by === null ? 400 : 186), y: floor + 14, tall: his, name: "Augie Sloane", act: obs?.run.act ?? 1 };
-  if (by === null) return [him];
-  return [{ file: by.file, faces: by.faces, x: at.x + 446, y: floor, tall: Math.max(TALL.least, his * by.share), name: by.name }, him];
+  if (by === null) return { people: [him], wide: SAYS.most };
+  const tall = Math.max(TALL.least, his * by.share);
+  const { x, wide } = clearOfWords(size, says, reachOf(by.file, tall));
+  return { people: [{ file: by.file, faces: by.faces, x, y: floor, tall, name: by.name }, him], wide };
 }
 
 export function Leaf(props: { readonly run: RunView; readonly size: EndSize }) {

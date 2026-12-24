@@ -28,14 +28,16 @@ export function WaysOf(props: { readonly of: EventEntry }) {
             const leads = (way.leads ?? []).filter((to) => !untold(w.at.get(to), reached));
             return (
               <div key={i} className="wk-way">
-                {way.asks !== undefined && (
-                  <i className="wk-asks">
-                    <Txt text={cap(way.asks)} />
-                  </i>
-                )}
-                <b>
-                  <Plain text={way.name} />
-                </b>
+                <header>
+                  <b>
+                    <Plain text={way.name} />
+                  </b>
+                  {way.asks !== undefined && (
+                    <i className="wk-asks">
+                      <Txt text={cap(way.asks)} />
+                    </i>
+                  )}
+                </header>
                 <p>
                   <Txt text={cap(way.gives)} />
                 </p>

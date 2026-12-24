@@ -3,13 +3,13 @@
 //
 // One grammar says and reads. After a card's name and the foe it is aimed at (core's "-> Squid 3"):
 //   young | aboard Bosun 1 | on Whisk 2 | with Nip #5 and Krill #6
-// An act: "Sea Spider 3 acts on Whisk 2"; "ink with Nip #5 (Glow) and Settle #7"; "stones: Glow and Heat".
+// An act: "Sea Spider 3 acts on Whisk 2"; "ink with Nip #5 (Glow) and Leftovers #7"; "stones: Glow and Heat".
 // A follower is said with its number on the floor ("Bosun 1"), a card with its own ("Nip #5"), as core says a foe.
 
 import type { CardUid, EncSim, EnemyUid, Game, PlayWay, TypedAt } from "../../../../packages/core/src/index.ts";
 import { andList, cardId, cardOnScreen, enemyByUid, enemyDef, relicId } from "../../../../packages/core/src/index.ts";
 import type { Refused } from "../how.ts";
-import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
+import { actText, howText, inkOnce, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, KeywordName, Thing, Told, Way, Who } from "../types.ts";
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
@@ -60,7 +60,7 @@ const foeSaid = (es: EncSim, uid: number): string => {
   return e === null ? `foe ${uid}` : `${e.cast ?? enemyDef(es.game.content, e.enemy).name} ${uid}`;
 };
 
-const thingSaid = (es: EncSim, s: FallState, x: Thing): string => (x.t === "f" ? followerSaid(es, s, x.id) : cardSaid(es, x.id));
+const thingSaid = (es: EncSim, s: FallState, x: Thing): string => (x.t === "p" ? `place ${x.id}` : x.t === "f" ? followerSaid(es, s, x.id) : cardSaid(es, x.id));
 
 /** "on Whisk 2 and Bosun 1", "with Nip #5": what is named, a follower by "on" and cards by "with"; "" for nothing. */
 function thingsSaid(es: EncSim, s: FallState, things: readonly Thing[]): string {
@@ -84,7 +84,7 @@ export function actWords(es: EncSim, s: FallState, payload: string): string {
   const a = parseAct(payload);
   if (isRefused(a)) return payload;
   if (a.act === "stones") return `stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
-  if (a.act === "ink") return `ink with ${andList(a.cards.map((c) => `${cardSaid(es, c.card)}${c.colour === undefined ? "" : ` (${COLOUR_WORD[c.colour]})`}`))}`;
+  if (a.act === "ink") return `ink with ${andList(inkOnce(a.cards).map(({ card, colours }) => [cardSaid(es, card), ...colours.map((c) => `(${COLOUR_WORD[c]})`)].join(" ")))}${(a.places ?? []).length === 0 ? "" : ` replacing ${andList(a.places!.map((id) => followerSaid(es, s, id)))}`}`;
   if (a.act === "rise") return `${followerSaid(es, s, a.follower)} rises`;
   const at = [...(a.target === null ? [] : [`on ${foeSaid(es, a.target)}`]), thingsSaid(es, s, a.things)].filter((x) => x !== "");
   return `${followerSaid(es, s, a.follower)} acts${at.length === 0 ? "" : ` ${at.join(" ")}`}`;
@@ -104,6 +104,8 @@ function thingTyped(typed: string, at: TypedAt, before: readonly Named[]): Named
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
   const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
+  const place = /^place ([1-9])$/.exec(want);
+  if (place !== null) return thing("p", Number(place[1]));
   const laid = v.sources.find((x) => want === `#${x.card}` || bare(want.replace(/ \([a-z]+\)/, "")) === bare(`${x.name} #${x.card}`));
   if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
@@ -216,13 +218,17 @@ export function readAct(typed: string, at: TypedAt): string | Refused | null {
     const named = scan(ink[1]!, at);
     if (isRefused(named)) return named;
     const cards: { readonly card: number; readonly colour?: Colour }[] = [];
-    for (const x of named) {
+    const after = named.findIndex((x) => x.t === "word" && x.word === "replacing");
+    const places = (after < 0 ? [] : named.slice(after + 1)).map((x) => (x.t === "thing" && x.thing.t === "f" ? x.thing.id : null));
+    if (places.includes(null) || (after >= 0 && places.length === 0)) return { refused: "a ghost takes the place of one of your followers: name it after \"replacing\"" };
+    for (const x of after < 0 ? named : named.slice(0, after)) {
       const last = cards.at(-1);
-      if (x.t === "colour" && last !== undefined) cards[cards.length - 1] = { card: last.card, colour: x.colour };
+      // A colour more is the next of the cards it counts as.
+      if (x.t === "colour" && last !== undefined) cards.splice(last.colour === undefined ? -1 : cards.length, 1, { card: last.card, colour: x.colour });
       else if (x.t === "thing" && x.thing.t === "c") cards.push({ card: x.thing.id });
       else return { refused: "an ink takes cards from your hand" };
     }
-    return actText({ act: "ink", cards });
+    return actText({ act: "ink", cards, places: places as number[] });
   }
 
   const up = /^(.+) rises?$/i.exec(said);
@@ -345,7 +351,9 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.pump:
       return `${who === "" ? "each of your followers" : who} has ${n >= 0 ? "+" : ""}${n} power this turn${now === null ? "" : `, ${now}`}`;
     case FALL_EV.drop:
-      return `${n} food into the fall`;
+      return `${n} food drops on to the sand`;
+    case FALL_EV.paid:
+      return `${n} food ${n === 1 ? "is" : "are"} paid`;
     case FALL_EV.vent:
       return `${n} food burns`;
     case FALL_EV.hit:
@@ -367,7 +375,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.unlay:
       return `${cardName(es, n)} is no longer laid`;
     case FALL_EV.look:
-      return `you look at ${n === 1 ? "the top card" : `the top ${n} cards`} of your deck`;
+      return n === 0 ? "your deck is empty: there is nothing to look at" : `you look at ${n === 1 ? "the top card" : `the top ${n} cards`} of your deck`;
     case FALL_EV.act:
       return `${who} acts`;
     case FALL_EV.ink:
@@ -420,7 +428,11 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
     case FALL_EV.bitten:
-      return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${who}: ${n} power and ${n} toughness gone for the fight`;
+      return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${n} power and ${n} toughness off ${who}`;
+    case FALL_EV.trades:
+      return `${foeOfTold(es, t, who)}'s strike of ${t.strike?.n ?? 0} comes for ${n} this round`;
+    case FALL_EV.gives:
+      return `you give an arm, and ${n} health with it`;
     case FALL_EV.missed:
       return `${who}'s strike misses`;
     case FALL_EV.reaches:
@@ -459,6 +471,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} lives through its first strike, and that costs it a breath${n === 0 ? "" : `: ${numberWord(n)} left`}`;
     case FALL_EV.armStays:
       return "its next arm stays up in the ink";
+    case FALL_EV.signs:
+      return `place ${n} is closed, for this fight and the next`;
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:
@@ -473,6 +487,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return "the hunter sleeps on, and puts on fat";
     case FALL_EV.curls:
       return "the hunter curls up, and nothing hurts it in your next turn";
+    case FALL_EV.hushes:
+      return n > es.enc.turn ? "the hunter's own rule does not count, this round and the next" : "the hunter's own rule does not count this round";
     case FALL_EV.jets:
       return "the hunter jets away, out of reach until your next turn";
     case FALL_EV.wakes:
@@ -497,6 +513,17 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${hunterName(es)} takes ${who} out of your hand`;
     case FALL_EV.drops:
       return n === 0 ? `${hunterName(es)} has nothing to drop, and takes no more` : `${hunterName(es)} drops all he took: ${n === 1 ? "it costs" : `${numberWord(n)} cards that cost`} you nothing`;
+    case FALL_EV.partFell:
+      if (n === 0) return "one half is down, and the other goes on alone";
+      return `${t.who !== undefined && "e" in t.who && t.was === undefined ? "its sail" : who} is down, and every strike of the others is ${n} harder by now`;
+    case FALL_EV.splits:
+      return `${hunterName(es)} breaks in two, and each half has the ${n} health that was left`;
+    case FALL_EV.broods:
+      return `the brood makes every strike of the others harder: ${n} by now`;
+    case FALL_EV.blinds:
+      return `${hunterName(es)} blinds you to ${t.colour === undefined ? "a colour" : COLOUR_WORD[t.colour]}: ${n === 0 ? "none of your sources gives it" : `${numberWord(n)} of your sources ${n === 1 ? "gives" : "give"} no mana next turn`}`;
+    case FALL_EV.secondLamp:
+      return "her second lamp opens, and from the next turn she blinds you to two colours at once";
     case FALL_EV.meal: {
       const more = n === 0 ? "nothing more on his strikes" : `+${n} on each of his strikes this turn`;
       return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;
@@ -559,6 +586,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return "the next trick you play that costs mana costs nothing";
     case "lays":
       return `you may lay ${n === 1 ? "one more source" : `${n} more sources`} this turn`;
+    case "dry":
+      return "your sources skip their next turn";
     case "misses":
       return `the next ${n === 1 ? "strike" : `${n} strikes`} at you this turn will miss`;
     case "again":

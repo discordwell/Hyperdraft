@@ -55,9 +55,13 @@ export type Given = {
   readonly sources?: readonly string[];
   /** Cards of hers left at home, which are in no fight. */
   readonly home?: readonly string[];
+  /** Places that hang closed since the fight before (No Vacancy), by their numbers. */
+  readonly shut?: readonly number[];
   readonly kin?: readonly string[];
   readonly keepsakes?: readonly string[];
   readonly food?: number;
+  /** The mana of this turn, for a card that asks what is left of it; else more than she can spend, of any colour. */
+  readonly mana?: Partial<FallState["mana"]>;
   /** What this turn, the last and the fight have counted so far. */
   readonly turn?: Partial<Ledger["turn"]>;
   readonly last?: Partial<Ledger["last"]>;
@@ -83,7 +87,7 @@ const read = (s: string): Printed => {
 const said = (id: string): string => id.replaceAll("_", "-");
 const TOKEN: Readonly<Record<string, readonly [number, number]>> = { fry: [1, 1], pup: [2, 2], ghost: [0, 3] };
 
-/** What is named as a card is let go: followers, sources, and cards of the hand and the spent pile, by key; a foe as `at`. */
+/** What is named as a card is let go: followers, sources, and cards of the hand, the spent pile and those at home, by key, and places as "place 3"; a foe as `at`. */
 export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true; /** The one of hers it is let go on, whose place it takes. */ readonly on?: string };
 
 const isHunter = (e: { readonly enemy: string }): boolean => e.enemy.startsWith("hunter") || e.enemy === HUNTER;
@@ -110,9 +114,11 @@ export class Water {
       flags: [],
     });
     if (given.home !== undefined) {
-      const home = Object.keys(run.deck).map(Number).sort((a, b) => a - b).slice(-given.home.length);
+      const all = Object.keys(run.deck).map(Number).sort((a, b) => a - b);
+      const home = all.slice(all.length - given.home.length);
       run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), home } };
     }
+    if (given.shut !== undefined) run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), shut: given.shut } };
     this.state = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
     startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId(isOwn(hunt) ? HUNT : idOf(hunt)), soured: false, street: null });
     for (const k of given.kin ?? []) {
@@ -147,7 +153,7 @@ export class Water {
     piles.window = [];
     piles.unseen = deck as never;
     piles.discard = spent as never;
-    piles.exhausted = [...floor.flatMap((f) => (f.card === null ? [] : [f.card])), ...sources, ...uids] as never;
+    piles.exhausted = [...floor.flatMap((f) => (f.card === null ? [] : [f.card])), ...sources, ...uids.filter((uid) => !fallRunOf(run).home.includes(uid))] as never;
     s.followers = floor.map((f, i): Follower => {
       const face = f.card === null ? null : faceAt(cardOf(this.game, idOf(f.key))!, f.tier);
       const [power, toughness] = face?.body === undefined ? TOKEN[f.key]! : [face.body.power, face.body.toughness];
@@ -166,6 +172,7 @@ export class Water {
     Object.assign(hunter, { hp: this.health, maxHp: this.health });
     if (given.stung !== undefined) foeMark(s, hunter.uid).stung = given.stung;
     this.refill();
+    if (given.mana !== undefined) this.s.mana = { glow: 0, drift: 0, heat: 0, any: 0, ...given.mana };
   }
 
   private refill(): void {
@@ -205,10 +212,11 @@ export class Water {
     const { piles } = this.es.enc;
     return names
       .map((k) => {
+        if (k.startsWith("place ")) return `p${k.slice(6)}`;
         const { key } = read(k);
         for (const f of this.s.followers) if (f.key === idOf(key) && free(`f${f.id}`)) return `f${f.id}`;
         for (const x of this.s.sources) if (this.es.run.deck[x.card as never] !== undefined && (this.es.run.deck[x.card as never] as { card: string }).card === idOf(key) && free(`s${x.card}`)) return `s${x.card}`;
-        for (const uid of [...piles.hand.map((h) => h.uid as number), ...(piles.discard as unknown as number[])]) if ((this.es.run.deck[uid as never] as { card: string }).card === idOf(key) && free(`c${uid}`)) return `c${uid}`;
+        for (const uid of [...piles.hand.map((h) => h.uid as number), ...(piles.discard as unknown as number[]), ...fallRunOf(this.es.run).home]) if ((this.es.run.deck[uid as never] as { card: string }).card === idOf(key) && free(`c${uid}`)) return `c${uid}`;
         throw new Error(`nothing to name is called ${k}`);
       })
       .join(".");
@@ -244,13 +252,16 @@ export class Water {
     this.take({ t: "mech", id: FALL, payload: `rise:f${this.follower(k).id}` });
     return this;
   }
-  /** Inks with cards of the hand; one of no colour is said with the colour picked: "nip:h". */
+  /** Inks with cards of the hand; one of no colour is said with the colour picked, "nip:h", and one whose ghost takes a place with whose, "krill@fry". */
   ink(...cards: readonly string[]): this {
+    const places: string[] = [];
     const parts = cards.map((c) => {
-      const [k = "", colour = ""] = c.split(":");
+      const [what = "", ...on] = c.split("@");
+      places.push(...on.map((k) => `f${this.follower(k).id}`));
+      const [k = "", colour = ""] = what.split(":");
       return `c${this.cardIn(this.es.enc.piles.hand, k)}${colour}`;
     });
-    this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}` });
+    this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}${places.length === 0 ? "" : `;in=${places.join(".")}`}` });
     return this;
   }
   /** Answers a look: this one is taken. */
@@ -265,19 +276,20 @@ export class Water {
   private cardOfPick(window: readonly number[]): string | undefined {
     return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
   }
-  /** Ends the turn: each follower by its key and what it does, "s", "e", or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
-  end(orders: readonly (readonly [string, string])[] = []): this {
+  /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. `light`: the hunter's strikes she puts her Dazzles on. */
+  end(orders: readonly (readonly [string, string])[] = [], light: readonly string[] = []): this {
     const used = new Set<number>();
     const text = orders
       .map(([k, o]) => {
         const f = this.s.followers.find((x) => x.key === idOf(read(k).key) && !used.has(x.id));
         if (f === undefined) throw new Error(`no ${k} to give an order: ${this.floor.join(", ")}`);
         used.add(f.id);
-        const [kind, against] = o.split(">") as [OrderKind, string | undefined];
-        return `${f.id}:${kind}${against === undefined ? "" : `>${against.startsWith("kin") ? this.foe(against) : against}`}`;
+        const [does, against] = o.split(">") as [string, string | undefined];
+        const [kind, part] = does.split("@") as [OrderKind, string | undefined];
+        return `${f.id}:${kind}${part === undefined ? "" : `@${this.foe(part)}`}${against === undefined ? "" : `>${against.startsWith("kin") ? this.foe(against) : against}`}`;
       })
       .join(",");
-    this.take({ t: "endTurn", payload: text });
+    this.take({ t: "endTurn", payload: light.length === 0 ? text : `${text};light:${light.join(".")}` });
     if (this.state.screen.screen === "encounter") this.refill();
     return this;
   }

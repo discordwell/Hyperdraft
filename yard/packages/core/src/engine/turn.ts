@@ -173,10 +173,11 @@ export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => v
  * the next draw, so a search can value the end of a turn and the screen can
  * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
  * the enemy turn, where the fight goes on (sim counts.ts reads there a count
- * the turn's end raised; StepOptions.betweenTurns). False where the payload left the turn going on
+ * the turn's end raised; StepOptions.betweenTurns). `goesOff` is told each card still held that does something now
+ * (held.ts). False where the payload left the turn going on
  * (mechanic.ts `goesOn`): what it did is done, and it is still her turn.
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): boolean {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void, goesOff?: (card: CardUid) => void): boolean {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   if (runGoesOn(es, payload)) {
@@ -191,7 +192,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
   if (closesAfterBlows(es)) enc.closing = true;
-  if (enc.outcome === null && enc.closing !== true) runHeld(es);
+  if (enc.outcome === null && enc.closing !== true) runHeld(es, goesOff);
   if (enc.outcome === null) {
     if (enc.closing !== true) discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
@@ -226,9 +227,25 @@ export function energyCarryCap(es: EncSim): number {
  * 2026-12-03).
  */
 export function spendLimit(es: EncSim): number {
-  const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
-  return Math.max(0, mechSpendLimit(es, Math.max(1, limit)) - (es.enc.turnState.answered ?? 0));
+  return Math.max(0, mechSpendLimit(es, Math.max(1, limitSet(es))) - (es.enc.turnState.answered ?? 0));
+}
+
+/** The limit as the numbers set it, before a room has its word. */
+const limitSet = (es: EncSim): number =>
+  es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
+
+/**
+ * Sets this turn's limit to `to`, as near as the rules let it come: never below 1 before the cards pitched already, and
+ * where a room holds it, it stays, with nothing kept back for when the room lets go. Returns what it moved by.
+ */
+export function moveSpendLimit(es: EncSim, to: number): number {
+  const turn = es.enc.turnState;
+  const [was, before] = [turn.spendDelta, spendLimit(es)];
+  turn.spendDelta += Math.max(1, Math.max(1, limitSet(es)) + to - before) - limitSet(es);
+  const moved = spendLimit(es) - before;
+  if (moved === 0) turn.spendDelta = was;
+  return moved;
 }
 
 /** Which of the open steps a spent card was put on, by its uid, where he said so; the rule places the others (27). */

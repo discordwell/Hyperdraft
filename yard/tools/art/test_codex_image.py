@@ -208,6 +208,32 @@ class LockPath(unittest.TestCase):
         finally:
             held.close()
 
+    def test_whoever_has_waited_longest_paints_next(self):
+        """Regression (2026-12-24): four painters waited on the lock itself; whoever was quickest had it when it came
+        free, and one waited twenty minutes while others who had come later went before it."""
+        os.environ["YARD_IMAGE_LOCK"] = str(self.dir / "fair.lock")
+        line = self.dir / "fair.lock.line"
+        line.mkdir()
+        gone = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, text=True).stdout.strip()
+        (line / f"{0:020d}-{gone}").write_text("a run that was killed while it waited")
+        order = self.dir / "order"
+        painter = ("import sys, time; sys.path.insert(0, sys.argv[1]); import codex_image; fh = codex_image.image_lock();"
+                   " open(sys.argv[2], 'a').write(sys.argv[3]); time.sleep(0.1); fh.close()")
+        held = codex_image.image_lock(wait=False)
+        waiting = []
+        try:
+            for name in "abcd":
+                waiting.append(subprocess.Popen([sys.executable, "-c", painter, str(Path(codex_image.__file__).parent), str(order), name], stderr=subprocess.DEVNULL))
+                until = time.time() + 20
+                while len([t for t in line.iterdir() if not t.name.endswith("-" + gone)]) < len(waiting) and time.time() < until:
+                    time.sleep(0.02)
+        finally:
+            held.close()
+        for p in waiting:
+            self.assertEqual(p.wait(timeout=30), 0)
+        self.assertEqual(order.read_text(), "abcd")
+        self.assertEqual(list(line.iterdir()), [])
+
     def test_the_lock_named_by_the_environment_is_kept(self):
         os.environ["YARD_IMAGE_LOCK"] = str(self.dir / "mine.lock")
         self.assertEqual(codex_image.lock_path(), self.dir / "mine.lock")
