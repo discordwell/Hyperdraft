@@ -2810,7 +2810,7 @@
    "name": "The King in His House",
    "tier": "boss",
    "act": 3,
-   "beats": "Have a wall with more health than the step on a block in the shadow of a foot: the house falls over and loses its next turn. A second wall under the other foot, or Guard, takes the rest. Each turn of steps is twice as hard as the last, so hit it while it lies."
+   "beats": "On Hard its left foot comes down on block 1 on turn one, for 30: lay a wall with more health than that there, or Guard, in the first Work. Have a wall with more health than the step on a block in the shadow of a foot: the house falls over, and next turn it only kicks, once, with the foot no wall held. A second wall under the other foot, or Guard, takes the rest. Its steps are twice as hard with every turn, also while it lies, so do not wait."
   },
   {
    "case": "delve_fight_309",

@@ -1355,7 +1355,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "house-kicks",
       q: "Which block does the King's house kick while it lies on the ground?",
-      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. A wall there with more health than the kick strikes for takes all of it.",
+      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. After turn one on Hard, when only the left foot comes down, it is block 3. A wall there with more health than the kick strikes for takes all of it.",
       also: ["Why does the King's house hit me after it fell over?", "How do I stop the kick of the King's house?", "Can I trip the house again while it lies?"],
     },
   ],

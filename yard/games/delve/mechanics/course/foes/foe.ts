@@ -111,7 +111,7 @@ export type WorkDone = {
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: in the text game and on its wiki page, and on its hover where that has no `brief`. */
-  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), or what its blow beside its move lands for (`beside`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number) => string;
+  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), or what its blow beside its move lands for (`beside`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number, /** All it has, in a fight. */ me?: FoeState) => string;
   /**
    * A blow of its own beside its move: what it strikes for, Regular and Hard, and its words, as a move's (types.ts
    * HitFlag). It is a hit of a foe's like any other, so the keepsakes that take from a foe's hit take from this

@@ -191,7 +191,8 @@ describe("act three's foes and fights", () => {
   it("every move that hits says how, no other does, and no move calls two at once (B5.13-summons)", () => {
     for (const e of ACT3_ENEMIES)
       for (const a of e.pattern.actions) {
-        expect(a.how !== undefined, `${e.name}: ${a.name}`).toBe(hits(a.effect));
+        // The King's house comes near with a foot down on Hard alone.
+        expect(a.how !== undefined, `${e.name}: ${a.name}`).toBe(hits(a.effect) || hits(a.hardEffect ?? a.effect));
         expect(calls(a.effect), `${e.name}: ${a.name}`).toBeLessThanOrEqual(1);
       }
   });

@@ -658,7 +658,7 @@ export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | 
   const me = c.foes?.[e.uid], foe = FOES[keyOf(questionOf(c, e))], hard = es.run.difficulty === "hard";
   if (foe === undefined) return {};
   const uid = e.uid as unknown as FoeRef, n = me === undefined ? undefined : (besideNow(es, c, uid, me) ?? numberNow(es, c, uid, me, me.n));
-  return { says: foe.says(hard, n, me?.at), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at) }) };
+  return { says: foe.says(hard, n, me?.at, me), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at, me) }) };
 }
 
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */

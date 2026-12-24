@@ -49,4 +49,13 @@ describe("the first turn of a fight on Hard", () => {
     expect(keeps(), `${name}: ${losing().length} first hands of ${hands.length} lose health, ${HANDS} at most, and ${mean()} a hand, ${HEALTH} at most: ${said}`).toBe(true);
     // A second or two of work a room, and seven at most; the rest is for a busy machine.
   });
+
+  // As asked, 2026-12-24, for the foot that comes down on turn one: "in at least nine of ten first hands a wall on that block or
+  // her Guard takes it down to 10 or less". Over the 17 packs that had come to him, 40 hands each, 678 of 680 did.
+  it("The King in His House brings 30 with nothing laid, and nine first hands of ten bring it down to 10 or less", () => {
+    const c = Object.values(game.content.cases).find((x) => x.name === "The King in His House")!;
+    expect(FULL - bareTurn(opening(c.id, { deck: [], relics: [], flags: [] }, 1)).run.hp).toBe(30);
+    const over = firstHands(c, 40).map((s) => ({ s, lost: leastLost(s, 300).lost })).filter((h) => h.lost > 10);
+    expect(over.length, over.map((h) => `${h.lost} with ${handOf(h.s)}`).join("; ")).toBeLessThanOrEqual(4);
+  });
 });
