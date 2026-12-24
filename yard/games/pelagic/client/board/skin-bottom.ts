@@ -327,7 +327,7 @@ function hooked(g: G, s: Scene, H: Actor): void {
     const open = clamp(t.open);
     if (a === undefined || a.gone || open < 0.03) continue;
     const q = s.collar(a);
-    const kept = b.fish.find((f) => f.id === id)?.view.kept === true && a.lie > 0.2;
+    const kept = b.fish.find((f) => f.id === id)?.view.kept === true && a.tired > 0.2;
     const sway = s.calm ? 0 : Math.sin(clock * 1.5 + id);
     let pts: readonly Pt[];
     if (kept) {

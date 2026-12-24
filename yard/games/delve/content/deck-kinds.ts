@@ -6,7 +6,7 @@ import type { DelveArchetype } from "../mechanics/types.ts";
 import { POOL } from "./pool/skeleton.ts";
 import type { CardSkeleton } from "./pool/skeleton.ts";
 
-const NAMES: Readonly<Record<DelveArchetype, string>> = { cairn: "Cairns", edge: "Edges", mason: "Walls", lamplight: "Light", lode: "Ore", quarry: "Cracks" };
+const NAMES: Readonly<Record<DelveArchetype, string>> = { cairn: "Cairns", edge: "Tools", mason: "Walls", lamplight: "Light", lode: "Ore", quarry: "Cracks" };
 
 const cards: readonly (readonly [string, CardSkeleton])[] = Object.entries(POOL);
 

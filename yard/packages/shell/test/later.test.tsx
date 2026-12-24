@@ -114,6 +114,13 @@ describe("the wiki opened before its words are here", () => {
     expect(html).toContain(LAYER_WORDS.coming);
   });
 
+  it("stands with the game's own front, which waits for nothing of the panel's", () => {
+    const { store } = testStore({ game: { ...tiny, wiki: { index: () => createElement("p", null, "Four drawers.") } } as unknown as typeof tiny });
+    wiki.open();
+    const html = render(store, createElement(WikiLayer));
+    expect([html.includes("Four drawers."), html.includes(LAYER_WORDS.coming)]).toEqual([true, false]);
+  });
+
   it("says what it holds once they are", async () => {
     const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, terms: { game: "tiny", terms: [{ id: "mud", name: "Mud", kind: "status", short: "Slows the next step.", page: [], rules: [], makes: [], reads: [] }] } } } });
     expect(await PANEL.want()).toBe(true);

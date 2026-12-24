@@ -299,7 +299,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
     return favor ? "there is nobody here he can take" : "it needs a target, and none can be aimed at now";
   }
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
-  return favor ? null : mechRefusal(es, uid, face);
+  return mechRefusal(es, uid, face);
 }
 
 /**

@@ -116,6 +116,41 @@ const catfish: Drawing = (strike, hurt) => {
     + puff(228, 10, "#4f7894", 17) + puff(240, 9, "#83aac4", 15);
 };
 
+/** Dark sea water on four hooves, foam for a mane, in a red halter it broke away in. */
+const horse: Drawing = (strike, hurt) => {
+  const foam = "#f4ffff", mist = "#a9dbe4", sea = "url(#deep)", lit = "#2f97a4";
+  const leg = (x: number, y: number, knee: readonly [number, number], hoof: readonly [number, number]) => limb(`M${x} ${y}L${knee[0]} ${knee[1]}L${hoof[0]} ${hoof[1] - 14}`, "#1d6474", 15) + path(`M${hoof[0] - 7} ${hoof[1] - 24}Q${hoof[0] - 9} ${hoof[1] - 10} ${hoof[0] - 16} ${hoof[1] - 3}L${hoof[0] - 7} ${hoof[1] - 7}L${hoof[0]} ${hoof[1] - 2}L${hoof[0] + 7} ${hoof[1] - 7}L${hoof[0] + 15} ${hoof[1] - 3}Q${hoof[0] + 8} ${hoof[1] - 12} ${hoof[0] + 7} ${hoof[1] - 24}Z`, foam, 3) + path(`M${hoof[0] - 9} ${hoof[1] - 5}L${hoof[0] - 12} ${hoof[1] + 5}H${hoof[0] + 11}L${hoof[0] + 8} ${hoof[1] - 5}L${hoof[0]} ${hoof[1] - 1}Z`, brass, 3);
+  const lock = (x: number, y: number, r: number, turn: number) => turned(turn, x, y, path(`M${x} ${y - r * 0.4}Q${x + r * 0.9} ${y - r * 0.9} ${x + r * 1.7} ${y + r * 0.1}Q${x + r * 2} ${y + r * 0.7} ${x + r * 1.6} ${y + r}Q${x + r * 1.5} ${y + r * 0.4} ${x + r} ${y + r * 0.3}Q${x + r * 0.4} ${y + r * 0.3} ${x} ${y + r * 0.5}Z`, foam, 3) + oval(x + r * 1.75, y + r * 1.25, r * 0.13, foam, undefined, 2));
+  const up = strike ? -17 : hurt ? 5 : 0;
+  return turned(up, 196, 214, leg(94, 150, strike ? [62, 158] : [92, 190], strike ? [74, 200] : [90, 236]) + leg(178, 150, [184, 190], [178, 236])
+    + lock(206, 116, 24, 8) + lock(208, 128, 26, 42) + path("M82 138Q80 104 116 104Q160 116 196 104Q224 106 222 138Q222 166 196 168Q150 182 104 172Q84 164 82 138Z", sea, 4) + line("M112 142Q146 160 190 140M122 158Q150 170 182 158", mist, 4)
+    + leg(112, 152, strike ? [74, 176] : [112, 194], strike ? [92, 218] : [112, 240]) + leg(202, 148, [212, 192], [206, 240])
+    + group(strike ? "rotate(-10 104 120)" : hurt ? "rotate(12 104 120)" : "", path("M88 140Q92 92 78 62L108 42Q140 76 146 116L142 136Z", "#24405f", 0) + line("M88 126Q90 90 78 62L108 42Q140 76 146 116", ink, 4) + lock(98, 38, 22, -30) + lock(108, 54, 25, -8) + lock(118, 74, 25, 8) + lock(126, 96, 23, 22)
+      + turned(-4, 80, 60, path("M100 36Q84 28 70 40L34 84Q26 98 38 104Q50 108 60 98Q78 96 92 86Q112 66 100 36Z", lit, 4) + path("M90 36L96 12L106 38Z", sea, 3) + path("M84 38Q66 44 36 90L42 92Q66 62 92 44Z", foam, 0)
+        + (strike || hurt ? path("M44 104Q60 112 78 92L62 98Z", ink, 2) + repeat(4, i => path(`M${50 + i * 6} ${101 - i * 3}l3 6l3 -8Z`, ivory, 0)) : "") + oval(38, 94, 3, ink) + eye(78, 58, 9, light, hurt, 34) + limb("M48 76Q58 86 62 98", "#de5441", 4) + limb("M60 86Q82 82 96 60", "#de5441", 4) + `<circle cx="61" cy="88" r="5" fill="none" stroke="${gold}" stroke-width="3.500"/>` + line(strike ? "M61 94Q80 108 74 126" : "M61 94Q66 108 60 122", "#d9b173", 4))));
+};
+
+/** What both the gull and her eggs are set on: a nest of weed on a mooring post. */
+const roost = (y: number, half: number) => path(`M${128 - half * 0.52} ${y + 8}L${128 - half * 0.56} 246H${128 + half * 0.56}L${128 + half * 0.52} ${y + 8}Z`, "#4a3222", 4) + repeat(3, i => limb(`M${128 - half * 0.58} ${y + 30 + i * 7}Q128 ${y + 36 + i * 7} ${128 + half * 0.58} ${y + 30 + i * 7}`, "#c9a166", 4))
+  + repeat(9, i => { const x = 128 + (i - 4) * half * 0.23; return path(`M${x - 7} ${y}Q${x - 5} ${y + 20} ${x + (i % 2 ? 6 : -6)} ${y + 28 + (i * 7) % 12}Q${x + 10} ${y + 14} ${x + 7} ${y}Z`, i % 2 ? weed : "#74742f", 3); }) + limb(`M${128 - half} ${y - 3}Q128 ${y + 14} ${128 + half} ${y - 3}`, "#5a6a2c", 11) + limb(`M${128 - half * 0.9} ${y - 10}Q128 ${y + 4} ${128 + half * 0.94} ${y - 9}`, "#2c5a45", 8);
+/** The great black-backed gull, broad on her nest. */
+const blackback: Drawing = (strike, hurt) => {
+  const black = "#191b30", raised = strike ? -52 : hurt ? -20 : 0;
+  const feather = (i: number) => path(`M150 120Q${206 + i * 3} ${108 + i * 12} ${246 - i * 12} ${116 + i * 15}Q${204 - i * 4} ${134 + i * 10} 150 ${138 + i * 3}Z`, black, 3) + path(`M${246 - i * 12} ${116 + i * 15}l-20 -2l2 9z`, ivory, 2);
+  return roost(192, 70) + group(strike ? "translate(-10 -8)" : hurt ? "translate(8 6)" : "", path("M208 160L250 172L212 184Z", ivory, 4) + path("M62 150Q60 104 104 102Q170 100 214 150Q218 190 142 194Q66 194 62 150Z", ivory, 4) + path("M112 110Q176 96 220 156Q178 160 138 142Z", black, 3)
+    + turned(raised, 146, 124, repeat(4, i => feather(3 - i)) + oval(150, 124, 26, black, 19, 4))
+    + group(strike ? "rotate(-12 96 112)" : hurt ? "rotate(14 96 112)" : "", path("M65 134Q70 84 72 66L112 60Q130 92 127 132Q96 146 65 134Z", ivory, 0) + line("M64 128Q70 84 72 66L112 60Q126 82 127 106", ink, 4) + oval(96, 56, 31, ivory, 25, 4)
+      + path("M72 48Q40 42 18 54Q8 60 10 78Q20 70 30 68Q54 66 74 62Z", "#ffc02e", 4) + path(strike ? "M74 64Q48 74 28 92Q52 92 78 76Z" : "M74 64Q50 70 24 70Q48 82 76 74Z", "#e39a1c", 4) + oval(strike ? 42 : 38, strike ? 84 : 74, 5.5, "#e2231a", 4.5, 2) + line("M50 56L62 55", ink, 4)
+      + oval(92, 48, 11, "#e2231a", 11, 3) + (hurt ? line("M84 42L98 48L84 54", ink, 4) : oval(92, 48, 8, "#ffd21f", 8, 0) + oval(90, 48, 3, ink)) + line("M76 36L108 42", ink, 7)));
+};
+/** One of the two, and somebody in it. */
+const egg: Drawing = (strike, hurt) => {
+  const shell = "#e6d8ac", spots = ([[104, 98, 9, 6], [150, 122, 10, 13], [126, 76, 6, 8], [112, 150, 8, 10], [146, 168, 7, 5], [134, 104, 5, 4]] as const).map(([x, y, w, h]) => oval(x, y, w, "#5a3a26", h)).join("");
+  return roost(196, 58) + turned(strike ? -10 : hurt ? 12 : 0, 128, 190, path("M128 44Q176 60 178 132Q176 194 128 196Q80 194 78 132Q80 60 128 44Z", shell, 4) + spots
+    + (hurt ? line("M80 124L98 112L110 128L126 110L142 128L158 112L176 124", ink, 5) : strike ? path("M80 128L98 112L110 130L126 112L142 130L158 112L176 128L160 138L142 144L126 136L108 146L94 136Z", ink, 3) + oval(116, 128, 6, light, 6) + oval(138, 128, 6, light, 6) : ""));
+};
+
 export const harbour: Readonly<Record<string, Drawing>> = {
   post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer, master, wright: shipwright, catfish,
+  horse, nest: blackback, egg,
 };

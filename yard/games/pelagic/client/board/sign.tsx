@@ -1,0 +1,79 @@
+// The hunter's own rule under the beads of its turns, as one sign (signs.ts). The first time in a player's life that a hunter
+// is met its rule stands there in words through turn 1, and then draws together into its sign (the owner, 2026-12-23: "an
+// icon with numbers is all you need", and it "is expected for new players" that they have to learn what one means).
+
+import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { THING } from "../shape.tsx";
+import type { Hunter } from "./board.ts";
+import type { Part, Sign } from "./signs.ts";
+
+/** A row that stands under a hunter's life. */
+export const ROW: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 2, height: "1.6em", padding: "0 .45em", boxSizing: "border-box", borderRadius: 99, fontWeight: 800, lineHeight: 1, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
+
+const COLOUR = { hers: "var(--game-hers)", hunt: "var(--game-hunt)" } as const;
+
+function PartView(props: { readonly part: Part; readonly size: number; readonly lit: boolean }) {
+  const { part: p, size, lit } = props;
+  const mark = Math.round(size * 1.15);
+  return (
+    <span data-part={typeof p.mark === "string" ? p.mark : p.mark.art} data-of={p.of} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+      <span style={{ position: "relative", display: "inline-flex", color: lit ? "var(--ink)" : COLOUR[p.of] }}>
+        {typeof p.mark === "string" ? <Glyph name={p.mark} size={mark} /> : <Art artKey={p.mark.art} w={Math.round(size * p.mark.wide)} h={Math.round(size * 1.5)} fit="contain" />}
+        {p.not === true && <span data-not="" style={{ position: "absolute", left: "-12%", right: "-12%", top: "50%", height: 2.6, marginTop: -1.3, borderRadius: 2, background: lit ? "var(--ink)" : "var(--paper)", boxShadow: `0 0 0 1.2px ${lit ? COLOUR[p.of] : "var(--ink)"}`, transform: "rotate(-38deg)" }} />}
+      </span>
+      {p.n !== undefined && <span data-n="" data-value-of={p.field}>{p.n}</span>}
+      {p.then !== undefined && <><span aria-hidden="true" style={{ fontWeight: 600, opacity: 0.8 }}>→</span><span data-then="">{p.then}</span></>}
+      {p.most !== undefined && <span style={{ opacity: 0.75 }}>/{p.most}</span>}
+    </span>
+  );
+}
+
+/** A sign alone: what brings it, and what comes of it, that side lit where this turn does it. */
+export function SignRow(props: { readonly sign: Sign; readonly size: number }) {
+  const { sign, size } = props;
+  const [first] = sign.right;
+  const side = (parts: readonly Part[], lit: boolean, style: CSSProperties) => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: ".28em", height: "100%", padding: "0 .5em", ...style }}>
+      {parts.map((p, i) => <PartView key={i} part={p} size={size} lit={lit} />)}
+    </span>
+  );
+  return (
+    <span data-sign="" data-lit={sign.lit ? "" : undefined} className="display" style={{ ...ROW, gap: 0, padding: 0, overflow: "hidden", fontSize: size, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
+      {sign.left.length > 0 && side(sign.left, false, {})}
+      {side(sign.right, sign.lit, { transition: "background calc(.25s * var(--pace, 1))", ...(sign.left.length > 0 ? { borderLeft: "1.6px solid var(--game-hunt)" } : {}), ...(sign.lit ? { background: COLOUR[first?.of ?? "hunt"], color: "var(--ink)" } : {}) })}
+    </span>
+  );
+}
+
+/** `words`: this is the first turn that a player ever has with this hunter. */
+export function RuleSign(props: { readonly h: Hunter; readonly sign: Sign | null; readonly words: boolean; readonly size: number; readonly letter: number; readonly width: number }) {
+  const { h, sign, words } = props;
+  const { says } = h.own!;
+  const tip = useTip({ title: "Its own rule", line: sign?.now == null ? says : `${says} ${sign.now}` }, { page: THING.foe(h.foe.enemy as string) });
+  // Its words are gone once they have drawn together.
+  const [said, over] = useState(!words);
+  // One hunt may follow another in the same water.
+  if (words && said) over(false);
+  useEffect(() => {
+    if (words || said) return;
+    const t = setTimeout(() => over(true), 900);
+    return () => clearTimeout(t);
+  }, [words, said]);
+  if (sign === null && said) return null;
+  const goes = (which: "words" | "sign"): CSSProperties => {
+    const [here, off] = [(which === "words") === words, which === "words" ? "scale(.5, .3)" : "scale(1.7)"];
+    return { transformOrigin: "50% 0", opacity: here ? 1 : 0, transform: here ? "none" : off, transition: `opacity calc(.3s * var(--pace, 1)) ease-in-out ${which === "sign" && here ? "calc(.16s * var(--pace, 1))" : "0s"}, transform calc(.46s * var(--pace, 1)) cubic-bezier(.4, 0, .2, 1)`, ...(here ? {} : { position: "absolute", top: 0, pointerEvents: "none" }) };
+  };
+  return (
+    <span {...tip} data-region="own-rule" data-words={words ? "" : undefined} style={{ position: "relative", display: "inline-flex", justifyContent: "center", pointerEvents: "auto" }}>
+      {/* On a phone a finger finds the row a little beside it too; over it are the beads. */}
+      {props.size < 14 && <span aria-hidden="true" style={{ position: "absolute", inset: "-2px -10px -14px" }} />}
+      {!said && <span aria-hidden={words ? undefined : true} className="display" style={{ width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.letter, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", ...goes("words") }}>{says}</span>}
+      {sign !== null && <span aria-hidden={words ? true : undefined} style={{ display: "inline-flex", ...goes("sign") }}><SignRow sign={sign} size={props.size} /></span>}
+    </span>
+  );
+}

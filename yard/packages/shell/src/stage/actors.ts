@@ -8,7 +8,7 @@
 // where the scene has the figure face the other way than its picture does (`ArtTable.drawnFacing`).
 
 import type { Texture } from "pixi.js";
-import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite } from "pixi.js";
 import { again } from "../art/again.ts";
 import { hasCome, onceHere, quiet } from "../art/coming.ts";
 import { smallComes } from "../art/small.ts";
@@ -19,6 +19,7 @@ import type { Measured } from "./drawing.ts";
 import { STAND_IN_BOX, measure, raster, svgUrl, turnedAbout, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
+import { textureOf } from "./kept-texture.ts";
 import type { StageTokens } from "./light.ts";
 import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
 import { lyingAt } from "./lying.ts";
@@ -61,7 +62,7 @@ export async function loadStandIn(art: ArtTable, key: string, pose = "idle", fac
   const had = cache.get(id);
   if (had !== undefined) return had;
   const c = mirrored ? turnedAbout(small) : small;
-  const p = Promise.resolve<PoseArt>({ ...measure(c), texture: withSmallerCopies(PixiTexture.from(c)), status: "standin" });
+  const p = Promise.resolve<PoseArt>({ ...measure(c), texture: withSmallerCopies(textureOf(c)), status: "standin" });
   cache.set(id, p);
   return p;
 }
@@ -79,7 +80,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
     const foot = url === null ? null : (art.footAt?.(key, pose) ?? null);
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
     p = raster(src, undefined, mirrored)
-      .then((c): PoseArt => ({ ...measure(c), ...(foot === null ? {} : { feetX: (mirrored ? 1 - foot : foot) * c.width }), texture: withSmallerCopies(PixiTexture.from(c)), status: url === null ? "standin" : "picture" }))
+      .then((c): PoseArt => ({ ...measure(c), ...(foot === null ? {} : { feetX: (mirrored ? 1 - foot : foot) * c.width }), texture: withSmallerCopies(textureOf(c)), status: url === null ? "standin" : "picture" }))
       .catch(() => {
         caches.get(art)?.delete(id);
         return null;
