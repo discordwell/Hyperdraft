@@ -570,9 +570,11 @@ def _played_out(w: Game, seat: int) -> tuple[int, bool]:
 
 
 def _stirs(g: Game, foe: int) -> bool:
-    """Whether anything of ``foe``'s answers to what an attack or a hero power does; else their blows are all there is to add up."""
+    """Whether anything of ``foe``'s answers to what an attack or a hero power does, or one of its own has to fall before the power has a
+    place for whom it calls; else their blows are all there is to add up."""
     s = g.sides[foe]
-    return any(d.dies is not None or not SILENT.issuperset(d.on or ())
+    waits = len(s.board) >= BOARD_MAX and not s.power_used and s.mana >= g.power_cost(foe) and g.power_refusal(foe) is not None
+    return waits or any(d.dies is not None or not SILENT.issuperset(d.on or ())
                for d in (*(CARDS[k] for m in s.board for k in (m.key, *m.extra)), *([s.weapon.d] if s.weapon is not None else [])))
 
 

@@ -1,7 +1,0 @@
-import sys
-from pathlib import Path
-sha, checks = sys.argv[1], sys.argv[2]
-line = f"""PLAYABLE: cards/main {sha}: louder, heavier, and a light says whose turn it is. New: 1. Everything is louder: a blow by 8 to 9 dB, a card by 5, the place stays under them; turn it down beside the sound switch if it is too much. 2. A light along your edge or along theirs says whose turn it is, at the same place in all twelve games, and goes over the table when it changes. 3. The draft: you tear each pack open, its cards are dealt out and handed on, your pick hangs on the pointer and falls onto its pile, all of it heard. 4. Depths begins with a first lesson on the table: look at a shadow, fire, dive, launch, guard. 5. Yu-Gi-Oh!: a cloud's shadow and glints on the water, the last blow is the greatest, the light goes over the side that stands. Nine Fires: gold runs round a minion that grows, a weapon flies into the hero's hand. SCP: a stolen painting flies into the loot box, a locked one into the vault. Kindling: charms fly to whom they are for. Pokemon: an Item or Supporter goes up over the court, shines and is used up. 6. The first pages of a game turn one into the next. Weak: 7. Nobody here can listen: say what is too loud, too dull or comes too often. 8. On a phone, robots in Clankers stand 3 to 8 px over the right edge. ({checks})"""
-p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
-i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
-p.write_text('\n'.join(L)); print(len(line))

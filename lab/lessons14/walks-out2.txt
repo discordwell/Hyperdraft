@@ -1,0 +1,47 @@
+far: three heavy things run on machine 4, yours waits for a place
+== pokemon desk
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+      Pokémon Turn 1 Festival puts Applin on the Bench Miraidon v Festival, Regular | Now it is their turn.
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1, 1 not there: [data-move="energy|a26|a24"]:not([data-ghost], [data
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 3
+Step 4 of 6 | Play Electric Generator, which looks for Energy in your deck for your Bench. | lit 1, 1 not there: [data-move="play|a58"]:not([data-ghost], [data-raise
+
+== pokemon phone
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+      Festival attaches Grass Energy to Goldeen | Now it is their turn.
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1, 1 not there: [data-move="energy|a26|a24"]:not([data-ghost], [data
+CROWDED 41..82 in 30..88, dots to 57
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1
+CROWDED 55..96 in 44..102, dots to 57
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+CROWDED 54..112 in 44..117, dots to 57
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+CROWDED 54..112 in 44..117, dots to 57
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+CROWDED 55..96 in 44..102, dots to 57
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 1, 1 not there: [data-move="pick|a46"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 4 of 6 | Play Electric Generator, which looks for Energy in your deck for your Bench. | lit 1, 1 not there: [data-move="play|a58"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+Step 4 of 6 | Play Electric Generator, which looks for Energy in your deck for your Bench. | lit 1, 1 not there: [data-move="play|a58"]:not([data-ghost], [data-raise
+CROWDED 55..96 in 44..102, dots to 57
+
+== scp desk

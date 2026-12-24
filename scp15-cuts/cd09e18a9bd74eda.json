@@ -1,0 +1,1 @@
+{"id": "cd09e18a9bd74eda", "setup": {"game": "scp", "decks": ["corridor", "redrite"], "you": 1, "level": "hard", "seed": 101188018, "options": {}, "guest": null}, "guest": null, "log": ["lay:26:1", "lay:8:2", "play:3", "door:0:2", "end", "play:49", "run:1", "play:32:2", "end", "drop:38", "draw", "lay:14:2", "heat:2", "play:16", "end"]}

@@ -3,3 +3,11 @@ changed on the server: src/ai/depths/bot.py src/ai/depths/win.py src/ai/draft/st
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk finance phone minecraft desk kindling phone draft desk
+type check: exit 0
+      Tests  2104 passed (2104)
+4031 tests dealt:
+2016 passed in 168.40s (0:02:48)
+2014 passed, 1 skipped in 302.67s (0:05:02)
+3 failed, 1217 passed, 67 skipped in 157.37s (0:02:37)
+matches: 12 of 12, threw: 0, broke: 0
+13:33

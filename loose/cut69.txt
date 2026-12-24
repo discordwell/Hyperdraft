@@ -1,0 +1,5 @@
+build 69 = 707086b30a5cbe53bf79d2f0d94a0202fbc4b599
+changed on the server: src/ai/mtg/port.py src/engine/abilities.py src/engine/cat_house.py src/engine/draft_core.py src/engine/finance_core.py src/engine/game.py src/engine/library_search.py src/engine/mana.py src/engine/pipeline/handlers/draw.py src/engine/pipeline/handlers/library.py src/engine/pipeline/handlers/zone.py src/table/game.py src/table/games/_mtg_board.py src/table/games/cats.py src/table/games/depths.py src/table/games/finance.py src/table/games/hearthstone.py src/table/games/mtg.py src/table/games/pokemon.py src/table/guest.py src/table/match.py src/wiki/about/clankers.py src/wiki/about/mtg.py src/wiki/clankers.py src/wiki/entries.py src/wiki/hints/clankers.json src/wiki/hints/mtg.json src/wiki/looks/clankers.json src/wiki/looks/mtg.json src/wiki/magic_asks.py src/wiki/mtg.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats phone hearthstone desk pokemon phone mtg desk depths phone finance desk draft phone minecraft desk kindling phone yugioh desk scp phone clankers desk

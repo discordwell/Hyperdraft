@@ -60,3 +60,16 @@ async def mid(body: dict):
     s.drive()
     return m.id
 r = app.router.routes; r.insert(0, r.pop()); r.insert(0, r.pop())
+
+@app.post('/api/at')
+async def at_(body: dict):
+    sys.path.insert(0, '~/lab/m15')
+    from at import match
+    m, log = await asyncio.to_thread(match, body['path'], body['n'])
+    m.id = uuid.uuid4().hex[:16]
+    s = T._seated[m.id] = T.Seated(m, None)
+    async def nothing(): s.now = s.match.now
+    s.save = nothing
+    s.drive()
+    return {'id': m.id, 'next': log[body['n']:body['n'] + 6]}
+r = app.router.routes; r.insert(0, r.pop())
