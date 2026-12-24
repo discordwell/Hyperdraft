@@ -229,9 +229,12 @@ export async function playerOf(ask: Ask): Promise<Player> {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
     const salt = 17 + of;
     const { spec } = of === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(salt)]);
+    // Where the last card played comes along to the next case, a player that plans its turn chooses which one it is.
+    const along = lastComesAlong(game) && Blind === null && PLANS_ITS_TURN.has(spec.bot) ? await import("./along.ts") : null;
     const under = (g: Game): Bot => {
       if (Blind !== null) return new Blind(g);
-      const held = makeBot(g, spec);
+      const planned = makeBot(g, spec);
+      const held = along === null ? planned : new along.LastCardBot(g, planned);
       const { draft: drawn, ...own } = spec;
       const passes = (spec.omit ?? []).length > 0 || (drawn?.kind === "random" && drawn.take > 0);
       return passes ? new OpensLikeAPerson(held, makeBot(g, { ...own, omit: [], prefer: [] })) : held;
@@ -259,6 +262,12 @@ export async function playerOf(ask: Ask): Promise<Player> {
     },
   };
 }
+
+/** The players of the sim that plan a turn whole. The others play a card at a time, as a beginner does, and which is last is no choice of theirs. */
+const PLANS_ITS_TURN: ReadonlySet<string> = new Set(["t2", "c3", "p4", "rs"]);
+
+/** Content `lastComesAlong`, which a core from before the rule does not name. */
+const lastComesAlong = (game: Game): boolean => (game.content as { readonly lastComesAlong?: true }).lastComesAlong === true;
 
 /**
  * A list of cards to take or to leave has at least one name this build knows. A name no card has is passed over without
