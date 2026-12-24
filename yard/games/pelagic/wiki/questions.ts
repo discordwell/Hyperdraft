@@ -27,7 +27,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:eat": [
     { id: "eat-and-guard", q: "Can a follower eat and guard in the same round?", a: "No. Eating tires it, and a tired follower cannot guard.", also: ["Can I eat and then block?"] },
-    { id: "eat-empty", q: "What if there is no food when my follower goes to eat?", a: "You cannot put one to eat while the fall is empty. One whose turn comes when the food has run out eats nothing, and is tired all the same.", also: ["Does eating nothing tire it?"] },
+    { id: "eat-empty", q: "What if there is no food when my follower goes to eat?", a: "You cannot put one to eat while there is none. One whose turn comes when the food has run out eats nothing, and is tired all the same.", also: ["Does eating nothing tire it?"] },
     { id: "eat-before-strikes", q: "Can a follower eat what my strikers leave when they sink?", a: "No, not in the same turn. Everything told to eat has eaten before the first strike lands." },
   ],
   "t:vent": [
@@ -126,8 +126,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:ghost": [{ id: "ghost-food", q: "Does a ghost leave food?", a: "No. It guards like a follower, but eats nothing and leaves nothing when it sinks." }],
   // ---- the hunt
   "t:eat-intent": [
-    { id: "hunt-eat-when", q: "How does a foe decide to eat?", a: "Its moves come in a fixed order, and some of them are an Eat. It shows that Eat only if there is food in the fall as your turn starts.", also: ["When does the hunt eat?", "When will the enemy eat?", "How do I know when it will eat?"] },
-    { id: "hunt-eat-emptied", q: "What if I empty the fall after a foe has shown an Eat?", a: "It eats nothing, and it does nothing in its place.", also: ["Can I stop a foe from eating?"] },
+    { id: "hunt-eat-when", q: "How does a foe decide to eat?", a: "Its moves come in a fixed order, and some of them are an Eat. It shows that Eat only if there is food on the sand as your turn starts.", also: ["When does the hunt eat?", "When will the enemy eat?", "How do I know when it will eat?"] },
+    { id: "hunt-eat-emptied", q: "What if I clear away all the food after a foe has shown an Eat?", a: "It eats nothing, and it does nothing in its place.", also: ["Can I stop a foe from eating?"] },
     { id: "hunt-eat-strike", q: "The hunter shows an Eat and a strike. Is that strike already bigger by what it eats?", a: "No. The number over a strike is the number that lands. What the hunter eats counts from the next round on.", also: ["When does the hunter get stronger from eating?"] },
     { id: "hunt-eat-dropped", q: "If I drop food after the foes have shown their moves, will they eat it?", a: "Only a foe that shows an Eat eats this round. The rest do what they showed.", also: ["Will dropping food make the enemy eat?"] },
   ],

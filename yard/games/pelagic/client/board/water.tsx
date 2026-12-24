@@ -1112,9 +1112,9 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
   const a = b.outcome?.after ?? null;
   // Round all of it, however high it is heaped, and down to its number.
   const high = now === 0 ? 0 : -heapAt(now - 1, now, 11).y;
-  const tip = useTip({ title: "The fall", line: foodSaid(b, now) }, { page: THING.term(TERM.fall) });
+  const tip = useTip({ title: "Food", line: foodSaid(b, now) }, { page: THING.term(TERM.fall) });
   return (
-    <div {...tip} {...SPARED} data-zone={ZONE.fall} role="img" aria-label={`The fall: ${now} food`} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, u.k), pointerEvents: "auto", zIndex: 3 }}>
+    <div {...tip} {...SPARED} data-zone={ZONE.fall} role="img" aria-label={`Food on the sand: ${now}`} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, u.k), pointerEvents: "auto", zIndex: 3 }}>
       {b.hunter !== null && !b.playing && <><style>{EATS_HERE}</style><span data-heap-ring="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: (116 + Math.min(14, now) * 7) * u.k, height: (66 + high) * u.k, translate: `-50% ${-(43 + high) * u.k}px`, boxSizing: "border-box", borderRadius: "50%", border: "2.4px solid var(--game-hunt)", boxShadow: "0 0 12px var(--game-hunt), inset 0 0 12px var(--game-hunt)", pointerEvents: "none" }} /></>}
       <Tag size={size} tone="plain">
         <span data-value-of={VALUE.fall}>{now}</span>

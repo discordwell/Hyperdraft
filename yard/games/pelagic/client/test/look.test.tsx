@@ -40,7 +40,7 @@ describe("marks", () => {
     expect(glyphs["dark"]?.title).toBe("Dark");
     expect(glyphs["dark"]?.svg).not.toBe(glyphs["hidden"]?.svg);
     expect(glyphs["generic"]?.title).toBe("Any mana");
-    expect(glyphs["fall"]?.title).toBe("The fall");
+    expect(glyphs["fall"]?.title).toBe("Food");
   });
 
   it("keeps a glint inside the pearl, a low light for tapped and round, falling flecks for Drift", () => {
