@@ -1,7 +1,7 @@
 // His camera's picture (asked for so, 2026-12-23: "The screen is his camera's picture, and everything on it belongs to the
 // camera or hangs on his cage. 1. NO STRIP ON TOP. The four corners of a viewfinder"): what stood in the strip on top
 // stands in the picture's four corners. Top left the red REC light and the stop's name, under them who watches;
-// top right the battery, which is his health, with his trophies under it; bottom left the tape's counter with his money
+// top right the battery, which is his health, and his trophies under the signs beside it; bottom left the tape's counter with his money
 // and the stack of tapes that is his deck; the way through the act runs along the lower edge.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -23,7 +23,7 @@ import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
 import { KEY_FACE } from "./keys.ts";
-import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, headOf, lineRoom } from "./corners.ts";
+import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, countsEnd, headOf, lineRoom } from "./corners.ts";
 import { BAR_GAP, BAR_ITEM, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
 import { CONTROL, VALUE } from "./shape.tsx";
@@ -246,7 +246,7 @@ export function Finder(props: {
       <span data-battery="" style={{ pointerEvents: "auto" }}>
         <Battery plate={props.plate} rect={place.battery} />
       </span>
-      <div className="display" style={{ position: "absolute", left: head.to + ROW.gap, right: 24, top: 57, height: 24, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
+      <div className="display" style={{ position: "absolute", left: head.to + ROW.gap, right: countsEnd(size, head.to), top: 57, height: 24, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
         {props.held}
       </div>

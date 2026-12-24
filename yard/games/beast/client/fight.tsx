@@ -78,6 +78,7 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { ChainedBody, ChainedSpot, Chains, chainedNow, chainedSays } from "./chained.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
+import { healthPx } from "./battery.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, lineRoom } from "./corners.ts";
@@ -107,7 +108,7 @@ import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, withSteps } from "./from-far.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, PILE_W, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
@@ -505,8 +506,8 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
   const body = (
     // The name stands under the glyph and its count together, so it never pushes the count out of the piles' column.
     <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
-      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6, ...(opens === undefined ? {} : { ...PILE_KEY, height: tall, fontSize: Math.min(24, tall - 8) }) }}>
-        <Glyph name={props.pile} size={opens !== undefined ? Math.min(24, tall - 8) : props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
+      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6, ...(opens === undefined ? {} : { ...PILE_KEY, width: PILE_W, height: tall, fontSize: Math.min(24, tall - 8) }) }}>
+        <Glyph name={props.pile} size={opens !== undefined ? Math.min(22, tall - 8) : props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
         {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
       </span>
     </NamedUnder>
@@ -525,7 +526,7 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
 }
 
 /** A pile that opens is a key (keys.ts); one with nothing in it is only read. */
-const PILE_KEY: CSSProperties = { ...KEY_FACE, gap: 4, padding: "0 6px 0 4px", boxSizing: "border-box", lineHeight: 1 };
+const PILE_KEY: CSSProperties = { ...KEY_FACE, justifyContent: "center", gap: 4, boxSizing: "border-box", lineHeight: 1 };
 
 /** How far up the picture its floor goes into the dark under the hand, in design px. */
 const FLOOR_MELTS = 44;
@@ -1777,23 +1778,26 @@ function BoxedCard(props: { readonly card: HandCard; readonly w: number; readonl
 const PAGE: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**
- * His Block and his health after a card held or pointed at (`PlayPreview`), drawn by his plate, each while it differs
- * from what he has now. The health is what Final Round's door costs him, seen before the play (2026-12-22).
+ * His health and his Block after a card held or pointed at (`PlayPreview`), each while it differs from what he has now, and
+ * in the colour of harm where it is less: what Final Round's door costs him is seen before the play (2026-12-22). On a desk
+ * in a row under his health, as large as that is; on a phone one over the other.
  */
-export function HeroAfter(props: { readonly preview: PlayPreview; readonly block: number; readonly hp: number; readonly plate: Rect }) {
-  const { preview: pv, plate } = props;
+export function HeroAfter(props: { readonly preview: PlayPreview; readonly block: number; readonly hp: number; readonly rect: Rect; readonly px: number; readonly stacked?: boolean }) {
+  const { preview: pv, px } = props;
   const parts = [
     { glyph: "health", now: props.hp, then: pv.hp },
     { glyph: "block", now: props.block, then: pv.block },
   ] as const;
-  const shown = parts.filter((p) => p.then !== p.now);
-  // One over the other, clear of the Hype and the turn's chips, which stand in a row to their left.
-  return shown.map(({ glyph, then }, i) => (
-    <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} data-tip-clear="" className="display" style={{ position: "absolute", left: plate.x + plate.w - 70, top: plate.y - 30 - 24 * (shown.length - 1 - i), display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
-      <Glyph name={glyph} size={18} />
-      <Ghost n={then} />
+  return (
+    <span className="display" style={{ ...at(props.rect), display: "flex", ...(props.stacked === true ? { flexDirection: "column", justifyContent: "flex-end", gap: 2 } : { alignItems: "center", gap: 14 }), fontSize: px, lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none" }}>
+      {parts.filter((p) => p.then !== p.now).map(({ glyph, now, then }) => (
+        <span key={glyph} data-preview-of={HERO} data-preview-what={glyph} data-tip-clear="" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <Glyph name={glyph} size={Math.round(0.9 * px)} />
+          <Ghost n={then} style={{ fontSize: "1em", ...(then < now ? { ...WARN, borderColor: "currentColor" } : {}) }} />
+        </span>
+      ))}
     </span>
-  ));
+  );
 }
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
@@ -2189,7 +2193,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       )}
       <style>{platesRule(m)}</style>
-      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} plate={{ ...l.battery, y: l.battery.y + l.battery.h + 62 }} />}
+      {preview !== null && <HeroAfter preview={preview} block={v?.block ?? enc.block} hp={hp} rect={l.after} px={healthPx()} />}
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
       <CardBox cards={held.box} next={nextHand} spot={boxSpot(l, false)} o={o} />

@@ -757,6 +757,9 @@ describe("the draw and discard piles", () => {
       const control = pile === "draw" ? CONTROL.draw : CONTROL.discard;
       expect(r.markup, pile).toMatch(new RegExp(`<button[^>]*data-zone="${pile}"[^>]*data-control="${control}"`));
       expect(r.markup, pile).toContain(PILE_OPENS);
+      // Regression (seen 2026-12-24): the key was as wide as its count, so "19" ran in under the cards played beside it.
+      const key = r.markup.slice(r.markup.indexOf(`data-control="${control}"`)), wide = /data-pile-count="" style="[^"]*[^-]width:(\d+)px/.exec(key);
+      expect(Number(wide?.[1]), `${pile}'s key`).toBeLessThanOrEqual(r.layout.piles[pile].w);
       const cards = pileCards(r.model, pile);
       expect(cards.length, pile).toBe(n);
       const d = withDrawer(state, DRAWER[pile]);
