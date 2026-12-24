@@ -207,10 +207,12 @@ export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
   return whoseBody(art)?.reach ?? KEEPS[id] ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
 }
+/** Who is drawn in code and stands higher than his height says: Lord Alabaster's skull is over his collar, and his intent hung across it. */
+const STANDS_OVER: Readonly<Record<string, number>> = { lord: 1.08 };
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
-  return top === null ? 1 : top / DRAWN_SHARE;
+  return top === null ? (STANDS_OVER[enemy] ?? 1) : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
