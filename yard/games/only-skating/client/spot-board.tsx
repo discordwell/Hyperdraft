@@ -270,8 +270,8 @@ export function Pours(props: { readonly landed: Landed | null; readonly paid: Pa
   const { landed, paid, at, unit: u = 1 } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off", t = useSince(paid), pours = landed?.own?.pours;
   if (still || t === null || paid === null || paid.to !== null || pours === undefined || landed!.replay !== paid.replay || landed!.at > paid.at) return null;
-  const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = 64 * u, left = POUR.stays - since(pours.length - 1);
-  const beside = u < 1 ? px * (0.4 * Math.max(...pours.map((n) => figure(n).length)) + 0.25) : 0;
+  const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = (u < 1 ? 52 : 64) * u, left = POUR.stays - since(pours.length - 1);
+  const beside = u < 1 ? px * (0.47 * Math.max(...pours.map((n) => figure(n).length)) + 0.35) : 0;
   if (left <= 0) return null;
   return (
     <div aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: px, lineHeight: 1, color: "var(--paper)", textShadow: INK_EDGE, opacity: clamp01(left / POUR.goes), pointerEvents: "none", zIndex: "var(--z-live)" }}>
