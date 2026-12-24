@@ -9,12 +9,13 @@ import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
 import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
+import { HAULS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
-import { BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, holds, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
+import { AT_ONCE, bends, bentTo, BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { brokenOf, forPage, isBeaten, isPainted, type P, type Ship, shipOf, wholeOf } from './ships.ts';
 
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
-const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
+const TURN = -0.24, /** So it stands in her once it is down: its bow first. */ DOWN = -1.08, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 
 /** `first`: the kinds that are there as the fight begins. */
@@ -84,7 +85,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     const s = ship(q); if (s.made.t !== 'panes') return; const had = glazed.get(q.id);
     glazed.set(q.id, s.made.at.map((pane, i) => {
       const to = clamp(q.marks?.[i] ?? 1), was = had?.[i] ?? to, v = calm || to <= was ? to : Math.min(to, was + (0.5 * dt) / HEALS);
-      if (was < 1 && v === 1 && !calm) { const all = [...(gleamed.get(q.id) ?? had?.map(() => -9) ?? [])]; all[i] = now; gleamed.set(q.id, all); } if (was >= 0.25 && v < 0.25 && !calm) parting.push({ s, hot: false, pane, at: q.at, turn: turned(q), k: size(q), t: now, lasts: BURSTS, seed: hash(`${q.id} ${i}`) }); return v;
+      if (was < 1 && v === 1 && !calm) { const all = [...(gleamed.get(q.id) ?? had?.map(() => -9) ?? [])]; all[i] = now; gleamed.set(q.id, all); } if (was >= 0.25 && v < 0.25 && !calm) parting.push({ ...AT_ONCE, s, hot: false, pane, at: q.at, turn: turned(q), k: size(q), t: now, lasts: BURSTS, seed: hash(`${q.id} ${i}`) }); return v;
     }));
   }
   const gleams = (q: Hull, now: number): readonly number[] | null => { const all = gleamed.get(q.id)?.map((t) => clamp(1 - (now - t) / GLEAMS) ** 2) ?? []; return all.some((v) => v > 0) ? all : null; };
@@ -233,9 +234,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     const roost = q.wreck ? undefined : [...roosts.values()].find((r) => r.lets === q.kind); if (roost !== undefined) { roost.flown.push(q.id); return moves ? (roost.at[roost.flown.length - 1] ?? null) : null; }
     const by = !moves || q.wreck || ship(q).great !== undefined ? undefined : hulls.find((p) => mine(p) && !p.wreck && p.far === undefined && ship(p).great !== undefined); return by === undefined ? null : put(by, ship(by).great!.gate);
   }
+  /** What goes down into her is seen above her back, and below it only through the cubicle it goes into. */
+  function opening({ at, wide, high }: NonNullable<Hull['into']>): void {
+    const all = innerWidth, STEP = 16; g.setTransform(d, 0, 0, d, 0, 0); g.beginPath(); g.moveTo(-all, -all); for (let x = -STEP; x <= all + STEP; x += STEP) { const y = herBack.at(x); g.lineTo(x, y ?? 4 * all); } g.lineTo(2 * all, -all); g.closePath(); /* turning as the other does: where they lie on each other nothing is cut out */ g.rect(at.x + wide / 2, -all, -wide, at.y + high / 2 + all); g.clip();
+  }
   /** It comes apart, from where it is in the last picture. */
   function leaves(id: string, hot: boolean, kept = false): Parting | null {
-    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, /* the last of the twelve */ coughs = q.kind === 'muster' && ![...seen.values()].some((o) => o.id !== id && !o.wreck), p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : ship(q).glass !== undefined ? BREAKS + holds(ship(q)) : ship(q).made.t === 'weights' ? CRACKS : 1.9, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
+    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, held = (q.hands?.length ?? 0) > 0, /* its empty frame still stands before that gives too; any other hull of plates or spars hangs there bent */ holds = hot ? 0 : ship(q).made.t === 'panes' ? 0.5 : typeof left === 'string' || isBeaten(left) || left.painted !== undefined || ship(q).stiff === true ? 0 : held ? TEARS.held : TEARS.loose, /* the last of the twelve */ coughs = q.kind === 'muster' && ![...seen.values()].some((o) => o.id !== id && !o.wreck), p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, holds, held, bent: holds === 0 ? 0 : buckles(q, ship(q)), open: jaws.get(id) ?? 0, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : (ship(q).glass !== undefined ? BREAKS : ship(q).made.t === 'weights' ? CRACKS : 1.9) + holds, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
     // What is still in its frames goes first.
     const { made } = p.s; if (made.t === 'panes') for (const [i, pane] of made.at.entries()) if ((glazed.get(id)?.[i] ?? 1) >= 0.25) parting.push({ ...p, pane, lasts: BURSTS, seed: hash(`${id} ${i}`) }); return p;
   }
@@ -250,7 +255,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       for (const q of hulls) if (mine(q)) {
         if (!ready.has(q.kind)) { void brings(q.kind); continue; }
         // Half of its hull is gone, and with that its bow: that drifts off, and what is left of the ship backs away (asked for so, 2026-12-23).
-        const full = shipOf(q.kind, 0); if (full?.half !== undefined && !q.wreck) { const gone = q.hurt >= 0.5, was = { ...q, hurt: 0 }; if (gone && halved.get(q.id) === false && !calm) parting.push({ s: full, hot: false, sheds: true, at: q.at, turn: turned(was), k: size(was), t: now, lasts: BREAKS, seed: hash(q.id) }); halved.set(q.id, gone); }
+        const full = shipOf(q.kind, 0); if (full?.half !== undefined && !q.wreck) { const gone = q.hurt >= 0.5, was = { ...q, hurt: 0 }; if (gone && halved.get(q.id) === false && !calm) parting.push({ ...AT_ONCE, s: full, hot: false, sheds: true, at: q.at, turn: turned(was), k: size(was), t: now, lasts: BREAKS, seed: hash(q.id) }); halved.set(q.id, gone); }
         // Whoever is there when nobody was before came with the fight; the others come out of the great one.
         if (!since.has(q.id)) { const from = q.late === undefined ? outOf(q, hulls, already && !calm) : null; since.set(q.id, { t: from === null ? -9 : now, from }); }
         const { t, from } = since.get(q.id)!, on = from === null ? 1 : soft(0, OUT, now - t);
@@ -276,11 +281,12 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       for (const q of [...seen.values()].toSorted((a, b) => rank(a) - rank(b))) {
         if (!q.wreck) { if (q.late?.plate !== 1) draw(q, now, calm); continue; }
         // Its empty frame still stands.
-        const broke = born.get(q.id); if (broke !== undefined && !calm && now - broke.t < holds(ship(q))) continue;
+        const broke = born.get(q.id); if (broke !== undefined && !calm && now - broke.t < broke.holds) continue;
         // What is left of it lies at first where it lay in the ship, and comes away from the rest.
-        const s = ship(q), p = born.get(q.id), beaten = isBeaten(s.left), on = p === undefined || calm ? 1 : beaten ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - holds(s)), { mid, w } = leftOf(s), lies = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW), was = p ?? { turn: lies, k }, a = was.turn + (lies - was.turn) * on, [farX, farY] = turnedBy([(mid[0] - s.mid[0]) * was.k * (1 - on), (mid[1] - s.mid[1]) * was.k * (1 - on)], a);
-        // The heavy one is slower than its number, which is at once where it will drift.
-        const at = p !== undefined && (beaten || holds(s) > 0) ? { x: p.at.x + (q.at.x - p.at.x) * on, y: p.at.y + (q.at.y - p.at.y) * on } : q.at; g.setTransform(d, 0, 0, d, (at.x + farX) * d, (at.y + farY) * d); g.rotate(a); g.globalAlpha = q.alpha; paintWreck(g, art, s, w * (was.k + (k - was.k) * on));
+        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), lies = hangs + (DOWN - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
+        // As it tore its bow hung down; where that was `breaks` has said.
+        const was = p === undefined ? { turn: lies, k } : { turn: p.turn - bends(p), k: p.k };
+        g.save(); if (q.into !== undefined) opening(q.into); g.setTransform(d, 0, 0, d, q.at.x * d, q.at.y * d); g.rotate(was.turn + (lies - was.turn) * on); g.globalAlpha = q.alpha; paintWreck(g, art, s, w * (was.k + (k - was.k) * on)); g.restore();
       }
       const hanging = [...seen.values()].filter((q) => !q.wreck && (q.late?.plate ?? 0) > 0), one = hanging[0], gang = one === undefined ? undefined : ship(one).gang;
       if (one !== undefined && gang !== undefined) paintMassed(g, art, d, gang, { at: { x: hanging.reduce((n, q) => n + q.at.x, 0) / hanging.length, y: hanging.reduce((n, q) => n + q.at.y, 0) / hanging.length }, r: one.r, turn: TURN, plate: one.late!.plate! }, now, calm);
@@ -288,7 +294,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       g.globalAlpha = 1; g.filter = 'none';
     },
     dispose() { glow.dark(); all.dispose(); },
-    breaks(id, wreck) { const p = leaves(id, false, wreck !== null); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
+    breaks(id, wreck) { const p = leaves(id, false, wreck !== null); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); if (p === null) return undefined; const { mid } = leftOf(p.s), [x, y] = turnedBy(bentTo(p, mid, -1).map((c, i) => (c - p.s.mid[i]!) * p.k) as unknown as P, p.turn); return { tears: p.holds, hauls: isBeaten(p.s.left) ? 1.7 * HAULS : HAULS, off: { x, y } }; },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
     bears(id) { const q = seen.get(id); if (q === undefined || q.wreck) return []; const s = ship(q), down = sags(q, s), back = buckles(q, s); return (s.bears ?? []).map(([x, y]) => put(q, [x, y + down * sagAt(s, x) + back * (s.mid[0] - x)])); },

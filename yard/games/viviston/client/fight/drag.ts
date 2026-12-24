@@ -66,6 +66,8 @@ function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
 export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rules): number {
   const b = handOf(then, a.id), gone = b === undefined || (b.on === null && (a.on !== null || a.id === m.who));
   if (m.verb === "stow" && b !== undefined && stowedIn(b) !== null && stowedIn(a) === null) return rules.power(then, b);
+  // One that slips with its last grip gone says so: a hand on a ship that is dragged to the last bay (Keelhaul: asked for so, 2026-12-24).
+  if (gone && b?.grip === 0) return 0;
   return gone ? rules.power(before, a) : rules.power(then, b, m.to !== null && b.id === m.who && holds(b, m.to) ? m.to : undefined);
 }
 
@@ -121,7 +123,8 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
     case "put": {
       const rib = Number(m.to?.slice(1)), loose = rules.seats?.(before, m.who).find((q) => q.rib === rib)?.loose ?? [];
       // A ship that is not caught there stops nothing and stands nowhere (asked for so, 2026-12-24).
-      if (loose.includes(m.who)) return "Comes loose";
+      // One that is dragged past them says it at the bay where that happens (Keelhaul).
+      if (loose.includes(m.who)) return it.events.some((e) => e.t === "haul") ? "" : "Comes loose";
       // What a hand gives there stands at the bay itself, also under a finger (asked for so, 2026-12-24).
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
       return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");

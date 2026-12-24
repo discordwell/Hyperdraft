@@ -143,8 +143,8 @@ export default defineGame<Shape>({
     panels: () => [],
     beats(cue, at) {
       if (cue.t !== "event") return [];
-      // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
+      // She sails while the days go by, and one press ends that (asked for so, 2026-12-24).
+      if (cue.event.e === "sailed") return [{ beat: "hold", press: "over", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
       if (cue.event.e !== "fought") { const all = heard(cue.event, at.before ?? null, at.obs); for (const b of all) if (b.beat === "sound" && b.sound === "day") dims(b.after); return all; }
       const was = at.before?.page, ms = rest()?.board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null) ?? 0;
       return ms > 0 ? [{ beat: "hold", ms }] : [];

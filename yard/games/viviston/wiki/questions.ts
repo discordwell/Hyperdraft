@@ -47,7 +47,7 @@ const [ahead, falseRib, pileUp, convoy, glass, hostage, pouch, norm, dark] = [na
 const [snatcher, lurker, boarder, fuse, slick, raider, eclipse, catcher] = [nameOf("bailiff"), nameOf("tagalong"), nameOf("limpet"), nameOf("fireship"), nameOf("greaser"), nameOf("picket"), nameOf("monitor"), nameOf("bumboat")];
 const looter = nameOf("lighter");
 const [harrow, capstan, glasshouse, precedent, eider] = [amid("usualChannels"), amid("capstan"), amid("glasshouse"), nameOf("ifEveryoneDidThat"), nameOf("leastSaid")];
-const [breastbone, vise, keeper, tow] = [nameOf("breastbone"), nameOf("cargoVise"), nameOf("doorstop"), nameOf("inTow")];
+const [breastbone, vise, keeper, tow, keelhaul] = [nameOf("breastbone"), nameOf("cargoVise"), nameOf("doorstop"), nameOf("inTow"), nameOf("keelhaul")];
 const sunny = PEOPLE.sunny.fight.n as { readonly pay: number; readonly take: number };
 
 /** The ship and the hands of the example: how many turns those hands keep it caught. */
@@ -207,6 +207,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "vise-used-up", q: `Are the containers used up when ${vise} squeezes?`, a: "No. They keep their number and guard their bays, and make it squeeze harder again next turn.", also: [`does ${vise} break my containers`, `do the containers beside the ship lose anything`] },
     { id: "vise-catches", q: `Does ${vise} help me to catch a ship?`, a: "No. Containers beside the ship make its squeeze harder and leave its grip as it is.", also: [`does ${vise} give grip`, `is ${vise} good for holding`] },
     { id: "vise-no-hand", q: "Does a hand have to hold the container beside the ship?", a: `No. One that stands there by itself, where a ${keeper} left it, makes ${vise} squeeze harder too. One that drifts doesn't.`, also: [`do containers with no hand on them count for ${vise}`, `does ${keeper} work with ${vise}`] },
+  ],
+  "c:keelhaul": [
+    { id: "keelhaul-way", q: `How do I get the longest way out of ${keelhaul}?`, a: "Set the ship down at one end of your bays and drag it to the other. Setting it down is free and squeezes nothing; the way to the other end goes past four bays.", also: [`why did ${keelhaul} do nothing`, `how do I use ${keelhaul}`, "where do I put the ship first", `how many bays does ${keelhaul} squeeze`] },
+    { id: "keelhaul-loose", q: "Why did the ship come loose after I dragged it?", a: `Every hand on it loses grip at each bay, and at the end what was left was less than its pull. On the way it can't come loose, so it still went past every bay. A shorter way leaves your hands more grip.`, also: [`why did my ship come loose with ${keelhaul}`, `does the ship come loose on the way with ${keelhaul}`, "my hands slipped after I dragged the ship"] },
+    { id: "keelhaul-guards", q: "Do my containers get out of the way when I drag a ship past them?", a: `No. They stay at their bays, and ${vise} squeezes harder by them on the way. Only the one at the bay where you let go of the ship changes places with it.`, also: [`does ${keelhaul} break my containers`, `can I drag a ship past a container`, `does ${vise} work with ${keelhaul}`] },
   ],
   "c:inTow": [
     { id: "tow-loose", q: "Why do my hands take their places again next turn?", a: `Your hands tire as the turn ends, and the ship came loose. Only a caught ship is in tow, so bring some more grip than it pulls.`, also: [`why did ${tow} not work`, `why did I get no new hands with ${tow}`, "the ship by my tail came loose"] },

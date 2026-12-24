@@ -74,19 +74,6 @@ export const HOLD = {
       for (let n = 0; n < LEAVES; n++) falls(b, lands(OPENS, n) + b.between(-0.005, 0.005), 76 * f * 2 ** (n / (LEAVES - 1)), (0.6 - 0.032 * n) * b.between(0.92, 1.06), g);
     },
   },
-  /** A container is let down into its cubicle: one lower edge of it touches first, then all of it stands, steel on steel, and she has its weight. Nobody drops it. */
-  "box.stands": {
-    bus: "effects", takes: 3, ms: 1100, level: -7,
-    draw: (b, take, out) => {
-      const g = near(b, 0.3, out), f = 1 + (take - 1) * 0.06, all = 0.07 + take * 0.016;
-      box(b, 0, 0.4, g, 1.2 * f);
-      box(b, all, 0.85, g, f);
-      thud(b, all + 0.004, 71 * f, 37, 0.4, 1, g);
-      // It settles by a hair, and what it stands on takes it.
-      stretch(b, all + 0.05, 0.26, [[0, 214 * f], [0.26, 158 * f]], [[0, 46], [0.26, 7]], 0.3, g);
-      yields(b, all + 0.08, all + 0.4, [[0, 104], [0.32, 84]], 0.35, g);
-    },
-  },
   /** And one is lifted out: the hand takes up its weight, it sticks for a moment, scrapes free along its corner, and is gone from there. */
   "box.leaves": {
     bus: "effects", takes: 3, ms: 1000, level: -8,
@@ -99,20 +86,6 @@ export const HOLD = {
       stretch(b, free + 0.02, 0.22, [[0, 262 * f], [0.22, 370 * f]], [[0, 90], [0.22, 24]], 0.28, side);
       // What bore it comes up again.
       thud(b, free + 0.05, 52, 78, 0.4, 0.75, g);
-    },
-  },
-  /** A hand puts a container away in the middle of a fight: steel into its steel frame, one edge and then all of it, sixty thousandths of a second apart, dry and close, and it stands. The other way round from one that is taken out: nothing gives, scrapes or comes up, all of it goes down and is still (asked for so, 2026-12-23). */
-  "stows.box": {
-    bus: "effects", takes: 3, ms: 560, level: -3,
-    draw: (b, take, out) => {
-      const g = b.filter("lowpass", 2600, 0.6, near(b, 0.1, out)), f = 1 + (take - 1) * 0.06, all = 0.06;
-      slab(b, 0, 236 * f, 0.55, g, 0.035);
-      thud(b, 0, 152 * f, 92, 0.055, 0.5, g);
-      slab(b, all, 171 * f, 0.8, g, 0.05);
-      slab(b, all + 0.003, 112 * f, 0.4, g, 0.06);
-      thud(b, all, 106 * f, 58, 0.12, 0.95, g);
-      // And a little of her under it.
-      thud(b, all + 0.006, 72 * f, 44, 0.2, 0.5, g);
     },
   },
   /** And a wreck: heavier, and not one thing any more. It comes down on two of its ends, what is loose in it follows, and one piece settles after all the rest (asked for so, 2026-12-23). */

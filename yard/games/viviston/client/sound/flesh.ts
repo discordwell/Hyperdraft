@@ -123,23 +123,6 @@ export function some(b: Bench, at: number, song: Sung, loud: number, how: Partia
 /** What is inside her answers: long, dark, and close. */
 export const inside = (b: Bench, wetness: number, out: AudioNode): AudioNode => b.room("ribs", wetness, b.filter("lowpass", 900, 0.5, out));
 
-/** Her hand closes: skin, then tendon, tighter and tighter after you think it has, until it holds and everything is still. What it closes on is them.ts's. */
-export function closes(b: Bench, take: number, g: AudioNode): void {
-  thud(b, 0.01, 120, 62, 0.16, 0.45, g);
-  gust(b, [[0, 0], [0.03, 0.5], [0.2, 0.18], [0.42, 0]], "bandpass", [[0, 620], [0.42, 260]], 0.9, g);
-  // Slower to give the tighter it is.
-  stretch(b, 0.05, 0.9, [[0, 150], [0.9, 300 + take * 26]], [[0, 24], [0.35, 84], [0.62, 128], [0.8, 52], [0.9, 14]], 0.56, g);
-  thud(b, 0.62 + take * 0.014, 104, 52, 0.2, 0.42, g);
-  thud(b, 0.96 + take * 0.012, 98, 43, 0.3, 0.95, g);
-}
-/** And presses: a tendon at the end of what it can do, for a fifth of a second (`GIVES`), and then what is in the hand gives, all at once. */
-export const GIVES = 0.19;
-export function presses(b: Bench, take: number, g: AudioNode): void {
-  thud(b, 0.01, 104, 56, 0.14, 0.35, g);
-  stretch(b, 0, 0.5, [[0, 150 + take * 14], [GIVES, 268 + take * 20], [0.24, 230], [0.5, 190]], [[0, 60], [GIVES - 0.02, 175], [GIVES + 0.02, 36], [0.5, 8]], 0.6, g);
-  thud(b, GIVES, 116, 44, 0.3, 0.95, g);
-}
-
 // ---------------------------------------------------------------------------
 // Her sounds.
 
