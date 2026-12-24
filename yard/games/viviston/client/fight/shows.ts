@@ -47,6 +47,8 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // Open, or shut.
   // And its upper half lies on the lower one for as long as nothing hurts it (asked for so, 2026-12-24).
   oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0, down: [open(f) ? 0 : 1] }),
+  // Its light burns for as long as it waits: it has no work yet (asked for so, 2026-12-24).
+  relief: (f) => ({ how: typeof f.memo?.["job"] === "string" ? 1 : 0 }),
   // The bar is before its channel once a hand has been near it this turn (asked for so, 2026-12-24).
   duellist: (f, v) => ({ down: [metIt(v.did ?? [], f.id) ? 1 : 0] }),
   ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),

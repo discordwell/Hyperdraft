@@ -271,6 +271,11 @@ export function paintPlate(g: G, art: Art, s: Ship, n: number, long: number): vo
 export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + s.left.size[0] / 2, s.left.bowAt[1] + s.left.size[1] / 2], w: s.left.size[0] }; const both = s.left.painted, cut = typeof both === 'object' ? both.bow : undefined; if (cut !== undefined) return { mid: [cut[1] + cut[3] / 2, cut[2] + cut[4] / 2], w: Math.max(cut[3], cut[4]) }; const from = Math.min(0, s.bow[0]); const to = s.left.x + (s.glass === undefined ? 0 : 0.45 * Math.max(0, ...s.left.hulls.map(([, one]) => one))); return { mid: [(from + to) / 2, s.mid[1]], w: (to - from) * 1.12 }; };
 /** What is left of it is higher than it is long, as a slab of stone is where it stands. */
 export const standing = (s: Ship): boolean => { const both = typeof s.left === 'object' && !isBeaten(s.left) ? s.left.painted : undefined, cut = typeof both === 'object' ? both.bow : undefined; return cut !== undefined && cut[4] > 1.5 * cut[3]; };
+/** How far what is left of it goes down from its middle, in parts of how long it is. */
+export const deepOf = (art: Art, s: Ship): number => {
+  if (typeof s.left === 'string' || isBeaten(s.left)) { const im = art(typeof s.left === 'string' ? s.left : s.left.bow); return im.height / im.width / 2; }
+  const cut = typeof s.left.painted === 'object' ? s.left.painted.bow : undefined; return (cut === undefined ? s.thick : cut[4]) / 2 / leftOf(s).w;
+};
 /** What is left of it, its middle at 0,0 and `long` from end to end. */
 export function paintWreck(g: G, art: Art, s: Ship, long: number): void {
   g.save(); if (typeof s.left === 'string' || isBeaten(s.left)) { const im = art(typeof s.left === 'string' ? s.left : s.left.bow), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();

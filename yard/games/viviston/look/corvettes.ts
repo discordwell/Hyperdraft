@@ -8,7 +8,7 @@ import { clamp, hash, herBack, picture, url } from './art.ts';
 import { chains } from './chain.ts';
 import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
-import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, standing, type Stands, turnedBy } from './hull.ts';
+import { deepOf, fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, standing, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
 import { HAULED, hauledTo, HAULS, STANDS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
@@ -144,7 +144,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   function load(q: Hull): NonNullable<Stands['load']> | null {
     const { hangs } = ship(q), had = q.load, takes = q.takes != null && q.takes.t >= 0 ? q.takes : null; if (had == null || (hangs === undefined && takes === null)) return null;
     const k = size(q), in_ = stowed.get(q.id) ?? 1, of = had.wreck === null ? null : shipOf(had.wreck, 0); if (had.wreck !== null) void brings(had.wreck);
-    return { at: hangs === undefined && takes !== null ? own(q, takes.at) : null, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: (1 - (1 - (hangs?.size ?? 0.35)) * in_) / k, draw: (c) => { if (of === null) had.draw(c); else if (ready.has(had.wreck!)) paintWreck(c, art, of, 1.7 * q.r); } };
+    const large = 1 - (1 - (hangs?.size ?? 0.35)) * in_, long = 1.7 * q.r, stands = hangs?.stands === true ? [hangs.at[0], hangs.at[1] - (of !== null && ready.has(had.wreck!) ? deepOf(art, of) : 0.4) * long * large / k] as const : null;
+    return { at: hangs === undefined && takes !== null ? own(q, takes.at) : stands, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: large / k, draw: (c) => { if (of === null) had.draw(c); else if (ready.has(had.wreck!)) paintWreck(c, art, of, long); } };
   }
   /** What flies off where steel works in her. */
   function flecks(at: Spot, how: number, way: number, now: number, z: number): void {
@@ -287,7 +288,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Whoever strikes this turn has its bow a little open. What it does as it strikes is said to the moment; what it has it has shut on.
         const s = ship(q), opens = s.made.t === 'reel' ? heat : (q.blow?.p.open ?? q.rears?.open), want = s.tanks !== undefined ? /* nearer by the turn, and it is seen to breathe */ 0.75 * (q.how ?? 0) * (calm ? 1 : 0.86 + 0.14 * Math.sin(now * (3 + 6 * (q.how ?? 0)))) : s.hauls !== undefined ? 0.35 + 0.95 * (q.how ?? 0) : s.made.t === 'noose' ? (q.takes != null ? 1 - q.takes.p.open : hasHand(q) ? 1 : 0) : s.hangs !== undefined ? /* it shuts on what it takes, and is pushed open again by that */ (q.load != null && (stowed.get(q.id) ?? 1) < 0.8 ? 1 : 0) : s.great !== undefined && (q.gapes ?? 0) > 0 ? /* it stands open along its whole length, and breathes */ 0.8 + (calm ? 0 : 0.07 * Math.sin(now * 2.1)) : q.has === true ? 1 : s.made.t !== 'jaws' || s.way.blunt === true || q.aims === null ? 0 : 0.35, jaw = jaws.get(q.id) ?? want;
         panes(q, now, dt, calm);
-        if (s.made.t === 'stone') { sends(q, s.made, before, now, calm); const to = (q.gripped >= 1 && s.made.always !== true) || /* what it has lies on its light */ (s.hangs !== undefined && q.load != null) ? 0 : 1, had = kindled.get(q.id); kindled.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * (to === 0 ? 7 : 1.8)))); }
+        if (s.made.t === 'stone') { sends(q, s.made, before, now, calm); const to = (q.gripped >= 1 && s.made.always !== true) || /* what it has lies on its light, or it has work without that */ (s.hangs !== undefined && (q.load != null || (q.how ?? 0) > 0)) ? 0 : 1, had = kindled.get(q.id); kindled.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * (to === 0 ? 7 : 1.8)))); }
         if (q.load == null) stowed.set(q.id, 0); else { const to = q.takes != null && q.takes.t >= 0 && s.made.t === 'tool' ? 1 - q.takes.p.out : 1, had = stowed.get(q.id); stowed.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * 9))); }
         if (s.made.t === 'drinks') { const to = clamp((q.how ?? 0) + (q.blow != null && q.blow.t > 0 ? 0.06 * soft(0, 0.5, q.blow.t) : 0)), had = drunk.get(q.id) ?? to; drunk.set(q.id, calm ? to : had + (to - had) * (1 - Math.exp(-dt * 2.6))); }
         jaws.set(q.id, opens !== undefined ? (s.tanks !== undefined ? Math.max(opens, jaw) : s.made.t === 'noose' && hasHand(q) ? 1 : opens) : (calm ? want : jaw + (want - jaw) * (1 - Math.exp(-dt * 12))));

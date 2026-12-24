@@ -73,6 +73,6 @@ export const COURT: Readonly<Record<string, Ship>> = {
   }, 1.8, { bow: ['conclave-left', 0.6, 316.8, 277, 268] }, { way: STAMPS }),
   // The Successor: a broad block with a hollow cut right through it, its floor all light, and nothing over it: empty, it waits. The wreck of the ship whose work it does lies in there, and the light under that is out.
   relief: court('successor', [703, 411], {
-    over: null, dark: 'successor-dark', at: [199.6, 124.6], body: [1.9, 1.9, 699.4, 408], door: [340.4, 354, 22.3, 32.2], by: 'state', lights: [[204.6, 129.6, 294.5, 104.8]], pieces: [],
-  }, 3.1, { bow: ['successor-left', 0.6, 0.6, 326, 410] }, { ...STANDS, hangs: { at: [351, 160], size: 0.58, along: 1 } }),
+    over: null, dark: 'successor-dark', at: [199.6, 87.4], body: [1.9, 1.9, 699.4, 408], door: [340.4, 354, 22.3, 32.2], by: 'state', lights: [[204.6, 92.4, 294.5, 142]], pieces: [],
+  }, 3.1, { bow: ['successor-left', 0.6, 0.6, 326, 410] }, { ...STANDS, hangs: { at: [351, 221], size: 0.58, along: 1, stands: true } }),
 };
