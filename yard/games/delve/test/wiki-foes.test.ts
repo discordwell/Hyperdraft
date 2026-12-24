@@ -108,14 +108,15 @@ describe("The King's page", () => {
     // His rule says it in the fight, so the page would have it a second time.
     expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /bucket/.test(line))).toHaveLength(1);
   });
-  it("says of him in gold how often each blow falls, and no number but the one he wears", () => {
+  it("says of him in gold that each blow is as hard as the number he wears, and has each move with the number he comes in with", () => {
     const [gold] = turnsOf(act3FoeId("kinggold"));
     expect(gold!.lines).toEqual([
+      "Each blow is as hard as the number he wears. Below it is the number he comes in with, 6, or 8 on Hard.",
       "Turn 1, Put On the Gold: does nothing.",
-      "Turn 2, First Blow: a blow as hard as his number, unless you have the shield that takes the King's first blow.",
+      "Turn 2, First Blow: 6 damage, unless you have the shield that takes the King's first blow.",
       "From turn 3 on, these 2 in order, round and round:",
-      "The Great Blow: a blow as hard as his number (reaches past your walls).",
-      "Two Blows: two blows, each as hard as his number.",
+      "The Great Blow: 6 damage (reaches past your walls).",
+      "Two Blows: 6 damage twice.",
     ]);
   });
 

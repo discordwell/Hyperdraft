@@ -4,7 +4,7 @@ import type { ActionDef } from "../../../packages/core/src/index.ts";
 import { actionText } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
-import { HOUSE, HOUSE_MOVES, KING, act3FoeId } from "../content/act3/foes.ts";
+import { GOLD, HOUSE, HOUSE_MOVES, KING, act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { MENDS_SAID } from "../mechanics/course/foes/stowe.ts";
 
@@ -35,10 +35,13 @@ function inOrder(enemy: typeof KING_ID, said: (a: ActionDef) => string): readonl
   return [...opener.map((id, i) => `Turn ${i + 1}, ${move(id)}`), `From turn ${opener.length + 1} on, these ${then.order.length} in order, round and round:`, ...then.order.map(move)];
 }
 
-/** He in gold (2026-12-24): how hard he strikes is his number and nothing his moves say, so each is told by how often it strikes and what stops it. */
+/** He in gold (2026-12-24): how hard he strikes is his number and nothing his moves say, so that stands before them, and they have the number he comes in with. */
 function goldTurns(): OwnPart {
-  const words = (a: ActionDef): string => does(a).replace(/^\d+ damage twice/, "two blows, each as hard as his number").replace(/^\d+ damage/, "a blow as hard as his number");
-  return { title: "Turn by turn", place: "moves", lines: inOrder(GOLD_ID, (a) => `${a.name}: ${words(a)}.`) };
+  return {
+    title: "Turn by turn",
+    place: "moves",
+    lines: [`Each blow is as hard as the number he wears. Below it is the number he comes in with, ${GOLD.starts[0]}, or ${GOLD.starts[1]} on Hard.`, ...inOrder(GOLD_ID, (a) => `${a.name}: ${does(a)}.`)],
+  };
 }
 
 /**
