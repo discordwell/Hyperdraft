@@ -13,10 +13,16 @@ export const step = (from: number, to: number, x: number): number => { const k =
 export const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** A number from 0 to 1 that is always the same for the same two. */
 export const chance = (n: number, salt = 0): number => { const s = sin(n * 127.1 + salt * 311.7 + 74.7) * 43758.5453; return s - floor(s); };
-/** A smooth random height, 0 to 1, over a plane; `round` makes it meet itself after so many. */
+/** A smooth random height, 0 to 1, over a plane; `round` makes it meet itself after so many. A picture asks for millions of them, so the dice are thrown once. */
+const THROWN = Float32Array.from({ length: 65536 }, (_, k) => chance(k, 5));
 export function lumps(x: number, y: number, round = 0): number {
-  const i = floor(x), j = floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), n = (p: number): number => (round === 0 ? p : ((p % round) + round) % round);
-  return mix(mix(chance(n(i), j), chance(n(i + 1), j), a), mix(chance(n(i), j + 1), chance(n(i + 1), j + 1), a), b);
+  const i = floor(x), j = floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+  let l = i, r = i + 1;
+  if (round !== 0) { l = ((l % round) + round) % round; r = ((r % round) + round) % round; }
+  const low = (j & 255) << 8, high = ((j + 1) & 255) << 8;
+  l &= 255; r &= 255;
+  const p = THROWN[low | l]!, q = THROWN[high | l]!;
+  return (p + (THROWN[low | r]! - p) * a) * (1 - b) + (q + (THROWN[high | r]! - q) * a) * b;
 }
 
 /** The room as it is seen in what shines, by a direction from it. */
@@ -98,9 +104,9 @@ export function room(on: Piece, low: readonly [number, number, number], high: re
 
 /** A picture `w` by `h`, every point of it asked for: red, green and blue as they are seen, 0 to 1, and how much it shines there. */
 export function painted(w: number, h: number, at: (u: number, v: number) => readonly [number, number, number, number], around = true): THREE.DataTexture {
-  const data = new Uint8Array(w * h * 4);
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++) for (const c of at((x + .5) / w, (y + .5) / h)) data[i++] = Math.round(255 * min(1, max(0, c)));
-  const map = new THREE.DataTexture(data, w, h);
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const c = at((x + .5) / w, (y + .5) / h); data[i] = 255 * c[0]; data[i + 1] = 255 * c[1]; data[i + 2] = 255 * c[2]; data[i + 3] = 255 * c[3]; }
+  const map = new THREE.DataTexture(new Uint8Array(data.buffer), w, h);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = around ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   map.magFilter = THREE.LinearFilter;

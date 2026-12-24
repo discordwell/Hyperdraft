@@ -51,7 +51,7 @@ const bladeOf = (): THREE.DataTexture => once('blade', () => {
 });
 /** The eye from its middle out: `v` how far from the middle, all round it by `u`. */
 const irisOf = (): THREE.DataTexture => once('iris', () => painted(512, 256, (u, v) => {
-  const fibre = lumps(u * 90, v * 22, 90) * .6 + lumps(u * 220, v * 9, 220) * .4, out = step(.02, .33, v), rim = step(.30, .345, v) * step(.41, .36, v), white = step(.345, .39, v);
+  const fibre = lumps(u * 80, v * 6, 80) * .55 + lumps(u * 190, v * 3, 190) * .45, out = step(.02, .33, v), rim = step(.30, .345, v) * step(.41, .36, v), white = step(.345, .39, v);
   let [r, g, b] = [mix(.86, .62, out) * (.72 + .5 * fibre), mix(.70, .47, out) * (.7 + .5 * fibre), mix(.36, .22, out) * (.7 + .5 * fibre)];
   r = mix(r, .16, .85 * rim); g = mix(g, .10, .85 * rim); b = mix(b, .12, .85 * rim);
   const vein = step(.80, .97, 1 - abs(lumps(u * 26 + 2.4 * sin(v * 21), v * 7, 26) * 2 - 1)) * step(.4, .52, v), old = .9 + .14 * lumps(u * 12, v * 12, 12);
@@ -167,7 +167,7 @@ export const scrap: Build = kit => {
   // Its hood, torn off a fuselage and bent over it; a strip of green under that; and two more where there was a hole.
   const hood = kit.joint(it), strip = kit.joint(it), chin = kit.joint(it), rear = kit.joint(it);
   const turn = [0, .35, -.3][which]!;
-  put(hood, alu, over([-3 + turn * .5, .9 + turn * .5], [0, 1.52], (u, v) => 22.5 + 4.4 * (1 - v) ** 3 + .5 * sin(u * 4 + which), 1 + which * 7, .16, [0, .05, .95, .95], a => -.12 + .74 * exp(-(((a + .55) / .8) ** 2)) + .3 * step(.1, .8, a)), 0xc4c4c4, METAL);
+  put(hood, alu, over([-3 + turn * .5, .9 + turn * .5], [0, 1.52], (u, v) => 22.5 + 4.4 * (1 - v) ** 3 + .5 * sin(u * 4 + which), 1 + which * 7, .16, [0, .05, .95, .95], a => -.12 + .74 * exp(-(((a + .55) / .8) ** 2)) + .3 * step(.1, .8, a)), 0xd2b4a2, METAL);
   put(strip, green, gridOf(7, 34, (u, v) => { const a = -1.32 + 2.5 * u, y = 9.4 - 9 * u + 2.4 * sin(u * 3) + (v - .5) * 5.4 * (1 - torn(u, 31 + which, .34)), r = 20.8 + .7 * sin(u * 9) - .9 * abs(v - .5); return V(sin(a) * r * .93, y, cos(a) * r * .93); }, [0, .1, 1, .42]), 0xffffff, METAL);
   put(chin, which === 1 ? green : alu, over([-1.6, -.1], [-1.25, -.74], () => 21, 40 + which, .18, [.1, .5, .7, .95]), 0xffffff, METAL);
   put(rear, which === 2 ? green : alu, over([.75, 2.7], [-.85, .55], (u, v) => 18.4 + 2.4 * u * v, 60 + which, .22, [.2, 0, 1, .8]), 0xffffff, METAL);

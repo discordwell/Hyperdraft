@@ -139,7 +139,7 @@ const faces = new Map<number, THREE.DataTexture>();
 function lacquer(which: number): THREE.DataTexture {
   const had = faces.get(which);
   if (had !== undefined) return had;
-  const { worn, dent } = PINS[which]!, W = 256, H = 512, cuts = scratches(W, H, floor(70 * worn), 46, .8, 0, which * 9 + 1), scuffs = scratches(W, H, floor(15 * worn), 70, 3.2, .1, which * 9 + 40);
+  const { worn, dent } = PINS[which]!, W = 192, H = 384, cuts = scratches(W, H, floor(70 * worn), 36, .7, 0, which * 9 + 1), scuffs = scratches(W, H, floor(15 * worn), 54, 2.5, .1, which * 9 + 40);
   const chips = Array.from({ length: floor(9 * worn) }, (_, k) => ({ u: chance(k, which + 60), v: k % 3 === 0 ? .01 + .05 * chance(k, which + 61) : .2 + .3 * chance(k, which + 61) + (k % 5 === 4 ? .42 : 0), r: .09 + .26 * chance(k, which + 62) ** 2 }));
   if (dent > 0) chips.push({ u: .25 - DENT.round / TURN + .02, v: DENT.up / 15, r: .34 });
   const map = painted(W, H, (u, v) => {
@@ -155,7 +155,9 @@ function lacquer(which: number): THREE.DataTexture {
     // Pits all over it.
     const pit = worn * step(.86, .93, lumps(u * 70, y * 4.2, 70)) * step(.4, .7, lumps(u * 6 + 4, y * .5, 6)); r = mix(r, .55, .7 * pit); g = mix(g, .5, .7 * pit); b = mix(b, .42, .7 * pit); shine -= .4 * pit;
     for (const c of chips) {
-      const wide = 2 * PI * 1.9, du = (((u - c.u) % 1) + 1.5) % 1 - .5, a = Math.atan2(y - c.v * 15, du * wide), far = Math.hypot(du * wide, y - c.v * 15) / (c.r * (.72 + .5 * lumps(a * 1.6 + 9, c.r * 40)));
+      const dy = y - c.v * 15; if (abs(dy) > c.r * 1.6) continue;
+      const wide = 2 * PI * 1.9, du = (((u - c.u) % 1) + 1.5) % 1 - .5; if (abs(du * wide) > c.r * 1.6) continue;
+      const a = Math.atan2(dy, du * wide), far = Math.hypot(du * wide, dy) / (c.r * (.72 + .5 * lumps(a * 1.6 + 9, c.r * 40)));
       if (far > 1.25) continue;
       // Wood, its grain running up, with a white edge where the skin has broken.
       const wood = step(1, .93, far), edge = step(1.25, 1.08, far) * (1 - wood), grain = .75 + .3 * lumps(u * 150, y * .8);

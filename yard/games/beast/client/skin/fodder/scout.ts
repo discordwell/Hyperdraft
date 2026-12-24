@@ -62,7 +62,7 @@ function soldier(kit: Kit, all: Sewn, { rifle = true, glasses = false, radio = f
     tool.shape(BLACK, block(3, 5.6, 9, .8), 0, 0, -11); tool.shape(GEAR, block(3.4, 5, 17, .8), 0, 1, 1); tool.shape(BLACK, block(3.6, 4, 13, .8), 0, 1.6, 15);
     tool.shape(BLACK, block(2.6, 11, 4.4, .7).rotateX(-.25), 0, -6, 6); tool.shape(BLACK, block(2.4, 6, 3, .6).rotateX(.35), 0, -4, -3.4);
     rod(tool, BLACK, [0, 1.8, 20], [0, 1.8, 33], 1, 1, 7); rod(tool, BLACK, [0, 1.8, 31], [0, 1.8, 36], 1.5, 1.5, 7);
-    rod(tool, BLACK, [0, 6.4, -4], [0, 6.4, 7], 1.7, 1.9, 8); tool.shape(PANE, new THREE.CylinderGeometry(1.7, 1.7, .4, 8).rotateX(BACK), 0, 6.4, 7.1);
+    tool.shape(BLACK, block(2, 2.4, 6, .5), 0, 3.6, 1.5); rod(tool, BLACK, [0, 5.4, -4], [0, 5.4, 7], 1.5, 1.7, 8); tool.shape(PANE, new THREE.CylinderGeometry(1.4, 1.4, .4, 8).rotateX(BACK), 0, 5.4, 7.1);
     flash = flare(all, tool, [0, 1.8, 37], 1);
   }
   return { him, post, flash };
@@ -107,7 +107,13 @@ function runs(at: number): Pose {
 function car(all: Sewn): { readonly at: Piece; readonly wheels: readonly Piece[]; readonly turret: Piece; readonly sprung: Piece } {
   const at = all.joint(all.body), sprung = all.joint(at, 0, 9, 0), WIDE = 10.6;
   // Hull, bonnet and cabin, each a slab of plate with its edges cut off.
-  const slab = (color: number, outline: readonly (readonly [number, number])[], thick: number, edge: number, z = 0): void => sprung.shape(color, plate(outline, thick, edge), 0, 0, z);
+  const slab = (color: number, outline: readonly (readonly [number, number])[], thick: number, edge: number, z = 0): void => {
+    const g = plate(outline, thick, edge), p = g.getAttribute('position'), tint = new Float32Array(p.count * 3);
+    // The dust of the floor is on it, the thicker the lower.
+    for (let i = 0; i < p.count; i++) { const low = step(9, -3, p.getY(i)), spot = .94 + .12 * lumps(p.getX(i) * .3, p.getY(i) * .4 + p.getZ(i)); tint.set([spot * (1 + .42 * low), spot * (1 + .24 * low), spot * (1 - .04 * low)], i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+    sprung.shape(color, g, 0, 0, z);
+  };
   slab(ARMOUR, [[-27, -.5], [-28, 5.5], [-26.6, 7.6], [27, 7.6], [28, 5], [27, -.5], [19, -2.6], [-20, -2.6]], WIDE * 2, 1.1);
   slab(ARMOUR, [[-26.6, 7], [-25.6, 11], [-9.6, 13.4], [-9, 7]], WIDE * 1.72, .8);
   slab(ARMOUR, [[-10.5, 7], [-4.4, 19.6], [22.6, 19.6], [27, 9], [27, 7]], WIDE * 1.78, 1.2);
@@ -118,7 +124,10 @@ function car(all: Sewn): { readonly at: Piece; readonly wheels: readonly Piece[]
     sprung.shape(GLASS, w, -7.9, 13.8, side * 4.4);
     for (const [x, wide, back] of [[1.2, 7.4, 0], [11.4, 8, 0], [20.2, 4.4, 1.2]] as const) sprung.shape(GLASS, plate([[-wide / 2, -2.6], [wide / 2, -2.6], [wide / 2 - back - .3, 2.6], [-wide / 2 + (x < 2 ? 2 : .3), 2.6]], .8, .2), x, 14.7, side * (WIDE * .89 + .1));
     // Doors, their hinges and handles, a step under them, and boxes on the back.
-    for (const x of [-3.9, 6.2, 16.6]) sprung.shape(UNDER, block(.5, 13.5, .5, .1), x, 9.8, side * (WIDE + .06 - .9 * step(8, 14, 9)));
+    for (const x of [-3.9, 6.2, 16.6]) { sprung.shape(UNDER, block(.4, 7.4, .3, .05), x, 3.6, side * (WIDE + .02)); if (x > 0) sprung.shape(UNDER, block(.4, 11, .3, .05), x, 13.4, side * (WIDE * .89 + .02)); }
+    // Bolts along its seams.
+    for (let k = 0; k < 13; k++) sprung.shape(PLATE, new THREE.CylinderGeometry(.26, .3, .24, 6).rotateX(BACK), -24 + k * 4.1, 6.9, side * (WIDE + .08));
+    for (let k = 0; k < 9; k++) sprung.shape(PLATE, new THREE.CylinderGeometry(.24, .28, .22, 6).rotateX(BACK), -2.4 + k * 2.9, 18.6, side * (WIDE * .89 + .06));
     for (const x of [4.2, 14.4]) sprung.shape(BLACK, block(2.6, .8, .9, .2), x, 9.4, side * (WIDE + .3));
     for (const [x, y] of [[-3, 5], [-3, 10.6], [7.2, 5], [7.2, 10.6]] as const) sprung.shape(PLATE, block(1.4, 1.6, .9, .2), x, y, side * (WIDE + .1));
     sprung.shape(BLACK, block(18, 1.1, 3.2, .3), 2, -3.4, side * (WIDE + .6));
@@ -160,7 +169,7 @@ const HIGH = 4.3;
 const WALL: readonly Brick[] = [
   ...[-21.5, -11, 0, 10.6, 21.2].map((along, k): Brick => ({ x: 0, y: 0, along, wide: [9.6, 10, 10.6, 9.8, 10.4][k]! })),
   ...[-16.4, -6.4, 4.2, 14.6].map((along, k): Brick => ({ x: .3 * (k % 2), y: 1, along, wide: [9.6, 9, 10.2, 9][k]! })),
-  { x: -.2, y: 2, along: -19, wide: 5.6 }, { x: .2, y: 2, along: 8, wide: 8.6 },
+  { x: -.2, y: 2, along: -19, wide: 5.6 },
 ];
 /** A block of plain wood, its grain along it. */
 function timber(wide: number, salt: number): THREE.BufferGeometry {
@@ -168,7 +177,7 @@ function timber(wide: number, salt: number): THREE.BufferGeometry {
   const X = wide / 2 - .3, Y = HIGH / 2 - .3, Z = HIGH * .49 - .3;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], end = abs(n.getX(i)) > .5;
-    const grain = end ? .72 + .2 * sin(Math.hypot(y + 2, z - 1) * 4.4 + salt) : .9 + .24 * (lumps(x * .22 + salt * 3, (y + z * 1.3) * 1.7 + salt) - .5) - .1 * step(.72, .9, lumps(x * .1 + salt, (y - z) * 2.6));
+    const grain = end ? .72 + .2 * sin(Math.hypot(y + 2, z - 1) * 4.4 + salt) : 0.92 + .42 * (lumps(x * .22 + salt * 3, (y + z * 1.3) * 1.7 + salt) - .5) - .2 * step(.7, .9, lumps(x * .1 + salt, (y - z) * 2.6));
     // Its edges are rounded off and worn light.
     const edge = [abs(x) > X, abs(y) > Y, abs(z) > Z].filter(Boolean).length > 1 ? 1.12 : 1;
     p.setXYZ(i, min(X + (edge > 1 ? .12 : .3), max(-X - (edge > 1 ? .12 : .3), x)), min(Y + (edge > 1 ? .12 : .3), max(-Y - (edge > 1 ? .12 : .3), y)), min(Z + (edge > 1 ? .12 : .3), max(-Z - (edge > 1 ? .12 : .3), z)));
