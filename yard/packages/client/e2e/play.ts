@@ -20,6 +20,9 @@ export type Copy = {
   apply(action: Action): unknown;
 };
 
+/** How long what differs between the page and the copy may take to come right: the drawn stage, made without a graphics card, holds the page for seconds. */
+const SHOWS_MS = process.env["YARD_FLAT"] === "1" ? 2000 : 15_000;
+
 /** Every sound that played, every cue that was drawn, and each sound that was missing or came with no sound allowed. */
 export const sounds = new Map<string, number>();
 export const rows = new Map<string, number>();
@@ -65,7 +68,7 @@ export async function check(page: Page, copy: Copy, errors: string[], at: string
   // What the page had counted up by the end of the replay, against what the rules came to; where they part it says at which number (folds.ts asks it of whole runs in Node).
   expect(await hooks(page, (y) => (y.foldOk() ? null : (y.errors().findLast((e) => e.startsWith("fold mismatch")) ?? "the fold is not what the rules came to"))), `fold ${at}`).toBeNull();
   // A page that is just leaving still stands beside the one that comes, so what differs is read again for a moment.
-  await expect(async () => expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9))).toPass({ timeout: 2000, intervals: [100] });
+  await expect(async () => expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9))).toPass({ timeout: SHOWS_MS, intervals: [100] });
   expect(errors, `console ${at}`).toEqual([]);
   expect((await hooks(page, (y) => y.errors())).slice(told), `hook errors ${at}`).toEqual([]);
   await drainSounds(page);
