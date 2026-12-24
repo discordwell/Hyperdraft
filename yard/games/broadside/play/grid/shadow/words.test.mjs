@@ -5,6 +5,8 @@ import * as rules from './rules.mjs'
 import { CARDS, PARTS } from './cards.mjs'
 import { FOES, cell } from './core.mjs'
 import { board } from './lessons.mjs'
+import { rel } from './ships.mjs'
+import { RULE } from './ends/rake.mjs'
 
 const { see, step } = rules
 const press = (s, ...keys) => keys.reduce((q, key) => step(q, key).state, s)
@@ -15,4 +17,23 @@ test('the Ram: a Breaker straight ahead takes 7 once a turn, however many spaces
   const s = { ...board([['breaker', 10, 6, 2, { held: 9 }]]), parts: ['ram'] }, [f] = s.foes, { state, events, tells } = end(s), blows = events.filter((e) => e.t === 'hit' && e.by === 'ram')
   assert.equal(events.filter((e) => e.t === 'shove' && e.by === 'me').length, 2, 'shoved twice'); assert.deepEqual(blows.map((e) => e.n), [PARTS.ram.hits]); assert.equal(tells.foes[0].reached, PARTS.ram.hits); assert.equal(tells.foes[0].ends, null)
   assert.ok(state.foes.some((q) => q.id === f.id)); assert.equal(end({ ...state, foes: state.foes.map((q) => ({ ...q, held: 9 })) }).events.filter((e) => e.t === 'hit' && e.by === 'ram').length, 1)
+})
+
+/** A match with nobody out and nothing laid, he far off to one side: t ahead of her, o to her starboard. */
+const match = ([t, o, face = 2] = [0, 15], id = 'match.first') => { const s = press(rules.start(1, id, 'hard', { deck: [] }), 'his:'), bare = () => ({ hand: [], deck: [], pile: [], ships: [], helm: null, bays: Array(6).fill(null), guns: Array(6).fill(null) }); [s.him.x, s.him.y] = cell(s, t, o); Object.assign(s.him, bare(), { face: (s.face + face) % 4 }); return Object.assign(s, bare(), { rubble: [], torps: [], foes: [], chains: [] }) }
+/** A ship of the one in this chair, at [ahead, to starboard] of `by`. Its id, as the keys name it. */
+const out = (s, own, card, by, [t, o], more = {}) => { const K = CARDS[card], [x, y] = cell(by, t, o), p = { id: s.next++, kind: K.of ?? card, card, x, y, face: s.face, hull: K.hull, of: K.hull, go: K.go, fuel: K.fuel ?? null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, at: null, keep: rel(own, x, y), prey: null, boarded: 0, age: 0, struck: 0, ...more }; own.ships.push(p); return `s${p.id}` }
+/** Something of theirs that lies or runs at [ahead, to starboard] of her: a mine, or a torpedo that comes at her bow. */
+const lies = (s, kind, [t, o], more = {}) => { const [x, y] = cell(s, t, o), p = { id: s.next++, kind, x, y, face: (s.face + 2) % 4, n: 4, run: 0, turns: 0, hull: 1, ...more }; s.torps.push(p); return p }
+const guards = (events) => events.filter((e) => e.t === 'work' && e.how === 'guard').map((e) => e.n)
+
+test('a Guard Flight beside her stops the first hit of a turn whatever it is, a mine she goes over, a torpedo her bow runs into and the arm of The Rake too, and never a ram', () => {
+  const small = () => board([['carrier', 30, 6, 2, { held: 99 }]]), PLACES = [[0, 2], [-3, -2], [4, 0], [3, 2]], costs = (make, at, ...of) => { const s = make(); if (at) out(s, s, 'guard', s, at); for (const [kind, where] of of) lies(s, kind, where); const { state, events, tells } = end(s), n = s.lights - state.lights; assert.equal(rules.losses(s, 1)[0].n, n, 'as End turn says'); assert.equal(tells.ships.find((p) => p.card === 'guard')?.does ?? '', guards(events).length ? `Stops ${guards(events)[0]} for her` : ''); return n }
+  for (const make of [small, match]) for (const kind of ['mine', 'torpedo']) {
+    const one = costs(make, null, [kind, [5, 0]]); assert.ok(one > 0 || (make === match && kind === 'torpedo') /* four plates at her bow */)
+    for (const at of PLACES) assert.equal(costs(make, at, [kind, [5, 0]]), 0, `${kind}, the flight at ${at}`)
+    assert.equal(costs(make, PLACES[0], ['mine', [4, 1]], [kind, [5, 0]]), one, 'the first and no other')
+  }
+  const rams = (at) => { const s = match([6, 0, 1]); if (at) out(s, s, 'guard', s, at); const { events } = end(s); assert.deepEqual(guards(events), []); return events.filter((e) => e.t === 'ram').map((e) => [e.dmg, e.cost]) }; assert.equal(rams().length, 1); assert.deepEqual(rams([0, 2]), rams())
+  const arm = (at) => { const s = match([-2, 5, 0], 'match.rake'); if (at) out(s, s, 'guard', s, at); const { events } = end(s); return [events.filter((e) => e.t === 'hit' && e.by === 'arm').length, guards(events)] }; assert.deepEqual(arm(), [1, []]); assert.deepEqual(arm([0, -2]), [0, [RULE.takes]])
 })
