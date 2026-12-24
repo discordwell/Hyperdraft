@@ -70,6 +70,30 @@ export const pack = cached(6, (key): Raster => {
   return r;
 });
 
+export type PileOf = "draw" | "discard" | "exhausted";
+/** One of her three piles, standing: its first card, which says which it is, and as thick as it holds cards behind it; an empty place with none. `key`: which, and how many. */
+export const pile = cached(24, (key): Raster => {
+  const [of, many] = key.split(":") as [PileOf, string], n = Number(many), w = 14, h = 17, r = new Raster(18, 20);
+  const card = (rim: string, ink: string) => {
+    r.fill(0, 0, w, h, rim);
+    r.fill(1, 1, w - 2, h - 2, ink);
+  };
+  if (n === 0) {
+    card(I.soot, I.bark);
+    return r;
+  }
+  for (let z = Math.min(8, Math.ceil(n / 3)); z > 0; z--) r.box(0, 0, z, w, h, 1, z % 2 ? I.paperDim : I.slate, "bed", 0, z);
+  card(I.key, of === "draw" ? I.unread : of === "discard" ? I.paper : I.paperDim);
+  if (of === "draw") {
+    for (const [y, wide] of [[3, 2], [4, 4], [5, 6], [6, 8]] as const) r.fill((w - wide) / 2, y, wide, 1, I.bluesilver);
+    r.fill(5, 7, 4, 6, I.bluesilver);
+  } else if (of === "discard") {
+    r.fill(3, 9, 8, 5, I.lake);
+    for (const [y, wide] of [[6, 8], [4, 6]] as const) r.fill(3, y, wide, 1, I.text);
+  } else [6, 7, 7, 6, 5, 4, 4, 5, 6, 7, 7, 6, 5, 5, 6, 7, 7].forEach((x, y) => r.fill(x, y, 2, 1, I.key));
+  return r;
+});
+
 /** A loose stone, `w` by `h` cells, its corners knocked off; `lit` while what it opens is open. */
 export const stone = cached(6, (key): Raster => {
   const [w, h, seed] = key.split(":").map(Number) as [number, number, number], ink = key.endsWith(":lit") ? I.lamp : I.stone;

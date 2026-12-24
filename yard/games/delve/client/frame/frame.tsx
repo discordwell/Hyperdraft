@@ -37,7 +37,7 @@ import { handTop } from "../table.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
 import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall, type Rock } from "./draw.ts";
-import { BELT, LIP, PILES_ON_BELT, STONE, WALL } from "./room.ts";
+import { BELT, LIP, STONE, WALL, pilesEnd } from "./room.ts";
 
 /** A number on her belt. */
 const NUMBER: CSSProperties = { display: "inline-block", fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
@@ -47,7 +47,7 @@ const COUNT = { desk: 25, phone: 20 } as const;
 const BACK: CSSProperties = { filter: "brightness(.62) saturate(.8)" }, BACK_INK = "#C4D0D0";
 
 /** A number that changes is seen to change where it stands (as asked, 2026-12-23). `runs`: it is being counted, and every step of that is no change of its own. */
-function Num(props: { readonly n: number; readonly field?: string | undefined; readonly runs?: boolean; readonly style?: CSSProperties }) {
+export function Num(props: { readonly n: number; readonly field?: string | undefined; readonly runs?: boolean; readonly style?: CSSProperties }) {
   const { n, runs = false } = props, at = useRef<HTMLSpanElement>(null), was = useRef(n), pace = usePace();
   useLayoutEffect(() => {
     const changed = was.current !== n;
@@ -317,7 +317,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
         <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
           <Cells of={belt(`${cells(w) + 1}:${cells(tall)}:${phone ? 0 : cells(10)}`)} cell={cell} />
         </span>
-        <div style={{ position: "absolute", left: phone ? 6 : 62, bottom: 0, height: stands, right: phone ? (fight ? PILES_ON_BELT.right + PILES_ON_BELT.w : packW) + 6 : packW + 16, display: "flex", alignItems: "flex-end", gap: phone ? 8 : 22 }}>
+        <div style={{ position: "absolute", left: phone ? 6 : 62, bottom: 0, height: stands, right: (fight ? pilesEnd(form) : packW) + (phone ? 6 : 16), display: "flex", alignItems: "flex-end", gap: phone ? 8 : 22 }}>
           <Gold n={run.gold} short={won.short("gold")} paid={model.paid ?? null} phone={phone} h={stands} back={fight} />
           <Ores all={ore} phone={phone} h={stands} back={fight} />
           <Hanging all={hangs} phone={phone} h={stands} />

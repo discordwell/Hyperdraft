@@ -2,7 +2,7 @@
 // draws from `sceneOf` (table.tsx): a plate under each figure with its Guard and statuses, and what the
 // Work as laid would leave of it; each foe's intent over its head, and its marks on the course (front, lit or in the
 // dark, a night thing, what it snaps back for) beside its statuses in its plate; at the rim of the light, what the noise has told and what this row would
-// wake; the course with Work at its far end (course.tsx); the hand under it between its piles, and UNDO.
+// wake; the course with Work at its far end (course.tsx); the hand under it, and her piles on the belt under that; UNDO.
 //
 // The turn (synthesis 2.2, 2.3): drag a hand card onto a block (or press it, then a block) to lay it; drag a laid card
 // along the course to move it, the others making room (rearrange.ts), or off the course to take it back; press a laid
@@ -67,9 +67,10 @@ import type { Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.t
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
+import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, VILLAIN, LINE_U, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import type { Listed } from "./phone/hand.tsx";
-import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
+import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
 import type { HeadMark, HeadRow } from "./phone/fight.tsx";
 import { ON_GROUND, freePlaces, lineOn, openingOn } from "./phone/ground.ts";
 import { GAP, columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
@@ -982,40 +983,6 @@ function FoeParts(props: { readonly figure: FigureId; readonly plate: Rect; read
 }
 
 /**
- * A pile: its glyph and its number, blank (never 0) before the fight has dealt; its words a tooltip. The draw and discard
- * piles open a drawer of their cards when pressed (T7 r6 fixer, 2026-12-09, looker-first-timer F10: a press on either
- * showed its tooltip, never its cards).
- */
-function Pile(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly field?: string; readonly zone: string; readonly r: Rect; readonly open?: { readonly control: string; readonly go: () => void } }) {
-  // A pile opens its drawer only while it holds a card: the discard pile is shuffled into the draw at every turn's draw,
-  // so it was empty whenever a player could press it, and its drawer never showed a card (T7 r7 fixer, 2026-12-10,
-  // looker-screen 2: a part not built is absent, never a dead control).
-  const open = props.n !== null && props.n > 0 ? props.open : undefined;
-  const tip = useTip({ title: props.title, line: open === undefined ? props.line : `${props.line} Press it to see its cards.` });
-  const label = props.n === null ? props.title : `${props.title} ${props.n}`;
-  // Three in a row under a narrow window's Work (table.tsx `fightLayout`) stand smaller.
-  const small = props.r.w < 60;
-  const body = (
-    <>
-      <Glyph name={props.glyph} size={small ? 18 : 26} />
-      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.field}>{props.n}</span>}
-    </>
-  );
-  const style: CSSProperties = { ...at(props.r), display: "inline-flex", alignItems: "center", gap: small ? 2 : 6, fontSize: small ? 17 : "var(--fs-xl)" };
-  if (open === undefined)
-    return (
-      <span {...tip} data-zone={props.zone} role="img" aria-label={label} className="display" style={style}>
-        {body}
-      </span>
-    );
-  return (
-    <button type="button" {...tip} data-zone={props.zone} data-control={open.control} aria-label={label} className="display" onClick={open.go} style={{ ...style, padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: "inherit", justifyContent: "flex-start" }}>
-      {body}
-    </button>
-  );
-}
-
-/**
  * What a hand card's width, its only cost (the first glyphs of its face), says a lay takes (page.ts `Says`): that many of
  * the course's blocks no laid card lies on, on each of its lays (LN114, page.says-true). None while no lay of it is open.
  */
@@ -1419,6 +1386,8 @@ export function Fight(props: Props) {
   // What is still to be dealt has its pictures at a hand's own size by the time it comes (card.tsx), each drawn for the first card in the hand as wide as it.
   const inDeck = [...new Set<string>((m.obs ?? o).inner.run.deck.map((c) => c.card))], ahead = (i: number) => (takes.indexOf(takes[i]!) === i ? inDeck.filter((id) => wideAs(id) === takes[i]).join(" ") : undefined);
   const dealt = v.turn > 0;
+  const piles = { draw: dealt ? v.unseen.length : null, discard: dealt ? v.discard.length : null, exhausted: dealt ? v.exhausted.length : null };
+  const opens = { draw: () => send({ kind: "drawer", open: "draw" }), discard: () => send({ kind: "drawer", open: "discard" }) } as const;
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
@@ -1617,7 +1586,7 @@ export function Fight(props: Props) {
       {(m.more?.length ?? 0) > 0 && <style>{MORE_CSS}</style>}
       {phone !== null ? (
         <>
-          <PhonePiles r={phone.phone.piles} draw={dealt ? v.unseen.length : null} discard={dealt ? v.discard.length : null} exhausted={dealt ? v.exhausted.length : null} openDraw={() => send({ kind: "drawer", open: "draw" })} openDiscard={() => send({ kind: "drawer", open: "discard" })} />
+          <PhonePiles r={phone.phone.piles} n={piles} opens={opens} />
           <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced, chips: h.chips, order: orderIn(left, h.uid), firing: throwing === h.uid, more: m.more?.includes(h.uid) === true }))} aim={m.aim} reads={read !== undefined} foes={foesFrom} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => lifted(uid, ZONE.hand, e, ghost) : undefined} onLift={back}
             onHold={(uid) => send({ kind: "local", msg: { t: "peek", card: uid } })}
             onPick={(uid) => {
@@ -1635,10 +1604,7 @@ export function Fight(props: Props) {
         </>
       ) : (
         <>
-        <Pile glyph="draw" n={dealt ? v.unseen.length : null} title="Draw pile" line="Cards still to draw. When it runs out, the discard pile is shuffled in." field={VALUE.draw} zone={ZONE.draw} r={l.piles.draw} open={{ control: CONTROL.draw, go: () => send({ kind: "drawer", open: "draw" }) }} />
-        {/* A4 r3 fixer (2026-12-19; LN449): "Work" keeps one meaning, the turn's act; the line said "Cards laid and Worked". */}
-        <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards that have activated, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
-        <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the blocks, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
+        <Piles r={l.piles} n={piles} opens={opens} />
         <HandRow
           l={l}
           ground={ground}

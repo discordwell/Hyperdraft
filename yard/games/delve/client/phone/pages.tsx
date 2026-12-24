@@ -8,7 +8,7 @@
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BELT, LIP, NARROW, PAST, PILES_ON_BELT, STONE, phoneRoom } from "../frame/room.ts";
+import { BELT, LIP, NARROW, PAST, PILES, STONE, phoneRoom } from "../frame/room.ts";
 import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
@@ -26,7 +26,7 @@ function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
   const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw;
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
-    part("deck", "control", { x: w - PILES_ON_BELT.right, y: h - belt, w: PILES_ON_BELT.right, h: belt }, { in: "belt", px: 19 }),
+    part("deck", "control", { x: w - PILES.phone.right, y: h - belt, w: PILES.phone.right, h: belt }, { in: "belt", px: 19 }),
     ...["settings", "rules"].map((name, i) => part(name, "control", { x, y: 1 + i * sh, w: sw, h: sh })),
     part("depth", "control", { x, y: 1 + 2 * sh, w: sw, h: Math.min(h - belt, depthTo) - 1 - 2 * sh }),
   ];
@@ -82,7 +82,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(part("beside", "explain", l.beside));
   parts.push(part("undo", "control", l.undo));
   parts.push(part("work", "control", l.work, { px: 16 }));
-  parts.push(part("piles", "control", l.phone.piles, { in: "belt", px: 12 }));
+  parts.push(part("piles", "control", l.phone.piles, { in: "belt", px: 16 }));
   parts.push(part("hand", "area", l.hand));
   const tabs = phoneHandSlots(l, need.hand, need.takes);
   tabs.slots.forEach((r, i) => {

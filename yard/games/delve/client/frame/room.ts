@@ -13,8 +13,14 @@ export const WALL = { desk: 48, phone: 20 } as const;
 /** The two stones at the top of that rock, each. On a phone what is pressed of the rock reaches as far left as they do (as asked, 2026-12-23). */
 export const STONE = { desk: { w: 48, h: 38 }, phone: { w: 44, h: 44 } } as const;
 
-/** A phone's piles lie on the belt beside the pack (../phone/fight.tsx `phoneFightLayout`): how wide, and how far from the page's right edge. */
-export const PILES_ON_BELT = { w: 48, right: 74 } as const;
+/**
+ * In a fight her three piles stand in a row on her belt beside the pack, each in a place of its own: how wide each place is, and how far from the page's
+ * right edge the last one ends, past the widest pack. As asked, 2026-12-24: "The piles' numbers never shrink and never move with the number of keepsakes".
+ */
+export const PILES = { desk: { w: 78, right: 118 }, phone: { w: 40, right: 74 } } as const;
+/** How much of the belt's right end a fight keeps for the piles and the pack. */
+export const pilesEnd = (form: Form): number => PILES[form].right + 3 * PILES[form].w;
+
 /** How wide she and her plate are on a phone's page with things across it: the crusher's own width at the stall (../phone/pages.tsx `TAKE_OUT_W`). */
 export const NARROW = 90;
 
