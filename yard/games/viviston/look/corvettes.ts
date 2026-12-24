@@ -13,7 +13,7 @@ import { HAULS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
 import { AT_ONCE, bends, bentTo, BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { brokenOf, forPage, isBeaten, isPainted, type P, type Ship, shipOf, wholeOf } from './ships.ts';
-import { heftOf, lands, lasts, onWay, placeOf, type Stone, type Trip } from './stone.ts';
+import { lands, lasts, onWay, placeOf, type Stone, type Trip } from './stone.ts';
 
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
 const TURN = -0.24, /** So it stands in her once it is down: its bow first. */ DOWN = -1.08, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
@@ -314,11 +314,6 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     dispose() { glow.dark(); all.dispose(); },
     breaks(id, wreck) { const p = leaves(id, false, wreck !== null); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); if (p === null) return undefined; const { mid } = leftOf(p.s), [x, y] = turnedBy(bentTo(p, mid, -1).map((c, i) => (c - p.s.mid[i]!) * p.k) as unknown as P, p.turn); return { tears: p.holds, hauls: isBeaten(p.s.left) ? 1.7 * HAULS : HAULS, off: { x, y } }; },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
-    heft(kind, piece) { const made = shipOf(kind, 0)?.made, it = made?.t === 'stone' ? made.pieces[piece ?? 0] : undefined; return it === undefined ? undefined : heftOf(it); },
-    frame(kind) {
-      const s = shipOf(kind, 0); if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, [, y, , h] = s.made.body, /* what is lower than its number and its blow is not beside them */ low = s.mid[1] - 0.25 / k;
-      return { top: s.mid[1] * k, foot: (y + h - s.mid[1]) * k, left: Math.max(0, ...[s.made.body, ...s.made.pieces.map((it) => it.cut)].filter(([, top]) => top < low).map(([x]) => (s.mid[0] - x) * k)) };
-    },
     block(id) {
       const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q === undefined || s?.made.t !== 'stone') return null; const [x, y, w, h] = s.made.body, k = size(q), from = ([a, b]: P): Spot => ({ x: (a - s.mid[0]) * k, y: (b - s.mid[1]) * k }), mid = from([x, y + h / 2]);
       return { left: mid.x, right: mid.x + w * k, y: mid.y, thick: (h / 2) * k, hollows: (s.made.holds ?? []).map(from) };
