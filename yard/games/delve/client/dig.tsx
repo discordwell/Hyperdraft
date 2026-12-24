@@ -9,8 +9,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { ActionKey, MotionLevel } from "../../../packages/shell/src/game.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -20,11 +19,13 @@ import { look } from "./art.tsx";
 import type { Find } from "../content/digs.ts";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { DigBlock, DigSleeper, DigView, EventPage, Gave } from "./event.ts";
+import { type Swung, swungNow } from "./dig-times.ts";
 import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { LIP, STONE, WALL, overBelt } from "./frame/room.ts";
 import { hersIn } from "./frame/herself.tsx";
+import { usePace } from "./lively.ts";
 import { TAP } from "./phone/rect.tsx";
 import { heldBy, namedIn } from "./named.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -76,6 +77,8 @@ export function pressRect(l: DigLayout, w: number, at: number, phone: boolean): 
   const more = phone ? Math.max(0, TAP - r.w) : 0;
   return { x: r.x - more / 2, y: r.y - more / 2, w: r.w + more, h: r.h + more };
 }
+
+const placed = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
 /** The middle of a block's button, and how far its signs may go to either side, from the button's left: past the slab and short of her stones, and not over a block beside it that has signs too. */
 export function signsRoom(l: DigLayout, v: Pick<DigView, "w" | "blocks">, at: number, phone: boolean): { readonly mid: number; readonly from: number; readonly to: number } {
@@ -156,7 +159,7 @@ const CSS = `
   .dig-block:focus-visible,.dig-block:hover{outline:3px solid var(--paper);outline-offset:-3px}
   .dig-block:hover>.dig-pick,.dig-block:focus-visible>.dig-pick{opacity:1}
   @keyframes dig-heard{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
-  [data-dig-heard]{animation:dig-heard .32s ease-out .13s}
+  [data-dig-heard]{animation:dig-heard .32s ease-out}
   @media (prefers-reduced-motion:reduce){[data-dig-heard]{animation:none}}
 `;
 
@@ -165,9 +168,25 @@ const EYE: CSSProperties = { position: "absolute", left: 3, top: 3, display: "in
 /** The card a find is, drawn under its words; nothing for a find that is none. */
 const cardIn = (b: DigBlock, held: readonly string[]): Pick<TipWords, "extra"> => (b.is === "lamp" && b.words !== null ? namedIn(b.words, held) : {});
 
-/** A block she reaches: the button that breaks it, what it takes and gives on its foot, and an eye where one hears it. `signs`: where its signs stand on it. */
-function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly signs: ReturnType<typeof signsRoom>; readonly phone: boolean; readonly held: readonly string[] }) {
-  const { v, b, r, phone } = props;
+/** What stands on a block she reaches: what it takes and gives, on its foot, and an eye where one hears it. `room`: where its signs may stand. */
+function OnBlock(props: { readonly b: DigBlock; readonly room: ReturnType<typeof signsRoom>; readonly phone: boolean; readonly held: readonly string[] }) {
+  const { b: { signs, swing: s }, phone } = props;
+  return (
+    <>
+      {/* An arrow's two ways hang under it, over none of it: only rock is there. */}
+      {signs !== null && <BlockSigns c={signs} at={props.room} form={phone ? "phone" : "desk"} held={props.held} style={signs.bet ? { top: "100%" } : { bottom: 3 }} />}
+      {s !== null && (s.stirs > 0 || s.wakes > 0 || s.den) && (
+        <span aria-hidden="true" style={{ ...EYE, ...(s.wakes > 0 || s.den ? enamel("hot") : {}) }}>
+          <Glyph name="reveal" size={phone ? 17 : 24} />
+        </span>
+      )}
+    </>
+  );
+}
+
+/** A block she reaches: the button that breaks it, with what stands on it. */
+function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly held: readonly string[]; readonly children: ReactNode }) {
+  const { v, b, r } = props;
   const s = b.swing!;
   const tip = useTip({ ...swingWords(v, b), ...cardIn(b, props.held) });
   return (
@@ -181,13 +200,7 @@ function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: 
       <span className="dig-pick" style={{ position: "absolute", left: "50%", top: "44%", transform: "translate(-50%,-50%)", width: Math.round(r.w * 0.62), height: Math.round(r.w * 0.62), filter: "drop-shadow(0 0 2px var(--game-ink-coal)) drop-shadow(0 3px 0 var(--game-ink-coal))" }}>
         <Drawing drawn={pickArt} r={{ x: 0, y: 0, w: Math.round(r.w * 0.62), h: Math.round(r.w * 0.62) }} />
       </span>
-      {/* An arrow's two ways hang under it, over none of it: only rock is there. */}
-      {b.signs !== null && <BlockSigns c={b.signs} at={props.signs} form={phone ? "phone" : "desk"} held={props.held} style={b.signs.bet ? { top: "100%" } : { bottom: 3 }} />}
-      {(s.stirs > 0 || s.wakes > 0 || s.den) && (
-        <span aria-hidden="true" style={{ ...EYE, ...(s.wakes > 0 || s.den ? enamel("hot") : {}) }}>
-          <Glyph name="reveal" size={phone ? 17 : 24} />
-        </span>
-      )}
+      {props.children}
     </ActionButton>
   );
 }
@@ -259,33 +272,44 @@ function FoundCard(props: { readonly card: CardView; readonly o: DelveObs; reado
   return <Found id={card.card} name={card.name} tip={tip} picture={f.face.art ?? ""} size={size} />;
 }
 
-/** All that was dug out to keep, in the order it came. */
-function FoundHere(props: { readonly gave: readonly Gave[]; readonly o: DelveObs; readonly size: number }): ReactNode {
-  const { o, size } = props;
-  return props.gave.map((g, i) => {
+/** All that was dug out to keep, in the order it came; `comes`, what is still on its way into her hands, has its place and is not seen. */
+function FoundHere(props: { readonly gave: readonly Gave[]; readonly comes: Gave | undefined; readonly o: DelveObs; readonly size: number }): ReactNode {
+  return props.gave.map((g, i) => <span key={i} style={{ display: "inline-flex", ...(g === props.comes ? { visibility: "hidden" } : {}) }}>{foundAs(g, props.o, props.size)}</span>);
+}
+function foundAs(g: Gave, o: DelveObs, size: number): ReactNode {
     if (g.k === "keepsake") {
       const got = o.inner.run.relics.find((r) => (r.relic as string) === g.relic);
-      return got === undefined ? null : <FoundKeepsake key={i} got={got} size={size} />;
+      return got === undefined ? null : <FoundKeepsake got={got} size={size} />;
     }
     if (g.k === "card") {
       const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === g.uid);
-      return card === undefined ? null : <FoundCard key={i} card={card} o={o} size={size} />;
+      return card === undefined ? null : <FoundCard card={card} o={o} size={size} />;
     }
-    return <Gain key={i} glyph="forge" n={g.n} says={gaveWords(g)} attrs={{ "data-gave-much": g.k }} size={Math.round(size * 0.55)} font={`${Math.round(size * 0.42)}px`} />;
-  });
+    return <Gain glyph="forge" n={g.n} says={gaveWords(g)} attrs={{ "data-gave-much": g.k }} size={Math.round(size * 0.55)} font={`${Math.round(size * 0.42)}px`} />;
+}
+
+/** How far the page's last swing has come: 0 until the blow, 1 until what came out is in her hands, then 2; 2 at once for a page just opened and where nothing moves. */
+function useSwung(s: Swung | null): 0 | 1 | 2 {
+  const pace = usePace(), [come, setCome] = useState<{ readonly of: Swung | null; readonly by: 0 | 1 | 2 }>({ of: s, by: 2 });
+  useEffect(() => {
+    if (s === null || pace === 0 || (come.of === s && come.by === 2)) return;
+    const ids = [setTimeout(() => setCome({ of: s, by: 1 }), s.hit * pace), setTimeout(() => setCome({ of: s, by: 2 }), s.has * pace)];
+    return () => ids.forEach(clearTimeout);
+  }, [s]);
+  return s === null || pace === 0 ? 2 : come.of === s ? come.by : 0;
 }
 
 /** The rock and what moves in it. */
-function Rock(props: { readonly v: DigView; readonly stage: DigStage; readonly place: Place; readonly l: DigLayout; readonly level: MotionLevel; readonly phone: boolean }) {
+function Rock(props: { readonly v: DigView; readonly stage: DigStage; readonly place: Place; readonly l: DigLayout; readonly pace: number; readonly phone: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { v, stage, place, l, level, phone } = props;
+  const { v, stage, place, l, pace, phone } = props;
   useLayoutEffect(() => {
     const el = canvas.current!;
     const { w, h } = l.room;
     const { width, height } = bufferSize(w, h, 1, phone ? "phone" : "desk", devicePixelRatio);
     if (el.width !== width || el.height !== height) Object.assign(el, { width, height });
     const ctx = el.getContext("2d")!;
-    stage.show(v, place, l.lie, level, performance.now());
+    stage.show(v, place, l.lie, pace, performance.now());
     let frame = 0;
     const draw = () => {
       ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
@@ -303,7 +327,9 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const phone = props.box.form === "phone";
   const place = placeOfAct(props.act);
   const l = digLayout(props.box.size, phone, v, place !== "fell");
-  const level = levelOf(useSnap().shell.settings.motion);
+  const pace = usePace(), swung = swungNow(props.model), come = useSwung(swung);
+  // Until the pick is in it, the rock and all that is told of it stand as they did; a press on the next block is taken at once.
+  const sees = swung !== null && come === 0 ? swung.was : v;
   const legal = pageLegal(props.model);
   const mech = new Map(legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "mech" ? [[x.action.action.payload, x.key] as const] : [])));
   const out = mech.get(v.out.payload) ?? null;
@@ -313,6 +339,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const slept = new Map(v.sleepers.map((s) => [s.at, s] as const));
   const mark = phone ? 58 : 92;
   const o = pageObs(props.model);
+  const comes = come === 2 ? undefined : ev.gave.findLast((g) => g.k === swung?.gets?.k);
   const held = o === null ? [] : heldBy(o);
   const store = useStore();
   const [stage] = useState(() => new DigStage());
@@ -322,10 +349,10 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   useEffect(() => () => going.current.forEach(clearTimeout), []);
   // Each block of it is heard as she passes it.
   const [rung, hear] = useState(0);
-  const sum = v.noise.heard + rung;
-  const noise = sum < v.noise.of ? { ...v.noise, heard: sum } : { ...v.out.after, heard: sum - v.noise.of };
+  const sum = sees.noise.heard + rung;
+  const noise = sum < sees.noise.of ? { ...sees.noise, heard: sum } : { ...sees.out.after, heard: sum - sees.noise.of };
   const climbs = (e: MouseEvent) => {
-    if (!v.out.climb || level === "off" || out === null || climbing) return;
+    if (!v.out.climb || pace === 0 || out === null || climbing) return;
     e.stopPropagation();
     climb(true);
     const ms = stage.climb(performance.now());
@@ -338,7 +365,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>
-      <Rock v={v} stage={stage} place={place} l={l} level={level} phone={phone} />
+      <Rock v={v} stage={stage} place={place} l={l} pace={pace} phone={phone} />
       {v.blocks.map((b, at) => {
         const s = slept.get(at);
         if (s !== undefined && !b.open) return <Shut key={at} words={sleeperWords(v, s)} r={blockRect(l, v.w, at)} attrs={{ "data-sleeper": String(s.heard) }} />;
@@ -348,8 +375,16 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         return far === null ? null : <Shut key={at} words={{ ...far, ...cardIn(b, held) }} r={blockRect(l, v.w, at)} />;
       })}
       {!climbing && swings.map(({ b, at, k }) => (
-        <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} signs={signsRoom(l, v, at, phone)} phone={phone} held={held} />
+        <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} held={held}>
+          <OnBlock b={sees.blocks[at]!} room={signsRoom(l, sees, at, phone)} phone={phone} held={held} />
+        </Block>
       ))}
+      {swung !== null && (
+        <span aria-hidden="true" style={{ position: "absolute", ...placed(pressRect(l, v.w, swung.at, phone)), pointerEvents: "none" }}>
+          {come === 0 && <OnBlock b={sees.blocks[swung.at]!} room={signsRoom(l, sees, swung.at, phone)} phone={phone} held={held} />}
+          <span data-dig-out="" style={{ position: "absolute", left: "50%", top: "50%", width: 0, height: phone ? 18 : 30, translate: "0 -50%" }} />
+        </span>
+      )}
       {/* Her plate has its own place on the slab: what is there stands over it, and what she takes and the way out under it. */}
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, bottom: l.room.h - foot, boxSizing: "border-box", alignItems: "stretch", justifyContent: "space-between", gap: 0, padding: `${pad}px ${pad}px 0`, ...(phone ? { top: 6 } : {}) }}>
         <div className="col" style={{ alignItems: "flex-start", gap }}>
@@ -357,15 +392,15 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
             {ev.name}
           </h2>
           <Noise noise={noise} place={place} size={mark} />
-          {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
-          {o !== null && <FoundHere gave={ev.gave.slice(0, over)} o={o} size={phone ? 34 : 56} />}
+          {sees.next !== null && <InNext who={sees.next} h={phone ? 34 : 60} />}
+          {o !== null && <FoundHere gave={ev.gave.slice(0, over)} comes={comes} o={o} size={phone ? 34 : 56} />}
         </div>
         <div className="col" style={{ flex: "none", height: foot - her.y + gap, boxSizing: "border-box", alignItems: "flex-start", gap, padding: `${her.h + 2 * gap}px 0 ${pad}px` }}>
-        {o !== null && <FoundHere gave={ev.gave.slice(over)} o={o} size={phone ? 34 : 56} />}
+        {o !== null && <FoundHere gave={ev.gave.slice(over)} comes={comes} o={o} size={phone ? 34 : 56} />}
         <span style={{ flex: "1 1 0" }} />
         <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
           <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>
-            <WaySigns pays={v.out.pays} w={l.slab.w - 2 * pad} form={phone ? "phone" : "desk"} />
+            <WaySigns pays={sees.out.pays} w={l.slab.w - 2 * pad} form={phone ? "phone" : "desk"} />
           </ActionButton>
         </span>
         <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />

@@ -13,6 +13,7 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { metalInk } from "./bar.tsx";
+import { COMES, type Swung, fliesOut, swingSounds, swungNow } from "./dig-times.ts";
 import { digBeats } from "./digon.tsx";
 import { cameBack, useFilms } from "./lively.ts";
 import { OUT } from "./taken.tsx";
@@ -81,6 +82,17 @@ const inTin = (m: Model): number => (m.dug === "tin" ? ((m.shown ?? m.obs)?.even
 const outOfTin = (n: number): readonly Piece[] => inPieces([{ to: "gold", n, mark: "[data-tin]" }]);
 /** What is heard as it lands, from the step's own replay. */
 export const goldLands = (n: number): readonly Beat[] => outOfTin(n).map((p) => ({ beat: "sound", sound: "gold.lands", rate: 1 + 0.045 * p.i, after: p.at + WON.ms }));
+
+/** The gold or the ore a swing broke out at a site that is dug (dig-times.ts): out of its block (dig.tsx `[data-dig-out]`), from the blow on. */
+const outOfBlock = (s: Swung | null): readonly Piece[] => {
+  const out = s === null ? null : fliesOut(s);
+  return s === null || out === null ? [] : inPieces([{ to: out.k === "gold" ? "gold" : `ore:${out.metal}`, n: out.n, mark: "[data-dig-out]" }]).map((p) => ({ ...p, ms: COMES.ms, at: s.hit + p.i * COMES.apart }));
+};
+/** What is heard as the page shows a swing. */
+export function swungSounds(from: Model, to: Model): readonly SoundAsk[] | null {
+  const s = swungNow(to);
+  return s === null || s === swungNow(from) ? null : swingSounds(s, outOfBlock(s).map((p) => p.at + p.ms), paceOf(to));
+}
 
 /** The health an act's end gives back, while the page that names it still stands and she goes. */
 export const inParting = (m: Model): number => (m.shown?.inner.screen.view === "reward" && m.obs?.inner.screen.view !== "reward" ? (m.shown.next?.heal ?? 0) : 0);
@@ -239,10 +251,10 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
   // Read once, as the page comes with her belt.
   const [out, setOut] = useState<readonly Piece[]>(() => (lively && typeof document !== "undefined" && gained !== null && !came.has(gained) ? piecesOf(model) : []));
   const [air, setAir] = useState<Air | null>(null);
-  const tin = inTin(model), parting = lively ? inParting(model) : 0, later = parting > 0 ? atParting(parting) : tin > 0 && lively ? outOfTin(tin) : [], what = `${tin} ${parting}`, [had, setHad] = useState(what);
+  const tin = inTin(model), swung = swungNow(model), parting = lively ? inParting(model) : 0, later = parting > 0 ? atParting(parting) : !lively ? [] : tin > 0 ? outOfTin(tin) : outOfBlock(swung), what = `${tin} ${parting} ${swung?.was.dug.length ?? ""}`, [had, setHad] = useState(what);
   if (what !== had) {
     setHad(what);
-    if (later.length > 0) setOut(later);
+    if (later.length > 0 || swung !== null) setOut(later);
   }
   const lands = useCallback((p: Piece) => setOut((all) => all.filter((x) => x !== p)), []);
   useLayoutEffect(() => {

@@ -47,6 +47,7 @@ import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
+import { swingBeats } from "./dig-times.ts";
 import { THROUGH } from "./skin/struck.ts";
 import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
@@ -1161,6 +1162,8 @@ export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
     if (night !== null) return night;
+    const swing = swingBeats(cue, at, "level" in at ? at.level : undefined);
+    if (swing !== null) return swing;
     const seen = seenOf(cue, at), dug = dugBeats(cue, at, "level" in at ? at.level : undefined);
     return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at)];
   },

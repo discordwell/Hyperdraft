@@ -10,6 +10,7 @@ import { usePixels } from "../card.tsx";
 import { plateInks } from "../fight.tsx";
 import { usePace } from "../lively.ts";
 import { Cells, cellOf } from "../painted.tsx";
+import { feltAt, swungNow } from "../dig-times.ts";
 import { COSTS, type Dug, STAYS } from "../place-times.ts";
 import { moving } from "../plate-moves.tsx";
 import { HERO } from "../shape.tsx";
@@ -87,7 +88,7 @@ function useOut(dug: Dug | null, past: boolean): boolean {
   return dug !== null && pace > 0 && !back;
 }
 
-/** Her health as she feels it: what the digging costs her goes with the wound over her out there, `after` ms of the page that says so (place-times.ts `COSTS`). */
+/** Her health as she feels it, `after` ms of the page that says so: what the digging costs her goes with the wound over her out there (place-times.ts `COSTS`), and a swing's stones as they strike her (dig-times.ts `feltAt`). */
 function useFelt(hp: number, after: number): number {
   const [felt, setFelt] = useState(hp);
   useEffect(() => {
@@ -100,8 +101,8 @@ function useFelt(hp: number, after: number): number {
 export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean }) {
   const { model, phone, place, plateOnly = false } = props, { feet, plate, height } = props.hers, o = pageObs(model), px = usePixels();
   const she = useMemo(() => figure("hero", "idle"), []);
-  const dug = model.dug ?? null, pace = usePace(), out = useOut(dug, o?.event?.chose != null);
-  const hp = useFelt(model.view?.inner.hp ?? o?.inner.run.hp ?? 0, dug === null ? 0 : COSTS[dug] * pace), max = o?.inner.run.maxHp ?? 0;
+  const dug = model.dug ?? null, swung = swungNow(model), pace = usePace(), out = useOut(dug, o?.event?.chose != null);
+  const hp = useFelt(model.view?.inner.hp ?? o?.inner.run.hp ?? 0, (swung !== null ? feltAt(swung) : dug !== null ? COSTS[dug] : 0) * pace), max = o?.inner.run.maxHp ?? 0;
   if (o === null) return null;
   const cell = cellOf(height, px, she.h), c = 3 / px;
   const wide = phone ? 150 : 268, high = place === undefined || !("top" in place) ? 0 : Math.min(height * 1.22, feet.y + 14 - place.top);
