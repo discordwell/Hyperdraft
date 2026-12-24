@@ -640,9 +640,9 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.op = i;
       continue;
     }
-    // Like and Subscribe's better face (2026-12-22), one sentence.
+    // Like and Subscribe's better face (2026-12-22), one sentence. "At once", since a fight says beside it what it gives now (2026-12-24).
     if (op.ev === "hypeByLoose" && last !== undefined && last.ev === "onCameraLoose") {
-      last.text = `${last.text}, and ${q(() => "")} now`;
+      last.text = `${last.text}, and ${q(() => "")} at once`;
       last.ev = op.ev;
       last.op = i;
       continue;

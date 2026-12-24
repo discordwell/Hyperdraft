@@ -201,6 +201,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 27); from 30 to 44 health, 69% and 94%.
   // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
   { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
+  // The act's second boss (2026-12-24), alone. It says nothing of its own.
+  { key: "a2_boss_1471", scene: "a2-boss-1471", kind: "boss", things: ["scp_1471"] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
@@ -216,6 +218,12 @@ export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}$
 
 /** The flag the middle room sets as it closes: Ruth is held from here to the act's close (story 6.4; ask G2-ruth-flag). */
 export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
+
+/** The act's bosses besides O-5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, and the scene the act then closes on. */
+export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string } | undefined>> = {
+  a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471" },
+};
+const SHUTS = Object.values(SHUT_IN).flatMap((x) => (x === undefined ? [] : [x]));
 
 /** What a Hard room's stop shows on the plan before it is chosen: the thing in it, by name (ask T5-walked-hard). */
 const marksOf = (p: Piece): readonly string[] | null => (p.kind === "hard" ? [foeName(p.things[0])] : null);
@@ -258,7 +266,7 @@ function caseOf(p: Piece): CaseDef {
     beats: [],
     optional: null,
     rival: null,
-    onClose: p.kind === "middle" ? [{ op: "setFlag", flag: RUTH_HELD }] : [],
+    onClose: p.kind === "middle" ? [{ op: "setFlag", flag: RUTH_HELD }] : SHUT_IN[p.key] === undefined ? [] : [{ op: "setFlag", flag: SHUT_IN[p.key]!.flag }],
     followUps: [],
     ...(marks === null ? {} : { marks }),
   };
@@ -299,8 +307,9 @@ const FLAGS: readonly FlagDef[] = [
     const what = foeName(p.things[0]);
     return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
-  // 2026-12-21, LN702: the site director's name is O-5.
-  { id: RUTH_HELD, name: "Ruth, held", meaning: "O-5 had Ruth held in a cell, from the middle of the Offices to their end." },
+  // 2026-12-24: it named O-5, whom a run may not meet now.
+  { id: RUTH_HELD, name: "Ruth, held", meaning: "Ruth was held in a cell, from the middle of the Offices to their end." },
+  ...SHUTS.map(({ who, flag }) => ({ id: flag, meaning: `you shut ${who} in at the end of the Offices.` })),
 ];
 
 // ---- the plan's rows ------------------------------------------------------------------------------------------------------
@@ -325,10 +334,19 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 /** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O-5 in. */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a2-close").lines ?? [];
-/** A picture to each half: Ruth steps out of the cell he holds open, and O-5 is behind bars with the book read to her. */
+/** The `i`th two of a scene's lines. */
+const twoOf = (lines: readonly StoryLine[], i: number): EndingSays => {
+  const [first, second] = lines.slice(i * 2, i * 2 + 2).map(lineOf);
+  return [first!, second!];
+};
+/**
+ * A picture to each half: Ruth steps out of the cell he holds open, and O-5 is behind bars with the book read to her. A
+ * run that ended on another boss has that one in the cage beside them, for both, and no word of O-5 (2026-12-24).
+ */
 const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"].map((panel, i) => {
-  const [first, second] = CLOSING_LINES.slice(i * 2, i * 2 + 2).map(lineOf);
-  return [{ when: [], panel, says: [first!, second!] satisfies EndingSays }];
+  const own = { when: [], panel, says: twoOf(CLOSING_LINES, i) };
+  const [first, ...rest] = [...SHUTS.map(({ flag, close }) => ({ when: [{ cond: "flag" as const, flag, set: true }], panel: `scene/${close}`, says: twoOf(sceneOf(close).lines ?? [], i) })), own];
+  return [first!, ...rest];
 });
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------------
@@ -357,7 +375,7 @@ function boardLead(key: string, kind: LeadKind, target: CaseId): LeadDef {
 }
 
 const COLD_OPENS = nonEmpty(actTwoCasesOf("open"), "Act 2's cold opens");
-const BOSS = nonEmpty(actTwoCasesOf("boss"), "Act 2's boss")[0];
+const [BOSS, ...OTHER_BOSSES] = nonEmpty(actTwoCasesOf("boss"), "Act 2's boss");
 
 const LEADS: readonly [LeadDef, LeadDef, LeadDef] = [
   boardLead("middle", "midpoint", nonEmpty(actTwoCasesOf("middle"), "Act 2's middle room")[0]),
@@ -365,12 +383,14 @@ const LEADS: readonly [LeadDef, LeadDef, LeadDef] = [
   boardLead("street", "street", COLD_OPENS[0]),
 ];
 
-/** Act 2 (story 7.2): the cold opens the plan's first row deals one of, the boss, its opening and its closing. */
+/** Act 2 (story 7.2): the cold opens the plan's first row deals one of, the bosses a run is dealt one of, its opening and its closing. */
 const ACT_DEF: ActDef = {
   act: ACT,
   name: "The Offices",
   coldOpens: COLD_OPENS,
   boss: { variants: [], fallback: BOSS },
+  // A run saved before 2026-12-24 was dealt none of them and goes on with the one above, as act one's.
+  others: { bosses: OTHER_BOSSES.map((fallback) => ({ variants: [], fallback })) },
   midpoint: LEADS[0].id,
   elites: [LEADS[1].id],
   pool: [],

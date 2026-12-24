@@ -7,6 +7,7 @@
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { classWords, firstMark, warningWords } from "./skin/day_one.ts";
 import { scp2006ShutIn } from "./skin/shut_in_2006.ts";
+import { scp1471ShutIn } from "./skin/shut_in_1471.ts";
 import { scp939ShutIn } from "./skin/shut_in_939.ts";
 
 /** The paintings there are, each file's address by its page's key. */
@@ -25,6 +26,7 @@ export const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly
   [DAY_ONE]: { page: "scene/a3-end-morning", drawn: firstMark },
   "scene/a1-close-939": { page: "scene/a1-close", drawn: scp939ShutIn },
   "scene/a1-close-2006": { page: "scene/a1-close", drawn: scp2006ShutIn },
+  "scene/a2-close-1471": { page: "scene/a2-close", drawn: scp1471ShutIn },
 };
 
 /** What the game writes over a painting: a painter leaves those places empty. */

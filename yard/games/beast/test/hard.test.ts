@@ -97,7 +97,7 @@ describe("the blows on Hard", () => {
   const LATE = LATER.filter((p) => p.oneHand === undefined);
   const blowOf = (key: string) => hardBlowOf(ACT_TWO_PIECES.some((p) => p.key === key) ? 2 : 3, LATER.find((p) => p.key === key)!);
 
-  it("are the same on turn one, and from turn two on the room's more, shared out over a move's hits; at the front gate the Doorman's alone", () => {
+  it("are the same on turn one, and from turn two on the room's more, shared out over a move's hits, or whole on one that lands none yet; at the front gate the Doorman's alone", () => {
     let harder = 0;
     for (const p of LATE) {
       const { blow = 0 } = blowOf(p.key);
@@ -108,7 +108,7 @@ describe("the blows on Hard", () => {
       for (const [i, x] of then.entries()) {
         if (x.hit === 0 || now[i]!.enemy !== x.enemy || now[i]!.times !== x.times) continue;
         harder++;
-        expect(now[i]!.hit - x.hit, `${p.key} ${x.enemy}`).toBe(Math.ceil(blow / x.times));
+        expect(now[i]!.hit - x.hit, `${p.key} ${x.enemy}`).toBe(Math.ceil(blow / Math.max(1, x.times)));
       }
     }
     expect(harder).toBeGreaterThan(LATE.length / 2);
