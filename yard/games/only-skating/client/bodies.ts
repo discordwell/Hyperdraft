@@ -44,6 +44,8 @@ type ByItself = {
   readonly breaks?: string;
   /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
   readonly top: number;
+  /** He holds something up before his head as he stands: where there is no room over that, what he will do stands behind his head. */
+  readonly raises?: true;
 };
 /** One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she is through every trick of hers. */
 type Posed = { readonly posed: true };
@@ -78,7 +80,7 @@ export const BODIES = {
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
   framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.14, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
-  cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
+  cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // Scuff, on a board of her own file's.
@@ -179,6 +181,12 @@ export const fleesBy = (foe: string): { readonly pose: string; readonly ms: numb
 export const fallsFor = (foe: string): number => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(row.falls);
+};
+
+/** Whether a foe holds something up before his head as he stands (`ByItself`). */
+export const raisesOf = (foe: string): boolean => {
+  const row = whoseBody(foe), body: Body | null = row && BODIES[row.body];
+  return body !== null && !body.posed && body.raises === true;
 };
 
 /** What a foe wears, as it is heard where he is struck and as he lies (`ByItself`); nothing for one who stands in no body of his own. */

@@ -15,6 +15,7 @@
 //
 // Pure: the same box, foes and place give the same layout.
 
+import { raisesOf } from "../bodies.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { HandRules } from "../hand-row.ts";
@@ -295,6 +296,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
   const part = foesPart(box.size.w), over = (uid: number): number => (low.has(uid) ? underCorner(W, true) : 0) + room;
   const asking = new Set(foes.filter((f) => f.asks === true).map((f) => f.uid));
+  const raises = new Set(foes.filter((f) => raisesOf(f.enemy)).map((f) => f.uid));
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);
 
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
@@ -327,9 +329,11 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const headOf = (p: (typeof placed)[number]): number => p.contact - p.drawn * crest.get(p.uid)! * heads.get(p.uid)!;
   const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(headOf(p), kerb.y - AT_FEET))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + room : onHead[i]!]));
-  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, if nobody's stands there. */
+  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, if nobody's stands there; behind it for one who holds something up before it. */
   const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
-    const y = intentY.get(p.uid)!, x = p.x - HEAD_SIDE * p.drawn - OVER_HEAD.half, before = Math.max(part.from - OVER_HEAD.half, ...order.filter((o) => o.x < p.x).map((o) => o.x + OVER_HEAD.half));
+    const y = intentY.get(p.uid)!, behind = p.x + HEAD_SIDE * p.drawn + OVER_HEAD.half;
+    if (y > headOf(p) + 2 && raises.has(p.uid) && behind + OVER_HEAD.half <= Math.min(W - PHONE.edge, ...order.filter((o) => o.x > p.x).map((o) => o.x - OVER_HEAD.half))) return { x: Math.round(behind), y, starts: true };
+    const x = p.x - HEAD_SIDE * p.drawn - OVER_HEAD.half, before = Math.max(part.from - OVER_HEAD.half, ...order.filter((o) => o.x < p.x).map((o) => o.x + OVER_HEAD.half));
     return y > headOf(p) + 2 && x - OVER_HEAD.half >= before ? { x: Math.round(x), y, ends: true } : { x: Math.round(p.x), y };
   };
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.

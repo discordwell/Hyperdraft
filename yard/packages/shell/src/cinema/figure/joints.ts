@@ -3,7 +3,7 @@
 // so that such a file is one like any other from there on (read.ts). What it has to say of that stands in its scene's
 // `extras.figure`: `holds`, the joint that has hold of what it carries; `hangs`, what swings on a joint (hangs.ts);
 // `crouch`, how much his hips sink in what he does (read.ts `Figure`); `hinge`, what is joined to a thing he carries by a pin
-// and goes wherever that goes (hinge.ts); `curls`, his fingers; `faces`, how the joints of his face make one (faces.ts).
+// and goes wherever that goes (hinge.ts); `curls`, his fingers; `faces`, how the joints of his face make one (features.ts).
 
 import * as THREE from "three";
 
