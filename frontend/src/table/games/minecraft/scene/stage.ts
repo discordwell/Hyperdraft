@@ -206,6 +206,16 @@ const numbers = new WeakMap<Fig, number>();
 let figures = 0;
 const numberOf = (fig: Fig) => numbers.get(fig) ?? (numbers.set(fig, ++figures), figures);
 
+/** The sky behind the land at such an hour, its sun or moon so far on its way. */
+export function paintBackdrop(canvas: HTMLCanvasElement, { hour, station }: Pick<View, 'hour' | 'station'>, places: Places): void {
+  const { w, h, phone } = places, { x, y, r } = places.sun(station);
+  const cloud = (list: number[][]) => list.map(([x, y, wide, seed]) => [x * w, y, wide, seed]);
+  paintSky(canvas, w, h, SKY[hour], {
+    px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
+    clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
+  });
+}
+
 export class Stage {
   private painter: Painter | null;
   private worker: Worker | null = null;
@@ -1268,13 +1278,7 @@ export class Stage {
     if (key === this.skyKey) return;
     this.skyKey = key;
     this.sheet ^= 1;
-    const { w, h, phone } = places;
-    const { x, y, r } = places.sun(view.station);
-    const cloud = (list: number[][]) => list.map(([x, y, wide, seed]) => [x * w, y, wide, seed]);
-    paintSky(this.skyCanvas[this.sheet], w, h, SKY[view.hour], {
-      px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
-      clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
-    });
+    paintBackdrop(this.skyCanvas[this.sheet], view, places);
     this.skyCanvas[this.sheet].style.opacity = '1';
     this.skyCanvas[this.sheet ^ 1].style.opacity = '0';
   }

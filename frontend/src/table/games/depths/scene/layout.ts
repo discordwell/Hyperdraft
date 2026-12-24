@@ -99,6 +99,8 @@ const STAYS = 1.35, AND = 2;
 /** At so many places along her row a gap is looked for; and by so many of her lengths she eases aside. */
 const STEPS = 18, EASES = [0, -0.07, 0.07, -0.14, 0.14, -0.22, 0.22, -0.32, 0.32];
 
+/** So far to the depth that a first tap points at a boat is drawn, and there her numbers lie. */
+export const ON_ITS_WAY = 0.4;
 /** The torpedo looks this far out of her tube: it is seen as well, right across the water. */
 const tip = (m: Metrics): number => (m.phone ? 12 : 30);
 /** The height of an ordinary number. */

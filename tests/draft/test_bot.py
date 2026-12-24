@@ -4,6 +4,8 @@ from __future__ import annotations
 import random
 from itertools import count
 
+import pytest
+
 from src.ai.draft import combat, quick, registry, sure
 from src.ai.draft.bot import LEVELS
 from src.ai.draft.player import Player
@@ -177,3 +179,39 @@ def test_two_fives_go_together_or_not_at_all():
     for seed in (1, 2, 3):
         move = Player(0, "hard", random.Random(seed)).move(s.g)
         assert move[0] == "attack" and len(both & set(move[1])) != 1
+
+
+def test_no_body_is_given_up_for_life_that_is_not_needed_yet():
+    """Seen by a critic on 2026-12-24: at 9 life Hard gave up Ravenous Chupacabra, who was about to hit for 2, and then its
+    unhurt Baloth for 4 life each. The Baloth can do that on the day it is needed; from there, waiting won twice as often."""
+    s = Scene(mine=("Restoration Angel", "Loxodon Warhammer"), theirs=("Ravenous Chupacabra", "Ravenous Baloth", "Tireless Tracker"), life=23, their_life=9)
+    angel, hammer = s.id("Restoration Angel"), s.id("Loxodon Warhammer")
+    s.g.obj[hammer].att, s.g.obj[angel].tapped = angel, True
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    D.apply(s.g, ("attack", (s.id("Ravenous Chupacabra"), s.id("Ravenous Baloth"))))
+    s.waits = False
+    them = Player(1, "hard", random.Random(3))
+    while s.g.active == 1:
+        D.apply(s.g, them.move(s.g) if s.g.ask.seat == 1 else ("block", ()) if s.g.ask.kind == "block" else D.PASS)
+    assert s.g.life == [17, 9] and s.zone("Ravenous Baloth") == s.zone("Ravenous Chupacabra") == "bf"
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_body_is_given_up_for_life_when_that_saves_the_match_or_the_body_is_lost_anyway(level):
+    """Six fly in at 5 life: the Baloth buys the turn. And the Gnomes that die in a fight give their life first."""
+    s = Scene(mine=("Keiga, the Tide Star+1",), theirs=("Ravenous Baloth",), their_life=5)
+    D.apply(s.g, D.PASS)
+    D.apply(s.g, ("attack", (s.id("Keiga, the Tide Star"),)))
+    them = Player(1, level, random.Random(3))
+    while s.g.over is None and s.g.active == 0:
+        D.apply(s.g, them.move(s.g) if s.g.ask.seat == 1 else D.PASS)
+    assert s.g.over is None and s.g.life[1] == 3
+    s = Scene(mine=("Vorstclaw",), theirs=("Bottle Gnomes",), their_life=20)
+    D.apply(s.g, D.PASS)
+    D.apply(s.g, ("attack", (s.id("Vorstclaw"),)))
+    D.apply(s.g, ("block", ((s.id("Bottle Gnomes"), s.id("Vorstclaw")),)))
+    while s.g.over is None and s.g.active == 0:
+        D.apply(s.g, them.move(s.g) if s.g.ask.seat == 1 else D.PASS)
+    assert s.g.life[1] == 23

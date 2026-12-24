@@ -21,7 +21,7 @@ import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
 import { LOWEST, covers, nameAt, spread, tall, type Box, type Ringed, type Tags } from './scene/crowd';
 import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
-import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
+import { Berths, ON_ITS_WAY, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Errand, type Held, type Pose, type View } from './scene/stage';
 import { Again, Chart, Disc, Eye, Guard, Loss, Paid, Pennant, Plate, To, Wreck } from './signs';
@@ -95,10 +95,13 @@ function useSpread(play: P, root: React.RefObject<HTMLElement>, stage: React.Ref
   useLayoutEffect(() => {
     again.current = () => {
       const taken: Box[] = [{ x: m.purse.right / 2, y: (m.purse.top + m.H) / 2, w: m.purse.right, h: m.H - m.purse.top }, ...(m.lies ? [{ x: m.W / 2, y: (m.hand + m.H) / 2, w: m.W - 380, h: m.H - m.hand + 12 }] : [])]; // the hand reaches up to Crush there
+      const word = held?.depth == null ? undefined : root.current?.querySelectorAll<HTMLElement>('.dp-depth-name')[held.depth]; // where it goes to
+      if (word) taken.push({ x: word.offsetLeft + word.offsetWidth / 2, y: word.parentElement!.offsetTop + word.offsetTop, w: word.offsetWidth, h: word.offsetHeight });
       const rank = (id: string) => (id === held?.id ? 0 : focus?.has(id) ? 1 : 2), signs = new Map<string, HTMLElement>();
       const all = [...boats.filter((b) => b.id !== held?.id || !held.lies), ...(held?.lies ? [held.lies(play.pointer.current.x)] : [])].flatMap((b): Tags[] => {
         const thing = held?.launches && b.id === held.id ? root.current?.querySelector<HTMLElement>('.dp-ghost') : play.el(`thing:${b.id}`), tags = thing?.querySelector<HTMLElement>('.dp-tags');
-        const at = b.id === held?.id && held.lies ? b : stage.current?.berth(b.id);
+        const from = b.id === held?.id && held.lies && !held.pulled && !held.sent ? boats.find((o) => o.id === b.id) : undefined; // a tap shows it on its way
+        const at = from ? { x: mix(from.x, b.x, ON_ITS_WAY), y: mix(from.y, b.y, ON_ITS_WAY) } : b.id === held?.id && held.lies ? b : stage.current?.berth(b.id);
         if (!thing || !tags || !at) return [];
         signs.set(b.id, tags);
         return [{ b, at, w: tags.offsetWidth, h: tags.offsetHeight, tall: thing.offsetHeight, grip: thing.offsetWidth, rank: rank(b.id) }];
@@ -621,7 +624,7 @@ function Look({ card, off }: { card: Card; off: boolean }) {
   return (
     <>
       <span className="dp-look" data-off={off ? '' : undefined} data-say={`Looking costs ${card.look ?? 0} Sonar.`}><Plate is="sonar">{card.look ?? 0}</Plate></span>
-      {card.kind === 'dark' && card.paid && <Paid of={card.paid} data-say="What they paid for it." />}
+      {card.kind === 'dark' && card.paid && <Paid of={card.paid} />}
     </>
   );
 }

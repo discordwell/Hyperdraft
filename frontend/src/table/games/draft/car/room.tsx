@@ -4,7 +4,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Colour } from '../../../magic';
-import { drawCountry, grainSheet, vgrad } from './land';
+import { drawCountry, grainSheet, isPainted, paintedOr, vgrad } from './land';
 import './car.css';
 
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,40 +59,56 @@ function tick(now: number) {
   views.forEach((v) => { if (v.row === row && v.pane.dataset.lit !== '0') paint(v, journey); });
 }
 
-function Country({ of }: { of: Colour }) {
+/** `onStands`: it is painted, and in the window. */
+function Country({ of, onStands }: { of: Colour; onStands: (of: Colour) => void }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = own.current!, pane = canvas.closest<HTMLElement>('[data-pane]')!;
     const row = pane.closest<HTMLElement>('[data-panes]') ?? pane.parentElement!;
     const view: View = { of, canvas, pane, x: 0, u: 0.5, row: pane.closest('[data-window]') ?? row };
-    const look = () => {
+    let asked: ReturnType<typeof paintedOr> | null = null, stood = false;
+    const draws = () => {
       view.x = placeIn(pane, document.body).x - placeIn(row, document.body).x;
       view.u = Math.max(0, Math.min(1, view.x / Math.max(1, row.clientWidth))); // one that stands in a text may begin a little before its row
       paint(view, journey);
     };
+    const comes = () => {
+      stood = true;
+      draws();
+      onStands(of);
+      if (quiet()) return;
+      views.add(view);
+      ticking ||= requestAnimationFrame(tick);
+    };
+    const look = () => {
+      if (!canvas.clientWidth) return; // nobody sees it
+      if (stood) return draws();
+      asked ??= paintedOr(of, comes);
+      if (asked === true) comes();
+    };
     look();
     const watch = new ResizeObserver(look);
     watch.observe(canvas);
-    if (!quiet()) {
-      views.add(view);
-      ticking ||= requestAnimationFrame(tick);
-    }
-    return () => { watch.disconnect(); views.delete(view); };
-  }, [of]);
+    return () => {
+      if (typeof asked === 'function') asked();
+      watch.disconnect();
+      views.delete(view);
+    };
+  }, [of, onStands]);
   return <canvas ref={own} />;
 }
 
 /** `of`: the country in it, null while it is shuttered. `blind`: down, or half down where it would come down. */
 export function Pane({ of, blind = false, style, children }: { of: Colour | null; blind?: boolean | 'half'; style?: CSSProperties; children?: ReactNode }) {
-  const [seen, setSeen] = useState(of);
+  const [seen, setSeen] = useState(of), [stood, setStood] = useState(() => (of && isPainted(of) ? of : null)); // the shutter stays down until its country is painted
   useEffect(() => { // another country: the shutter falls, and opens on it
     if (of === null || of === seen) return;
     const timer = setTimeout(() => setSeen(of), seen ? 170 : 0);
     return () => clearTimeout(timer);
   }, [of, seen]);
   return (
-    <span className="dr-pane" data-pane="" data-of={of ?? undefined} data-lit={!of || blind === true ? 0 : blind ? 0.45 : 1} data-blind={blind === true ? '' : blind || undefined} data-shut={of === null || of !== seen ? '' : undefined} style={style}>
-      <i className="dr-glass">{seen && <Country of={seen} />}<i className="dr-blind" /><i className="dr-shutter" /></i>
+    <span className="dr-pane" data-pane="" data-of={of ?? undefined} data-lit={!of || blind === true ? 0 : blind ? 0.45 : 1} data-blind={blind === true ? '' : blind || undefined} data-shut={of === null || of !== seen || stood !== seen ? '' : undefined} style={style}>
+      <i className="dr-glass">{seen && <Country of={seen} onStands={setStood} />}<i className="dr-blind" /><i className="dr-shutter" /></i>
       {children}
     </span>
   );

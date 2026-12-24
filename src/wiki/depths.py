@@ -200,7 +200,7 @@ MANUAL = (
     ("signs", "The signs", (
         "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",
         "On a boat: {{plate}}how much hull it has left, and the water in it is what it has lost. {{head}}its power. {{ready}}With a gold edge it can fire now. "
-        "{{sand}}Under a sandglass it was launched this turn, and waits for the next. {{hollow}}Hollow, it has fired. A Flagship burns once more than half its hull is gone. With less than a quarter left it hangs by the bow, and smoke or air streams out of it.",
+        "{{sand}}Under a sandglass it was launched this turn, and waits for the next. {{hollow}}Hollow, it has fired.",
         "Who sees it: {{open}}they see your boat, {{shut}}they see only a shadow. On a shadow of theirs {{glass}}is what a look costs, and {{torn}}the torn corner says what they paid for it.",
         "What will come of it: {{to}}stands between what is and what will be, {{skull}}means that a boat sinks. {{dashed}}Dashed is what may come of it, if another boat steps in. "
         "{{depths}}is what a shot loses on its way. {{again}}Nothing has happened yet: one more tap there does it.",

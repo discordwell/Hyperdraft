@@ -12,7 +12,7 @@
     "under": {"Between them its mounts": "The mounts of a robot", "Over a workshop a sign says when": "Over a workshop: when the number in the ring comes true", "What waits for their next turn is grey": "Over a workshop: when the number in the ring comes true"},
     "signs": {
       "[blade 3]": ["Its power"], "[tired 3]": ["Its power while it is exhausted"], "[slot free]": ["A free one"], "[slot weapon]": ["One with a weapon or a gadget"], "[slot armour]": ["One with armour"], "[slot lost]": ["One that is about to lose its part"],
-      "[ring 8 5]": ["The number in the ring is what will be left"], "[back]": ["In their next turn, if all of them attack and your ready robots block"], "[crate 20]": ["Cards in a deck"], "[rotor]": ["It is a drone’s number"],
+      "[ring 8 5]": ["The number in the ring is what will be left"], "[back]": ["In their next turn, if all of them attack and your ready robots block"], "[most 5]": ["So much is left, or less"], "[crate 20]": ["Cards in a deck"], "[rotor]": ["It is a drone’s number"],
       "[dash]": ["It can attack in the turn it is built"], "[shoots]": ["It attacks from home, and nothing hits back"], "[needle]": ["It hits the chassis, past every part"], "[rooted]": ["It never attacks"], "[lock]": ["It can neither attack nor block"],
       "[hit -2]": ["Each hit on it is so much smaller"], "[hit 0]": ["One hit does nothing"], "[sheds]": ["One of its own parts comes off"], "[moves]": ["Parts go to another robot"], "[heap 0]": ["Parts out of the yard cost nothing"],
       "[mount 0]": ["It takes no mount"], "[price +1]": ["Something costs more"], "[again x2]": ["A program runs twice more"]

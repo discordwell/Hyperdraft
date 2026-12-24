@@ -264,16 +264,23 @@ class Thinker:
         """Those of the answers to the shot under way that its Flagship outlives best: after how many of the same deals is the rest of this
         very turn a sure win for the shooter? To play on does not show it: the quick player fires as it comes, and a person counts what is
         left of the Flagship. On 2026-12-24 Hard let a 4 and a 1 through at 8 hull, with two boats beside it that could have taken them."""
-        lost = [0] * len(listed)
-        for n in range(1, DEALS + 1):
+        lost, whole, over = [0] * len(listed), 0, [False]
+
+        def out() -> bool:  # asked only while a win is looked for: a Flagship that is out of reach costs next to nothing
+            over[0] = over[0] or late()
+            return over[0]
+
+        while whole < DEALS:
             world = self.world(sea)
-            for i, move in enumerate(listed):
-                lost[i] += self._lost(world, move, late)
+            fell = [self._lost(world, move, out) for move in listed]
+            if over[0]:  # the answers looked into last would seem the safer ones
+                break
+            whole, lost = whole + 1, [k + int(gone) for k, gone in zip(lost, fell)]
             behind = [k - min(lost) for k in lost]
             clear = max(lost) == 0 or max(behind) >= DEALS // 6 and not any([1 < k < DEALS // 6 for k in behind])
-            if late() or n >= DEALS // 3 and clear:
+            if whole >= DEALS // 3 and clear:
                 break
-        return [move for move, k in zip(listed, lost) if k <= min(lost) + n // 16]
+        return [move for move, k in zip(listed, lost) if k <= min(lost) + whole // 16]
 
     def _lost(self, sea: Sea, answer: Move, late: Callable[[], bool]) -> bool:
         after = sea.copy()

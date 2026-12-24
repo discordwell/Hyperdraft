@@ -167,6 +167,8 @@ export interface GameModule<B extends Board = Board> {
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
+  /** Whether `DoorTop` goes on with this run: a match of it left standing is then not offered a second time beside it. */
+  keepsRun?: (run: string) => boolean;
   /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
    * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text. Default: nothing, all of it is told. */
   says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'line' | 'text')[];
