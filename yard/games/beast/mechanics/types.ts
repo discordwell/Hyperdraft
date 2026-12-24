@@ -453,17 +453,18 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still.
+ * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
+ * egg is one of them from then on (index.ts `layEgg`); their n is read by nobody.
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betAhead` n: the same bet, and won it also puts bars up as the next
@@ -970,6 +971,10 @@ export type FoeState = {
   away?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
+  /** The times it has halved, an egg each time: its push is halved as often (cage/foes/scp_3199.ts). */
+  halved?: number;
+  /** It is still an egg (cage/foes/scp_3199.ts). */
+  egg?: true;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
   /** It slips a door in this room (`CaseData.slips`). */
@@ -1032,6 +1037,8 @@ export const ACT_KINDS = [
   "leaves",
   "winds",
   "windsLong",
+  "lays",
+  "hatches",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

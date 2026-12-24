@@ -165,6 +165,8 @@ export type Foe = {
    * where `says` is of more than this.
    */
   readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
+  /** The move it shows each turn, by name, where its own rule and no order picks it. */
+  readonly picks?: (x: FoeCtx) => string;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => SizedAttack;
   /** Before its move; true when this is in its move's place. */

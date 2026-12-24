@@ -202,6 +202,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
   // The act's second boss (2026-12-24), alone. It says nothing of its own.
   { key: "a2_boss_1471", scene: "a2-boss-1471", kind: "boss", things: ["scp_1471"] },
+  // The third (2026-12-24): one of them as it opens.
+  { key: "a2_boss_3199", scene: "a2-boss-3199", kind: "boss", things: ["scp_3199"] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
@@ -221,6 +223,7 @@ export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
 /** The act's bosses besides O-5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, and the scene the act then closes on. */
 export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string } | undefined>> = {
   a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471" },
+  a2_boss_3199: { who: "SCP-3199", flag: flagId(`${PREFIX}scp_3199_shut_in`), close: "a2-close-3199" },
 };
 const SHUTS = Object.values(SHUT_IN).flatMap((x) => (x === undefined ? [] : [x]));
 

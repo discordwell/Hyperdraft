@@ -295,6 +295,27 @@ function call(es: EncSim, s: CageState, n: number): void {
 }
 
 /**
+ * A thing lays an egg (cage/foes/scp_3199.ts): half of all it has goes into another of its kind, right behind it in the
+ * row, which takes its first move next turn. The nerve they have left between them stays what it was, but that nothing
+ * loose is ever at 0, so the last point of it is on both.
+ */
+function layEgg(es: EncSim, s: CageState, by: EnemyUid): void {
+  const at = es.enc.enemies.findIndex((e) => e.uid === by);
+  const e = es.enc.enemies[at]!;
+  const me = s.foes![by]!;
+  const half = e.maxHp / 2;
+  const left = Math.floor(e.hp / 2);
+  e.maxHp = half;
+  e.hp -= left;
+  me.halved = (me.halved ?? 0) + 1;
+  s.written++;
+  const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left), at: at + 1 });
+  s.arrived[key(egg)] = es.enc.turn;
+  s.foes![egg] = { ask: me.ask, halved: me.halved, egg: true };
+  cagePort(es, null).sign({ foe: by, kind: "lays", on: { thing: egg } });
+}
+
+/**
  * The things one word of a card acts on: the one it is aimed at, unless a thing's own rule sends the card elsewhere
  * (cage/foes `reaches`; 2026-12-22), on others, on more or on none, and none it misses (`misses`). Read once a card, as it is aimed, and kept until it is
  * done. A word that is not aimed acts once whatever the aim, as does every word of a card nothing sends on.
@@ -319,7 +340,7 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
 }
 
 /** A thing and its rule, where it has the one asked for. That is looked up before the point is made: every read of a thing's hit asks here. */
-const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "puts" | "blow" | "acts" | "after"): ReturnType<typeof foeAt> => {
+const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "puts" | "picks" | "blow" | "acts" | "after"): ReturnType<typeof foeAt> => {
   const own = cageOf(s).foes?.[foe];
   return own === undefined || FOES[own.ask]?.[k] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe);
 };
@@ -333,6 +354,8 @@ const FOE_RULES: FoeRules = {
   move: (es, s, foe, picked) => {
     // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
     if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
+    const own = askedOf(es, s, foe, "picks");
+    if (own?.foe.picks !== undefined) return moveNamed(es, foe, own.foe.picks(own.x));
     const a = askedOf(es, s, foe, "puts");
     return a?.foe.puts?.when(a.x) === true ? moveNamed(es, foe, a.foe.puts.move) : picked;
   },
@@ -577,6 +600,12 @@ export const cage: Mechanic = {
       if (ev === "winds" || ev === "windsLong") {
         // It changes nothing: the blow it says is a move of its own, next turn's or the one after.
         if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n: woundNow(es, by, ev === "winds" ? 1 : 2, n) });
+        return;
+      }
+      if (ev === "lays") return layEgg(es, st, by!);
+      if (ev === "hatches") {
+        delete st.foes![by!]!.egg;
+        pointOf(es, st).port.sign({ foe: by!, kind: "hatches", on: { thing: by! } });
         return;
       }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
