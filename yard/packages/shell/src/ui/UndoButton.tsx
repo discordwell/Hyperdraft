@@ -67,8 +67,8 @@ const LOOK: CSSProperties = { display: "inline-flex", flexDirection: "column", a
 /** How long a press stands on UNDO before the way back opens (ui/WayBack.tsx), and how far it may move meanwhile. */
 const HOLD_MS = 350, SLOP = 10;
 
-/** Opens the way back by a hold, a right click, the small arrow in the button's corner, or an arrow key on the button; a short press is UNDO's own. */
-function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave" | "onContextMenu" | "onKeyDown"> & { /** Whether the press this click ends has opened it. */ readonly opened: () => boolean; readonly open: (by: HTMLElement) => void } {
+/** Opens the way back by a hold, a right click, the small arrow in the button's corner, or an arrow key on the button; a short press is UNDO's own. For a button a game draws itself too. */
+export function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave" | "onContextMenu" | "onKeyDown"> & { /** Whether the press this click ends has opened it. */ readonly opened: () => boolean; readonly open: (by: HTMLElement) => void } {
   const store = useStore();
   const press = useRef<{ readonly x: number; readonly y: number; readonly off: () => void } | null>(null);
   const did = useRef(false);
@@ -112,8 +112,12 @@ function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPoi
   };
 }
 
-/** The small arrow, in the button's lower right corner, where it takes no room of the button's: a press on it opens the way back. */
-const ARROW = 14;
+/** The small arrow, in the button's lower right corner, where it takes no room of the button's, or where the game's sheet puts it (`[data-way-arrow]`): a press on it, or this near, opens the way back. */
+const NEAR = { x: 5, y: 7 } as const;
+const onArrow = (e: MouseEvent<HTMLButtonElement>): boolean => {
+  const at = e.currentTarget.querySelector("[data-way-arrow]")?.getBoundingClientRect(), k = e.currentTarget.getBoundingClientRect().width / Math.max(1, e.currentTarget.offsetWidth);
+  return at !== undefined && e.clientX > at.left - NEAR.x * k && e.clientX < at.right + NEAR.x * k && e.clientY > at.top - NEAR.y * k && e.clientY < at.bottom + NEAR.y * k;
+};
 
 /** What makes a button an UNDO: spread `button` on it and draw `arrow` last in it. `on`: a press does something; `none`: nothing goes back any more. */
 export type UndoPress = { readonly on: boolean; readonly none: boolean; readonly button: ButtonHTMLAttributes<HTMLButtonElement>; readonly arrow: (style?: CSSProperties) => ReactNode };
@@ -133,9 +137,7 @@ function usePress({ line, first = false, tip: opts = {} }: OwnUndo = {}): UndoPr
   const tip = useTip({ title: "Undo", line: line ?? undoLine(store.undoLeads(), store.nothingToUndo()), key: undoKey(), ...(way ? { opens: "Hold it for the whole way back." } : {}) }, opts);
   const onClick = (e: MouseEvent<HTMLButtonElement>): void => {
     if (opened()) return;
-    const r = e.currentTarget.getBoundingClientRect(), k = r.width / Math.max(1, e.currentTarget.offsetWidth);
-    const small = way && e.detail > 0 && !phone && r.right - e.clientX < ARROW * k && r.bottom - e.clientY < ARROW * k;
-    if (none || small) open(e.currentTarget);
+    if (none || (way && e.detail > 0 && !phone && onArrow(e))) open(e.currentTarget);
     else store.send({ kind: "undo" });
   };
   // A finger's hold opens the way back in place of the words, which it says itself; with nothing to go to, the words say why.

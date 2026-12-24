@@ -724,7 +724,7 @@ describe("the bodies out of files", () => {
 
   // Regression (filmed 2026-12-24): his train and his broken rod went a twentieth of his height into the floor, so that he was laid that far over it, on nothing.
   it("lets Lord Alabaster go down on his knees and hands with his train and his rod on the floor, for good and to get up again", async () => {
-    const row = WHOSE.lord!, body: Body = BODIES[row.body];
+    const row = WHOSE["lord"]!, body = BODIES[row.body] as Extract<Body, { readonly falls: unknown }>;
     for (const back of [false, true]) {
       const { root, animate } = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes: { ...STRIKES, ...body.strikes } });
       for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {

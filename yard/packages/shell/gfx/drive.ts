@@ -20,6 +20,7 @@ import type { ControlsRead, WaysBack } from "./controls.ts";
 import { controlsRead, neitherDrawn, wayIn, wayWords } from "./controls.ts";
 import type { Finger } from "./input/finger.ts";
 import { ACT_MS, tap } from "./input/finger.ts";
+import { holding } from "./holding.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -118,6 +119,8 @@ export const DESK: By = { kind: "desk" };
 
 /** How long a finger rests on a drop target before it lifts: long enough that the browser reads no fling. */
 const REST_MS = 150;
+/** The steps of a drag, and after how many of them what is dragged is in the air. */
+const STEPS = 12, LIFTED = 3;
 
 /**
  * A tap on the first element `sel` names (or the `nth`, the last at -1), where it is seen (`seenPoint`), brought into its scroller's view first as a
@@ -352,14 +355,20 @@ async function make(page: Page, key: string, g: One, by: By, first: boolean): Pr
       // it lifts, as a hand placing a card does: a finger lifted while still moving is a fling to Chromium, and the
       // next tap only stops the fling and is never a click (END TURN tapped after three such drops did nothing).
       await by.finger.down(a);
-      for (let i = 1; i <= 12; i++) await by.finger.move({ x: a.x + ((to.x - a.x) * i) / 12, y: a.y + ((to.y - a.y) * i) / 12 });
+      let end = to;
+      for (let i = 1; i <= STEPS; i++) {
+        if (i === LIFTED + 1) end = await holding(page, to);
+        await by.finger.move({ x: a.x + ((end.x - a.x) * i) / STEPS, y: a.y + ((end.y - a.y) * i) / STEPS });
+      }
       await page.waitForTimeout(REST_MS);
-      await by.finger.move(to);
+      await by.finger.move(await holding(page, to));
       await by.finger.up();
     } else {
       await page.mouse.move(a.x, a.y);
       await page.mouse.down();
-      await page.mouse.move(to.x, to.y, { steps: 12 });
+      await page.mouse.move(a.x + ((to.x - a.x) * LIFTED) / STEPS, a.y + ((to.y - a.y) * LIFTED) / STEPS, { steps: LIFTED });
+      const end = await holding(page, to);
+      await page.mouse.move(end.x, end.y, { steps: STEPS - LIFTED });
       await page.mouse.up();
     }
   } else if (by.kind === "touch") throw new Error(`${key}: its only gesture is the key ${g.key}, and a phone has no keys: give it a control a finger presses (the game's gesture table)`);

@@ -144,6 +144,8 @@ export type CountOf =
   | "aimCracked" | "numb"
   /** The Cracked on the foe aimed at; hits of hers on it this turn, 3 for each; the same and 2 for each this fight. 1 for every 8 it is about to hit for. */
   | "aimCracks" | "metNow" | "metEver" | "aimEights" | "aimFell"
+  /** While she is Soft, the blow the foe aimed at shows for next turn, all its hits together; 0 where it shows none. */
+  | "aimNext"
   /** 1 for every 3 Shell in the cast. Cards played this turn before this one; 1 where this is the first. What this card adds to its 3 and her Might by having been played this turn: twice as much each time. */
   | "castThirds" | "before" | "opens" | "rapped"
   /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 5 Shell she wears, or for every 3. Her health. Foes on the board. */
@@ -216,7 +218,9 @@ export type Rule =
   /** Cracked does not wear off a foe; each past the first makes a hit on it a quarter bigger again. */
   | "unhealed" | "worse"
   /** She cannot moult. */
-  | "riveted";
+  | "riveted"
+  /** Shell still on from last turn stops n for each 1 of it that goes. */
+  | "sets";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };

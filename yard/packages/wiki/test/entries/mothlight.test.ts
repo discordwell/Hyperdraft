@@ -1,3 +1,4 @@
 import { wikiHolds } from "./holds.ts";
 
-wikiHolds("mothlight");
+// The cards no run finds since 2026-12-24.
+wikiHolds("mothlight", ["c:moth_cover", "c:moth_low", "c:moth_flare"]);

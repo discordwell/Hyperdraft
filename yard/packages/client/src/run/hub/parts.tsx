@@ -7,10 +7,12 @@ import { useEffect, useRef } from "react";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
+import type { DrawerKind } from "../../shared/app/store.ts";
 import { isBack, usePace } from "../../shared/app/pace.ts";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
+import { wiki } from "../../shared/wiki/store.ts";
 import { boxOf, officeNow } from "./city.ts";
 import { italicRuns } from "./places.ts";
 
@@ -93,23 +95,24 @@ export function SpeakerFace(props: { readonly speaker: Passage["speaker"]; reado
   );
 }
 
-/** Esc puts away what is open (a dialog over a place) before the place's own keys see it. */
-export function useEscape(active: boolean, close: () => void): void {
+/** Esc puts away what is open (a dialog over a place, `within`: over a drawer's page) before what it lies on sees it. */
+export function useEscape(active: boolean, close: () => void, within: DrawerKind | null = null): void {
   const store = useStore();
   const fn = useRef(close);
   fn.current = close;
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      // What lies open over the page goes first (App.tsx).
-      if (e.key !== "Escape" || store.getSnapshot().drawer !== null) return;
+      // What lies open over it goes first (shared/app/page-keys.ts).
+      const { drawer, wayOpen } = store.getSnapshot();
+      if (e.key !== "Escape" || drawer !== within || wayOpen || wiki.isOpen()) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       fn.current();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [active, store]);
+  }, [active, store, within]);
 }
 
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {
@@ -139,7 +142,7 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
       if (!live) return false;
       const now = clock.now();
       // While he reads his deck beside it, the page waits.
-      if (store.getSnapshot().drawer === null) left -= now - last;
+      if (!store.covered()) left -= now - last;
       last = now;
       if (left > 0) return true;
       live = false;
