@@ -18,6 +18,8 @@ export type Host = {
   /** The next run, as hard as this one. */
   again(): void;
   menu(): void;
+  /** The wiki, over the page: the sign in the corner opens it (play/grid/board/corner.js). */
+  wiki(): void;
   /** Whether sound is on; and the page's own key for it. */
   loud(): boolean;
   sound(on: boolean): void;

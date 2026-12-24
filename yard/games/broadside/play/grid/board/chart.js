@@ -18,7 +18,7 @@ import { beside, between as on, stands } from './flight.js'
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
 export const OPENS = 0.5, RISES = 0.9 // seconds: from the last picture of a fight to his wreck alongside her, and from there up to the map
 const MASS = [1500, 2600, 760], HIM = 0.9, LAST = 1.25, BESIDE = -104, CLEAR = 96 // act by act: how large what she goes toward is; how large he is, and whoever holds the end; how far from her way one lies whom she has broken, on her port side, where he has lain when she cut him open (alongside.js); how far from a stop its courses begin
-const OTHER = 'other' // the ship of the one who is there from the first map on and is the last (the owner, 2026-12-24: "people only really have enough mental capacity for one major villain")
+export const OTHER = 'other' // the ship of the one who is there from the first map on and is the last (the owner, 2026-12-24: "people only really have enough mental capacity for one major villain")
 const FADES = 0.3 // seconds the place she leaves is still there: ./road.css takes it away in them
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -61,7 +61,7 @@ function fires({ engines, burns }, m, shows) {
     `varying float vIn, vI; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(burns[0])}, ${vec(burns[1])}, step(0.5, vIn)), vI), 1.0); }`, { with: { side: T.DoubleSide } }), m.instanceMatrix.count); f.instanceMatrix = m.instanceMatrix; f.frustumCulled = false; f.renderOrder = -11; return f
 }
 /** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. end: how it broke up. */
-function captains(ship, count, end = null) {
+export function captains(ship, count, end = null) {
   const great = CAPTAINS[ship] ?? his, g = end ? lain(great, end) : great.shapes().hull.clone(), m = new T.InstancedMesh(g, flat('him', 'varying vec3 vN, vC; varying float vI; attribute float shows; void main(){ vN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position, 1.0); }',
     `varying vec3 vN, vC; varying float vI; uniform vec3 uSun; ${FLAT} void main(){ vec3 c = lined(back(vC), ${vec(INK.himEdge)}, normalize(vN), uSun, 1.0); gl_FragColor = vec4(mix(${vec(INK.space)}, c, vI), 1.0); }`, { with: { vertexColors: true, side: T.DoubleSide } }), count), O = new T.Object3D()
   g.setAttribute('shows', new T.InstancedBufferAttribute(new Float32Array(count).fill(1), 1)); m.frustumCulled = false; m.renderOrder = -10; m.count = 0; if (!end) m.add(fires(CAPTAINS[ship] ?? his, m, g.attributes.shows))
@@ -163,6 +163,8 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes || dive) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
     /** She goes there in so many seconds, and the ice opens before her (gap.js). near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. what: or what the stop has that she goes to, as `moors` has it, with its key: the eye comes down to that, and it is given back. */
     sails(from, to, seconds, near = null, what = null) { self.now(); self.moors(null); const side = what && makes(what.key, ...to, what); if (side) near = { turn: moor.she.turn, low: () => side.spec }; goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); ice.goes({ from, to, heard }); return side },
+    /** He who held the gap of this act is broken, and those who have followed her go out through it (gap.js). all: it was the last one. */
+    leaves: (all) => ice.leaves(all),
     /** The eye is close to her, as a fight has shown her or as an act begins, and draws back to the whole map in so many seconds. there: called when it has all of it, however it came to that. */
     draws(at, lane, seconds, near, there) { self.now(); if (flies()) return there?.() /* the eye is on its way here already, from another page (flight.js) */; dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn, there } },
     /** The eye has all of the map. */

@@ -8,7 +8,7 @@ import { board } from './lessons.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { bodies, future } from '../board/future.js'
-import { amount, taken } from '../board/signs.js'
+import { amount, boxOf, called, taken } from '../board/signs.js'
 import { answered, turnsOf } from '../board/back.js'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
@@ -100,4 +100,17 @@ test('two guns that hit one side are told as two', () => {
 test('where his armor is passed and what lies in his bay takes the rest, his side says 0', () => {
   const s = step(start(3, 'match.first', 'hard'), 'his:').state; Object.assign(s, { rubble: [], torps: [], foes: [], hand: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1, seal: 0, parts: [], bays: Array.from({ length: 6 }, () => ({ card: 'gun', what: 'gun', hull: 2 })) }); shipIn(s, 'bombers', cell(s, 0, 7)); s.ships.at(-1).on = 'him'
   const [m] = taken(future(rules, s, 1)).marks.filter((q) => q.to === 'him'); assert.deepEqual([m.all, m.n, amount(m)], [4, 0, '0'])
+})
+
+// "rail: 1" stood in the box of a Boarder beside her: the word the program has for her Deck Guard. (Act 2 by hand, 2026-12-24.)
+const boxes = (s) => { const f = future(rules, s, 1); return taken(f).marks.map((m) => [m.place, boxOf(f, m, WORDS, rules.gripped)]) }
+test('whoever brings something to a number is named as a player knows it, a part of hers and the rubble too', () => {
+  const s = board([['boarder', 8, 4, 1]]); s.parts = ['rail']; assert.deepEqual(boxes(s), [['', { title: 'Boarder', lines: ['Deck Guard: 1'], stops: '' }]])
+  for (const id of ['rubble', ...Object.keys(WORDS.parts)]) assert.match(called(id, WORDS), /^[A-Z]/)
+})
+
+// The number of a torpedo that came from behind stood at her bow, and pointed at it said nothing. (Act 2 by hand, 2026-12-24.)
+test('what hits her stern has its number at her stern, what hits her bow at her bow, and its box says what it is', () => {
+  assert.deepEqual(boxes(board([], { torps: [[1, 6, 0]] })), [['stern', { title: 'Stern', lines: ['Torpedo: 3'], stops: '' }]])
+  assert.deepEqual(boxes(board([], { torps: [[12, 6, 2]] })).map(([place]) => place), ['bow'])
 })

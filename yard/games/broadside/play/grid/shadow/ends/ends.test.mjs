@@ -41,4 +41,37 @@ test('He Shuts: no ice comes onto anybody, small or great, nor into a lane where
   const t = match('shuts', [20, 0, 2]), mid = Math.round((t.x + t.him.x) / 2), lane = Array.from({ length: 12 }, (_, i) => (t.y - 6 + i) * W + mid); t.wake = [...t.wake, ...lane]; const open = new Set(lane.map((n) => String(onBoard(t, n % W, Math.floor(n / W))))); let q = t, all = 0
   for (let turn = 1; turn < 6; turn++) { const { next: n, fell: f } = shut(q); for (const c of f) assert.ok(!open.has(c), `turn ${turn}: ${c}`); all += f.length; q = n } assert.ok(all >= 12)
 })
+const asleep = (s) => s.him.shut.map((n) => (typeof n === 'number' ? n : 0)), lies = (s) => B.cells({ shape: 'her', at: [s.him.x, s.him.y], face: s.him.face }).map(([x, y]) => String(onBoard(s, x, y))).sort()
+test('Cold Start: every turn one more of his bays is awake, and until all of them are he lies still in more armor; that he goes then is told the turn before', () => {
+  let s = match('coldstart', [6, 16, 1]); const stood = his(s), armor = (q) => rules.see(q).him.armor.port.armor, more = armor(s); assert.deepEqual(asleep(s).sort(), [1, 2, 3, 4, 5, 6])
+  for (let turn = 1; turn <= 7; turn++) {
+    const told = rules.see(s).him.cone.find((w) => w.by === 0).cells.map(String).sort(), next = quiet(s); assert.deepEqual(told, lies(quiet(next)), `turn ${turn}`)
+    if (turn < 7) { assert.deepEqual([his(next), armor(s)], [stood, more]); assert.deepEqual(asleep(next), asleep(s).map((n) => Math.max(0, n - 1))) } else assert.notDeepEqual(his(next), stood)
+    s = next
+  }
+  assert.ok(armor(s) < more); assert.equal(rules.see(s).him.end.wakes, 0)
+})
+test('Cold Start: a gun in a bay that sleeps is silent, and a ship there stays; from the turn on in which the bay is awake it counts and goes', () => {
+  let s = match('coldstart', [6, 16, 1]), guns = 0, ships = 0
+  for (let turn = 1; turn <= 7; turn++) {
+    const next = quiet(s); s.him.bays.forEach((c, b) => { if (!c) return; const sleeps = asleep(s)[b] > 0
+      if (c.what === 'gun') { assert.equal(rules.see(s).him.bays[b].n > 0, !sleeps, `the gun in bay ${b}, turn ${turn}`); guns++ } else { assert.equal(next.him.bays[b]?.card === c.card, sleeps, `${c.card} in bay ${b}, turn ${turn}`); ships++ } }); s = next
+  }
+  assert.ok(guns && ships)
+})
+test('One Cable: from turn two whoever swings turns the other the same way, who does not go in that turn; both told the turn before', () => {
+  let s = match('onecable', [4, -14, 0]); const faces = (q) => [q.face, q.him.face]
+  s = press(s, 'wheel:1'); const one = quiet(s); assert.deepEqual(faces(one), [0, 0]); const told = rules.see(s).him.cone.map((w) => w.cells.map(String).sort().join()), two = quiet(one)
+  assert.deepEqual(faces(two), [1, 1]); assert.deepEqual(his(two), his(one)); assert.ok(told.includes(lies(two).join()), 'where he is dragged to is among the ways that were told'); assert.notDeepEqual(his(quiet(two)), his(two), 'then he goes again')
+  const early = match('onecable', [4, -14, 0]); early.helm = { by: 1, in: 1 }; assert.deepEqual(faces(quiet(early)), [1, 0], 'in turn one there is no cable yet')
+})
+test('One Cable: he drags her as well, what she ordered comes a turn later, and whoever swings of their own accord is not dragged', () => {
+  const at = () => quiet(match('onecable', [4, -14, 0])); let s = at(); s.him.helm = { by: -1, in: 1 }; s = press(s, 'wheel:1'); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [3, 3, { by: 1, in: 1 }]); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [0, 0, null])
+  s = at(); s.helm = { by: 1, in: 1 }; s.him.helm = { by: -1, in: 1 }; s = quiet(s); assert.deepEqual([s.face, s.him.face], [1, 3])
+})
+test('One Cable: it cuts every small ship on the line between the two, hers and his, and none beside it', () => {
+  const s = quiet(match('onecable', [0, -16, 0])), ship = (q, id, x, y, on = null) => q.ships.push({ id, kind: 'corvette', card: 'corvette', x, y, face: q.face, hull: 2, of: 2, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on, keep: null, bay: null, prey: null, boarded: 0, age: 0, struck: 0 })
+  const far = Math.sign(s.him.y - s.y); ship(s, 801, s.x, s.y + 6 * far); ship(s, 802, s.x + 2, s.y + 6 * far); ship(s.him, 803, s.him.x, s.him.y - 5 * far); ship(s.him, 804, s.him.x - 2, s.him.y - 5 * far); for (const [q, l] of [[s, s.ships], [s.him, s.him.ships]]) for (const p of l) { const [dx, dy] = B.dirs[q.face], a = p.x - q.x, b = p.y - q.y; p.keep = [a * dx + b * dy, b * dx - a * dy] }
+  const { state, events } = rules.step(s, 'end'); assert.deepEqual(events.filter((e) => e.t === 'gone').map((e) => [e.id, e.why]).sort(), [['s801', 'cut'], ['s803', 'cut']]); assert.deepEqual([state.ships.map((p) => p.id), state.him.ships.map((p) => p.id)], [[802], [804]])
+})
 test('a match without such a rule knows nothing of it', () => { const s = match(null, [17, 5, 2]); assert.equal(rules.see(s).him.end, null); assert.equal(s.him.bound, null) })

@@ -33,3 +33,7 @@ export const goesOff = (...sets) => ({ breaks: 1.5, dies: 3.0, heels: 0, big: 1.
 } } })
 /** THE OTHER ONE: he is what she is, and he goes the way she would. His engines fail one after the other while he still comes on; then he lets go from behind: his stern, his middle, wall after wall, and his bow goes on alone. */
 export const fails = { breaks: 1.2, dies: 3.0, heels: 0, cuts: [35, -63, -139], says: 'fails', lets: [1.0, 0.65, 0.3, 0], goes: [V(96, 0, 0), V(26, 0, 0), V(-8, 0, 0), V(-54, 0, 0)], engines: (i, t) => { const u = t - 0.08 - 0.25 * i; return u < 0 ? 1 : u < 0.28 ? (Math.sin(u * 60 + i) > -0.2 ? 0.7 : 0.1) : 0 } }
+/** COLD START: what woke bay by bay goes out the same way, and he breaks when he is dark. His stern lets go first, and then the middle of him from his bow. Plain for now (letter 48 of the lead, 24 December 2026: "it is made beautiful afterwards") */
+export const cools = { breaks: 1.8, dies: 3.0, heels: 0.15, cuts: [35, -63], says: 'fails', lets: [0.5, 0] }
+/** ONE CABLE: the load comes off all at once. He heels over to the side on which it pulled and parts right before his drum, and his bow goes first */
+export const parts = { breaks: 1.4, dies: 2.8, heels: 0.5, cuts: [35, -63], says: 'fails', lets: [0, 0.4] }
