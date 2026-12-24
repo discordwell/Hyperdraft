@@ -191,6 +191,7 @@ page's foot, and the tail at the right, which is RIDE ON.
 | The place, when she lands | in the place's sign where it is the same for every landing, else on that strip | a plaster and a splash; on a strip the thing |
 | A hit back by the place or by the man she lands on | on that strip | the sign of a hit |
 | A card or a part of hers that asks for it | on the tail, or on that strip | its picture, round |
+| A blessing that asks for it | on that strip | its god's sign, in the violet it has on the kerb |
 | A Grip that keeps her on | on the tail | the fist in her mint, and how many |
 | Block that comes only with the end | on the tail, or on that strip | a mint shield and + |
 | Block it costs her before their blows | the same | a shield and − |

@@ -82,16 +82,16 @@ void main(){
 
 /** A line from him to her with a head and an end: a stroke that passes, or a cord that is out as long as it touches her and then draws back. */
 function line(dye: T.ColorRepresentation, edge: T.ColorRepresentation, thick: number, draws: boolean): Look {
-  const uniforms = { head: { value: 0 }, end: { value: 0 }, long: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(dye) }, edge: { value: new T.Color(edge) }, cord: { value: draws ? 1 : 0 } };
+  const uniforms = { head: { value: 0 }, end: { value: 0 }, run: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(dye) }, edge: { value: new T.Color(edge) }, cord: { value: draws ? 1 : 0 } };
   const root = new T.Mesh(new T.PlaneGeometry(1, 1), painted(uniforms, `
-varying vec2 at; uniform float head,end,long,gone,cord; uniform vec3 dye,edge;
+varying vec2 at; uniform float head,end,run,gone,cord; uniform vec3 dye,edge;
 float hash(float n){return fract(sin(n)*43758.5453);} float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
 void main(){
   float x=at.x, y=at.y*2.-1., part=(x-end)/max(.001,head-end);
   if(part<0.||part>1.) discard;
-  float bow=cord>.5?.22*sin(x*long*2.4+head*5.)*(1.-part):.34*sin(x*3.14159);
-  float w=cord>.5?mix(.34,.16,part)+.05*noise(x*long*7.):.5*pow(sin(3.14159*pow(part,.55)),.6)*(.75+.25*noise(x*long*11.));
-  float d=abs(y-bow)/w, dry=cord>.5?1.:smoothstep(.05,.5,part+.5*noise(x*long*5.+y*9.)*noise(y*23.));
+  float bow=cord>.5?.22*sin(x*run*2.4+head*5.)*(1.-part):.34*sin(x*3.14159);
+  float w=cord>.5?mix(.34,.16,part)+.05*noise(x*run*7.):.5*pow(sin(3.14159*pow(part,.55)),.6)*(.75+.25*noise(x*run*11.));
+  float d=abs(y-bow)/w, dry=cord>.5?1.:smoothstep(.05,.5,part+.5*noise(x*run*5.+y*9.)*noise(y*23.));
   float a=(1.-smoothstep(.86,1.,d))*dry*(1.-gone);
   if(a<.02) discard;
   gl_FragColor=vec4(mix(dye,edge,smoothstep(.55,.8,d)),a);
@@ -101,7 +101,7 @@ void main(){
     root.position.set(from[0]+dx*.5*(draws ? 1 : 1.12), from[1]+dy*.5*(draws ? 1 : 1.12), 0);
     root.rotation.z = Math.atan2(dy, dx);
     root.scale.set(long, thick*tall, 1);
-    uniforms.long.value = long;
+    uniforms.run.value = long;
     uniforms.head.value = draws ? go*(1-soft(after)) : go*.9+after*.1;
     uniforms.end.value = draws ? 0 : clamp(go*1.25-.55)+after*.45;
     uniforms.gone.value = draws ? 0 : after*after;

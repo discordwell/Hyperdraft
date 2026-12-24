@@ -11,6 +11,7 @@
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
+import { movesOf } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
@@ -86,7 +87,7 @@ function enemyParts(foe: string): readonly OwnPart[] {
   const place = BY_ITS_PLACE[foe];
   if (place !== undefined) {
     const [plain, hard] = [spotSays(place, false)!.rule, spotSays(place, true)!.rule], other = hard.split(/(?<=\.) /).filter((x) => !plain.includes(x));
-    return [{ title: "What it does", place: "moves", lines: [plain, ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
+    return [{ title: "What it does", place: "moves", lines: [`${andList(movesOf(game.content.enemies[foe as EnemyId]!.pattern).map((m) => m.name))}: ${plain}`, ...(other.length === 0 ? [] : [`On Hard: ${other.join(" ")}`])] }, ...(PAINTED[foe] ?? [])];
   }
   if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
   const god = godOf(game.content.enemies[foe as EnemyId]);
