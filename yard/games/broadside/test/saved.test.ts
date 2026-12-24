@@ -39,10 +39,10 @@ const inFight = played((s) => s.place === "fight" && (s.fight as { turn?: number
 
 type Match = { readonly captain: object; readonly waits: number; readonly him: { readonly deck: readonly string[] } };
 /** A run as its first match begins: the map leads there, and the short fights before it are won by whoever plays by lot. */
-function met(): Run {
+function met(goes: (s: Run) => boolean = () => true): Run {
   for (let seed = 1; seed < 200; seed++) {
     const { state } = played((s) => s.end !== null || (s.place === "fight" && (s.fight as Partial<Match>).captain !== undefined), seed);
-    if (state.end === null) return state;
+    if (state.end === null && goes(state)) return state;
   }
   throw new Error("no run came to a captain");
 }
@@ -264,13 +264,15 @@ describe("a match against a captain", () => {
     expect(turns).toBeGreaterThan(1);
   });
   it("keeps his orders among the keys, so that it is played back without him, and Undo stops at them", () => {
-    let s = began;
+    const turn = (s: Run): Run => step(step(s, his(s)), "end");
+    const long = met((s) => { const one = turn(s); return one.match !== null && turn(one).match !== null; }); // some captains sink within two turns whoever gives no order
+    let s = long;
     const stood = [copy(s.fight)];
     for (let i = 0; i < 2; i++) for (const k of [his(s), "end"]) { s = step(s, k); stood.push(copy(s.fight)); }
     expect(s.match!.keys.filter((k) => k.startsWith("his:")).length).toBe(2);
     expect(run.replay(copy(s.match!)).map((b) => copy(b.state))).toEqual(stood);
-    const r = engine.step(began, his(began) as ActionKey);
-    expect(r.ok && engine.undoable(r.action, r.log, began)).toBe(false);
+    const r = engine.step(long, his(long) as ActionKey);
+    expect(r.ok && engine.undoable(r.action, r.log, long)).toBe(false);
   });
   it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };
