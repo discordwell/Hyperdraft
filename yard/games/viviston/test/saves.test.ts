@@ -287,7 +287,7 @@ test("parts that rest now stay where an older build had laid them, and in the de
   }
 });
 
-// 2026-12-23: a Paired Palm got another rule.
+// 2026-12-23, and once more on 2026-12-24: a Paired Palm got another rule.
 test("a run saved in the middle of a fight with Paired Palms in it goes on, by the new rule", () => {
   const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place, all = [...fight.arms, ...fight.deck, ...fight.gone];
   for (const c of all) Object.assign(c, { card: "palm", way: "own", learned: [], memo: {} });
@@ -296,7 +296,7 @@ test("a run saved in the middle of a fight with Paired Palms in it goes on, by t
   let s: RunState = slot.envelope.state;
   if (s.place.at !== "fight") throw new Error(s.place.at);
   const f = ask(s.place.fight as State), a = f.s.arms[0]!;
-  expect(f.power(a) - a.grip).toBeGreaterThanOrEqual(all.length - 1);
+  expect(f.power(a) - a.grip, "no more for every other Palm she has").toBeLessThanOrEqual(2);
   for (let i = 0; i < 40 && run.ended(s) === null; i++) {
     const { legal } = run.observe(s), r = run.step(s, (i % 4 === 3 ? legal.find((k) => k.key === "f:end") : undefined)?.key ?? legal[(i * 7) % legal.length]!.key);
     if (!r.ok) throw new Error(r.why);

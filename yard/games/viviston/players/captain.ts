@@ -62,14 +62,17 @@ const twins = (s: RunState): boolean => s.people.some((p) => book.people[p.id]?.
 /** The part that gains most by growing further, and which way. A second one that comes of it is a part like any other: a good one is a gift, a poor one is in the way. */
 export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
   const again = twins(s);
-  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).filter((way) => way !== c.way).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) + (again ? partWorth(s, { id: c.id, level: c.level, way: c.way }, h) : 0) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
+  // A Paired Palm for every two she has: one more finds no other for it.
+  const palms = s.deck.filter((c) => c.id === "palm"), full = palms.filter(isPaired).length >= Math.floor(palms.length / 2);
+  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).filter((way) => way !== c.way && !(full && c.id === "palm" && way === "own")).map((way) => ({ uid: c.uid, way, worth: having(s, { ...c, way }, h) - having(s, c, h) + (again ? partWorth(s, { id: c.id, level: c.level, way: c.way }, h) : 0) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
-/** What a Suture is missed more than its number says, and a plain Palm when a Paired one has a grip by it. */
+/** What a Suture is missed more than its number says, and a plain Palm when a Paired one needs it for its pair. */
 const MISSED = { seam: 0.5, palm: 1 } as const;
-/** Who goes home first: a Palm before a Suture, unless she has a Paired one. */
+const isPaired = (c: CardInDeck): boolean => c.id === "palm" && (c.way === "own" || c.both === true);
+/** Who goes home first: a Palm before a Suture, unless a Paired one would be left without its other. */
 export function worst(s: Pick<RunState, "deck">, h: Habits): CardInDeck {
   const of = h.taste === "known" ? saves : looks;
-  const paired = s.deck.some((c) => c.id === "palm" && (c.way === "own" || c.both));
+  const palms = s.deck.filter((c) => c.id === "palm"), paired = palms.some(isPaired) && palms.length <= 2 * palms.filter(isPaired).length;
   const missed = (c: CardInDeck): number => of(c.id, c.way) + (c.way !== null ? 0 : c.id === "seam" ? MISSED.seam : c.id === "palm" && paired ? MISSED.palm : 0);
   return [...s.deck].sort((a, b) => missed(a) - missed(b))[0] as CardInDeck;
 }
