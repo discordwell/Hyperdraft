@@ -9,10 +9,9 @@ import type { CardFaceView, CardView, FenceView } from "../../../packages/core/s
 import { shelfParts } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -21,7 +20,9 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
 import { useEscape } from "./escape.ts";
-import { LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { ROUND } from "./slip.tsx";
+import { BARE, LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { Deed, DeedSign } from "./cost.tsx";
 import { CardList } from "./card-list.tsx";
 import { Nuts } from "./kerb.tsx";
 import { OnTail, Tail } from "./way-on.tsx";
@@ -30,7 +31,9 @@ import { FitStrip, fitsOf } from "./fit.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
 import { ART, TERM, VALUE, ZONE, pageObs } from "./shape.tsx";
+import { Slip } from "./slip.tsx";
 import { faceOf } from "./table.tsx";
+import { u, unitOf } from "./unit.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 
@@ -97,26 +100,10 @@ export function Sold(props: { readonly style: CSSProperties }) {
   return <span {...tip} data-sold="" role="img" aria-label="Sold" style={{ boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5, ...props.style }} />;
 }
 
-/** The coin and a number, and before it what the thing would have cost where the half is off. */
-function Coin(props: { readonly n: number; readonly full?: number | undefined; readonly px?: number }) {
-  const phone = useForm() === "phone";
-  return (
-    <>
-      <Glyph name="gold" size={props.px ?? (phone ? 18 : 24)} />
-      {props.full !== undefined && (
-        <s data-price-was={props.full} style={{ opacity: 0.6 }}>
-          {props.full}
-        </s>
-      )}
-      <span>{props.n}</span>
-    </>
-  );
-}
-
 /** What a card thrown away costs where no shop asks it (Dumpster Key). */
 export const Costs = (props: { readonly n: number }) => (
-  <span role="img" aria-label={`${props.n} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-    <Coin n={props.n} />
+  <span role="img" aria-label={`${props.n} coin`}>
+    <Nuts n={props.n} f={useForm() === "phone" ? 22 : 26} />
   </span>
 );
 
@@ -124,82 +111,72 @@ export const Costs = (props: { readonly n: number }) => (
 export const OnTailCosts = (props: { readonly n: number; readonly full?: number | undefined }) => <Nuts n={props.n} full={props.full} f={useForm() === "phone" ? 24 : 46} />;
 
 /** What a thing costs; where it can be bought now, the claim the engine's step holds it to. */
-export function Price(props: { readonly n: number; readonly on: ActionKey | null; readonly full?: number | undefined; readonly px?: number }) {
-  const claim = props.on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: [props.on] });
+export function Price(props: { readonly n: number; readonly on: ActionKey | null; readonly full?: number | undefined; readonly f?: number }) {
+  const claim = props.on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: [props.on] }), phone = useForm() === "phone";
   const half = props.full === undefined ? "" : ` Half price: it was ${props.full}.`;
   const tip = useTip({ title: `${props.n} coin`, line: `${priceLine(props.on !== null)}${half}` }, { focusable: false, page: `t:${TERM.coin}` });
   return (
-    <span {...tip} {...claim} role="img" aria-disabled={props.on === null} aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
-      <Coin n={props.n} full={props.full} {...(props.px === undefined ? {} : { px: props.px })} />
+    <span {...tip} {...claim} role="img" aria-disabled={props.on === null} aria-label={`${props.n} coin`} style={{ display: "inline-flex", textShadow: `0 ${u(2)} ${u(4)} var(--game-ink)` }}>
+      <Nuts n={props.n} full={props.full} f={props.f ?? (phone ? 20 : 30)} />
     </span>
   );
 }
 
-/** A part for sale's tile, on the desk and on a phone: its most width, its picture, the room round both and between them, and its name's size in px. */
-export const PART_TILE = { desk: { most: 420, art: 84, pad: 10, gap: 12, name: 18 }, phone: { most: 300, art: 40, pad: 8, gap: 8, name: 14 } } as const;
-/** The room between one part for sale and the next. */
-const PARTS_GAP = { desk: 14, phone: 8 } as const;
+/** A part for sale, in px of its shelf's unit: its picture and the bolt it hangs from, what is between it and its slip, and that slip. */
+export const PART_TILE = { desk: { d: 124, bolt: 34, over: 8, slip: 236, name: 24, words: 16.5 }, phone: { d: 54, bolt: 18, over: 4, slip: 166, name: 17, words: 13 } } as const;
 
-/** The parts for sale, side by side on a shelf of their own, each with its words and what it would do for her deck, as wherever a part is offered. */
-export function PartsForSale(props: { readonly parts: ShopRead["parts"]; readonly phone?: boolean; /** Each one's height on the desk; on a phone, their words'. */ readonly h?: number; readonly onLook: (name: string) => void }) {
-  if (props.parts.length === 0) return null;
-  const form = props.phone === true ? "phone" : "desk";
+/** The parts for sale, each with its words and what it would do for her deck, as wherever a part is offered; `at`, where each stands, and side by side in `room` px where that is not said. */
+export function PartsForSale(props: { readonly parts: ShopRead["parts"]; readonly onLook: (name: string) => void; readonly at?: (i: number) => CSSProperties; readonly room?: number }) {
+  const box = useDesignBox(), t = PART_TILE[useForm()], n = props.parts.length;
+  if (n === 0) return null;
+  const slip = props.room === undefined || box === null ? t.slip : Math.min(t.slip, props.room / unitOf(box) / n - 8 - t.d);
   return (
-    <div data-region="parts-for-sale" style={{ display: "flex", gap: PARTS_GAP[form], alignItems: "stretch", justifyContent: "center", width: "100%", flexShrink: 0, ...(props.h === undefined ? {} : { height: props.h }) }}>
-      {props.parts.map((p) => (
-        <PartForSale key={p.relic} part={p} form={form} onLook={props.onLook} />
-      ))}
+    <div data-region="parts-for-sale" style={props.at === undefined ? { display: "flex", gap: u(8), justifyContent: "center", alignItems: "flex-start", width: "100%", flexShrink: 0 } : { display: "contents" }}>
+      {props.parts.map((p, i) => <PartForSale key={p.relic} part={p} slip={slip} onLook={props.onLook} style={props.at?.(i) ?? {}} />)}
     </div>
   );
 }
 
-/** A part for sale. One her coin does not reach has its price dim and its words not: she may come back for it. */
-function PartForSale(props: { readonly part: ShelfPartFor; readonly form: "desk" | "phone"; readonly onLook: (name: string) => void }) {
-  const { part } = props;
-  const phone = props.form === "phone";
-  const t = PART_TILE[props.form];
-  const box = { flex: "1 1 0", minWidth: 0, maxWidth: t.most, boxSizing: "border-box" } as const;
+/** A part for sale: its picture with its price under it, and beside it its slip. */
+function PartForSale(props: { readonly part: ShelfPartFor; readonly slip: number; readonly onLook: (name: string) => void; readonly style: CSSProperties }) {
+  const { part, slip, style } = props, box = useDesignBox(), form = useForm(), phone = form === "phone", t = PART_TILE[form], k = box === null ? 1 : unitOf(box), wide = u(t.d + slip - 2);
   // A part bought is gone from the cart, its place kept.
-  if (part.sold) return <Sold style={box} />;
+  if (part.sold) return <Sold style={{ ...style, width: wide, height: u(t.d + t.over + 30) }} />;
   return (
-    <LookAt at={shelfName.part(part.relic)} label={`${part.name}: ${part.text}`} tip={{ title: `${part.name}: ${part.price} coin`, line: priceLine(part.key !== null) }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ ...box, display: "flex", alignItems: "center", gap: t.gap, padding: t.pad, textAlign: "left", whiteSpace: "normal" }}>
-      <span aria-hidden="true" style={{ width: t.art, height: t.art, flex: "none" }}>
-        <Art artKey={ART.part(part.relic)} w={t.art} h={t.art} fit="contain" />
-      </span>
-      <span className="col" style={{ flex: 1, gap: phone ? 3 : 5, alignItems: "stretch", minWidth: 0 }}>
-        <span className="row" style={{ gap: 8, justifyContent: "space-between", alignItems: "baseline", flexWrap: "nowrap" }}>
-          <span className="display" data-part-name="" style={{ fontSize: t.name, lineHeight: 1.1 }}>
-            {part.name}
-          </span>{" "}
-          <span style={{ fontSize: t.name, flex: "none" }}>
-            <Price n={part.price} on={part.key} px={t.name - 2} />
-          </span>
+    <LookAt at={shelfName.part(part.relic)} label={`${part.name}: ${part.text}`} tip={{ title: `${part.name}: ${part.price} coin`, line: priceLine(part.key !== null) }} onLook={props.onLook} attrs={{ "data-part": part.relic, ...(part.key === null ? { "data-dear": "" } : {}) }} style={{ ...BARE, ...style, width: wide, display: "flex", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left", whiteSpace: "normal" }}>
+      <span style={{ position: "relative", flex: "none", width: u(t.d), display: "flex", flexDirection: "column", alignItems: "center", paddingTop: u(t.over), marginRight: u(-t.over / 2) }}>
+        <span aria-hidden="true" style={{ display: "block", width: u(t.d), height: u(t.d), marginBottom: u(-t.over / 2) }}>
+          <Art artKey={ART.part(part.relic)} w={t.d * k} h={t.d * k} fit="contain" style={{ ...ROUND, width: "100%", height: "100%" }} />
         </span>
-        <span data-words="rules" style={{ fontSize: phone ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: 1.25 }}>
-          <RulesText text={part.text} size={phone ? 12 : 14} tips={!phone} />
+        <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: 0, translate: "-50% 0", width: u(t.bolt), height: u(t.bolt) }}>
+          <Art artKey="thing/bolt" w={t.bolt * k} h={t.bolt * k} fit="contain" style={{ width: "100%", height: "100%" }} />
+        </span>
+        <Price n={part.price} on={part.key} />
+      </span>
+      <Slip name={part.name} w={slip} f={t.name} words={t.words} style={{ flex: "none", marginTop: u(phone ? 0 : 4) }}>
+        <span data-words="rules">
+          <RulesText text={part.text} size={t.words * k} tips={!phone} />
         </span>
         <FitStrip fit={part.fit} phone={phone} left />
-      </span>
+      </Slip>
     </LookAt>
   );
 }
 
-/** The tile that opens the deck to take a card out of, a card's size, with what it costs; its place kept empty once used. */
-export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; readonly size: Size; readonly onOpen: () => void }) {
-  const t = props.takeOut;
+/** The fire in the barrel, `px` high, with what it does on it: a card less. */
+const BARREL = { desk: { w: 172, px: 126, sign: 30 }, phone: { w: 92, px: 92, sign: 24 } } as const;
+/** What opens the deck to take a card out of, with what it costs; its place kept empty once used. */
+export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; readonly onOpen: () => void }) {
+  const t = props.takeOut, z = BARREL[useForm()], box = useDesignBox(), k = box === null ? 1 : unitOf(box);
   const can = t !== null && t.keys.length > 0;
   const tip = useTip({ title: `Take a card out: ${t?.price ?? 0} coin`, line: can ? "Look through your deck and pick one to be rid of. Looking is free." : `You need ${t?.price ?? 0} coin.` });
-  if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+  if (t === null) return <Sold style={{ display: "block", width: u(z.w), height: u(z.px + 34) }} />;
   const claim = can ? saysAttrs({ what: "costs", of: VALUE.gold, n: t.price, on: t.keys.map((k) => k as string) }) : {};
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={whyNot(can ? null : t.short)} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 3 : 8, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
-      <ThingPicture art="thing/hide_remove" px={Math.round(Math.min(props.size.w - 14, props.size.h * 0.56))} />
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size.w < 100 ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1 }}>
-        <Glyph name="deck" size={props.size.w < 100 ? 18 : 24} /> −1
-      </span>{" "}
-      <span {...claim} role="img" aria-label={`${t.price} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-        <Coin n={t.price} />
-      </span>
+    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={{ ...whyNot(can ? null : t.short), ...(can ? {} : { "data-dear": "" }) }} onClick={props.onOpen} style={{ ...BARE, position: "relative", width: u(z.w), minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", opacity: 1 }}>
+      <span aria-hidden="true" style={{ height: u(z.px), display: "flex", alignItems: "flex-end" }}><ThingPicture art="thing/hide_remove" px={Math.round(z.px * k)} /></span>
+      <Deed h={z.sign} style={{ marginTop: u(-z.sign * 0.9) }}><DeedSign name="deck" />−1</Deed>
+      <span {...claim} role="img" aria-label={`${t.price} coin`} style={{ marginTop: u(3), display: "inline-flex", textShadow: `0 ${u(2)} ${u(4)} var(--game-ink)` }}><Nuts n={t.price} f={z.w < 100 ? 20 : 30} /></span>
     </UiButton>
   );
 }

@@ -16,7 +16,7 @@ import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
-import { barLanded, blessingSize, mostOn } from "./bar.ts";
+import { barCounted, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount } from "./crowd.ts";
@@ -75,8 +75,8 @@ export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
  * not to what is left standing. The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
  */
 export const onlyStayed = (s: LineState): boolean => holdsCard(s) && s.cards.every((c) => c.kept === true);
-/** Why such a line does not land yet. */
-export const PLAY_FIRST = "Play a card first.";
+/** Why such a line does not land yet: it takes a card that goes into the line, and many a card goes into none. */
+export const PLAY_FIRST = "Put a card in the line first.";
 /** Why the line does not land now, whoever she would land it on, or null. */
 export const landRefusal = (es: EncSim, s: LineState): string | null => (crowdAsks(es, s) ? ANSWER_FIRST : !holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
 
@@ -110,7 +110,7 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
   const v = heldUp(es);
   if (v === null) return null;
-  const bar = barLanded(es, s.bar);
+  const bar = barCounted(es, s.bar);
   if (!s.doubled && !holds8x4(bar)) return null;
   return freeAndClearAfter(es, bar) ? v.uid : null;
 }
@@ -323,7 +323,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const thing = mid?.on;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
   const lies: BarRead = { ...s.bar };
-  const bar = barLanded(es, lies);
+  const bar = barCounted(es, lies);
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
@@ -454,7 +454,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
 function skateWith(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  emitLanded(es, s, velvet, barLanded(es, s.bar));
+  emitLanded(es, s, velvet, barCounted(es, s.bar));
   emitMech(es, LINE, LINE_EV.skated, velvet as number, undefined, { foe: velvet });
   freshLine(es, s);
   defeatEnemies(

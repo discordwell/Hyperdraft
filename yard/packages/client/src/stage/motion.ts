@@ -15,9 +15,13 @@ export const ease = {
   soft: (u: number) => 1 - (1 - u) ** 2,
   /** Slow start, hard landing: the lunge that ends in a hit. */
   in: (u: number) => u ** 3,
+  /** A thing that falls. */
+  fall: (u: number) => u * u,
   inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),
   /** Slow at both ends and never faster than 1.5 times its mean: a figure coming home with its painting's blend. */
   smooth: (u: number) => u * u * (3 - 2 * u),
+  /** Away at a run: up to his pace in the first eighth, and at that pace out of sight. */
+  off: (u: number) => (u < 0.125 ? u * u * 4 : u - 0.0625) / 0.9375,
   /** A small overshoot for things that slam into place (SPEC §9.6 --ease-snap). */
   snap: (u: number) => {
     const c = 1.7;

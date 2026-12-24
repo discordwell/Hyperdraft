@@ -1,16 +1,18 @@
 # Harrow, 1931: the wiki in the game, for whoever leads it
 
-One page: what is in the game now, how to turn a part off, and what was seen and left alone. The numbers were read on 2026-12-22.
+One page: what is in the game now, how to turn a part off, and what was seen and left alone.
 
-## What was landed
+## What is in the game
 
-- **The wiki opens inside the game.** WIKI on the title, RULES on the bar, and every held explanation go to it. It lies over any screen, and closing it puts you back on the same moment.
-- **Every word and thing explains itself.** Rest the mouse on it for a short line. A right click, or a hold with a finger, keeps the explanation open. The words inside it open their own, three deep. A click inside opens the page.
-- **A held card shows its upgrade**, with what changes marked.
-- **A box to ask in.** It answers 73 questions in the wiki's own words at once, and each answer is played by a test. Anything else goes to the site's model, where the page is the site's.
-- **101 terms, 188 rules, and a page for each card, relic and enemy.** The numbers come from the pack, so a change of tuning changes the page.
-- **Enemies of the last act stay hidden** until a run in that browser has come to it. A player who asks for one by name, or by the short of it, can press to see it.
-- **A refused card says why**, and the words in the reason explain themselves.
+Since 2026-12-24 Harrow has the wiki every game of ours has (`docs/yard/shell/wiki.md`), in a dress of its own.
+
+- **It opens over the page you are on.** The page steps back, whatever has an entry stays lit with its name, and pointing at one says what it is. The sign at the top right, W and ? open it, and so does a press on a held explanation, at the page of what was pointed at. The same press, Escape or a press beside it shuts it, and the page stands as it stood.
+- **Its sections**: how the game is played, cards, foes with what they do turn by turn, relics, events, words, hints, and the plan of a run. One line at the top finds any of it, answers 73 questions in the wiki's own words, and sends anything else to the site's model where the page is the site's.
+- **Every word and thing explains itself** without it: rest the mouse on it, or hold a finger on it.
+- **What a later act holds stays behind one press** until a run in that browser has come to it.
+- **The numbers come from the pack**, so a change of tuning changes the page. What only a person can say stands in `yard/games/four-dollars/wiki/` (`entries.ts`, `hints.ts`, `questions.ts`, `terms.ts`).
+
+The pages for reading at a desk (`pnpm wiki:build --game four-dollars`) are no part of the game's build any more.
 
 Mended on the way, each with a test that failed first:
 
@@ -32,9 +34,10 @@ Reworded for the two new last cases: how to beat a boss, what the kit does, and 
 | One word's marks and page | Delete its row in `yard/games/four-dollars/wiki/terms.ts`. To keep the page and mark fewer words, cut its `forms`. |
 | The way to the wiki from one thing | Give its explanation `page: null`, where the client calls `useTip`. |
 | The hiding of later enemies | In `yard/packages/client/src/shared/wiki/reached.ts`, call `reachAct(3)` as the page opens. |
-| The model | Make `hostedPage` in `yard/packages/shell/src/wiki/ask.ts` say no. The box then answers from the wiki alone. This is for every game. |
-| WIKI and RULES | Take the two buttons out of `run/TitlePage.tsx` and `shared/ui/RunBar.tsx`. |
-| The whole panel | Take `WikiLayer` out of `shared/app/App.tsx`. The explanations stay. |
+| The model | In `yard/packages/client/src/shared/wiki/Frame.tsx`, give `answers={false}`. The line then answers from the wiki alone. |
+| The ways to it | Take WIKI out of `run/TitlePage.tsx` and `run/Settings.tsx`, and `rules` out of the signs of `shared/ui/Corner.tsx`. |
+| Its dress | `yard/packages/client/src/shared/theme/wiki-dress.ts`. Without it the wiki stands in the plain dress of every game. |
+| The whole wiki | Take `WikiLayer` out of `shared/app/App.tsx`. The explanations stay. |
 
 A rule the pack rewrites never breaks the page. The game's test names the row in `wiki/rules.ts` that has to follow.
 

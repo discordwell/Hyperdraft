@@ -75,6 +75,8 @@ export const act1Boss: readonly EnemyDef[] = [
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: openTheLedger, to: hookedPole },
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: callInADebt, to: countItTwice },
       { when: { swap: "flag", flag: RAGMAN_WARNED }, from: foreclose, to: hookedPole },
+      // The debts read before he has called anybody: he calls nobody any more, a call he already shows included.
+      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: openTheLedger, to: HESITATES },
     ]),
     triggers: [],
   },
