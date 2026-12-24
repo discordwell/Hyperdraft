@@ -43,7 +43,7 @@ export const hungry: Foe = {
   more: [
     "It eats on its turn, after your Work, so a light still does its work in the turn you set it. Of two set in one Work, the one further right is the newest.",
     "Your lights stay in it while it stands, and each adds to its blow from the turn after it was eaten. The moment it falls, each is lit again beside the blocks.",
-    "The light of a wall or of a Waymark goes out, and the thing itself stays where it stands. It burns there again when the Lamp-eater falls.",
+    "The light of a wall or of a Lamp Cairn goes out, and the thing itself stays where it stands. It burns there again when the Lamp-eater falls.",
     "Two Lamp-eaters eat a light each. With one light between them, the second finds none and makes its whole move.",
     "Two together strike half as hard.",
     "Beside the Lamp-thief, on Hard, it creeps in on turn 3 and strikes from turn 4.",

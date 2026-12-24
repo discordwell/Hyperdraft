@@ -10,6 +10,7 @@
 
 import type { CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -19,7 +20,9 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { crowdCards } from "../mechanics/line/crowd.ts";
 import type { CrowdView } from "../mechanics/types.ts";
-import { KIND_NAME, LINE_LOOK, useTermTip } from "./line.tsx";
+import { Deed, DeedSign } from "./cost.tsx";
+import { KIND_NAME, useTermTip } from "./line.tsx";
+import { MARK_H } from "./marks.tsx";
 import type { Kind } from "./shape.tsx";
 import { TERM, kindGlyph } from "./shape.tsx";
 import { figure } from "./sum.tsx";
@@ -29,6 +32,8 @@ export const CROWD_ASKS = "Everyone who chased you came to watch. What do they g
 /** What a call is worth, in the fight's own steps. */
 export const crowdRule = (step: number): string => `Each card of that kind in a landing adds more than the last: +${figure(step)}, +${figure(step * 2)}, +${figure(step * 3)}, and on up.`;
 
+/** Dark iron with bone letters. */
+const TILE: CSSProperties = { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" };
 const INK: Readonly<Record<Kind, string>> = { spin: "var(--game-spin)", grind: "var(--game-grind)", hands: "var(--game-hands)", flip: "var(--game-flip)" };
 
 /** One of the four signs: the kind, and how many of it her deck has; `low`, its glyph beside its name. */
@@ -36,13 +41,13 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
   const { kind, tricks, key } = props.ask;
   const p = props.phone;
   const name = KIND_NAME[kind];
-  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false });
+  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false, page: "t:the-crowd" });
   return (
     <ActionButton
       actionKey={key}
       tip={tip}
       control={`call:${kind}`}
-      style={{ ...LINE_LOOK, flex: "1 1 0", maxWidth: p ? 190 : 232, minWidth: 0, minHeight: 0, padding: p ? "6px 6px 7px" : "16px 12px 14px", borderRadius: 8, borderColor: props.first ? "var(--hot)" : undefined, display: "flex", flexDirection: "column", alignItems: "center", gap: p ? 2 : 6, textTransform: "none", whiteSpace: "nowrap", lineHeight: 1.1 }}
+      style={{ ...TILE, flex: "1 1 0", maxWidth: p ? 190 : 232, minWidth: 0, minHeight: 0, padding: p ? "6px 6px 7px" : "16px 12px 14px", borderRadius: 8, borderColor: props.first ? "var(--hot)" : undefined, display: "flex", flexDirection: "column", alignItems: "center", gap: p ? 2 : 6, textTransform: "none", whiteSpace: "nowrap", lineHeight: 1.1 }}
     >
       <span className="display" style={{ display: "flex", flexDirection: props.low ? "row" : "column", alignItems: "center", gap: props.low ? 6 : "inherit", fontSize: props.low ? "var(--fs-md)" : p ? "var(--fs-lg)" : "var(--fs-xl)", color: INK[kind] }}>
         <Glyph name={kindGlyph(kind)} size={props.low ? 24 : p ? 40 : 84} />
@@ -84,27 +89,26 @@ export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said
 
 const FRAMES = `@keyframes skate-cheer { 0% { transform: none } 25% { transform: translateY(-9px) rotate(-4deg) scale(1.16) } 55% { transform: translateY(0) rotate(3deg) scale(1.05) } 100% { transform: none } }`;
 
-/** The sign the crowd holds up all fight; nothing until she has called. */
-export function CrowdSign(props: { readonly crowd: CrowdView; readonly style: CSSProperties; readonly phone?: boolean }) {
+/** The sign the crowd holds up all fight, a deed on the iron; nothing until she has called. */
+export function CrowdSign(props: { readonly crowd: CrowdView; readonly phone?: boolean }) {
   const { called, n, adds, next } = props.crowd;
   const name = called === null ? null : KIND_NAME[called];
   const { tip, attrs } = useTermTip(TERM.crowd, () => ({ title: name === null ? "The crowd" : `The crowd wants ${name.many}`, line: name === null ? "" : `${n === 0 ? `No card with a ${name.one} in your line yet.` : `${crowdCards(n)} with a ${name.one} in your line: +${figure(adds)} to its multiplier.`} The next adds ${figure(next)}, and the one after more. There is no limit.` }));
   if (called === null) return null;
-  const p = props.phone === true;
-  const lit = n > 0;
-  const loud = Math.min(n, 8);
+  const phone = props.phone === true, lit = n > 0;
   return (
-    <div {...tip} {...attrs} data-crowd={called} data-crowd-n={n} role="img" aria-label={`The crowd wants ${name!.many}: +${figure(adds)} now, the next adds ${figure(next)}`} style={{ position: "absolute", zIndex: "var(--z-live)", ...props.style }}>
+    <span {...tip} {...attrs} data-crowd={called} data-crowd-n={n} role="img" aria-label={`The crowd wants ${name!.many}: +${figure(adds)} now, the next adds ${figure(next)}`} style={signBox(phone)}>
       <style>{FRAMES}</style>
-      <div key={n} className="display" style={{ ...LINE_LOOK, display: "flex", alignItems: "center", gap: p ? 4 : 8, padding: p ? "2px 7px" : "5px 12px", borderRadius: 6, whiteSpace: "nowrap", lineHeight: 1, borderColor: lit ? INK[called] : undefined, boxShadow: lit ? `0 0 ${6 + 5 * loud}px ${1 + loud}px ${INK[called]}` : undefined, animation: lit ? "skate-cheer 420ms ease-out" : undefined }}>
-        <Glyph name="crowd" size={(p ? 16 : 22) + Math.round(loud * (p ? 1 : 2))} />
-        <Glyph name={kindGlyph(called)} size={p ? 20 : 30} />
-        {lit && <span style={{ fontSize: p ? "var(--fs-md)" : "var(--fs-xl)", color: "var(--game-spin)" }}>+{figure(adds)}</span>}
-        {/* What the next card of it adds, faint until it is there. */}
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "var(--fs-sm)", opacity: 0.6 }}>
-          {lit && <Glyph name={kindGlyph(called)} size={p ? 12 : 16} />}+{figure(next)}
-        </span>
-      </div>
-    </div>
+      <span key={n} style={{ display: "inline-flex", ...(lit ? { animation: "skate-cheer 420ms ease-out" } : {}) }}>
+        <Deed h={MARK_H[phone ? "phone" : "desk"]}>
+          <DeedSign name="crowd" />
+          <span style={{ display: "inline-flex", ...(lit ? { color: INK[called] } : {}) }}><DeedSign name={kindGlyph(called)} /></span>
+          {/* What they add, and before they do, faint, what the first would. */}
+          <span style={lit ? { color: "var(--game-spin)" } : { opacity: 0.65 }}>+{figure(lit ? adds : next)}</span>
+        </Deed>
+      </span>
+    </span>
   );
 }
+/** A sign on the iron, a tap high on a phone. */
+export const signBox = (phone: boolean): CSSProperties => ({ display: "inline-flex", alignItems: "center", flex: "none", ...(phone ? { minHeight: PHONE.tap, padding: "0 3px" } : {}) });

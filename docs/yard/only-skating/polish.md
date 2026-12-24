@@ -266,14 +266,13 @@ Files: `closer.tsx`.
 Sound: `card.slide` there, `card.back` back, `coin.spent`.
 Why: today it is a second page that covers the first.
 
-**12. The lost page (1).**
-Now: a trooper alone in a framed picture, or an empty street.
-Shall be: her fall goes on. She sits on the ground where the page before left her, he who beat her stands over her, her board rolls out to the right in the first 900. Drawn live by the title's own picture (`CoverPicture`) with him in it. "Drop in again" can be pressed from the first frame.
-Files: `end.tsx`, `skin/cover.tsx`.
+**12. The lost page (1), built 24 December.**
+The fight's last picture goes on: the page comes nearer to the two of them in 900, he who struck her stands over her where the blow threw her, and the light stays on both. At one who has no legs to come to her on (the Town Clock, the Pay Wagon) she lies at his foot. REGULAR and HARD can be pressed from the first frame, and one press begins the run at its map.
+Files: `end.tsx`, `stood.ts` (who stands where), `last.tsx` (the light).
 Sound: `run.lost` runs on from the fight.
 Why: it must show her.
 
-**13. The won page (0.2).** She skates the empty park, live, as on the title: her whole show, once round, wheels heard. Files: `end.tsx`, `skin/cover.tsx`. Why: it is what she wanted.
+**13. The won page (0.2), built 24 December.** She rolls in where the fight was won, stops, and holds her board up over her, as large as the page has room for. Files: `end.tsx`, `stood.ts`, `skin/tricks.ts` (`glad`). Why: it is what she wanted.
 
 **14. The intro's pictures (1).** Each comes 4 % closer over 6000 while it stands. A press goes on at once. Files: `intro.ts`, `ways.ts`; if the shell's intro cannot do it, `app/Intro.tsx`. Why: they are good and stand like slides.
 

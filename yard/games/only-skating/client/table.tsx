@@ -26,8 +26,8 @@ import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
 import { FOES, foe, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
-import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
-import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
+import { DEBT, type ManagementView } from "../mechanics/types.ts";
+import { KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
@@ -44,10 +44,10 @@ import type { Over } from "./costs.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { clearOfNext, nextKept } from "./line.tsx";
-import { NARROW, cornerSizes, marginOf, underCorner } from "./margins.ts";
+import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
-import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
@@ -114,8 +114,6 @@ const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(unde
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
 const PERCH_REACH = 0.08;
-/** How far along the iron the line reaches, as a share of the width: what the crowd and her board say and her parts come after it. */
-const LINE_TO = 0.7;
 const GAP = 12;
 /** A foe's column of the stone, in px of the page as drawn: his health and his bar beside it, and LAND under them; and where a crowd stands close. */
 export const COLUMN = { w: 248, tight: 168 } as const;
@@ -124,12 +122,20 @@ export const COLUMN = { w: 248, tight: 168 } as const;
  * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
  * of them nearer her (the Last Park's first perch), his health is under him there too, `reach` px to her side on a narrow page.
  */
-const THEIRS = { from: 0.48, narrow: FOES_FROM, under: 1190, reach: 62 } as const;
-/** A px of the page as drawn, on a page 900 high. */
-const SEEN = 900 / 934;
-const theirsFrom = (w: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : (COLUMN.w * SEEN) / 2))));
-/** Where the line starts on the iron of a page as narrow as a tablet's; on a wider one it starts at the page's margin. */
-const LINE_NARROW = 6;
+const THEIRS = { from: 840 / 1728, narrow: FOES_FROM, under: 1190, reach: 62 } as const;
+const theirsFrom = (w: number, u: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : (COLUMN.w * u) / 2))));
+/** What stands between two stones and the last thing on hers, and the first on theirs. */
+const JOINT = { hers: 18, theirs: 4 } as const;
+/**
+ * Where her line lies, in px of the page as drawn (the owner's sheet, 2026-12-24, sections 5 and 12): on her stone past her
+ * health, up to the joint; and where that comes nearer than `least`, on the free end of the iron over her health.
+ */
+const LINE = { from: 352, high: 82, least: 700, lip: { x: 28, y: 504, w: 320, h: 44 } } as const;
+export function lineLies(joint: number, u: number): FightLayout["line"] {
+  const px = (n: number): number => Math.round(n * u), { lip } = LINE;
+  if (joint + JOINT.theirs * u < LINE.least * u) return { x: px(lip.x), y: px(lip.y), w: px(lip.w), h: px(lip.h), on: "lip" };
+  return { x: px(LINE.from), y: px(LINES.stands - LINE.high), w: Math.round(joint - JOINT.hers * u) - px(LINE.from), h: px(LINE.high), on: "stone" };
+}
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
@@ -526,13 +532,12 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
   // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
   // foe on the floor steps after his own (`stepped`).
-  const theirs = theirsFrom(W, place), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
+  const theirs = theirsFrom(W, u, place), least = Math.min(COLUMN.tight * u, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
   const covers = foes.map(coversOf);
   const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W);
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
-  const lineX = W < NARROW ? LINE_NARROW : marginOf(W, false);
   const heroDrawn = unit * k, stands = Math.round(LINES.stands * u);
   // As wide each as it was drawn, about his own middle; closer than that all of them are narrow, so that they read alike.
   const roomy = bounds.every(({ lo, hi }) => hi - lo >= COLUMN.w * u - 1);
@@ -541,14 +546,15 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
     return { x: Math.round(Math.min(Math.max(x - w / 2, lo), hi - w)), y: stoneY, w, h: stands - stoneY };
   });
   // Her stone and theirs meet at the first of them, and each two of theirs half way between.
-  const joints = columns.map((c, i) => (i === 0 ? Math.min(theirs, c.x - 4 * u) : (columns[i - 1]!.x + columns[i - 1]!.w + c.x) / 2));
+  const joints = columns.map((c, i) => (i === 0 ? Math.min(theirs, c.x - JOINT.theirs * u) : (columns[i - 1]!.x + columns[i - 1]!.w + c.x) / 2));
+  const line = lineLies(joints[0] ?? theirs, u);
   const piles = pilesAt(W / u), handFrom = Math.round((piles.draw + GRIP.pile / 2) * u), handTo = Math.round((piles.played - GRIP.pile / 2) * u);
   return {
     u,
     stage,
     bandTop,
     kerb: { ...kerb, joints },
-    hero: { feet: { x: heroX, y: Math.round(heroAt.y + FEET_DROP * heroDrawn) }, height: Math.round(heroDrawn / DRAWN_SHARE), plate: { x: 0, y: stoneY, w: Math.round(joints[0] ?? theirs), h: kerb.stone } },
+    hero: { feet: { x: heroX, y: Math.round(heroAt.y + FEET_DROP * heroDrawn) }, height: Math.round(heroDrawn / DRAWN_SHARE), plate: { x: 0, y: stoneY, w: line.on === "stone" ? line.x : Math.round(joints[0] ?? theirs), h: kerb.stone } },
     foes: foes.map((f, i) => {
       const x = Math.round(feetX[i]!);
       const height = Math.round(heights[i]!);
@@ -566,7 +572,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         ...(f.asks === true ? { asks: true as const } : {}),
       };
     }),
-    line: { x: lineX, y: kerb.y, w: Math.round(W * LINE_TO) - lineX, h: kerb.iron },
+    line,
     hand: { x: handFrom, w: handTo - handFrom, y: Math.round(LINES.hand * u), h: H - Math.round(LINES.hand * u) },
     counters: { x: 0, y: bandTop, w: handFrom, h: H - bandTop },
     endColumn: { x: handTo, y: bandTop, w: W - handTo, h: H - bandTop },
@@ -602,6 +608,8 @@ export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n 
 
 /** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at grows as high as the landing signs hang (land.tsx). */
 export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: 14, lap: 24, grows: 1.2, large: 206 };
+/** A px of the page as drawn, on the page 900 high its cards were laid out on. */
+const SEEN = 900 / 934;
 /** How large her hand is drawn on a page `u` px of the drawn one: as it is laid out, on a page 900 high. */
 export const handScale = (l: Pick<FightLayout, "u">): number => l.u / SEEN;
 /** The same in a fight's layout, about the page's middle, and how wide its row is, both in px of a card as it is laid out. */
@@ -662,15 +670,19 @@ export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
-  const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
-  const place = placeIn(enc);
-  const here = foesLaid(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place, kept);
+  const { place, foes, here } = laidIn(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
+  const l = layoutAt(box, foes, place, kept);
+  return foes === here ? l : { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+}
+/** Who a fight's layout is made of, on a box of either form: its place and everyone who has a place in it, `here` those of them who are still in the fight. */
+export function laidIn(enc: EncounterView): { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly here: readonly LaidFoe[] } {
+  const place = placeIn(enc), here = foesLaid(enc);
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return { place, foes: here, here };
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
-  const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place, kept);
-  return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+  return { place, foes: [...came, ...here.filter((e) => e.uid > came.length)], here };
 }
+export const layoutAt: LayoutOf = (box, ...at) => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, ...at);
 
 /** The picture of her trick that foe `uid` has in his frame now, the one its card has in her hand, by its address: as the step replayed has it by now (slice.tsx `framedAt`), else as the page's observation says. */
 function framedBy(m: Parameters<SceneOf>[0], uid: number): string | null {
@@ -1003,22 +1015,8 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   ];
 }
 
-/**
- * On a phone, what hangs over her and the sand in her eyes stand on her plate as her marks do (L74: a status is a chip
- * under its owner); the desk draws them in the line's row. T7 r6 (looker-screen 2): on a phone they were two more cells
- * a tap wide each, the line's one row wrapped to a second, and the second covered Scuff to her knees.
- */
-export function phoneLineChips(mech: FightMech | null): StatusChip[] {
-  if (mech === null) return [];
-  const l = mech.line;
-  return [
-    ...(l.held > 0 ? [{ glyph: "held", n: l.held, tip: `Hanging: ${GOD_TRICK_NAME[GOD_TRICK_OF.hands]} has ${l.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.` }] : []),
-    ...(l.marks.sand > 0 ? [{ glyph: "sand", n: l.marks.sand, tip: `Sand: your next landing deals ${l.marks.sand} less.` }] : []),
-  ];
-}
-
 /** Her plate: health, Block, the game's statuses and her marks; on a phone, the line's held and sand too. What she owes stands on the kerb (kerb-bar.tsx). */
-export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, phone = false): PlateModel {
+export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null): PlateModel {
   const p = v?.encounter ?? null;
   return {
     figure: FIG.hero,
@@ -1026,7 +1024,7 @@ export function heroPlate(o: Observation, enc: EncounterView, v: View | null, me
     maxHp: o.run.maxHp,
     block: p?.block ?? enc.block,
     owner: "hero",
-    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(phone ? phoneLineChips(mech) : [])],
+    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc)],
     intent: null,
     tip: `Health ${v?.hp ?? o.run.hp} of ${o.run.maxHp}. At 0 the run is over.`,
     page: HERO_PAGE,

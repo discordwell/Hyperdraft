@@ -12,6 +12,7 @@ import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { type OwnButton, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { frameCell, usePixels } from "../card.tsx";
 import { mapStands } from "../grid.tsx";
 import { Cells } from "../painted.tsx";
@@ -19,7 +20,7 @@ import type { Model } from "../shape.tsx";
 import { DRAWER } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { stone } from "./draw.ts";
-import { STONE, cornerFoot } from "./room.ts";
+import { STONE, WALL, cornerFoot } from "./room.ts";
 
 const DECK: TipWords = { title: "Your deck", line: "Every card you own." };
 const MAP: TipWords = { title: "The map", line: "This act, and the ways still open to you." };
@@ -40,28 +41,63 @@ const SIGNS: { readonly [K in CornerSign]: { readonly sign: (phone: boolean) => 
 /** The settings' stone over her open workbench: a second press shuts it (as asked, 2026-12-23). */
 const Shuts = ({ shuts, ...props }: OwnButton & { readonly shuts: () => void }) => <button type="button" {...useTip(CLOSE_TIP)} data-control="settings-close" aria-label="Settings" aria-expanded="true" {...props} onClick={shuts} />;
 
+/** How a sign's button lies on its stone. */
+const LOOK: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
+
+/** One stone at place `i` from the top, and on it what is pressed. */
+function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly children?: ReactNode }) {
+  const phone = useForm() === "phone", form = phone ? "phone" : "desk", { w, h } = STONE[form], { i, lit = false } = props;
+  const cell = frameCell(usePixels(), phone), cells = (d: number) => Math.round(d / cell);
+  return (
+    <span data-region="stone" style={{ position: "absolute", right: i % 2 === 0 && !phone ? 5 : 0, top: cornerFoot(form) - (CORNER.length - i) * h, width: w, height: h }}>
+      <span aria-hidden="true" style={{ position: "absolute", right: 0, bottom: phone ? 2 : 0, ...(lit ? { filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` } : {}) }}>
+        <Cells of={stone(`${cells(phone ? 40 : w)}:${cells(phone ? 40 : h)}:${i + 2}${lit ? ":lit" : ""}`)} cell={cell} />
+      </span>
+      {props.children}
+    </span>
+  );
+}
+
+/** Between fights UNDO is one more stone under those four, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
+function StopUndo() {
+  const snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
+  if (!undoStands(snap) || (shown ?? obs)?.inner.screen.view === "encounter") return null;
+  return (
+    <span style={snap.shell.drawer === null ? {} : { visibility: "hidden" }}>
+      <OnStone i={CORNER.length}>
+        <UndoButton style={{ ...LOOK, letterSpacing: 0 }} />
+      </OnStone>
+    </span>
+  );
+}
+
+/**
+ * A run's last page has no corner, and the shell's own key to the rules, which stands down beside any run bar (its
+ * theme/css.ts), stands there: hers has the pack and the gold in it, and no rules. Left of the rock at the right edge.
+ * Regression (gfx/input/rules-reach.touch.spec.ts, 2026-12-24): no way led from any ending to the rules.
+ */
+export const ENDING_CSS = `body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"][data-region] { display: flex; right: ${WALL.desk + 12}px !important; }
+body[data-page-kind="ending"] [data-form="phone"] [data-region="page-rules"][data-region] { right: ${WALL.phone + 8}px !important; }
+`;
+
 /** The four stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
 export function Stones(props: { readonly shuts?: () => void }) {
   const store = useStore(), snap = useSnap(), phone = useForm() === "phone", form = phone ? "phone" : "desk";
-  const cell = frameCell(usePixels(), phone), { w, h } = STONE[form], cells = (d: number) => Math.round(d / cell);
   const open: CornerSign | null = props.shuts !== undefined ? "menu" : snap.shell.drawer === DRAWER.deck ? "deck" : snap.shell.drawer === DRAWER.map || (snap.shell.drawer === null && onTheMap(store.game.views, snap)) ? "map" : null;
   const { shown, obs } = snap.model as unknown as Model, stands = mapStands(shown ?? obs);
-  const look: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
   return (
     // Its first lesson, which the shell hides a bar on top for, leaves this one in sight.
-    <div style={{ position: "relative", width: w, height: cornerFoot(form), visibility: "visible" }}>
+    <div style={{ position: "relative", width: STONE[form].w, height: cornerFoot(form), visibility: "visible" }}>
       {CORNER.map((name, i) => {
         if (name === "map" && !stands) return null;
-        const { sign, Button } = SIGNS[name], lit = open === name;
+        const { sign, Button } = SIGNS[name];
         return (
-          <span key={name} data-region="stone" style={{ position: "absolute", right: i % 2 === 0 && !phone ? 5 : 0, top: cornerFoot(form) - (CORNER.length - i) * h, width: w, height: h }}>
-            <span aria-hidden="true" style={{ position: "absolute", right: 0, bottom: phone ? 2 : 0, ...(lit ? { filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` } : {}) }}>
-              <Cells of={stone(`${cells(phone ? 40 : w)}:${cells(phone ? 40 : h)}:${i + 2}${lit ? ":lit" : ""}`)} cell={cell} />
-            </span>
-            {name === "menu" && props.shuts !== undefined ? <Shuts className="display" style={look} shuts={props.shuts}>{sign(phone)}</Shuts> : <Button className="display" style={look}>{sign(phone)}</Button>}
-          </span>
+          <OnStone key={name} i={i} lit={open === name}>
+            {name === "menu" && props.shuts !== undefined ? <Shuts className="display" style={LOOK} shuts={props.shuts}>{sign(phone)}</Shuts> : <Button className="display" style={LOOK}>{sign(phone)}</Button>}
+          </OnStone>
         );
       })}
+      {props.shuts === undefined && <StopUndo />}
     </div>
   );
 }

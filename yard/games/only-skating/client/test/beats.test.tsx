@@ -683,7 +683,7 @@ describe("a ride and their turn", () => {
     for (const [form, w, h] of [["desk", 1728, 934], ["phone", 844, 390]] as const) {
       const l = layoutFor({ size: { w, h }, form } as Parameters<typeof layoutFor>[0], enc), him = l.foes.find((f) => FIG.foe(f.uid) === ends.by)!;
       const lost = (ms: number, strays: number) => {
-        const light = lightOf(lastPicture(l, ends.by, strays, null), ms - ends.lies);
+        const light = lightOf(lastPicture(l, ends.by, strays, 0, null), ms - ends.lies);
         const face = darkAt(light, him.feet.x + strays, him.feet.y - 0.85 * him.height), feet = darkAt(light, him.feet.x + strays, him.feet.y);
         return { her: darkAt(light, l.hero.feet.x - 0.6 * l.hero.height, l.hero.feet.y - 0.15 * l.hero.height), him: Math.max(face, feet), rest: darkAt(light, w - 8, 8) };
       };

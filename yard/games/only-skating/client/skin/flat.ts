@@ -64,7 +64,8 @@ export const icons: Record<string, string> = {
   sack: 'M-5-8l-3-5 6 2 4-2 6 1-4 5ZM-4-5Q-21 13 0 12Q21 13 4-5Z',
   jaw: 'M-13 1Q-16-14 0-14T13 1L9-6 7 1 4-7 1-3-1-7-4-3-6-7-9 1-11-6ZM-13 2Q-11 14 0 14T13 2L10 6 8 1 5 8 2 4 0 8-3 4-5 8-8 1-10 6Z',
   heart: 'M0 12L-11 0C-17-9-6-16 0-8C6-16 17-9 11 0Z',
-  cards: 'M-10-7L-5-9L-6 8L7 10L-10 11ZM-3-12L10-9L7 8L-6 5Z',
+  // Her whole deck: a card standing out of its pack. The piles of a fight have cards of their own (glyphs.tsx `draw`, `discard`).
+  cards: 'M-8-14H8V-1.5H5A5.2 5.2 0 0 1-5-1.5H-8ZM0-12L-3.8-7.3L0-2.6L3.8-7.3ZM-11 0H-6.5A6.8 6.8 0 0 0 6.5 0H11V14H-11Z',
   // Two coins, one behind the other, as the counter's lie on the kerb.
   coin: 'M-14.75 3.25a11 11 0 1 0 22 0a11 11 0 1 0-22 0ZM-6-2H-1.5V8.5H-6ZM-1.75-9.6A8.4 8.4 0 1 1 9.1 1.9A13 13 0 0 0-1.75-9.6Z',
 };

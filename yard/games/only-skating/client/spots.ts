@@ -189,7 +189,7 @@ export const SPOTS = {
   // Twelve steps under glass, and a rail everybody has seen a picture of.
   "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", hero: { x: 0.165, y: 0.588 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.3, y: 0.674, size: 0.8 }, near: { x: .368, y: .45, size: .47 }, moves: ["wall"] },
   // The Deep End itself, the sand carts tipping into it. No ring: on his white floor it is black, and reads as the first of her marks.
-  pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["marks", "sand1", "sand2"] },
+  pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.87, y: 0.71 }], sign: null, moves: ["marks", "sand1", "sand2"] },
   // The same pool with four pieces of the park hung over it: each comes loose, comes down on her, and stands there from then on.
   hung: { in: "deep-end", fights: ["a3-collection"], rides: "the coping, under his collection", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.695 }], sign: null, moves: ["loose-spin", "fall-spin", "loose-grind", "fall-grind", "loose-hands", "fall-hands", "loose-flip", "fall-flip", "hauls"] },
   // The same pool, and there is more of it: its wall goes down in steps, and his cart hangs over her.

@@ -8,8 +8,11 @@ import { expect, it } from "vitest";
 import { LOUD, integrated, mix, moments, truePeak, type Session } from "../../../../tools/audio/session.ts";
 import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { BEDS } from "../../audio/beds.ts";
-import { BOSS_SLAM, SOUNDS, slam, struck, type BeastSound } from "../../audio/cues.ts";
+import { BOSS_SLAM, FOLLOWS_STRIKES, SOUNDS, follows, slam, struck, type BeastSound } from "../../audio/cues.ts";
+import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audioOf } from "../audio.ts";
+import { blowForce } from "../beats.tsx";
+import { FOE_LEAD } from "../skin/foe-acts.ts";
 
 const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
 
@@ -60,4 +63,34 @@ it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scar
   // Who has no way of coming in of its own is no louder than those who have (it stood 4.5 dB over a moth).
   for (const id of SOUNDS.filter((x) => x.startsWith("enters."))) over(id, "thing.arrive", -4);
   expect(wrong).toEqual([]);
+});
+
+// 2026-12-24, as asked: SCP-1471's steps are "heard nearer and drier", its blow is "its heaviest".
+it("brings SCP-1471 nearer with every step, the foot over the room it stands in, and its blow is the heaviest of all it does", async () => {
+  const steps = Array.from({ length: FAR - 1 }, (_x, k) => FAR - 1 - k), force = blowForce(STRIKE);
+  const blow = (comes: SoundAsk): readonly SoundAsk[] => [comes, ...struck("hit.beast", force).map((x) => ({ ...x, after: FOE_LEAD }))];
+  const of = (n: number, sound: BeastSound) => follows(n).filter((x) => x.sound === sound);
+  const loud = await moments(AUDIO, {
+    ...Object.fromEntries(steps.flatMap((n) => [[`${n}`, follows(n)], ...(n === 1 ? [] : [[`room ${n}`, of(n, "follows.room")], [`foot ${n}`, of(n, "follows.step")]])])),
+    blow: blow(FOLLOWS_STRIKES), "another's": blow({ sound: "thing.lunge", rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) }), "a plain blow": struck("hit.beast", 0.2),
+  } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  const climbs = steps.slice(1).map((n) => loud[`${n}`]! - loud[`${n + 1}`]!), dry = steps.slice(0, -1).map((n) => loud[`foot ${n}`]! - loud[`room ${n}`]!);
+  expect(Math.min(...climbs), `${climbs}`).toBeGreaterThan(0.8);
+  expect(dry.every((x, i) => i === 0 || x > dry[i - 1]! + 1), `${dry}`).toBe(true);
+  expect(loud["1"]!).toBeLessThan(loud["a plain blow"]! + 1);
+  expect(loud["blow"]! - loud["another's"]!).toBeGreaterThan(1.5);
+});
+
+// 2026-12-24, as asked: SCP-939 "must be heard itself", and "the Loud card that brings it down is louder than all three".
+it("has SCP-939 heard over his hand, its leap the loudest of what it does, and any scare of his over all of it", async () => {
+  const loud = await moments(AUDIO, {
+    listens: [{ sound: "hunts.listens" }], leaps: [{ sound: "hunts.leaps" }], lands: [{ sound: "hunts.lands" }],
+    "a card drawn": [{ sound: "card.draw" }], "a plain scare": struck("fright.land", 0.2), "a plain bite": struck("hit.beast", 0.2),
+  }, PLAYED.settings);
+  for (const id of ["listens", "leaps", "lands"] as const) {
+    expect(loud["a plain scare"] - loud[id], id).toBeGreaterThan(1.5);
+    expect(loud["a plain bite"] - loud[id], id).toBeGreaterThan(1);
+    expect(loud[id] - loud["a card drawn"], id).toBeGreaterThan(0);
+    expect(loud["leaps"] - loud[id], id).toBeGreaterThanOrEqual(0);
+  }
 });

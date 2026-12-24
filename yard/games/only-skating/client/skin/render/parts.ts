@@ -18,10 +18,10 @@ const SIZE = 320, MOST = 14_000;
 /** A thing of a Stash stands larger, a third of its hole wide. */
 const LARGE = { size: 480, most: 24_000 } as const;
 /** The frame's things lie across half a page and more. */
-const WIDE = { size: 1400, most: 60_000 } as const, FRAME = /^thing\.(her_board|wall|plinth|brass_plate)$/;
-/** The kerb's two pieces go the width of half a page, the tail stands as large as the way on after a loss. */
-const LENGTH = { size: 1728, most: 60_000 } as const, TAIL = { size: 660, most: 30_000 } as const;
-const large = (id: string) => (/^thing\.kerb_(iron|stone)$/.test(id) ? LENGTH : id === "thing.kerb_tail" ? TAIL : FRAME.test(id) ? WIDE : /^thing\.(hide|hang)_/.test(id) ? LARGE : { size: SIZE, most: MOST });
+const WIDE = { size: 1400, most: 60_000 } as const, FRAME = /^thing\.(her_board|wall)$/;
+/** The kerb's two pieces go the width of half a page. */
+const LENGTH = { size: 1728, most: 60_000 } as const;
+const large = (id: string) => (/^thing\.kerb_(iron|stone)$/.test(id) ? LENGTH : FRAME.test(id) ? WIDE : /^thing\.(hide|hang)_/.test(id) ? LARGE : { size: SIZE, most: MOST });
 /** The file a picture is kept in: a part's by its key, a cut-out's by its own name. */
 const fileOf = (id: string): string => `${id.includes(".") ? id : `relic.${id}`}.webp`;
 const FINAL = process.env["PARTS_OUT"] ?? join(ROOT, "art-runs/yard-only-skating/final/vigil"), SHEETS = process.env["PARTS_SHEET"] ?? "/tmp/parts";

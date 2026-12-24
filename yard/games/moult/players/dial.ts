@@ -43,7 +43,7 @@ export function dial(game: Game, said: string): void {
     if (foes.length === 0) throw new Error(`nobody is called ${who}`);
     for (const e of foes as unknown as Loose[]) {
       const [what, field] = path;
-      if (what === "hp") { e["hardBaseHp"] = to(e["hardBaseHp"]); e["hp"] = Math.round(e["hardBaseHp"] * 0.85); continue; }
+      if (what === "hp") { e["hardBaseHp"] = to(e["hardBaseHp"]); e["hp"] = Math.round(e["hardBaseHp"] * (e["role"] === "regular" ? 0.85 : 1)); continue; }
       const data = e["mech"][MOULT] as Loose;
       if (what === "grows" && field === undefined) { for (const k of Object.keys(data["grows"])) data["grows"][k] = to(data["grows"][k]); continue; }
       if (what === "grows") { data["grows"][field!] = to(data["grows"][field!] ?? 0); continue; }

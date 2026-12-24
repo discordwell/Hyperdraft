@@ -108,8 +108,17 @@ describe("the ground a fight ends on", () => {
     expect(d.liesOn(rig("e2"), hit)).toBeNull();
     const down = [100, 200, 300, 400, 500].map((ms) => d.liesOn(rig("e2"), hit + 90 + ms)?.down ?? 0);
     expect(down).toEqual([...down].sort((a, b) => a - b));
-    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, raised: true });
+    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, narrow: true });
     for (const who of ["e1", "hero"]) expect(d.liesOn(rig(who), over), who).toBeNull();
+  });
+
+  // Regression (filmed in one game, 2026-12-24): one who fell before a low bench lay as far up the ground as on an open floor, which
+  // is up the front of it: his boots hung in the air beside it, and his shadow stood on it.
+  it("has one who comes to lie before a thing raised on the floor lie close before it, and one with nothing behind him further up the floor", () => {
+    for (const [lies, narrow] of [[[-60, 60], false], [[-60, 400], true]] as const) {
+      const { d, rig, over } = ends([{ ...CAST[0]!, x: 800, y: 660 }], "e1", lies);
+      expect(d.liesOn(rig("e1"), over), `${lies}`).toEqual({ down: 1, y: 650, narrow });
+    }
   });
 
   it("has her come to rest on the floor, beside the one who lies there where there is room and before him where there is none", () => {

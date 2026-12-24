@@ -211,15 +211,15 @@ describe("the fight on a phone", () => {
     }
   });
 
-  it("opens the line's own words on a hold at its control's middle: the control is the line's points, with no anchor inside it", () => {
+  it("opens the line's own words on a hold at its control's middle: the control is the line with its total, with no anchor inside it", () => {
     const s = frame("line-counter");
     const html = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
     const line = tagsWith(html, "data-control").filter((t) => t.value === "line");
     expect(line).toHaveLength(1);
     expect(line[0]!.tag).toContain('data-tip="Your line');
-    // Inside the control: the line's points, and no other anchor of words a hold at its middle would open instead.
-    const inner = html.slice(line[0]!.at + line[0]!.tag.length, html.indexOf("</span>", html.indexOf('data-value-of="line"', line[0]!.at)));
-    expect(inner).toContain('data-value-of="line"');
+    // Inside the control: its tricks and its total, and no other anchor of words a hold at its middle would open instead.
+    const inner = html.slice(line[0]!.at + line[0]!.tag.length, html.indexOf("</span>", html.indexOf("data-line-total=", line[0]!.at)));
+    expect(inner).toContain("data-line-total=");
     expect(inner).not.toContain("data-tip=");
   });
 });

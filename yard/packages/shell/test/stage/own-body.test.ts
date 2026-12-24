@@ -127,6 +127,20 @@ describe("a body that goes and falls by itself", () => {
     expect(Math.abs(plain.home)).toBeLessThan(1);
   });
 
+  it("stands on over them where it has come to, on the page that says so, without a step", () => {
+    const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true }), lands = 1200, END = lands + 1250;
+    d.place(scene(CAST), 0);
+    d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: "blow", weight: "medium" }, 800, lands - 800, []);
+    d.beat({ beat: "hit", who: "hero", amount: 2, blocked: false, by: "medium", ends: true, pause: 200 }, lands, 1250, []);
+    const foe = d.rigs.get("foe")!, x = (t: number) => foe.slot.at(t) + foe.side * foe.lunge.at(t), there = x(END), then = scene(CAST);
+    d.place({ ...then, figures: then.figures.map((f) => (f.id === "foe" ? { ...f, feet: { ...f.feet, x: there }, over: true as const } : f)) }, END);
+    for (const t of [0, 100, 400, 2000]) {
+      expect(x(END + t)).toBeCloseTo(there, 0);
+      expect(d.toldOf(foe, END + t)).toMatchObject({ over: 1 });
+      expect(d.toldOf(foe, END + t)?.steps).toBeUndefined();
+    }
+  });
+
   it("is told how long it has been falling, and is gone from the stage no later than any other", () => {
     const gone = [{}, BODY].map((env) => {
       const m = mount(CAST, { env, prune: true });
@@ -159,6 +173,16 @@ describe("a body that goes and falls by itself", () => {
     });
     expect(slow!.cues).toEqual(quick!.cues);
     expect(slow!.lies).toBeGreaterThan(580);
+  });
+
+  // Regression (filmed 2026-12-24): thrown by her last blow, Lord Alabaster knelt down in the air over his own shadow, for as long as he took to go down.
+  it("is thrown off its feet by a blow built up to and is soon on the ground again, however long it takes to go down", () => {
+    const m = mount(CAST, { env: { ...BODY, falls: () => [{ at: 500, hard: 1 }, { at: 1400, hard: 1 }] }, prune: false });
+    m.play([{ block: "act", label: "hero", children: [{ e: "fell", who: "foe", amount: 12, force: 1 }, { e: "fall", who: "foe", how: "fall" }] }]);
+    m.settle();
+    const r = m.driver.director.rigs.get("foe")!, fell = r.fellAt!, off = (ms: number) => -r.lift.at(fell + ms);
+    expect(off(240)).toBeGreaterThan(20);
+    expect([600, 900, 1400].map(off)).toEqual([0, 0, 0].map(() => expect.closeTo(0, 3)));
   });
 
   it("is seen until it lies, though another comes in while it goes over, and then makes room", () => {

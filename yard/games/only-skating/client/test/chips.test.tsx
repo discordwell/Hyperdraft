@@ -18,8 +18,8 @@ import { edit, endTurn, fightOf, inHand, play, read } from "../../test/helpers/f
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lineChips } from "../fight.tsx";
 import client from "../index.tsx";
-import type { LineChip } from "../line.tsx";
-import { Stuck, chipsIn, splitOf, stuckLay } from "../line.tsx";
+import type { LineChip } from "../kerb-line.tsx";
+import { CARD, Stuck, chipWords, lieIn, looseOn, pileOf, piled, splitOf, stuckLay } from "../kerb-line.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { KINDS, mechOf } from "../shape.tsx";
 import { figure } from "../sum.tsx";
@@ -53,8 +53,8 @@ const laid: readonly Laid[] = Object.entries(game.content.cards).flatMap(([k, de
   );
 });
 
-/** The sizes a sticker is drawn at: a desk's row from its widest to its narrowest, and a phone's. */
-const SIZES = [[54, 40], [44, 40], [34, 40], [30, 40], [42, 29], [28, 29]] as const;
+/** What of a card may be seen, in its own px: all of it, and the least where many lie over each other, on a phone and on a desk. */
+const SEEN = [54, 44, 34, 23, 17] as const;
 const words = (html: string): string => html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "");
 
 describe("the stickers on the line", () => {
@@ -78,7 +78,7 @@ describe("the stickers on the line", () => {
     for (let rides = 0; rides < 3; rides++) {
       if (rides > 0) s = endTurn(game, s, "ride").state;
       const o = observe(game, s) as unknown as SkateObs, { bar } = mechOf(o)!.line;
-      const signs = lineChips(mechOf(o)!.line, o).flatMap((card) => [...draw(createElement(Stuck, { card, w: 54, h: 40 })).matchAll(/<span data-puts="(\w+):1"( data-off="")?/g)]);
+      const signs = lineChips(mechOf(o)!.line, o).flatMap((card) => [...draw(createElement(Stuck, { card })).matchAll(/<span data-puts="(\w+):1"( data-off="")?/g)]);
       expect(signs).toHaveLength(5);
       for (const kind of KINDS) expect(signs.filter(([, k, off]) => k === kind && off === undefined).length, `${kind} after ${rides} rides`).toBe(bar[kind]);
       expect(signs.some(([, , off]) => off !== undefined)).toBe(rides > 0);
@@ -88,26 +88,52 @@ describe("the stickers on the line", () => {
   it("say it at every size they are drawn at, inside their edge", () => {
     for (const { k, chips } of laid)
       for (const c of chips)
-        for (const [w, h] of SIZES) {
-          const at = `${k} at ${w} by ${h}`, { line, after } = splitOf(c), html = draw(createElement(Stuck, { card: c, w, h }));
+        for (const room of SEEN) {
+          const at = `${k} with ${room} of it seen`, { line, after } = splitOf(c), html = draw(createElement(Stuck, { card: c, room }));
           if (line > 0) expect(words(html), at).toContain(`+${figure(line)}`);
           if (after > 0) expect(words(html), at).toContain(`+${figure(after)}`);
           const put = [...html.matchAll(/data-puts="(\w+):(\d+)"/g)];
           for (const kind of KINDS) expect(put.filter((m) => m[1] === kind).reduce((n, m) => n + Number(m[2]), 0), `${at}: ${kind}`).toBe(c.put[kind] ?? 0);
-          const lay = stuckLay(c, w, h);
-          expect(lay.px, at).toBeGreaterThanOrEqual(11);
-          expect((lay.beside || lay.signs.length === 0 ? lay.px : lay.px + lay.sign) * (lay.apart ? 2 : 1), at).toBeLessThanOrEqual(h - 4);
+          const lay = stuckLay(c, room);
+          // 11 px on the page: each of them is drawn 1.6 as large on a desk's stone and 0.95 on a phone's.
+          expect(lay.px * (room >= 23 ? 0.95 : 1.6), at).toBeGreaterThanOrEqual(room >= 23 ? 10 : 11);
+          expect((lay.beside || lay.signs.length === 0 ? lay.px : lay.px + lay.sign) * (lay.apart ? 2 : 1), at).toBeLessThanOrEqual(CARD.h - 4);
         }
   });
 
-  it("lie whole in their row, those with no room for it added together", () => {
+  it("lie before the total whatever their number, the first of a long line in one pile that says all they give", () => {
     const all = laid.flatMap((x) => x.chips);
-    for (const n of [3, 8, 14])
-      for (const room of [124, 220, 420]) {
-        const cards = all.slice(0, n), { shown, more } = chipsIn(room, cards);
-        expect(shown.cards.length + more.length).toBe(n);
-        expect(shown.w).toBeGreaterThanOrEqual(30);
-        expect(shown.cards.length * (shown.w + 4) - 4, `${n} in ${room}`).toBeLessThanOrEqual(room);
+    for (const [on, long, k] of [["stone", 470, 1.6], ["lip", 320, 1.12], ["phone", 238, 0.95]] as const)
+      for (const n of [1, 3, 9, 14, 30]) {
+        const cards = all.slice(0, n), { pile, rest } = piled(cards, long, on), slots = rest.length + (pile.length > 0 ? 1 : 0), { step, seen } = lieIn(slots, long, on), at = `${n} on the ${on}`;
+        expect(pile.length + rest.length, at).toBe(n);
+        expect((slots - 1) * step + CARD.w * k, at).toBeLessThanOrEqual(long - 60);
+        expect(seen, at).toBeGreaterThanOrEqual(16.9);
+        const sums = [...(pile.length > 0 ? [pileOf(pile)] : []), ...rest].map(splitOf), whole = cards.map(splitOf);
+        expect(sums.reduce((m, x) => m + x.line, 0), at).toBeCloseTo(whole.reduce((m, x) => m + x.line, 0), 6);
+        expect(sums.reduce((m, x) => m + x.after, 0), at).toBeCloseTo(whole.reduce((m, x) => m + x.after, 0), 6);
       }
+  });
+
+  it("show what is on the bar that none of them put there, and nothing a ride took off", () => {
+    const card = (put: LineChip["put"], more: Partial<LineChip> = {}) => ({ uid: 1, name: "A", points: 2, plain: false, put, ...more });
+    expect(looseOn({ spin: 2, grind: 0, hands: 1, flip: 0 }, [card({ spin: 1 })])).toEqual({ spin: 1, hands: 1 });
+    expect(looseOn({ spin: 0, grind: 0, hands: 0, flip: 0 }, [card({ spin: 1 }, { off: { spin: 1 } })])).toEqual({});
+  });
+
+});
+
+// Regressions (2026-12-24, two people on the main line, one of them with a card of two kinds).
+describe("a sticker's words", () => {
+  const card = (put: LineChip["put"], more: Partial<LineChip> = {}): LineChip => ({ uid: 1, name: "Nose Grab", points: 2, plain: false, put, ...more });
+  it("name each kind it put on the bar once: a hand trick was \"A hand trick trick\"", () => {
+    expect(chipWords(card({ hands: 1 })).line).toMatch(/^A hand trick: \+2 to the line\./);
+    expect(chipWords(card({ grind: 1, hands: 1 })).line).toMatch(/^A grind and a hand trick: /);
+    expect(chipWords(card({ spin: 2 })).line).toMatch(/^Two spins: /);
+    for (const { k, chips } of laid) for (const c of chips) expect(chipWords(c).line, k).not.toMatch(/trick trick/);
+  });
+  it("say why a sign of it is grey", () => {
+    expect(chipWords(card({ spin: 1 }, { off: { spin: 1 } })).line).toContain("The spin came off the bar as you rode on");
+    expect(chipWords(card({ spin: 1 })).line).not.toContain("came off");
   });
 });
