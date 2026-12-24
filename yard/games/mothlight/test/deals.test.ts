@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { contentHash, dealsOf, gameForRun, newRun, observe, playsDeal, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { DEALS } from "../deals/index.ts";
-import { FEWER, MORE, THEIRS } from "../mechanics/deals.ts";
+import { CARRIED, FEWER, MORE, THEIRS } from "../mechanics/deals.ts";
 import { carriedWords } from "../mechanics/road.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
 import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
@@ -144,18 +144,19 @@ describe("Stolen Light", () => {
     expect(plain.flame).toBe(THEIRS);
     expect(anchored.lost).toBeLessThan(plain.lost);
   });
-  it("carries the Flame of the last to fall into the next fight, and no further", () => {
+  // It was all the last foe had, so that one was worth leaving alive while its Flame grew (2026-12-24).
+  it("carries the same Flame into the next fight whatever the last to fall had, and no further", () => {
     const s = fight(["beam", "beam", "beam", ...FILL], { deal, room: "1_nets", foes: [1, 1, 1] });
     enc(s).enemies[2]!.statuses.grit = 7;
     const won = play(s, "play:1:e1", "play:2:e2", "play:3:e3");
     expect(won.screen.screen).toBe("reward");
     const waits = (state: typeof won) => carriedWords(state.run.mech!["wick"]!, null, game);
-    expect(waits(won)).toEqual([`next fight: you start with ${7 + flameOf(lanternOf(won.run).lit, game)} Flame`]);
+    expect(waits(won)).toEqual([`next fight: you start with ${CARRIED + flameOf(lanternOf(won.run).lit, game)} Flame`]);
     const next = begin(won, "1_steps", [2]);
-    expect(flame(next)).toBe(7 + flameOf(lanternOf(next.run).lit, game));
-    Object.assign(enc(next).enemies[0]!.statuses, { bleeding: 5, grit: 3 });
+    expect(flame(next)).toBe(CARRIED + flameOf(lanternOf(next.run).lit, game));
+    Object.assign(enc(next).enemies[0]!.statuses, { bleeding: 5, grit: 9 });
     const over = play(next, "endTurn:");
-    expect(waits(over)).toEqual([`next fight: you start with ${3 + flameOf(lanternOf(over.run).lit, game)} Flame`]);
+    expect(waits(over)).toEqual([`next fight: you start with ${CARRIED + flameOf(lanternOf(over.run).lit, game)} Flame`]);
   });
   it("carries nothing in a run under no deal", () => {
     const won = play(fight(["beam", ...FILL], { room: "1_steps", foes: [1] }), "play:1:e1");
