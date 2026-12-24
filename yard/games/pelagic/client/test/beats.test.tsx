@@ -328,7 +328,9 @@ describe("a look nobody is asked about (a practised Whisk eats as the turn ends)
     // He looks as he joins, too, and that one she is asked about.
     const joined = stepLaid(held, `play:${uid}`);
     const played = stepLaid(joined.state, engine.legal(joined.after).find((l) => l.key.startsWith("scryPlace:"))!.key).state;
-    const inner = structuredClone(played.inner) as unknown as { screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[]; discard: number[] }; mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
+    const inner = structuredClone(played.inner) as unknown as { run: { relics: string[] }; screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[]; discard: number[] }; mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
+    // No keepsake of the run's sets him to eat a second time (the Gizzard Stone: he Gulps, and looks again).
+    inner.run.relics = [];
     const { piles, mech: { fall } } = inner.screen.enc;
     fall.fall = 9;
     // Two cards for him to look at and three more to draw, however far down the deck the fight has come.
