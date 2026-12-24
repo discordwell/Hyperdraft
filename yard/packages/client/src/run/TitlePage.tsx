@@ -238,7 +238,7 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
     const teller = props.tellers.find((t) => t.tuning === on), stands = asked?.on === on && asked.told === true;
     const finger = teller !== undefined && (stands || byFinger());
     const now = pressOn(asked, on, e.timeStamp, givesUp !== null || finger);
-    if (now !== "begin") ask({ ...now, told: finger });
+    if (now !== "begin") ask(now === null ? null : { ...now, told: finger });
     // Pressed again before its words have come, it goes on standing there.
     else if (!stands || teller?.line !== undefined) press(on);
   };
