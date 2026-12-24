@@ -432,7 +432,7 @@ export function along(s, comes = false) { // comes: the other great ship goes in
     const at = comes && v === 3 && mine && !CARDS[p.card].fly ? [a, b] /* and the other great ship comes over it */ : near(g, a, b); if (!at) continue
     if (at[0] !== p.x || at[1] !== p.y) { [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'me' }); if (s.him) follows(s, p, x0, y0) } if (at[0] !== a || at[1] !== b || v !== 3) g[p.y * W + p.x] = mine ? 40 + s.ships.indexOf(p) : 55 + s.him.ships.indexOf(p)
   }
-  if (s.him && s.torps.some((q) => q.kind === 'mine')) { mines(s); them(s, () => mines(s)) } // whoever goes along beside a great ship passes over what lies there, space by space
+  if (s.torps.some((q) => q.kind === 'mine')) { mines(s); if (s.him) them(s, () => mines(s)) } // whoever goes along beside a great ship passes over what lies there, space by space
 }
 /** Ship q of either side has been carried along from x0, y0: whoever of the other side stays with it goes with it. */
 function follows(s, q, x0, y0) {

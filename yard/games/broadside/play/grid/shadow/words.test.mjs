@@ -7,6 +7,7 @@ import { FOES, cell } from './core.mjs'
 import { board } from './lessons.mjs'
 import { rel } from './ships.mjs'
 import { RULE } from './ends/rake.mjs'
+import { WORDS } from './words.mjs'
 
 const { see, step } = rules
 const press = (s, ...keys) => keys.reduce((q, key) => step(q, key).state, s)
@@ -68,4 +69,14 @@ test('Seal the Bays: nothing leaves them, not Fighters either nor what lies on t
     assert.equal(laid.bays[bay]?.card, card, at); assert.ok(v.me.seals); assert.equal(v.me.bays[bay].next, undefined, at); assert.equal(v.ships.length, 0); assert.equal(many(one.state), 0, at); assert.equal(one.state.bays[bay].card, card); assert.equal(many(two.state), CARDS[card].flights ?? 1, at)
   }
   const s = match(), his = { ...s, him: { ...s.him, hand: [{ uid: 'a', id: 'seal' }, { uid: 'b', id: 'fighters' }] } }; assert.equal(press({ ...his, waits: 1 }, 'his:card:a:me;card:b:4').him.ships.length, 0)
+})
+
+test('a Minelayer\'s mine goes off under a ship of hers that lies on it, goes over it or is carried onto it, in a small fight as in a match, and under no flight; its box says what it costs', () => {
+  const { lays } = FOES.minelayer, small = () => board([['carrier', 30, 6, 2, { held: 99 }]]), took = (make, card, at, mine, ...keys) => { const s = make(), p = out(s, s, card, s, at), q = lies(s, 'mine', mine, { n: lays }), { state, events, tells } = end(press(s, ...keys.map((k) => k(s, p)))), hit = events.filter((e) => e.t === 'hit' && e.by === `s${q.id}`).map((e) => [e.to, e.dmg]); assert.equal(!hit.length, state.torps.some((r) => r.id === q.id), 'it is there, or it went off'); assert.equal(!tells.ships.find((r) => r.id === p).ends, state.ships.some((r) => `s${r.id}` === p), 'as it is shown'); return hit.map(([to, n]) => [to === p, n]) }
+  const to = (t, o) => (s, p) => { const [x, y] = cell(s, t, o); return `send:${p}:c${x + s.ox},${y + s.oy}` }
+  for (const make of [small, match]) {
+    assert.deepEqual(took(make, 'corvette', [0, 5], [0, 7], to(0, 7)), [[true, lays]], 'sent onto it'); assert.deepEqual(took(make, 'corvette', [0, 5], [1, 5]), [[true, lays]], 'carried onto it')
+    assert.deepEqual(took(make, 'fighters', [0, 5], [0, 7], to(0, 7)), []); assert.deepEqual(took(make, 'corvette', [0, 5], [0, 8]), [])
+  }
+  assert.match(WORDS.theirMine.text, new RegExp(`\\b${lays}\\b`)); assert.match(WORDS.kinds.minelayer.text, new RegExp(`\\b${lays}\\b`))
 })

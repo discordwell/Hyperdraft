@@ -127,7 +127,7 @@
     "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?"}
  },
   "things": {
-    "theirMine": {"name": "Mine", "text": "One of theirs costs 3 when she goes over it."},
+    "theirMine": {"name": "Mine", "text": "One of theirs. 3 to her, or to a ship of yours that goes over it. Flights do not set it off."},
     "theirTorpedo": {"was": "torpedo", "name": "Their Torpedo", "who": "A charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets, their own ships too.", "piece": "torpedo"}
   },
   "decks": [
