@@ -205,13 +205,16 @@ export function gentle(stops: readonly Stop[], act: number, days: Days = daysOve
   return new Set([...(stops[0] as Stop).lanes.map((l) => l.to), ...near.map((s) => s.id)]);
 }
 
-/** The fewest fights she can have had before each stop. */
-function fightsBefore(stops: readonly Stop[]): ReadonlyMap<string, number> {
+/** The act that asks for parts. There every way to the boss has so many ordinary fights at least, and one of them with a ship that asks for something. No two on the chart ask for the same, and there is a way past each: so there are two, and she chooses which one she is made for (asked for so, 2026-12-24). */
+const ASKED = { act: 2, fights: 2 };
+
+/** The fewest stops of this sort she can have made before each stop. */
+function before(stops: readonly Stop[], counts: (s: Stop) => boolean): ReadonlyMap<string, number> {
   const least = new Map(stops.map((s, i) => [s.id, i === 0 ? 0 : Infinity]));
   for (let news = true; news;) {
     news = false;
     for (const s of stops) if (s.kind !== "boss") for (const { to } of s.lanes) {
-      const n = (least.get(s.id) as number) + (s.kind === "fight" || s.kind === "hard" ? 1 : 0);
+      const n = (least.get(s.id) as number) + (counts(s) ? 1 : 0);
       if (n < (least.get(to) as number)) { least.set(to, n); news = true; }
     }
   }
@@ -230,7 +233,14 @@ function kindFaults({ stops }: Chart, days: Days, groups: Book["groups"], act: n
     const s = by.get(id) as Stop;
     if (s.kind === "fight" && s.group !== null && groups[s.group]?.soft !== true) out.push(`${id} is no early fight`);
   }
-  if (stops.some((s) => lateOf(s) > 0)) { const before = fightsBefore(stops); for (const s of stops) if ((before.get(s.id) as number) < lateOf(s)) out.push(`${s.id} comes too early`); }
+  if (stops.some((s) => lateOf(s) > 0)) { const met = before(stops, (s) => s.kind === "fight" || s.kind === "hard"); for (const s of stops) if ((met.get(s.id) as number) < lateOf(s)) out.push(`${s.id} comes too early`); }
+  if (act === ASKED.act) {
+    const end = stops[boss]?.id as string, asksOf = (s: Stop): string | undefined => (s.kind === "fight" && s.group !== null ? groups[s.group]?.asks : undefined), asked = stops.flatMap((s) => asksOf(s) ?? []);
+    if ((before(stops, (s) => s.kind === "fight").get(end) as number) < ASKED.fights) out.push(`a way to the boss has fewer than ${ASKED.fights} fights`);
+    if ((before(stops, (s) => asksOf(s) !== undefined).get(end) as number) < 1) out.push("a way to the boss passes nobody who asks for anything");
+    if (new Set(asked).size < asked.length) out.push("two ask for the same");
+    for (const id of new Set(asked)) if ((before(stops, (s) => asksOf(s) === id).get(end) as number) > 0) out.push(`no way goes past ${id}`);
+  }
   stops.forEach((s, i) => {
     if (s.kind === "hard" && (from[i] as number) + (back[i] as number) <= (from[boss] as number)) out.push(`hard ${s.id} stands on the short way`);
     const near = new Set(s.lanes.map((l) => l.to));
@@ -315,6 +325,10 @@ function manifest(d: Die, numbers: Numbers): StopKind[] {
   return [...out, ...some(d, numbers.extra, numbers.more)];
 }
 
+/** Of the groups that ask for the same only the last, which is dealt out first. */
+const apart = (ids: readonly string[], groups: Book["groups"]): string[] =>
+  ids.filter((id, i) => { const asks = groups[id]?.asks; return asks === undefined || ids.findLastIndex((x) => groups[x]?.asks === asks) === i; });
+
 /** Tries before new water is thrown, and before the drawing gives up: it never has. */
 const TRIES = { kinds: 60, water: 4000 };
 
@@ -339,7 +353,7 @@ export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: n
       const needSoft = placed.filter((s) => s.kind === "fight" && first.has(s.id)).length;
       const softs = some(d, of("fight", true), needSoft);
       if (softs.length < needSoft) continue;
-      const others = some(d, of("fight").filter((id) => !softs.includes(id)), placed.length);
+      const others = apart(some(d, of("fight").filter((id) => !softs.includes(id)), placed.length), book.groups);
       const hards = some(d, of("hard"), placed.length);
       const chart = {
         stops: placed.map((s): Stop => ({

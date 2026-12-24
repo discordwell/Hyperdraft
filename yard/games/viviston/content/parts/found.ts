@@ -24,7 +24,7 @@ export const rests = (id: string): boolean => (RESTS as readonly string[]).inclu
 /**
  * What stands on each ship, by the kind of foe, those that rest last. The last fight pays nothing, so the dreadnought is not here.
  * The first three of a row differ: one hits, one holds or shields, one does something odd. Ships that come in one fight have different
- * rows. The Hauling Hook stays off ships that nearly every run meets, and no part is on more than seven. (Asked for so, 2026-12-23.)
+ * rows. The Ship Hook stays off ships that nearly every run meets, and no part is on more than seven. (Asked for so, 2026-12-23.)
  */
 const ROWS = {
   // The Lanes.

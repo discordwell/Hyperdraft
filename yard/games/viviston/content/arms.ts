@@ -8,7 +8,7 @@ import type { Arm } from "../rules/types.ts";
 export const ARMS = {
   plain: { looks: "arm" },
   davit: {
-    // After the second boss: with a Hauling Hook in it one ship is caught for a whole fight, and the Hook may come in the first act (2026-12-23).
+    // After the second boss: with a Ship Hook in it one ship is caught for a whole fight, and the Hook may come in the first act (2026-12-23).
     boss: 2, looks: "hook",
     fight: rule({
       n: {}, text: "The hand in it never tires, and lets go only by throwing or when what it holds is gone.",
