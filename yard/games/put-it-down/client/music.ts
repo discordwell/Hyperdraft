@@ -46,8 +46,9 @@ export const audio: GameAudio<Shape> = {
     if (page === "ending") return a.part === 1 ? "home" : "theirs";
     return page === "fight" ? fight(a) : wayUp(a);
   },
-  // Each takes a quarter of a second or so to draw, in small pieces: it is there when its page is.
-  soon: (page, a): readonly StateName[] => (page === "fight" ? ["theirs", ...(a.boss ? ["home" as const] : []), fight(worse(a))[1]!] : page === "title" || page === "ending" ? [] : fight(a)),
+  // Each takes a quarter of a second or so to draw, in small pieces: it is there when its page is. In a fight first of all the one of the page after it: the fight's own has left
+  // off by then, so nothing goes on while that is drawn, and the page of keys was silent for 4.75 s (heard in a film, 12-24).
+  soon: (page, a): readonly StateName[] => (page === "fight" ? [wayUp(a), "theirs", ...(a.boss ? ["home" as const] : []), fight(worse(a))[1]!] : page === "title" || page === "ending" ? [] : fight(a)),
   // A piano that hits the floor has nothing left to say.
   hush: (page, _obs, model) => (page === "fight" && (model?.view?.moment?.fight.down ?? null) !== null ? 60 : 0),
   early: true,
