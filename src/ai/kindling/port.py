@@ -11,7 +11,7 @@ feed        a card in hand, or a ghost  ``mouth_<creature>``
 grow        a creature                  ``form_<card>``
 play        a charm or place in hand    ``place`` for a place                what it asks for
 power       a creature                                                       what it asks for
-            the ghost it eats           ``mouth_<creature>``
+            the ghost fed to it         ``mouth_<creature>``
 step        the one who comes forward   ``front``
 attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
 promote     a creature on the bench     ``front``
@@ -153,7 +153,7 @@ def heard(st: State, a: Action) -> str:
 
 def _done(op: str, to: str) -> str:
     return {"tuck": f"put {to} under the deck", "give": f"pass the newest light from {to}", "swap": f"bring {to} forward",
-            "eat ghost": f"eat {to}"}.get(op, f"{op} {to}").strip()
+            "eat ghost": f"feed it {to}"}.get(op, f"{op} {to}").strip()
 
 
 # ---------------------------------------------------------------- moves as actions
