@@ -4,6 +4,7 @@
 // The owner's Mac, 2026-12-24: "W held down is only a glance"; "point at it and its short answer stands beside it, press it
 // (with the book open, or W while pointing) and its page opens over the map."
 
+import { flushSync } from "react-dom";
 import type { KeyPress } from "../app/keys.ts";
 import { typing } from "../app/keys.ts";
 import type { GameShape } from "../game.ts";
@@ -42,6 +43,9 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & Pi
   if (store.game.wiki?.frame === undefined || !isKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();
+  // Regression (Delve!, 2026-12-24): with the list of UNDO open the page under it is still, so nothing on it was lit and the wiki
+  // opened at how to play, and Escape shut the list under it first. The list goes before the page is read.
+  if (store.getSnapshot().shell.way === true) flushSync(() => store.closeWay());
   looking = true;
   wiki.open(pointedAt());
   const opened = wiki.get();
