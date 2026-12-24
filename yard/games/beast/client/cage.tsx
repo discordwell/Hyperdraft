@@ -1371,8 +1371,12 @@ export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly bo
  */
 export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay: { readonly left: number } | null = null): number => (toPlay !== null ? 0 : hand.filter((h) => h.playable).length);
 
-/** On his own turn, whether no card of his hand can be played: END TURN is lit (`EndFace`). Never while the things take theirs, when his hand is gone. */
-export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean): boolean => !theirs && !hand.some((h) => h.playable);
+/**
+ * On his own turn, whether all that is left to press is END TURN: no card of his hand can be played, and no other end is
+ * offered (`EndFace` is lit). Never while the things take theirs, when his hand is gone. Regression (a stranger on Hard,
+ * 2026-12-24): over a cage four bars short it was lit, which would have let the cage burst, and HOLD DOOR beside it was not.
+ */
+export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean, ends: readonly Pick<EndOffer, "payload">[]): boolean => !theirs && !hand.some((h) => h.playable) && ends.every((o) => o.payload === "press");
 
 /**
  * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
