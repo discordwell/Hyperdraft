@@ -16,7 +16,8 @@ type Y = { load(x: unknown): Promise<void>; observation(): Observation };
 
 async function open(page: Page): Promise<string[]> {
   const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
+  // YARD_FLAT=1: without the drawn stage, for a machine with no graphics card.
+  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
   await hooks(page, (h) => h.ready());
   await hooks(page, (h) => h.setSpeed("instant"));
   return errors;
