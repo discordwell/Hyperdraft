@@ -137,7 +137,9 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
       if (all === null) return [];
       const now = all.filter((x) => !did.includes(x.key));
       const cards = now.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
-      const was = part.taken.filter((x) => !keys.includes(x.key));
+      // Where it only goes as far as something hidden, the turn is still open there: what he did besides and still can is not left out.
+      const open = part.ends && taken(r, part.start, keys).came !== "ended";
+      const was = part.taken.filter((x) => !keys.includes(x.key) && !(open && r.engine.step(all.at(-1)!.on, x.key).ok));
       if (was.length === 0 && now.length === 0) return [{ kind: "order", part: at, keys, was, now: all, about: [] }];
       return [{ kind: "turn", part: at, keys, was, now, about: cards.length === now.length ? cards : [] }];
     });
