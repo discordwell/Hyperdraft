@@ -373,6 +373,19 @@ function NewPin() {
   );
 }
 
+/** What FOLLOW does, for whoever holds it to ask: here, and at the day's one way on (hub/WayPress.tsx). */
+export const FOLLOW_SAYS = "The case begins now, and takes the day.";
+
+/** FOLLOW on a lead with one case. */
+function FollowButton(props: { readonly actionKey: string; readonly onPressed: () => void }) {
+  const tip = useTip({ page: "t:lead", title: "Follow", line: FOLLOW_SAYS, only: null });
+  return (
+    <ActionButton actionKey={props.actionKey} moveOn="follow" onPressed={props.onPressed} tip={tip}>
+      FOLLOW
+    </ActionButton>
+  );
+}
+
 /** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */
 function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
@@ -527,9 +540,7 @@ export function LeadCard(props: LeadCardProps) {
           {go.length > 0 && (
             <div className="lead-go" data-split={split ? "true" : undefined}>
               {!split ? (
-                <ActionButton actionKey={go[0]!.key} moveOn="follow" onPressed={props.onFollow}>
-                  FOLLOW
-                </ActionButton>
+                <FollowButton actionKey={go[0]!.key} onPressed={props.onFollow} />
               ) : (
                 go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
               )}
