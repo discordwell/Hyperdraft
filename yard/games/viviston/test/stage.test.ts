@@ -2660,7 +2660,10 @@ test("eight ships of The Muster at once lie in two lines, and nothing that is re
       stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); for (let i = 0; i < 200; i++) frame?.((clock += 16));
       const at = s.foes.map((f) => seen.p(f.id)); if (!phone) expect(Math.min(...at.filter((_, i) => i % 2 === 1).map((p) => p.y)) - Math.max(...at.filter((_, i) => i % 2 === 0).map((p) => p.y))).toBeGreaterThan(40);
       expect(at.every((p) => p.x > 40 && p.x < 0.8 * w)).toBe(true);
-      expect(clashes(), `${w}x${h}`).toEqual([]); stage.dispose();
+      expect(clashes(), `${w}x${h}`).toEqual([]);
+      // The sign of what an upper one strikes for lay on the grip number of the next below it (2026-12-24).
+      const { icons } = stage as unknown as { icons: readonly { id: string; x: number; y: number; w: number; h: number }[] }, own = icons.filter((q) => s.foes.some((f) => f.id === q.id)); expect(own.length).toBe(16);
+      expect(own.flatMap((a, i) => own.slice(0, i).filter((b) => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y)).map((b) => `${a.id} on ${b.id}`)), `${w}x${h}`).toEqual([]); stage.dispose();
     }
   } finally { painted = rests = false; }
 });
