@@ -9,10 +9,10 @@
 // Read before the script (early.ts), with nothing else of the game here.
 
 /** How long no file has come before the page asks whether the server still answers, and how long it waits for the answer. */
-export const QUIET_MS = 20_000;
+export const QUIET_MS = 10_000;
 export const ANSWER_MS = 8000;
 /** How often a page on which no file comes waits on because the server answers. */
-export const WAITS = 3;
+export const WAITS = 8;
 /** How long after a file that failed the page asks for the server. */
 export const AGAIN_MS = 2000;
 

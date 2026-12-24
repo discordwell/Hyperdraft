@@ -79,14 +79,14 @@ function Passed({ stop, x, y, size, wait }: { readonly stop: Made; readonly x: n
 }
 /** The way she came, as a way on the chart is, every stop of it; what was left of it to the city; and from its end up to her what says on the chart where she lies. */
 function Road({ obs, box, won }: { readonly obs: Observation; readonly box: DesignBox; readonly won: boolean }) {
-  const { road: [[ax, ay], [bx, by]], bow, stop: size } = layOf(box, won), { w, h } = box.size, phone = isPhone(box);
+  const { road: [[ax, ay], [bx, by]], bow, stop: size, lights } = layOf(box, won), { w, h } = box.size, phone = isPhone(box), days = END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? '').replace(/^The /, 'the '));
   const at = (t: number): At => [(ax + (bx - ax) * t) * w, (ay + (by - ay) * t - 4 * bow * t * (1 - t)) * h], line = (from: number, to: number): string => Array.from({ length: 41 }, (_, i) => at(from + ((to - from) * i) / 40)).map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
   const stops = passed(obs.road, obs.acts, won), end = won ? 1 : (stops.at(-1)?.at ?? 0.02), [x, y] = at(end), close = (at(end)[0] - at(0)[0]) / Math.max(1, stops.length);
   return (
     <div className="lk-road">
       <svg width={w} height={h} aria-hidden="true">{!won && <path d={line(end, 1)} className="ahead" />}{['case', 'body', 'light'].map((name) => <path key={name} d={line(0, end)} pathLength={1} className={name} />)}<circle cx={x} cy={y} r={phone ? 3.4 : 5.5} /></svg>
       {stops.map(({ stop, at: t }, i) => { const [px, py] = at(t); return <Passed key={i} stop={stop} x={px} y={py - size * 0.5} size={Math.min(size, (close * 0.94 * 64) / reach(stop.kind, 64)[0])} wait={t / Math.max(0.01, end)} />; })}
-      <p style={{ left: Math.max(at(0)[0], x - (phone ? /* clear of the names of her hands */ (won ? 40 : 130) : 60)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? '').replace(/^The /, 'the '))}</p>
+      <p style={{ left: Math.min(Math.max(at(0)[0], x - (phone ? /* clear of the names of her hands */ (won ? 40 : 130) : 60)), /* near the city it ends before the count of its lights */ won ? Infinity : lights[0] * w - (phone ? 66 : 96) - (days.length + 3) * (phone ? 6.1 : 8.4)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {days}</p>
     </div>
   );
 }
