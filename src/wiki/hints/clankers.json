@@ -96,7 +96,8 @@
     "what is armour good for",
     "which part should be on the outside",
     "which part goes outside",
-    "armour inside or outside"
+    "armour inside or outside",
+    "which part should i put on first"
    ]
   },
   {
@@ -145,7 +146,10 @@
     "how do i kill something that big",
     "i cant get rid of their big robot",
     "what to do against a giant robot",
-    "one big robot is killing me"
+    "one big robot is killing me",
+    "how do i stop a robot with a big cannon",
+    "how do i beat a robot with forge cannon",
+    "how do i beat their best robot"
    ]
   },
   {
@@ -154,7 +158,10 @@
    "also": [
     "one big robot or lots of small ones",
     "how many robots should i build",
-    "how many robots do i need"
+    "how many robots do i need",
+    "how many blockers do i need",
+    "should i put all parts on one robot",
+    "one huge robot or many little ones"
    ]
   },
   {
@@ -178,7 +185,9 @@
     "what do i mulligan",
     "which cards do i want first",
     "what is a good first hand",
-    "which cards to throw back"
+    "which cards to throw back",
+    "is my first hand good",
+    "which cards do i keep"
    ]
   },
   {

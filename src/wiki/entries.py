@@ -166,7 +166,8 @@ def meaning(look: str) -> str:
 
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
     """What a sign looks like is said of the sign, and is asked for as a question too, because the search reads it there more surely:
-    a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
+    a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs,
+    in full also of a look of one word, which else is taken for a card's name ("what does the sun mean").
     The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
     any_number = lambda sign: re.sub(r"\d+", "3", sign)
     by, out = {f"t:{w['id']}": w for w in words}, []
@@ -182,7 +183,7 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], f"{looks[0]} icon symbol sign picture"]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if re.fullmatch("the [a-zA-Z]+", look)), f"{looks[0]} icon symbol sign picture"]})
     return out
 
 
@@ -311,6 +312,13 @@ def _shelf(e: dict) -> dict:
     return out
 
 
+def _own_first(asks: list[dict]) -> list[dict]:
+    """A question typed as it stands finds its own answer: no other one is also asked in just these words."""
+    plain = lambda said: " ".join(re.findall(r"[a-z]+|[0-9]+", re.sub("['’]", "", said.lower())))
+    own = {plain(a["q"]) for a in asks}
+    return [{**a, "also": [w for w in a["also"] if plain(w) == plain(a["q"]) or plain(w) not in own]} if "also" in a else a for a in asks]
+
+
 def entries(wiki: WikiPayload) -> dict:
     mark, hints = _marker(wiki), wiki.hints
     to = lambda name: f"c:{slug(name)}"
@@ -330,7 +338,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
+    asks = _own_first([*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

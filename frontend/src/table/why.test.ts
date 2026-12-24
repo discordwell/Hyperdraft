@@ -54,4 +54,6 @@ it('is silent over a board looked back at, and says whose turn it is and that it
   expect(said([], { over: { won: true } })).toEqual(['cannot *: The match is over.', 'pay *: The match is over.']);
   expect(whyNot(game, table([], { yours: false }), { ...board, active: 'foe' }).map((w) => w.says)).toEqual(['It is their turn.', 'It is their turn.']);
   expect(said([], { yours: false })).toEqual([]);
+  const answer = [move('cast', 'bolt', 'Needs 1 more red'), move('block', 'angel', null)];
+  expect(whyNot(game, table(answer), { ...board, active: 'foe' }).map((w) => `${w.asks}: ${w.says}`)).toEqual(['cannot: It is their turn.', 'pay: Shock: Needs 1 more red.', 'pay: Shock: Needs 1 more red.']);
 });
