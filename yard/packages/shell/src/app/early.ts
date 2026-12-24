@@ -246,9 +246,9 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
 /** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
 const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
-/** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses that bring its page where he is on this file's, and how far that page's moves have got. */
+/** What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses that bring its page where he is on this file's, how far that page's moves have got, and the press that is down on it (`pressDown`). */
 type Leaves = {
-  yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly moves: () => ReadonlyMap<string, number> };
+  yardEarly?: { readonly stills: Readonly<Record<string, string>>; readonly pictures: ComingPictures; readonly presses: () => readonly string[]; readonly moves: () => ReadonlyMap<string, number>; readonly down: () => Promise<void> | null };
   yardBuild?: Promise<Response>;
 };
 export const leftStills = (): Readonly<Record<string, string>> => (globalThis as Leaves).yardEarly?.stills ?? {};
@@ -368,6 +368,8 @@ export const beginsRun = (presses: readonly string[]): boolean => presses.some((
 /** Whether these presses lead away from the page they were made on: its picture stands until the page they lead to is whole (turn.ts `first`). */
 export const leaves = (presses: readonly string[]): boolean => presses.some((p) => p === START || WAYS.includes(p));
 
+/** A button of this file's page. */
+const BUTTON = `[${EARLY}] :is([data-control], [data-setting])`;
 /** A button as this file and the script both find it: by the control or the setting it is. */
 function nameOf(el: Element | null): string | null {
   const [control, setting] = [el?.getAttribute("data-control"), el?.getAttribute("data-setting")];
@@ -384,6 +386,34 @@ function goOnMoving(from: ReadonlyMap<string, number>): void {
 
 /** The button the keyboard is on, in the root. */
 const focused = (root: HTMLElement): string | null => (root.contains(document.activeElement) ? nameOf(document.activeElement) : null);
+
+/** How long after a press came up its click may still be on its way (a finger's comes by itself), and how long a press is waited for that is never let go, ms. */
+const [CLICK_MS, HELD_MS] = [100, 3000];
+
+/**
+ * The press that is down on a button, until its click has been heard; null while there is none. A browser makes no click of
+ * a press whose button is gone as it comes up, and the script draws every button anew. Regression (measured by a game,
+ * 2026-12-24): each press that was down as the script took the page over was lost, though the button had answered it.
+ */
+export function pressDown(page: EventTarget, isButton: (at: EventTarget | null) => boolean): () => Promise<void> | null {
+  let down: Promise<void> | null = null;
+  page.addEventListener("pointerdown", (e) => {
+    if (down !== null || (e as PointerEvent).button !== 0 || !isButton(e.target)) return;
+    down = new Promise((on) => {
+      const ends = new AbortController(), { signal } = ends;
+      const over = (): void => {
+        if (signal.aborted) return;
+        ends.abort();
+        down = null;
+        on();
+      };
+      for (const kind of ["click", "pointercancel"]) page.addEventListener(kind, over, { signal });
+      page.addEventListener("pointerup", () => void setTimeout(over, CLICK_MS), { signal });
+      setTimeout(over, HELD_MS);
+    });
+  });
+  return () => down;
+}
 
 /** Stands the title in the root, the new-run page as he turns to it, and each again as the window changes, until the script takes the page over. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
@@ -414,7 +444,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const pictures = comingPictures(stills, byWhole(t.weighs, (kb) => kb));
   // A run the page before this one left him to begin: the title is only gone through.
   if (pressed !== null) pictures.stop();
-  (globalThis as Leaves).yardEarly = { stills, pictures, presses, moves };
+  const down = pressDown(window, (at) => root.hasAttribute(STANDING) && at instanceof Element && root.contains(at) && at.closest(BUTTON) !== null);
+  (globalThis as Leaves).yardEarly = { stills, pictures, presses, moves, down };
   let storage: KeyValueStore | null = null;
   let kept: Kept | null = null;
   try {
@@ -484,7 +515,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   document.documentElement.dataset["skin"] = t.skin;
   addEventListener("resize", draw);
   root.addEventListener("click", (e) => {
-    const el = root.hasAttribute(STANDING) && e.target instanceof Element ? e.target.closest(`[${EARLY}] :is([data-control], [data-setting])`) : null;
+    const el = root.hasAttribute(STANDING) && e.target instanceof Element ? e.target.closest(BUTTON) : null;
     const name = nameOf(el);
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp };
     // A key's click has no place, and is no second press.
@@ -592,6 +623,11 @@ export function startScript(root: HTMLElement): void {
 
 /** What he has pressed on the page before the script so far. */
 export const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
+
+/** Comes once no press is down on that page: the script takes it over then, and the press is among those it makes (`pressDown`). */
+export async function pressesUp(): Promise<void> {
+  for (let down = (globalThis as Leaves).yardEarly?.down(); down != null; down = (globalThis as Leaves).yardEarly?.down()) await down;
+}
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };
