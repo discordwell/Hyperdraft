@@ -1803,6 +1803,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_mid: "spare_room",
   beast_a2_department: "no_department",
   beast_a3_kept: "scanner",
+  beast_boss: "last_wall",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
   // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
