@@ -108,7 +108,7 @@ describe("the won run's ending", () => {
   });
 });
 
-// Regression (a player's first win, 2026-12-24): after a win on Regular, REGULAR again was the lit press, and eight dark shapes
+// Regression (the page after a first win, 2026-12-24): after a win on Regular, REGULAR again was the lit press, and eight dark shapes
 // stood beside HARD with nothing that said what they were but a tooltip.
 describe("the way on after a win on Regular", () => {
   const rows = (store: Store): readonly { readonly of: string; readonly lit: boolean }[] =>

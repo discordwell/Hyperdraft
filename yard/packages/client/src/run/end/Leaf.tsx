@@ -34,7 +34,7 @@ const SAYS = { most: 430, least: 320, clear: 14, edge: 24 } as const;
 
 /**
  * Where whoever felled him stands, and how wide the words that begin at `says` are: he goes to the right of them as far as
- * the leaf has room, and then they are as much narrower. Regression (a player whom Royce beat, 2026-12-24): they lay over
+ * the leaf has room, and then they are as much narrower. Regression (the page after Royce, 2026-12-24): they lay over
  * the hand he points with.
  */
 export function clearOfWords(size: EndSize, says: number, reach: { readonly left: number; readonly right: number }): { readonly x: number; readonly wide: number } {

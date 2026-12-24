@@ -81,7 +81,7 @@ describe("Room 9", () => {
     expect(markup).not.toContain('data-control="statement"');
   });
 
-  // Regression (a player whom Royce beat, 2026-12-24): what Strand says lay over the hand that points at him.
+  // Regression (the page after Royce, 2026-12-24): what Strand says lay over the hand that points at him.
   it("stands whoever felled him clear of what Strand says, however far he reaches, and inside the leaf", async () => {
     await assets();
     const size = { w: 1728, h: 934, k: 1, phone: false };

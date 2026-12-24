@@ -71,7 +71,7 @@ function Outline(props: { readonly file: string; readonly seen: boolean }) {
 
 /**
  * Those who tell it another way after a win on Hard: one never called is dark. `called`: Hard has been won, and he has met
- * them; till then how many they are and what they do stands under them. Regression (a player's first win, 2026-12-24): eight
+ * them; till then how many they are and what they do stands under them. Regression (the page after a first win, 2026-12-24): eight
  * dark shapes beside HARD, and nothing said what they were but a tooltip.
  */
 function Unheard(props: { readonly called: boolean }) {

@@ -1,5 +1,5 @@
 // A phone's hand where he can spend more cards than two: a witness's telling (Dot's: up to ten a turn) or a relic. Regression
-// (a player with a phone, 2026-12-24): each place was a slot 44 px wide in the hand's own row, so Dot's ten took the foot of
+// (on a phone, 2026-12-24): each place was a slot 44 px wide in the hand's own row, so Dot's ten took the foot of
 // the screen, five cards were tabs with a number and a symbol, and ten were slivers 15 px wide.
 
 import { beforeAll, describe, expect, it } from "vitest";
