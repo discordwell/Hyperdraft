@@ -20,7 +20,7 @@ import { SWINGS } from './alongside.js'
 import { TAKES } from './there.js'
 import { chart as space, OPENS as STANDS, RISES } from './chart.js'
 import { mark } from './marks.js'
-import { named as plussed } from './named.js'
+import { named as plussed, takesBack } from './named.js'
 import { take } from './take.js'
 import { notches, ship as cutOpen } from './frame.js'
 import CSS from './road.css?inline'
@@ -585,7 +585,7 @@ export function makeRoad(table, toy, words) {
   /** What Undo takes back now, by its name, or null. */
   const undoes = () => { if (!on || !s) return null; if (host) return host.takes(); const all = since(); if (!all.length) return null; const q = all[undone(all.map((q) => q.key)).named]; return undoName(q.s, q.key) }
   /** It stands at one place on every page of a stop and on the map, with what it takes back, as in a match. */
-  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>Undo${what === null ? '' : ` ${plussed(what)}`}</span>${HIT}</button>` }
+  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>${what === null ? 'Undo' : takesBack(what, phone)}</span>${HIT}</button>` }
   function undo() {
     const was = s; do { if (host) { if (!host.undo()) break; s = host.run() } else { const all = since(); if (!all.length) break; const n = all.length - undone(all.map((q) => q.key)).steps; s = all[n].s; past = all.slice(0, n) } } while (alike(s, was) && undoes() !== null) /* a run of the slider that came back to where it began is no choice */
     if (s === was) return; keep(); table.scene.sound('taken'); shown(was)
