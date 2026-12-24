@@ -85,10 +85,13 @@ MANUAL = (
          "why cant i lock up my monster", "lock up does not work"),
         ("How do I put heat on a card?", "One action puts {ONE} heat on a laid card. An alarm the thieves walk through and some cards add more.",
          "make a cell hotter", "add heat", "heat a monster", "raise the fire number"),
-        ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money.",
+        ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money. The cards you "
+         "can play now are white, the others grey.",
          "trap card wont play", "my card does nothing", "cant play a monster", "card is grey", "how do i lay a card"),
         ("Why can't I put another door there?", "There is room for {DOORS} before each cell and before the office.",
          "cant put another door there", "how many doors", "more doors"),
+        ("Why can't I do anything more?", "Your actions for this turn are spent: your lamps are out, or your matches burnt. They are back when your next turn begins. Money alone is not enough.",
+         "i still have money but cant play", "all my matches are burnt", "nothing works any more this turn", "no actions left"),
     ), "test_the_guards_turn"),
     ("thieves", "The thieves' turn", (
         "You draw a card and have {THIEVES_ACT} actions. With one action you break into a place, or play a card, or gain {GAIN} money, "
@@ -126,7 +129,8 @@ MANUAL = (
          " on and take what it does, but not through a wall.",
          "how do i open a door", "how do i get past a door", "get past a wall", "how do i break a door", "get through a wall"),
         ("Why can't I break this door?", "Nobody in your crew breaks that kind, or you lack the money: you pay what their power lacks of the door's strength.",
-         "cannot break the door", "break it is grey", "nobody breaks a wall", "door is too strong", "breaking doors costs too much"),
+         "cannot break the door", "break it is grey", "nobody breaks a wall", "door is too strong", "breaking doors costs too much",
+         "my agent cant open the door with the bricks"),
         ("What are the signs on my crew?", "The kind of door this one breaks, and their power: bricks for a wall, a crosshair for a shot, a siren for an alarm.",
          "siren 3 on my guy", "the number on my crew", "bricks on my thief", "crosshair on my guy"),
         ("What is the question mark on the way to a cell?", "A door that is still open. The thieves learn which one it is when the guards close it.",

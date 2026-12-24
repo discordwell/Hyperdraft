@@ -63,14 +63,15 @@ def _slots(kind: type) -> tuple[str, ...]:
 
 
 def _held(thing: Any) -> tuple[str, ...]:
-    """The fields ``thing`` holds. One left alone that its class makes when it is first asked for (``types.sparse``) is none,
-    whether somebody has asked or not."""
+    """The fields ``thing`` holds, by the alphabet: a compiled class has them in another order than the same class in plain
+    Python, and a position must read the same under both. One left alone that its class makes when it is first asked for
+    (``types.sparse``) is none, whether somebody has asked or not."""
     kind, own = type(thing), getattr(thing, "__dict__", None)
     if own is None:
-        return _names(kind)
+        return tuple(sorted(_names(kind)))
     if hasattr(kind, "__getattr__"):
-        return _slots(kind) + tuple([n for n, v in own.items() if v or type(v) not in (list, dict, set)])
-    return _slots(kind) + tuple(own)
+        return tuple(sorted({*_slots(kind), *(n for n, v in own.items() if v or type(v) not in (list, dict, set))}))
+    return tuple(sorted({*_slots(kind), *own}))
 
 
 # ── what every match of a game shares ────────────────────────────────────────

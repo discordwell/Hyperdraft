@@ -8,11 +8,11 @@
   "{mana:2:down}{attack:3:up}": ["Gold is better than printed: a lower cost, or more Attack or Health.", "a gold number", "why is this number yellow", "a number with an arrow up", "the small triangle at a number"],
   "{mana:3:up}{attack:1:down}": ["Red is worse than printed: a higher cost, or less Attack or Health.", "a red number on a card", "why is this number red", "a number with an arrow down"],
   "{mana:3:next}": ["The mana of a turn still to come. It is not there to be spent now.", "the dark diamond with a number"],
-  "{deals:-3}": ["So much damage the other side can deal to this hero in its next turn, with what lies on the table. Cards in the hand are not counted.", "the red minus number on my hero", "the red -1 next to my hero", "the minus under my portrait", "the red number under my guy"],
+  "{deals:-3}": ["So much damage the other side can deal to this hero in its next turn, with what lies on the table. Cards in the hand are not counted.", "the red minus number on my hero", "the red -1 next to my hero", "the minus under my portrait", "the red number under my guy", "the red -16 on my hero", "a red number with a minus on my portrait"],
   "{adds:-2}": ["So much more damage they could deal with one card taken out of their hearth.", "the red flame with a minus"],
   "{kills:3}": ["What they have on the table is enough to kill this hero in their next turn.", "the red skull with a number on my hero"],
   "{flame}": ["", "the small flame on a card", "the orange tag with a flame", "the fire sign on a card"],
-  "{shines}": ["", "the sun on a card", "the little yellow sun", "the sun", "the yellow tag"],
+  "{shines}": ["", "the sun on a card", "the little yellow sun", "the sun", "the yellow tag", "the yellow square with a sun on a card"],
   "{jaws}": ["", "the purple mouth with teeth", "the purple tag", "the mouth sign"],
   "{spark:3}": ["So much damage the card deals.", "the star with a number", "the explosion sign"],
   "{all:2}": ["So much damage the card deals to many at once.", "the three stars with a number"],
@@ -54,5 +54,6 @@
   "t:taunt": ["guard", "protect"],
   "t:shield": ["the bubble"],
   "c:retainer": ["what is a retainer"]
- }
+ },
+ "same": {"energy": "mana", "creature": "minion", "monster": "minion", "guy": "minion", "hp": "health", "fireplace": "hearth", "furnace": "hearth", "defend": "taunt", "trash": "burn"}
 }
