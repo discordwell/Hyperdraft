@@ -195,18 +195,15 @@ it("keeps the lowest corner of a card over what it stands clear of, and hangs it
 });
 
 describe("a drag through a resize", () => {
-  it("draws the ghost at the card's new size, held at the same share of it, under the pointer's new place", () => {
-    const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: "slot:1" };
-    const r = refit(s, { w: 96, h: 136 }, { x: 610, y: 455 });
-    expect(r).toMatchObject({ uid: 4, from: "hand", x: 610, y: 455, w: 96, h: 136, over: "slot:1" });
-    expect(r.grab.x / r.w).toBeCloseTo(s.grab.x / s.w, 9);
-    expect(r.grab.y / r.h).toBeCloseTo(s.grab.y / s.h, 9);
-    // The pointer stands where it held the card: the ghost's corner moves with it.
-    expect(r.x - r.grab.x).toBeCloseTo(610 - 0.3 * 96, 9);
+  it("holds the card at its new size, by the same share of it", () => {
+    const was = { w: 120, h: 170, taken: { x: 36, y: 68 } }, r = refit(was, { w: 96, h: 136 });
+    expect(r).toMatchObject({ w: 96, h: 136 });
+    expect(r.taken.x / r.w).toBeCloseTo(was.taken.x / was.w, 9);
+    expect(r.taken.y / r.h).toBeCloseTo(was.taken.y / was.h, 9);
   });
 
   it("keeps the size it had where the card in its place cannot be read", () => {
-    const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: null };
-    expect(refit(s, { w: 0, h: 0 }, { x: 1, y: 2 })).toMatchObject({ x: 1, y: 2, w: 120, h: 170, grab: { x: 36, y: 68 } });
+    const was = { w: 120, h: 170, taken: { x: 36, y: 68 } };
+    expect(refit(was, { w: 0, h: 0 })).toEqual(was);
   });
 });

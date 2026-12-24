@@ -1,6 +1,7 @@
 {
   "id": "last-train",
   "title": "Last Train",
+  "icon": { "picture": "art-runs/yard-last-train/final/night-line/char.player.idle.webp", "crop": [30, 10, 330], "ground": "#8a2fb0" },
   "hook": "You’re a cow who stole the Devil’s train. Lay cards on its carriages and they activate every turn, front to back.",
   "pack": {
     "module": "yard/games/last-train/content/index.ts",

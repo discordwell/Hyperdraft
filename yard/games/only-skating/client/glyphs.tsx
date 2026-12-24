@@ -116,7 +116,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   closing: { svg: dot(17.6, 5.2, 2.7) + cut("M13.4 22V11.6q0-2.6 2.6-2.6h3.2q2.6 0 2.6 2.6V22h-3v-6h-2.4v6z") + cut("M10.6 8.6v3.2H11v3H10.6v3.2L2 13.3z"), title: "Closing in" },
   held: { svg: cut("M1.5 1.5h21V5.5h-21ZM10.5 5.5h3v3.5h-3Z" + burst(7, 7.2, 3.2, 12, 15.6)), title: "Hanging" },
   decay: { svg: cut("M1.5 2h21v5h-21ZM4 10h4v4H4ZM11 11.5h4v4h-4ZM17.5 9.5h3.5V13h-3.5ZM7 17.5h3.5V21H7ZM15.5 18.5h3v3h-3Z"), title: "Decay" },
-  wipeout: { svg: `<g transform="matrix(1 0 0 -1 0 13)">${board(6.5, 3, 21)}</g>` + cut(burst(7, 6.8, 3, 12, 16.8)), title: "Wipe-out" },
+  // She lies there, and her board is over her with its wheels up.
+  wipeout: { svg: `<g transform="translate(1.5 -.2) rotate(12 12 5) matrix(1 0 0 -1 0 12.5)">${board(6.5, 3, 21)}</g>` + cut("M8.8 22L12.5 16L16 15L22.5 22Z") + dot(4.7, 19.5, 3.2), title: "Wipe-out" },
   ultimate: { svg: cut(burst(5, 12, 5.2, 12, 12.8)), title: "Ultimate" },
   land: { svg: LANDS, title: "Land" },
   "no-land": { svg: struck(LANDS), title: "No landing yet" },
@@ -152,9 +153,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   oath: { svg: LINK(6.7) + LINK(17.3) + strip("M9 9L15 15", 3), title: "Oath" },
   // What it would have hit with, broken: its deed is off this turn.
   yanked: { svg: cut("M3 14.2H16.6V17.4H3ZM8.1 17.4H11.5V23.4H8.1ZM6.6 14.2V8.6L8.9 10.6L10.9 7.7L13 9.7V14.2Z") + `<g transform="translate(17.6 6.6) rotate(48)">${cut("M-3.2 4.8V-2.6L0-7L3.2-2.6V3.2L1.1 5.4L-1 2.8Z")}</g>`, title: "Disarmed" },
-  // The Receiver's: what its hits have grown by; and a hand under the Block it takes.
+  // The Receiver's: what its hits have grown by; and the Block it takes, in a grab (an open hand under it gives).
   interest: { svg: cut("M17.5 1.5h4.8L6.5 22.5H1.7Z") + ring(6, 6.5, 3.3, 3.2) + ring(18, 17.5, 3.3, 3.2), title: "Interest" },
-  collect: { svg: cut("M6.5.8h11v6.4c0 3.5-2.8 5.3-5.5 6.3-2.7-1-5.5-2.8-5.5-6.3ZM.8 15.8h6l4 1.6h4.7v2.3h-4.7H16l5.5-4.2 1.8 1.9-6.8 5.8H.8Z"), title: "Takes your Block" },
+  collect: { svg: `<g transform="translate(12 15.6) scale(.6)"><path fill-rule="evenodd" d="${icons["shield"]}" fill="currentColor"/></g>` + cut("M2 .5H22V4H20.6L23 11L20.3 14.5L18.7 13.2L19.6 11L17 4H7L4.4 11L5.3 13.2L3.7 14.5L1 11L3.4 4H2Z"), title: "Takes your Block" },
   marked: { svg: `<g transform="translate(12.5 10.5) rotate(-36)">${cut("M-11.5-4.2h3.6l1.8 2H6.1l1.8-2h3.6L8.3 1.2H-8.3ZM-7.4 1.8h4v3.6h-4ZM3.4 1.8h4v3.6h-4Z")}</g>` + strip("M1 22.3H23", 2), title: "Off Balance" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   aim: { svg: ring(12, 12, 6.8, 3.4) + cut("M10.3.5h3.4v6h-3.4ZM10.3 17.5h3.4v6h-3.4ZM.5 10.3h6v3.4h-6ZM17.5 10.3h6v3.4h-6Z"), title: "Aim" },
@@ -275,6 +276,6 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
 /** The things of the places, each by the name its place gives it, and struck out for whoever the place's rule passes over. */
-const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: `Not him: ${name}` }]]; }));
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: "Not one of them" }]]; }));
 
 export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };

@@ -37,7 +37,7 @@ export function stood(o: SkateObs): Stood | null {
 const HEADS = 4;
 /** A strip's height with the gap under it, a head on it and how far the next man's lies over it, the room for them, and the letters, in px of the page. */
 const Z = { desk: { h: 40, head: 32, lap: 13, side: 82, f: 25, hp: 23 }, phone: { h: 44, head: 32, lap: 14, side: 78, f: 17, hp: 16 } } as const;
-export const WAY = { tall: { desk: Z.desk.h, phone: Z.phone.h }, wide: { desk: 390, phone: 300 } } as const;
+export const WAY = { desk: { wide: 390, tall: Z.desk.h }, phone: { wide: 300, tall: Z.phone.h } } as const;
 
 /** Whoever or whatever a moment is known by, `z.head` high. */
 function Known(props: { readonly line: WayLine<Shape>["line"]; readonly obs: SkateObs; readonly step: string | null }): ReactNode {

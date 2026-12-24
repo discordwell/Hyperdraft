@@ -86,7 +86,8 @@ export const beasts2: EnemyDef[] = [
   ...SUITS.map(([id, name, hp, hit, holds, how], at) => beast(id, name, {
     acts, hp, role: "elite" as const,
     moves: [move("hits", holds, how, strikes(hit, 2)), move("steps", "Steps up", null, does("steps"))],
-    order: { opener: at === 0 ? [] : ["steps"], cycle: ["hits"] },
+    // On turn 1 three of them only stepped up, and that turn asked nothing: five met them and none lost any health (players, 2026-12-24).
+    order: { opener: at < 2 ? [] : ["steps"], cycle: ["hits"] },
     lunge: move("lunge", "Goes for you", how, strikes(hit, 2)),
     rules: [{ is: "queues" as const, suits, at }],
   })),

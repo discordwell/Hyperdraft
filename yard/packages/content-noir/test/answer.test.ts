@@ -116,3 +116,33 @@ describe("a room's rule about the symbols you spend", () => {
     expect(rules.filter((line) => !line.includes("on the case"))).toEqual([]);
   });
 });
+
+// Regression (played on Hard, 2026-12-24): Stumpy Regan was given Mrs. Abernathy's glass, the page struck out his swing and
+// said that he does nothing this turn, and he hit for 8 all the same.
+describe("a man whose answer is the room's own deed", () => {
+  it("keeps his move where the deed says so, and nowhere else", () => {
+    const wrong: string[] = [];
+    const seen = new Set<string>();
+    for (const c of Object.values(noir.content.cases)) {
+      let s = start(noir, { case: c.id, deck: Array.from({ length: 4 }, () => ["shorthand", "sweet_talk", "snoop", "duck", "jab"]).flat(), hp: 9999 });
+      for (let turn = 0; turn < 3 && s.screen.screen === "encounter"; turn++) {
+        for (const key of answers(s).filter((k) => !k.endsWith(":ahead") && !k.endsWith(":gold"))) {
+          const [, foe, card] = key.split(":");
+          const uid = Number(foe!.slice(1));
+          const o = observe(noir, s).screen;
+          const does = o.view === "encounter" ? o.enemies.find((e) => e.uid === uid)?.answer : undefined;
+          const acts = does !== undefined && does.symbol !== null && does.does?.acts === true;
+          const after = answer(s, uid, Number(card));
+          const he = after.screen.screen === "encounter" ? observe(noir, after).screen : null;
+          const his = he?.view === "encounter" ? he.enemies.find((e) => e.uid === uid)?.intent : undefined;
+          const moves = his !== null && his !== undefined && his.parts.length > 0;
+          seen.add(c.id);
+          if (moves !== acts) wrong.push(`${c.id} ${key}: ${his?.text}`);
+        }
+        s = end(noir, s);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(10);
+    expect(wrong).toEqual([]);
+  });
+});
