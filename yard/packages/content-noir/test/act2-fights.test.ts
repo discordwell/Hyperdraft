@@ -105,6 +105,17 @@ describe("Soldier Dace", () => {
     expect(hpOf(play(noir, play(noir, told, 1, 1), 2, 1), "soldier_dace")).toBe(68);
   });
 
+  // Regression (2026-12-24): Sucker Punch+ said 3 damage 3 times over him, and landed 4, 1 and 1.
+  it("a card that hits him again and again says each hit as he feels it, and as it lands on anybody else", () => {
+    const t = edit(start(noir, { case: "soldier_dace", deck: ["sucker_punch", ...JABS] }), (x) => { (x.run.deck[cardUid(1)] as { tier: number }).tier = 1; });
+    const says = (x: GameState, foe: number) => { const c = view(x).hand.find((h) => h.uid === cardUid(1))!; return c.against?.find((a) => a.target === foe)?.text ?? c.text; };
+    const takes = (x: GameState, foe: string, n: number) => hpOf(x, foe) - hpOf(play(noir, x, 1, n), foe);
+    expect([says(t, 1), takes(t, "soldier_dace", 1)]).toEqual(["Apply 1 Exposed and deal damage, 3 times: 4, 1 and 1.", 6]);
+    expect([says(t, 2), takes(t, "sweets_malloy", 2)]).toEqual(["Apply 1 Exposed and deal 4 damage, 3 times.", 12]);
+    const hit = play(noir, t, 2, 1);
+    expect([says(hit, 1), takes(hit, "soldier_dace", 1)]).toEqual(["Apply 1 Exposed and deal 1 damage, 3 times.", 3]);
+  });
+
   it("closes the case when he goes down, whatever anybody has found out", () => {
     const t = play(noir, weak(s, "soldier_dace"), 1, 1);
     expect(t.run.lastEncounter?.result).toBe("victory");
