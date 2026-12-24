@@ -28,7 +28,7 @@ beforeAll(async () => {
 });
 
 /** Every drawer there is. */
-const DRAWERS: Readonly<Record<DrawerKind, true>> = { deck: true, relics: true, casebook: true, log: true, notebook: true, draw: true, discard: true, exhausted: true, window: true, map: true, settings: true, credits: true };
+const DRAWERS: Readonly<Record<DrawerKind, true>> = { deck: true, relics: true, casebook: true, log: true, notebook: true, draw: true, discard: true, exhausted: true, window: true, map: true, help: true, settings: true, credits: true };
 
 /** The wiki, and the page it lies over, which steps back. */
 function WikiOver() {

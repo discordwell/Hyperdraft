@@ -173,7 +173,7 @@ describe("the corner of every page of a run", () => {
     const z = (markup: string): string => /z-index:([^;"]+)/.exec(tagsWith(markup, { "data-region": "corner" })[0]!)![1]!;
     for (const frame of [frameAt(1728, 934), phoneFrame()]) {
       expect(z(page(store, frame))).not.toContain("--z-dialog");
-      for (const kind of ["deck", "draw", "discard", "casebook", "log", "relics", "settings", "credits", "map"] as const) {
+      for (const kind of ["deck", "draw", "discard", "casebook", "log", "help", "relics", "settings", "credits", "map"] as const) {
         store.openDrawer(kind);
         const up = page(store, frame);
         expect(z(up), `${kind} (${frame.form})`).toBe("calc(var(--z-dialog) + 1)");
