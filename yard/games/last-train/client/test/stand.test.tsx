@@ -104,7 +104,7 @@ describe("the handcar of a man on the line", () => {
     const parts = { plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE };
     const cars = new Handcars(parts);
     let clock = 0;
-    const step = (man: { readonly x: number; readonly y: number } | null, ms = MS) => {
+    const step = (man: { readonly x: number; readonly y: number; readonly behind?: number } | null, ms = MS) => {
       for (let t = 0; t < ms; t += MS) {
         clock += MS;
         const g = { moving: true, dt: MS, clock, way: 0.4 * clock, speed: 0.4, pace: 1, scale: 1, rail: 330, page: "fight", view: { left: 0, right: 1728, height: 934 }, standing: [place] } as unknown as Going;
@@ -139,6 +139,16 @@ describe("the handcar of a man on the line", () => {
     const hit = step({ x: 718, y: 520 }, 160)!;
     expect(hit.x).toBeGreaterThan(716);
     expect(hit.dip).toBe(0);
+  });
+
+  // Regression (films, 2026-12-24): it stood ready on its rail while the Devil was still in the air.
+  it("rolls in empty under one who was thrown, and goes down as he is on it", () => {
+    const { step } = stood();
+    const comes = step({ x: 700, y: 520, behind: 300 })!;
+    expect(comes.x).toBeCloseTo(1004, 0);
+    step({ x: 700, y: 520, behind: 300 }, 480);
+    const here = step(place)!;
+    expect([here.x, here.dip > 0]).toEqual([704, true]);
   });
 
   it("rolls on empty once he has fallen, back with the land, and is gone in half a second", () => {

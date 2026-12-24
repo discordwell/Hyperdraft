@@ -1027,7 +1027,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "day":
       return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];
     case "encounterStarted":
-      return [{ beat: "cut" }];
+      // An act's boss has been seen to come for seconds by then: the hand is dealt the moment he is waited for no more.
+      return [{ beat: "cut" }, ...(BOSSES.has(g.case as string) ? [under(0)] : [])];
     case "runEnded":
       // Lost in a fight, she has stood since it ended, and the last page opens over her where she stands.
       if (g.result !== "won" && at.before?.inner.screen.view === "encounter" && at.obs?.start === undefined) return [];

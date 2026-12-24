@@ -132,12 +132,14 @@ function strip(program: GlProgram, image: HTMLImageElement, levels: Cuts["strips
   const width = levels[0]![1];
   return {
     mesh, width, height: image.height,
-    draw(g: Going, top: number, h: number, scale: number, shift: number, blur = 0, depth = 0, ground = false) {
-      const w = g.view.right - g.view.left + 2 * SHOVED;
-      mesh.position.set(g.view.left - SHOVED, top);
+    draw(g: Going, top: number, h: number, scale: number, shift: number, blur = 0, depth = 0, ground = false, unlaid = 0) {
+      const whole = g.view.right - g.view.left + 2 * SHOVED;
+      // What is not laid yet is left out at the left, and the rest lies where it lies in the whole.
+      const w = whole * (1 - unlaid);
+      mesh.position.set(g.view.right + SHOVED - w, top);
       mesh.scale.set(w, h);
       span[0] = w / (scale * width);
-      span[1] = (shift / width) % 1;
+      span[1] = ((shift + (0.5 * (whole - w)) / scale) / width) % 1;
       span[2] = depth;
       // The strokes' own way, that comes round only after many of the ground's.
       span[3] = (shift / width) % 64;
@@ -555,13 +557,14 @@ function sideTrack(track: ReturnType<typeof strip>) {
     // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
     // it fades after that.
     if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
-    alpha += ((wanted ? .9 : 0) - alpha) * (g.moving ? Math.min(1, g.dt / 180) : 1);
+    // Laid under a car as it comes, it is there where it lies.
+    alpha += ((wanted ? .9 : 0) - alpha) * (g.moving && g.unlaid === 0 ? Math.min(1, g.dt / 180) : 1);
     track.mesh.alpha = alpha;
     track.mesh.visible = alpha > .004;
     if (!track.mesh.visible) return 0;
     const k = g.scale * (1 + DEPTH * (y - g.rail) / (g.view.height - g.rail));
     const blur = Math.min(3.2, 1.2 * g.rush + Math.log2(1 + g.speed * Math.max(16.67, g.dt) / 7));
-    track.draw(g, y - k, track.height * k, k, middle(g) / k - g.way, blur);
+    track.draw(g, y - k, track.height * k, k, middle(g) / k - g.way, blur, 0, false, g.unlaid);
     return y;
   };
 }

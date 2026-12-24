@@ -21,6 +21,7 @@ import type { Point } from "./marks.ts";
 import { Pen, out, over, scrap } from "./marks.ts";
 import type { Outlines } from "./outline.ts";
 import type { Going } from "./parts.ts";
+import { onRails } from "./ride.ts";
 import { seed } from "./smoke.ts";
 
 type Ease = "in" | "out" | "even";
@@ -84,7 +85,7 @@ type Way = {
   readonly hiss?: Burst;
   /** When her own train feels it. */
   readonly jolts?: readonly number[];
-  /** When it is over and he stands there again. */
+  /** When it is over: he stands there again, or has run off the page. */
   readonly stands?: number;
   /** What tells it, where that is not his fall: his coming, or that the train runs into it. */
   readonly how?: "comes" | "run";
@@ -309,15 +310,20 @@ const BESSEMER: Way = {
   jolts: [360, 720],
 };
 
+/** The horse is off the page by then, five times its own length on. */
+const HORSE_GOES = 1150;
 /**
- * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
- * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
+ * The Devil's horse, that rears where it stands and bolts, on ahead of the train and out of the page. Its rider is on it
+ * until he is thrown (`THROWN`), and goes from it whole: under him are its saddle, the cloth under that and its belly, in
+ * the painting's own colours. Regression (films, 2026-12-24): the land took it back over him as he got up, and at Fast he
+ * was behind it until he stood on the train.
  */
 const HORSE: Way = {
   art: "enemy/devil",
   pose: "hit",
   shape: 1.223,
   lies: 0,
+  stands: HORSE_GOES,
   parts: [
     {
       name: "horse",
@@ -327,10 +333,9 @@ const HORSE: Way = {
         { shape: px(1400, 1145, 405, 640, 600, 640, 600, 764, 560, 762, 527, 758, 490, 750, 450, 736, 405, 712), ink: [0.429, 0.624] },
       ],
       about: [0.68, 0.98],
-      turn: [[0, 0], [230, 9, "out"], [300, 9], [430, -14, "in"], [560, -4, "out"], [760, -12, "in"]],
-      y: [[0, 0], [230, -0.01, "out"], [430, 0], [560, -0.05, "out"], [760, 0, "in"]],
-      x: [[240, 0], [900, 0.35, "in"]],
-      left: [240, 420],
+      turn: [[0, 0], [230, 9, "out"], [300, 9], [420, -10, "in"], [550, 1, "out"], [680, -13, "in"], [810, -1, "out"], [940, -13, "in"], [1070, -1, "out"]],
+      y: [[0, 0], [230, -0.01, "out"], [420, 0], [500, -0.06, "out"], [600, 0, "in"], [700, -0.08, "out"], [810, 0, "in"], [910, -0.09, "out"], [1030, 0, "in"]],
+      x: [[300, 0], [HORSE_GOES, -5, "in"]],
     },
     {
       name: "rider",
@@ -342,6 +347,8 @@ const HORSE: Way = {
   ],
 };
 
+/** The car he gets up on rolls in from behind on its own rail, how much of its way is left by when, and is under him as he does. */
+const CAR_COMES: Track = [[0, 1], [500, 0, "out"]];
 /** The Devil thrown: from the saddle, over the grass, and up again on the car that runs after him. */
 const THROWN: Way = {
   art: "enemy/devil_aboard",
@@ -475,9 +482,9 @@ export class Falls {
       }
   }
 
-  /** Whether anyone goes by a way of his own now. */
+  /** Whether anyone goes by a way of his own now on a track beside hers. */
   get on(): boolean {
-    return this.under.length > 0;
+    return this.under.some((u) => u.drop === 0 && onRails(u.way.art));
   }
 
   /** How far the dark has come, 0 to 1. */
@@ -495,11 +502,12 @@ export class Falls {
     return this.under.some((u) => u.who === who && u.drop > 0);
   }
 
-  /** How far the land has taken `who`, and how far the car he will stand on is behind him, px. */
-  rolls(who: FigureId, t: number): number {
-    const u = this.under.find((x) => x.who === who);
-    if (u === undefined) return 0;
-    return u.way === THROWN ? valueAt([[380, 1], [720, 0, "out"]], t - u.from) * 3.2 * this.unit(u) : (u.far.get("legs") ?? 0);
+  /** How much of the way in from the page's right end `right` is left to the car the one thrown will stand on, 1 to 0, and that in px; null while nobody is thrown. */
+  rolls(t: number, right: number): { readonly left: number; readonly px: number } | null {
+    const u = this.under.find((x) => x.way === THROWN);
+    if (u === undefined) return null;
+    const left = valueAt(CAR_COMES, t - u.from);
+    return { left, px: left * (right - u.base.x + this.unit(u)) };
   }
 
   /** Where the shell draws `who` now, his picture's scale with it. */

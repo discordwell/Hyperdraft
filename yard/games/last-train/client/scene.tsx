@@ -19,7 +19,7 @@ import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLay
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, ridersOn, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
-import { comingIn } from "./arrival.ts";
+import { SETTLES_MS, comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
@@ -142,7 +142,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   // A boss is on his way until the first turn begins, or a press has him there at once (rail/arrival.ts).
   const enc = encounterOf(o);
   const coming = enc === null || m.shell === undefined || m.view.inner.encounter.turn > 0 || m.shell.hurried === true ? null : comingIn({ shell: m.shell }, enc, o.inner.run.day);
-  const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside };
+  const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside - SETTLES_MS };
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };

@@ -16,7 +16,7 @@ import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { card, fight as fightId } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
-import { comingOf } from "../arrival.ts";
+import { SETTLES_MS, comingOf } from "../arrival.ts";
 import { isPainted } from "../art.tsx";
 import { hurriesFall } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -90,9 +90,10 @@ describe("an act's boss comes", () => {
   const enc = model().obs!.inner.screen;
   if (enc.view !== "encounter") throw new Error("no fight");
   const { settings } = model().shell;
+  const first = comingOf(enc, settings, false)!;
 
   it("in the time a boss has had, and a second time in one evening in a second and a half at most", () => {
-    const [first, again] = [comingOf(enc, settings, false)!, comingOf(enc, settings, true)!];
+    const again = comingOf(enc, settings, true)!;
     expect(first.beside + first.holds).toBeLessThanOrEqual(5100);
     expect(again.beside + again.holds).toBeLessThanOrEqual(1500);
     // He says his name himself the second time (voice), and no board says it again.
@@ -105,12 +106,25 @@ describe("an act's boss comes", () => {
       for (const speed of ["normal", "fast"] as const) {
         const { beside, board } = comingOf(enc, { ...settings, speed }, false)!;
         const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
-        a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: beside } as unknown as StageFigure], VIEW, 0, true);
+        a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: beside - SETTLES_MS } as unknown as StageFigure], VIEW, 0, true);
         expect(a.carry(STANDS, board!.from + board!.ms).dx, `${how}, ${speed}`).toBe(a.carry(STANDS, 0).dx);
         expect(a.carry(STANDS, 0).past).toBe(true);
         // It says his name for a second at least.
         expect(board!.ms - board!.turns! - 440).toBeGreaterThan(800);
       }
+    }
+  });
+
+  // Regression (films, 2026-12-24): his line and his plates came, and the hand after them, once he had long stood there.
+  it("in step with her a moment after he says his line, nearly all of his way behind him as he does", () => {
+    for (const how of ["train", "town", "rides"] as const) {
+      const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+      const says = first.beside - SETTLES_MS;
+      a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: says } as unknown as StageFigure], VIEW, 0, true);
+      const off = (t: number): number => Math.abs(a.carry(STANDS, t).dx);
+      expect(off(says), how).toBeGreaterThan(0);
+      expect(off(says), how).toBeLessThan(0.12 * off(0));
+      expect(off(first.beside), how).toBe(0);
     }
   });
 
@@ -311,6 +325,16 @@ describe("the Devil thrown from his horse", () => {
     await f.until(() => !f.model().shell.busy);
     expect(drawn()).toEqual([ART.foe("devil_aboard")]);
   });
+
+  // Regression (films, 2026-12-24): the land took the horse back over him at its own pace, so at Fast he got up behind it.
+  it("gets up with the horse out of his way at every speed: it bolts ahead by the clock that raises him", () => {
+    const [horse, thrown] = [FALLS[ART.foe("devil")]!.parts.find((p) => p.name === "horse")!, COMES[ART.foe("devil_aboard")]!];
+    // He is thrown 250 ms after it rears.
+    const up = 250 + thrown.parts.find((p) => p.name === "stands")!.from!;
+    expect(horse.left).toBeUndefined();
+    expect(valueAt(horse.x!, up)).toBeLessThan(-1.2);
+    expect(valueAt(horse.x!, FALLS[ART.foe("devil")]!.stands!)).toBeLessThan(-4);
+  });
 });
 
 describe("words go with who said them", () => {
@@ -335,7 +359,7 @@ describe("words go with who said them", () => {
 });
 
 describe("a boss on his way", () => {
-  const figure = (id: string, x: number): StageFigure => ({ id, art: ART.foe("hangman"), feet: { x, y: 400 }, height: 200, comes: 4000 }) as unknown as StageFigure;
+  const figure = (id: string, x: number): StageFigure => ({ id, art: ART.foe("hangman"), feet: { x, y: 400 }, height: 200, comes: 4000 - SETTLES_MS }) as unknown as StageFigure;
 
   // Regression (filmed, 2026-12-23): the fight's page drew its scene anew while he stood beside her, and he drove up from behind a second time.
   it("comes once, however often the scene is drawn while he is said to come", () => {

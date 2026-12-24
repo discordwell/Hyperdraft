@@ -8,6 +8,7 @@ import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf } from "../art.tsx";
 import type { Comer } from "../arrival.ts";
+import { SETTLES_MS } from "../arrival.ts";
 import { DRAW } from "../skin.tsx";
 import type { Going } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
@@ -90,7 +91,7 @@ export class Arrival {
       return;
     }
     this.felt = 0;
-    this.on = { how, who, at: clock, ms: Math.max(...due.map((f) => f.comes!)), far, ended: null };
+    this.on = { how, who, at: clock, ms: Math.max(...due.map((f) => f.comes!)) + SETTLES_MS, far, ended: null };
   }
 
   /** He is there now, from wherever he is. */

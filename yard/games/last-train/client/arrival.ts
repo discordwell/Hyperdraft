@@ -14,15 +14,22 @@ import { ART } from "./shape.tsx";
 import { rigOf } from "./rail/ride.ts";
 import { BOSSES, HARD } from "./said.ts";
 
+/**
+ * So long before his wheels fall in with hers he is as good as in his place: what he says and his plates come then, and he
+ * settles into step under them. Regression (films, 2026-12-24): he had drawn level, called, said his line and stood there
+ * for 1.7 s before the hand was dealt.
+ */
+export const SETTLES_MS = 250;
+
 /** What comes: a train on its own rails, a town on wheels, or a rider; and any foe of a hard fight. */
 export type Comer = "train" | "town" | "rides" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
   readonly how: Comer;
-  /** He stands beside her; 0 for one who does as any foe does. */
+  /** He stands beside her, in step; 0 for one who does as any foe does. */
   readonly beside: number;
-  /** The fight goes on this long after he stands there. */
+  /** The hand is dealt so long after his line and his plates come (`SETTLES_MS`). */
   readonly holds: number;
   /** The board: when it comes onto the page, for how long it is on it, and how long after it came its flaps turn to his name; null: they have. With the motion off it stands beside him. Null: none. */
   readonly board: { readonly from: number; readonly ms: number; readonly turns: number | null; readonly stands: boolean } | null;

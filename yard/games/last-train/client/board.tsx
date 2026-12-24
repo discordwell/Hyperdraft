@@ -93,8 +93,8 @@ export const FlapsCss = () => <style>{CSS}</style>;
 export const rowWidth = (cells: number, u: number): number => cells * u * (1 + FLAP.gap) - u * FLAP.gap;
 const boardSize = (cells: number, u: number): { readonly w: number; readonly h: number } => ({ w: rowWidth(cells, u) + 2 * u * (BOARD.pad + BOARD.rim), h: u * (FLAP.h + 2 * (BOARD.pad + BOARD.rim)) });
 
-/** How long before he stands there he is heard: as long as it takes him to say who he is. */
-const VOICE_MS = 700;
+/** How long before he stands there he is heard: his voice is at its loudest as his line and his plates come. */
+const VOICE_MS = 550;
 const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small: { sound: "board.flap" satisfies TrainSound, gain: -9, rate: 1.2 } } as const satisfies Readonly<Record<string, SoundAsk>>;
 
 /** How wide a flap is: a boss's name as large as the page has room for, a hard fight's foe smaller. */

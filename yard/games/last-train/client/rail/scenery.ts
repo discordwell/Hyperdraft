@@ -631,6 +631,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         low: running.low !== undefined,
         out: running.out !== undefined,
         falls: falls.on,
+        unlaid: moving ? (falls.rolls(stage, view.right)?.left ?? 0) : 0,
         dark: falls.dark,
         scale,
         rail,
@@ -707,7 +708,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (goes) {
         // The car he stands on goes with him, and comes after him where he was thrown.
-        if (man !== undefined && falls.has(who) && !falls.offHers(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, x: man.x + falls.rolls(who, stage) });
+        if (man !== undefined && falls.has(who) && !falls.offHers(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, behind: falls.rolls(stage, view.right)?.px ?? 0 });
         on.gear.visible = false;
         return "away";
       }
