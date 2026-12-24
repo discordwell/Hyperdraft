@@ -517,9 +517,10 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
     pool: pool.map(leadOf),
     street: [leadOf(opens[0]!)],
   };
-  // Each act's boss takes a card of her choice out of the deck as it closes, beside the one boss part of three and the
-  // card core pays. The Last Park's wins the run and pays nothing.
-  const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
+  // Beside the one boss part of three and the card core pays, Act 1's boss takes a card of her choice out of the deck as it
+  // closes. The later ones double one instead: with a card out for nothing at each, the ten she starts with came down to the
+  // same six, all in her hand every turn, and no card she was offered was worth as much. The Last Park's wins the run and pays nothing.
+  const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: act === 1 ? "remove" : "copy", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
   return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }

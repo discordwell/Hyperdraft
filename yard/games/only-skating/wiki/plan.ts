@@ -74,8 +74,12 @@ const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).bailiff;
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
 
-/** The cards a boss takes out of her deck, which core's page of a fight does not say (its case's `onClose`). */
-const BOSS_TAKES = [...new Set(Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "deck" && op.grant.does === "remove" ? [op.grant.n] : []))))].map((n) => `Each of the others lets you take ${n === 1 ? "a card" : `${numberWord(n)} cards`} out of your deck.`);
+/** What an act's boss does to a card of her deck, which core's page of a fight does not say (its case's `onClose`). */
+const BOSS_DOES = { remove: "lets you take a card out of your deck", copy: "gives you another of a card you have", upgrade: "fixes a card of your deck" } as const;
+const BOSS_WORK = ACTS.flatMap((act) => {
+  const does = Object.entries(FIGHTS).flatMap(([k, f]) => (f.act === act && f.tier === "boss" ? game.content.cases[fight(k)]!.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "deck" ? [op.grant.does] : [])) : []));
+  return does.map((d) => `Act ${act}'s ${BOSS_DOES[d]}.`);
+});
 
 /** The parts that a spot's own trick gives, and nothing else. */
 const BY_TRICK = Object.fromEntries(spotKeys().flatMap((k) => rowOf(k)!.pays.flatMap((p) => (p.pays === "part" && p.part !== undefined ? [[String(part(p.part)), `Do the spot's trick at ${game.content.cases[fight(k)]!.name}, in Act ${FIGHTS[k]!.act}. Nothing else gives it.`]] : []))));
@@ -110,7 +114,7 @@ export const own: OwnPlan = {
     },
     // A road meets each fight once in an act (content/map.ts `once`), so two hard fights there are never the same one.
     hard: { once: true },
-    boss: { gives: BOSS_TAKES },
+    boss: { gives: BOSS_WORK },
     under_hard: { gives: ["And a board part nothing else in the run gives, not the same one every run."] },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
   },

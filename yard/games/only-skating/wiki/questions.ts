@@ -105,7 +105,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lose-a-card",
       q: "How do I get a card out of my deck?",
-      a: `A shop takes one out for ${eco.removal.base} coin, and ${eco.removal.step} more each time. A boss you beat takes one out for nothing, and a Stash may offer to take ${numberWord(stashOut)}.`,
+      a: `A shop takes one out for ${eco.removal.base} coin, and ${eco.removal.step} more each time. The boss of Act 1 takes one out for nothing, and a Stash may offer to take ${numberWord(stashOut)}.`,
       also: [
         "How do I get rid of a card?", "How do I get rid of cards?", "How do I remove a card?", "How do I delete a card?", "How do I throw away a card?", "How do I take a card out of my deck?", "How do I thin my deck?", "How do I make my deck smaller?",
         "How do I lose a card?", "Can I remove a card?", "Can I remove cards?", "Can I get rid of a card?", "Where do I remove a card?", "Where can I remove cards?", "How do I sell a card?", "Can I sell cards?", "How do I trash a card?",

@@ -108,7 +108,7 @@ export const PROOFS: Proofs = {
   },
   "lose-a-card": {
     says: "fact",
-    shows: "a shop's price twice, what a boss takes out for nothing, and a Stash that offers to",
+    shows: "a shop's price twice, what Act 1's boss takes out for nothing and the later ones do not, and a Stash that offers to",
     run: (a) => {
       const price = (s: GameState): number => (s.screen.screen === "fence" ? s.screen.stock.removalPrice! : NaN);
       const first = shop(1, (r) => void (r.gold = 500));
@@ -119,6 +119,8 @@ export const PROOFS: Proofs = {
       const boss = won("a1-boss");
       expect(pays(boss).shown["remove"]).toBe(1);
       expect(pays(won("a1-bridge")).shown["remove"]).toBeUndefined();
+      // The later bosses double one, and take none out.
+      for (const k of ["a2-boss", "a3-boss"]) expect(game.content.cases[fight(k)]!.onClose, k).toEqual([{ op: "reward", grant: { grant: "deck", does: "copy", n: 1 } }]);
       const stashes = SEEDS.flatMap((n) => {
         const s = at("stash", n).screen;
         return s.screen === "reward" && s.queue[0]?.choice === "thing" ? s.queue[0].options : [];
