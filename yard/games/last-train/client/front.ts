@@ -148,11 +148,11 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
 
 /** The logos' own sizes (their finals' width over height), so each is drawn whole at its height. */
 export const LOGO_ASPECT = { title: 2193 / 426, railway: 2055 / 426, authority: 2166 / 426 } as const;
-/** A mark: the room a pointer or a finger has on it, how tall its picture is in that and how far over its foot. */
-export type MarkAt = Rect & { readonly picture: number; readonly foot: number };
+/** A mark: the room a pointer or a finger has on it, how large its picture is in that and how far over its foot. */
+export type MarkAt = Rect & { readonly picture: { readonly w: number; readonly h: number }; readonly foot: number };
 /** `least`: how low a finger's room may reach. */
 const mark = (x: number, y: number, w: number, aspect: number, desk: boolean, least = Infinity): MarkAt => {
-  const picture = w / aspect;
-  const top = Math.min(y + picture / 2 - 22, least - 44);
-  return desk ? { x, y, w, h: picture, picture, foot: 0 } : { x, y: top, w, h: 44, picture, foot: top + 44 - y - picture };
+  const h = w / aspect;
+  const top = Math.min(y + h / 2 - 22, least - 44);
+  return desk ? { x, y, w, h, picture: { w, h }, foot: 0 } : { x: x - 3, y: top, w: w + 6, h: 44, picture: { w, h }, foot: top + 44 - y - h };
 };

@@ -19,8 +19,8 @@ import { LEAVE_TUTORIAL } from "./words.tsx";
 const LAST_LOOK_MS = 1200;
 
 /** How the tutorial on the page has ended; null while it goes on, and outside it. */
-export function endOf(m: Pick<Model, "land" | "lesson" | "before" | "obs">, over: boolean): Ready | null {
-  if (over) return m.land?.fell === null ? "lost" : "won";
+export function endOf(m: Pick<Model, "view" | "lesson" | "before" | "obs">, over: boolean): Ready | null {
+  if (over) return m.view?.inner.hp === 0 ? "lost" : "won";
   const [was, now] = [encounterOf(m.before ?? null), encounterOf(m.obs)];
   return taughtAll(m.lesson, was !== null && now !== null && was.turn !== now.turn) ? "won" : null;
 }

@@ -67,8 +67,8 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
   const { r } = props;
   const tip = useTip(props.tip);
   return (
-    <span {...tip} data-logo={props.name} role="img" aria-label={props.alt} style={at(r, { boxSizing: "border-box", display: "flex", alignItems: "flex-end", paddingBottom: r.foot, pointerEvents: "auto" })}>
-      <Art artKey={props.artKey} w={r.w} h={r.picture} alt={props.alt} fit="contain" />
+    <span {...tip} data-logo={props.name} role="img" aria-label={props.alt} style={at(r, { boxSizing: "border-box", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: r.foot, pointerEvents: "auto" })}>
+      <Art artKey={props.artKey} w={r.picture.w} h={r.picture.h} alt={props.alt} fit="contain" />
     </span>
   );
 }

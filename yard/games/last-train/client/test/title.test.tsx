@@ -169,7 +169,7 @@ describe("the tutorial", () => {
     for (let steps = 0; steps < 12; steps++) {
       expect(store.openTutorial()).toBe(true);
       store.settleNow();
-      for (let i = 0; i < steps; i++) step(store);
+      for (let i = 0; i < steps && !store.guidedOver(); i++) step(store);
       expect(store.inTutorial(), `after ${steps} steps`).toBe("guided");
       for (const [form, size] of FORMS) expect(tagsWith(redraw(store, size, form).markup, { "data-control": "lesson-skip" }), `${form}, after ${steps} steps`).toHaveLength(1);
       // Escape, as the page hears it.

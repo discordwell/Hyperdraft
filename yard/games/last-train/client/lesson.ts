@@ -9,8 +9,8 @@
 //              ask for the very turn that is then said to have gone wrong
 //   after      the health Daisy will have, from the next turn on, with something on the train; read, and over with the next card
 //   highball   the lever's second notch, once it can be paid and a carriage activates
-//   wide       its last, when the page's own forecast has it win the fight, or in the fourth turn; read, as `after`
-// What is done stands in the slice, so UNDO asks for no step again; opened again, the tutorial begins at the first. One a
+//   wide       its last, when the page's own forecast has it win the fight, or in the third turn; read, as `after`
+// What is done stands in the slice, and UNDO takes it back with the card; opened again, the tutorial begins at the first. One a
 // turn was ended under is not asked for again either, but its hole is punched only once it is done (`punched`).
 // In its first two turns, one ended with nothing on the train, or with energy left while a card could still be played at a
 // foe, plays out as it is; then the ticket says what was missed, with AGAIN beside it, which brings the same turn back
@@ -35,8 +35,8 @@ export type Lesson = { readonly done: readonly Step[]; readonly passed?: readonl
 export const punched = (l: Pick<Lesson, "done" | "passed">): readonly Step[] => l.done.filter((s) => l.passed?.includes(s) !== true);
 const passes = (passed: readonly Step[]): Pick<Lesson, "passed"> => (passed.length === 0 ? {} : { passed });
 
-/** The turn that shows Wide open whatever it would do. */
-const WIDE_BY = 4;
+/** The turn that shows Wide open whatever it would do: played as the tickets ask, the fight is won in the third. */
+const WIDE_BY = 3;
 type Told = Omit<Lesson, "missed">;
 
 /** The last turn of a fight that AGAIN brings back. */
@@ -128,11 +128,12 @@ export function lessonAfter(was: Lesson, stands: Step | null, a: LtAction, o: Lt
 }
 
 /**
- * The lesson as an observation settles: begun by the tutorial's fight. A turn that was
- * missed and stands on the page again was brought back, and the steps done in it are to be done again. `fresh`: nothing
- * has been done in the turn yet; one past a fight's first that begins with nothing on the train asks for the lay again.
+ * The lesson as an observation settles: begun by the tutorial's fight, on its first turn. A turn that was missed and
+ * stands on the page again was brought back, and the steps done in it are to be done again. `untouched`: nothing has been
+ * done in the turn yet; one past a fight's first that begins with nothing on the train asks for the lay again.
  */
-export function lessonAt(kept: Lesson | undefined, o: LtObs, fresh: boolean): Lesson | undefined {
+export function lessonAt(kept: Lesson | undefined, o: LtObs, untouched: boolean): Lesson | undefined {
+  const fresh = untouched || kept === undefined;
   const was: Lesson | undefined = kept ?? (inTutorial(o) ? { done: [] } : undefined);
   if (was === undefined || was.over === true) return was;
   const at = turnOf(o, was);

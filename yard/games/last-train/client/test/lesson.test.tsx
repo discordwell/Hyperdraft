@@ -192,13 +192,15 @@ describe("the tutorial's lesson", () => {
     expect(moves("reduced")).toEqual({ slides: false, breathes: false });
   });
 
-  it("asks for no step twice after UNDO", () => {
+  it("goes back a step with UNDO, and on again with the card", () => {
     const s = begun(3);
     expect(asked(s)).toBe("lay");
     act(s, ways(s).lay);
-    expect(asked(s)).toBe("foe");
+    expect([asked(s), holes(s)]).toEqual(["foe", ["lay"]]);
     s.undo();
-    expect(asked(s)).toBe("foe");
+    expect([asked(s), holes(s)]).toEqual(["lay", []]);
+    act(s, ways(s).lay);
+    expect([asked(s), holes(s)]).toEqual(["foe", ["lay"]]);
   });
 
   it("begins at its first step however often it is opened, and is in no run: not in the first on a device, nor in one after it", () => {
