@@ -388,10 +388,10 @@ export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find
 /** Whether he is out of the fight with it: gone, or down and not up again. */
 export const outOf = (t: Took): boolean => t.goes === true || (t.falls && (t.up === undefined || t.twice === true));
 
-/** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
+/** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after); none of one who is out of the fight with it. */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
-  return t === undefined ? hp : t.falls ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
+  return t === undefined ? hp : t.falls || t.goes === true ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
 };
 
 /**
