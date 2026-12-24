@@ -92,10 +92,10 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   snail_hunter: {
     ...PLAIN, breath: [3000, 0.012], hurt: { x: -0.2, rear: 0.08, bend: -0.08 }, falls: { ...crumple, ms: 760, to: { rear: -0.2, rot: 0.14 }, lands: 0.4 }, holds: { reaches: "squeak" },
     moves: {
-      nip: bite({ step: 0.75, hit: { reach: 0.24, rear: 0.02 }, poses: ["rest", "reach"], at: 0.45, force: 0.3 }),
+      nip: bite({ step: 0.75, hit: { reach: 0.24, rear: 0.02 }, poses: ["rest", "rest"], at: 0.45, force: 0.3 }),
       squeaks: quiet({ wind: 320, stay: 260, draw: { rear: -0.14, x: -0.12, shake: 0.016 }, hit: { rear: -0.12, x: -0.12, shake: 0.008 }, poses: ["rest", "squeak"] }),
-      reaches: point({ wind: 220, wait: 200, go: 260, stop: 150, stay: 160, back: 420, step: 0.35, draw: { x: -0.05, rear: -0.1 }, hit: { reach: 0.5, rear: 0.05 }, poses: ["rest", "reach"], at: 0.62, force: 0.6 }),
-      lunge: bite({ wind: 50, wait: 0, go: 110, hit: { reach: 0.16, lean: 0.08 }, poses: ["rest", "reach"], force: 0.45 }),
+      reaches: point({ wind: 220, wait: 200, go: 260, stop: 150, stay: 160, back: 420, step: 0.35, draw: { x: -0.05, rear: -0.1 }, hit: { reach: 0.05 }, poses: ["rest", "reach"], at: 0.62, force: 0.6 }),
+      lunge: bite({ wind: 50, wait: 0, go: 110, hit: { reach: 0.16, lean: 0.08 }, poses: ["rest", "rest"], force: 0.45 }),
     },
   },
   // A careful poke at a joint, then two steps back.
