@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, NamedTuple, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Decision
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
 from src.ai.pokemon.policy import Policy
@@ -176,6 +176,23 @@ class Pokemon(TableGame):
     def library(self, game: Game, seat: str) -> list[str]:
         return [game.cards[c].name for c in game.seats[SEATS.index(seat)].deck]
 
+    @staticmethod
+    def only(g: Game) -> Optional[tuple[str, ...]]:
+        """The one answer there is before the first turn: the only Basic goes forward, and with none left to lay down the match begins.
+        The rules ask all the same, so that the other side does not learn from it what is held."""
+        a = g.asked
+        if a is None or a.kind not in ("opening", "opening_bench"):
+            return None
+        open_moves = C.moves(g)
+        return open_moves[0] if len(open_moves) == 1 else None
+
+    def forced(self, game: Game, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        only = self.only(game)
+        return None if only is None else next(m for m in moves if m.id == "|".join(only))
+
+    def tells(self, move: Action) -> bool:
+        return True
+
     def quiet(self, action: Action) -> bool:
         """One of several still being picked, or a card nobody is shown: what they are picked for is the news."""
         return action.kind == "part"
@@ -286,7 +303,7 @@ class Pokemon(TableGame):
                 "phase": "over" if g.over else g.phase, "second_attack": g.again,
                 "stadium": shown(g.stadium[0], side=who[g.stadium[1]]) if g.stadium else None,
                 "you": you, "foe": foe,
-                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me else None,
+                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me and self.only(g) is None else None,
                 "foe_is_asked": a.prompt if a is not None and a.seat != me and a.where in ("play", "words") else None,
                 "cards": cards}
 
@@ -306,15 +323,19 @@ class Pokemon(TableGame):
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
                 "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
-                "final": [o for o in a.options if Pokemon._passes_on(g, a.seat, o)]}
+                "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
 
     @staticmethod
-    def _passes_on(g: Game, me: int, option: str) -> bool:
-        """Whether the other side moves after this answer, or nobody does: then it cannot be taken back."""
-        after = g.copied()
+    def _lasts(g: Game, me: int, option: str) -> bool:
+        """Whether this answer cannot be taken back: something hidden is shown after it, the other side moves, or nobody does."""
+        after, move = g.copied(), ("pick", option)
         after.quiet = True
-        C.make(after, ("pick", option))
-        return C.mover(after) != me
+        while move is not None:
+            C.make(after, move)
+            if after.shown >> me & 1 or C.mover(after) != me:
+                return True
+            move = Pokemon.only(after)
+        return False
 
     @staticmethod
     def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:

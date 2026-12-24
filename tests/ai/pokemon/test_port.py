@@ -323,7 +323,7 @@ def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
             move = rng.choice([m for m in moves if m.kind != "end"] or moves)
             match.act(move.id)
             if ask is not None and move.id.startswith("pick|"):
-                lasts = move.chance or move.id.split("|")[1] in ask["final"]
+                lasts = move.id.split("|")[1] in ask["final"]
                 held[lasts] += 1
                 assert (match.undo_refusal is not None) == lasts, move
     assert min(held.values()) > 5, held
@@ -340,3 +340,24 @@ def test_only_the_first_look_through_the_deck_shows_something_new():
     while g.asked is not None:
         C.make(g, C.moves(g)[0])
     assert g.seats[0].looked and not chance(poffin)
+
+
+def test_before_the_first_turn_only_what_has_two_answers_is_asked():
+    """The only Basic goes forward and the match begins by themselves, each a step of its own; the rest is the person's."""
+    held = {"asked": 0, "alone": 0}
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Dragapult", "Charizard"), 0, "regular", seed))
+        while match.board()["turn"] == 0 and not match.ended:
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            moves = [m for m in match.legal() if not m.disabled_reason]
+            assert match.board()["ask"] is not None and len(moves) > 1, (seed, moves)
+            held["asked"] += 1
+            match.act(moves[0].id)
+        mine = [s.label for s in match.steps if s.by == "you" and s.label != "Go first"]
+        assert mine[0].startswith("Start with") and mine[-1] == "Ready", (seed, mine)
+        held["alone"] += len(mine)
+        again = Match.replay("m", match.setup, match.moves)
+        assert again.board() == match.board() and [s.label for s in again.steps] == [s.label for s in match.steps]
+    assert held["asked"] and held["alone"] > held["asked"], held

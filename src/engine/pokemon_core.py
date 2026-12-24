@@ -628,13 +628,29 @@ class Game:
     def ask(self, seat: int, kind: str, prompt: str, options: Iterable[str], then: Callable, *data: Any,
             stop: Optional[str] = None, always: bool = False, **more: Any) -> None:
         """Put one question. ``then(g, seat, answer, *data)`` gets the answer, None for ``stop``. A question with one
-        possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something."""
+        possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something. Pokémon
+        that are the same to the last point are one answer: the first of them, which is the nearest."""
         options = tuple(options)
+        if len(options) > 1 and stop is None and kind != "counter" and more.get("where", "play") == "play" and self.alike(options):
+            options = options[:1]
         if len(options) + (stop is not None) <= 1 and not always:
             _go_on(self, more.get("source", ""), then, seat, options[0] if options else None, *data)
             return
         assert self.asked is None, f"{kind} asked while {self.asked} is open"
         self.asked = Ask(seat, kind, prompt, options, then, data, stop, **more)
+
+    def alike(self, mids: tuple[str, ...]) -> bool:
+        """Whether these Pokémon in play are the same to the last point, so that the same comes of choosing any of them."""
+        turn, first = self.turn, None
+        for mid in mids:
+            m, whose = self.mon(mid), self.owner(mid)
+            is_so = (whose, m is self.seats[whose].active, [self.cards[c].n for c in m.cards], sorted([self.cards[e].n for e in m.energy]),
+                     self.cards[m.tool].n if m.tool else 0, m.damage, m.status, m.marks, m.para, m.came == turn, m.grew == turn, m.used == turn)
+            if first is None:
+                first = is_so
+            elif is_so != first:
+                return False
+        return True
 
     def picks(self, seat: int, kind: str, prompt: str, pool: Iterable[str], low: int, high: int, then: Callable,
               *data: Any, stop: str = "Done", where: str = "hand", **more: Any) -> None:
