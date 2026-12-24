@@ -159,10 +159,10 @@ export const HUB_CSS = `
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
-.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
-/* The kind of lead, under its tag's symbols and inside the tag's own box. */
-.pin-tag[data-kind="true"] { padding-bottom: 17px; }
-.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; flex-direction: column; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
+.pin-marks { display: flex; gap: 2px; align-items: center; }
+/* The kind of lead, under its tag's symbols: the tag is as wide as the longer of the two. */
+.pin-job { margin-top: 1px; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* A pin's tag takes the press as its pin does, and each of its marks says itself under the pointer or a held finger (LN496). */
 .pin-tag .by-day { margin: 1px; }
 /* A lead's last day: its leaf lit (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
@@ -360,7 +360,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller { position: absolute; inset: 0 0 0 var(--his-column); display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
 .caller-room[data-there] img { filter: brightness(0.85); object-position: 50% 0 !important; }
 .caller-room[data-there]::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--ink) 85%); }
-.caller[data-there] { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 14px; padding: 24px 48px 36px; }
+.caller[data-there] { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 14px; --caller-side: 48px; padding: 24px var(--caller-side) 36px; }
 .caller[data-there] .caller-who, .caller[data-there] .caller-ways { flex: 0 0 auto; }
 .caller[data-there] .caller-ways { flex-direction: row; }
 .caller[data-there] .caller-way { flex: 1 1 0; }
@@ -423,7 +423,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .caller-who p { font-size: var(--fs-md); }
 [data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
-[data-form="phone"] .caller[data-there] { padding: 8px 12px 10px; gap: 6px; align-items: stretch; }
+[data-form="phone"] .caller[data-there] { --caller-side: 12px; padding: 8px var(--caller-side) 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
 [data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }

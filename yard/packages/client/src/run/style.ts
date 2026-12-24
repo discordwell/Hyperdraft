@@ -452,8 +452,23 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 6px)); gap: 12px 8px; align-content: start; justify-content: space-evenly; padding: 8px 2px 12px; }
 .dialog .beside { padding: 0 0 0 16px; }
 .study-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 12px)); gap: 14px 8px; padding: 16px 12px; align-content: start; justify-content: space-evenly; }
-/* Four to a row on a phone: a deck of thirty is chosen from by looking, and three left a third of the row empty (played, 2026-12-24). */
-[data-form="phone"] .study-grid { grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 6px)); gap: 10px 4px; padding: 8px 4px 12px; }
+/* On a phone three whole cards stand in sight, their words at a size to be read (run-phone.ts PHONE_LIST), and what stands
+   over and under a list on the desk stands beside it: a list keeps the page's whole height as it scrolls. Regression
+   (a finger's look, 2026-12-24): between its head and its foot no card of a list was ever whole. */
+[data-form="phone"] :is(.study-grid, .remove-grid) { grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k) + 2px)); gap: 10px 4px; padding: 6px 2px 12px; }
+[data-form="phone"] button.study-card { padding: 0; }
+[data-form="phone"] .remove-grid .pick:not([data-stays="true"]) { border: none; }
+[data-form="phone"] .remove-grid .pick[data-selected="true"] { outline: var(--stroke) solid var(--spot); }
+[data-form="phone"] .list-page { flex-direction: row-reverse; }
+[data-form="phone"] .study-head { flex: none; flex-direction: column; width: 88px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
+[data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
+[data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
+[data-form="phone"] .remove-dialog > .card-room-list { grid-area: list; }
+[data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
+[data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }
+[data-form="phone"] .remove-foot > .serif { width: 100%; min-height: 0; overflow-wrap: anywhere; }
+[data-form="phone"] :is(.study-head, .remove-foot) button { width: 100%; padding-inline: 6px; font-size: var(--fs-lg); line-height: 1.1; }
+[data-form="phone"] .many { top: 0; }
 .over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {
   .reward-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 12px; gap: 12px; }
@@ -560,13 +575,14 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
 .over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
-/* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
+/* Everybody who tells it another way (Tellers.tsx), a signature under one who has signed. */
 .folder { display: flex; flex-wrap: wrap; gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
 button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
+.front .filed { width: calc(78px * var(--k)); height: calc(78px * var(--k)); }
 .filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
 .filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
-.filed-signed { position: absolute; left: -2px; right: -4px; bottom: -7px; width: 54px; height: 18px; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.filed-signed { position: absolute; left: -4%; bottom: -14%; width: 112%; height: 37%; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
 [data-form="phone"] .won { padding: 6px 10px; gap: 6px; }
 [data-form="phone"] .won-head { gap: 14px; align-items: center; }
 [data-form="phone"] .won-result { flex: 0 1 200px; gap: 2px; min-width: 0; }

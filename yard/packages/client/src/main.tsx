@@ -7,12 +7,11 @@ import { createRoot } from "react-dom/client";
 import { nextRun } from "../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
-import { Door, savedRun } from "./run/Door.tsx";
+import { Door, storedFacts } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
 import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
 import { watchFaces, watchPictures } from "./shared/assets/retry.ts";
-import { firstPast } from "./shared/session/past.ts";
 import { SAVE_KEY } from "./shared/session/keys.ts";
 import { installSkin, setSpotAct } from "./shared/theme/css.ts";
 import { skin } from "./shared/theme/skin.ts";
@@ -57,7 +56,7 @@ let pressed: Press | null = null;
 let game = false;
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
-  if (!game && !left) root.render(<Door run={savedRun(saved())} past={firstPast(browserStorage())} press={(what) => (pressed = what)} />);
+  if (!game && !left) root.render(<Door facts={storedFacts(browserStorage(), new URLSearchParams(location.search))} press={(what) => (pressed = what)} />);
 });
 
 /** Fetches the files the page's head names so into the browser's own copies before anything asks for them, all at once; done when they are there, or lost, or at once in a browser that would never say. */

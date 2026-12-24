@@ -15,7 +15,7 @@ import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
 import type { Cutscene } from "./seam.ts";
 import type { Session } from "../session/session.ts";
-import { lessonsOwed } from "../../run/teach/course.ts";
+import { firstTime } from "../../run/starts.ts";
 import { peopleFirst } from "./people-first.ts";
 import { BETWEEN, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -55,7 +55,7 @@ export function hereOf(s: Snapshot): Here {
   return {
     screen: s.screen,
     profile: s.profile,
-    lesson: s.mode === "guided" || lessonsOwed(s),
+    lesson: s.mode === "guided" || firstTime(s),
     prologue: s.prologue,
     act: obs?.run.act ?? 1,
     // The snapshot keeps the last fight's names after it is over; the page he is on is not that fight's any more.

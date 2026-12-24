@@ -31,9 +31,12 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
 import { Corner, signOf, signsOf } from "../ui/Corner.tsx";
+import { Undo, undoThere } from "../ui/Undo.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { Front } from "../../run/Title.tsx";
+import { LeaveTutorial } from "../../run/teach/Leave.tsx";
+import { leave } from "../../run/teach/course.ts";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
 import { wantPages } from "../wiki/pages.ts";
@@ -66,8 +69,8 @@ export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
-  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "newRun");
-  const run = useLater(BETWEEN, !inFight && !["title", "newRun"].includes(snap.screen));
+  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "tellers");
+  const run = useLater(BETWEEN, !inFight && !["title", "tellers"].includes(snap.screen));
   // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
   const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
   const fought = useRef(false);
@@ -76,11 +79,16 @@ export function Screen(props: { readonly frame: Frame }) {
   const lies = useLiesUnder(onFight, snap.screen === "reward");
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
-  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "newRun"].includes(snap.screen));
+  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "tellers"].includes(snap.screen));
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
   const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
-  if (onFight && (fight === null || unknown)) return <ComingFight frame={frame} onHere={() => setPlaceHere(true)} />;
+  if (onFight && (fight === null || unknown)) return (
+    <>
+      <ComingFight frame={frame} onHere={() => setPlaceHere(true)} />
+      {snap.mode === "guided" && <div style={{ position: "absolute", left: 24, top: 24, zIndex: "var(--z-preview)" }}><LeaveTutorial /></div>}
+    </>
+  );
   return (
     <>
       {(onFight || lies) && fight !== null && (
@@ -113,7 +121,7 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
 function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
   const snap = useSnap();
   const { frame, run } = props;
-  if (snap.screen === "title" || snap.screen === "newRun") return <Front />;
+  if (snap.screen === "title" || snap.screen === "tellers") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
     case "encounter":
@@ -202,7 +210,7 @@ export function App() {
   }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase, snap.dayCase]);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
-  // run, else the new run's choice.
+  // run, else the next one's.
   const shownVariant = snap.obs?.run.tuning ?? variantShown(store.pageGame, snap.variant);
   useEffect(() => {
     document.title = pageTitle(skin.title.name, shownVariant, BUILD_COMMIT);
@@ -251,6 +259,12 @@ export function App() {
         e.preventDefault();
         return;
       }
+      // Z on every page between two cases, while a page is still telling what he takes back too; a fight has its own (encounter/keys.ts).
+      if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
+        store.undo();
+        e.preventDefault();
+        return;
+      }
       if (s.screen === "board" && s.drawer === null && !s.busy && BETWEEN.got()?.hubKey(e, store, s) === true) {
         e.preventDefault();
         return;
@@ -266,7 +280,8 @@ export function App() {
         // A scry's picked card is put down first (ScryPanel.tsx); the choice itself is never skipped.
         const pending = s.obs?.screen.view === "encounter" ? s.obs.screen.pending : null;
         if (pending?.choice === "scryPlace" && FIGHT.got()?.arrangerOf(store).unpick(pending) === true) return;
-        store.cancel();
+        // The tutorial is left as it is opened, by one press, where nothing of it is open.
+        if (!store.cancel() && s.mode === "guided") leave(store);
         return;
       }
       // §6.10: during a replay the player did not start, keys only skip.
@@ -338,8 +353,8 @@ export function App() {
       // A right click reads what is under it (Tip.tsx) and skips nothing.
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
-      // Nor are the game's wiki, the corner's signs, and what they open over the page.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside]") !== null) return;
+      // Nor are the game's wiki, the corner's signs, what they open over the page, and UNDO, which takes back what is being told.
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside], .undo-press") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
@@ -395,6 +410,7 @@ export function App() {
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
       <Corner />
+      {snap.screen !== "encounter" && <Undo frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       {run !== null && snap.screen !== "encounter" && <run.Flights />}

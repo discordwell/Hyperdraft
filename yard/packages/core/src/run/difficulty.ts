@@ -70,10 +70,14 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
 }
 
 const onHard = new WeakMap<CaseDef, CaseDef>();
-/** The case on this difficulty: on Hard with the waves only Hard has (content `hardWaves`) after its own. */
+/**
+ * The case on this difficulty: on Hard with the waves only Hard has (content `hardWaves`) after its own, and with whoever
+ * is there from the start on Hard (`WaveDef.hardFromTheStart`) in the room.
+ */
 export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
-  if (difficulty !== "hard" || def.hardWaves === undefined) return def;
-  const made = onHard.get(def) ?? { ...def, waves: [...def.waves, ...def.hardWaves] };
+  const there = def.waves.filter((w) => w.hardFromTheStart === true);
+  if (difficulty !== "hard" || (def.hardWaves === undefined && there.length === 0)) return def;
+  const made = onHard.get(def) ?? { ...def, enemies: [...def.enemies, ...there.flatMap((w) => w.enemies)], waves: [...def.waves.filter((w) => w.hardFromTheStart !== true), ...(def.hardWaves ?? [])] };
   onHard.set(def, made);
   return made;
 }

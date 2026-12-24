@@ -36,12 +36,12 @@ import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
-import { paced } from "./pace.ts";
+import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
 
-export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
+export type ScreenKind = "title" | "tellers" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
 
@@ -171,6 +171,10 @@ export type Snapshot = {
   /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
   readonly undoDepth: number;
+  /** What the next UNDO takes back, by name ("Kickflip bought"), or null. */
+  readonly undoTakes: string | null;
+  /** How often he has gone back a step: a page he comes to by that is heard as nothing (audio/pages.ts). */
+  readonly wentBack: number;
   readonly settings: Settings;
   readonly save: SaveLoad;
   readonly saveError: string | null;
@@ -210,11 +214,12 @@ export type Snapshot = {
   /** The cutscene on screen: the seam's closing or opening, or one the notebook plays again; null with none. */
   readonly cutscene: Cutscene | null;
   /**
-   * The variant a new run starts under (BUILD.md V1; the named tunings, BRIEF 5.11): the new-run screen's choice,
-   * preselected from the page's address or build, else the saved run's, else the game's default. Null for a game with
-   * no variants.
+   * The variant a new run starts under (BUILD.md V1; the named tunings, BRIEF 5.11): the page's, by its address or its
+   * build, else the saved run's, else the game's default. Null for a game with no variants.
    */
   readonly variant: TuningName | null;
+  /** The run he has asked for, while the page finds out whether a newer build stands there to begin it on (newest.ts), or null. */
+  readonly coming: Difficulty | null;
   /**
    * The day off the player is asked about before it spends the day (hub look, defect 2: one click on the cot rested at
    * once, and on touch with no hover tag first), or null.
@@ -257,6 +262,9 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
   }
   return leftHandWhy(enc, uid) ?? `${nameIn(enc, uid)} came out of its spend slot: it can't be spent now.`;
 }
+
+/** Where on the page he stands between cases: what the rules see nothing of, and what UNDO brings back with the step he took there. */
+export type Place = { readonly hub: Hub; readonly page: number; readonly ask: DayOffAsk | null; readonly mapFrom: Hub | null };
 
 /** The run's opening panels (office-and-city.md §12.2). */
 export const PROLOGUE_PANELS = 4;
@@ -311,7 +319,7 @@ export type StoreDeps = {
   readonly runlog?: RunLogBox | null;
   /**
    * The variant the page plays when its address (`?variant=`) or its build (`VITE_YARD_TUNING`) names one (BUILD.md
-   * V1): it preselects the new-run screen's choice, and a save of another variant is refused. Absent or null: any.
+   * V1): a new run is played under it, and a save of another variant is refused. Absent or null: any.
    */
   readonly variant?: TuningName | null;
   /** The page's address is told the variant a new run plays, when the page names one (main.tsx rewrites `?variant=`). */
@@ -328,7 +336,7 @@ export class Store {
   private session: Session | null = null;
   private snap: Snapshot;
   private readonly listeners = new Set<() => void>();
-  private appScreen: "title" | "newRun" | "game" = "title";
+  private appScreen: "title" | "tellers" | "game" = "title";
   private presentedScreen: ScreenKind = "title";
   private before: Observation | null = null;
   /** The observation the presented screen draws from (§3.4): the step's first until a cut, then the newest. */
@@ -369,6 +377,9 @@ export class Store {
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
   private noes = 0;
+  private wentBack = 0;
+  /** His presses, counted: all that one of them did goes back by one UNDO. */
+  private presses = 0;
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
@@ -386,13 +397,11 @@ export class Store {
   private ask: DayOffAsk | null = null;
   /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
   private pageVariant: TuningName | null;
-  /** The new-run screen's choice (Snapshot.variant). */
-  private variantChoice: TuningName | null;
   /** The runs this browser remembers (session/past.ts): as stored when the page opens, and with each run counted since. */
   private pastNow: Past;
   readonly errors: string[] = [];
 
-  /** Whether the new-run screen says runs are recorded: this page records, and this browser never started a run. */
+  /** Whether the title says runs are recorded: this page records, and this browser never started a run. */
   get recordNotice(): boolean {
     const box = this.deps.runlog ?? null;
     return box !== null && box.sending && !box.started;
@@ -403,7 +412,6 @@ export class Store {
     this.settings = readSettings(deps.storage);
     this.pageVariant = this.variantNamed(deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
-    this.variantChoice = this.firstChoice();
     this.pastNow = firstPast(deps.storage);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict, statuses: statusTableOf(deps.game) });
     this.timeline.speed = this.settings.speed;
@@ -494,6 +502,8 @@ export class Store {
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
+      undoTakes: this.session?.undoTakes() ?? null,
+      wentBack: this.wentBack,
       settings: this.settings,
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
@@ -516,7 +526,8 @@ export class Store {
       seam: this.seam,
       cutscene: this.cutscene,
       ask: this.ask,
-      variant: this.variantChoice,
+      variant: this.nextVariant(),
+      coming: this.coming,
     };
   }
 
@@ -607,7 +618,7 @@ export class Store {
   // Starting and leaving
 
   private begin(session: Session, beats: boolean, straight = false): void {
-    this.takeBack?.();
+    this.noneComing();
     this.session = session;
     this.sessions++;
     this.appScreen = "game";
@@ -925,7 +936,7 @@ export class Store {
     // One press does both: the day off's own replay ends at once, and its settle leaves the second press live.
     if (this.timeline.busy()) this.timeline.finish();
     this.inertUntil = 0;
-    return this.press(then);
+    return this.send(then);
   }
 
   /** The office's next passage (§2): a click or Space folds the page back into the notebook; `all` folds every one. */
@@ -967,29 +978,29 @@ export class Store {
     return dealNamed(this.deps.game, name) === null ? knownVariant(this.deps.game, name) : null;
   }
 
-  /** The new-run screen's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
-  private firstChoice(): TuningName | null {
+  /** The variant a new run starts under (Snapshot.variant). */
+  private nextVariant(): TuningName | null {
     if (this.pageVariant !== null) return this.pageVariant;
     const saved = this.saveLoad.kind === "ok" ? (this.saveLoad.envelope.variant ?? null) : null;
     return this.variantNamed(saved) ?? defaultTuning(this.deps.game);
   }
 
-  /** The new-run screen chooses the variant the next run starts under (BUILD.md V1). An unknown name changes nothing. */
-  chooseVariant(name: TuningName): void {
-    const known = this.variantNamed(name);
-    if (known === null || known === this.variantChoice) return;
-    this.variantChoice = known;
-    this.emit();
-  }
-
   /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
   private takeBack: (() => void) | null = null;
+  private coming: Difficulty | null = null;
+
+  private noneComing(): void {
+    this.takeBack?.();
+    this.coming = null;
+  }
 
   /** Begins the run he asked for, on the newest build (StoreDeps.newest): every press that begins a run comes here. */
   private askFor(run: NextRun): void {
-    this.takeBack?.();
-    if (this.deps.newest === undefined) this.beginAsked(run);
-    else this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
+    this.noneComing();
+    if (this.deps.newest === undefined) return this.beginAsked(run);
+    this.coming = run.difficulty;
+    this.emit();
+    this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
   }
 
   /** Begins here a run asked for on this page, or on the one before it (newest.ts). `again`: from a run's end, straight in on the black. */
@@ -997,18 +1008,18 @@ export class Store {
     this.newRun(run.difficulty, { straight: run.again, tuning: run.variant });
   }
 
-  /** REGULAR or HARD on the new-run screen, under the variant chosen there. */
+  /** REGULAR or HARD on the title. */
   startRun(difficulty: Difficulty): void {
-    this.askFor({ difficulty, variant: this.variantChoice, again: false });
+    this.askFor({ difficulty, variant: this.nextVariant(), again: false });
   }
 
   /**
-   * A new run under `opts.tuning`, else the new-run screen's choice (BUILD.md V1; "Play again" passes the run's own).
+   * A new run under `opts.tuning`, else under `Snapshot.variant` (BUILD.md V1; "Play again" passes the run's own).
    * A run started under another variant than the page's address names moves the address with it, so a reload loads it.
    */
   newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName | null; readonly straight?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
-    const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
+    const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.nextVariant();
     // A witness's telling lasts one run: the page stays the variant's.
     const variant = this.variantNamed(tuning);
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
@@ -1024,7 +1035,6 @@ export class Store {
     );
     if (mode === "run") {
       this.saveLoad = { kind: "none", profile: session.profile };
-      if (variant !== null) this.variantChoice = variant;
       if (variant !== null && this.pageVariant !== null && variant !== this.pageVariant) {
         this.pageVariant = variant;
         this.deps.onVariant?.(variant);
@@ -1080,7 +1090,7 @@ export class Store {
     return env !== null && env.state.screen.screen !== "over" && this.counts(env.variant ?? tuningOf(this.deps.game)) ? env.state.run : null;
   }
 
-  /** What a new run costs the count, for the new-run page to say first: the difficulty, and the wins in a row it ends. */
+  /** What a new run costs the count, for the title to ask first: the difficulty, and the wins in a row it ends. */
   givesUp(): { readonly difficulty: Difficulty; readonly ends: number } | null {
     const run = this.leaving();
     return run === null ? null : { difficulty: run.difficulty, ends: this.pastNow.streaks[run.difficulty].now };
@@ -1105,7 +1115,7 @@ export class Store {
   }
 
   toTitle(): void {
-    this.takeBack?.();
+    this.noneComing();
     this.morning = null;
     this.timeline.end();
     this.appScreen = "title";
@@ -1120,23 +1130,10 @@ export class Store {
     this.emit();
   }
 
-  openNewRun(): void {
-    this.takeBack?.();
-    this.appScreen = "newRun";
-    this.variantChoice = this.firstChoice();
-    this.emit();
-  }
-
-  /**
-   * AGAIN, FROM THE TOP, and NEW RUN after a win: the new-run screen, its epigraph first, with the variant the run was
-   * played under chosen. Story v3 2.5 and 7.5 (the owner, 2026-12-08, BRIEF 5.17): every run opens on the epigraph,
-   * then the freeze and "Start with what I signed." (Her Mark stage 1's look, finding 11: AGAIN started the next run at
-   * the freeze).
-   */
-  fromTheTop(tuning: TuningName | null): void {
-    this.toTitle();
-    this.appScreen = "newRun";
-    this.variantChoice = this.variantNamed(tuning) ?? this.firstChoice();
+  /** The first page of a run on Hard that more than one can tell (run/Tellers.tsx). */
+  openTellers(): void {
+    this.noneComing();
+    this.appScreen = "tellers";
     this.emit();
   }
 
@@ -1150,10 +1147,11 @@ export class Store {
 
   /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
   pressAll(keys: readonly string[]): string | null {
+    this.presses++;
     for (const key of keys) {
       this.timeline.finish();
       this.inertUntil = 0;
-      const refused = this.press(key);
+      const refused = this.send(key);
       if (refused !== null) return refused;
     }
     return null;
@@ -1161,6 +1159,12 @@ export class Store {
 
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */
   press(key: string): string | null {
+    this.presses++;
+    return this.send(key);
+  }
+
+  /** `press`, as a part of the press that is being answered. */
+  private send(key: string): string | null {
     const s = this.session;
     if (s === null) return NO_LONGER_POSSIBLE;
     if (this.interceptsInput()) {
@@ -1168,10 +1172,12 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
+    const place: Place = { hub: this.hub, page: this.page, ask: this.ask, mapFrom: this.mapFrom };
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
     // One sent on the morning of a day with a case of its own is that case's.
     if (this.morning !== null) {
+      s.setOut();
       this.morning = null;
       this.timeline.end();
     }
@@ -1179,7 +1185,7 @@ export class Store {
     if (this.timeline.busy()) this.timeline.finish();
     const rest = this.restBeat(key);
     const act = s.obs().run.act;
-    const acted = s.act(key, rest);
+    const acted = s.act(key, rest, { press: this.presses, place });
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
       this.refuse(r.reason);
@@ -1337,6 +1343,7 @@ export class Store {
   /** From the office's door to the case today has of its own (`Snapshot.dayCase`). */
   toDayCase(): void {
     if (this.morning === null) return;
+    this.session?.setOut();
     this.morning = null;
     this.drawer = null;
     this.timeline.goOn();
@@ -1590,7 +1597,9 @@ export class Store {
   }
 
   /** Esc: close a panel first, then cancel aiming or selection (§6.12). Never skips a choice. */
-  cancel(): void {
+  /** Puts down what is open or picked up, the last first. False where nothing was; what still plays then goes to its end. */
+  cancel(): boolean {
+    let put = true;
     if (this.drawer !== null) this.drawer = null;
     else if (this.endArmedNow() !== null) this.endArm = null;
     else if (this.inspectTarget !== null) this.inspectTarget = null;
@@ -1598,18 +1607,52 @@ export class Store {
     else if (this.pickedUp !== null) this.pickedUp = null;
     else if (this.aiming !== null) this.aiming = null;
     else if (this.selected !== null) this.selected = null;
-    else if (this.timeline.busy()) this.timeline.finish();
+    else {
+      put = false;
+      if (this.timeline.busy()) this.timeline.finish();
+    }
     this.emit();
+    return put;
   }
 
+  /** Takes back what his last press did. A page between cases stands as it stood when he pressed: nothing on it is told, paid or played again. */
   undo(): boolean {
     const s = this.session;
-    if (s === null || !s.undo()) return false;
-    this.shownObs = s.obs();
-    this.timeline.reset(s.view());
-    this.intents = intentsOf(s.obs());
-    this.scenery = stageOf(s.obs());
-    this.presentedScreen = screenOf(s.obs().screen);
+    const back = s === null ? false : s.undo();
+    if (s === null || back === false) return false;
+    const obs = s.obs();
+    if (obs.screen.view === "encounter") this.timeline.reset(s.view());
+    else {
+      goesBack();
+      this.timeline.drop(s.view());
+      this.wentBack++;
+      const { hub, page, ask, mapFrom } = back.place ?? { hub: { at: "office" }, page: 0, ask: null, mapFrom: null };
+      this.hub = hub;
+      this.page = page;
+      this.mapFrom = mapFrom;
+      this.seam = null;
+      this.cutscene = null;
+      this.actCard = null;
+      this.ask = ask;
+      this.morning = null;
+      this.ownCase = false;
+      this.resting = false;
+      this.slept = false;
+      this.removal = null;
+      this.pickedUp = null;
+      this.drawer = null;
+      this.status = null;
+      this.announce = [];
+      this.lastEvents = [];
+      this.replayAction = null;
+      this.caseName = null;
+      this.inertUntil = 0;
+    }
+    this.before = obs;
+    this.shownObs = obs;
+    this.intents = intentsOf(obs);
+    this.scenery = stageOf(obs);
+    this.presentedScreen = screenOf(obs.screen);
     this.selected = null;
     this.aiming = null;
     this.reconcileStaging();

@@ -15,8 +15,6 @@ export const ENCOUNTER_CSS = `
 .enc-file { background: ${MANILA}; box-shadow: 4px 6px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
 .enc-on-file { --paper: var(--slip-ink); --spot-on-ink: var(--slip-ink); --cut: var(--manila-edge); --panel: var(--manila-edge); color: var(--slip-ink); }
 .enc-paper-clip { position: absolute; width: 24px; height: auto; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; z-index: 4; }
-button.enc-undo { background: var(--slip); color: var(--slip-ink); border: none; border-radius: 0; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
-button.enc-undo:hover { background: var(--slip-lit); }
 /* His health, on a slip at his feet; on a phone under the file. */
 .enc-health { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.12em; min-width: 2.92em; height: 1.08em; padding: 0 0.2em; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); font-variant-numeric: tabular-nums; }
 .enc-health b { font-weight: 400; }
@@ -113,7 +111,9 @@ button.enc-block { --tick: 1.05; }
 @keyframes enc-controls-out { from { clip-path: var(--shut); } to { clip-path: inset(-6px); } }
 .enc-controls { --shut: inset(0 0 0 100%); }
 .enc-controls[data-controls-by="left"] { --shut: inset(0 100% 0 0); }
-.enc-controls { animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-controls { z-index: 2; display: flex; gap: 6px; align-items: stretch; animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-controls > * { flex: none; min-height: 0; padding: 0 12px; display: flex; align-items: center; white-space: nowrap; font-size: var(--fs-lg); line-height: 1; }
+.enc-controls > .paper { padding: 0 10px; font-size: 16px; border: var(--stroke-hair) dashed var(--ink); }
 .enc-phone-controls > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
 .enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-frame-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
@@ -318,6 +318,8 @@ button.enc-block { --tick: 1.05; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
+/* The slot a card lifted by its symbols goes into: a button to press. */
+button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--slip-ink); --cut: var(--spot) !important; animation: enc-guide 1.1s ease-in-out infinite; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
 /* A card that comes to nothing has slipped in its clip and lost its colour. */
 .enc-clip-card { transition: transform calc(160ms * var(--pace)) var(--ease-out), filter calc(160ms * var(--pace)); }
 .enc-reduced .enc-clip-card { transition: none; }
@@ -338,10 +340,9 @@ button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9
 [data-guide="target"], [data-guide="end"] > button, button[data-guide="aim"], button[data-suggested="true"] {
   outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-guide 1.1s ease-in-out infinite;
 }
-.enc-hand-card[data-guide="spend"] .enc-band-say { visibility: visible; }
 .enc-reduced .enc-hand-card, .enc-reduced .enc-lift { transition: none; }
 .enc-reduced .enc-controls, .enc-reduced .enc-lift > .enc-card { animation: none !important; }
-.enc-reduced [data-guide], .enc-reduced [data-guide] *, .enc-reduced button[data-suggested="true"] { animation: none !important; }
+.enc-reduced .enc-clip-slot, .enc-reduced [data-guide], .enc-reduced [data-guide] *, .enc-reduced button[data-suggested="true"] { animation: none !important; }
 .enc-receipt { font-size: var(--fs-xs); line-height: 1.3; }
 /* Skin B's END TURN pennant (pulp.tsx): the cloth and its label tilt together; pressed, the cloth drops onto its shadow;
    focused from the keyboard, its own outline rings it. owner 2026-12-03: "I like the more stylised End Turn banner". */

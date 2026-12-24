@@ -1048,7 +1048,7 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
-- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 14, and 26 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce. The sign shows what the color he has on the wheel does: a fist on red, energy on black.
+- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 20, and 20 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce. The sign shows what the color he has on the wheel does: a fist on red, energy on black.
 - **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
 - **Asks:** *The house book*, book or lips 4 (6 on Hard). Beat Orr. On the side: *The wheel*, lens or key 3 (4 on Hard), makes his next red a black. Once it has turned it is open again, for the red after that.
 - **Pays:** an elite's prize.
@@ -1125,13 +1125,13 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 *The announcer is crying, and he can't stop reading out your cards.*
 
 - **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
-- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*; with the Usher down before that, he is in with your next turn.
+- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, and a Lamplighter on T4 who has come for the name on the air: 12 a turn, *answer: lips*. On Hard he stands there from the start and nobody comes after him: 22 a turn from T2, so each turn the lips the first step asks for are a part of the case or a turn without him.
 - **Asks:** *Read them something else*, book or lips 6, and *Cut the tower*, key or boot 4.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
 - **Rewards:** decks whose good cards are worth spending.
-- **Best:** spend what he reads. **Wrong:** hit the man at the microphone.
+- **Best:** spend what he reads, on the step or on the Lamplighter. **Wrong:** hit the man at the microphone.
 - **Cost** 10 · Comes as Evidence, Quiet Job · **Needs** silences; gets up
-- **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there.
+- **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there. With the Lamplighter there from the start on Hard (2026-12-24) it costs the strongest 7, where it cost 5, on the same twelve boards.
 
 #### 63. After Hours at Lindauer's
 The department store, the street windows · plate `district/lantern_row`

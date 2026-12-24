@@ -1,5 +1,5 @@
 // Wins in a row on the client (session/past.ts; app/store.ts): a run's end is counted once and said on its page, a run
-// given up for a new one is a loss and the new-run page can say so first, REGULAR and HARD keep their own, a browser's
+// given up for a new one is a loss and the title can say so first, REGULAR and HARD keep their own, a browser's
 // earlier runs count, and a test's page counts nothing.
 
 import { describe, expect, it } from "vitest";
@@ -104,6 +104,6 @@ describe("wins in a row", () => {
     expect(endWords({ ...end, row: 4, best: 4, wins: 7 })).toBe("4 straight on Hard. That's your best.");
     expect(endWords({ ...end, won: false, row: 4, best: 4, record: false })).toBe("That ends 4 straight on Hard. It was your best.");
     expect(endWords({ ...end, won: false, row: 0, best: 0, record: false })).toBeNull();
-    expect([0, 1, 3].map((n) => givesUpWords("regular", n))).toEqual([null, "That counts as a loss on Regular.", "That counts as a loss, and ends your 3 straight on Regular."]);
+    expect([0, 1, 3].map((n) => givesUpWords("regular", n))).toEqual([null, "That counts as a loss on Regular.", "That ends your 3 straight on Regular."]);
   });
 });

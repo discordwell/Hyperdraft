@@ -29,6 +29,8 @@ import type { CaseReceipt } from "./receipt.ts";
 import { findSettled, owedBy, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
+import { takenBack } from "./takes.ts";
+import type { Step } from "./undo.ts";
 import { isUndoable } from "./undo.ts";
 import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
@@ -38,6 +40,7 @@ import type { Told } from "@yard/content-noir";
 import { noirCity, noirStory, toldFromState, toldOf } from "@yard/content-noir";
 import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
+import type { Place } from "../app/store.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
 
 /** Whose pattern a panel or a tooltip shows: an enemy on the board, the enemy of a waiting figure, or the Scene. */
@@ -67,7 +70,8 @@ export type Refused = { readonly ok: false; readonly reason: string };
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 
-type UndoFrame = { readonly state: GameState; readonly obs: Observation; readonly journal: number; readonly receipt: CaseReceipt | null; readonly guideAt: number };
+/** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
+export type Pressed = { readonly press: number; readonly place: Place };
 
 /**
  * The steps whose replay leaves the controls live (SPEC §6.10): what he does himself in his turn. Regression (a player's
@@ -105,12 +109,12 @@ export type SessionInit = {
   readonly client?: ClientInfo;
 };
 
-/** A step's events that close a chunk of the record (BRIEF 5.13): a case's end, a new day, the run's end. */
+/** A step's events that close a chunk of the record (BRIEF 5.13): a case's beginning, which settles all that was chosen before it, and its end, a new day, the run's end. */
 function chunkEnds(entries: readonly LogEntry[]): boolean {
   for (const x of entries) {
     if ("block" in x) {
       if (chunkEnds(x.children)) return true;
-    } else if (x.e === "encounterEnded" || x.e === "day" || x.e === "runEnded") return true;
+    } else if (x.e === "encounterStarted" || x.e === "encounterEnded" || x.e === "day" || x.e === "runEnded") return true;
   }
   return false;
 }
@@ -124,7 +128,8 @@ export class Session {
   private prior: GameState | null = null;
   private observation: Observation;
   private names: ReadonlyMap<string, string> | null = null;
-  private readonly undoStack: UndoFrame[] = [];
+  /** What he can take back, first to last: every step since the last that stands. Not saved, so a run opened again begins with none. */
+  private steps: Step[] = [];
   private readonly store: KeyValueStore | null;
   private readonly guide: Guide;
   /** How far along its guide the session is; past its end once the player has gone his own way. */
@@ -143,7 +148,7 @@ export class Session {
   /** The last save error, shown on the run bar ("Not saving: ..."). */
   saveError: string | null = null;
   /** The newest day's telling (office-and-city.md §11.4): the journal's last, else rebuilt from the state. */
-  private toldNow: { readonly told: Told; readonly place: string | null } | null = null;
+  private toldNow: Step["told"] = null;
   /** The run's record (BRIEF 5.13) and where it goes; null when this session records nothing. */
   private readonly box: RunLogBox | null;
   private recorder: RunRecorder | null = null;
@@ -362,7 +367,7 @@ export class Session {
   }
 
   /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
-  act(key: string, given: readonly BeatKind[] = []): Committed | Refused {
+  act(key: string, given: readonly BeatKind[] = [], pressed: Pressed | null = null): Committed | Refused {
     // Any answer to a scry is legal though the observation lists a few (core legalAction).
     const legal = legalAction(this.game, this.state, key);
     if (legal === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
@@ -405,9 +410,14 @@ export class Session {
       ...(filled !== null ? { filled } : {}),
       ...(flags.length > 0 ? { flags } : {}),
     };
-    const undoable = isUndoable(this.game, legal.action, r.events);
-    if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt, guideAt: this.guideAt });
-    else this.undoStack.length = 0;
+    const undoable = isUndoable(this.game, this.state, legal.action, r.state, r.events);
+    const { act, day } = before.run;
+    const turn = before.screen.view === "encounter" ? before.screen.turn : null;
+    if (!undoable) this.steps = [];
+    else {
+      this.movesOn(act, day, turn);
+      this.steps.push({ state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed?.press ?? -this.revision, takes: takenBack(before, key, entry.said ?? entry.name), place: pressed?.place ?? null });
+    }
     this.guideAt = this.suggested() === key ? this.guideAt + 1 : this.guide.length;
     if (receipt !== null) this.receipt = receipt;
     // The piece a full kit left behind, picked after the case closed: the slip says it over the choices still to come.
@@ -432,23 +442,53 @@ export class Session {
     return readBack(this.game, this.lastPress, this.obs(), this.journal);
   }
 
-  /** How many steps UNDO can take back (§6.9). */
-  undoDepth(): number {
-    return this.undoStack.length;
+  /**
+   * What he does now is done at another stop than the steps before it: those stand if he has gone out to a case, and on
+   * HARD if a day has passed. On REGULAR a day off is no end of them: the way back is long there (undo.ts, the owner).
+   */
+  private movesOn(act: number, day: number, turn: number | null): void {
+    const last = this.steps.at(-1)?.at;
+    if (last === undefined) return;
+    const stands = (last.turn === null) !== (turn === null) || (this.state.run.difficulty === "hard" && (last.act !== act || last.day !== day));
+    if (stands) this.setOut();
   }
 
-  undo(): boolean {
-    const frame = this.undoStack.pop();
-    if (frame === undefined) return false;
-    this.recorder?.undo();
-    this.state = frame.state;
-    this.journal.length = frame.journal;
-    this.receipt = frame.receipt;
-    this.guideAt = frame.guideAt;
-    this.commit(frame.obs);
-    this.toldNow = this.toldOfJournal();
+  /** He has gone out to the next stop: nothing of the last goes back any more, and the record of it can go. */
+  setOut(): void {
+    if (this.steps.length === 0) return;
+    this.steps = [];
+    this.recorder?.settle();
+    this.sendChunk();
     this.save();
-    return true;
+  }
+
+  /** How often UNDO can be pressed (§6.9). */
+  undoDepth(): number {
+    return new Set(this.steps.map((x) => x.press)).size;
+  }
+
+  /** What the next UNDO takes back, by name, or null: nothing. */
+  undoTakes(): string | null {
+    return this.steps.at(-1)?.takes ?? null;
+  }
+
+  /** Takes the last press back: the run, its record and its save stand as they did before it. Where on the page he stood then, or false: there was nothing to take back. */
+  undo(): { readonly place: Place | null } | false {
+    const press = this.steps.at(-1)?.press;
+    if (press === undefined) return false;
+    const from = this.steps.findIndex((x) => x.press === press);
+    const back = this.steps.splice(from);
+    for (const _ of back) this.recorder?.undo();
+    const was = back[0]!;
+    this.state = was.state;
+    this.prior = was.prior;
+    this.journal.length = was.journal;
+    this.receipt = was.receipt;
+    this.guideAt = was.guideAt;
+    this.toldNow = was.told;
+    this.commit(was.obs);
+    this.save();
+    return { place: was.place };
   }
 
   /** The run's seed, shown with COPY on the summary (§7.8): public only once the run is over. */
