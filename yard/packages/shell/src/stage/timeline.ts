@@ -504,7 +504,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       current = replay;
       const level = levelOf(motion());
       const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), before: replay.before ?? null, timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)), going: (who, how, kill) => (going === null ? null : going(who, how, kill)), plays: (uid) => plays?.(uid) ?? 0 } }, speed);
-      const cut = replay.stays === true ? laid.cues.findIndex((c) => c.beats.some((b) => b.beat === "cut" && b.same !== true)) : -1;
+      // Regression (2026-12-24): a game that pays a fight won on the fight's own page turns none there, and the last board had nobody on it.
+      const { stays } = replay;
+      const cut = stays === undefined ? -1 : laid.cues.findIndex((c) => (c.cue.t === "event" && stays(c.cue.event)) || c.beats.some((b) => b.beat === "cut" && b.same !== true));
       cues = cut < 0 ? laid.cues : laid.cues.slice(0, cut);
       total = cut < 0 ? laid.total : laid.cues[cut]!.at;
       if (cut >= 0) current = { ...replay, expected: cues.at(-1)?.view ?? view() };
