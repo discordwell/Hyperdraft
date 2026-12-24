@@ -267,6 +267,14 @@ export const BOSSES = {
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },
+  capstan: {
+    name: "The Capstan", act: 1, frees: "esperanza",
+    looks: "One winch drum, as large as she is, with a press before it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    half: "",
+    asks: "How long can you hold?",
+    parts: ["tinOpener", "frontDoor", "goodBoots"],
+  },
   // They are brave in numbers: the last of the twelve hits for one (asked for so, 2026-12-23).
   muster: {
     name: "The Muster", act: 1, frees: "esperanza",

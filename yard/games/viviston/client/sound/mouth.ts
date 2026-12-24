@@ -318,6 +318,8 @@ export const sound = {
   // The last ships that have sounds of their own (bosses.ts; asked for so, 2026-12-23).
   /** One of them is there, or is broken: `momentsOf(kind)` says with which. */
   great: (id: Its, how: How = {}): void => say(id, { dip: 9, ...how }),
+  /** The hook of the Capstan goes into her, before anybody has seen whose it is. */
+  hooked: (how: How = {}): void => say("capstan.hooked", { dip: 6, ...how }),
   /** The Capstan winds one length in, and so many are left then, of five: each lower and louder. */
   hauls: (left: number): void => say("capstan.hauls", { rate: mix(0.86, 1.06, left / 5), gain: mix(1.5, -2, left / 5), dip: 5 }),
   /** Her hands hold the chain: nothing moves. */

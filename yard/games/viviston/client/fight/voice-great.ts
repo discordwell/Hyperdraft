@@ -59,7 +59,8 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   // The Capstan: so many lengths of its chain are still out; and when its press shut, for the chain runs out again with that.
   let out = 0, shut = -Infinity, waiting: string | null = null;
   const capstan = (e: Ev): boolean => {
-    if (is(e.by, "chain") && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
+    if (e.t === "hooked") { sound.hooked(); return true; }
+    if (e.by != null && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
     if (e.t === "act" && e.act === "haul") { if (performance.now() - shut > 4000) sound.hauls(out); return true; }
     if (!is(e.id, "chain")) return false;
     if (e.t === "caught") sound.stands();
@@ -109,9 +110,9 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       return [orchard, capstan, muster, appeal].some((it) => it(e));
     },
     waits: (f) => {
-      const x = f.over !== null ? undefined : f.foes.find((q) => q.kind === "chain"), was = out; out = x?.hull ?? 0;
-      // One length is left, and nobody holds it. In the board after that the chain has run out again, and that is told before its press has shut.
-      return (waiting = x !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === x.id && x.hull > was)) ? x.id : null);
+      const x = f.over !== null ? undefined : f.foes.find((q) => q.kind === "chain"), ship = f.foes.find((q) => q.kind === "capstan"), was = out; out = x?.hull ?? 0;
+      // One length is left, and nobody holds it: the ship behind it waits. In the board after that the chain has run out again, and that is told before its press has shut.
+      return (waiting = x !== undefined && ship !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === ship.id && x.hull > was)) ? ship.id : null);
     },
   };
 }

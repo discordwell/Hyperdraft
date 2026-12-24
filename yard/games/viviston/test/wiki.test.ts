@@ -746,6 +746,16 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(ask(t).caught(t.foes[0]!)).toBe(true);
     expect(end(t).foes.map((f) => f.kind)).toEqual(Array.from({ length: numberOf("loft", "rest") }, () => "pigeon"));
   },
+  capstan: () => {
+    let s = board({ hand: ["palm"], foes: ["capstan", "chain"], blood: 200 }); const out = (): number => s.foes[1]!.hull, all = out(), press = (): boolean => s.foes[0]!.acts.some((a) => a.t === "shot" && a.if === "f2");
+    expect(all).toBe(5); for (let left = all; left > 1; left--) { expect([out(), press()]).toEqual([left, false]); s = end(s); }
+    expect([out(), press()]).toEqual([1, true]); s = end(s); expect(out()).toBe(all);
+  },
+  chain: () => {
+    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } }), most = ask(s).pullOf(s.foes[1]!);
+    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - (13 - most), s.foes[1]!.hull]);
+    expect([allowed(s, "throw:c0:f1"), allowed(s, "throw:c0:f2")]).toEqual([true, false]);
+  },
   usualChannels: () => {
     const s = board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4"], foes: ["usualChannels"], crates: 3, on: { a0: "c0", a1: "c1" }, turn: 3 }), of = (t: ReturnType<typeof board>, id: string) => t.arms.find((a) => a.id === id);
     const put = press(s, "put:c0:3", "drop:a1", "grab:a2:c2");

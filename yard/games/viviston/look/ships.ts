@@ -54,6 +54,7 @@ export type Ship = {
   /** Water and leaves float out of it as long as it is there. */ readonly leaks?: true;
   /** How it hangs there, in radians, if not as the Melk do; the middle of its glass, that is lit from inside; and its flame, if it is not theirs. */ readonly turn?: number; readonly glass?: P; readonly flame?: string; /** From where to where it is no more than a spar. */ readonly spar?: P; /** Its toothed line leaves its drum here and runs to the next one of its kind. */ readonly line?: P;
   /** A tether is made fast to it here. */ readonly tied?: P;
+  /** The chain it hauls her in by goes in here, between the halves of its press, and round its drum there; the halves stand open for as much of it as is in (chain.ts). */ readonly hauls?: readonly [P, P];
   /** Her hand does not tire it: its engine burns on in there, and it shakes. */ readonly pulls?: true;
   /** What it has on her for as long as it is there: feeds.ts. */ readonly feeds?: 'drinks' | 'rubs';
   /** How thick its hull is where a hand crushes it. */ readonly thick: number;
@@ -102,6 +103,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   handsToYourself: whole('flayer', 'flayer-strikes', FLAYS, { w: 1402, mid: [703, 219], bow: [563, 356], fires: [[1396, 169, 70], [1396, 234, 70]], thick: 170, left: { x: 662, hulls: [[232, 150]] }, long: { far: 7.2, held: 7.2 } }),
   // The Harrow: a bow forged out of the bows of forty others, a hull that runs away into the dark.
   usualChannels: { made: { t: 'rake', rest: 'harrow', open: 'harrow-rake', at: [2, 6], hinges: [[470, 338], [512, 345]] }, way: RAKES, w: 1504, mid: [440, 430], bow: [150, 342], fires: [[1494, 308, 40], [1494, 360, 40]], thick: 430, left: { bow: 'harrow-bow', bowAt: [-2, 219], hull: 'harrow-hull', hullAt: [208, -2] }, great: { turn: -0.21, dark: 0.5, tine: 'harrow-tine', root: [236, 470], gate: [716, 436], plates: [[285, 165], [455, 135]] }, long: { far: 12.6, held: 12.6 } },
+  // The Capstan: an upright drum of chain, and before it a press of two slabs. The picture is laid together out of those of others until it has its own (asked for so, 2026-12-23).
+  capstan: { made: { t: 'jaws', body: 'capstan-body', beak: 'capstan-beak', jaw: 'capstan-jaw', hinge: [457, 280] }, hauls: [[30, 280], [470, 280]], way: BITES, w: 1300, mid: [640, 280], bow: [4, 280], fires: [[1290, 184, 96], [1290, 304, 96]], turn: -0.3, thick: 400, left: { x: 700, hulls: [[272, 380]] }, long: { far: 6.2, held: 6.2 } },
   // The second act: the Bitaxi, pale spars and green glass, level and still, with one small blue-white flame.
   // Peregrine: a lance as long as all the rest of it. It lays its ribs on as it dives, its point is the hotter the oftener its blow has doubled, and in her hand it goes on pulling (asked for so, 2026-12-23).
   kettle: { made: { t: 'lance', rest: 'peregrine', strikes: 'peregrine-strikes', before: 92, point: 148 }, pulls: true, way: STOOPS, w: 1240, mid: [622, 100], bow: [2, 100], fires: [[1236, 96, 54]], ...BITAXI, joint: [1173, 30], glass: [880, 96], spar: [150, 640], thick: 100, left: { x: 640, hulls: [[100, 74]] }, long: { far: 6.2, held: 6.4 } },
