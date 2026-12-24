@@ -1,14 +1,14 @@
 {
- "commit": "05c3158b4e26629a25a574cb4e103879bd6b3e7b",
+ "commit": "f489b6751823c2d13dc5a452ec016aa056c5d934",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T11:00:43Z",
+ "moved": "2026-12-24T11:18:00Z",
  "news": {
-  "said": "The tutorial goes to the win",
-  "at": "2026-12-24T11:00:43Z"
+  "said": "A fitting for 20 in every shop",
+  "at": "2026-12-24T11:18:00Z"
  }
 }
