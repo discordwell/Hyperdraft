@@ -25,12 +25,12 @@ const trophyKeys = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const count = <T>(xs: readonly T[], f: (x: T) => boolean): number => xs.filter(f).length;
 
 describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 7, the fixer's amendments)", () => {
-  it("holds the starter's 4 kinds, 127 reward cards (39 common, 58 uncommon, 30 rare), the Shop's own 4 (2 uncommon, 2 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
+  it("holds the starter's 4 kinds, 127 reward cards (41 common, 56 uncommon, 30 rare), the Shop's own 4 (2 uncommon, 2 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
     const own = (k: (typeof cardKeys)[number]): boolean => (CARDS[k] as { readonly fenceOnly?: true }).fenceOnly === true;
     const reward = cardKeys.filter((k) => CARDS[k].rarity !== "starter" && !own(k));
     const nan = cardKeys.filter(own);
     expect([cardKeys.length - reward.length - nan.length, reward.length, nan.length]).toEqual([4, 127, 4]);
-    expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([39, 58, 30]);
+    expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([41, 56, 30]);
     // A5 (2026-12-19, LN538): the Shop's own shelf.
     expect(["common", "uncommon", "rare"].map((r) => count(nan, (k) => CARDS[k].rarity === r))).toEqual([0, 2, 2]);
     // A3 r2 referee (G2): Everything Must Go, a rare.

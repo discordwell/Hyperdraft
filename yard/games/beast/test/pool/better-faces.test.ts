@@ -14,7 +14,7 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { key } from "../../mechanics/types.ts";
 import { act, cageIn, deckOf, edit, endTurn, fightOf, frightOf, inHand, play, putIn, read, stacksOn, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { toExhausted } from "../../../../packages/core/src/index.ts";
+import { listOpen, listTakes, toExhausted } from "../../../../packages/core/src/index.ts";
 
 // ---- the noise rule --------------------------------------------------------------------------------------------------
 
@@ -123,20 +123,22 @@ const ROWS: readonly Row[] = [
   { card: "live_stream", then: ["like_sub", "door"], plain: { hype: 2 + 3 + 3 }, better: { hype: 2 + 3 + 1 + 3 } },
   { card: "go_viral", from: { hype: 5 }, plain: { hype: 10, him: 4 }, better: { hype: 14, him: 4 } },
   { card: "crowd_wild", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { hype: 2 + 2 * 2, cells: 1 }, better: { hype: 2 + 3 * 2, cells: 1 } },
-  { card: "big_reveal", from: { hype: 5 }, plain: { him: 4 + 3 * 5, hype: 0 }, better: { him: 4 + 4 * 5, hype: 0 } },
+  // It takes a card for 3 Hype, or two for 2 each, and cannot pay for another.
+  { card: "big_reveal", from: { hype: 5 }, plain: { hype: 2, hand: 1 }, better: { hype: 1, hand: 2 } },
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 5, him: 1, hand: 2 } },
   // Like and Subscribe's Loud reaches three things that give Hype, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
   { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 2, him: 2 + 2 + 2 + 1 }, better: { hype: 3 + 3, him: 2 + 3 + 3 + 1 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 3 * 4 }, better: { him: 3 + 4 * 4 } },
-  { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 2 * 4 }, better: { bars: 6 + 3 * 4 } },
-  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 1 + 5 }, better: { him: 3 * 1 + 3 * 5, noise: 1 + 5 } },
+  { card: "wall_of_sound", from: { caged: [0] }, then: ["lights_out"], plain: { bars: 5, him: 5, panic: 0 }, better: { bars: 2 * 5, him: 5, panic: 0 } },
+  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 3 * 1 + 3 * 5, noise: 1 + 5, panic: 0, moth: 0 }, better: { him: 4 * 1 + 4 * 5, noise: 1 + 5, panic: 0, moth: 0 } },
   { card: "stage_dive", from: { caged: [0] }, plain: { him: 18, health: 70 }, better: { him: 26, health: 70 } },
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
   { card: "look_behind", from: { creep: 3 }, plain: { him: 5 + 1, creep: 6 }, better: { him: 9 + 1, creep: 6 } },
-  { card: "boo", from: { creep: 5 }, plain: { him: 4 + 2 * 5 + 2 }, better: { him: 4 + 3 * 5 + 2 } },
+  // The Counting Man is about to hit for 6.
+  { card: "boo", from: { creep: 5 }, plain: { him: 6 }, better: { him: 2 * 6 } },
   // The moth holds 4, and 1 more from the card; a scare runs it in, and it copies all of its 5, or one and a half times it.
   { card: "contagious", from: { caged: [0], moth: 6, mothCreep: 4 }, then: ["surprise"], plain: { creep: 1 + 5 }, better: { creep: 1 + 7 } },
   { card: "nightmare_fuel", from: { creep: 3 }, plain: { him: 2, creep: 3 }, better: { him: 2, creep: 6 } },
@@ -147,7 +149,7 @@ const ROWS: readonly Row[] = [
   { card: "lean_in_hard", from: { caged: [0, 0] }, plain: { bars: 6, block: 2 * 2 }, better: { bars: 6, block: 4 * 2 } },
   { card: "squeeze_in", from: { caged: [4] }, plain: { bars: 4 + 4 + 3, used: 1 }, better: { bars: 4 + 4 + 3, used: 0 } },
   { card: "mixed_company", from: { caged: [0, 0] }, plain: { bars: 3 + 6 }, better: { bars: 3 + 9 } },
-  { card: "peer_pressure", from: { caged: [0, 0] }, plain: { him: 2 + 3 * 2 }, better: { him: 2 + 5 * 2 } },
+  { card: "peer_pressure", from: { caged: [0, 0] }, plain: { him: 4 + 4 }, better: { him: 12 } },
   { card: "group_photo", from: { caged: [0, 0] }, plain: { hype: 1 + 2 * 2 }, better: { hype: 1 + 3 * 2 } },
   { card: "bring_friend", plain: { him: 5 + 5 + 1, moth: 1 }, better: { him: 5 + 9 + 1, moth: 1 } },
   // The card's own Loud runs the loose moth in: a third of its nerve of 8, or half.
@@ -161,10 +163,11 @@ const ROWS: readonly Row[] = [
   // The Giveaway: it gives away as many as it may.
   { card: "give_away", then: [], plain: { used: 1 }, better: { used: 2 } },
   { card: "bargain_bin", from: { used: 2 }, plain: { him: 4 + 4 * 3 + 1, used: 3 }, better: { him: 4 + 6 * 3 + 1, used: 3 } },
-  { card: "clear_shelves", plain: { used: 2, block: 8 }, better: { used: 3, block: 8 } },
+  // Every one of the fourteen Ducks, wherever it is.
+  { card: "clear_shelves", plain: { used: 14, block: 14 * 4 }, better: { used: 14, block: 14 * 6 } },
   { card: "bars_house", from: { used: 3 }, plain: { bars: 6 + 3 * 3 }, better: { bars: 6 + 5 * 3 } },
-  { card: "giveaway", then: ["free_samples"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
-  { card: "bury_tape", from: { used: 3 }, plain: { hype: 3 * 4, hand: 3 }, better: { hype: 4 * 4, hand: 3 } },
+  { card: "giveaway", then: ["gift_card"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
+  { card: "bury_tape", from: { used: 3 }, plain: { hand: 1, used: 3 }, better: { hand: 2, used: 2 } },
   { card: "gift_card", from: { used: 3 }, plain: { block: 6, hand: 1, used: 4 }, better: { block: 6 + 2 * 3, hand: 1, used: 4 } },
   // It gives away the four spare cards, and draws as many or one more.
   { card: "jumble_sale", plain: { used: 4, hand: 4, him: 3, noise: 3 }, better: { used: 4, hand: 5, him: 3, noise: 3 } },
@@ -174,12 +177,12 @@ const ROWS: readonly Row[] = [
 
 /** Cards of the hand a give-away takes, beside the row's own. */
 const SPARE = 4;
-const GIVES: readonly KindKey[] = ["give_away", "bargain_bin", "clear_shelves", "bury_tape", "jumble_sale"];
+const GIVES: readonly KindKey[] = ["give_away", "bargain_bin", "clear_shelves", "jumble_sale"];
 
-/** Answers every ask with the hand's last Duck, a spare card. */
+/** Answers every ask with the hand's last Duck, a spare card, and every page with the first card he can take from it. */
 function answered(s: GameState): GameState {
   let st = s;
-  while (st.screen.screen === "encounter" && st.screen.enc.pending !== null) st = act(st, `chooseCard:${inHand(st, "duck").at(-1)!}`).state;
+  while (st.screen.screen === "encounter" && st.screen.enc.pending !== null) st = act(st, `chooseCard:${listOpen(st.screen.enc) === null ? inHand(st, "duck").at(-1)! : listTakes(read(st))[0]!}`).state;
   return st;
 }
 

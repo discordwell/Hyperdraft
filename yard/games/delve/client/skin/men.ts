@@ -2,16 +2,12 @@
 // each does his job as he stands there"). What a man does in the fight he does with the very thing he carries here.
 
 import { INK as I } from "../skin.tsx";
-import { about, type Stance } from "./joints.ts";
+import { about, over, shut, type Body, type Stance } from "./joints.ts";
 import { king } from "./king-body.ts";
 import { load } from "./taken.ts";
 import type { Model } from "./voxels.ts";
 
-/** Builds a man, his feet about the model's corner, facing her. `empty`: what he holds lies somewhere else. */
-type Man = (m: Model, s: Stance, empty: boolean) => void;
-
 const within = (n: number) => Math.max(0, Math.min(1, n));
-const shut = (s: Stance) => s.hit || s.down;
 
 /** An arm that rests raised by `arm`, its tool tipped back from upright by `lean`: how long the two are, and where its shoulder is from the hips. */
 type Raised = { readonly arm: number; readonly lean: number; readonly long: number; readonly haft: number; readonly from: readonly [x: number, y: number] };
@@ -23,7 +19,7 @@ const BITES = 4;
  * back it lies beyond his hand.
  */
 function poised(s: Stance, { arm, lean, long, haft: tool, from: [x, y] }: Raised, hip: number) {
-  const down = within(-s.tilt/10), blow = Math.max(down, within(Math.abs(s.wrist)/150)), lies = within((s.spin-20)/50);
+  const down = within(-s.tilt/10), blow = Math.max(down, within(Math.abs(s.wrist)/150)), lies = over(s);
   const hangs = Math.max(down, within(-s.arm/40));
   let a = Math.max(s.arm, arm)*(1-hangs)+s.arm*hangs;
   const angle = (lean*(1-blow)+(s.arm+s.wrist)*blow)*(1-lies)-6*lies, wrist = angle-a;
@@ -137,7 +133,7 @@ function mattock(m: Model, long: number, kings: boolean) {
  * The King's own stands with it upright, and wears his cloth down his back (2026-12-23, as asked: "one thing about him that
  * says so (what a digger of the King's would carry, not a crown)").
  */
-const greatDigger = (kings: boolean): Man => (m, s, empty) => {
+const greatDigger = (kings: boolean): Body => (m, s, empty) => {
   const hip = 5-s.low, top = hip+22, b = m.add.bind(m);
   legs(m, s, [0,15], 8, hip, I.trouser);
   about(m, 12,hip, s.tilt, () => {
@@ -461,8 +457,46 @@ function kingsMiner(m: Model, s: Stance, empty: boolean) {
   });
 }
 
+/** The Stair Watch: nobody goes by him. His spear lies level across the stair, and his lamp hangs out over it from a crook at his back. */
+const stairWatch: Body = (m, s, empty) => {
+  const hip = 14-s.low, neck = hip+17, b = m.add.bind(m), lies = over(s), flat = lies*Math.PI/2, c = Math.cos(flat), n = Math.sin(flat);
+  legs(m, s, [1,9], 6, hip, I.trouser);
+  about(m, 8,hip, s.tilt, () => {
+    // The lamp hangs true on its chain, however he stands; and as he goes down the crook goes over behind him, flat on the floor.
+    m.turn({ o: [20,0,8], axes: [[c,0,-n],[0,1,0],[n,0,c]] }, () => m.joint(-20,0,-8, () => about(m, 20,neck-6, (6+s.arm*.12)*(1-lies), () => {
+      b(I.oak, 19,hip-9,7, 3,neck+17,3, "grain");
+      b(I.oak, 11,neck+22,7, 10,3,3, "grain"); b(I.oak, 0,neck+24,7, 13,3,3, "grain"); b(I.oak, -13,neck+25,7, 15,3,3, "grain"); b(I.brass, -15,neck+24.4,6.6, 4,4,4, "steel");
+      m.joint(-14,neck+24,7, () => about(m, 1,0, (-s.tilt-s.nod*.6)*(1-lies), () => {
+        b(I.iron, .6,-5,.8, 1,5,1, "steel");
+        b(I.brass, -4,-7.4,-3, 10,2.4,9, "steel"); b(I.brass, -2,-5.4,-1, 6,2,5, "steel");
+        b(I.lamp, -3,-16,-2, 8,9,7, "glass", 2); b(I.brass, -4,-18,-3, 10,2.4,9, "steel");
+        for (const [x, z] of [[-4,-3],[4.4,-3],[4.4,4.4]] as const) b(I.iron, x,-16,z, 1.4,9,1.4, "steel");
+      }));
+    })));
+    b(I.slate, -1,hip-5,-1, 17,8,9, "weave"); b(I.slate, 0,hip+3,0, 15,14,8, "weave", 1); b(I.peat, -.6,hip+2,-1, 16,2,9.6, "hide"); b(I.crown, 5,hip+1.6,-1.8, 4,3,1, "steel");
+    b(I.iron, -4,neck-5,-2, 23,5,11, "steel");
+    b(I.mantleDeep, -1,neck-2,-2.4, 16,4,11, "weave");
+    about(m, 17,neck-3, 24, () => { b(I.slate, 15,neck-15,2, 6,12,6, "weave"); b(I.peat, 15,neck-18,2, 6,4,6, "hide"); });
+    m.joint(1+s.reach,neck,0, () => about(m, 6,0, s.nod-s.tilt*.6, () => {
+      b(I.skin, 0,1,0, 12,10,9); b(I.beard, -1,-2,-1.4, 9,5,3, "hide"); b(I.skin, 2,3,-1.4, 3,3,2);
+      eyes(m, s, 0,6,-.6, "open");
+      // A hat of iron with a brim to keep the drip off.
+      b(I.iron, -4,11,-2.6, 21,2,16.6, "steel"); b(I.iron, -1,13,-1, 14,4,12, "steel", 1); b(I.iron, 2,17,1, 8,2.4,8, "steel");
+    }));
+    // As he strikes, the spear goes back along itself and out.
+    const goes = s.hand+s.reach, up = s.arm*.5+38;
+    about(m, 0,neck-4, up, () => {
+      b(I.slate, -4,neck-16,-4, 6,14,7, "weave"); b(I.peat, -4+goes*.4,neck-19+s.rise,-4, 6,5,7, "hide");
+      if (!empty) m.joint(-1+goes,neck-17+s.rise,-6, () => about(m, 0,0, 5-up-s.tilt+88*lies, () => {
+        b(I.oak, -15,-1.2,0, 37,2.4,2.4, "grain"); b(I.brass, -17,-1.8,-.6, 3,3.6,3.6, "steel");
+        b(I.iron, -22,-2.6,-.4, 6,5.2,3, "steel"); b(I.rime, -26,-1.6,0, 5,3,2.4, "steel"); b(I.iron, 21,-1.6,-.4, 3,3.2,3.2, "steel");
+      }));
+    });
+  });
+};
+
 /** Each by his content id, and the King behind them. */
-const MEN: Readonly<Record<string, Man>> = {
+export const MEN: Readonly<Record<string, Body>> = {
   noonman: digger,
   delver: greatDigger(false),
   delver2: greatDigger(true),
@@ -471,10 +505,9 @@ const MEN: Readonly<Record<string, Man>> = {
   foreman,
   hallminer: hallMiner,
   household: kingsMiner,
+  watch: stairWatch,
   stowe: king,
 };
-/** The man of that name (`hod`), where he has a body of his own here. */
-export const manOf = (name: string): Man | undefined => (Object.hasOwn(MEN, name) ? MEN[name] : undefined);
 
 /** A Great Digger's mattock where he went into the ground: it stands out of the earth as he let go of it. */
 export const leftBehind = (m: Model, kings: boolean) => mattock(m, 20, kings);

@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, relicText, seed, step, topTier } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/text.ts";
 import { encounterState } from "../../../packages/sim/src/bot.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { cardWords } from "../../../packages/lint/src/card-words.ts";
@@ -144,7 +145,7 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare") + 3}. Make it Jumpy twice. Loud 1.`);
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
-    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba (?:loose )?thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\b(?:a|a loose|only this) thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does
@@ -164,9 +165,8 @@ describe("a card's words, read from its operations", () => {
 
   it("a reader with a floor reads as one clause: the floor, and so much more for each point of what it reads", () => {
     expect(textAt("unboxing", 0)).toBe(`Frighten a thing ${num("unboxing", 0, "scare") + faceOf("unboxing", 0).loud}, +${num("unboxing", 0, "scareByHype")} for each Hype. ${loudSaid(faceOf("unboxing", 0).loud)}`);
-    // A3 r1 (synthesis 9.6): Echo and Wall of Sound stay in hand, and say so before their Loud.
+    // A3 r1 (synthesis 9.6): Echo stays in hand, and says so before its Loud.
     expect(textAt("air_horn", 0)).toBe(`Frighten every loose thing ${num("air_horn", 0, "scareLoose")}, +${num("air_horn", 0, "scareByNoise")} for each Loud this turn. Stays until played. Quiet.`);
-    expect(textAt("wall_of_sound", 0)).toBe(`Put up ${num("wall_of_sound", 0, "bars")} bars, +${num("wall_of_sound", 0, "barsByNoise")} for each Loud this turn. Stays until played. Quiet.`);
   });
 
   it("the cage's words follow the card's data: a number moved on a face moves in its words (engine.text-from-data)", () => {
@@ -243,7 +243,7 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
   const under = (k: KindKey, held: readonly string[]): string => cardTextAt({ game: pack, combat: null, voice: "you", relics: held.map((t) => `${PREFIX}${t}`) } as never, pack.content.cards[kindId(k)]!, 0);
   it("says each number a held trophy sets, and the printed number with none held", () => {
     const cases: readonly [KindKey, string, string, string][] = [
-      ["big_reveal", "confetti", "Spend all your Hype", "Spend half your Hype"],
+      ["cool_down", "confetti", "Spend all your Hype", "Spend half your Hype"],
       ["unboxing", "second_camera", "+3 for each Hype. Loud 1.", "+6 for each Hype. Loud 2."],
       ["jump_scare", "bullhorn", "Loud 3.", "Loud 4."],
       ["plus_one", "indoor", "Loud 1.", "Quiet."],
@@ -389,6 +389,7 @@ describe("the narration's lines and the end-turn control's names", () => {
     // A card's refusal follows "cannot play:", lower case as core's (T5 r7, looker-screen S11).
     expect(REFUSED.lockEmpty()).toMatch(/^the cage is empty: [^.]*[^.]$/);
     expect(REFUSED.runNone()).toBe("no loose thing is halfway to breaking");
+    expect(REFUSED.nobodyElse()).toBe("nobody else is here");
     for (const r of [REFUSED.hypeNone(), REFUSED.hypeNone(true), REFUSED.nothing()]) expect(r).toMatch(/^[a-z][^.]*[^.]$/);
   });
 
@@ -427,6 +428,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     things: () => things,
     loseNerve: () => 0,
     useUpCard: () => {},
+    askPick: () => {},
     remake: () => false,
     biggestOn: () => 0,
     restoreNerve: () => {},
@@ -536,10 +538,10 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const s = cageWith({ hype: 0, noise: 4 });
     const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars", "hype", "wild", "hypeByHits"]));
     expect([none.hype, none.noise]).toEqual([null, null]);
-    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]));
+    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "hypeByNoise"]));
     expect([both.hype, both.noise]).toEqual([0, 4]);
     // T5 r6: a reader in the deck and none in his hand: the noise does nothing this turn, so it is not shown (LN172).
-    const drawPile = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]), new Set(["scare", "bars"]));
+    const drawPile = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "hypeByNoise"]), new Set(["scare", "bars"]));
     expect([drawPile.hype, drawPile.noise]).toEqual([0, null]);
     // T5 r5 triage F8: a trophy's Hype with no card that names it stays off the screen.
     expect(cageView([], new Map(), cageWith({ hype: 3 }), board([]), ctx(), new Set()).hype).toBeNull();
@@ -601,6 +603,28 @@ describe("the text game's lines for the view", () => {
   it("The Stick of Chalk's Fright waiting for his next card is said while it waits (T5 r6)", () => {
     expect(cageNarrate(view({ chalk: 3 }) as never, CHASSIS_WORDS)).toContain("  The Stick of Chalk: your next card also gives every loose thing 3 Fright.");
     expect(cageNarrate(view({}) as never, CHASSIS_WORDS).some((l) => l.includes("Chalk"))).toBe(false);
+  });
+
+  // Regression (found in a playthrough, 2026-12-24): the list had Little Bear 2 and 3, by which a command names them, and
+  // the cage's lines Little Bear 1 and 2.
+  it("numbers those of one name as the text game's own list does, in every room", () => {
+    let offset = 0;
+    for (const { id } of Object.values(pack.content.cases)) {
+      const s = encounterState(pack, { caseId: id, difficulty: "regular", soured: false, deck: Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+      const o = observe(pack, s), text = renderObservation(o);
+      if (o.screen.view !== "encounter") throw new Error(`${id} is no fight`);
+      const list = text.slice(text.indexOf("Enemies:"));
+      const listed = [...list.matchAll(/^ {2}([^:\n]+): /gm)].map((m) => m[1]!);
+      const caged = [...text.matchAll(/^ {2}(\S.*?) \(class (?:Safe|Euclid|Keter)\): Fright /gm)].map((m) => m[1]!);
+      expect([id, caged.length]).toEqual([id, o.screen.enemies.length]);
+      expect([id, caged.filter((x) => !listed.includes(x))]).toEqual([id, []]);
+      const seen = new Map<string, number>();
+      for (const e of o.screen.enemies) {
+        seen.set(e.name, (seen.get(e.name) ?? 0) + 1);
+        if (seen.get(e.name)! > 1 && e.uid !== seen.get(e.name)) offset++;
+      }
+    }
+    expect(offset).toBeGreaterThan(0);
   });
 
   // T5 r7, looker-first-timer F1: a door takes every bar, and the forecast said only "the door shuts on one".

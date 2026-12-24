@@ -2530,7 +2530,7 @@
    "name": "The Adder",
    "tier": "boss",
    "act": 1,
-   "beats": "A piece of it lies over each block, thin at the tail and thick at the neck, and a card strikes only the piece over its own block; what is too much for that piece is lost. Lay the weak hits under the tail and the hard ones under the neck; a hit on every foe strikes every piece. It bites once for each piece left, and each bite is 3 harder every turn, so fell pieces from the first turn on."
+   "beats": "A piece of it lies over each block, thin at the tail and thick at the neck, and a card strikes only the piece over its own block; what is too much for that piece is lost. Lay the weak hits under the tail and the hard ones under the neck; a hit on every foe strikes every piece. It bites once for each piece left, its neck first and past walls (Guard meets it), and each bite is 3 harder every turn: put the neck's thick piece down early, or keep a Brace for that one bite, and leave the others to a wall."
   },
   {
    "case": "delve_a1_boss_badger",

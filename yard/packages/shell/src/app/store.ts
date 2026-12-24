@@ -239,6 +239,8 @@ export class Store<G extends GameShape> {
   private pastNow: Past;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
+  /** Whether the stage that stands there now has said that it draws, or that it does not (app/whole.ts). */
+  stageSays = false;
   /**
    * A step held at its moment of action (hooks.ts, a frame's `moment:` tag): on a frozen page its moves play on the held
    * clock instead of snapping to their end. Cleared when the next save is loaded.
@@ -489,7 +491,7 @@ export class Store<G extends GameShape> {
   turnedBy: PressAt | null = null;
   /** The box the pages are drawn in (App.tsx), null before the first. */
   box: DesignBox | null = null;
-  /** The page that goes stands there until what the next one needs is here (`GameClient.needs`): a click on it goes nowhere, a key's too. */
+  /** The page that goes stands there until the next one is whole (app/turn.ts): a click goes nowhere, a key's too. */
   waits = false;
 
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
@@ -1523,6 +1525,15 @@ export class Store<G extends GameShape> {
   /** Whether the introduction is offered to read, since the next run does not open with it by itself (ui/settings.ts; on a new-run page ui/RunBar.tsx `PageRules`). */
   get story(): boolean {
     return this.game.words.intro !== undefined && this.told();
+  }
+
+  /**
+   * The pictures of the introduction he sees next, by their keys, nearest first: of one that stands there those after the
+   * screen it is on, and on a title with no run to go on with, whose next run opens with it, all of them.
+   */
+  get storyNext(): readonly string[] {
+    const intro = this.intro ?? (this.screen === "game" || this.slot.view.kind === "ok" || this.told() ? undefined : this.game.words.intro);
+    return intro === undefined ? [] : introScreens(intro).slice(this.intro === null ? 0 : this.introAt + 1).flatMap((s) => s.picture ?? []);
   }
 
   /**

@@ -432,15 +432,17 @@ describe("Shush Storage", () => {
     expect(cage(fightIn(dealt, state, "guards")).stored).toMatchObject({ heads: 1, push: 0 });
   });
 
-  it("the ones asleep are heads for his cards and push nothing", () => {
-    const s = holding(after(4), ["peer_pressure"], 1);
+  // Everything else here pushes for it, and here all of that is in the cage: the Eyes, and who sleeps there.
+  it("the ones asleep push nothing for his cards either, and a loud card first makes each push for Peer Pressure", () => {
+    const s = holding(after(4, "eyes"), ["peer_pressure", "hello"], 1);
+    const on = (x: GameState): number => (cage(x).things.find((t) => t.uid === (read(s, dealt).enc.enemies[1]!.uid as unknown as number))!).fright;
     const { push } = cage(s);
-    const [, second] = read(s, dealt).enc.enemies;
-    // Two, and three more for each of the five asleep and the one just shut in.
-    const hit = playOne(dealt, s, "peer_pressure", 1).state;
-    expect(cage(hit).things.find((x) => x.uid === (second!.uid as unknown as number))!.fright).toBe(2 + 3 * 6);
-    expect(cage(hit).stored).toMatchObject({ heads: 5, push: 0 });
-    expect(cage(edit(hit, (_es, c) => void (c.panic = {}), dealt)).push).toBeLessThanOrEqual(push * 3);
+    const asleep = playOne(dealt, s, "peer_pressure", 1).state;
+    expect([on(asleep), cage(asleep).stored]).toEqual([push, expect.objectContaining({ heads: 5, push: 0 })]);
+    const awake = playOne(dealt, s, "hello").state;
+    expect(cage(awake).stored).toMatchObject({ heads: 5, push: 15 });
+    expect(on(playOne(dealt, awake, "peer_pressure", 1).state) - on(awake)).toBe(cage(awake).push);
+    expect(cage(awake).push).toBeGreaterThanOrEqual(push + 15);
   });
 
   it("a whisper leaves them asleep, Loud 2 wakes them for the turn, and next turn they sleep again", () => {

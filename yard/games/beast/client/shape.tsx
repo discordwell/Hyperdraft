@@ -25,7 +25,7 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { AmountNow } from "../mechanics/cage/now.ts";
-import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
+import type { Beside, CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Awaited } from "./quiet.ts";
@@ -113,10 +113,10 @@ export type EndOffer = {
   /**
    * What the cell takes of the bars standing as the door shuts (`does: "shut"`; none otherwise), so its line gives the
    * reason the rules give: `spare`, the bars past the push, which the cell did not need; `kept`, those of the standing
-   * bars it leaves (none, all of `spare` under Scaffolding or No Bar Wasted, half of them under The Old Padlock, more
-   * than `spare` with No Bar Wasted made better, which leaves half of those it needed too); `taken`, the rest of them. The
+   * bars it leaves (none, all of `spare` under Scaffolding, half of them under The Old Padlock, every bar under No Bar
+   * Wasted where the door needs them all); `taken`, the rest of them. The
    * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Old Padlock while
-   * No Bar Wasted left every spare bar, and said the cell took only what it needed of bars Folding Fence put up.
+   * another card left the bars, and said the cell took only what it needed of bars Folding Fence put up.
    */
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
@@ -132,19 +132,20 @@ export type EndOffer = {
 /** Its nerve is gone and something keeps it out of the cage, so it has its hand up. */
 export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && x.fright >= x.nerve;
 
-/**
- * What the cage's plate counts against the push: the bars the door is judged on, with what the loose things pull for under
- * Tug of War (`CageView.pull`, 2026-12-24), and fewer than are up while SCP-4975 is in the cage
- * (`CageView.counted`).
- */
-export const barsDrawn = (c: Pick<CageView, "bars" | "counted" | "pull">): number => Math.min(c.bars + (c.pull ?? 0), c.counted?.inside === true ? c.counted.bars : Infinity);
+/** What holds the door beside the bars that stand: what is loose under Tug of War, and his Block after Brace Yourself (`Beside`, 2026-12-24). */
+export const besides = (c: Beside): number => (c.pull ?? 0) + (c.braced ?? 0);
 
-/** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`), how tall a wall somebody in the room asks for (`Rods.wall`), and whether locks hang on its rail (`Rods.locked`). */
-export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number; readonly locked: boolean } => ({
+/**
+ * What the cage's plate counts against the push: the bars the door is judged on, with what holds beside them
+ * (`besides`), and fewer than are up while SCP-4975 is in the cage (`CageView.counted`).
+ */
+export const barsDrawn = (c: Pick<CageView, "bars" | "counted"> & Beside): number => Math.min(c.bars + besides(c), c.counted?.inside === true ? c.counted.bars : Infinity);
+
+/** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`) and how tall a wall somebody in the room asks for (`Rods.wall`). */
+export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number } => ({
   up: c?.bars ?? 0,
   old: c?.counted?.bars ?? Infinity,
   wall: Math.max(0, ...(c?.things ?? []).map((x) => (x.foe?.bars !== undefined && "wall" in x.foe.bars ? x.foe.bars.wall : 0))),
-  locked: (c?.things ?? []).some((x) => x.foe?.chains !== undefined),
 });
 
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
@@ -187,8 +188,9 @@ export type PlayPreview = {
   readonly bars: number;
   /** Which of the bars count at the door after the play, as `CageView.counted`. */
   readonly counted?: NonNullable<CageView["counted"]>;
-  /** What the loose things then pull for at the door (`CageView.pull`). */
+  /** What then holds the door beside them (`CageView.pull`, `CageView.braced`). */
   readonly pull?: number;
+  readonly braced?: number;
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
@@ -215,6 +217,8 @@ export type PlayPreview = {
   readonly swaps?: { readonly in: number; readonly out: number };
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */
   readonly back?: true;
+  /** It opens a page to pick cards from before anything of it is done (pick-page.tsx). The rest is what stands once it is done with one card taken, but for his Hype: what he spends is his to choose there. */
+  readonly opens?: true;
   /** The cards of this turn that come back to his hand with it (Just a Rehearsal), in the order played. Absent where none does. */
   readonly comesBack?: readonly TakenBack[];
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
@@ -339,6 +343,8 @@ export type BeastObs = Observation & {
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
   /** What a card that counts the cards used up gives where he uses up no more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
   readonly withNone?: WithNone;
+  /** What picking each card of his hand uses up, by card, while Clear the Shelves waits for his pick (turn.tsx `byName`); absent elsewhere. */
+  readonly byName?: Readonly<Record<number, ByName>>;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
   /**
@@ -348,8 +354,13 @@ export type BeastObs = Observation & {
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
 
-/** The Fright on the thing the card was played on, or the Hype, by its glyph. */
-export type WithNone = { readonly glyph: "scare" | "hype"; readonly n: number };
+/** The cards one name uses up, and the Block of them all. */
+export type ByName = { readonly cards: number; readonly block: number };
+/** Whether a choice takes every card of the picked one's name, so no count of picks is said (Clear the Shelves). */
+export const namesAll = (ev: string | undefined): boolean => ev === "clearName";
+
+/** The Fright on the thing the card was played on, by its glyph. */
+export type WithNone = { readonly glyph: "scare"; readonly n: number };
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each
@@ -517,6 +528,8 @@ export type CageTold = {
   readonly loosened?: number;
   /** What SCP-2317 does as that is told, and when: it pushes on bars that hold, or comes through them; until its next chain comes off. */
   readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
+  /** The Doorman has thrown a lock of its chains since the step began (thrown.tsx; 2026-12-24): who, and that it is `gone` from the floor, as the next turn begins. */
+  readonly threw?: { readonly foe: number; readonly gone?: true };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -669,7 +682,7 @@ export const ZONE = {
   played: "played",
   /** Cards used up this fight (core `exhaust`: "Used up."). */
   exhausted: "exhausted",
-  /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
+  /** Wait For It's box (core `standing`): a card in it comes back to his hand as his next turn starts. */
   box: "box",
   /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
   wall: "wall",
@@ -741,7 +754,7 @@ export const VALUE = {
   /** The cards he can still play this turn, under a deal that sets how many (fight.tsx `playsLeft`). */
   playsLeft: "plays-left",
   exhausted: "exhausted",
-  /** Cards in the Cardboard Box until his next turn, and the cards he starts that turn with. */
+  /** Cards in Wait For It's box until his next turn, and the cards he starts that turn with. */
   box: "box",
   nextHand: "next-hand",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the turn's Loud; the Stick of Chalk. */
@@ -911,6 +924,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   hatches: "hatches",
   learns: "seen",
   chainOff: "chain",
+  throws: "hit",
   leans: "cut",
   breaksIn: "hit",
 };
@@ -1066,7 +1080,7 @@ export type EncounterOf = (o: BeastObs | null) => EncounterView | null;
  * The cage's plate on the open cage (T3-cage-screen (1)): bars over push all turn, "6 / 7", in the Site's hazard yellow
  * when short (the packet: nothing on a fight's frame is red), with `preview` drawn while a card is held or hovered.
  */
-export type CagePlateProps = { readonly cage: CageView; readonly box: Rect; readonly preview: PlayPreview | null };
+export type CagePlateProps = { readonly cage: CageView; readonly box: Rect; readonly preview: PlayPreview | null; /** What hangs on the cage over it (pay.tsx `onFootRail`). */ readonly children?: ReactNode };
 
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): its nerve bar filled by Fright and
@@ -1103,12 +1117,15 @@ export type ThingLineProps = {
   readonly play?: ReactNode;
 };
 
+/** The cards of the hand shown he can play now, of how many it has (cage.tsx `freeNow`). */
+export type Free = { readonly n: number; readonly of: number };
+
 /**
  * The ends of the turn (T3-cage-screen (4); LN17, LN24, L61): the next-video disc (`CONTROL.endTurn`, `endTurn:press`) named by
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those the card in the air changes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; /** The health he has as the page shows it. */ readonly hp: number; /** Told which of their keys is pointed at. */ readonly point?: (on: EndOffer["payload"] | null) => void; /** Those the card in the air changes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: Free | null; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
@@ -1123,8 +1140,8 @@ export type DareChipsProps = { readonly dare: DareView; /** All in the fight, fo
 
 /** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
 export type CageBent = { readonly bow: number; readonly gate: number | null };
-/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). `wall`: somebody in the room steps over fewer than so many, so the places of those not up yet stand empty (cage/foes/fence_walker.ts). `locked`: SCP-2317's locks are on its rail, so no tag hangs there (pay.tsx `tagAt`). */
-export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number; readonly wall?: number; readonly locked?: boolean };
+/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). `wall`: somebody in the room steps over fewer than so many, so the places of those not up yet stand empty (cage/foes/fence_walker.ts). */
+export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number; readonly wall?: number };
 
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
@@ -1152,7 +1169,7 @@ export type Look = {
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
   camera: Drawn;
-  /** The Cardboard Box's front, over the cards in it, on a fight's floor by him. */
+  /** The box's front, over Wait For It's cards in it, on a fight's floor by him. */
   cardBox: Drawn;
 };
 

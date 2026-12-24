@@ -65,11 +65,12 @@ export const PROMISES = [
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
   "Hype never falls but by a card that spends it. Star Power lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
   // T5 r7 (looker-rules finding 7) named four readers with no floor; A3 r1 (2026-12-17; synthesis 9, the fixer's F2) gives
-  // each a floor (The Big Reveal's Fright, Cool Down's Block, Star Power's and Make Some Noise!'s draw), so the exception
-  // goes, as the promise foresaw ("which A3 floors or prices").
+  // each a floor (Cool Down's Block, Star Power's and Make Some Noise!'s draw), so the exception
+  // goes, as the promise foresaw ("which A3 floors or prices"). The Big Reveal has none since 2026-12-24, as asked: it pays
+  // Hype for each card he picks, and stays dark in the hand where he has too little.
   "A converter spends what it reads, and a route's reader has a floor.",
   "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. A card whose thing the cage picks is aimed at none.",
-  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
+  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight; once the run is won nothing is owed.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
   "`dare` writes none of `cage`'s state.",
   "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
@@ -88,8 +89,8 @@ const SCALES_SAID = {
   // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
   // not your Hype; Going Live and Ringing Ears read a share of the turn's Loud. 2026-12-23, fewer words on a face: shares as
   // the faces' chips write them, and each count in the short words its card has now.
-  "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b|\bcosts? 1 Hype\b/i,
-  "this turn's Loud": /\bfor each Loud this turn\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
+  "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\b(?:for )?every \d+ Hype\b|\bcosts? 1 Hype\b/i,
+  "this turn's Loud": /\bfor each Loud(?: this turn)?\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
   "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes. 2026-12-24: Stampede frightens by it.
@@ -114,7 +115,7 @@ const SCALES_SAID = {
   "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
-  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\bGain \d+ Block, then half as much as you have\b/i,
+  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\byour Block holds the door\b|\bGain \d+ Block, then half as much as you have\b/i,
   "cards that put up bars": /\bcards put up (?:half again|twice) as many bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
@@ -123,7 +124,7 @@ const SCALES_SAID = {
   "cards played this turn": /(?<!a card you )played this turn/i,
   "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
-  // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
+  // 2026-12-22, the cards round: Hype Man and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
   "loose things": /\bfor each loose thing\b|\beach loose thing gives\b|\bevery loose thing gives\b/i,
   "Hype you gain": "when you gain Hype",
   // 2026-12-24: Trending's.
@@ -136,11 +137,12 @@ const SCALES_SAID = {
   "the push of what is loose": "the push of every loose thing",
   // 2026-12-24: Hold It In's.
   "the Loud of your other cards": "saves up their Loud",
+  "the push of everything else": "as everything else here pushes",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each card already aimed at it this turn",
   "points its hits lose": "for each point lost",
   "Starstruck on what is loose": "for each Starstruck on any loose thing",
-  "what its move would have hit for": "its lost hits frighten it",
+  "what its move would have hit for": /\bits lost hits frighten it\b|\bas much as it is about to hit you for\b/i,
 } as const;
 
 /**
@@ -163,16 +165,17 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 130 reward kinds (39
- * common, 58 uncommon, 33 rare; the probe's 49 kept and 81 new, the last nine of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
- * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 130 reward kinds (41
+ * common, 56 uncommon, 33 rare; the probe's 49 kept and 81 new, the last nine of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
+ * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common, and so did
+ * Wall of Sound and Brace Yourself on 2026-12-24, as easy to use with no partner in the deck); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now; the same day Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 82 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now, and Free Samples and Lost Episodes pick a card; Tug of War, Brace Yourself, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
- * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
+ * the Creeped Out on its thing; Shout-Out reads marks, Lose Count what a thing's hits lose, and
  * the two prizes the hit they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count;
  * Hello, Everybody!'s, Plus One's, Seeing Double's and Slam the Door's better faces read the loose, the guests and the
  * cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Shake It Off
@@ -181,7 +184,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 138, relics: 62, scalers: 83 } as const;
+const DECIDED = { cards: 138, relics: 62, scalers: 82 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

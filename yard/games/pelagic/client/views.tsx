@@ -90,6 +90,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     drawers: { [GANG_DRAWER]: drawer(GANG_DRAWER), [MAP_DRAWER]: drawer(MAP_DRAWER), [KEEPSAKE_DRAWER]: drawer(KEEPSAKE_DRAWER) },
     // Both are pages of their own over the page she is on, and the run's signs lie over them.
     full: { [GANG_DRAWER]: whole, [MAP_DRAWER]: whole },
+    // The cards a page offers lie in the map's own open water (map-over.tsx).
+    keepsOffers: () => true,
     corner: function Corner(p) {
       const Signs = useLater(PAGES).it?.RunCorner;
       return Signs === undefined ? null : <Signs {...p} />;

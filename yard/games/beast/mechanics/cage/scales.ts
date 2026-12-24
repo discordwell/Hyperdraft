@@ -3,9 +3,9 @@
 // game's scalers and `mechanic.scales-said` holds each against the card's words by `plan.scalesSaid`. Owned by the T4
 // unit "words": the signature is the architect's.
 //
-// By card word: `scareByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
-// `scareByNoise`, `barsByNoise`: "this turn's Loud". `amp`: "loud cards of 3 or more". `double`, `rattle`,
-// `blockByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
+// By card word: `scareByHype`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
+// `scareByNoise`: "this turn's Loud". `amp`: "loud cards of 3 or more". `double`, `rattle`,
+// `blockByBars`: "your bars". `barsByPush`: "the push in the cage", `scareByPush`: "the push of everything else". `drawByHeads`: "heads in
 // the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
 // `barsByCalm`, `drawByCalm`: "panic in the cage" (a calm's pay is counted by the panic it takes off).
 // `scareByStatuses`: "kinds of mark on it". `doubleFright`: "its Fright". Every other
@@ -19,17 +19,15 @@ import { poolGrows } from "./ops/index.ts";
 /** What each cage word that grows reads, by word; a word not here grows with nothing. */
 export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   scareByHype: "your Hype",
-  reveal: "your Hype",
   cooldown: "your Hype",
   megaphone: "your Hype",
   doubleHype: "your Hype",
   scareByNoise: "this turn's Loud",
-  barsByNoise: "this turn's Loud",
   amp: "loud cards of 3 or more",
   double: "your bars",
   rattle: "your bars",
   blockByBars: "your bars",
-  scareByPush: "the push in the cage",
+  scareByPush: "the push of everything else",
   barsByPush: "the push in the cage",
   drawByHeads: "things in the cage",
   barsByClasses: "classes in the cage",

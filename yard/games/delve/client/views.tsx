@@ -33,6 +33,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -90,7 +91,7 @@ import { stopOf } from "./skin/wayside.ts";
 import type { DelveObs, Fell, ForgePlace, GlyphName, Model, Next, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Deck, DiscardPile, DrawPile } from "./deck.tsx";
-import { Trader } from "./stall.tsx";
+import { LIGHT_OVER, Trader } from "./stall.tsx";
 import { useLively, usePace } from "./lively.ts";
 import { BLOW, raisingIn, useStone } from "./raise.tsx";
 import { Taken, offerUid } from "./taken.tsx";
@@ -1053,19 +1054,20 @@ const WHY_BOX = {
 } as const;
 
 /**
- * "Why did I lose?" (2026-12-24, as asked: a yellow block beside the next run's, which stays first and is larger). Pressed,
- * it stays in its place as closed rock, under its lines, so none of the ways on moves under the pointer.
+ * "Why did I lose?", in the plain stone of the other quiet ways (`quiet`; 2026-12-24): one yellow block on a page, and it is
+ * the next run's. Pressed, it stays in its place as closed rock, under its lines, so none of the ways on moves under the
+ * pointer.
  */
-function WhyBlock(props: { readonly phone: boolean }) {
+function WhyBlock(props: { readonly phone: boolean; readonly quiet: CSSProperties }) {
   if (useLostFight() === null) return null;
-  const size: CSSProperties = { gridArea: "1 / 1", fontSize: props.phone ? 12 : "var(--fs-md)", letterSpacing: 0, padding: props.phone ? "0 9px" : "0 14px" };
+  const size: CSSProperties = { ...props.quiet, gridArea: "1 / 1", fontSize: props.phone ? 12 : "var(--fs-md)", letterSpacing: 0, padding: props.phone ? "0 9px" : "0 14px" };
   return (
     <span style={{ display: "grid", flex: "none" }}>
       {/* Once asked it lies in the same place as grey tin, as every press that cannot be pressed. */}
-      <button type="button" disabled aria-hidden="true" tabIndex={-1} style={size}>
+      <button type="button" disabled aria-hidden="true" tabIndex={-1} style={{ ...size, background: undefined, color: undefined, border: undefined }}>
         {ASKS}
       </button>
-      <WhyLost style={{ ...size, position: "relative", background: undefined, color: undefined, border: undefined }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
+      <WhyLost style={{ ...size, position: "relative" }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
     </span>
   );
 }
@@ -1106,7 +1108,7 @@ function Ending(props: Props) {
       ) : (
         <>
           <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
-          {!won && <WhyBlock phone={phone} />}
+          {!won && <WhyBlock phone={phone} quiet={quiet} />}
           <OtherButton difficulty={o.inner.run.difficulty} style={quiet} />
         </>
       )}
@@ -1126,11 +1128,10 @@ function Ending(props: Props) {
     </h1>
   );
   const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
-  // Her plate stands where it stands in a fight, and the page's own things past it.
-  const past = besideHer(props.box), pastPlate: CSSProperties = { paddingLeft: past.from, paddingRight: size.w - past.to };
+  // The run is over, so nobody's health stands on its last pages.
   if (won && m.credits === true)
     return (
-      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
+      <Page {...props} region="ending" her={null}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div data-ending="credits" style={slab}>
           {heading(store.game.words.title)}
@@ -1177,12 +1178,9 @@ function Ending(props: Props) {
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
-  // Three wagers side by side take a phone's whole width. Regression (a phone's pages looked through, 2026-12-24): at 667 by
-  // 331 her plate lay on the first one's rule.
-  const wide = phone && offer;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" {...(wide ? { her: null } : { body: pastPlate, her: { plateOnly: true } })}>
+      <Page {...props} region="ending" her={null}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
@@ -1194,7 +1192,7 @@ function Ending(props: Props) {
     );
   const rock = WAYS_H[form] - (phone ? 4 : 8);
   return (
-    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }} her={{ plateOnly: true }}>
+    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }} her={null}>
       <div {...ending} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
         <Climbs climb={climb} measure={measure}>
           <DigPicture dug={dug} {...measure} />
@@ -1203,7 +1201,7 @@ function Ending(props: Props) {
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>
         <div style={{ position: "absolute", left: 8, right: 8 + WALL[form], bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
-        {deals({ position: "absolute", left: phone ? past.from : "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
       </div>
     </Page>
   );
@@ -1237,8 +1235,8 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 }
 
 /**
- * A card the trader sells for gold: pressing it buys it, its price under it. What pressing it does is drawn as a claim
- * the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price costs that much gold.
+ * A card the trader sells for gold: a press takes it up (`up`), and its price under it is then the button that buys it
+ * (`PriceOrBuy`). What buying it does is drawn as a claim the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price costs that much gold.
  *
  * It is drawn as what it is now (`stock`). Bought on this visit, its place stands empty (`EmptyPlace`), with no price
  * under it; past the gold's reach, its face is dimmed (its price reads as any other's), and its tooltip says the gold it
@@ -1247,8 +1245,8 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
  * gold did not reach was drawn at full ink and its tooltip said "Buy it for 75 gold."). `size`: drawn at that size, laid
  * out at a card's (her shelves, which the window's width sets).
  */
-export function CardForGold(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly size: Size; readonly stock: Stock }) {
-  const { size, stock } = props;
+export function CardForGold(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly size: Size; readonly stock: Stock; readonly up: boolean }) {
+  const { size, stock, up } = props;
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useListed({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
   const phone = useForm() === "phone";
@@ -1260,11 +1258,11 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   return (
     <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} {...whyNot(stock === "short" && props.o !== null ? shortOf(props.price, props.o.run.gold) : null)} style={{ alignItems: "center", gap: 4 }}>
       <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
-        <ActionButton actionKey={props.k} tip={tip} label={stock === "sold" ? f.said.title : undefined} style={bare}>
+        <ActionButton goods actionKey={props.k} tip={tip} label={stock === "sold" ? f.said.title : undefined} style={bare}>
           {stock === "sold" ? (
             <EmptyPlace {...size} />
           ) : (
-            <span {...comesUp()} style={{ display: "block", opacity: STOCK_INK[stock] }}>
+            <span {...comesUp(up)} style={{ display: "block", opacity: STOCK_INK[stock], ...(up ? { borderRadius: "var(--radius-card)", ...LIGHT_OVER } : {}) }}>
               <SmallCard layout={layout} size={size}>
                 <Card {...wareFace(f.face, layout)} zone={props.zone} />
               </SmallCard>
@@ -1272,7 +1270,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
           )}
         </ActionButton>
       </Peekable>
-      <WarePrice price={props.price} stock={stock} claims={costs} says={{ title: f.said.title, line: props.line }} />
+      <PriceOrBuy price={props.price} stock={stock} claims={costs} says={{ title: f.said.title, line: props.line }} buys={up ? props.k : null} />
     </span>
   );
 }
@@ -1296,6 +1294,29 @@ export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "va
 export function WarePrice(props: PriceTagProps & { readonly says: TipWords }) {
   return <PriceTag {...props} tip={useTip(props.says, { focusable: false })} />;
 }
+
+/**
+ * A ware's price where it hangs, and once the ware is taken up the button that buys it, in the tag's place. As asked,
+ * 2026-12-24: "one press on the goods shows the thing large with its price and a button that says what it does ("BUY 90"); only
+ * that button ... pays". `buys`: its action, while it is up.
+ */
+export function PriceOrBuy(props: PriceTagProps & { readonly says: TipWords; readonly buys: ActionKey | null }) {
+  const { buys, ...tag } = props, phone = useForm() === "phone";
+  return (
+    <span style={{ position: "relative", display: "inline-flex", justifyContent: "center" }}>
+      <span style={{ display: "inline-flex", ...(buys === null ? {} : { visibility: "hidden" }) }}><WarePrice {...tag} /></span>
+      {buys !== null && (
+        <ActionButton pays actionKey={buys} control="buy" tip={null} style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -50%", zIndex: 2, display: "inline-flex", alignItems: "center", gap: 6, minHeight: phone ? PHONE.tap : 40, padding: "0 12px", whiteSpace: "nowrap" }}>
+          <span className="display">Buy</span>
+          <Glyph name="gold" size={20} />
+          <span className="display">{props.price}</span>
+        </ActionButton>
+      )}
+    </span>
+  );
+}
+/** The light round a ware that is no card, as the one round a card (stall.tsx `LIGHT_OVER`). */
+const THING_LIT: CSSProperties = { filter: "drop-shadow(0 0 3px var(--game-lit)) drop-shadow(0 0 12px var(--game-lit))" };
 
 type PriceTagProps = { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> };
 
@@ -1348,14 +1369,14 @@ type KeepsakeForSale = FenceView["relics"][number];
 
 /**
  * A keepsake for sale (ADDENDUM-12, 2026-12-19; LN538, LN541): the thing itself standing on the cart's shelf under its
- * name (2026-12-23: on a paper tile it read as another card), the whole of its place the button that buys it, its price on
- * the shelf's board as a card's is, and what it does in its tooltip. Drawn whether or not the gold reaches it: out of
+ * name (2026-12-23: on a paper tile it read as another card), the whole of its place pressed to take it up, its price on
+ * the shelf's board as a card's is, and what it does in its tooltip, or large beside it once it is `up`. Drawn whether or not the gold reaches it: out of
  * reach, its picture dimmed (its price reads as any other's), and its tooltip says the gold it costs and the gold there is;
  * bought, its place stands empty. Regression: only a keepsake the gold reached was drawn, as a plain button with
  * the engine's name for it.
  */
-export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
-  const r = props.relic;
+export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size; readonly up: boolean }) {
+  const r = props.relic, { up } = props;
   const { w, h } = props.size;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
@@ -1364,8 +1385,8 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
   const pic = { w, h: Math.min(w, h - 64) };
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
-        <span {...comesUp()} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+      <ActionButton goods actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={up ? null : tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
+        <span {...comesUp(up)} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           {r.sold ? (
             <EmptyPlace {...pic} />
           ) : (
@@ -1373,14 +1394,14 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
               <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px" }}>
                 {r.name}
               </span>
-              <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture }}>
+              <span aria-hidden="true" style={{ width: pic.w, height: pic.h, flex: "none", ...ink.picture, ...(up ? THING_LIT : {}) }}>
                 <Art artKey={keepsakeArt(r.relic)} {...pic} fit="contain" />
               </span>
             </>
           )}
         </span>
       </ActionButton>
-      <WarePrice price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} />
+      <PriceOrBuy price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} buys={up ? props.k : null} />
     </span>
   );
 }

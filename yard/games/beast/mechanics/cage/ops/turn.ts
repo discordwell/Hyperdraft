@@ -12,10 +12,13 @@
 // - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
 //   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
-//   (New Plan). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
+//   (New Plan).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
 //   held back, two copies that came round held O-5 off for ever (2026-12-22).
+// - `leftAlone` (Cardboard Box, 2026-12-24): this turn, what no card of his has frightened does not hit him, by its move or
+//   by a rule of its own (this-turn.ts `leavesAlone`); a thing he frightens after it hits as it would have. What its move
+//   does beside its hits it still does. A noise that lands is Fright of the card's; Chills are no card's.
 // - `creepByQuiet n`: every loose thing gains Creeped Out 1, and 1 more for every n quiet cards played before it this
 //   turn, in one giving (Cold Spot). A quiet card is one that made no noise as it landed.
 // - `takeBack n`: every card played this turn that lies in his discard pile comes back to his hand, Loud
@@ -135,8 +138,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       kit.draw(t.traded + n);
       t.traded = 0;
       return;
-    case "box":
-      port.askHand(ev, n);
+    case "leftAlone":
+      s.leftAlone = true;
+      port.emit("turn:leftAlone", 0);
       return;
     case "hypeByLeft":
       t.waits += n;
@@ -200,6 +204,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 
 // ---- the choices of cards from his hand (core `Mechanic.handChoice`) -----------------------------------------------------
 
+/** `box`: Cardboard Box put cards in it until 2026-12-24; a fight saved as he picked one goes on so. */
 export const CHOICE_WORDS: Readonly<Record<string, { readonly pick: string; readonly done: string }>> = {
   trade: { pick: "discard", done: "discard no more" },
   box: { pick: "put in the box", done: "put no more in the box" },
@@ -214,7 +219,7 @@ export function takeChosen(es: EncSim, s: CageState, ev: string, card: CardUid):
 const worths = new WeakMap<Game, Map<string, number>>();
 
 /** What one play of a card is worth, the pack's own reading (value.ts), kept by game: a search asks it at every choice. */
-function worthOf(es: EncSim, uid: CardUid): number {
+export function worthOf(es: EncSim, uid: CardUid): number {
   const up = (es.run.deck[uid]?.tier ?? 0) > 0;
   const had = worths.get(es.game) ?? new Map<string, number>();
   worths.set(es.game, had);
@@ -319,8 +324,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return k === 0 ? "discard any number of cards" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`}`;
     case "drawTraded":
       return `draw as many, +${num}`;
-    case "box":
-      return `put ${k === 1 ? "a card" : `1 ${k === 2 ? "or" : "to"} ${num} cards`} in the box. Next turn ${k === 1 ? "it comes back as an extra card" : "they come back as extra cards"}`;
+    case "leftAlone":
+      return "this turn, what you do not frighten does not hit you";
     case "hypeByLeft":
       return `${LEFT}${num} Hype`;
     case "blockByLeft":
@@ -382,6 +387,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "Steel Bars: more bars go up.";
     case "turn:waited":
       return `Wait For It: ${n === 0 ? "no card is" : n === 1 ? "1 card is" : `${n} cards are`} left in your hand.`;
+    case "turn:leftAlone":
+      return "This turn, what you do not frighten does not hit you.";
     case "turn:boxed":
       return "A card goes in the box until your next turn.";
     case "turn:unboxed":
@@ -405,7 +412,10 @@ const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, lik
 /** A card drawn, and a point of Hype, as value.ts prices them: the starter's Surprise!, and what a deck's best reader makes of it in the share of decks and hands that hold one. */
 const CARD = 5 * 0.6;
 const HYPE = 0.45;
-/** What a traded card gains: a hand's worst card for a mean one. A card held back in the box for a turn it fits gains as much. */
+/** The hits a turn brings him, and the share of them whose thing he has not frightened. */
+const HITS = 7.5;
+const NOT_SCARED = 0.6;
+/** What a traded card gains: a hand's worst card for a mean one. */
 const SWAP = CARD / 2;
 /** A card in the box at a search's leaf: a card more next turn, which that turn may not have a use for. */
 const BOXED = 0.75;
@@ -439,8 +449,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return SWAP * (n === 0 ? MET.liked : Math.min(n, MET.traded));
     case "drawTraded":
       return n * CARD;
-    case "box":
-      return n * SWAP * MET.next;
+    case "leftAlone":
+      return BLOCK * HITS * NOT_SCARED;
     case "hypeByLeft":
       return n * MET.over * HYPE;
     case "blockByLeft":
@@ -503,6 +513,6 @@ export const turn: Family = {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]]];
     const waits = t.waits > 0 ? [`keep your hand for next turn: ${keptPays(bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards)))}`] : [];
-    return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...waits] };
+    return { fight: [], turn: [...(s.leftAlone === true ? [say("leftAlone", 0)] : []), ...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...waits] };
   },
 };

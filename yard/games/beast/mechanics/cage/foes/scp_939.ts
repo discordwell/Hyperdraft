@@ -3,6 +3,7 @@
 // weighed against a bite before it is played, and the sign over its head counts them up as they are.
 
 import type { FoeState } from "../../types.ts";
+import { hearsCards } from "../this-turn.ts";
 import type { Foe } from "./foe.ts";
 
 /** The word on its hits (core `AttackOp.flags`): one for each Loud card he played this turn. */
@@ -21,14 +22,15 @@ export const scp939: Foe = {
     "A Loud card is one bite however loud it is, and even where it frightens nobody. One whose noise something took away is none.",
     "It hears you from inside the cage too, so if the cage bursts it bites for every one of them.",
     "It starts from none again each turn.",
+    "A card it can't hear, because only another thing hears you or your noise stays out of the cage, is no bite.",
   ],
   at: {
     turnStart: ({ me }) => {
       me.own = { heard: 0 };
     },
   },
-  done: ({ me }, { landed }) => {
-    if (landed > 0) me.own = { heard: heard(me) + 1 };
+  done: ({ me, s, uid }, { landed, in: caged }) => {
+    if (landed > 0 && hearsCards(s, uid, caged.includes(uid))) me.own = { heard: heard(me) + 1 };
   },
   blow: ({ me }, as) => ({ amount: as.amount, times: heard(me), counting: true }),
 };

@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActionId, CaseId, EnemyId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
@@ -34,7 +34,10 @@ import { NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
-import { DARE } from "../../mechanics/types.ts";
+import { putInBox } from "../../mechanics/cage/box.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
+import type { CageState } from "../../mechanics/types.ts";
+import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
@@ -845,11 +848,13 @@ describe("a card played this turn", () => {
   });
 });
 
-describe("a card in the Cardboard Box", () => {
+// Cardboard Box puts none in it since 2026-12-24; a fight saved before with a card in it shows it and gives it back.
+describe("a card in the box", () => {
   it("stands in the box at every size, is counted there and nowhere else, and is said by name", () => {
-    let s = fightOf("moths", [...STARTER, "cardboard_box"], ["cardboard_box", "surprise", "put_up_bars", "duck", "hello"]);
+    const s = fightOf("moths", STARTER, ["surprise", "put_up_bars", "duck", "hello"]);
     const uid = cardIn(s, "duck");
-    s = press(play(s, "cardboard_box"), `chooseCard:${uid}`);
+    const es = encSim({ game, state: s, log: createLog(false) });
+    putInBox(es, famOf(es.enc.mech![CAGE] as unknown as CageState, "turn").box, uid as never);
     const o = engine.observe(s) as BeastObs;
     expect(client.facts.where?.(o)[`card:${uid}`]).toBe("box");
     const t = client.facts.truth(o);
@@ -911,7 +916,7 @@ describe("the cards Wait For It leaves", () => {
 });
 
 describe("a card a thing took", () => {
-  it("is in the net at that thing's side, named by its hover, and is in no pile and not in the Cardboard Box", () => {
+  it("is in the net at that thing's side, named by its hover, and is in no pile and not in the box", () => {
     const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
     const o = engine.observe(s) as BeastObs;
     const t = client.facts.truth(o);
@@ -1009,8 +1014,7 @@ describe("the gesture table", () => {
     // Equal cards stand there once, and the first of them is taken for any.
     expect(gestures({ key: "removeCard:9" as ActionKey, action: { t: "removeCard", card: 9 } } as unknown as Parameters<typeof gestures>[0], at("fence"))).toEqual(out);
     // Regression (2026-12-23): on a page a room paid, a card is taken out of the list there, and the Shop's offer is not on it.
-    const card = { kind: "click", at: '[data-action-key="removeCard:7"]' };
-    expect(gestures(removal, at("study"))).toEqual({ kind: "steps", steps: [card, card] });
+    expect(gestures(removal, at("study"))).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: ['[data-goods="removeCard:7"]'] });
   });
 });
 
@@ -1128,9 +1132,8 @@ describe("a card's face on the cage", () => {
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
   // push where it frightens by half of it; Buffering's was blank under its picture.
-  // A3 r2 (ask A3-r2-client-moved item 1): Peer Pressure is aimed and reads heads in the cage, 3 a head, and no longer
-  // frightens by a share of the push; the shares are the pool's converters', Barricade's half of his Block as bars
-  // and Cage Match's bars as Fright on one thing. Its face drew its 2 and dropped its 3 a head.
+  // 2026-12-24: it frightens by the whole push of everything else, which is written as the push alone; the shares are the pool's converters',
+  // Barricade's half of his Block as bars.
   it("writes a share as the share, a draw for every so much Hype as one for every, and a card never played as a move lost", () => {
     const carry = cardNumbers(o, face("carry_set"));
     expect(carry).toEqual([
@@ -1138,10 +1141,8 @@ describe("a card's face on the cage", () => {
       { glyph: "bars", n: 50, per: "block", scaled: true, as: "share" },
     ]);
     expect(chipNumber(carry[1]!)).toBe("½×");
-    expect(cardNumbers(o, face("peer_pressure"))).toEqual([
-      { glyph: "scare", n: 2 },
-      { glyph: "scare", n: 3, per: "cage", scaled: true },
-    ]);
+    expect(cardNumbers(o, face("peer_pressure"))).toEqual([{ glyph: "scare", n: 100, per: "push", scaled: true, as: "share" }]);
+    expect(cardNumbers(o, face("boo"))).toEqual([{ glyph: "scare", n: 1, per: "hit", scaled: true }]);
     const turn = cardNumbers(o, face("turn_it_up"));
     expect(turn.map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([
       ["hype", "2", null],
@@ -1161,10 +1162,11 @@ describe("a card's face on the cage", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
     const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
-    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
       "Dr. Gears takes one thing at a time: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",
       "No loose thing is halfway to breaking.",
+      "Nobody else is here.",
       "Nobody is in the cage to swap places with.",
       "No card you played this turn is in your discard pile.",
       "Something keeps every loose thing from walking in.",

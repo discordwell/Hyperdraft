@@ -14,7 +14,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { blocksIn, pressed } from "../bench.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { benchOf } from "../skin/bench.ts";
+import { STONE } from "../frame/room.ts";
+import { benchOf, lettersOf } from "../skin/bench.ts";
 import { script } from "./scripted.ts";
 
 /** Whether the page fills the screen; null: the browser gives a page none. */
@@ -69,13 +70,16 @@ describe("her workbench", () => {
     expect([[0, 6], [4, 6], [7, 6], [9, 2], [3, -1], [1, 0]].map(([n, i]) => pressed(n!, i!))).toEqual([7, 7, 6, 3, 0, 0]);
   });
 
-  it.each(SIZES.flatMap((x) => [[...x, false], [...x, true]] as const))("keeps its things apart and on the bench: %s, %i by %i, with a lever for the whole screen: %s", (form, w, h, fills) => {
-    const b = benchOf({ w, h }, form === "phone", fills), { top } = b;
-    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, ...(b.screen === null ? {} : { screen: b.screen }), labels: b.labels, record: b.record, note: b.note, lamp: { x: b.lamp.x, y: b.lamp.foot - 17, w: 12, h: 17 } };
+  it.each(SIZES.flatMap((x) => (["normal", "large", "largest"] as const).flatMap((text) => [[...x, text, false], [...x, text, true]] as const)))("keeps its things apart and on the bench: %s, %i by %i, words %s, with a lever for the whole screen: %s", (form, w, h, text, screen) => {
+    const phone = form === "phone", b = benchOf({ w, h }, phone, { screen, stones: true, text }), { top } = b, letters = lettersOf(w, phone, text);
+    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, text: b.text, ...(b.screen === null ? {} : { screen: b.screen }), labels: b.labels, record: b.record, note: b.note, ...(b.lamp.stands ? { lamp: { x: b.lamp.x, y: b.lamp.foot - 17, w: 12, h: 17 } } : {}) };
     const all = Object.entries(things);
     for (const [name, t] of all) {
       expect([name, t.x >= top.x && t.x + t.w <= top.x + top.w && t.y >= top.y && t.y + t.h <= top.y + top.h]).toEqual([name, true]);
       for (const [other, o] of all) if (other > name) expect([name, other, t.x < o.x + o.w && o.x < t.x + t.w && t.y < o.y + o.h && o.y < t.y + t.h]).toEqual([name, other, false]);
     }
+    // The three sizes stand side by side ("Largest" is 3.1 times as wide as its letters are high), and no stone of the corner lies over a hole.
+    if (text !== "normal") expect((b.text.w * b.unit) / 3).toBeGreaterThan(letters.word * 3.1 + 4);
+    if (phone) expect((b.speed.x + b.speed.w) * b.unit).toBeLessThan(w - STONE.phone.w);
   });
 });

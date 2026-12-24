@@ -27,7 +27,7 @@ import { answersTo, earlyAnswersTo, giveAnswer } from "./answer.ts";
 import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, playsAlone, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
-import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechChoiceSteps, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
+import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechChoiceFoes, mechChoiceSteps, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { choosable, chooseCard, chooseStep, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
@@ -81,7 +81,7 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       inBlock(es, "play", "scry", () => placeScried(es, action.window));
       return;
     case "chooseCard":
-      inBlock(es, "play", "choose", () => chooseCard(es, action.card, action.on));
+      inBlock(es, "play", "choose", () => chooseCard(es, action.card, action.on, action.to));
       return;
     case "chooseStep":
       inBlock(es, "play", "choose", () => chooseStep(es, action.step));
@@ -192,7 +192,7 @@ function encounterActions(es: EncSim): LegalAction[] {
   if (enc.outcome !== null) return [];
   if (enc.pending !== null) {
     if (enc.pending.choice.choice === "scryPlace") return scryMenu(enc).map((window) => legal({ t: "scryPlace", window }));
-    return handChoiceOptions(enc).map(legal);
+    return handChoiceOptions(es).map(legal);
   }
   const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es, "rest")].map(legal);
   for (const payload of payloadsOf(es.game).menu(es)) out.push(legal({ t: "endTurn", payload }));
@@ -234,11 +234,13 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
   return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
 }
 
-/** Whether `action` puts a card the open choice may take on a step that has a use for it (mechanic.ts `handChoice.steps`): legal though legalActions lists only the card. */
+/** Whether `action` puts a card the open choice may take on a step that has a use for it, or gives it to an enemy who takes it (mechanic.ts `handChoice` steps, foes): legal though legalActions lists only the card. */
 function chosenOnLegal(game: Game, state: GameState, action: Action): boolean {
-  if (action.t !== "chooseCard" || action.on === undefined || state.screen.screen !== "encounter") return false;
+  if (action.t !== "chooseCard" || (action.on === undefined) === (action.to === undefined) || state.screen.screen !== "encounter") return false;
   const { enc } = state.screen;
-  return enc.outcome === null && choosable(enc).includes(action.card) && mechChoiceSteps(encSim({ game, state, log: createLog(false) }), action.card).includes(action.on);
+  if (enc.outcome !== null || !choosable(enc).includes(action.card)) return false;
+  const es = encSim({ game, state, log: createLog(false) });
+  return action.to === undefined ? mechChoiceSteps(es, action.card).includes(action.on!) : mechChoiceFoes(es, action.card).includes(action.to);
 }
 
 /** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens; a stop's offers stand on the board). */
@@ -292,6 +294,7 @@ export function turnProblem(es: EncSim, action: Action): string | null {
 
 const PLAY_KEY = new RegExp("^play:([1-9][0-9]{0,8})(?::e([1-9][0-9]{0,8}))?(?:>(.+))?$");
 const CHOSEN_KEY = new RegExp("^chooseCard:([1-9][0-9]{0,8})>(.+)$");
+const TAKER = new RegExp("^@e([1-9][0-9]{0,8})$");
 const ACT_KEY = new RegExp("^mech:([^:]+):(.*)$");
 
 /**
@@ -299,7 +302,7 @@ const ACT_KEY = new RegExp("^mech:([^:]+):(.*)$");
  * answer `step` takes that it does not list (`scryPlace:` and the window's
  * uids, front first, joined by commas), an end of the turn with a payload
  * the defining module takes (`endTurn:` and the payload), a play or an act of
- * a fight a module takes, a chosen card put on a step (`chooseCard:12>step`), or a module's setting listed on this screen (`setting:<id>:<payload>`, never in
+ * a fight a module takes, a chosen card put on a step (`chooseCard:12>step`) or given to an enemy (`chooseCard:12>@e3`), or a module's setting listed on this screen (`setting:<id>:<payload>`, never in
  * legalActions). A replay or a bot's decision is looked up here, not in
  * legalActions.
  */
@@ -331,7 +334,8 @@ export function legalAction(game: Game, state: GameState, key: string): LegalAct
   }
   const chosen = CHOSEN_KEY.exec(key);
   if (chosen !== null) {
-    const action: Action = { t: "chooseCard", card: cardUid(Number(chosen[1])), on: stepKey(chosen[2]!) };
+    const to = TAKER.exec(chosen[2]!);
+    const action: Action = { t: "chooseCard", card: cardUid(Number(chosen[1])), ...(to === null ? { on: stepKey(chosen[2]!) } : { to: enemyUid(Number(to[1])) }) };
     return chosenOnLegal(game, state, action) ? legal(action) : null;
   }
   const prefix = "scryPlace:";
@@ -359,7 +363,7 @@ function keyText(a: Action): string {
     case "scryPlace":
       return `scryPlace:${a.window.join(",")}`;
     case "chooseCard":
-      return `chooseCard:${a.card}${a.on === undefined ? "" : `>${a.on}`}`;
+      return `chooseCard:${a.card}${a.on !== undefined ? `>${a.on}` : a.to !== undefined ? `>@e${a.to}` : ""}`;
     case "chooseStep":
       return `chooseStep:${a.step}`;
     case "follow":

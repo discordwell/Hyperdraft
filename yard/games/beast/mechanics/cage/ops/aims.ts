@@ -12,7 +12,8 @@
 // - `prizeBack` (Prize Nobody Asked For), `prizeAllBack` (You Won a House!): the prize, and all the move it takes would have
 //   hit him for (types.ts `ThingView.blow`), as Fright; a move lost before the card gives none.
 // - `scareByStars n`, `unstarLoose` (Meet and Greet): n for each Starstruck on any loose thing, then all of them off.
-// - `blockByLoose n` (Free Samples): n Block for each loose thing.
+// - `scareByBlow n` (Boo!, 2026-12-24): n times all the move its thing shows would hit him for (`ThingView.blow`); a thing
+//   that only winds up gives none.
 //
 // Load order as ops/marks.ts: this file loads only types.ts and marks.ts, and reads the registry inside functions.
 
@@ -83,14 +84,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       kit.frighten(aim.uid, n * stars);
       return;
     }
+    case "scareByBlow": {
+      if (aim === undefined) return;
+      const blow = aim.blow();
+      if (blow === 0) port.emit("aims:noBlow", 0, aim.uid);
+      kit.frighten(aim.uid, n * blow);
+      return;
+    }
     case "unstarLoose":
       for (const th of kit.reached()) if (th.stars > 0) port.setStars(th.uid, 0);
       return;
-    case "blockByLoose": {
-      const block = n * kit.loose().length;
-      if (block > 0) port.block(block);
-      return;
-    }
     default:
       throw new Error(`the aims family has no word ${ev}`);
   }
@@ -103,7 +106,7 @@ const PRIZE_BACK = "Its lost hits frighten it";
 // ---- the words' words -----------------------------------------------------------------------------------------------
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. `aimAgain` says nothing: words.ts folds the hits it parts into one. */
-function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): string {
+function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
   const a = who === "a thing";
   switch (ev) {
@@ -121,10 +124,10 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
       return `give every loose thing a prize: ${PRIZE_DOES}. ${PRIZE_BACK}`;
     case "scareByStars":
       return `frighten ${who} ${num} for each Starstruck on any loose thing`;
+    case "scareByBlow":
+      return `frighten ${who} by ${k === 1 ? "" : "twice "}as much as it is about to hit you for`;
     case "unstarLoose":
       return "take the Starstruck off every loose thing";
-    case "blockByLoose":
-      return `gain ${num} ${said.block} for each loose thing`;
     default:
       return ev;
   }
@@ -141,6 +144,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `This is the first card you aim at ${it} this turn, so there is nothing to count.`;
     case "aims:back":
       return n > 0 ? `${it} takes the ${n} it would have hit you for as Fright.` : `${it} was not going to hit you, so it takes no Fright for its move.`;
+    case "aims:noBlow":
+      return `${it} is not about to hit you, so it takes no Fright.`;
     case "aims:noStars":
       return "Nothing loose is Starstruck: there is nothing to cash in.";
     default:
@@ -155,7 +160,6 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
   if (fight === null) return null;
   if (ev === "scareByStars") return n * starsLoose(fight.kit.loose());
-  if (ev === "blockByLoose") return n * fight.kit.loose().length;
   return null;
 }
 
@@ -170,6 +174,8 @@ const LOOSE = 1.5;
 const KINDS_ON = 0.5;
 const STARS = 1.5;
 const GROWN = 1;
+/** The share of turns the thing a card is aimed at is about to hit him. */
+const HITS_NOW = 0.75;
 
 /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`). */
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
@@ -192,10 +198,10 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return (HIT + fright(HIT)) * LOOSE;
     case "scareByStars":
       return fright(n * STARS);
+    case "scareByBlow":
+      return fright(n * HIT) * HITS_NOW;
     case "unstarLoose":
       return -HIT * 0.25;
-    case "blockByLoose":
-      return Math.min(n * LOOSE, HIT * LOOSE);
     default:
       return 0;
   }
@@ -210,7 +216,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   prizeBack: "what its move would have hit for",
   prizeAllBack: "what its move would have hit for",
   scareByStars: "Starstruck on what is loose",
-  blockByLoose: "loose things",
+  scareByBlow: "what its move would have hit for",
 };
 
 export const aims: Family = {

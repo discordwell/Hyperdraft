@@ -6,7 +6,7 @@
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, faceNow, forecastTurn, observe, observeMech, planOf, runTurnEnd, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, faceNow, forecastTurn, leavesUnplayed, legalActions, listOpen, observe, observeMech, planOf, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -24,8 +24,8 @@ import { ALONE, strikesAlone } from "../mechanics/cage/ops/dread.ts";
 import { FILMED } from "../mechanics/cage/ops/show.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
 import { hornNow } from "../mechanics/cage/words.ts";
-import type { Asked, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
-import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
+import type { Asked, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf, namesAll } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -190,7 +190,7 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
 }
 
 /** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
-const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
+const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack", "scareByBlow"]);
 
 /** A card's face at its tier, or null for one never played. */
 function faceIn(game: Game, state: GameState, card: number): CardFace | null {
@@ -300,6 +300,18 @@ function chosen(game: Game, r: { readonly state: GameState; readonly events: rea
   return { state, events };
 }
 
+/** Whether a state waits on the page a card opened, with nothing of the card done yet (core engine/pick.ts). */
+const opensPage = (state: GameState): boolean => state.screen.screen === "encounter" && leavesUnplayed(state.screen.enc);
+
+/** A card that opens such a page, done with the first card there taken and no more. */
+function withOne<R extends { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }>(game: Game, opened: R): { readonly state: GameState; readonly events: R["events"] } {
+  const take = legalActions(game, opened.state).find((l) => l.action.t === "chooseCard");
+  const took = take === undefined ? null : step(game, opened.state, take.action, { events: true });
+  if (took === null || !took.ok) return opened;
+  const left = took.state.screen.screen === "encounter" && listOpen(took.state.screen.enc) !== null ? step(game, took.state, { t: "doneChoosing" }, { events: true }) : null;
+  return left === null || !left.ok ? took : { state: left.state, events: [...took.events, ...left.events] };
+}
+
 /**
  * What a card that counts the cards used up gives where he picks no more, while it waits for his pick (`BeastObs.withNone`):
  * the step itself on a copy. As asked (2026-12-24): its face counts the card he may use up, so the choice says the rest.
@@ -307,13 +319,30 @@ function chosen(game: Game, r: { readonly state: GameState; readonly events: rea
 export function withNone(game: Game, state: GameState): WithNone | null {
   const frame = state.screen.screen === "encounter" ? state.screen.enc.pending?.stack.at(-1) : undefined;
   const reads = frame?.effect.slice(frame.next).flatMap((op) => (op.op === "mech" && READS_USED.has(op.ev) ? [op.ev] : []))[0];
-  const glyph = reads === "scareByUsed" ? "scare" : reads === "hypeByUsed" ? "hype" : null;
-  if (glyph === null) return null;
+  if (reads !== "scareByUsed") return null;
   const r = step(game, state, { t: "doneChoosing" }, { events: true });
   if (!r.ok) return null;
-  if (glyph === "hype") return { glyph, n: (cageStateOf(r.state)?.hype ?? 0) - (cageStateOf(state)?.hype ?? 0) };
   const on = frame!.ctx.target as unknown as number | null;
-  return { glyph, n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
+  return { glyph: "scare", n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
+}
+
+/** The cards used up in a fight's state, and his Block. */
+const goneAndBlock = (state: GameState): ByName => (state.screen.screen === "encounter" ? { cards: state.screen.enc.piles.exhausted.length, block: state.screen.enc.player.block } : { cards: 0, block: 0 });
+
+/** What picking each card of his hand uses up, and the Block of it, while a card waits for a name (`BeastObs.byName`): each pick stepped on a copy. */
+export function byName(game: Game, state: GameState, legal: readonly LegalAction[]): Readonly<Record<number, ByName>> | null {
+  const by = state.screen.screen === "encounter" ? state.screen.enc.pending?.choice : undefined;
+  if (by?.choice !== "exhaustFromHand" || !namesAll(by.by?.ev)) return null;
+  const now = goneAndBlock(state);
+  return Object.fromEntries(
+    legal.flatMap((l) => {
+      if (l.action.t !== "chooseCard") return [];
+      const r = step(game, state, l.action);
+      if (!r.ok) return [];
+      const then = goneAndBlock(r.state);
+      return [[l.action.card as unknown as number, { cards: then.cards - now.cards, block: then.block - now.block }] as const];
+    }),
+  );
 }
 
 /** The signs among some events, in order. */
@@ -324,6 +353,7 @@ const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
   bars: cage.bars,
   ...(cage.counted === undefined ? {} : { counted: cage.counted }),
   ...(cage.pull === undefined ? {} : { pull: cage.pull }),
+  ...(cage.braced === undefined ? {} : { braced: cage.braced }),
   push: cage.push,
   pays: cage.pays,
   ...(cage.oneHand === undefined ? {} : { oneHand: cage.oneHand }),
@@ -404,8 +434,9 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   for (const l of legal) {
     if (l.action.t !== "play") continue;
     const tried = triedOn(game, state, l.action.card, seen);
-    const r = step(game, tried.state, l.action, { events: asks });
-    if (!r.ok) continue;
+    const played = step(game, tried.state, l.action, { events: asks });
+    if (!played.ok) continue;
+    const opens = opensPage(played.state), r = opens ? withOne(game, played) : played;
     // Whoever comes a step nearer with each card is a step nearer once the card is done, its choice made too.
     const end = !steps ? null : r.state.screen.screen === "encounter" && r.state.screen.enc.pending !== null ? chosen(game, r) : r;
     const strikes = end === null ? null : strikeIn(end.events);
@@ -427,6 +458,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     const wild = lightsOf(faceIn(game, state, l.action.card) ?? { effect: [] }).door === "burst" ? next.tramples : {};
     out[l.key as string] = {
       ...numbersOf(r.state, cage, next),
+      ...(opens ? { opens: true as const, hype: cageStateOf(state)?.hype ?? null } : {}),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
       ...endsAfter(game, state, l.action.card, r),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),

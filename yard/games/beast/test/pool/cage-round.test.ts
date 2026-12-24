@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../../packages/core/src/index.ts";
-import { legalAction, observe } from "../../../../packages/core/src/index.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
 import { guestsOf } from "../../mechanics/cage/ops/crowd.ts";
@@ -201,25 +201,27 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       const before = cageIn(down).bars;
       return { before, now: view(down).door, after: cageIn(endTurn(down, "press").state).bars };
     };
-    it("No Bar Wasted: the plain one keeps what the door did not need, the better one half of what it did as well", () => {
-      expect(left([["measure", 0]], 0)).toMatchObject({ before: 5, after: 1 });
-      expect(left([["measure", 1]], 0)).toMatchObject({ before: 5, after: 1 + 2 });
+    it("No Bar Wasted: a door that needs every bar takes none, the better one's with one to spare as well, and any other takes them all", () => {
+      // Its own 5 on a push of 4: one to spare.
+      expect(left([["measure", 0]], 0)).toMatchObject({ before: 5, after: 0 });
+      expect(left([["measure", 1]], 0)).toMatchObject({ before: 5, after: 5 });
+      expect(left([["measure", 1]], 1)).toMatchObject({ before: 6, after: 0 });
     });
     it("Scaffolding: every bar the door did not need stays, of 4 more or, with the better one, of 10", () => {
       expect(left([["scaffolding", 0]], 3)).toMatchObject({ before: 7, after: 3 });
       expect(left([["scaffolding", 1]], 3)).toMatchObject({ before: 13, after: 9 });
     });
-    it("both better ones down together: every bar not needed and half of those needed", () => {
-      expect(left([["measure", 1], ["scaffolding", 1]], 0)).toMatchObject({ before: 15, after: 11 + 2 });
+    it("with Scaffolding, a door with more to spare still leaves what it did not need", () => {
+      expect(left([["measure", 1], ["scaffolding", 1]], 0)).toMatchObject({ before: 15, after: 11 });
     });
   });
 
-  it("Brace Yourself: the better one holds the door at 1 health for every 2 bars short, rounded down", () => {
-    for (const [tier, bars, price] of [[0, 0, 11], [1, 0, 5], [1, 1, 5], [1, 10, 0]] as const) {
+  it("Brace Yourself: the door is short by what neither his bars nor his Block covers", () => {
+    for (const [tier, bars, over] of [[0, 0, 5], [1, 0, 1], [0, 5, 0], [1, 1, 0]] as const) {
       const { s, uids: [u] } = table("eyes", [["brace", tier]], both(inside(0), (_es, c) => void (c.bars = bars)));
       const after = play(s, u!).state;
-      expect(block(after)).toBe(6);
-      expect(view(after).door.hold ?? 0).toBe(price);
+      expect(block(after)).toBe(tier === 0 ? 6 : 10);
+      expect([view(after).bars, view(after).braced, view(after).door.short]).toEqual([bars, block(after), over]);
     }
   });
 

@@ -5836,3 +5836,49 @@ Of HOLD FAST's events:
   the engine. No machinery is drawn.
 - For grown-ups: creatures one wants to own, real gear, a world that means it, dry lines.
 - For every game: the tone is tried with one picture before anything is built on it.
+
+### 5.153 The Beast is a big furry monster, and lesser-known SCPs fill the first hallways (2026-12-24)
+
+> Anyhow I like number 6 and number 1; IDK the kinda goofy style grew on me a little bit; I like the idea of a big furry monster like the guy from Monsters Inc but Mr. Beast.  He shouldn't be wearing a key and a shirt with tally marks; the hundred days thing was more of a reference to something that Mr Beast does.
+> I do want to have some fodder SCPs as well; see if you can find some lesser known ones that would make for good early hallway fights
+
+> Really, I think the  Monsters Inc version of Mr Beast (recognizably himself) is what we should be going for here
+
+And of the pictures (caramel fur, horns, turquoise hoodie):
+
+> okay I like the big furry beast! He's friendly and has a giant grin. I like some of the styles of the cards that you drew; I just want a different MC!
+
+- He is huge, shaggy, funny and warm, and known at once by hair, short beard, grin, plain hoodie,
+  money and camera. No key, no tally marks, nothing written on him. No real name, face, logo or
+  merchandise; and nobody's film character: his design is his own.
+- The cards keep their look (bright flat grounds, poses, framing); only the main character on them
+  changes.
+- "Goofy" is right again, where it is well made. What was wrong was ugly and nobody in particular.
+- For every game: a nod to something real belongs in the words, the place and what somebody does,
+  and is not hung on their body as a prop.
+- Small fry comes from real, lesser-known entries of the SCP wiki, in groups, each with one odd fact
+  of its page as its one act in the fight; soldiers and famous numbers stay beside them.
+
+### 5.154 A room says what it is before one acts (2026-12-24)
+
+> the question mark areas, do they need to be done in one turn? Or is that just if I don't wake them up I just go by?
+
+- A room with a rule of its own says it on the button that ends the turn: what walking on costs
+  (nothing), what shutting the door takes home, and who still hits.
+
+### 5.155 The site: free hosting for the games' files (2026-12-24)
+
+> do I have to play for cloudflare? If it's free hosting I'll 100% take it!
+
+> well can you do it without providing a credit card number! If so do it.
+
+- Static files of the games may come from Cloudflare's free hosting, as long as no card is asked for.
+
+### 5.156 The Beast: most enemies are SCPs, a few are people (2026-12-24)
+
+> Oh man I like the new beast! All the secondary SCPs generally sound good! I think it's good to have a few foundation personnel around but I would like more of the enemies to be SCPs
+
+- In every act at least three of four enemies one meets are SCPs, and at most one or two rooms hold
+  people alone. At most eight kinds of people stay in the whole game (the guard with the net for
+  certain), and they are best where they deal with an SCP in the same room.
+- The good rules of the people who go find an SCP that does just that by its own page.

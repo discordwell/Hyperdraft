@@ -10,12 +10,15 @@ import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../pa
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
 import type { Coming } from "../stage/told.ts";
-import { CATCH_MS, COMES, GREAT as COMES_GREAT, HANGS, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow, pitOf } from "../stage/told.ts";
+import { CATCH_MS, COMES, GREAT as COMES_GREAT, HANGS, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, setsOut, moveBlow, pitOf } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { CUTS, PEARL, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS, WRITES, pearlsSeen } from "../pages/times.ts";
+import { ANSWERED } from "../pages/answered.ts";
+import { placeOf } from "../pages/answering.ts";
+import { isPaidBySight } from "../pages/paying.ts";
+import { CUTS, PAYS_MS, PEARL, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS, WRITES, pearlsSeen } from "../pages/times.ts";
 import { isCut, sideMs } from "../pages/more.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
@@ -298,10 +301,10 @@ const tierOf = (at: At): string | null => {
 const TURNED_MS = 300;
 /**
  * Pearls go one after another, each that is seen by itself (pages/goes.tsx), and what is over those in a handful after them.
- * What a won fight pays is heard as each comes to the purse.
+ * What a won fight pays is heard as each comes to the purse, and what she pays the dealer as each drops in with him.
  */
-function pearls(delta: number, won: boolean): Ask[] {
-  const n = pearlsSeen(delta), rest = Math.abs(delta) - n, first = won ? PEARL.after + PEARL.goes - TURNED_MS : 0;
+function pearls(delta: number, won: boolean, paid: boolean): Ask[] {
+  const n = pearlsSeen(delta), rest = Math.abs(delta) - n, first = won ? PEARL.after + PEARL.goes - TURNED_MS : paid ? PAYS_MS : 0;
   const out = Array.from({ length: n }, (_, k): Ask => ({ sound: delta > 0 ? "pearl.in" : "pearl.paid", after: first + PEARL.apart * k, rate: semitones((k * 5) % 7 / 3), gain: -0.6 * k }));
   // One or two more are hardly a handful.
   return rest > 0 ? [...out, { sound: "pearl.handful", after: first + PEARL.apart * n, gain: (delta > 0 ? 0 : -4) - (rest < 3 ? 5 : 0) }] : out;
@@ -333,7 +336,7 @@ const TRADED: Readonly<Record<Exclude<Told["glyph"], "gold">, { readonly pays: T
 };
 /** What her answer just did, while its page is still held; null anywhere else. */
 const tradeIn = (day: Block<GameEvent> | null, at: At): CameAt | null => (day?.label !== "mech" || at.level === "off" || died(at) ? null : ((at.obs as { readonly came?: CameAt | null } | null)?.came ?? null));
-function traded({ pays, gets }: CameAt): Ask[] {
+function traded({ id, label, pays, gets }: CameAt): Ask[] {
   const paid = sideMs({ pays }, "pays");
   const one = (x: Told, side: "pays" | "gets", there: number): Ask[] => {
     if (x.glyph === "gold") {
@@ -347,7 +350,9 @@ function traded({ pays, gets }: CameAt): Ask[] {
     const { sound, into = 0, rate = 1, gain = 0 }: Traded = x.glyph === "card" && x.card !== undefined && isJunk(x.card.id) ? { sound: "card.bad", into: 148 } : TRADED[x.glyph][side];
     return [{ sound, after: Math.max(0, Math.round(there - into / rate)), rate, gain }];
   };
-  return [...pays.flatMap((x) => one(x, "pays", TRADES.pays)), ...gets.flatMap((x) => one(x, "gets", paid + TRADES.gets))];
+  // And what it does to whoever and whatever is painted there.
+  const does = ANSWERED[id]?.answers[placeOf({ id, label })]?.heard ?? [];
+  return [...pays.flatMap((x) => one(x, "pays", TRADES.pays)), ...gets.flatMap((x) => one(x, "gets", paid + TRADES.gets)), ...does];
 }
 /** At a rest: what a night does, up to the next day. */
 const sleeps = (within: Within): boolean => within.some((b) => b.block === "day" && b.label === "offDuty");
@@ -364,8 +369,8 @@ function walkOn(at: At): Ask[] {
   const hush = tier === "boss" ? { dip: 14 } : tier === "elite" ? { dip: 8 } : {}, waits = COMES_GREAT.named + NAMED.from + NAMED.ms - COMES.from - step;
   const her = Array.from({ length: COMES.steps }, (_, k): Ask => ({ sound: foot, after: Math.round(COMES.from + step * (k + 1)), rate: k % 2 === 0 ? 1 : 0.94, gain: -2 * (k % 2), ...hush, ...(tier === "boss" && k === 0 ? { alone: Math.round(waits) } : {}) }));
   const down = (n: number, late: number): number[] => Array.from({ length: n }, (_, k) => Math.round(late + coming.from + coming.ms * LANDS(k, n, coming.heavy)));
-  const theirs = (fightOf(at.obs)?.enemies ?? []).filter((e) => foeOf(e.enemy).comes === undefined && !fromAbove(e.enemy) && beastOf(e.enemy).hangs === undefined).slice(0, 2).flatMap((e, i): Ask[] => {
-    const late = 40 * i, soft = STUFF[foeOf(e.enemy).on].sets === "sets.soft", gain = -4 * i;
+  const theirs = (fightOf(at.obs)?.enemies ?? []).filter((e) => foeOf(e.enemy).comes === undefined && !fromAbove(e.enemy) && beastOf(e.enemy).hangs === undefined).slice(0, 2).flatMap((e, i, all): Ask[] => {
+    const late = setsOut(i, all.slice(0, i).filter((x) => x.enemy === e.enemy).length), soft = STUFF[foeOf(e.enemy).on].sets === "sets.soft", gain = -4 * i;
     if (roleOf(e.enemy) === "boss") return down(coming.steps ?? 2, late).map((t, k) => ({ sound: "boss.step", after: t - STEP_MS, rate: 1 - 0.06 * k, gain, dip: 14 }));
     if (soft) return [{ sound: "sets.soft", after: coming.from + late + 200, gain }];
     if (roleOf(e.enemy) === "elite") return down(coming.steps ?? 3, late).map((t, k) => ({ sound: foot, after: t, rate: 0.76 - 0.03 * (k % 2), gain }));
@@ -418,7 +423,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return at.before?.screen.view === "fence" ? [{ sound: "pen.strikes" }, DROPS] : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
-    case "gold": return overHim(at) ? [] : pearls(e.delta, inside(within, "encounterEnd") !== null);
+    case "gold": return overHim(at) ? [] : pearls(e.delta, inside(within, "encounterEnd") !== null, e.delta < 0 && kept(within, at) && isPaidBySight());
     case "mech": return own(e, within, at);
     case "arrived": {
       const foe = foeOf(e.def);

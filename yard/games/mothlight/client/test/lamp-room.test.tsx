@@ -13,7 +13,7 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { firstLine, heardIn, noteUnder, turned } from "../lamp-room.tsx";
+import { firstLine, heardIn, noteUnder, phoneLines, turned } from "../lamp-room.tsx";
 
 function room(form: "desk" | "phone"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
@@ -24,7 +24,7 @@ function room(form: "desk" | "phone"): string {
 
 it.each(["desk", "phone"] as const)("has one lantern of each choice lit, and all of them on the page: %s", (form) => {
   const html = room(form), groups = html.split('role="radiogroup"').slice(1);
-  expect(groups).toHaveLength(4);
+  expect(groups).toHaveLength(5);
   for (const group of groups) expect(group.match(/aria-checked="true"/g)).toHaveLength(1);
   const wide = form === "desk" ? 1728 : 844 - 280;
   for (const group of groups) {
@@ -50,4 +50,12 @@ it("takes a choice more, as a browser that can fill the screen has: a phone's tw
   expect(noteUnder(1000, 200, 1728)).toEqual({ left: -70, right: -70 });
   // A group that ends 40 before the page's edge: its note ends 30 before it, and is as wide as it was.
   expect(noteUnder(1488, 200, 1728)).toEqual({ left: -130, right: -10 });
+});
+
+// The shell's lead, 2026-12-24: at 712 by 300 the names of the second line stood on the words of the first.
+it.each([300, 320, 335, 336, 360, 390, 430])("keeps a phone's two lines of lanterns off one another and off the note: %i high", (h) => {
+  const { form, first, second } = phoneLines(h), words = form.thread + form.lamp * 1.28 + 17, note = h - 80 - 32;
+  expect(first + form.head).toBeGreaterThanOrEqual(4);
+  expect(second + form.head).toBeGreaterThanOrEqual(first + words);
+  expect(second + form.low + words).toBeLessThanOrEqual(note + 1);
 });

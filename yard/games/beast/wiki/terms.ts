@@ -133,11 +133,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   amp: NONE,
   megaphone: { later: [T.fright], reads: [T.hype] },
   louder: NONE,
-  reveal: scare(T.hype),
   cooldown: { makes: [T.block], reads: [T.hype] },
   doubleHype: { makes: [T.hype], reads: [T.hype] },
   scareByNoise: scare(T.loud),
-  barsByNoise: { makes: [T.bars], reads: [T.loud] },
   double: { makes: [T.bars], reads: [T.bars] },
   rattle: scare(T.bars),
   blockByBars: { makes: [T.block], reads: [T.bars] },
@@ -152,7 +150,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // The pool's words (mechanics/types.ts POOL_WORDS), by family.
   jitter: { makes: [T.jittery] },
   jitterLoose: { makes: [T.jittery] },
-  starLoose: { makes: [T.starstruck], on: "foes", ways: ["puts", "adds"] },
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
   uncount: { reads: [T.cornered, T.counted] },
@@ -181,6 +178,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudAsTop: NONE,
   // All the Loud of the cards before it, on everything.
   saves: scare(T.loud),
+  // The noise of the cards after it, as bars.
+  wall: { later: [T.bars], reads: [T.loud] },
   creep: CREEP,
   creepLoose: CREEP,
   eitherSide: { makes: [T.creeped], reads: [T.push] },
@@ -205,7 +204,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hypeByHeads: { makes: [T.hype], reads: [T.guest] },
   barsByHeads: { makes: [T.bars], reads: [T.guest] },
   barsOnRun: { later: [T.bars], reads: [T.push] },
-  scareByHeads: scare(T.guest),
   scareClass: scare(T.cls),
   passOn: scare(T.fright),
   passBoth: scare(T.fright),
@@ -231,11 +229,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   soothe: { reads: [T.panic, T.push] },
   sootheRoom: { reads: [T.panic, T.push] },
   edge: { reads: [T.fright] },
+  spareExact: { reads: [T.bars, T.push] },
   backIfCalm: { reads: [T.panic] },
-  spareTurn: NONE,
-  spareHalf: NONE,
-  cheapHold: NONE,
-  halfHold: NONE,
+  blockHolds: { reads: [T.block, T.push] },
   releaseOne: { reads: [T.push] },
   releaseNear: { reads: [T.push] },
   barsByOut: { makes: [T.bars], reads: [T.push] },
@@ -254,12 +250,12 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   jamLeast: { reads: [T.push] },
   scareByUsed: scare(T.used),
   barsByUsed: { makes: [T.bars], reads: [T.used] },
-  hypeByUsed: { makes: [T.hype], reads: [T.used] },
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
   blockByUsed: { makes: [T.block], reads: [T.used] },
   drawByGiven: NONE,
+  clearName: { makes: [T.used, T.block] },
   // Its Loud is by what it gives away, so its face's own is none: the noise lands all the same.
   scareByTurns: SCARE,
   scareFirst: SCARE,
@@ -273,13 +269,13 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   quietTwice: NONE,
   trade: NONE,
   drawTraded: NONE,
-  box: NONE,
   leftBack: NONE,
   takeBack: { reads: [T.loud] },
   takeBetter: { reads: [T.loud] },
   hypeByLeft: { later: [T.hype] },
   blockByLeft: { later: [T.block] },
   creepByQuiet: CREEP,
+  leftAlone: { reads: [T.fright] },
   // The next hit is one more card aimed at it: what answers it is the thing's Jittery and a trophy's, not the card's own.
   aimAgain: NONE,
   scareByAims: SCARE,
@@ -289,11 +285,15 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   prizeAllBack: { makes: [...SCARE.makes!, T.prize], reads: [T.intent] },
   scareByStars: scare(T.starstruck),
   unstarLoose: { reads: [T.starstruck] },
-  blockByLoose: { makes: [T.block], reads: [T.loose] },
+  scareByBlow: scare(T.intent),
+  pickDraw: { reads: [T.hype] },
+  pickUsed: { reads: [T.used] },
+  pickNew: NONE,
+  pickNewBetter: NONE,
 };
 
-/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, put one in the box. */
-const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "box"]);
+/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, name the cards to use up, pick one from a page. */
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "clearName", "pickDraw", "pickUsed", "pickNew", "pickNewBetter"]);
 const asksOf = (o: { readonly op: string; readonly ev?: string }): boolean => CHOICES.has(o.op === "mech" ? (o.ev ?? "") : o.op);
 
 /** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */
@@ -576,10 +576,21 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_grey": ["gray man"],
   "e:beast_shoes": ["SCP 966", "966"],
   "e:beast_bear": ["bear"],
+  "e:beast_tapper": ["SCP 650", "650"],
+  "e:beast_gold": ["SCP 738", "738"],
+  "e:beast_twin": ["SCP 303", "303", "doorman"],
+  "e:beast_old_wing": ["SCP 4975", "4975", "clicking"],
   "e:beast_a2_security": ["red hand", "alpha-1"],
+  "e:beast_a2_clerk": ["left hand", "omega-1"],
+  "e:beast_a2_typewriter": ["speaker", "loudspeaker", "savage beasts", "eta-11"],
+  "e:beast_a2_lab_rat": ["forget me nots", "syringe", "epsilon-7"],
+  "e:beast_a2_masked": ["flamethrower", "epsilon-9"],
+  "e:beast_a2_head": ["doctor gears", "gears"],
+  "e:beast_a2_vents": ["SCP 058", "058"],
+  "e:beast_a2_quiet": ["SCP 2521", "2521", "dots", "the dots"],
   "e:beast_a2_specimen": ["hazmat", "yellow suit", "beta-7"],
   "e:beast_a2_white": ["D 9341", "9341", "white room"],
-  "e:beast_a2_patient": ["patient"],
+  "e:beast_a2_patient": ["SCP 049 2", "049 2", "patient", "zombie"],
   "e:beast_a2_director": ["o5"],
   "e:beast_scp_173": ["SCP 173", "173", "statue"],
   "e:beast_scp_096": ["SCP 096", "096"],
@@ -591,6 +602,14 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_scp_106": ["SCP 106", "106"],
   "e:beast_a2_scp_1471": ["SCP 1471", "1471", "photo"],
   "e:beast_a2_scp_3199": ["SCP 3199", "3199", "egg", "eggs", "hatch"],
+  "e:beast_a3_crawler": ["mole rats", "zeta-9"],
+  "e:beast_a3_fence_walker": ["SCP 3008", "3008"],
+  "e:beast_a3_gate_guard": ["nu-7"],
+  "e:beast_a3_storm_arm": ["medic"],
+  "e:beast_a3_big_moth": ["angle grinders", "theta-90"],
+  "e:beast_a3_extra_dog": ["SCP 023", "023"],
+  "e:beast_a3_pole": ["SCP 076", "076"],
+  "e:beast_a3_runner": ["SCP 2662", "2662", "tentacles"],
 };
 
 export const terms: GameTerms = {
@@ -905,8 +924,8 @@ export const terms: GameTerms = {
       forms: ["forfeits?"],
       short: `What a lost dare costs: ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
       page: [
-        "It lands at the start of the next turn. When the door that lost the dare cleared the room, it lands as your next fight starts; in the run's last fight it lands at once, but never takes your last health.",
-        "Nothing forgives a forfeit. Stunt Mat halves it, rounded down.",
+        "It lands at the start of the next turn. When the door that lost the dare cleared the room, it lands as your next fight starts; in the run's last fight nothing is owed.",
+        "Nothing else forgives a forfeit. Stunt Mat halves it, rounded down.",
       ],
       rules: ["dare.step", "dare.lost", "dare.cleared"],
     }),

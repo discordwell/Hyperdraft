@@ -123,6 +123,13 @@ describe("Crowd Barrier", () => {
     const f = short(8, 3, 1);
     expect([endForecast(now(f))!.hype, cage(asShown(f, "hold").after).hype]).toEqual([2, 6]);
   });
+  it("pays only the bars that Brace Yourself's Block does not hold", () => {
+    const push = lineOf(foeFight([caged(BIG)]), 0).push;
+    const f = playIn(playIn(foeFight([caged(BIG), MID], ["brace", "crowd_barrier"], { bars: push - 9, before: (_es, c) => void (c.hype = 8) }), 0), 1);
+    expect(endForecast(now(f))).toMatchObject({ press: "burst", hold: 0, hype: 3 });
+    const end = asShown(f, "hold");
+    expect([end.does, cage(end.after).hype]).toEqual(["shut", 5]);
+  });
 });
 
 describe("Trick or Treat", () => {
@@ -201,6 +208,14 @@ describe("Force It Shut", () => {
     // One the bars do not hold is passed over for a smaller one behind it.
     expect(fits(force(row, push(keys[0]!) + push(keys[2]!)))).toEqual([2, 0]);
     expect(fits(force(row, push(keys[0]!) - 1))).not.toContain(2);
+  });
+  it("shuts in whom his Block holds beside the bars after Brace Yourself, and leaves him the Block", () => {
+    const row = keys.slice(0, 2).map((k) => caged(k)), bars = push(keys[0]!) - 4;
+    const bare = foeFight(row, ["brace", "final_round"], { bars }), braced = playIn(bare, 0);
+    expect(fits(bare)).not.toContain(0);
+    expect(fits(braced)).toEqual([0]);
+    const f = playIn(braced, 1);
+    expect([now(f).enc.enemies.map((e) => e.uid), cage(f).cells.length, now(f).enc.player.block]).toEqual([[f.things[1]], 1, 6]);
   });
   it("shuts those in and lets the others out with no burst, at half their nerve", () => {
     const row = keys.map((k) => caged(k, 1));

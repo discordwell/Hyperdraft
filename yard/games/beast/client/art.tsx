@@ -875,7 +875,7 @@ const camera: Drawn = (size) => {
   return svg(size, `<g transform="translate(120 0) scale(-1 1)">${stands + hood + body + lens}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
-/** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
+/** The front of Wait For It's box, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
 const cardBox: Drawn = (size) => {
   const flaps = inked("M8 12L0 2L13 2L20 12Z", PALETTE.creamLight, 2.4) + inked("M52 12L60 2L47 2L40 12Z", PALETTE.creamLight, 2.4);
   return svg(size, flaps + inked(box(8, 12, 44, 26), PALETTE.cream, 2.4) + flat(box(27, 13.2, 6, 5), PALETTE.creamLight), "-1 0 62 40", "xMidYMax meet");

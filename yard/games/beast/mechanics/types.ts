@@ -27,6 +27,7 @@
 
 import type { CardUid, EncSim, EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { AimsState } from "./cage/ops/aims.ts";
+import type { PicksState } from "./cage/ops/picks.ts";
 import type { BuildState } from "./cage/ops/build.ts";
 import type { CleanState } from "./cage/ops/clean.ts";
 import type { CrowdState } from "./cage/ops/crowd.ts";
@@ -263,9 +264,11 @@ export type CardData = {
  *   for each; B7). `star` (n 0): one more Starstruck on it (core status: its hits softer until it is caged; B6). `prize` (n 0): it holds a prize (core `hesitate`: it loses
  *   its next move).
  * - `scareByHype`: frighten it n for each Hype (Worth the Hype's reader; its floor is a `scare` before it).
- * - `scareByPush`: frighten it n percent of the push in the cage (Peer Pressure: 50).
+ * - `scareByPush`: frighten it n percent of what everything else here pushes with, loose and in the cage (Peer Pressure).
  * - `scareByStatuses`: frighten it n for each kind of mark on it (rules.ts `statusNames`).
  * - `doubleFright`: its Fright doubles (n 0; Double Take).
+ * - `louder`: for the rest of this turn it alone hears the noise of his cards, n times more (2026-12-24; Louder!; copies
+ *   on one thing add, with `amp` too, B3; `CageState.ear`).
  *
  * Not aimed:
  * - `loud`: the card's Loud number, last (2.3). `scareLoose`: frighten every loose thing n (Bump in the Night;
@@ -282,12 +285,10 @@ export type CardData = {
  *   in frightens every loose thing by n percent of its own nerve, 33 a third exactly; Everybody Back In 33, B12), `wild`
  *   (n: Hype +n for each thing a door shuts on; The Crowd Goes Wild), `amp` (every Loud number of 3 or more, or of
  *   n or more where n is above 0, counts once more for each copy; Make Some Noise!, B2).
- * - For this turn: `megaphone` (n 0; promise 16), `louder` (every Loud number counts n times more; copies add, with
- *   `amp` too; B3).
- * - Readers of Hype: `reveal` (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
+ * - For this turn: `megaphone` (n 0; promise 16).
+ * - Readers of Hype: `cooldown` (spend all Hype: n Block for each),
  *   `doubleHype` (n 0; Go Viral).
- * - Readers of this turn's Loud (8.2): `scareByNoise` (every loose thing n for each point; Echo),
- *   `barsByNoise` (n bars for each point; Wall of Sound).
+ * - Reader of this turn's Loud (8.2): `scareByNoise` (every loose thing n for each point; Echo).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
  *   percent of them; Rattle the Bars 50), `blockByBars` (a Block for every n bars up, which stay up;
  *   Behind the Bars).
@@ -308,8 +309,8 @@ export type BuiltCardEv =
   | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
   | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm" | "prizeAll"
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
-  | "reveal" | "cooldown" | "doubleHype"
-  | "scareByNoise" | "barsByNoise"
+  | "cooldown" | "doubleHype"
+  | "scareByNoise"
   | "double" | "rattle" | "blockByBars"
   | "barsByPush" | "drawByHeads" | "barsByClasses"
   | "runNow" | "shutNow" | "lockOne" | "dared";
@@ -318,8 +319,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm", "prizeAll",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
-  "reveal", "cooldown", "doubleHype",
-  "scareByNoise", "barsByNoise",
+  "cooldown", "doubleHype",
+  "scareByNoise",
   "double", "rattle", "blockByBars",
   "barsByPush", "drawByHeads", "barsByClasses",
   "runNow", "shutNow", "lockOne", "dared",
@@ -332,7 +333,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * its family's. Until its part builds it, a word parses and is checked like any other, and playing it throws "not built".
  *
  * - marks: Jittery (`jitter` n on it, `jitterLoose` n on every loose thing: each card aimed at it frightens it n more,
- *   once a card), Starstruck (`starLoose`; `scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
+ *   once a card), Starstruck (`scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
  *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
  * - show: On Camera (`onCamera` on it, `onCameraLoose` on every loose thing: each card whose Fright or Loud reaches it
@@ -347,7 +348,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (what its card
  *   frightens runs in, then the cage is calmed: Mic Drop), `loudAsTop` (its card is n
  *   times as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
- *   better face, 2026-12-22), `saves` (while he holds its card every other card he plays is quiet, and its card is louder by the
+ *   better face, 2026-12-22), `wall` (this turn the noise of his cards is not heard in the cage, and each puts up n bars
+ *   for each Loud; Wall of Sound, 2026-12-24), `saves` (while he holds its card every other card he plays is quiet, and its card is louder by the
  *   Loud each would have had; n 1: the cage does not hear it: Hold It In, 2026-12-24), `catcher` (n health lost where nobody is in the
  *   cage as the card lands: Stage Dive, 2026-12-24).
  * - dread: Creeped Out, Fright that lands again every turn (L122; synthesis 9.1): `creep` n on it, `creepLoose` n on
@@ -362,8 +364,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   ends on every loose thing no card of his has frightened this turn: Monster in the Vents, 2026-12-24).
  * - crowd: Special Guest (`guest` on it: in the cage it counts one more head, and never two), the heads readers
  *   (`blockByHeads`, `hypeByHeads`, `barsByHeads`: n for each head in the cage), `barsOnRun` (power: each runner puts up
- *   n percent of its push as bars), `scareByHeads` (aimed: n for each head in the cage; A3 r2),
- *   `scareClass` (n on it and on each loose thing of its class), `passOn` (the loose thing to its right takes the Fright
+ *   n percent of its push as bars), `scareClass` (n on it and on each loose thing of its class), `passOn` (the loose thing to its right takes the Fright
  *   it holds, and on down the row past each thing it brings to its nerve; A3 r2), `passBoth` (the same, both ways),
  *   `scareRun` (n on every loose thing, and again
  *   while that runs one in), `scareRunUp` (the same, harder each time), `scareByLoose` (every loose thing n for each loose
@@ -373,9 +374,9 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `stampede` (this turn, a cage that bursts frightens everything n percent of its whole push, to 1 short at most, and what got out makes no move),
  *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs), `runAgain` (the cage is calmed, and everything in it runs out and
  *   straight back in, n times).
- * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
- *   the bars it did need), `cheapHold` (a held
- *   door this turn costs n a bar), `halfHold` (1 for every n bars), `releaseOne` (the thing in the cage that pushes least
+ * - build: `spareExact` (the next door takes no bar where it needs every bar that is up, or all but n of them; No Bar
+ *   Wasted, 2026-12-24), `blockHolds` (this turn his Block holds the door beside his bars, and stays Block; Brace
+ *   Yourself, 2026-12-24), `releaseOne` (the thing in the cage that pushes least
  *   goes back out at half its nerve, not Cornered, and no burst; the fixer's F7), `releaseNear` (the same, n short of its
  *   nerve), `barsByOut` (n bars for each point the thing that went out pushed), `blockToBars` (n percent of his Block into bars, the Block falling by that much), `brawl` (the two things in the
  *   cage that push hardest fight: the weaker one's push off both this turn), `drawByCells` (a card, and n more for each cell shut this fight), `barsByDrew` (n bars for each
@@ -387,8 +388,9 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   turn, only the hardest push in the cage counts, or only the weakest), `shutFit` (the door shuts now on as many as the bars hold, the hardest pushers
  *   first, and the rest get out at half their nerve and lose their next n moves).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
- *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
- *   n more; Down the Chute, 2026-12-22); `giveAll` (use up the hand); `giveaway` (power: each card used up
+ *   `barsByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
+ *   n more; Down the Chute, 2026-12-22); `clearName` (he picks a card of his hand: every card of that name is used up,
+ *   and gives n Block; Clear the Shelves, 2026-12-24); `giveAll` (use up the hand); `giveaway` (power: each card used up
  *   frightens every loose thing n).
  * - clean (2026-12-22): the clean break, a thing brought exactly to its nerve. What holds for the whole of its card, from
  *   Star Power's Fright to its run-in (`CardInfo.words`): `stopAtNerve` (no Fright takes a loose thing past its nerve),
@@ -400,31 +402,35 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   rest of this turn Fright on a loose thing stops 1 short of its nerve, and each thing that stops there loses its next
  *   move and puts up n bars). 2026-12-24: `backIfCalm` (where its thing runs in with no panic, n cards drawn and the card is back in his hand).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
- *   `barsNext`, `barsAfter`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `box`, `hypeByLeft`, `blockByLeft`, `leftBack`,
- *   `creepByQuiet`. 2026-12-24: `takeBack` (every card played this turn that lies in his discard pile comes back to his hand, and for
+ *   `barsNext`, `barsAfter`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `hypeByLeft`, `blockByLeft`, `leftBack`,
+ *   `creepByQuiet`, `leftAlone` (Cardboard Box). 2026-12-24: `takeBack` (every card played this turn that lies in his discard pile comes back to his hand, and for
  *   this fight each is Loud n more), `takeBetter` (the same, each made better too until the fight closes).
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
  *   `hypeByMarks` (Hype n for each kind of mark on it), `scareByLost` (n for each point `uncount` took off its hits),
  *   `prizeBack` and `prizeAllBack` (a prize, and as Fright all the move it takes would have hit him for),
- *   `scareByStars` (n on it for each Starstruck on any loose thing), `unstarLoose` (all of them off), `blockByLoose` (n
- *   Block for each loose thing).
+ *   `scareByStars` (n on it for each Starstruck on any loose thing), `unstarLoose` (all of them off),
+ *   `scareByBlow` (n times all the move it shows would hit him for; Boo!, 2026-12-24).
+ * - picks: cards chosen from a page (2026-12-24; ops/picks.ts says each): `pickDraw` (n Hype for each card taken from the draw
+ *   pile), `pickUsed` (as many as n cards used up this fight), `pickNew` (one of n cards he does not own, for this fight),
+ *   `pickNewBetter` (the same, made better).
  */
 export const POOL_WORDS = {
-  marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "uncount", "hushNext", "drawMore"],
+  marks: ["jitter", "jitterLoose", "scareByStar", "unstar", "uncount", "hushNext", "drawMore"],
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore", "trend", "hypeByHits", "hypeHolds"],
-  volume: ["mosh", "stack", "loudUp", "calmAfter", "loudAsTop", "saves", "catcher"],
+  volume: ["mosh", "stack", "loudUp", "calmAfter", "loudAsTop", "saves", "wall", "catcher"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise", "alone", "eitherSide"],
-  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "runAgain"],
+  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareClass", "passOn", "passBoth", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "runAgain"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
-  build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast", "shutFit"],
-  giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "takeBack", "takeBetter"],
-  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
+  build: ["spareExact", "blockHolds", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast", "shutFit"],
+  giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "clearName"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "leftAlone", "takeBack", "takeBetter"],
+  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "scareByBlow"],
+  picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
 export type FamilyId = keyof typeof POOL_WORDS;
-export const FAMILY_IDS: readonly FamilyId[] = ["marks", "show", "volume", "dread", "crowd", "clean", "build", "giveaway", "turn", "aims"];
+export const FAMILY_IDS: readonly FamilyId[] = ["marks", "show", "volume", "dread", "crowd", "clean", "build", "giveaway", "turn", "aims", "picks"];
 export type PoolCardEv = (typeof POOL_WORDS)[FamilyId][number];
 export const POOL_CARD_EVS: readonly PoolCardEv[] = FAMILY_IDS.flatMap((f): readonly PoolCardEv[] => POOL_WORDS[f]);
 
@@ -436,10 +442,10 @@ export const AIMED_EVS: readonly CageCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "jitter", "scareByStar", "unstar", "uncount", "onCamera", "premiere",
   "creep", "doubleCreep", "scareByCreep", "copyCreep", "guest", "scareClass", "passOn", "passBoth", "scareByUsed",
-  "scareByHeads", "scareByGuests",
+  "scareByGuests",
   "scareByTurns", "scareFirst", "scareByDrawn",
-  "aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars",
-  "backIfCalm", "swap", "swapNear", "payIn", "eitherSide",
+  "aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars", "scareByBlow",
+  "louder", "backIfCalm", "swap", "swapNear", "payIn", "eitherSide",
 ];
 /** The words whose count makes a card's own Loud (`CageState.loudAs`), its printed number the least it is: a card with one is a loud card, unless its n is 0. */
 export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop"]);
@@ -463,18 +469,19 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Fire Eater, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
+ * blow a turn later still. `throws` (the Doorman at the Chains, 2026-12-24): the lock that sprang open as this turn started
+ * hits him for n, whatever else has made the thing's hits harder or softer (foes/scp_2317.ts `throwLock`). `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
  * egg is one of them from then on (port.ts `layEgg`); their n is read by nobody.
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "throws" | "lays" | "hatches";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "throws", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "throws", "lays", "hatches"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betTight` n: the next door shuts, not held, with n bars to spare or fewer
@@ -499,13 +506,13 @@ export type ScalesCount =
   | "its Chills" | "Chills on what is loose" | "Fright on what is loose" | "the push of each runner"
   | "Starstruck on it" | "Hype a card gives" | "your Block" | "cards that put up bars"
   | "cards used up this fight"
-  // The cards round, 2026-12-22: Hype Man and Free Samples, Bodyguards, Encore; the turn family's; the aims family's;
+  // The cards round, 2026-12-22: Hype Man, Bodyguards, Encore; the turn family's; the aims family's;
   // Part 2e's readers'.
   | "loose things" | "Hype you gain" | "each Trending before it" | "the loudest card this turn"
   | "turns before this one" | "cards played this turn" | "cards left in your hand" | "quiet cards this turn"
   | "aims at it this turn" | "points its hits lose" | "Starstruck on what is loose" | "what its move would have hit for"
   | "things that count as 2" | "cells shut this fight" | "things shut in this run"
-  | "the push of what is loose" | "the Loud of your other cards";
+  | "the push of what is loose" | "the Loud of your other cards" | "the push of everything else";
 export const SCALES_COUNTS: readonly ScalesCount[] = [
   "your Hype", "this turn's Loud", "loud cards of 3 or more", "your bars", "the push in the cage",
   "things in the cage", "things in the cage with no panic", "classes in the cage", "panic in the cage", "kinds of mark on it", "its Fright", "cards drawn this turn",
@@ -515,7 +522,7 @@ export const SCALES_COUNTS: readonly ScalesCount[] = [
   "turns before this one", "cards played this turn", "cards left in your hand", "quiet cards this turn",
   "aims at it this turn", "points its hits lose", "Starstruck on what is loose", "what its move would have hit for",
   "things that count as 2", "cells shut this fight", "things shut in this run",
-  "the push of what is loose", "the Loud of your other cards",
+  "the push of what is loose", "the Loud of your other cards", "the push of everything else",
 ];
 
 // ---- the cage's fight state and run state (2.4 to 2.9, 7, 12.2) ----------------------------------------------------
@@ -568,6 +575,7 @@ export type FamStates = {
   giveaway: GiveawayState;
   turn: TurnState;
   aims: AimsState;
+  picks: PicksState;
   trophies: TrophyState;
   plain: PlainState;
   dares: DaresCageState;
@@ -604,6 +612,13 @@ export type CageState = {
   noise: number;
   /** The times more every Loud number counts this turn (Louder!), and the Star Powers played: each set to 0 at the turn's start (B3, B4: copies add). */
   louder: number;
+  /**
+   * The one thing that hears the noise of his cards this turn, by uid (Louder!; this-turn.ts `hearsCards`). Absent: they
+   * all do, a fight saved before 2026-12-24 with `louder` above 0 among them. Gone at the turn's start.
+   */
+  ear?: number;
+  /** What no card of his has frightened this turn does not hit him (Cardboard Box; this-turn.ts `leavesAlone`). Gone at the turn's start. */
+  leftAlone?: boolean;
   megaphone: number;
   powers: Powers;
   /**
@@ -865,8 +880,10 @@ export type CagePort = {
   readonly handSize: () => number;
   /** Use up every card of his hand but the kept ones (Empty the Warehouse): returns how many went. */
   readonly useUpHand: () => number;
-  /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`); the fight waits for him. */
-  readonly askHand: (ev: PoolCardEv, n: number) => void;
+  /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`), all n where he `must`; the fight waits for him. */
+  readonly askHand: (ev: PoolCardEv, n: number, must?: boolean) => void;
+  /** He takes cards from the page the word `ev` opens, one at a time (core `beginPick`; ops/picks.ts); the fight waits for him. */
+  readonly askPick: (ev: PoolCardEv, n: number) => void;
   /** A thing shows another of its moves, by name, and makes that one at its turn (core `showMove`). */
   readonly showMove: (uid: number, move: string) => void;
   /** One of `pool`, at random on a stream of its own (core `rngKeys.calls`): what a thing calls for in the `round` of its asking. */
@@ -1000,8 +1017,12 @@ export type FoeState = {
   egg?: true;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
-  /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
-  chains?: { readonly off: number; readonly of: number; readonly each: number };
+  /**
+   * The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each.
+   * `sprung`: which of them came off as this turn started, counted from 0, null for none; absent in a fight saved before
+   * its lock was thrown. `thrown`: whose locks the Doorman has thrown.
+   */
+  chains?: { readonly off: number; readonly of: number; readonly each: number; readonly sprung?: number | null; readonly thrown?: readonly number[] };
   /** The fire he feeds with his cards (cage/foes/gate_fire.ts), from his first turn with it on. */
   fire?: Fire;
   /** It slips a door in this room (`CaseData.slips`). */
@@ -1069,6 +1090,7 @@ export const ACT_KINDS = [
   "hatches",
   "learns",
   "chainOff",
+  "throws",
   "leans",
   "breaksIn",
 ] as const;

@@ -1,6 +1,7 @@
 // How the pages between fights look (shore.tsx, pages/). Sizes are in `--u`, a design px of a page 900 high, with a floor
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { fires } from "../skin-sprites.ts";
 import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
@@ -37,7 +38,7 @@ body .deal-card .card-kind { font-size: 11.6px; height: 14px; line-height: 14px;
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
-body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 16px; }
+body .tip { padding: 10px 14px !important; --fs-sm: ${asText(16)}; --fs-xs: ${asText(16)}; }
 body .tip :is([data-tip-hold-key], [data-tip-hold-mouse]) { font-size: 16px !important; }
 body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
 body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; font-weight: 700; }
@@ -127,6 +128,15 @@ ${cornerStyle}
 @keyframes moth-y { from { transform: translateY(calc(var(--r) * -0.62)) rotate(-24deg); } to { transform: translateY(calc(var(--r) * 0.5)) rotate(22deg); } }
 @keyframes moth-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 
+/* What a fight paid, as things (spoils.ts) */
+.spoil, .spoil > div { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.spoil { z-index: 4; }
+.spoil i { position: absolute; display: block; background-repeat: repeat-x; filter: drop-shadow(0 3px 5px rgba(${NIGHT}, 0.55)); }
+/* On the water it is dark under its near edge, and the moon lies on that. */
+.spoil[data-floats]::before { content: ""; position: absolute; left: ${u(-30, -16)}; top: ${u(2, 1)}; width: ${u(60, 32)}; height: ${u(17, 9)}; border-radius: 50%; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.8), rgba(${NIGHT}, 0)); }
+.spoil-ring { position: absolute; left: 0; top: 0; z-index: 3; border: 2px solid rgba(${MOON}, 0.55); border-top-color: rgba(${MOON}, 0.2); border-radius: 50%; pointer-events: none; }
+.spoil-sum { position: absolute; left: 0; top: 0; z-index: 14; width: 0; display: flex; justify-content: center; font-family: var(--font-display); font-size: ${u(34, 22)}; line-height: 1; white-space: nowrap; color: rgb(${LAMP}); text-shadow: 0 0 4px rgb(${NIGHT}), 0 0 10px rgb(${NIGHT}), 0 2px 3px rgb(${NIGHT}); pointer-events: none; }
+
 /* What a fight paid */
 .paid { display: flex; flex-direction: column; gap: ${u(12)}; align-items: center; }
 .paid-row { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 4)}; font-family: var(--font-display); font-size: ${u(26, 17)}; line-height: 1; white-space: nowrap; }
@@ -152,8 +162,15 @@ ${cornerStyle}
 .thing-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 17)}; line-height: 1.1; }
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 [data-leaving] [data-chosen] .thing-picture::after { opacity: 1; }
+/* A new run's lanterns are bodies on the sea itself (skin/wares.ts): the picture only keeps their place. */
+[data-modelled] .thing-picture > img, [data-modelled] .thing-picture::before, [data-modelled] .thing-picture::after { visibility: hidden; }
+/* The one taken flies over the map that comes, so there it is its picture again. */
+[data-leaving] [data-modelled] [data-chosen] .thing-picture > img, [data-leaving] [data-modelled] [data-chosen] .thing-picture::after { visibility: visible; animation: thing-drawn 130ms linear both; }
+@keyframes thing-drawn { from { opacity: 0; } }
+[data-modelled] .thing-words { position: relative; isolation: isolate; }
+[data-modelled] .thing-words::before { content: ""; position: absolute; z-index: -1; inset: ${u(-14, -8)} ${u(-34, -12)}; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); pointer-events: none; }
 @media (hover: hover) {
-  .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
+  .shore:not([data-unmoved]) .things:not([data-modelled]):has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
   .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
   .shore:not([data-unmoved]) .thing:hover .thing-picture::after { opacity: 1.6; }
 }
@@ -220,6 +237,8 @@ ${cornerStyle}
 .story-picture { position: absolute; inset: 0; animation: story-in 620ms ease-out both; }
 .story-picture:first-child { animation-delay: 210ms; }
 .story-picture > * { animation: story-nears 14s ease-out both; }
+.story-picture > .story-told { position: absolute; inset: 0; animation: none; }
+.story-told > canvas { display: block; width: 100%; height: 100%; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
 .story-shade, .story-row { animation: page-dark 420ms ease-in-out both; }
@@ -232,7 +251,8 @@ ${cornerStyle}
 .story-row > :last-child { justify-self: end; }
 .story button { text-transform: lowercase; padding: 0 28px; min-height: 50px; font-size: 21px; }
 .story button::first-letter { text-transform: uppercase; }
-.story-row [data-control="rules"] { align-self: center !important; width: 50px; min-width: 50px; height: 50px; padding: 0 !important; }
+.story-row [data-control="rules"] { padding: 0 ${u(24, 20)} !important; display: inline-block !important; font-size: 21px !important; }
+.story-row [data-control="rules"] > * { display: none !important; }
 .story[data-still] * { animation: none !important; }
 @keyframes story-in { from { opacity: 0; } }
 @keyframes story-nears { from { scale: 1.05; } }
@@ -259,6 +279,10 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 2; }
 
 /* The Verger's lock on a card of the hand (locks.tsx). One that has sprung ends unseen, so that it is gone at once where nothing moves. */
+/* Who takes this card as the turn ends (marked.tsx) */
+.marked-card { position: absolute; z-index: 2; top: 0; translate: -50% -82%; display: grid; place-items: center; padding: 4px 9px; border-radius: 9px; color: rgb(${LAMP}); background: rgb(${NIGHT}); box-shadow: 0 0 0 2px rgb(${LAMP}), 0 3px 9px rgba(${NIGHT}, 0.8); pointer-events: none; animation: marked-comes 260ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.ph .marked-card { translate: -50% -58%; padding: 2px 5px; border-radius: 6px; box-shadow: 0 0 0 1px rgb(${LAMP}); }
+@keyframes marked-comes { from { opacity: 0; scale: 1.6; } }
 .lock { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: grid; grid-template-rows: 25% auto; justify-items: center; pointer-events: none; border-radius: 10px; background: rgba(46, 54, 80, 0.66); animation: lock-veil 260ms ease-out; }
 .lock-body { grid-row: 2; overflow: visible; filter: drop-shadow(0 2px 3px rgba(${NIGHT}, 0.7)); animation: lock-shut 300ms cubic-bezier(0.3, 1.6, 0.5, 1); }
 .lock text { font-family: var(--font-display); }

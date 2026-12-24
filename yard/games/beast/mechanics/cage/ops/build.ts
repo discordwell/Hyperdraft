@@ -2,12 +2,11 @@
 // the run's results/A3/r1/p1/contract.md; the cards round of 2026-12-22). P-build's file: the family's words, their acts,
 // words, worth and what they grow with, the state they keep, and the points of the cage's rules they act at.
 //
-// - `spareTurn` (No Bar Wasted): this turn, a door that shuts takes only the bars it needs (`barsLeft`), as Scaffolding
-//   does for the fight. A held door has used every bar. `spareHalf` n: it leaves n percent of the bars it did need too,
-//   a held door's among them.
-// - `cheapHold` n (Brace Yourself): this turn, holding the door costs n health a bar short (`holdPrice`), the lowest n of
-//   the turn. It sets the cage's own price a bar and leaves what a trophy does to it standing: Clown Car's twice is
-//   twice n. `halfHold` n: 1 health for every n bars short.
+// - `spareExact` n (No Bar Wasted, 2026-12-24): the next door that shuts on the cage takes no bar (`barsLeft`) where it needs
+//   every bar that is up, or all but n of them. A held door needs them all. It waits for that door past the turn's end, and is
+//   gone with it, whatever it took; a cell for one thing alone (A Hundred Days) takes no bars and is not that door.
+// - `blockHolds` (Brace Yourself, 2026-12-24): this turn, his Block holds the door beside his bars, all he has as the door
+//   shuts, and it stays Block. It is no bar that stands (rules.ts `besideOf`), and a second one adds nothing.
 // - `releaseOne` (Not You; the fixer's F7): the thing in the cage that pushes least, the first in on a tie, goes back
 //   out at half its nerve, its panic gone. It is not Cornered and its escapes do not rise; it is no burst, so no trophy
 //   that hears a burst hears it. The card's own Loud step finds it at half its nerve, so it stays out until a card
@@ -51,11 +50,11 @@ import { acts, at, famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.build`): what this turn's cards set, and what stays for the fight. */
 export type BuildState = {
-  /** No Bar Wasted played this turn (0: none): a door that shuts this turn takes only the bars it needs. */
-  spare: number;
-  /** The share of the bars it needs that a door leaves up this turn, in percent (0: none; No Bar Wasted's better face). */
-  half: number;
-  /** The lowest held-door price a bar short set this turn (0: none); a half where it is 1 health for every 2 bars. */
+  /** No Bar Wasted waits for the next door: the bars that may be up past what that door needs for it to take none. Absent: it does not wait. */
+  exact?: number;
+  /** Brace Yourself was played this turn: his Block holds the door too. Absent: it does not. */
+  braced?: true;
+  /** The lowest held-door price a bar short now (0: none), a half where it is 1 health for every 2 bars: what Brace Yourself set in a turn saved before 2026-12-24. */
   cheap: number;
   /** What a fight in the cage took off each thing's push this turn, by uid (Cage Match). */
   off: Record<string, number>;
@@ -79,7 +78,7 @@ export type BuildState = {
   shaken?: Record<string, number>;
 };
 
-const fresh = (): BuildState => ({ spare: 0, half: 0, cheap: 0, off: {}, drew: 0, out: 0, up: 0, caught: 0 });
+const fresh = (): BuildState => ({ cheap: 0, off: {}, drew: 0, out: 0, up: 0, caught: 0 });
 
 const stateOf = (s: CageState): BuildState => famOf(s, "build");
 
@@ -93,6 +92,9 @@ const thingsIn = (cells: readonly { readonly kinds: readonly string[] }[]): numb
 
 /** The percent of the push of what is loose that counts as bars this turn (Tug of War), 0 for none. */
 export const tugNow = (s: CageState): number => s.fam?.build?.tug ?? 0;
+
+/** Whether his Block holds this turn's door beside his bars (Brace Yourself). */
+export const bracedNow = (s: CageState): boolean => s.fam?.build?.braced === true;
 
 /** Whether this turn's door stays open where the bars hold (Foot in the Door). */
 export const ajarNow = (s: CageState): boolean => s.fam?.build?.ajar === true;
@@ -220,9 +222,6 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
   }
 }
 
-/** The lower of two prices a bar, 0 being none set. */
-const lowest = (a: number, b: number): number => (a === 0 ? b : Math.min(a, b));
-
 /** The cage as it stands once only `uids` and whoever is in there for good are left in it: the others loose, with no panic. */
 function only(s: CageState, port: CagePort, uids: readonly number[]): CageState {
   const outs = new Set(caged(s, port).flatMap((th) => (uids.includes(th.uid) ? [] : [th.uid])));
@@ -262,23 +261,13 @@ function shutFit(w: WordAct): void {
 function apply(ev: PoolCardEv, w: WordAct): void {
   const st = stateOf(w.s);
   switch (ev) {
-    case "spareTurn":
-      st.spare += 1;
-      w.port.emit("build:spare", 0);
+    case "spareExact":
+      st.exact = Math.max(st.exact ?? 0, w.n);
+      w.port.emit("build:exact", st.exact);
       return;
-    case "spareHalf":
-      st.half = Math.max(st.half, w.n);
-      w.port.emit("build:half", st.half);
-      return;
-    case "cheapHold":
-      if (w.n <= 0) return;
-      st.cheap = lowest(st.cheap, w.n);
-      w.port.emit("build:cheap", w.n);
-      return;
-    case "halfHold":
-      if (w.n <= 0) return;
-      st.cheap = lowest(st.cheap, 1 / w.n);
-      w.port.emit("build:halfHold", w.n);
+    case "blockHolds":
+      st.braced = true;
+      w.port.emit("build:braced", w.port.blockNow());
       return;
     case "releaseOne":
       return release(w, pickRelease(w.kit));
@@ -344,6 +333,12 @@ export function barsPut(p: { readonly s: CageState; readonly card: CardInfo | nu
 
 // ---- the points -------------------------------------------------------------------------------------------------------
 
+/** Whether a door with `bars` up and `push` in the cage needs every bar, or all but as many as No Bar Wasted lets be over. */
+const fits = (s: CageState, bars: number, push: number): boolean => {
+  const over = s.fam?.build?.exact;
+  return over !== undefined && bars - push <= over;
+};
+
 const points: Points = {
   init: ({ s, block }) => {
     stateOf(s).caught = thingsIn(block);
@@ -359,8 +354,6 @@ const points: Points = {
     delete st.waits;
     delete st.ajar;
     delete st.jam;
-    st.spare = 0;
-    st.half = 0;
     st.cheap = 0;
     st.off = {};
     delete st.tug;
@@ -368,13 +361,13 @@ const points: Points = {
     const still = Object.entries(st.shaken ?? {}).flatMap(([uid, n]) => (n > 1 ? [[uid, n - 1] as const] : []));
     delete st.shaken;
     if (still.length > 0) st.shaken = Object.fromEntries(still);
+    delete st.braced;
   },
-  // A door that keeps its surplus keeps all of it, and with No Bar Wasted's better face a share of what it did need too.
-  barsLeft: ({ s, held, push, before, left }) => {
-    const st = stateOf(s);
-    const spare = Math.max(0, before - push);
-    if (st.half > 0) return Math.max(left, spare + pct(before - spare, st.half));
-    return st.spare > 0 && !held ? Math.max(left, spare) : left;
+  barsLeft: ({ s, push, before, left }) => (fits(s, before, push) ? Math.max(left, before) : left),
+  door: ({ s, port, cell, mark }) => {
+    if (cell.hundred || s.fam?.build?.exact === undefined) return;
+    if (mark.kind === "door" && (mark.held || fits(s, mark.spare ?? 0, 0))) port.emit("build:noneTaken", 0);
+    delete s.fam.build.exact;
   },
   // Rounded down, as every "for every" of the cage's is; the hair is for a price that is a third.
   holdPrice: ({ s, ctx, price }) => {
@@ -399,14 +392,10 @@ const FOR_NEXT = "for next turn";
 function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string, said: Said): string {
   const num = q(() => "");
   switch (ev) {
-    case "spareTurn":
-      return "this turn, bars a door does not need stay up";
-    case "cheapHold":
-      return `this turn, holding the door costs ${num} health a bar`;
-    case "spareHalf":
-      return k === 50 ? "this turn, doors take only half the bars they need" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
-    case "halfHold":
-      return `this turn, holding the door costs 1 health for every ${num} bars short`;
+    case "spareExact":
+      return `if your next door needs every bar that is up${k === 0 ? "" : `, or all but ${num}`}, it takes none`;
+    case "blockHolds":
+      return "this turn, your Block holds the door too, and stays Block";
     case "releaseOne":
       return "whatever pushes least gets out, halfway to breaking";
     case "releaseNear":
@@ -450,14 +439,12 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
 function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "A thing";
   switch (ev) {
-    case "build:spare":
-      return "This turn, bars a door does not need stay up.";
-    case "build:cheap":
-      return `This turn, holding the door costs ${n} health for each bar short.`;
-    case "build:half":
-      return `This turn, bars a door does not need stay up, and so do ${n === 50 ? "half" : `${n}%`} of those it needs.`;
-    case "build:halfHold":
-      return `This turn, holding the door costs 1 health for every ${n} bars short.`;
+    case "build:exact":
+      return `If your next door needs every bar that is up${n === 0 ? "" : `, or all but ${n}`}, it takes none.`;
+    case "build:noneTaken":
+      return "No Bar Wasted: the door needed every bar, so it takes none.";
+    case "build:braced":
+      return `Your Block holds the door with your bars this turn: ${n} now.`;
     case "build:tug":
       return `This turn, the push of what is loose counts as bars at your door: ${n} now.`;
     case "build:ajar":
@@ -496,11 +483,12 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 /**
  * The fight a Build word's worth is sized on, beside the pack's own (value.ts `CardFight`): a thing's hit and the Block a
  * hand makes (the starter's Duck), the share of turns the cage is short as the door comes (value.ts `A_FIGHT`'s holds
- * and bursts over its doors), and the chance bars left standing hold a later door (value.ts `LATER`). `two` the share of
+ * and bursts over its doors), and the chance bars left standing hold a later door (value.ts `LATER`). `exact` the share of
+ * doors he brings to the very number of his bars, or holds; `two` the share of
  * cages with two in them or more; `loose` the things loose as a card lands; `cells` the cells shut by the middle of a fight, and
  * `caught` the things a run has shut in by the middle of it (counted: 19, 39 and 65 before the three bosses).
  */
-const FIGHT = { hit: 5, handBlock: 5, shortShare: 0.4, later: 0.5, turnsLeft: 2, two: 0.35, cells: 1, caught: 30, loose: 1.5 } as const;
+const FIGHT = { hit: 5, handBlock: 5, shortShare: 0.4, later: 0.5, exact: 0.4, turnsLeft: 2, two: 0.35, cells: 1, caught: 30, loose: 1.5 } as const;
 
 /**
  * A bar and a point of a thing's nerve at the leaf's price (value.ts `BAR`, `FOE_HP`). Not imported: value.ts loads the
@@ -515,17 +503,12 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   const bars = (x: number): number => BAR * Math.min(x, 2 * k.push);
   const price = CAGE_TUNING.doorPrice;
   switch (ev) {
-    // The bars a door this turn would take past its push, standing for a later door.
-    case "spareTurn":
-      return BAR * FIGHT.later * Math.max(0, 2 * k.bars - k.push);
-    // A held door this turn at n a bar in place of the door's price, on the turns the cage is short.
-    case "cheapHold":
-      return Math.max(0, price - n) * Math.ceil(k.push) * FIGHT.shortShare;
-    // As the plain one, and half the bars its push took.
-    case "spareHalf":
-      return BAR * FIGHT.later * (Math.max(0, 2 * k.bars - k.push) + (k.push * n) / 100);
-    case "halfHold":
-      return n > 0 ? (price - 1 / n) * Math.ceil(k.push) * FIGHT.shortShare : 0;
+    // The bars of a door brought to its number, standing for a later one.
+    case "spareExact":
+      return BAR * FIGHT.exact * (1 + n / 2) * k.push;
+    // The Block of a hand and the card's own stand as bars too, on the turns the cage is short.
+    case "blockHolds":
+      return FIGHT.shortShare * bars(2 * FIGHT.handBlock);
     // A short cage's least pusher out, so the door shuts on the rest: the bars its push would have cost, at the price.
     case "releaseOne":
       return k.caged * FIGHT.shortShare * k.push * price;
@@ -598,6 +581,7 @@ const grows: Family["grows"] = {
   barsByCaught: "things shut in this run",
   barsByCaughtAgain: ["things shut in this run", "cells shut this fight"],
   blockToBars: "your Block",
+  blockHolds: "your Block",
   barsUp: "cards that put up bars",
 };
 
@@ -624,6 +608,6 @@ export const build: Family = {
   shown: (s, _ctx, say) => {
     const st = s.fam?.build;
     if (st === undefined) return { fight: [], turn: [] };
-    return { fight: st.up > 0 ? [say("barsUp", st.up)] : [], turn: [...(st.ajar === true ? [say("ajar", 1)] : []), ...(st.jam === undefined ? [] : [say(st.jam === "least" ? "jamLeast" : "jam", 1)]), ...((st.tug ?? 0) > 0 ? [say("tug", st.tug!)] : []), ...(st.half > 0 ? [say("spareHalf", st.half)] : st.spare > 0 ? [say("spareTurn", 1)] : []), ...(st.cheap <= 0 ? [] : [st.cheap < 1 ? say("halfHold", Math.round(1 / st.cheap)) : say("cheapHold", st.cheap)])] };
+    return { fight: [...(st.up > 0 ? [say("barsUp", st.up)] : []), ...(st.exact === undefined ? [] : [say("spareExact", st.exact)])], turn: [...(st.ajar === true ? [say("ajar", 1)] : []), ...(st.jam === undefined ? [] : [say(st.jam === "least" ? "jamLeast" : "jam", 1)]), ...((st.tug ?? 0) > 0 ? [say("tug", st.tug!)] : []), ...(st.braced === true ? [say("blockHolds", 0)] : [])] };
   },
 };

@@ -203,7 +203,7 @@ export function cageCounts(): readonly CountDef[] {
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
       // A3 r2 (TT-9): Teleprompter, a trophy, draws with it. 2026-12-24: Crowd Barrier holds the door with it.
       says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, Block or cards, or hold the door with it.",
-      // Spent by The Big Reveal, Cool Down and Premiere Night, and at a held door under Crowd Barrier. Taken away, Worth the Hype, The Big Reveal and Star Power frighten less.
+      // Spent only by Cool Down and Premiere Night, and at a held door under Crowd Barrier. Taken away, Worth the Hype and Star Power frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },

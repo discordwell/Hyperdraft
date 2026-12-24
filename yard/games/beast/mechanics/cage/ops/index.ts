@@ -19,6 +19,7 @@ import { dread } from "./dread.ts";
 import type { Family, FoldCtx, PointCtx, Points, TrophyRule } from "./family.ts";
 import { giveaway } from "./giveaway.ts";
 import { marks } from "./marks.ts";
+import { picks } from "./picks.ts";
 import { show } from "./show.ts";
 import { turn } from "./turn.ts";
 import { volume } from "./volume.ts";
@@ -33,7 +34,7 @@ let byWord: ReadonlyMap<string, Family> | undefined;
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
   // `clean` stands before `build`: a thing There, There settled pushes half, and Cage Match takes its bars' push off that.
-  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, plain, dares, foes];
+  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, picks, trophies, plain, dares, foes];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }

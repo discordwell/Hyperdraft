@@ -196,13 +196,13 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([cageIn(after).inCage, cageIn(after).panic]).toEqual([[first], {}]);
     expect([moved(s, after, boss), moved(s, after, second)]).toEqual([0, 0]);
   },
-  // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage on its thing.
+  // 2026-12-24: the push of everything else here, on its thing.
   peer_pressure: (t) => {
     const { s, uid } = one("eyes", "peer_pressure", t, inCage([1, 0]));
     const eyes = thingAt(s, 0);
     const after = play(s, uid, eyes).state;
-    // One moth in the cage: one head.
-    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([num("peer_pressure", t, "scare") + num("peer_pressure", t, "scareByHeads") + loud("peer_pressure", t), {}]);
+    // The one D-Class beside it, in the cage, pushes 4.
+    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([(4 * num("peer_pressure", t, "scareByPush")) / 100 + loud("peer_pressure", t), {}]);
   },
   never_seen: (t) => {
     const { s, uid } = one("eyes", "never_seen", t, (es, c) => {
@@ -380,12 +380,11 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([cageIn(after).bars, cageIn(after).hype]).toEqual([0, 3]);
   },
   big_reveal: (t) => {
-    const { s, uid } = one("eyes", "big_reveal", t, (es, c) => {
-      c.hype = 2;
-      putIn(es, c, es.enc.enemies[1]!.uid);
-    });
-    const after = play(s, uid).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).panic, cageIn(after).hype]).toEqual([opt("big_reveal", t, "scareLoose") + 2 * num("big_reveal", t, "reveal") + loud("big_reveal", t), {}, 0]);
+    const price = num("big_reveal", t, "pickDraw");
+    const { s, uid } = one("eyes", "big_reveal", t, (_es, c) => void (c.hype = price + 1), { filler: 10 });
+    const open = play(s, uid).state, wanted = read(open).enc.piles.unseen.at(-1)!;
+    const after = act(open, `chooseCard:${wanted}`).state;
+    expect([cageIn(open).hype, cageIn(after).hype, read(after).enc.piles.hand.at(-1)!.uid]).toEqual([price + 1, 1, wanted]);
   },
   cool_down: (t) => {
     const { s, uid } = one("eyes", "cool_down", t, (_es, c) => void (c.hype = 2));
@@ -417,15 +416,18 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1))]).toEqual([n, n]);
   },
   wall_of_sound: (t) => {
-    const { s, uid } = one("eyes", "wall_of_sound", t, (_es, c) => void (c.noise = 4));
-    expect(cageIn(play(s, uid).state).bars).toBe(num("wall_of_sound", t, "bars") + 4 * num("wall_of_sound", t, "barsByNoise"));
+    const { s, uids } = opening("eyes", [["wall_of_sound", t], ["lights_out", 0]], inCage([1, 0]));
+    const after = play(play(s, uids[0]!).state, uids[1]!).state;
+    expect([cageIn(after).bars, moved(s, after, thingAt(s, 0)), cageIn(after).panic]).toEqual([num("wall_of_sound", t, "wall") * loud("lights_out", 0), loud("lights_out", 0), {}]);
   },
   louder: (t) => {
-    const { s, uids } = opening("eyes_alone", [["louder", t], ["hello", 0]]);
-    const after = play(s, uids[0]!).state;
-    expect(cageIn(after).louder).toBe(1 + t);
-    // Its Loud counts once more, or twice more on the better face; its Fright on every loose thing is no Loud (T5 r9).
-    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe((2 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"));
+    const { s, uids } = opening("eyes", [["louder", t], ["hello", 0]]);
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uids[0]!, eyes).state;
+    expect([cageIn(after).louder, cageIn(after).ear]).toEqual([2 + t, eyes]);
+    // It hears each Loud three times over, or four on the better face, and the D-Class none; Fright on every loose thing is no Loud (T5 r9).
+    const said = play(after, uids[1]!).state;
+    expect([moved(after, said, eyes), moved(after, said, moth)]).toEqual([(3 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"), num("hello", 0, "scareLoose")]);
   },
   encore: (t) => {
     const { s, uid } = one("eyes", "encore", t);
@@ -457,12 +459,9 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
 /** A3 r2 (judge-buildable 5): the pool's plain cards no test file named, played through the real step. */
 const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   cardboard_box: (t) => {
-    const { s, uid } = one("eyes", "cardboard_box", t, undefined, { filler: 10 });
-    const asked = play(s, uid).state;
-    const in1 = read(asked).enc.piles.hand[0]!.uid;
-    const once = act(asked, `chooseCard:${in1}`).state;
-    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
-    expect([cageIn(after).bars, hand(after), boxed(read(after))]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 - 1, [in1]]);
+    const { s, uid } = one("eyes", "cardboard_box", t);
+    const after = play(s, uid).state;
+    expect([cageIn(after).bars, cageIn(after).leftAlone, exhausted(after, uid), endTurn(after, "press").state.run.hp]).toEqual([5 * t, true, true, s.run.hp]);
   },
   // 2026-12-22: twice, or three times on its better face, then its Loud once (test/pool/aims.test.ts plays each hit).
   over_shoulder: (t) => {
@@ -570,10 +569,10 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
   });
 
   // T5 r5 triage F7: it frightened by all of it, a cash-in that kept half its fuel; a converter reads what it spends.
-  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by the half it spent, and what runs in frightens the rest", () => {
-    const { s, uids } = opening("eyes", [["big_reveal", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
+  it("Confetti Cannon: Cool Down spends half his Hype and gives Block by the half it spent", () => {
+    const { s, uids } = opening("eyes", [["cool_down", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, opt("big_reveal", 0, "scareLoose") + 2 * num("big_reveal", 0, "reveal") + loud("big_reveal", 0) + PLAIN.confetti.fright]);
+    expect([cageIn(after).hype, block(after) - block(s)]).toEqual([2, opt("cool_down", 0, "block") + 2 * num("cool_down", 0, "cooldown")]);
   });
 
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn (content.counts-explained).

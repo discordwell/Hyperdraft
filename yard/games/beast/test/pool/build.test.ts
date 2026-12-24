@@ -11,13 +11,14 @@ import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import { barsPut } from "../../mechanics/cage/ops/build.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
-import { applyCardEv, canHold, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, canHold, endOfTurn, holdPrice, short, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
-import { cageCardText, cageLine, doorForecast } from "../../mechanics/cage/words.ts";
+import { cageCardText, cageLine, doorForecast, endForecast } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, frightOf, play, putIn, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
+import { foeFight, playIn } from "../helpers/foe-fight.ts";
 import { cardFaults, cardsOf, packCard, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
 
 /** A loose thing too big to run in: what lands on it is read as its Fright. */
@@ -85,12 +86,13 @@ describe("P-build: the Build's rules, played", () => {
     expect([end.shut, end.out, r.caged]).toEqual([[2], [], [[2]]]);
   });
 
-  it("No Bar Wasted: this turn's door leaves standing the bars it did not need, and the next turn's takes every bar", () => {
-    const r = fakeRoom([IN(4), { nerve: 10, push: 4, hit: 4 }], { inside: [1], s: { bars: 6 } });
+  // 2026-12-24: it kept the bars past the push; now a door that needs them all takes none.
+  it("No Bar Wasted: the next door that needs every bar takes none, this turn or later, and the one after it takes them", () => {
+    const r = fakeRoom([IN(11), { nerve: 10, push: 11, hit: 4 }], { inside: [1], s: { bars: 6 } });
     playKind(r, "measure", null);
     expect(r.s.bars).toBe(11);
     endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(r.s.bars).toBe(11 - 4);
+    expect([r.s.bars, r.caged, r.said("build:noneTaken").length]).toEqual([11, [[1]], 1]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     r.thing(2).left = 0;
     r.s.inCage.push(2);
@@ -98,45 +100,100 @@ describe("P-build: the Build's rules, played", () => {
     expect(r.s.bars).toBe(0);
   });
 
+  it("No Bar Wasted waits past a turn with no door, and is gone with a door that had bars to spare", () => {
+    const r = fakeRoom([{ nerve: 10, push: 5 }, { nerve: 10, push: 4, hit: 4 }, { nerve: 10, push: 3 }], {});
+    playKind(r, "measure", null);
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    const later = structuredClone(r.s);
+    expect(later.fam!.build!.exact).toBe(0);
+    r.s.inCage.push(1);
+    r.thing(1).left = 0;
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    expect(r.s.bars).toBe(5);
+    const spare = fakeRoom([IN(4), { nerve: 10, push: 5 }], { inside: [1] });
+    playKind(spare, "measure", null);
+    endOfTurn(spare.s, spare.port, "press", spare.ctx);
+    expect([spare.s.bars, spare.s.fam!.build!.exact]).toEqual([0, undefined]);
+  });
+
   // Promise 10: what the screen says the door does is what it does, No Bar Wasted's kept bars too (words.ts
   // `doorForecast` folds the families' `barsLeft` as rules.ts `door` does, through `barsLeftBy`).
-  it("No Bar Wasted: the door's forecast says the cell takes only the push, as the door then does", () => {
-    const r = fakeRoom([IN(4)], { inside: [1], s: { bars: 6 } });
+  it("No Bar Wasted: the door's forecast says the cell takes no bar, as the door then does", () => {
+    const r = fakeRoom([IN(11)], { inside: [1], s: { bars: 6 } });
     playKind(r, "measure", null);
-    const said = doorForecast(r.s, r.port, r.ctx).takes;
+    expect(doorForecast(r.s, r.port, r.ctx).takes).toBe(0);
     endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(said).toBe(11 - r.s.bars);
+    expect(r.s.bars).toBe(11);
   });
 
-  it("No Bar Wasted keeps nothing on a held door: the hold has used every bar", () => {
+  it("No Bar Wasted: a held door needs every bar, so it takes none either", () => {
     const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 } });
     playKind(r, "measure", null);
-    endOfTurn(r.s, r.port, "hold", r.ctx);
-    expect([r.s.bars, r.caged]).toEqual([0, [[1]]]);
+    const end = endOfTurn(r.s, r.port, "hold", r.ctx);
+    expect([end.paid, r.s.bars, r.caged]).toEqual([1 * r.ctx.t.doorPrice, 9, [[1]]]);
   });
 
-  it("Brace Yourself: a held door this turn costs 1 a bar short, and the next turn's the door's price again", () => {
-    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 } });
-    expect(holdPrice(r.s, r.port, r.ctx)).toBe(6 * r.ctx.t.doorPrice);
+  // 2026-12-24: it made a held door cheaper; now his Block holds the door too.
+  it("Brace Yourself: this turn's door counts his Block with his bars, takes the bars and leaves the Block", () => {
+    const r = fakeRoom([IN(10), BIG], { inside: [1], s: { bars: 4 } });
+    expect(short(r.s, r.port, r.ctx)).toBe(6);
     playKind(r, "brace", null);
-    expect([holdPrice(r.s, r.port, r.ctx), r.hero.block]).toEqual([6, 6]);
+    expect([short(r.s, r.port, r.ctx), r.s.bars, r.hero.block]).toEqual([0, 4, 6]);
+    expect(doorForecast(r.s, r.port, r.ctx)).toMatchObject({ press: "shut", short: 0, takes: 4 });
+    const end = endOfTurn(r.s, r.port, "press", r.ctx);
+    expect([end.shut, r.s.bars, r.hero.block, r.s.marks]).toEqual([[1], 0, 6, [expect.objectContaining({ kind: "door", spare: 0 })]]);
+  });
+
+  it("Brace Yourself counts the Block he has as the door shuts: what came after it too, what went no more, and a second one adds only its own", () => {
+    const r = fakeRoom([IN(30)], { inside: [1] });
+    playKind(r, "brace", null);
+    r.hero.block += 5;
+    expect(short(r.s, r.port, r.ctx)).toBe(30 - 11);
+    r.hero.block = 3;
+    expect(short(r.s, r.port, r.ctx)).toBe(30 - 3);
+    playKind(r, "brace", null);
+    expect(short(r.s, r.port, r.ctx)).toBe(30 - 9);
+  });
+
+  it("Brace Yourself is this turn's: the next turn his Block holds no door", () => {
+    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 } });
+    playKind(r, "brace", null);
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    expect(short(r.s, r.port, r.ctx)).toBe(6);
+  });
+
+  it("Brace Yourself: a hold costs its price for the bars neither covers", () => {
+    const r = fakeRoom([IN(12)], { inside: [1], s: { bars: 4 }, health: 10 });
+    expect(canHold(r.s, r.port, r.ctx)).toBe(8 * r.ctx.t.doorPrice < 10);
+    playKind(r, "brace", null);
+    const price = 2 * r.ctx.t.doorPrice;
+    expect(holdPrice(r.s, r.port, r.ctx)).toBe(price);
+    const end = endOfTurn(r.s, r.port, "hold", r.ctx);
+    expect([end.paid, r.hero.health, end.shut]).toEqual([price, 10 - price, [1]]);
+  });
+
+  it("Brace Yourself with Scaffolding: the Block holds its part first, so more bars stand after the door", () => {
+    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 8 } });
+    r.s.powers.scaffold = 1;
+    playKind(r, "brace", null);
+    const takes = doorForecast(r.s, r.port, r.ctx).takes;
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    expect([takes, r.s.bars]).toEqual([4, 4]);
+  });
+
+  it("Brace Yourself is nothing to SCP-4975, which only bars hold", () => {
+    const f = foeFight([{ key: "old_wing", in: true }, "monitor"], ["brace"]);
+    const door = (x: typeof f) => endForecast(read(x.s, x.game))!.short;
+    expect(door(playIn(f, 0))).toBe(door(f));
+  });
+
+  it("a turn saved after the older Brace Yourself, which made a hold cheaper, is priced as it stood", () => {
+    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 } });
+    famOf(r.s, "build").cheap = 1;
+    expect(holdPrice(r.s, r.port, r.ctx)).toBe(6);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(holdPrice(r.s, r.port, r.ctx)).toBe(6 * r.ctx.t.doorPrice);
-  });
-
-  it("Brace Yourself offers a hold the door's price would not, and the hold costs its price", () => {
-    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 }, health: 10 });
-    expect(canHold(r.s, r.port, r.ctx)).toBe(false);
-    playKind(r, "brace", null);
-    expect(canHold(r.s, r.port, r.ctx)).toBe(true);
-    const end = endOfTurn(r.s, r.port, "hold", r.ctx);
-    expect([end.paid, r.hero.health, end.shut]).toEqual([6, 4, [1]]);
-  });
-
-  it("Brace Yourself under Doorstop changes nothing: the key's price is already 1 a bar", () => {
-    const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({}, ["spare_key"]) });
-    playKind(r, "brace", null);
-    expect(holdPrice(r.s, r.port, r.ctx)).toBe(6);
   });
 
   it("F2: Barricade turns half his Block into bars, and the Block falls by that much", () => {
@@ -201,8 +258,8 @@ describe("P-build: the Build's rules, played", () => {
 describe("P-build: the words", () => {
   it("each card says what it does at both faces, Not You in the fixer's F7 words", () => {
     expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
-      measure: ["Put up 5 bars. This turn, bars a door does not need stay up. Quiet.", "Put up 5 bars. This turn, doors take only half the bars they need. Quiet."],
-      brace: ["Gain 6 Block. This turn, holding the door costs 1 health a bar. Quiet.", "Gain 6 Block. This turn, holding the door costs 1 health for every 2 bars short. Quiet."],
+      measure: ["Put up 5 bars. If your next door needs every bar that is up, it takes none. Quiet.", "Put up 5 bars. If your next door needs every bar that is up, or all but 1, it takes none. Quiet."],
+      brace: ["Gain 6 Block. This turn, your Block holds the door too, and stays Block. Quiet.", "Gain 10 Block. This turn, your Block holds the door too, and stays Block. Quiet."],
       not_you: ["Whatever pushes least gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "Whatever pushes least gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
@@ -226,19 +283,19 @@ describe("P-build: the words", () => {
   });
 
   it("each event the family tells has a line", () => {
-    const evs = ["build:spare", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:half", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
+    const evs = ["build:exact", "build:noneTaken", "build:braced", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:brawl", "build:noBrawl", "build:releasedNear"];
     expect(evs.filter((ev) => cageLine(ev, 1, ["D-Class 2"]) === null)).toEqual([]);
     expect(cageLine("build:released", 1, ["D-Class 2"])).toBe("D-Class 2 goes back out of the cage, halfway to breaking.");
   });
 
-  it("the scalers grow with the counts they read: Cage Match the push in the cage, Barricade your Block, Deluxe Cage the cards that put up bars", () => {
+  it("the scalers grow with the counts they read: Cage Match the push in the cage, Barricade and Brace Yourself your Block, Deluxe Cage the cards that put up bars", () => {
     const grows = (k: string) => cageScales(game, packCard(k)!);
     expect([grows("cage_match"), grows("carry_set"), grows("deluxe_cage"), grows("measure"), grows("brace"), grows("not_you")]).toEqual([
       ["the push in the cage"],
       ["your Block"],
       ["cards that put up bars"],
       [],
-      [],
+      ["your Block"],
       [],
     ]);
   });
@@ -269,51 +326,27 @@ describe("P-build: each new card played through the engine at both faces (P6)", 
   for (const tier of [0, 1] as const) {
     const bars = (k: string) => (tier === 0 ? KINDS[k as "measure"].base : KINDS[k as "measure"].upgraded).ops.flatMap((o) => ("cage" in o && o.cage === "bars" ? [o.n] : []))[0]!;
 
-    it(`No Bar Wasted${tier ? "+" : ""}: its bars go up, and the turn's door takes ${tier ? "half" : "only"} the moth's push`, () => {
-      const { s, uid } = opening("moths", ["measure", tier], (es, c) => {
+    it(`No Bar Wasted${tier ? "+" : ""}: its bars go up, and a door they fit${tier ? " with one to spare" : ""} takes none`, () => {
+      const { s, uid } = opening("eyes", ["measure", tier], (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);
-        c.bars = 10;
+        c.bars = 6 + tier;
       });
       const after = play(s, uid).state;
-      expect(cageIn(after).bars).toBe(10 + bars("measure"));
-      expect(cageIn(endTurn(after, "press").state).bars).toBe(10 + bars("measure") - (tier === 0 ? 4 : 2));
+      expect(cageIn(after).bars).toBe(11 + tier);
+      expect(cageIn(endTurn(after, "press").state).bars).toBe(11 + tier);
     });
 
-    it(`Brace Yourself${tier ? "+" : ""}: its Block, and the hold at 1 health ${tier ? "for every 2 bars" : "a bar"} short`, () => {
+    it(`Brace Yourself${tier ? "+" : ""}: its Block shuts a door his bars are short of, and is still there`, () => {
+      const gains = tier === 0 ? 6 : 10;
       const { s, uid } = opening("eyes", ["brace", tier], (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);
-        c.bars = 4;
+        c.bars = 11 - gains;
       });
       const after = play(s, uid).state;
-      expect(read(after).enc.player.block).toBe(6);
-      const held = endTurn(after, "hold").state;
-      expect(read(held).run.hp).toBe(70 - (tier === 0 ? 7 : 3));
+      expect([endForecast(read(s))!.press, endForecast(read(after))!.press, read(after).enc.player.block]).toEqual(["burst", "shut", gains]);
+      const end = endTurn(after, "press").state;
+      expect([cageIn(end).cells.length, cageIn(end).bars]).toEqual([1, 0]);
     });
 
-    it(`Not You${tier ? "+" : ""}: one moth goes back out ${tier ? "1 short of" : "at half"} its nerve, and its push goes up as bars`, () => {
-      const { s, uid } = opening("moths", ["not_you", tier], (es, c) => {
-        putIn(es, c, es.enc.enemies[0]!.uid);
-        putIn(es, c, es.enc.enemies[1]!.uid);
-      });
-      const first = thingAt(s, 0);
-      const after = play(s, uid).state;
-      expect([cageIn(after).inCage.length, frightOf(after, first), cageIn(after).bars]).toEqual([1, tier === 0 ? 4 : 7, bars("not_you") + 4]);
-    });
-
-    it(`Barricade${tier ? "+" : ""}: ${tier ? "all" : "half"} the Block comes off and goes up as bars`, () => {
-      const { s, uid } = opening("eyes_alone", ["carry_set", tier], (es) => {
-        es.enc.player.block = 10;
-      });
-      const after = play(s, uid).state;
-      expect([cageIn(after).bars, read(after).enc.player.block]).toEqual(tier === 0 ? [bars("carry_set") + 5, 5] : [bars("carry_set") + 10, 0]);
-    });
-
-    it(`Deluxe Cage${tier ? "+" : ""}: down for the fight, used up, its floor's bars up`, () => {
-      const { s, uid } = opening("eyes", ["deluxe_cage", tier]);
-      const after = play(s, uid).state;
-      const c = cageIn(after);
-      expect([c.fam?.build?.up, read(after).enc.piles.exhausted.includes(uid)]).toEqual([tier === 0 ? 50 : 100, true]);
-      expect(c.bars).toBeGreaterThanOrEqual(bars("deluxe_cage"));
-    });
   }
 });

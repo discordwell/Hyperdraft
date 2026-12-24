@@ -1,4 +1,4 @@
-// Cardboard Box's box, and Wait For It's (2026-12-22): a card in it is in no pile of his and is not used up, and comes back to his hand as
+// Wait For It's box (2026-12-22): a card in it is in no pile of his and is not used up, and comes back to his hand as
 // his next turn starts, before the deal. Core keeps every card of a fight in one of its zones, so a boxed card lies in the
 // exhausted pile and the cage's state names it (ops/turn.ts `TurnState.box`): the screens are told by the module's
 // `standing`, and whatever counts the cards used up asks `usedUp`. A fight that ends with a card in the box ends as any
@@ -30,7 +30,7 @@ export function usedUp(es: EncSim): readonly CardUid[] {
 }
 
 /** The cage's words that count the cards used up this fight. */
-export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
+export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "scareLooseByUsed", "blockByUsed"]);
 
 /** How many cards of his hand the choice the fight waits on may still use up; 0 while it waits on none. */
 export function mayUse(es: EncSim): number {

@@ -22,7 +22,8 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
 import type { EndOffer, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { costTip, endLine } from "../cage.tsx";
+import { Battery } from "../battery.tsx";
+import { costTip, endLine, endShown, leftBy } from "../cage.tsx";
 
 const deck = ["duck", "duck", "duck", "duck", "duck"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
 const room = (key: string, difficulty: "regular" | "hard" = "hard"): GameState => encounterState(pack, { caseId: `beast_${key}` as CaseId, difficulty, soured: false, deck, relics: [], flags: [], hp: 70 } as never, 1);
@@ -171,6 +172,54 @@ describe("what an end of the turn costs", () => {
   });
 });
 
+// Regression (a strong player, 2026-12-24): a door held for 54 of his 58 health had the same small mark under it as one held for 4.
+describe("an end that takes half or more of his health", () => {
+  const SIZES = [[1728, 934], [844, 390]] as const;
+  const loud = (m: string, payload: string): boolean => new RegExp(`data-costs="${payload}"[^>]*data-takes-half=""`).test(m);
+  const battery = (m: string): string | null => /data-after-of="hero" data-after="([^"]*)"/.exec(m)?.[1] ?? null;
+  const costs = (s: GameState, payload: string): number => pressed(s).find((o) => o.payload === payload)!.costs;
+
+  it.each([["press", {}], ["hold", { caged: [1], bars: 2, block: 300 }]] as const)("has its price larger, and what is left on his battery with nothing pointed at, from half on (%s)", (payload, x) => {
+    const n = costs(given(moths, x), payload);
+    expect(n).toBeGreaterThan(1);
+    for (const [w, h] of SIZES) {
+      const at = (hp: number) => page(given(moths, { ...x, hp }), w, h);
+      const half = at(2 * n), less = at(2 * n + 1);
+      expect([loud(half, payload), battery(half)]).toEqual([true, String(n)]);
+      expect([loud(less, payload), battery(less)]).toEqual([false, null]);
+      // What stands there is what the press leaves him.
+      expect(end(given(moths, { ...x, hp: 2 * n }), payload).run.hp).toBe(n);
+    }
+  });
+
+  it("shows the health each end leaves him while its key is pointed at, whatever it takes", () => {
+    let priced = 0;
+    for (const [name, s] of SCENES)
+      for (const o of pressed(s)) {
+        const left = leftBy(endShown(pressed(s), s.run.hp, o.payload), s.run.hp);
+        expect([name, o.key, left?.hp]).toEqual([name, o.key, o.costs === 0 ? undefined : end(s, o.payload).run.hp]);
+        priced += o.costs > 0 ? 1 : 0;
+      }
+    expect(priced).toBeGreaterThan(5);
+  });
+
+  it("shows the dearer of two such ends, and with a key pointed at that one's alone", () => {
+    const ends = [{ payload: "press", costs: 30 }, { payload: "hold", costs: 54 }] as const;
+    expect([null, "press", "hold"].map((on) => endShown(ends, 58, on as "press" | null)?.costs)).toEqual([54, 30, 54]);
+    expect(endShown([{ payload: "press", costs: 0 }, ends[1]], 58, "press")).toBeNull();
+    expect(endShown([{ payload: "press", costs: 28 }], 58, null)).toBeNull();
+  });
+
+  it("is hollow on the battery for what goes, and beside its number for what stays", () => {
+    const plate = { figure: "hero", hp: 58, maxHp: 70, block: 0, owner: "hero", statuses: [], intent: null } as const;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const drawn = (after?: { readonly hp: number }): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Battery, { plate: { ...plate, ...(after === undefined ? {} : { after }) }, rect: { x: 0, y: 0, w: 260, h: 34 } })));
+    const text = (m: string): string => m.replace(/<style>[\s\S]*?<\/style>|<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").trim();
+    expect([text(drawn()), /data-hp-lost/.test(drawn())]).toEqual(["58/70", false]);
+    expect([text(drawn({ hp: 4 })), /data-hp-lost="(\d+)"/.exec(drawn({ hp: 4 }))?.[1]]).toEqual(["58 → 4", "54"]);
+  });
+});
+
 // As asked (2026-12-24): a dare that the turn's end would lose said its 7 health once it lay there, and nothing while it was
 // still in the air.
 describe("a dare this turn's end would lose", () => {
@@ -207,6 +256,9 @@ describe("a dare this turn's end would lose", () => {
     const up = page(s, w, h, uid), lies = page(s, w, h);
     expect([drawn(lies), drawn(up)]).toEqual([false, true]);
     expect(row(up, "press").text.endsWith(`−${then.costs}HEALTH`)).toBe(true);
+    // His battery goes by the price under the key: this one takes half of what he has, and the end without the card did not.
+    const few = page(edit(s, (es) => void (es.run.hp = 2 * then.costs), pack), w, h, uid);
+    expect(/data-after-of="hero" data-after="([^"]*)"/.exec(few)?.[1]).toBe(String(then.costs));
     // A card that takes no dare leaves the end as it is.
     const duck = Number(Object.entries(s.run.deck).find(([, c]) => c.card === kindId("duck"))![0]);
     expect(drawn(page(s, w, h, duck))).toBe(false);

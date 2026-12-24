@@ -190,7 +190,13 @@ const PLAYS: Readonly<Record<string, Play>> = {
   "card:triple_dog": cardOn("triple_dog", 0, false, null),
   "card:clear_shelves": cardOn("clear_shelves", 0, false, null),
   "card:give_away": cardOn("give_away", 0, false, null),
-  "card:bury_tape": cardOn("bury_tape", 0, false, null),
+  // Lost Episodes takes cards out of what is used up and goes there itself: read as its page closes, after it took one back.
+  "card:bury_tape": () => {
+    const s = edit(fight([["bury_tape", 1], "surprise", "duck"]), (es) => void es.enc.piles.exhausted.push(...es.enc.piles.hand.splice(1, 2).map((h) => h.uid)));
+    const open = act(s, legalActions(game, s).find((x) => x.key.startsWith("play:1"))!.key);
+    const took = act(open, legalActions(game, open).find((x) => x.key.startsWith("chooseCard:"))!.key);
+    return [readOf(took), readOf(act(took, "doneChoosing"))];
+  },
   // Force It Shut shuts the door on the front thing first, then its Loud 1 runs the Jumpy thing in past its nerve: read
   // against the same play under Indoor Voice, where a card of Loud 1 makes no noise.
   "card:final_round": () => {

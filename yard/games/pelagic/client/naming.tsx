@@ -21,7 +21,7 @@ import { RING_COMES } from "./hand.tsx";
 import { called } from "./meant.ts";
 import { Said, comesMs, goesMs, landed, saidRoom } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
-import { namesOf } from "./play.ts";
+import { eitherWay, namesOf } from "./play.ts";
 import type { TurnView } from "./shape.tsx";
 import { DROP } from "./shape.tsx";
 import { offerOf } from "./turn.tsx";
@@ -39,16 +39,19 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
   const from = useRef<{ readonly uid: number; readonly at: Pt } | null>(null);
   if (!waits(card) || name === null || stage === null) {
     from.current = null;
-    return null;
+    // Held over an empty place it would wait in, it is seen there.
+    if (card === null || name === null || card.seat === null || card.view.body === null) return null;
+    // Whole or young is asked once it is let go there (ways.tsx): it is seen, and no number says which.
+    return card.waits.length > 0 ? paleOf(card, card.view.body, name) : eitherWay(card.plays) && card.now.marked.length === 0 ? { ...paleOf(card, card.view.body, name), bare: true } : null;
   }
   const { uid } = card.now;
   if (from.current?.uid !== uid) {
     const slot = designRect(slotOf(uid));
     from.current = { uid, at: live.scene?.enterFrom ?? { x: (slot.x + slot.w / 2 - stage.x) / k, y: stage.h / k + 60 } };
   }
-  const { now, printed } = card.view.body!;
-  return { id: -1, name: called(card.view), art: figureOf("follower", name), plate: plateOf(printed, now, 0), goes: false, late: false, sleeps: false, from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
+  return { ...paleOf(card, card.view.body!, name), from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
 }
+const paleOf = (card: CardHeld, body: NonNullable<CardHeld["view"]["body"]>, name: string): Ghost => ({ id: -1, card: card.view.card, name: called(card.view), art: figureOf("follower", name), plate: plateOf(body.printed, body.now, 0), goes: false, late: false, fresh: false });
 
 /** The board with the one that waits on it. Over one it may name, the board has it already, with what comes of that. */
 export const withWaiter = (b: Board, waiter: Ghost | null): Board => (waiter === null || b.ghosts.some((g) => !g.late && g.art === waiter.art) ? b : { ...b, ghosts: [waiter, ...b.ghosts] });

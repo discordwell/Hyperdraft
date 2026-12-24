@@ -573,6 +573,17 @@ export function endRow(w: number, of: { readonly broken: number; readonly price:
   return { px: TEXT_LEAST, bars: false };
 }
 
+/** The most the price of an end that takes half or more of his health is written at, and what its colour has at each side. */
+const HALF = { px: 18, side: 5 } as const;
+/** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, the rare marks and the Hype; the bars lost are in the button's words. */
+export function halfRow(w: number, of: { readonly price: string; readonly rare: number; readonly hype?: readonly string[] }): { readonly px: number; readonly side: number } {
+  const marks = [...Array.from({ length: of.rare }, () => "2"), ...(of.hype ?? [])].reduce((n, x) => n + END_ROW.glyph + textW(x, TEXT_LEAST, "display") + END_ROW.gap, 0);
+  const room = w - 2 * HALF.side - marks;
+  let px: number = HALF.px;
+  while (px > TEXT_LEAST && textW(of.price, px, "display") > room) px--;
+  return { px, side: HALF.side };
+}
+
 /** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */
 export function captionHolds(band: Pick<Rect, "w" | "h">, beat: string): number | null {
   for (const px of [CAPTION_PX, 12, TEXT_LEAST]) {

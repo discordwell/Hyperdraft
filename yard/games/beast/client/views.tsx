@@ -38,6 +38,7 @@ import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/u
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -47,7 +48,8 @@ import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { SCENE_IN_MS, SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { SCENE_IN_MS, SCENE_ROWS, SceneFoot, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -81,6 +83,8 @@ import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
+import { listAsked } from "./card-now.ts";
+import { PickPage } from "./pick-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { RunCorner } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
@@ -174,7 +178,7 @@ export function usePurseWaits(m: Model): boolean {
  * Regression (the G2 verifier, 2026-12-17; LN294): the money stood on the bar's right, and the deck drawer, which opens
  * on the page's right, covered it at every size. The fight bar keeps it on its left too.
  */
-function Bar(props: Dressed) {
+function Bar(props: Dressed & { /** One of a won run's last pictures plays (`Ending`). */ readonly film?: boolean }) {
   const o = pageObs(props.model);
   if (o === null) return null;
   return (
@@ -199,7 +203,7 @@ function LastCorner(props: Dressed) {
   );
 }
 
-function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
+function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly film?: boolean }) {
   const { o } = props;
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
@@ -213,6 +217,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       act={chapterAct(props.model)}
       size={props.box.size}
       live={false}
+      film={props.film === true}
       plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null }}
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
@@ -617,6 +622,9 @@ export const takenWords = (b: BonusTaken): { readonly says: string; readonly tit
 /** A bonus's place on the reward page, offered or taken: the same height, so nothing over it moves as it is taken. A button's lines are of their own height, so the plate names it. */
 const BONUS_PLATE: CSSProperties = { lineHeight: "normal", display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, ...HOLDS, whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
 
+/** The prize money a bonus asks for, of its price in words ("this room's 20 prize money"). */
+export const bonusAsks = (b: Pick<BonusOffered, "price">): number => Number(/\d+/.exec(b.price)?.[0] ?? 0);
+
 function BonusWords(props: { readonly name: string; readonly says: string }) {
   return (
     <>
@@ -631,18 +639,34 @@ function BonusWords(props: { readonly name: string; readonly says: string }) {
   );
 }
 
+/** The room at a bonus's end for its price, and for the button that it becomes. */
+const BONUS_TAG = 124;
+
 /**
  * A room's bonus on its reward page (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up,
- * its name, and what it costs and pays, the whole the button that takes it. Taking it ends no choice: the card or the
- * trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain button reading "MECH".
+ * its name, what it pays, and its price. A press takes it up, and its price becomes the button that gives the prize money,
+ * in the price's own place (as asked, 2026-12-24: what costs something is done by that button alone). Taking it ends no
+ * choice: the card or the trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain
+ * button reading "MECH".
  */
-function BonusOffer(props: { readonly b: BonusOffered }) {
-  const b = props.b;
+function BonusOffer(props: { readonly b: BonusOffered; readonly taken: Taken }) {
+  const { b, taken } = props, at = `bonus:${b.name}`, up = taken.up === at, asks = bonusAsks(b);
   const tip = useTip(bonusTip(b));
+  const end: CSSProperties = { position: "absolute", right: 8, top: 0, bottom: 0, width: BONUS_TAG, display: "flex", alignItems: "center", justifyContent: "center" };
   return (
-    <ActionButton actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} style={BONUS_PLATE}>
-      <BonusWords name={b.name} says={`For ${b.price}${b.gives === null ? "" : `: ${b.gives}`}`} />
-    </ActionButton>
+    <span {...(b.k === null ? {} : taken.on(at))} style={{ position: "relative", display: "inline-flex", maxWidth: "100%", ...(up ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 2 } : {}) }}>
+      <ActionButton goods actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} label={`${b.name}. ${bonusTip(b).line}`} style={{ ...BONUS_PLATE, paddingRight: BONUS_TAG + 16 }}>
+        <BonusWords name={b.name} says={b.gives ?? ""} />
+        {!up && <span data-bonus-price="" style={end}><Price n={asks} /></span>}
+      </ActionButton>
+      {up && (
+        <span style={end}>
+          <ActionButton pays actionKey={b.k} control="give" tip={null} style={{ ...MAIN_FACE, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 0, minWidth: 0, height: 40, padding: "0 12px", whiteSpace: "nowrap" }}>
+            <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>GIVE <Price n={asks} /></span>
+          </ActionButton>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -897,7 +921,7 @@ function Reward(props: Dressed) {
   const o = pageObs(props.model);
   const head = rewardHeading(o);
   const shut = shutInOf(o);
-  const taken = bonusTaken(props.model);
+  const taken = bonusTaken(props.model), taking = useTaken(props.model.obs);
   // Whether a card is pointed at: the deck's own number says what it comes to with it.
   const [over, setOver] = useState(false);
   const healed = props.model.won?.healed ?? 0;
@@ -949,7 +973,7 @@ function Reward(props: Dressed) {
             <div data-region="bonus" className="row" style={{ ...ON_PICTURE, justifyContent: "center", gap: 10, flex: "none" }}>
               {taken !== null && <BonusDone b={taken} />}
               {parts.bonus.map((b) => (
-                <BonusOffer key={b.k ?? b.name} b={b} />
+                <BonusOffer key={b.k ?? b.name} b={b} taken={taking} />
               ))}
             </div>
           )}
@@ -1031,7 +1055,7 @@ function Shop(props: Dressed) {
   const [gone, setGone] = useState<Gone | null>(null);
   // The tray under the pointer, for what the deck comes to with its cards.
   const [over, setOver] = useState<string | null>(null);
-  // The first press on a tray takes it up, and only its BUY, or a second press on it, buys it (2026-12-23).
+  // A press on a tray takes it up, and only its BUY buys it (2026-12-23; 2026-12-24).
   const taken = useTaken(props.model.obs);
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
@@ -1156,7 +1180,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
           const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
           props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
         }}
-        twice
+        holds
         list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
         draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
       />
@@ -1207,8 +1231,8 @@ export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "
 /** The page's picture word, and what a card on it says a press does; Ruth's says what the card is now in its place. */
 export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; readonly press: string; readonly act: string; readonly says: (title: string) => string }>> = {
   upgrade: { glyph: "page", press: "Click it to see it made better.", act: "MAKE BETTER", says: (title) => title },
-  remove: { glyph: "gone", press: "Click it to take it out of your deck.", act: "TAKE OUT", says: (title) => `Take ${title} out of your deck` },
-  copy: { glyph: "deck", press: "Click it to take a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
+  remove: { glyph: "gone", press: "Click it to see it whole. The button there takes it out of your deck.", act: "TAKE OUT", says: (title) => `Take ${title} out of your deck` },
+  copy: { glyph: "deck", press: "Click it to see it whole. The button there gives you a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
 };
 
 /**
@@ -1490,11 +1514,15 @@ function GateCaught(props: { readonly o: BeastObs; readonly style?: CSSPropertie
   );
 }
 
+/** How tall a caption's row is, its words at `px` and 1.3 (Frame.tsx `rowsRoom`). They stand at --fs-lg, which is as large as the player has it. */
+const CAPTION_PX = 20;
+const captionRow = (px: number): number => px * 1.3 + 6;
+
 /**
- * What the scene window keeps under its picture, holding `rows` caption rows: the lines' room (Frame.tsx `rowsRoom`, a
- * row at --fs-lg 20 and 1.3, its padding and the gap between rows), its padding and gap, and the row of controls.
+ * What the scene window keeps under its picture, holding `rows` caption rows, each `row` tall: the lines' room (Frame.tsx
+ * `rowsRoom`), its padding and gap, and the row of controls.
  */
-const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 10 + 48;
+const endingFoot = (rows: number, row: number): number => Math.ceil(rows * row) + (rows - 1) * 6 + 26 + 10 + 48;
 
 /**
  * His block pinned up on the ending's last page (screens.json "Death and victory": "Under either, the run's own block:
@@ -1502,10 +1530,10 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; readonly lit: Lit }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; /** What the window keeps under its picture (`endingFoot`). */ readonly foot: number; readonly lit: Lit }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  const h = pinnedH(phone, props.rect, props.rows);
+  const h = pinnedH(phone, props.rect, props.foot);
   if (phone) return <PhonePinnedBlock block={props.block} h={h} lit={props.lit} />;
   return (
     <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
@@ -1515,7 +1543,7 @@ function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: 
 }
 
 /** How tall that card may be: no lower than the picture, and on a phone a card of its own. */
-const pinnedH = (phone: boolean, rect: Rect, rows: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - endingFoot(rows) - 2 * PAD));
+const pinnedH = (phone: boolean, rect: Rect, foot: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - foot - 2 * PAD));
 
 /** The room the line stands in: the wall of his block at night, a lamp over it. */
 const WALL_AT_NIGHT = `radial-gradient(ellipse 60% 150% at 50% 100%, ${DEEP_CELLS.steel} 0%, ${DEEP_CELLS.deep} 72%)`;
@@ -1525,8 +1553,8 @@ const NOBODY: BeastObs["block"] = [];
 /** About how much of a phone's window a scene's picture takes, until it is measured (the shell's PhoneScene). */
 const PHONE_PICTURE = 0.6;
 
-/** What a phone's window keeps under the tape: the report in two rows, and the row of controls. */
-const PHONE_TAPE_FOOT = 118;
+/** What a phone's window keeps under the tape: the report in two rows, each `row` tall, and the row of controls. */
+const phoneTapeFoot = (row: number): number => Math.ceil(2 * row) + 54;
 
 /** A lost run's report under its tape: a line under the other; on a phone two to a row, its window as wide as the fight's. */
 function LostLines(props: { readonly lines: readonly Said[]; readonly phone: boolean }) {
@@ -1576,6 +1604,8 @@ function Ending(props: Dressed) {
   // Every page keeps the room of the most lines any page says, so the picture holds still from page to page (Frame.tsx
   // `SceneWindow`, ask T7-scene-steady).
   const rows = Math.max(SCENE_ROWS, ...pages.map((p) => p.lines.length));
+  // Regression (every size of page, 2026-12-24): with the words at their largest the last of them stood under the ways on.
+  const said = captionRow(useTextPx()(CAPTION_PX)), belowPicture = endingFoot(rows, said);
   // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
@@ -1609,11 +1639,11 @@ function Ending(props: Dressed) {
   useCaughtPictures(won ? o.block : NOBODY);
   const blocked = last && o !== null && o.block.length > 0 && !backIn;
   // On a phone the picture has the whole of its window's height, or all of it over the tape's foot.
-  const footed = phone && tape !== null ? PHONE_TAPE_FOOT : 0, picture = { ...rect, h: rect.h - footed };
+  const footed = phone && tape !== null ? phoneTapeFoot(said) : 0, picture = { ...rect, h: rect.h - footed };
   // What his block's card may take of it: on a phone it ends over a contract that lies under it.
   const pinnable = { ...picture, h: picture.h - (phone && fresh !== null && tape === null ? PHONE_CONTRACT.h + PHONE_BLOCK.pad : 0) };
   // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
-  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, pinnable, rows)).shown : 0;
+  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, pinnable, belowPicture)).shown : 0;
   // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
   const lit = useLights(cells, (backIn || blocked) && (tape === null || tape.at === "halted"), last);
   // As tall as the lines' room, with the streak's row under it; on a phone the line stands in two rows beside the picture.
@@ -1622,9 +1652,9 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
-      {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
+      {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
-      {blocked && <PinnedBlock block={o.block} rect={pinnable} rows={rows} lit={lit} />}
+      {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
       {fresh !== null && !asked && (
         // Over the tape's room, whose empty cage and whose dark at its foot lay over it on a phone (2026-12-23).
         <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: PHONE_CONTRACT.h } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }) }} />
@@ -1632,7 +1662,9 @@ function Ending(props: Dressed) {
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
-  // The foot's left end stands clear of his money and his deck.
+  // The foot's left end stands clear of his money and his deck. Under the pictures of a won run it is the one of the films
+  // between the acts, SKIP and all, and none of that stands there (as asked, 2026-12-24).
+  const film = won && !last;
   const { deck } = corners(props.box.size), clear = phone ? 0 : deck.x + deck.w + 20 - rect.x - 16;
   // Under the deals and under the tape the ways on have the window's whole width, and stand in one row.
   const inRow = under || footed > 0;
@@ -1661,7 +1693,16 @@ function Ending(props: Dressed) {
     </span>
   );
   const onWall = wall === null ? null : <WallLine text={wall} size={wallPx} lit={lit} row={won} />;
-  const foot = (
+  const goesOn = (
+    <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? MAIN_FACE : aside) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+      CONTINUE
+    </TipButton>
+  );
+  const foot = film ? (
+    <SceneFoot n={n} of={pages.length} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pages.length - 1 } })}>
+      {goesOn}
+    </SceneFoot>
+  ) : (
     <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12, paddingLeft: clear }}>
       {last && under ? null : last ? (
         <>
@@ -1689,11 +1730,9 @@ function Ending(props: Dressed) {
               <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
             ))}
           </span>
-          <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
-            <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? MAIN_FACE : aside) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
-              CONTINUE
-            </TipButton>
-            {!won && again}
+          <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+            {goesOn}
+            {again}
           </span>
         </>
       )}
@@ -1701,9 +1740,9 @@ function Ending(props: Dressed) {
   );
   return (
     <div data-region="ending" {...(tape === null ? {} : { "data-tape-line": "" })} style={{ position: "absolute", inset: 0 }}>
-      <Bar {...props} dress={woundBack(props.dress, tape)} />
+      <Bar {...props} dress={woundBack(props.dress, tape)} film={film} />
       {tape !== null ? (
-        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : endingFoot(rows))} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
+        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : belowPicture)} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
           <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 26px 24px", zIndex: asked ? 4 : 1 }}>
             {/* On a phone the box of "Why did I lose?" lies over the half of them. */}
             <div data-scene-lines="" style={{ flex: 1, alignSelf: "stretch", minHeight: 0, display: "grid", placeItems: "center", ...(phone && asked ? { visibility: "hidden" } : {}) }}>{onWall ?? <LostLines lines={page.lines} phone={phone} />}</div>
@@ -1716,7 +1755,7 @@ function Ending(props: Dressed) {
         </SceneWindow>
       )}
       {tape !== null && <Shade ground={floorOf(tape.scene.backdrop).far} w={whole.w} words={phone ? PHONE.bar : HEAD} gap={!phone} />}
-      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : belowPicture + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <EndLine style={{ flex: "none", ...SAID_OVER, fontSize: 14 }} />
@@ -1731,7 +1770,7 @@ function Ending(props: Dressed) {
           <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: GLASS }}>{WON_WORDS}</span>
         </div>
       )}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + belowPicture + 20, height: CONTRACT_H }) }} />}
     </div>
   );
 }
@@ -2027,7 +2066,16 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     fight: (p) => {
       useCardsNext(p.model);
       useTapePictures(p.model);
-      return <Fight {...p} dress={dress} />;
+      const list = listAsked(p.model.obs);
+      // Under the page a card opens to pick from, the fight stands as it is, out of reach.
+      return (
+        <>
+          <div inert={list !== null} style={{ display: "contents" }}>
+            <Fight {...p} dress={dress} />
+          </div>
+          {list !== null && <PickPage model={p.model} list={list} top={p.box.form === "phone" ? PHONE.bar : 0} send={p.send} />}
+        </>
+      );
     },
     reward: inPlace(Reward, PhoneReward),
     rest: inPlace(RestPage, PhoneRest),

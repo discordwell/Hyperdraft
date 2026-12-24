@@ -43,7 +43,6 @@ const F = {
   lastOne: { ops: [["runNow", 0]], loud: 0 },
   lastTwo: { ops: [["runNow", 2]], loud: 0 },
   prize: { aimed: true, usedUp: true, ops: [["prize", 0]], loud: 1 },
-  wallOfSound: { ops: [["bars", 6], ["barsByNoise", 3]], loud: 0 },
   encore: { ops: [["draw", 1]], loud: 3 },
   previouslyOn: { aimed: true, ops: [["scare", 4], ["scareByDrawn", 3]], loud: 0 },
   creepyMask: { aimed: true, ops: [["scare", 4], ["spook", 0]], loud: 1 },
@@ -52,7 +51,6 @@ const F = {
   doubleTake: { aimed: true, ops: [["doubleFright", 0]], loud: 1 },
   rattle: { ops: [["rattle", 50]], loud: 0 },
   behind: { ops: [["blockByBars", 2]], loud: 0 },
-  bigReveal: { ops: [["reveal", 3]], loud: 0 },
   coolDown: { ops: [["cooldown", 3]], loud: 0 },
   unboxing: { aimed: true, ops: [["scare", 6], ["scareByHype", 3]], loud: 1 },
   airHorn: { ops: [["scareLoose", 3], ["scareByNoise", 4]], loud: 0 },
@@ -229,9 +227,6 @@ function promise17(apply: ApplyFn): void {
   const behind = fakeRoom([BIG], { s: { bars: 20 } });
   playFace(behind, F.behind, null, apply);
   expect([behind.hero.block, behind.s.bars]).toEqual([10, 20]);
-  const reveal = fakeRoom([BIG], { s: { hype: 6 } });
-  playFace(reveal, F.bigReveal, null, apply);
-  expect([reveal.s.hype, reveal.fright(1)]).toEqual([0, 18]);
   const cool = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(cool, F.coolDown, null, apply);
   expect([cool.s.hype, cool.hero.block]).toEqual([0, 18]);
@@ -536,30 +531,32 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect([r.s.spooked.filter((u) => u === 1).length, r.fright(1) - before]).toEqual([2, 9]);
   });
 
-  it("Louder! counts every Loud number once more the rest of the turn, its own among them, each copy once more again (B3), and the turn's start ends it", () => {
-    const r = fakeRoom([BIG]);
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
+  it("Louder! makes one thing hear every Loud number so many times more the rest of the turn, its own among them, copies on it adding (B3), and the turn's start ends it", () => {
+    const r = fakeRoom([BIG, BIG]);
+    const louder = (n: number): void => applyCardEv(r.s, r.port, "louder", n, 1, r.ctx);
+    const loud = (n: number): void => applyCardEv(r.s, r.port, "loud", n, null, r.ctx);
+    louder(1);
+    loud(1);
     expect(r.fright(1)).toBe(2);
-    applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
+    loud(5);
     expect(r.fright(1)).toBe(2 + 10);
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 15]);
+    louder(1);
+    loud(5);
+    expect([r.s.louder, r.fright(1), r.fright(2)]).toEqual([2, 12 + 15, 0]);
     turnStartRules(r.s, r.port, r.ctx, 2);
-    applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([0, 27 + 5]);
+    loud(5);
+    expect([r.s.louder, r.fright(1), r.fright(2)]).toEqual([0, 27 + 5, 5]);
   });
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
-  // before it. Its words now say "for the rest of this turn", and a card before it keeps what it landed: an Encore (Loud
-  // 3) then Louder! leaves the turn's Loud at 3.
+  // before it. A card before it keeps what it landed: an Encore (Loud 3) then
+  // Louder! leaves the turn's Loud at 3.
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
-    expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud lands once more");
+    applyCardEv(r.s, r.port, "louder", 2, 1, r.ctx);
+    expect([r.s.noise, r.fright(1)]).toEqual([3, 3]);
+    expect(cageOpText("louder", 2, () => "")).toBe("this turn, only this thing hears your noise, three times over");
   });
 
   it("every card adds its Loud to the turn's, once however often it lands; Make Some Noise! adds a landing to only those of 3 or more for each copy (B2); the turn's start empties it", () => {
@@ -578,13 +575,6 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(r.s.noise).toBe(0);
     expect(r.s.powers.amp).toBe(2);
-  });
-
-  it("Wall of Sound counts this turn's Loud: 6 and 3 for each", () => {
-    const r = fakeRoom([BIG]);
-    playFace(r, F.lightsOut, null);
-    playFace(r, F.wallOfSound, null);
-    expect(r.s.bars).toBe(6 + 3 * 5);
   });
 
   it("The Bullhorn lifts every loud card by 1 and no quiet one (2026-12-24); Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws on every card of Loud 3 or more (B8)", () => {
@@ -751,16 +741,16 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     expect(r.fright(1)).toBe(b + 5 + 1);
   });
 
-  it("Go Viral doubles Hype, Crowd Pleaser pays a dare, and Confetti Cannon spends half and The Big Reveal reads what it spent", () => {
+  it("Go Viral doubles Hype, Crowd Pleaser pays a dare, and Confetti Cannon spends half and Cool Down reads what it spent", () => {
     const r = fakeRoom([BIG], { s: { hype: 4 }, ctx: ctxOf({}, ["pleaser", "confetti"]) });
     applyCardEv(r.s, r.port, "doubleHype", 0, null, r.ctx);
     expect(r.s.hype).toBe(8);
     applyCardEv(r.s, r.port, "dared", 0, null, r.ctx);
     expect([r.s.dares, r.s.hype]).toEqual([1, 8 + T.pleaser]);
     const h = r.s.hype;
-    applyCardEv(r.s, r.port, "reveal", 3, null, r.ctx);
+    applyCardEv(r.s, r.port, "cooldown", 3, null, r.ctx);
     expect(r.s.hype).toBe(h - Math.floor(h / 2));
-    expect(r.fright(1)).toBe(3 * Math.floor(h / 2));
+    expect(r.hero.block).toBe(3 * Math.floor(h / 2));
   });
 
   it("promise 15, the rules' half: an aimed card finds a hider and its Loud alone does not", () => {
@@ -851,11 +841,11 @@ describe("corners the words leave to the rules", () => {
     expect(r.caged).toEqual([[1]]);
   });
 
-  it("frightening by half the push in the cage rounds a half up, as sim.py plays Peer Pressure: a push of 9 frightens 5", () => {
+  it("frightening by a share of what everything else pushes rounds down: by half again as much, a push of 9 frightens 13", () => {
     const r = fakeRoom([at(MOTH), at(GUARD), BIG], { inside: [1, 2] });
     expect(cagePush(r.s, r.port, r.ctx)).toBe(9);
-    applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
-    expect(r.fright(3)).toBe(5);
+    applyCardEv(r.s, r.port, "scareByPush", 150, 3, r.ctx);
+    expect(r.fright(3)).toBe(13);
   });
 
   it("Double Take doubles a thing's Fright with its panic: a moth Star Power took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {

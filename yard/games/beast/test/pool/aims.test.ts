@@ -76,7 +76,7 @@ describe("the aims family", () => {
   });
 
   it("each of its cards is worth more to the run's policy on its better face than on its plain one", () => {
-    for (const k of ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit", "free_samples"] as const) {
+    for (const k of ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit"] as const) {
       const [plain, better] = [cageCardWorth(game, kindId(k), false), cageCardWorth(game, kindId(k), true)];
       expect(plain, k).toBeGreaterThan(0);
       expect(better, k).toBeGreaterThan(plain);
@@ -272,14 +272,6 @@ describe("the marks", () => {
     expect([better.fright(1), events(better, "aims:noStars")]).toEqual([5 + 18 + 2 + 5 + 2, 1]);
   });
 
-  it("Free Samples' better face gains 3 Block for each loose thing, and none for what is in the cage", () => {
-    for (const tier of TIERS) {
-      const r = fakeRoom([BIG, BIG, { ...BIG, fright: 200 }], { inside: [3] });
-      on(r, "free_samples", null, tier);
-      expect([r.thing(1).stars, r.thing(2).stars, r.thing(3).stars, r.hero.block]).toEqual([1, 1, 0, tier * 6]);
-    }
-  });
-
   it("the word mark has its tip on every card that says it, and its page names every mark the rule counts", () => {
     const compiled = compileTerms(terms);
     const said = (text: string): boolean => findTerms(compiled, text).some((h) => h.term.id === T.mark);
@@ -413,12 +405,6 @@ describe("the number a count makes now is on the card's face in the hand", () =>
     expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(25);
   });
 
-  it("Free Samples' better face says its Block for what is loose, and gives that", () => {
-    const s = fight("mixed", [["free_samples", 1]], (es, c) => putIn(es, c, es.enc.enemies[2]!.uid));
-    expect(words(s, "free_samples")).toContain("Gain 3 Block for each loose thing (6 now).");
-    expect(read(cast(s, "free_samples")).enc.player.block).toBe(6);
-  });
-
   it("a count on the thing he has not aimed at yet says no number", () => {
     const s = fight("mixed", [["got_you", 1], "shout_out", ["lose_count", 1], ["prize", 1]], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
     for (const k of ["got_you", "shout_out", "lose_count", "prize"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
@@ -429,8 +415,42 @@ describe("the number a count makes now is on the card's face in the hand", () =>
 
 describe("no loop", () => {
   it("none of these cards draws, comes back to the hand or is free of its place, so each is one play a turn", () => {
-    for (const k of ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit", "free_samples"] as const) {
+    for (const k of ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit"] as const) {
       for (const f of [(KINDS[k] as Kind).base, (KINDS[k] as Kind).upgraded]) expect([k, f.ops.some((o) => "cage" in o && /draw|spareTurn/i.test(o.cage as string))]).toEqual([k, false]);
     }
+  });
+});
+
+// 2026-12-24: it counted its thing's Chills. The number is over the thing's head already.
+describe("Boo!: a thing is frightened by as much as it is about to hit him for", () => {
+  it("every hit of its move, twice that on the better face, and no other thing", () => {
+    for (const tier of TIERS) {
+      const r = room([{ nerve: 200, push: 5, hit: 4, times: 3 }, BIG]);
+      on(r, "boo", 1, tier);
+      expect([r.fright(1), r.fright(2)]).toEqual([(1 + tier) * 12, 0]);
+    }
+  });
+
+  it("nothing where it makes no hit, and says so", () => {
+    const r = room([{ nerve: 200, push: 5, hit: 0 }]);
+    on(r, "boo", 1);
+    expect([r.fright(1), events(r, "aims:noBlow")]).toEqual([0, 1]);
+  });
+
+  it("in a fight it is the number on the thing's sign: a move that hits, one that a prize took, and one he sees no number of", () => {
+    const f = foeFight(["monitor"], ["boo", "prize", "boo"]);
+    const him = f.things[0]!;
+    const { screen } = observe(f.game, f.s);
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const hits = (screen.enemies[0]!.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+    expect(hits).toBeGreaterThan(0);
+    const once = play(f.s, f.hand[0]!, him as EnemyUid, f.game).state;
+    expect(frightOf(once, him as EnemyUid, f.game)).toBe(hits);
+    const prized = play(once, f.hand[1]!, him as EnemyUid, f.game).state;
+    expect(frightOf(play(prized, f.hand[2]!, him as EnemyUid, f.game).state, him as EnemyUid, f.game)).toBe(frightOf(prized, him as EnemyUid, f.game));
+  });
+
+  it("says it", () => {
+    expect(([0, 1] as const).map((t) => face("boo", t))).toEqual(["Frighten a thing by as much as it is about to hit you for. Quiet.", "Frighten a thing by twice as much as it is about to hit you for. Quiet."]);
   });
 });

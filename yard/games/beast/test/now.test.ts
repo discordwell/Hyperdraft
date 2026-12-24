@@ -183,6 +183,6 @@ describe("every card's number is what playing it gives", () => {
         }
       }
   it("the cards that read Hype, noise, heads, panic and this turn all say one", () => {
-    expect([...said]).toEqual(expect.arrayContaining(["lean_on_it", "wait_for_it", "cold_spot", "wall_of_sound", "head_count", "go_viral"]));
+    expect([...said]).toEqual(expect.arrayContaining(["lean_on_it", "wait_for_it", "cold_spot", "head_count", "go_viral"]));
   });
 });

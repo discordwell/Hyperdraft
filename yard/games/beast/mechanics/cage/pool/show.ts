@@ -38,7 +38,7 @@ export const SHOW_KINDS = {
   like_sub: { name: "Like and Subscribe", group: "show", route: "show", role: "maker", aimed: false, rarity: "uncommon", base: face(2, c("onCameraLoose", 1)), upgraded: face(2, c("onCameraLoose", 1), c("hypeByLoose", 1)) },
   // A3 r1 (synthesis 5.4, d2 197): the bridge from the Volume, this turn's Loud as Hype. A3 r2 (judge-bold B18;
   // content.dud-census: +0.00, played on a quiet turn for 1 Hype and half a noise of 0): it stays in the hand until the
-  // loud turn, as Echo and Wall of Sound do, and reads all the noise. Beside Superfan the Show makes its own loud
+  // loud turn, as Echo does, and reads all the noise. Beside Superfan the Show makes its own loud
   // turns, and Going Live feeds Go Viral and Premiere Night from it (LN238: no card names that).
   // Its better face draws the card it holds the place of (LN88).
   // The cards round, 2026-12-22: its better face read one and a half times the noise, and two of them under the better
@@ -54,8 +54,8 @@ export const SHOW_KINDS = {
   go_viral: { name: "Go Viral", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(4, c("doubleHype")), upgraded: face(4, c("hype", 2), c("doubleHype")) },
   // A3 r1 (synthesis 5.4, d2 200): Hype now, and 2 Hype for each thing a door shuts on.
   crowd_wild: { name: "The Crowd Goes Wild", group: "show", route: "show", role: "maker", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("wild", 2), c("hype", 2)), upgraded: face(1, c("wild", 3), c("hype", 2)) },
-  // A3 r1 (synthesis 5.4, d2 201; the fixer's F2): a floor of Fright on every loose thing before the spend.
-  big_reveal: { name: "The Big Reveal", group: "show", route: "show", role: "converter", aimed: false, rarity: "rare", base: face(0, c("scareLoose", 4), c("reveal", 3)), upgraded: face(0, c("scareLoose", 4), c("reveal", 4)) },
+  // As asked, 2026-12-24: he looks through his draw pile and pays Hype for each card he takes.
+  big_reveal: { name: "The Big Reveal", group: "show", route: "show", role: "converter", aimed: false, rarity: "rare", base: face(0, c("pickDraw", 3)), upgraded: face(0, c("pickDraw", 2)) },
   // A3 r1 (synthesis 3, B4; d2 202): copies stack (P-rules' rule), and it draws a card.
   megaphone: { name: "Star Power", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(1, c("megaphone"), c("draw", 1)), upgraded: face(1, c("megaphone"), c("draw", 2)) },
   // 2026-12-22 (the cards round; B10 before it): the Show that guards itself without spending its count, as much Block as

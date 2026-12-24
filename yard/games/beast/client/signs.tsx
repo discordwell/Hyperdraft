@@ -17,7 +17,7 @@ import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
-import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
+import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works, ByName } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
@@ -479,24 +479,26 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
 };
 
 /**
- * The front Site Security's hand on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): his
- * hooked pole is round the gate's edge for as long as he is loose. With a card held that runs something in, the way he
- * throws the gate to, and over it that it shuts, or how many bars short it is.
+ * The front Site Security's hold on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): a
+ * hook sits on the gate's edge for as long as he is loose, on a line from the end of the catch pole he carries (staff.ts).
+ * With a card held that runs something in, the way he throws the gate to, and over it that it shuts, or how many bars short it is.
  */
 function HisDoor(props: { readonly t: Signed; /** His pole says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
-  // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
-  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.51, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.25, y: t.box.y + t.box.h * 0.42 };
-  const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
-  const hook = `C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
+  // Where his pole ends, and where it does with the net back over his head for a blow (skin/foe-acts.ts `cocks`), measured on the page.
+  const end = t.strikes === true ? { x: t.box.x + t.box.w * 0.284, y: t.box.y + t.box.h * 0.617 } : { x: t.box.x + t.box.w * 0.126, y: t.box.y + t.box.h * 0.69 };
+  const eye = { x: gate.x + 13 * u, y: gate.y - 9 * u };
+  // Slack in the middle, the longer the more: a line and no second pole.
+  const line = `M${end.x} ${end.y}Q${(end.x + eye.x) / 2} ${(end.y + eye.y) / 2 + Math.min(34 * u, Math.abs(end.x - eye.x) * 0.12)} ${eye.x} ${eye.y}`;
+  const hook = `M${eye.x} ${eye.y}C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
   const swing = `M${gate.x + 8 * u} ${foot}Q${(gate.x + post) / 2 + 10 * u} ${foot + 24 * u} ${post - 26 * u} ${foot + 6 * u}`;
   const swung = `M${post - 9 * u} ${foot - 9 * u}L${post - 28 * u} ${foot + 6 * u}L${post - 8 * u} ${foot + 17 * u}`;
-  const tip = { title: "His hand is on the door", line: "He shuts it as soon as your card is done, if anything is in the cage. With too few bars up, it walks straight out." };
-  const at = { x: Math.min(gate.x, fist.x) - 20 * u, y: Math.min(gate.y, fist.y) - 26 * u, w: Math.abs(fist.x - gate.x) + 46 * u, h: Math.abs(fist.y - gate.y) + 52 * u };
+  const tip = { title: "His hook is on the door", line: "He shuts it as soon as your card is done, if anything is in the cage. With too few bars up, it walks straight out." };
+  const at = { x: Math.min(gate.x, end.x) - 20 * u, y: Math.min(gate.y, end.y) - 26 * u, w: Math.abs(end.x - gate.x) + 46 * u, h: Math.abs(end.y - gate.y) + 60 * u };
   const words = does === null ? null : does.short === 0
     ? { title: `${t.x.name} shuts the door`, line: "Everything in the cage is shut in as soon as this card is done. The cell takes all your bars." }
     : { title: `${does.short} ${does.short === 1 ? "bar" : "bars"} short`, line: `${t.x.name} shuts the door as soon as this card is done, and everything in the cage walks straight out.` };
@@ -504,11 +506,12 @@ function HisDoor(props: { readonly t: Signed; /** His pole says what it is under
     <>
       <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2, pointerEvents: "none" }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <g dangerouslySetInnerHTML={{ __html: rod(pole + hook, 8 * u) }} />
-          {props.tips && <path d={pole + hook} fill="none" stroke="transparent" strokeWidth={22 * u} style={{ pointerEvents: "stroke" }} />}
-          <circle cx={fist.x} cy={fist.y} r={11 * u} fill="#8a5239" />
-          <circle cx={fist.x} cy={fist.y - 0.8 * u} r={10 * u} fill="#d99a72" />
-          <circle cx={fist.x - u} cy={fist.y - 3 * u} r={6.5 * u} fill="#FFC699" />
+          <g fill="none" strokeLinecap="round">
+            <path d={line} stroke={INK} strokeWidth={5 * u} />
+            <path d={line} stroke={PALETTE.steel} strokeWidth={2.6 * u} />
+          </g>
+          <g dangerouslySetInnerHTML={{ __html: rod(hook, 7 * u) }} />
+          {props.tips && <path d={line + hook} fill="none" stroke="transparent" strokeWidth={22 * u} style={{ pointerEvents: "stroke" }} />}
         </svg>
       </Said>
       {words !== null && does !== null && (
@@ -787,6 +790,25 @@ export function SeenMark() {
   return (
     <span {...tip} data-seen="" role="img" aria-label={SEEN_SAYS} className="display" style={slipOnCard(PALETTE.cream)}>
       <Glyph name="seen" size={20} />
+    </span>
+  );
+}
+/** What picking a card uses up while Clear the Shelves waits for his pick, in words. */
+export const allGoneTip = ({ cards, block }: ByName, name: string): { readonly title: string; readonly line: string } => ({
+  title: `Uses up ${cards === 1 ? "1 card" : `${cards} cards`}: ${block} Block`,
+  line: `Every ${name} in your hand, your draw pile and your discard pile, better ones too.`,
+});
+/** On a card of the hand, at its top edge, while Clear the Shelves waits for his pick: how many cards its name uses up, and the Block of them all. */
+export function AllGone(props: { readonly all: ByName; readonly name: string }) {
+  const { cards, block } = props.all;
+  const { title, line } = allGoneTip(props.all, props.name);
+  const tip = useTip({ title, line }, { focusable: false });
+  return (
+    <span {...tip} data-all-gone={cards} data-preview="" role="img" aria-label={`${props.name}: ${title}`} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="exhausted" size={16} />
+      {cards}
+      <Glyph name="block" size={16} style={{ marginLeft: 4 }} />
+      {block}
     </span>
   );
 }

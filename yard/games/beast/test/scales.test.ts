@@ -196,7 +196,7 @@ describe("breaks of the cage's statement and words", () => {
 
   it("break: a scaler's statement dropped (Peer Pressure states nothing), caught by the agreement example and by mechanic.scales-said", async () => {
     const dropped = planted({ scales: dropPeer });
-    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says things in the cage, states nothing", "Peer Pressure at tier 1: says things in the cage, states nothing"]);
+    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says the push of everything else, states nothing", "Peer Pressure at tier 1: says the push of everything else, states nothing"]);
     const v = await saidCheck.run(dropped, ctx);
     expect([v.state, v.faults?.map((f) => `${f.code} ${f.path}`)]).toEqual(["fail", [`mechanic.scales-missed cards.${kindId("peer_pressure")}`]]);
   });

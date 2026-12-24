@@ -33,7 +33,6 @@ import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts
 import { trophyId } from "../../content/keys.ts";
 import { LOUD_AGAIN, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
-import { cageHears } from "../types.ts";
 import { cageOps } from "./data.ts";
 import { statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
@@ -172,7 +171,6 @@ function noiseRate(es: EncSim): number {
     for (const o of cageOps(face.effect)) {
       const n = Number.isFinite(o.n) ? o.n : 0;
       if (o.ev === "scareByNoise") per += n * FOE_HP * loose;
-      else if (o.ev === "barsByNoise") per += n * BAR;
     }
     best = Math.max(best, per);
   }
@@ -393,9 +391,9 @@ const at: Points = {
     port.emit("trophies:commentary", N.commentary.draw);
     kit.dig(N.commentary.draw);
   },
-  afterNoise: ({ s, port, ctx, kit, big, landed }) => {
+  afterNoise: ({ s, port, ctx, kit, big, landed, heard }) => {
     // Feedback Loop's price, which rules.ts `landNoise` lands, is said once the noise has landed.
-    if (ctx.r.feedback_loop && landed > 0 && cageHears(s, ctx) && kit.caged().length > 0) port.emit("trophies:feedback_price", landed);
+    if (ctx.r.feedback_loop && landed > 0 && kit.caged().some((th) => heard.includes(th.uid))) port.emit("trophies:feedback_price", landed);
     if (!big) return;
     if (ctx.r.padded) {
       port.emit("trophies:padded", N.padded.times * landed);

@@ -3,7 +3,7 @@
 // card laid at -27, a blow by its size, and what is won or comes back to the hand clearly under the blow".
 
 import { expect, it } from "vitest";
-import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { DEFAULT_SETTINGS, type SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { soundsOf } from "../../../../packages/shell/src/audio/pick.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { moments } from "../../../../tools/audio/session.ts";
@@ -21,7 +21,6 @@ import type { Shape } from "../shape.tsx";
 import { ACT_LEAD } from "../skin/acts.ts";
 
 const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));
-const SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 type Heard = SoundAsk & { readonly sound: BeastSound; readonly after: number };
 /** All that is heard as he plays the first card of his hand, each with its ms from the press. */
@@ -61,7 +60,7 @@ it("stands on the ladder: under a scare and over a card played, the nose as loud
   const loud = await moments(AUDIO, {
     nose: only(n, "nose.honk", "fright.land"), scare: [...scare, { sound: "beast.honk" }], honk: [{ sound: "nose.honk" }], rope: only(heardOf(rope()), "rope.creaks"), swap: only(heardOf(swap(), 1), "swap.pop"),
     back: only(n, "card.back"), played: [{ sound: "card.play" }],
-  } as Record<string, readonly SoundAsk[]>, SETTINGS);
+  } as Record<string, readonly SoundAsk[]>, DEFAULT_SETTINGS);
   expect(Math.abs(loud["nose"]! - loud["scare"]!)).toBeLessThan(1.5);
   for (const id of ["honk", "rope", "swap"]) {
     expect(loud["scare"]! - loud[id]!, id).toBeGreaterThan(1.5);

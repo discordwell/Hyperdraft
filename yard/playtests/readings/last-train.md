@@ -1,10 +1,10 @@
-# Last Train: Milk It, Moove Over and Go Down Swinging (live since 12:49, 52aa14755), read by 13:29 UTC on 24 December 2026
+# Last Train: the Devil at his table, Doctor Sulfur and three new cards (live since 16:36, 2a2c539f9), read by 16:47 UTC on 24 December 2026
 
-- **On Hard a strong human should win about two runs in three.** A test player with a person's habits won 13 of 20, and 13 of the same 20 again when it took every one of the three new cards it was offered.
-- **The three new cards are taken about every second time and used on one side only.** They are played and hardly ever coupled, Moove Over not once. Gone on with from the same turn, a fight ends with 6 to 8 health less when one of them is coupled instead of played; with Cowhand it is 2 less.
-- **No turn with one of them runs away.** The biggest was seven cards.
-- **The first two fights take 19 health together,** as before. Nobody dies there and nobody gets by for nothing. The Brand Crew costs twice what the Heelers do as a first fight. The new cards cannot change that: hardly anybody has one by the second fight.
-- **At half her health the Queen bets on your Block, and a person sees it.** Why she changes is a guess, and her second game is short: only two turns of it are on Block. Both are being changed.
-- **Nobody ends in Act 1.** Of the seven lost runs two end in Act 2 and five in Act 3, three of those at The Devil Himself and two at the Vultures.
-- **What to change first:** the coupled sides of these three, Moove Over's before the others. Then the first two fights, which nobody gets by for nothing.
-- How: 40 whole runs on Hard by the player with habits, from 20 starts, and the first two fights of 40 starts by it and by our strongest test player. For the two sides of a card, 109 fights of its first 20 runs were gone on with both ways from the same turn, by the same player. The Queen was read on 99f4f62a10. Nobody has played these cards by hand.
+- **On Hard a strong human should win about half of the runs.** A test player with a person's habits won 10 of 20, and 9 of the same 20 on the build before.
+- **Doctor Sulfur is the hardest boss of Act 1.** He takes 17 health in seven turns, where the Riverboat Queen takes 12 and the Hangman 11, and now and then he ends a run.
+- **His bottles are a real choice, with one easy answer.** Whoever always drinks pays more, and so does whoever never drinks. But to drink on the Miracle Cure and on no other turn does as well as thinking about it.
+- **Look, No Hooves is a trap when it is coupled.** You draw no more cards, and a train that is not finished yet can't win alone. Our test player lost 12 of 36 boss fights with it coupled, and 2 of the same without the card. Played, it does no harm.
+- **Déjà Moo and You're Hired are used on both sides,** and help a little at a boss.
+- **The Devil at his table is now as hard as the Devil on his horse.** The table takes 20 health where it took 12, and ends no more runs than before; the horse takes 16. The Devil under his moon stays the mildest of the three.
+- **What to change first:** an encore of the Miracle Cure should cost something that stays; that and bottles that come sooner are being made. Then Look, No Hooves.
+- How: twenty whole runs on Hard by the player with habits, on the build before this one, which differs in the Devil at his table, in which carriage a foe takes for the hardest hitter, and in what the page shows. The bosses of Act 1 were fought by nineteen decks those runs had brought to the door, each dealt three times; the bottles by six rules in 38 of these fights. For the cards, two copies of each were laid into 46 decks before Doctor Sulfur, the Queen and the Devil. The Devil at his table was fought by the same 27 decks on both builds. Nobody has played any of it by hand.

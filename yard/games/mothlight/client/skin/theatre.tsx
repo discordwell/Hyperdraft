@@ -19,11 +19,14 @@ import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
+import { holds } from "./held.ts";
 import { comingAfter } from "./heirs.ts";
-import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
+import { makeWares } from "./wares.ts";
+import { drewPlaces, drewSea, placeDrawn, standsHome, tookUp } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
+import { clearSpoils, fetchSpoils, lampSays, throwSpoils } from "../spoils.ts";
 import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
 import type { Marks } from "../road/marks.ts";
 import { marksSaid } from "../road/marks.ts";
@@ -31,7 +34,7 @@ import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DEED, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, DEED, DOES, HOLDS, PACE, PAGE, PAID, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -48,8 +51,8 @@ import { STILL, makeSway, pressed, sends, strikes, thrown } from "./sway.ts";
 
 /** How close the one who strikes and the one struck come, from middle to middle, in heights of both. */
 const NEAR = 0.34;
-/** How much of its width a figure keeps inside the stage's edge, in heights of its own, however hard it is thrown. */
-const EDGE = 0.4;
+/** How much of its width a figure keeps inside the stage's edge, in heights of its own, however hard it is thrown: a foe, and Pip with his wings out, who went half out of the picture (from film, 2026-12-24). */
+const EDGE = 0.46, WINGS = 0.68;
 /** How long the last picture of an open page takes to go once a fight stands in its place, in ms. */
 const GONE_MS = 520;
 /** Lays what `of` shows now over it, under `under`, and lets it go: opened by Pip's light where he `flies`. In the task it was drawn in, or there is nothing to copy. */
@@ -227,6 +230,9 @@ function makeTold() {
 }
 
 const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
+
+/** Pip begins to stir as its picture on the title is half gone, and moves in full a moment later; `ms` since Pip took its place. */
+const stirsAt = (ms: number): number => { const k = Math.min(1, Math.max(0, (ms - 200) / 1300)); return k * k * (3 - 2 * k); };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
@@ -411,6 +417,7 @@ export function Crossing(props: StageProps) {
       const seat = seated(there.place, asleep ? "sleeps" : there.doing.works > 0.5 ? "works" : "sits", there.doing.bed === true);
       return inWindow(seat.feet, seat.height);
     });
+    lampSays(() => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return lampAt === null ? null : { x: r.left + lampAt.x * k, y: r.top + lampAt.y * k }; });
     marksSaid(() => {
       const all = show.marks(), r = surface!.getBoundingClientRect(), k = r.height / 5, on = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: r.left + r.width / 2 + x * k, y: r.top + r.height / 2 - y * k });
       if (all === null) return null;
@@ -420,15 +427,21 @@ export function Crossing(props: StageProps) {
 
     /** Where its blows, and those on it, have a figure stand off its place: never out of the picture. */
     function offOf(rig: Rig, t: number, reduced: boolean, size: number, w: number) {
-      const off = reduced ? STILL : sway.at(t, rig.who), x = rig.side * off.ahead * size, home = rig.slot.at(t), room = Math.max(0, w - EDGE * size - home), left = Math.min(0, EDGE * size - home);
+      const off = reduced ? STILL : sway.at(t, rig.who), x = rig.side * off.ahead * size, home = rig.slot.at(t), edge = (rig.who === HERO ? WINGS : EDGE) * size, room = Math.max(0, w - edge - home), left = Math.min(0, edge - home);
       return { ...off, x: Math.min(room, Math.max(left, x)) };
     }
 
+    const wares = makeWares();
+    /** From when on Pip goes on from the picture of it on the title, and how far its own time is off the sea's then, in s. */
+    const goesOn = { from: tookUp(), at: -Infinity, by: 0 };
+    /** Where the lantern was last drawn, in the stage's own px. */
+    let lampAt: { readonly x: number; readonly y: number } | null = null;
     function draw() {
       end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
       const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
-      const { w, h } = now.scene.rect, unit = 5 / h;
+      const { w, h } = now.scene.rect, unit = 5 / h, up = tookUp();
+      if (up !== null && up !== goesOn.from) Object.assign(goesOn, { from: up, at: stamp, by: up.ms / 1000 - time });
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       show.size(now.scale, now.form ?? "desk", pace.share());
@@ -453,7 +466,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const down = rig.kind === "down", way = reduced ? null : rises.at(stamp, rig.who, rig.art);
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0,
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0, ...(own && idle ? { own: { time: time + goesOn.by, stirs: stirsAt(stamp - goesOn.at) } } : {}),
           x: (pose.x - w / 2 + (way?.aside ?? 0) * size + off.x) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise + off.up * size) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * off.wide * (own ? at.face : 1), sy: pose.sy * off.tall * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 + (way?.turn ?? 0) - rig.side * off.lean } : { sx: 1, sy: 1, turn: -rig.side * off.lean }),
@@ -463,9 +476,10 @@ export function Crossing(props: StageProps) {
       const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
       const lights = weather.lights(stamp, time), held = silk.at(stamp), there = stay.at(stamp), ends = homeMs(stamp);
       if (ends === null) lay = ground;
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, ...(page === PAGE.fight ? {} : { wares: wares.at(stamp, surface!, reduced) }), home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
+        lampAt = { x: w / 2 + spots.lamp.x / unit, y: h / 2 - spots.lamp.y / unit };
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
       });
       const figures = cast.map(({ rig, pose, rise, size, act }) => {
@@ -518,7 +532,7 @@ export function Crossing(props: StageProps) {
         told.keep(new Set());
         opened = false;
       }
-      if (page === PAGE.fight) { fought = now.scene.backdrop; stay.leave(driver.time.now(), 0); }
+      if (page === PAGE.fight) { fought = now.scene.backdrop; stay.leave(driver.time.now(), 0); fetchSpoils(); if (!playing) clearSpoils(); }
       // Under the chart that comes over it the place he slept or sewed in is still there.
       else if (said !== null) stay.set(driver.time.now(), said, before === PAGE.covered && flies === null, still || held);
       else if (page !== PAGE.covered) stay.leave(driver.time.now(), still || held || before === PAGE.covered ? 0 : 1);
@@ -541,7 +555,9 @@ export function Crossing(props: StageProps) {
       }
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
-      coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
+      const inHand = now.scene.scenery?.[HOLDS];
+      holds(inHand === undefined ? null : `relic/${inHand}`);
+      coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`).concat(String(now.scene.scenery?.[WARES] ?? "").split(" ").filter((id) => id !== "").map((id) => `relic/${id}`)) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
       if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
@@ -647,6 +663,9 @@ export function Crossing(props: StageProps) {
         out.add(b.who);
         const id = director.rigs.get(b.who)?.art.replace(/^enemy\//, ""), stand = [...director.rigs.values()].flatMap((r) => (r.art.startsWith("enemy/") && !out.has(r.who) ? [r.art] : []));
         const heirs = id === undefined ? [] : comingAfter([id as EnemyId], moodNow().act, moodNow().tier === 2), to = placeOf(heirs.length > 0 ? heirs : stand);
+        // The last of them all: what they had comes up out of the water.
+        const pays = String(latest.current.scene.scenery?.[PAID] ?? "").split(" ").map(Number), box = facts?.figures.find((f) => f.id === b.who)?.box;
+        if (!still && stand.length === 0 && pays[0]! > 0 && box != null) throwSpoils({ gold: pays[0]!, health: pays[1]! }, inWindow({ x: box.x + box.w / 2, y: box.y + box.h }, 0), surface!.closest('[data-region="under"]')?.querySelector('[data-region="fight"]') ?? null, Math.max(0, (felled.get(b.who)?.[1] ?? t) - 180 - driver.time.now()), replay.progress()?.factor ?? 1);
         if (still) passage.settle(to, true);
         else passage.go(t, to);
       }
@@ -694,6 +713,7 @@ export function Crossing(props: StageProps) {
       deaf();
       standsHome(false);
       seaSays(null);
+      lampSays(null);
       marksSaid(null);
       graphics.stop();
       stills();

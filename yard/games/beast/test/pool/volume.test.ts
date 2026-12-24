@@ -1,6 +1,6 @@
 // P-volume's tests (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-5-p-volume.md): the contract's checks of the
 // part (its cards at the skeleton's shape, each word played and said, the route's spike), then a played example of each
-// new word on a fake room at both faces, each card's words as the cage renders them, Echo and Wall of Sound kept in
+// new word on a fake room at both faces, each card's words as the cage renders them, Echo kept in
 // hand by the engine, and what each word and Speaker Stack down are worth.
 
 import { describe, expect, it } from "vitest";
@@ -14,10 +14,11 @@ import { applyCardEv, emptyCage, turnStartRules } from "../../mechanics/cage/rul
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageLine } from "../../mechanics/cage/words.ts";
 import { openingOf } from "../../../../packages/lint/src/look-alike.ts";
-import { cageIn, edit, endTurn, fightOf, inHand, read } from "../helpers/cage-fixture.ts";
+import { cageIn, edit, endTurn, fightOf, inHand, play, read } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import type { Room } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
+import { foeFight } from "../helpers/foe-fight.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
 
 /** A number on a kind's face: the `n` of its first `word`. */
@@ -134,49 +135,126 @@ describe("Speaker Stack: every big card puts up bars of its Loud for the rest of
   });
 });
 
-// The cards round, 2026-12-22: copies of Louder! and Make Some Noise! add and never multiply. Its critic's numbers for two
-// better ones, multiplied: a Loud 3 landed 27, a Scream in the Dark+ 63, an Echo+ after it 318.
-describe("Louder!: every Loud number counts once more, twice more on its better face, and copies add", () => {
+// 2026-12-24: one thing alone hears it. Copies of Louder! and Make Some Noise! add and never multiply (the cards round,
+// 2026-12-22, whose critic found two better ones, multiplied, landing 63 with a Scream in the Dark+ on the whole room).
+
+describe("Louder!: this turn one thing alone hears his noise, three times over, four on its better face", () => {
   const BIG = { nerve: 900, push: 3 };
-  /** What a card lands on the big thing under `n` Louder! at a tier. */
-  const under = (n: number, tier: "base" | "upgraded", k: KindKey, kTier: "base" | "upgraded" = "base"): { readonly r: Room; readonly fright: number } => {
-    const r = fakeRoom([BIG]);
-    for (let i = 0; i < n; i++) playKind(r, "louder", null, undefined, tier);
-    const before = r.fright(1);
+  const IN = { nerve: 20, push: 3, fright: 20 };
+  /** What a card lands on each of two big things under `n` Louder! on the first. */
+  const under = (n: number, tier: "base" | "upgraded", k: KindKey, kTier: "base" | "upgraded" = "base"): { readonly r: Room; readonly fright: readonly number[] } => {
+    const r = fakeRoom([BIG, BIG]);
+    for (let i = 0; i < n; i++) playKind(r, "louder", 1, undefined, tier);
+    const before = [r.fright(1), r.fright(2)];
     playKind(r, k, null, undefined, kTier);
-    return { r, fright: r.fright(1) - before };
+    return { r, fright: [r.fright(1) - before[0]!, r.fright(2) - before[1]!] };
   };
 
-  it("one makes a Loud 3 land 6 or 9, two make it 9 or 15", () => {
-    expect([under(1, "base", "encore").fright, under(1, "upgraded", "encore").fright, under(2, "base", "encore").fright, under(2, "upgraded", "encore").fright]).toEqual([6, 9, 9, 15]);
+  it("a Loud 3 lands 9 or 12 on it and nothing on the other, and a second one on the same thing adds: 15 or 21", () => {
+    expect([under(1, "base", "encore").fright, under(1, "upgraded", "encore").fright, under(2, "base", "encore").fright, under(2, "upgraded", "encore").fright]).toEqual([[9, 0], [12, 0], [15, 0], [21, 0]]);
   });
 
-  it("two better ones: Scream in the Dark+ lands 35 and counts once in the turn's Loud, which Echo+ and Wall of Sound+ count, and Speaker Stack+ puts up its share of what landed", () => {
+  it("its own Loud lands so too, and what is in the cage hears nothing until the next turn", () => {
+    const r = fakeRoom([BIG, BIG, IN], { inside: [3] });
+    playKind(r, "louder", 1);
+    playKind(r, "encore");
+    expect([r.fright(1), r.fright(2), panicIn(r)]).toEqual([3 * (1 + 3), 0, 0]);
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    playKind(r, "encore");
+    expect([r.fright(1), r.fright(2), panicIn(r), r.s.ear]).toEqual([12 + 3, 3, 3, undefined]);
+  });
+
+  it("a second one on another thing turns the noise to that one, three times over again", () => {
+    const r = fakeRoom([BIG, BIG]);
+    playKind(r, "louder", 1);
+    playKind(r, "louder", 2);
+    const before = [r.fright(1), r.fright(2)];
+    playKind(r, "encore");
+    expect([r.fright(1) - before[0]!, r.fright(2) - before[1]!]).toEqual([0, 9]);
+  });
+
+  // A fight saved on 2026-12-24 or before: his Louder! was played for the whole room.
+  it("a fight saved with the old one played goes on by it: every thing hears each Loud once more", () => {
+    const r = fakeRoom([BIG, BIG], { s: { louder: 1 } });
+    playKind(r, "encore");
+    expect([r.fright(1), r.fright(2)]).toEqual([6, 6]);
+  });
+
+  it("two better ones: Scream in the Dark+ lands seven times on its one thing and counts once in the turn's Loud, which Echo+ counts, and Speaker Stack+ puts up its share of what landed", () => {
     const { r, fright } = under(2, "upgraded", "lights_out", "upgraded");
-    const loud = 2 * loudOf("louder", "upgraded") + loudOf("lights_out", "upgraded");
-    expect([fright, r.s.noise]).toEqual([35, loud]);
+    const scream = loudOf("lights_out", "upgraded"), loud = 2 * loudOf("louder", "upgraded") + scream;
+    expect([fright, r.s.noise]).toEqual([[7 * scream, 0], loud]);
     const before = r.fright(1);
     playKind(r, "air_horn", null, undefined, "upgraded");
-    playKind(r, "wall_of_sound", null, undefined, "upgraded");
-    expect([r.fright(1) - before, r.s.bars]).toEqual([3 + num("air_horn", "upgraded", "scareByNoise") * loud, 6 + num("wall_of_sound", "upgraded", "barsByNoise") * loud]);
+    expect(r.fright(1) - before).toBe(3 + num("air_horn", "upgraded", "scareByNoise") * loud);
     const stacked = fakeRoom([BIG]);
     playKind(stacked, "speaker_stack", null, undefined, "upgraded");
-    for (let i = 0; i < 2; i++) playKind(stacked, "louder", null, undefined, "upgraded");
+    for (let i = 0; i < 2; i++) playKind(stacked, "louder", 1, undefined, "upgraded");
     const bars = stacked.s.bars;
     playKind(stacked, "lights_out", null, undefined, "upgraded");
-    expect(stacked.s.bars - bars).toBe(Math.floor(35 * 1.5));
+    expect(stacked.s.bars - bars).toBe(Math.floor(7 * scream * 1.5));
   });
 
-  it("adds to Make Some Noise!: a big card under one of each lands three times, a small one twice", () => {
+  it("adds to Make Some Noise!: a big card under one of each lands four times, a small one three", () => {
     const r = fakeRoom([BIG]);
     r.s.powers.amp = 1;
-    playKind(r, "louder");
+    playKind(r, "louder", 1);
     let f = r.fright(1);
     playKind(r, "encore");
-    expect(r.fright(1) - f).toBe(9);
+    expect(r.fright(1) - f).toBe(12);
     f = r.fright(1);
     applyCardEv(r.s, r.port, "loud", 2, null, r.ctx);
-    expect(r.fright(1) - f).toBe(4);
+    expect(r.fright(1) - f).toBe(6);
+  });
+});
+
+describe("Wall of Sound: this turn's noise stays out of the cage, and each Loud after it is a bar", () => {
+  const BIG = { nerve: 900, push: 3 };
+  const IN = { nerve: 20, push: 3, fright: 20 };
+  const room = (): Room => fakeRoom([BIG, IN], { inside: [2] });
+
+  for (const [tier, each] of [["base", 1], ["upgraded", 2]] as const)
+    it(`${tier}: what is loose hears each Loud, the cage hears none, and ${each} for each goes up`, () => {
+      const r = room();
+      // One before it: its noise is in the cage already, and puts up nothing.
+      playKind(r, "encore");
+      playKind(r, "wall_of_sound", null, undefined, tier);
+      expect([r.fright(1), panicIn(r), r.s.bars]).toEqual([3, 3, 0]);
+      playKind(r, "lights_out");
+      const scream = loudOf("lights_out", "base");
+      expect([r.fright(1), panicIn(r), r.s.bars]).toEqual([3 + scream, 3, each * scream]);
+      turnStartRules(r.s, r.port, r.ctx, 2);
+      playKind(r, "encore");
+      expect([panicIn(r), r.s.bars]).toEqual([3 + 3, each * scream]);
+    });
+
+  it("what a card breaks runs in with none of its noise, and what the noise breaks runs in calm", () => {
+    const near = (cards: readonly KindKey[]): readonly [number, readonly number[]] => {
+      const r = fakeRoom([{ nerve: 20, push: 3, fright: 17 }, { nerve: 20, push: 3, fright: 19 }]);
+      for (const k of cards) playKind(r, k, 1);
+      return [panicIn(r), r.s.inCage];
+    };
+    // Surprise! frightens 5 where 3 are left, and its Loud 1 lands on both.
+    expect([near(["surprise"]), near(["wall_of_sound", "surprise"])]).toEqual([[3, [1, 2]], [2, [1, 2]]]);
+    // Encore is Loud 3 and no more.
+    expect([near(["encore"]), near(["wall_of_sound", "encore"])]).toEqual([[2, [1, 2]], [0, [1, 2]]]);
+  });
+
+  it("two add, and a Loud that lands again counts once", () => {
+    const r = room();
+    r.s.powers.amp = 1;
+    for (let i = 0; i < 2; i++) playKind(r, "wall_of_sound");
+    playKind(r, "encore");
+    expect([r.fright(1), r.s.bars]).toEqual([2 * 3, 2 * 3]);
+  });
+
+  it("SCP-939 in the cage hears no card behind it", () => {
+    const loud = (first: readonly Entry[]): number => {
+      const f = foeFight([{ key: "scp_939", in: true }, "monitor"], [...first, "encore"], { bars: 0 });
+      const s = f.hand.reduce((x, uid) => play(x, uid, null, f.game).state, f.s);
+      return cageIn(s, f.game).panic[String(f.things[0])] ?? 0;
+    };
+    expect([loud([]) > 0, loud(["wall_of_sound"])]).toEqual([true, 0]);
   });
 });
 
@@ -323,22 +401,26 @@ describe("the Volume's words, as the cage renders them", () => {
     expect(volume.line("volume:stack", 6, [])).toBe("Speaker Stack turns the noise into bars.");
   });
 
-  // Synthesis 9.6: "the cage's words say 'Stays in your hand.'" (L52: what the text says is what the game does). The
-  // words are words.ts `cageCardText`'s, not this part's: this fails until the integrator says core's `pocket` there.
-  it("Echo and Wall of Sound say they stay in hand, as they do", () => {
+  // Synthesis 9.6: "the cage's words say 'Stays in your hand.'" (L52: what the text says is what the game does).
+  it("Echo says it stays in hand, as it does", () => {
     // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
-    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Stays until played\./);
+    for (const t of [0, 1] as const) expect(text("air_horn", t)).toMatch(/Stays until played\./);
+  });
+
+  it("Louder! and Wall of Sound say what they do, 2026-12-24", () => {
+    expect([text("louder", 0), text("louder", 1)]).toEqual(["This turn, only this thing hears your noise, three times over. Loud 1.", "This turn, only this thing hears your noise, four times over. Loud 1."]);
+    expect([text("wall_of_sound", 0), text("wall_of_sound", 1)]).toEqual(["This turn, your noise stays out of the cage and puts up a bar for each Loud. Quiet.", "This turn, your noise stays out of the cage and puts up 2 bars for each Loud. Quiet."]);
   });
 });
 
-describe("Echo and Wall of Sound stay in hand at the turn's end (synthesis 9.6)", () => {
+describe("Echo and Going Live stay in hand at the turn's end (synthesis 9.6)", () => {
   it("the engine keeps them in hand where the rest of the hand is discarded", () => {
-    const deck: Entry[] = ["air_horn", "wall_of_sound", "surprise", "put_up_bars", "duck"];
+    const deck: Entry[] = ["air_horn", "going_live", "surprise", "put_up_bars", "duck"];
     const s = fightOf("eyes_alone", deck);
-    const held = [...inHand(s, "air_horn"), ...inHand(s, "wall_of_sound")];
+    const held = [...inHand(s, "air_horn"), ...inHand(s, "going_live")];
     expect(held.length).toBe(2);
     const next = endTurn(s, "press").state;
-    expect([...inHand(next, "air_horn"), ...inHand(next, "wall_of_sound")].sort()).toEqual([...held].sort());
+    expect([...inHand(next, "air_horn"), ...inHand(next, "going_live")].sort()).toEqual([...held].sort());
     expect(inHand(next, "duck").length + inHand(next, "surprise").length + inHand(next, "put_up_bars").length).toBeLessThanOrEqual(3);
   });
 });

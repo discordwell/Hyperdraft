@@ -37,8 +37,8 @@ export const MARKS_KINDS = {
   // Codex draft U37 (Fan Meet, draft-1 106): Starstruck's spender, a floor and 6 for each Starstruck, then it is off.
   // 2026-12-22: its better face reads the whole room's.
   short_circuit: { name: "Meet and Greet", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 5), c("scareByStars", 6), c("unstarLoose")) },
-  // Draft-1 158: Starstruck on the room; used up, so the Giveaway counts it.
-  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), c("blockByLoose", 3)) },
+  // As asked, 2026-12-24: one of three cards he does not own, for this fight.
+  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("pickNew", 3)), upgraded: face(0, c("pickNewBetter", 3)) },
   // 2026-12-22 (the owner: "another that's dependent on how many times you drew a card this turn"): the finish on one
   // thing, each hit of a card that hits more than once counted.
   got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },

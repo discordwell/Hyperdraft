@@ -8,6 +8,7 @@ import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { cardId, cardTextAt, legalAction, moduleRelicText, observe, relicId, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/index.ts";
+import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
@@ -62,12 +63,6 @@ describe("P-giveaway: each word on the fake room", () => {
     const r = fakeRoom([BIG], { used: 3 });
     applyCardEv(r.s, r.port, "scareByUsed", 4, 1, r.ctx);
     expect(r.fright(1)).toBe(12);
-  });
-
-  it("hypeByUsed gives n Hype for each card used up", () => {
-    const r = fakeRoom([BIG], { used: 3 });
-    applyCardEv(r.s, r.port, "hypeByUsed", 2, null, r.ctx);
-    expect(r.s.hype).toBe(6);
   });
 
   it("scareLooseByUsed frightens every loose thing n for each card used up", () => {
@@ -215,18 +210,17 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, him)]).toEqual([7, 4 + 4 * 7 + 1]);
   });
 
-  // As asked (2026-12-24): Bury the Tape said "0 now" with a card beside it to use up, and Bargain Bin no more than its floor.
-  it("Bargain Bin and Bury the Tape say what they give with the card they may use up, and without it once there is none", () => {
-    const said = (k: "bargain_bin" | "bury_tape", beside: readonly "surprise"[], trophies: readonly "must_go"[] = []): string => {
-      const s = dealt("counting", [k, ...surprises(12)], [k, ...beside], { trophies });
-      return enc(s).find((c) => c.uid === inHand(s, k)[0])!.text;
+  // As asked (2026-12-24): Bargain Bin said no more than its floor with a card beside it to use up.
+  it("Bargain Bin says what it gives with the card it may use up, and without it once there is none", () => {
+    const said = (beside: readonly "surprise"[], trophies: readonly "must_go"[] = []): string => {
+      const s = dealt("counting", ["bargain_bin", ...surprises(12)], ["bargain_bin", ...beside], { trophies });
+      return enc(s).find((c) => c.uid === inHand(s, "bargain_bin")[0])!.text;
     };
     const enc = (s: GameState) => ((v) => (v.view === "encounter" ? v.hand : []))(observe(fixture, s).screen);
-    expect([said("bargain_bin", ["surprise"]), said("bargain_bin", [])]).toEqual([expect.stringContaining("+4 for each card used up (9 now)"), expect.not.stringContaining("now)")]);
-    expect([said("bury_tape", ["surprise"]), said("bury_tape", [])]).toEqual([expect.stringContaining("(3 now)"), expect.stringContaining("(0 now)")]);
-    // One card and no more, however many are there, each counted as the trophy has it.
-    expect(said("bury_tape", ["surprise", "surprise", "surprise"])).toContain("(3 now)");
-    expect(said("bury_tape", ["surprise"], ["must_go"])).toContain("(6 now)");
+    expect([said(["surprise"]), said([])]).toEqual([expect.stringContaining("+4 for each card used up (9 now)"), expect.not.stringContaining("now)")]);
+    // One card and no more, however many are there, counted as the trophy has it.
+    expect(said(["surprise", "surprise", "surprise"])).toContain("(9 now)");
+    expect(said(["surprise"], ["must_go"])).toContain("(13 now)");
   });
 
   it("Gift Bag hears a card given away by core's give-away and a used-up card played (synthesis 6.1)", () => {
@@ -371,7 +365,7 @@ describe("P-giveaway: words and worth", () => {
   const text = (k: string, tier: number): string => cardTextAt({ game, combat: null }, def(k), tier);
 
   it("every reader says its count in the plan's words at both faces, and no other card of the family does", () => {
-    for (const k of ["bargain_bin", "bars_house", "warehouse", "bury_tape"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
+    for (const k of ["bargain_bin", "bars_house", "warehouse"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
     // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time, so it says so, not the readers' "for each".
     for (const t of [0, 1]) expect([t, text("giveaway", t).includes("with each card used up")]).toEqual([t, true]);
     // 2026-12-22: Gift Card's better face reads the count it makes.
@@ -435,5 +429,65 @@ describe("P-giveaway: words and worth", () => {
     const c = cageIn(s) as CageState;
     expect(c.fam?.giveaway?.giveaway).toBe(3);
     expect(cage.value!(read(s), read(s).enc.mech![CAGE]!, 1)).toBeGreaterThan(before);
+  });
+});
+
+// 2026-12-24: it used up any two cards of the hand for 8 Block.
+describe("Clear the Shelves: he picks a card of his hand, and every card of that name is used up", () => {
+  const DECK: readonly Entry[] = ["clear_shelves", "duck", ["duck", 1], "surprise", "duck", "duck", "surprise", "clear_shelves"];
+  /** Its first five in his hand, one Duck in the discard pile and the rest to draw. */
+  const dealt = (tier: 0 | 1 = 0): GameState =>
+    edit(fightOf("eyes", tier === 0 ? DECK : [["clear_shelves", 1], ...DECK.slice(1)]), (es) => {
+      const p = es.enc.piles;
+      for (const h of p.hand.splice(0)) p.unseen.push(h.uid);
+      p.unseen.push(...p.window.splice(0), ...p.discard.splice(0));
+      p.unseen.sort((a, b) => a - b);
+      for (const uid of p.unseen.slice(0, 4)) toHand(es, uid);
+      p.discard.push(p.unseen.splice(p.unseen.indexOf(5 as CardUid), 1)[0]!);
+    });
+  const cast = (s: GameState): GameState => play(s, inHand(s, "clear_shelves")[0]!).state;
+  const names = (s: GameState): string[] => read(s).enc.piles.exhausted.map((uid) => s.run.deck[uid]!.card.slice(PREFIX.length)).sort();
+  const block = (s: GameState): number => read(s).enc.player.block;
+
+  it("in his hand, his draw pile and his discard pile, better ones too, and gives its Block for each", () => {
+    for (const tier of [0, 1] as const) {
+      const asked = cast(dealt(tier));
+      const done = act(asked, `chooseCard:${inHand(asked, "duck")[0]!}`).state;
+      expect([names(done), block(done)]).toEqual([["duck", "duck", "duck", "duck"], 4 * [4, 6][tier]!]);
+      expect([...read(done).enc.piles.hand.map((h) => h.uid), ...read(done).enc.piles.unseen, ...read(done).enc.piles.discard]).toHaveLength(4);
+    }
+  });
+
+  it("picking another of its own name uses up the one just played too", () => {
+    const both = edit(dealt(), (es) => toHand(es, 8 as CardUid));
+    const asked = play(both, 1 as CardUid).state;
+    const done = act(asked, "chooseCard:8").state;
+    expect([names(done), block(done)]).toEqual([["clear_shelves", "clear_shelves"], 8]);
+  });
+
+  it("he has to pick one, the choice says so, and an empty hand asks nothing", () => {
+    const asked = cast(dealt());
+    const obs = observe(fixture, asked);
+    expect(obs.legal.map((l) => l.action.t)).toEqual(["chooseCard", "chooseCard", "chooseCard"]);
+    expect(obs.screen).toMatchObject({ pending: { choice: "exhaustFromHand", remaining: 1, must: true, own: { ev: "clearName", pick: "use up every" } } });
+    const alone = edit(dealt(), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)));
+    const done = play(edit(alone, (es) => toHand(es, 1 as CardUid)), 1 as CardUid).state;
+    expect([read(done).enc.pending, block(done), names(done)]).toEqual([null, 0, []]);
+  });
+
+  it("a save in the middle of the choice plays on alike, and each trophy that hears a card used up hears them all", () => {
+    const asked = cast(dealt());
+    const key = `chooseCard:${inHand(asked, "duck")[0]!}`;
+    expect(act(JSON.parse(JSON.stringify(asked)) as GameState, key).state).toEqual(act(asked, key).state);
+  });
+
+  it("the test players answer it with a card of the hand", () => {
+    const asked = cast(dealt());
+    const a = handChoice(read(asked));
+    expect(a.t === "chooseCard" && read(asked).enc.piles.hand.some((h) => h.uid === a.card)).toBe(true);
+  });
+
+  it("says it", () => {
+    expect([0, 1].map((t) => cardTextAt({ game, combat: null }, game.content.cards[cardId(`${PREFIX}clear_shelves`)]!, t))).toEqual(["Pick a card in your hand: every card of that name is used up. Gain 4 Block for each. Quiet.", "Pick a card in your hand: every card of that name is used up. Gain 6 Block for each. Quiet."]);
   });
 });

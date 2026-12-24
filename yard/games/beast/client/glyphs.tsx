@@ -71,7 +71,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // One card less in his deck, for good (2026-12-23): it wore the used up pile's cross in one place and the discard pile's arrow in another.
   gone: { svg: line("M4.5 6h10v14.5h-10ZM8.5 3h10v8.5") + line("M16.4 17h6", 2.8), title: "Out of your deck" },
   exhausted: { svg: line("M6 3.5h12v17H6ZM9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"), title: "Used up" },
-  // Cardboard Box: the box with its flaps open.
+  // Wait For It's box with its flaps open.
   box: { svg: inked("M4.6 10h14.8v10.6H4.6Z", PALETTE.cream) + line("M4.6 10L2.4 6.2h7.4L12 10l2.2-3.8h7.4L19.4 10M12 10v3.4"), title: "In the box" },
 
   // ---- the dress (LN17, LN24, LN25): anyone's eye, thumbs-up, bell and play triangle ----

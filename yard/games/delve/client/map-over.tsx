@@ -16,7 +16,7 @@ import { Depth } from "./frame/frame.tsx";
 import { STONE, WALL, overBelt } from "./frame/room.ts";
 import { layerOf, waysAhead } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces, phonePlaces } from "./hillmap.tsx";
+import { HillPicture, deskPlaces, dugIn, foughtAt, phonePlaces } from "./hillmap.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { usePace } from "./lively.ts";
 import { PhoneMap, acrossCentres } from "./phone/map.tsx";
@@ -44,7 +44,7 @@ export function mapOver(m: Model, box: { readonly size: Size; readonly form?: Bo
   if (o === null || map === undefined) return null;
   const phone = box.form === "phone", over = overBelt(box.size, phone ? "phone" : "desk");
   const room: Size = { w: phone ? over.w : Math.round(Math.max(WIDE.least, Math.min(WIDE.most, over.w * WIDE.share))), h: over.h };
-  const at = { y: ROUND.head, h: room.h - ROUND.head - ROUND.foot }, rock = { over: true, map, open: waysAhead(map), act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, room } as const;
+  const at = { y: ROUND.head, h: room.h - ROUND.head - ROUND.foot }, rock = { over: true, map, open: waysAhead(map), act: o.inner.run.act, dug: dugIn(o), heads: o.heads, room } as const;
   if (!phone) return { rock: { ...rock, places: deskPlaces(map, { x: -ROUND.out, w: room.w + 2 * ROUND.out, ...at }), form: "desk" }, tags: true };
   const across = { x: ROUND.side, w: room.w - STONE.phone.w - 2 * ROUND.side, ...at }, centres = acrossCentres(map, across);
   return { rock: { ...rock, places: phonePlaces(map, across, centres, null), form: "phone" }, tags: centres.under };
@@ -80,7 +80,7 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
         <div style={{ position: "absolute", left, top: 0, width: room.w, height: room.h, pointerEvents: "auto", ...edge, animation: pace === 0 ? undefined : `delve-map-over ${Math.round(170 * pace)}ms steps(6, end) both` }}>
           <style>{`@keyframes delve-map-over { from { clip-path: inset(${comes[0]}); } to { clip-path: inset(${comes[1]}); } }${BESIDE_CSS}`}</style>
           <HillPicture {...drawn.rock} />
-          <PhoneMap map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} high={room.h} form={drawn.rock.form} />
+          <PhoneMap map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} fought={foughtAt(drawn.rock.map, drawn.rock.dug)} high={room.h} form={drawn.rock.form} />
           <RunHead o={o.inner} x={room.w / 2 - (phone ? STONE.phone.w / 2 : 0)} to={room.w - (phone ? STONE.phone.w : 0)} rock={drawn.rock} />
         </div>
       )}

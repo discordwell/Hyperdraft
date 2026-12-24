@@ -123,7 +123,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // 2026-12-24: all of it out at once, in the shout that was there until its own comes with his new body.
   hold_it_in: { motion: "shout", stand: "cage", fly: "rings" },
   wall_of_sound: { motion: "bars", hand: "speaker", fly: "rings" },
-  louder: { motion: "shout", hand: "gramophone", size: 1.2, stand: "home" },
+  // 2026-12-24: aimed, so he brings the horn to the one that hears him from now on.
+  louder: { motion: "shout", hand: "gramophone", size: 1.2 },
   encore: { motion: "dance", hand: "guitar", stand: "end", fly: "notes" },
   mosh_pit: { motion: "stomp", hand: "headband", stand: "end", fly: "dust" },
   stage_dive: { motion: "stomp", stand: "over", fly: "bang" },

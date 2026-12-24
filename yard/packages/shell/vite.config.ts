@@ -23,10 +23,10 @@ import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
-import { yardSmall } from "./node/small.ts";
+import { runShows, yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
 import { workerFiles } from "./node/worker-files.ts";
-import { weighsFirstPage } from "./node/weigh.ts";
+import { kbIn, weighsFirstPage } from "./node/weigh.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { ArtTable, SkinSet } from "./src/game.ts";
 
@@ -67,13 +67,14 @@ function titleFirst(m: Manifest, copies: Copies, shows: string[]): Plugin {
           const file = address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
           return files.get(sent.get(file) ?? file) ?? null;
         };
-        const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
+        const kbOf = kbIn(bundle);
+        const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf, kbOf });
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null));
+          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null), [], kbOf);
         }
         shows.push(...title.shows.flatMap((address) => urlOf(address)?.replace(/^\.\//, "") ?? []));
-        return withEarlyTitle(html, title, urlOf);
+        return withEarlyTitle(html, title, urlOf, kbOf);
       },
     },
   };
@@ -115,7 +116,7 @@ const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? f
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname), () => runShows(manifest, copies)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

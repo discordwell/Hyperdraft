@@ -108,7 +108,26 @@ const HATCH: PartShot = { from: [-14, 4], build(k) {
   door.ring(C.red, .56, .075, { at: [1.12, 0, .42] }); for (const a of [20, 80, 140]) door.rod(C.red, [1.12-Math.cos(a/57.3)*.56, -Math.sin(a/57.3)*.56, .42], [1.12+Math.cos(a/57.3)*.56, Math.sin(a/57.3)*.56, .42], .045); for (const y of [-.6, .6]) k.box(C.bright, .4, .22, .3, { at: [-1.2, y, .12] });
 } };
 
+/**
+ * What Lord Alabaster's people leave where she has been (grid.tsx): two brass posts, his red rope between them, and on it
+ * his card, white, with the little carved hand of his rod on it. Large and few, since the map has it a thumb's nail wide.
+ */
+const ROPED: PartShot = { from: [-10, 8], fill: 1, edge: LAMP, build(k) {
+  for (const s of [-1, 1]) {
+    k.rod(C.brass, [s*1.5, -1, 0], [s*1.5, -.9, 0], .42, .36); k.rod(C.brass, [s*1.5, -.92, 0], [s*1.5, -.78, 0], .3, .12);
+    k.rod(C.brass, [s*1.5, -.9, 0], [s*1.5, .66, 0], .105); k.ball(C.gold, .2, { at: [s*1.5, .78, 0] }); k.ring(C.gold, .13, .05, { at: [s*1.5, .5, 0], turn: [90, 0, 0] });
+  }
+  k.wire(0xa8202c, [[-1.42, .5, .1], [-1.06, .16, .16], [-.52, -.12, .2], [0, -.2, .22], [.52, -.12, .2], [1.06, .16, .16], [1.42, .5, .1]], .15);
+  for (const s of [-1, 1]) k.rod(C.gold, [s*1.45, .54, .08], [s*1.27, .34, .13], .16);
+  const card = k.sub({ at: [0, -.42, .42], turn: [0, 0, -3] });
+  card.box(C.white, 1.06, .92, .05); card.box(glow(0xe9e4d6), 1, .86, .02, { at: [0, 0, .03] });
+  // The hand at the end of his rod, held up: a cuff, a palm, four fingers and a thumb.
+  const hand = card.sub({ at: [.02, -.05, .05], size: [1.12, 1.12, .12] }), ink = glow(0x20242e);
+  hand.rod(ink, [0, -.36, 0], [0, -.2, 0], .055); hand.box(ink, .24, .07, .1, { at: [0, -.24, 0] }); hand.ball(ink, .165, { at: [0, -.03, 0], size: [1, 1.12, .3] });
+  for (const [x, y, x2, y2, r] of [[-.105, .04, -.15, .27, .036], [-.038, .08, -.055, .36, .04], [.035, .08, .045, .35, .04], [.1, .05, .135, .27, .036], [.1, -.1, .27, .08, .042]] as const) { hand.rod(ink, [x, y, 0], [x2, y2, 0], r*1.1, r); hand.ball(ink, r, { at: [x2, y2, 0] }); }
+} };
+
 /** By the picture's name in the art run. */
-export const HIDE_SHOTS: Readonly<Record<'thing.hide_upgrade' | 'thing.hide_copy' | 'thing.hide_gold' | 'thing.hide_remove' | 'thing.hang_rest' | 'thing.hang_upgrade' | 'thing.hang_door', PartShot>> = {
-  'thing.hide_upgrade': TOOLS, 'thing.hide_copy': TWINS, 'thing.hide_gold': COIN, 'thing.hide_remove': BURN, 'thing.hang_rest': HAMMOCK, 'thing.hang_upgrade': SLUNG, 'thing.hang_door': HATCH,
+export const HIDE_SHOTS: Readonly<Record<'thing.hang_roped' | 'thing.hide_upgrade' | 'thing.hide_copy' | 'thing.hide_gold' | 'thing.hide_remove' | 'thing.hang_rest' | 'thing.hang_upgrade' | 'thing.hang_door', PartShot>> = {
+  'thing.hide_upgrade': TOOLS, 'thing.hide_copy': TWINS, 'thing.hide_gold': COIN, 'thing.hide_remove': BURN, 'thing.hang_rest': HAMMOCK, 'thing.hang_upgrade': SLUNG, 'thing.hang_door': HATCH, 'thing.hang_roped': ROPED,
 };

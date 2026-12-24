@@ -493,6 +493,23 @@ describe("a card picked up, before it is over anything", () => {
     expect([cage.bars, barsDrawn(cage), cage.door.press]).toEqual([2, barsDrawn(held), "shut"]);
   });
 
+  it.each(FORMS)("Brace Yourself lights the bars, and they show what the door would hold with his Block, as each Block card after it does, on a %s", (form, w, h) => {
+    const f = foeFight([caged("eyes"), "monitor"], ["brace", "duck"], { bars: 2 });
+    const [brace, duck] = f.hand as unknown as readonly [number, number];
+    const page = dragged(table(f.s, boxAt(w, h, form)), brace, null, false);
+    expect(ringOf(page, "cage")).toBeDefined();
+    const held = engine.observe(f.s as BeastState).turn!.previews[`play:${brace}`]!;
+    expect([held.bars, held.block, barsDrawn(held)]).toEqual([2, 6, 8]);
+    if (form === "desk") expect(page).toMatch(new RegExp(`data-value-of="${VALUE.bars}">2</span><span data-preview=""[^>]*>→8<`));
+    const r = engine.step(f.s as BeastState, `play:${brace}` as ActionKey);
+    if (!r.ok) throw new Error("Brace Yourself is not played");
+    const { cage, previews } = engine.observe(r.state).turn!;
+    expect([cage.bars, barsDrawn(cage)]).toEqual([2, 8]);
+    const then = previews[`play:${duck}`]!;
+    expect(then.block).toBeGreaterThan(6);
+    expect(barsDrawn(then)).toBe(2 + then.block);
+  });
+
   it.each(FORMS)("Switcheroo rings who could run in and who gets out for it, with an arrow between the two over one, on a %s", (form, w, h) => {
     const f = foeFight(["hands", "monitor", caged("rats"), caged("eyes"), "grey"], ["switcheroo", "duck"]);
     const t = table(f.s, boxAt(w, h, form));
@@ -573,6 +590,18 @@ describe("a card picked up, before it is over anything", () => {
     expect(down.match(/data-end-gives=/g)).toHaveLength(2);
     // The two in the cage are shut in or lose their move: neither has a fist over it.
     expect(down.match(/aria-label="[^"]*gets out and makes no move/g)).toHaveLength(2);
+  });
+
+  // Regression (2026-12-24): where the burst leaves it right where it stood, nothing said that the noise sends it in.
+  it.each(FORMS)("Stampede marks whom its noise sends in, wherever the burst then leaves them, on a %s", (form, w, h) => {
+    for (const short of [1, 2]) {
+      const f = foeFight([caged("eyes"), left("monitor", short), "grey"], ["stampede", "duck"]), t = table(f.s, boxAt(w, h, form)), card = f.hand[0] as unknown as number;
+      const pv = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!, uid = f.things[1]!;
+      expect([pv.runsIn, pv.things[String(uid)]!.burst]).toEqual([[uid], true]);
+      const page = dragged(t, card, null, false);
+      expect([...page.matchAll(/data-runs-in="([^"]+)"/g)].map((m) => m[1]), `${short} short`).toEqual([thingFigure(uid)]);
+      expect(page).toMatch(/It runs into your cage, and the burst leaves it at \d+ as your turn ends, \d+ short of breaking\./);
+    }
   });
 
   it("an end says that the door stays open, that holding it takes the foot out, and what a burst under Stampede does", () => {
@@ -860,13 +889,14 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   };
   const DESK = boxAt(1728, 934);
 
-  it("on the Site Security's middle it is on him, though his pole lies over it", () => {
+  it("on the Site Security's middle it is on him, and the line from his pole to the gate takes no press", () => {
     const { t, uid, card, own } = fight("guard", DESK);
     const held = t.draw();
-    const pole = `[data-his-door="${uid}"]`;
-    expect(holds(boxOf(held, pole), mid(own)), "his pole's box lies over his middle").toBe(true);
-    expect(pathTo(held, pole)!.at(-1), "a pointer goes through it to him").toContain("pointer-events:none");
-    press(held, pole, MOUSE, mid(own));
+    // The pole is his body's own since 2026-12-24: drawn here is the line from its end to the gate, clear of his middle.
+    const line = `[data-his-door="${uid}"]`;
+    expect(holds(boxOf(held, line), mid(own)), "the line's box lies over his middle").toBe(false);
+    expect(pathTo(held, line)!.at(-1), "a pointer goes through it").toContain("pointer-events:none");
+    press(held, line, MOUSE, mid(own));
     expect(t.acts()).toEqual([playOn(card, uid)]);
   });
 

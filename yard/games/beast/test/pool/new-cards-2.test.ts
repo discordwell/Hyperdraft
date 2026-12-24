@@ -111,17 +111,13 @@ describe("Hold It In", () => {
     expect(horn(g, 1)).toEqual({ n: 0, hushed: 2 });
   });
 
-  it("starts at none each time it comes to his hand: out of the Cardboard Box, and given back by a thing", () => {
-    const f = playIn(holding(["surprise", "cardboard_box"], 0, { pile: Array.from({ length: 12 }, () => "duck" as const) }), 1, 0);
+  it("starts at none each time it comes to his hand: thrown away for New Plan, and drawn again", () => {
+    const f = playIn(holding(["surprise", "read_rules"], 0, { pile: [] }), 1, 0);
     expect(horn(f, 0)).toEqual({ n: 1 });
-    let g = playIn(f, 2);
-    const into = legalActions(g.game, g.s).find((l) => l.action.t !== "play" && JSON.stringify(l.action).includes(String(f.hand[0])));
-    expect(into, legalActions(g.game, g.s).map((l) => l.key).join(" ")).toBeDefined();
-    g = { ...g, s: act(g.s, into!.key as string, g.game).state };
-    expect(now(g).enc.piles.hand.some((h) => h.uid === f.hand[0])).toBe(false);
-    const next = press(g).after;
-    expect(now(next).enc.piles.hand.some((h) => h.uid === f.hand[0])).toBe(true);
-    expect(horn(next, 0)).toEqual({ n: 0 });
+    // The only card left to throw away: with it the choice is done, and the draw pile is what he threw away.
+    const g = { ...f, s: act(playIn(f, 2).s, `chooseCard:${f.hand[0]}`, f.game).state };
+    expect(now(g).enc.piles.hand.some((h) => h.uid === f.hand[0])).toBe(true);
+    expect(horn(g, 0)).toEqual({ n: 0 });
   });
 
   it("two of them each save all of it, and neither keeps the other quiet", () => {

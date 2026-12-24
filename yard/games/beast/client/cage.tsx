@@ -20,13 +20,14 @@
 // with the pen. Colours are the skin's tokens: his chalk for what he has done, the Site's hazard yellow (`--hot`) for a
 // warning, nowhere large.
 
-import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, signThing, thingPage } from "./wiki.tsx";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -39,7 +40,7 @@ import { Fill } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useAlong, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_OVER, TIP_PRESS_MS, TIP_SLOP, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { andList } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
@@ -60,15 +61,16 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { LOUD_FS, widthOf } from "./letters.ts";
 import { CHALK, HOLDS, PALETTE, READ, useRead } from "./skin.tsx";
+import { holdReads } from "./phone/press.ts";
 import { ENDS, ENDS_UNDER, PILL_H, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, Free, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
 import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel } from "./enamel.tsx";
 import { GLASS, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { useAwaited } from "./quiet.ts";
 import type { Awaited } from "./quiet.ts";
-import { barsDrawn, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
+import { barsDrawn, besides, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
@@ -303,8 +305,8 @@ type BarsAsk = { readonly key: string; readonly words: string; readonly met: boo
  */
 export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly BarsAsk[] {
   const door = pv?.door ?? cage.door;
-  // With what the loose things pull for, as the door counts it (rules.ts `slipping`).
-  const [bars, push] = [door.then === undefined ? barsDrawn(pv ?? cage) : door.then.bars + (door.then.pull ?? 0), door.then?.push ?? pv?.push ?? cage.push];
+  // With what holds beside the bars, as the door counts it (rules.ts `slipping`).
+  const [bars, push] = [door.then === undefined ? barsDrawn(pv ?? cage) : door.then.bars + besides(door.then), door.then?.push ?? pv?.push ?? cage.push];
   const out = new Map<string, BarsAsk>();
   for (const x of cage.things) {
     const asked = x.foe?.bars;
@@ -340,13 +342,17 @@ function pushLine(cage: CagePlateProps["cage"]): string {
 function barsLine(cage: CagePlateProps["cage"]): string {
   const { counted } = cage;
   if (counted !== undefined) return `They have to cover the push as your turn ends. For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
-  if (cage.pull !== undefined) return `${cage.bars} ${cage.bars === 1 ? "bar" : "bars"} up, and what is loose pulls for ${cage.pull} more this turn. They have to cover the push as your turn ends.`;
+  const { pull, braced } = cage;
+  if (pull !== undefined || braced !== undefined) {
+    const more = [...(pull === undefined ? [] : [`what is loose pulls for ${pull} more`]), ...(braced === undefined ? [] : [`your ${braced} Block holds with them`])];
+    return `${cage.bars} ${cage.bars === 1 ? "bar" : "bars"} up, and ${more.join(", and ")} this turn. They have to cover the push as your turn ends.`;
+  }
   return cage.padlock !== true ? says("bars") : `They stay up from turn to turn until the door shuts, and ${TROPHIES.padlock.name} then keeps half of what is left. It shuts as your turn ends, if they cover the push.`;
 }
 
 /** The push the cage is short of a burst that Stampede waits for; null with none down, and once it would burst (as asked, 2026-12-24). */
-export const toBurst = (c: Pick<CageView, "bars" | "counted" | "pull" | "push" | "stampede" | "door">): number | null =>
-  c.stampede !== true || c.door.short > 0 ? null : (c.door.then === undefined ? barsDrawn(c) : c.door.then.bars + (c.door.then.pull ?? 0)) - (c.door.then?.push ?? c.push) + 1;
+export const toBurst = (c: Pick<CageView, "bars" | "counted" | "pull" | "braced" | "push" | "stampede" | "door">): number | null =>
+  c.stampede !== true || c.door.short > 0 ? null : (c.door.then === undefined ? barsDrawn(c) : c.door.then.bars + besides(c.door.then)) - (c.door.then?.push ?? c.push) + 1;
 
 /**
  * The cage's plate on the open cage: its bars over the push in it, all turn ("6 / 7"); while the bars are short, the
@@ -376,7 +382,7 @@ export function CagePlate(props: CagePlateProps) {
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", ...enamel(phone), padding: `2px ${screwed ? SCREW_SIDE : phone ? 3 : PLATE_SIDE}px`, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
       {screwed && <Screws />}
-      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), ((then) => (then === undefined ? (pv === null ? null : barsDrawn(pv)) : then.bars + (then.pull ?? 0)))(thenOf(c, pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), ((then) => (then === undefined ? (pv === null ? null : barsDrawn(pv)) : then.bars + besides(then)))(thenOf(c, pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>
@@ -389,6 +395,7 @@ export function CagePlate(props: CagePlateProps) {
       {missing !== null && <Count glyph="push" chip pale={c.stampede !== true} n={`+${missing}`} size={14} attrs={{ "data-to-burst": String(missing), ...(c.stampede === true ? {} : { "data-preview": "" }) }} tip={{ title: `${missing} more push`, line: "Then the cage bursts as your turn ends, and frightens everything." }} />}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
+      {props.children}
     </div>
   );
 }
@@ -459,7 +466,7 @@ export function pushOfLine(x: CageThing): string {
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for; and by the slip in its hand (slip.tsx). */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong", "ticks", "blots", "fills", "lays", "hatches"];
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong", "throws", "ticks", "blots", "fills", "lays", "hatches"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
@@ -655,7 +662,11 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
 
 function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean) {
   if (pv === null) return null;
-  if (pv.burst === true) return { mark: "fright", title: `${pv.fright} Fright`, line: `The burst leaves it at ${pv.fright} as your turn ends, ${x.nerve - pv.fright} short of breaking.` };
+  // One the card's own noise sends in is marked for it too: the burst may leave it right where it stood (Stampede, 2026-12-24).
+  if (pv.burst === true) {
+    const left = `leaves it at ${pv.fright} as your turn ends, ${x.nerve - pv.fright} short of breaking.`;
+    return !x.inCage && pv.inCage ? { mark: "runs", title: "Runs in first", line: `It runs into your cage, and the burst ${left}` } : { mark: "fright", title: `${pv.fright} Fright`, line: `The burst ${left}` };
+  }
   if (pv.walks !== undefined) return { mark: "fright", title: "Walks straight out", line: `It runs in and the door shuts ${pv.walks} ${pv.walks === 1 ? "bar" : "bars"} short, so it walks straight out, loose at ${pv.fright} Fright.` };
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;
@@ -981,10 +992,10 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
 
 /**
  * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
- * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, No Bar Wasted), when it leaves every
- * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding), when it leaves every
+ * bar it did not need; none under No Bar Wasted where it needs them all, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
  * any that go up as the door shuts (Folding Fence, Scaffolding past the first). Regression (A3 r2, the verifier): the
- * reason was read from the Padlock alone, so with No Bar Wasted it named the Padlock for every spare bar left, and it
+ * reason was read from the Padlock alone, so with another card that left the bars it named the Padlock for every one, and it
  * said the cell took only what it needed of bars Folding Fence put up.
  */
 export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
@@ -993,7 +1004,9 @@ export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock
     kept <= 0
       ? `The ${it} takes every bar`
       : kept > spare
-        ? `The ${it} takes only ${taken} ${bars(taken)}`
+        ? taken === 0
+          ? `The ${it} takes no bar`
+          : `The ${it} takes only ${taken} ${bars(taken)}`
         : kept === spare
           ? `The ${it} takes only the bars it needs`
           : padlock
@@ -1138,6 +1151,24 @@ export function endsAir(plays: readonly (PlayPreview | null)[], now: readonly En
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
 export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 
+/**
+ * Whether an end takes half or more of the `hp` he has (as asked, 2026-12-24: a held door for 54 of 58 looked like one for
+ * 4): its price stands larger under its key, and what it leaves him stands on his battery without pointing at the key.
+ */
+export const takesHalf = (o: Pick<EndOffer, "costs">, hp: number): boolean => o.costs > 0 && 2 * o.costs >= hp;
+
+/** The end whose price his battery shows: the one pointed at (`on`), or with none pointed at the dearest that takes half or more. */
+export function endShown<O extends Pick<EndOffer, "payload" | "costs">>(ends: readonly O[], hp: number, on: EndOffer["payload"] | null): O | null {
+  const at = ends.find((o) => o.payload === on);
+  if (at !== undefined) return at.costs > 0 ? at : null;
+  return ends.filter((o) => takesHalf(o, hp)).reduce<O | null>((most, o) => (most === null || o.costs > most.costs ? o : most), null);
+}
+
+/** What that leaves him, for his battery (battery.tsx): at most so much where part of the price is hidden. */
+export function leftBy(o: EndOffer | null, hp: number): NonNullable<PlateModel["after"]> | undefined {
+  return o === null ? undefined : { hp: Math.max(0, hp - o.costs), ...(mayBeMore(o) ? { mark: "≤" } : {}) };
+}
+
 /** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
 function doorSaid(o: EndOffer): string {
   if (o.does === "open") return `${STAYS_OPEN}${o.stays === undefined ? "" : ` ${heldIn(o)}`}`;
@@ -1178,24 +1209,28 @@ export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || ma
  * What an end takes of his health, in words under both ends: "−4 HEALTH". As asked, 2026-12-23: a cross stood before the
  * minus and read as "plus minus four". Part of it hidden, the number has "+?" after it, or is "?" alone.
  */
-export const EndCostWords = ({ o, then = false }: { readonly o: EndOffer; readonly then?: boolean }) => (
+export const EndCostWords = ({ o, then = false, word }: { readonly o: EndOffer; readonly then?: boolean; /** The size of the word after a larger number. */ readonly word?: string | number | undefined }) => (
   <>
     <span aria-hidden="true">−</span>
     {o.costs > 0 && <span data-value-of={then ? undefined : VALUE.costs(o.payload)}>{o.costs}</span>}
     {mayBeMore(o) && <span aria-hidden="true">{o.costs > 0 ? "+?" : "?"}</span>}
-    <span aria-hidden="true">&nbsp;HEALTH</span>
+    <span aria-hidden="true" style={word === undefined ? undefined : { fontSize: word }}>&nbsp;HEALTH</span>
   </>
 );
 
 /** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
 export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
 
-function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly then?: boolean }) {
+/** A price on a desk, and the number of one that takes half or more: as large as its key's own column holds. */
+const PRICE_PX = 15;
+const halfPx = (o: EndOffer): number => (mayBeMore(o) ? 22 : 28);
+
+function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly hp: number; readonly then?: boolean }) {
   const tip = useTip(props.said);
-  const read = useRead();
+  const read = useRead(), half = takesHalf(props.o, props.hp);
   return (
-    <span {...tip} data-costs={props.o.payload} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: "center", flex: "none", padding: "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(15), lineHeight: 1, whiteSpace: "nowrap" }}>
-      <EndCostWords o={props.o} then={props.then === true} />
+    <span {...tip} data-costs={props.o.payload} data-takes-half={half ? "" : undefined} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: half ? "baseline" : "center", flex: "none", padding: half ? "1px 5px" : "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(half ? halfPx(props.o) : PRICE_PX), lineHeight: 1, whiteSpace: "nowrap" }}>
+      <EndCostWords o={props.o} then={props.then === true} word={half ? read(PRICE_PX) : undefined} />
     </span>
   );
 }
@@ -1207,9 +1242,9 @@ function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readon
  * "12" and "✚−8" stood side by side, and whether the turn cost 12, 8 or 20 was not plain, beside HOLD DOOR's "✚−10".
  * `then`: the same end as the card in the air leaves it (`endsAir`), whose cost stands in its place.
  */
-function CostUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
+function CostUnder(props: { readonly o: EndOffer; readonly hp: number; readonly then?: EndOffer | undefined }) {
   const o = props.then ?? props.o;
-  if (props.then !== undefined && pricedEnd(o)) return <EndCosts o={o} said={costTip(o)} then />;
+  if (props.then !== undefined && pricedEnd(o)) return <EndCosts o={o} hp={props.hp} said={costTip(o)} then />;
   const stop = stoppedBy(o);
   const tip = costTip(o);
   if (stop !== null) return <Count glyph={stop} size={15} n={null} attrs={{ "data-stops-hits": o.payload }} tip={tip} />;
@@ -1217,7 +1252,7 @@ function CostUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
   return (
     <Claimed claims={costClaims(o)}>
       {o.endsRun && <Count glyph="runEnds" tone="warn" size={18} n={null} attrs={{ "data-ends-run": o.payload }} tip={{ title: "The run ends", line: tip.line }} />}
-      <EndCosts o={o} said={tip} />
+      <EndCosts o={o} hp={props.hp} said={tip} />
     </Claimed>
   );
 }
@@ -1236,10 +1271,11 @@ function HypeUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
   return props.then === undefined || pays + gets === 0 ? count : <span style={IN_THE_AIR}>{count}</span>;
 }
 
-/** What END TURN costs in health and does to his Hype, on one line: there is room for two lines under an end, and the door has the other. Under HOLD DOOR no door line stands, and the two break as they need. */
-function PaysUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
-  const { pays, gets } = (props.then ?? props.o).hype;
-  if (pays + gets === 0) return <CostUnder {...props} />;
+/** What END TURN costs in health and does to his Hype, on one line: there is room for two lines under an end, and the door has the other. A price of half his health or more has its line alone, and the Hype stands with the door. Under HOLD DOOR no door line stands, and the two break as they need. */
+function PaysUnder(props: { readonly o: EndOffer; readonly hp: number; readonly then?: EndOffer | undefined }) {
+  const o = props.then ?? props.o;
+  if (o.hype.pays + o.hype.gets === 0) return <CostUnder {...props} />;
+  if (takesHalf(o, props.hp)) return <><HypeUnder {...props} /><CostUnder {...props} /></>;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flex: "none" }}>
       <CostUnder {...props} />
@@ -1399,6 +1435,29 @@ export function useEndGate(): EndGate {
   return useMemo(() => endGate(undefined, () => store.getSnapshot().shell.replayKind !== "other"), [store]);
 }
 
+/** Which end's key the pointer is on, or a finger is held on, told to `point` as it changes: for the ends' own box. */
+export function useEndPointed(point: ((on: EndOffer["payload"] | null) => void) | undefined): Pick<HTMLAttributes<HTMLElement>, "onPointerOver" | "onPointerLeave" | "onPointerDown"> {
+  const holding = useRef<(() => void) | null>(null);
+  useEffect(() => () => holding.current?.(), []);
+  return useMemo(() => {
+    if (point === undefined) return {};
+    const of = (t: EventTarget): EndOffer["payload"] | null => {
+      const key = (t as Element).closest?.("[data-control]")?.getAttribute("data-control");
+      return key === CONTROL.endTurn ? "press" : key === CONTROL.holdDoor ? "hold" : null;
+    };
+    return {
+      onPointerOver: (e) => void (e.pointerType !== "touch" && point(of(e.target))),
+      onPointerLeave: (e) => void (e.pointerType !== "touch" && point(null)),
+      onPointerDown: (e) => {
+        const on = of(e.target);
+        if (e.pointerType !== "touch" || on === null) return;
+        holding.current?.();
+        holding.current = holdReads(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => true, { show: () => point(on), done: () => point(null) });
+      },
+    };
+  }, [point]);
+}
+
 /** Whether a key's press was made while the turn was ending (`endTaken`), and marks one taken (the fight's E and H). */
 export const endKeyStale = (timeStamp: number): boolean => timeStamp < endTaken;
 export const endKeyTaken = (now: () => number = () => performance.now()): void => void (endTaken = now());
@@ -1432,7 +1491,7 @@ export function Ends(props: EndsProps) {
   // A4 r3: going in stands where the held door does; the cage is empty at the open door, so the two never stand together.
   const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
-  const gate = useEndGate();
+  const gate = useEndGate(), points = useEndPointed(props.point);
   const held: DoorTrophies = { padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
   // A short cage's hold not offered: the next-video disc says why.
   const noHold = cage === null ? null : heldOffLine(cage.door);
@@ -1445,9 +1504,9 @@ export function Ends(props: EndsProps) {
   const holdW = b.w - discW - GAP;
   const disc = endDisc(b).w;
   return (
-    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
-      {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} waits={props.waits ?? null} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...points} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
+      {press !== null && <EndTurnDisc o={press} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} hp={props.hp} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
+      {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} waits={props.waits ?? null} hp={props.hp} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
   );
 }
@@ -1494,9 +1553,14 @@ export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly bo
 
 /**
  * The cards of a hand he can play now. None where the run's deal says how many a turn (fight.tsx `playsLeft`): that count
- * stands in the draw pile's place, and "your whole hand, every turn" is untrue there.
+ * stands in the draw pile's place, and "your whole hand, every turn" is untrue there. None either from the press of END TURN
+ * until his new hand lies there (`theirs`). Regression (his run filmed to its end, 2026-12-24): over the one card left it
+ * said "1 OF 5 FREE TO PLAY" through all the things did, of the hand that was still to come, and then counted that up.
  */
-export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay: { readonly left: number } | null = null): number => (toPlay !== null ? 0 : hand.filter((h) => h.playable).length);
+export function freeNow(hand: readonly { readonly playable: boolean }[], theirs: boolean, toPlay: { readonly left: number } | null = null): Free | null {
+  const n = hand.filter((h) => h.playable).length;
+  return theirs || toPlay !== null || n === 0 ? null : { n, of: hand.length };
+}
 
 /**
  * On his own turn, whether all that is left to press is END TURN: no card of his hand can be played, and no other end is
@@ -1513,16 +1577,16 @@ export const FREE_TIP: TipWords = { title: "Every card is free", line: "You can 
  * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
  * `inControl`: drawn small inside a phone's END TURN, whose own hold is read there; "narrow" beside its disc.
  */
-export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
+export function FreeCards(props: { readonly free: Free | null; readonly inControl?: "wide" | "narrow" }) {
   const tip = useTip(FREE_TIP);
-  const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
-  if (props.n === 0) return null;
+  if (props.free === null) return null;
+  const { n, of } = props.free;
   // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
-  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
+  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : of > n ? ["", ` OF ${of} FREE TO PLAY`] : [of > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
       {lead}
-      <span data-value-of={VALUE.free}>{props.n}</span>
+      <span data-value-of={VALUE.free}>{n}</span>
       {words}
     </span>
   );
@@ -1548,46 +1612,59 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
   );
 }
 
+/**
+ * Round an end's key: while the price or the door under it is as the card that is up would have it (`then`), a finger's press
+ * lays that card back, for the press would play none, and the next one ends the turn for what it says (ui/hand/TurnEnds.tsx).
+ * A mouse needs no such press: with it on the key nothing counts a card (fight.tsx `onEnd`).
+ */
+export const EndsAsSaid = ({ o, then, children }: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly children: ReactNode }) => (
+  <TurnEnds held={then !== undefined && (then.costs !== o.costs || then.hype.pays !== o.hype.pays || then.does !== o.does)}>{() => children}</TurnEnds>
+);
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: Free | null; readonly lit: boolean; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <FreeCards n={props.free} />
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
-        <EndFace size={props.disc} lit={props.lit} />
-        <span className="display" style={LABEL}>
-          {END_TURN_WORDS}
-        </span>
-      </ActionButton>
+      <FreeCards free={props.free} />
+      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+        <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
+          <EndFace size={props.disc} lit={props.lit} />
+          <span className="display" style={LABEL}>
+            {END_TURN_WORDS}
+          </span>
+        </ActionButton>
+      </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} then={props.then} held={props.held} />
         <DoorsUnder o={o} />
-        <PaysUnder o={o} then={props.then} />
+        <PaysUnder o={o} hp={props.hp} then={props.then} />
         {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
       </EndUnder>
     </div>
   );
 }
 
-function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly waits: Awaited; readonly w: number; readonly h: number; readonly held: DoorTrophies; readonly disabled: boolean }) {
+function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly h: number; readonly held: DoorTrophies; readonly disabled: boolean }) {
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held), key: HOLD_KEY });
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
-        <Glyph name="hold" size={icon} />
-        <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
-          {HOLD_WORDS}
-        </span>
-      </ActionButton>
+      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+        <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
+          <Glyph name="hold" size={icon} />
+          <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
+            {HOLD_WORDS}
+          </span>
+        </ActionButton>
+      </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
-          <CostUnder o={o} then={props.then} />
+          <CostUnder o={o} hp={props.hp} then={props.then} />
           <HypeUnder o={o} then={props.then} />
         </Claimed>
       </EndUnder>
@@ -1630,8 +1707,8 @@ export function CageCounts(props: CageCountsProps) {
   );
 }
 
-/** What Hype says while no card in the deck reads it: what the cards that read it do with it (Worth the Hype, Cool Down, Crowd Barrier), and that none is held yet. */
-export const HYPE_UNREAD = "Some cards turn it into Fright or Block, or hold the door with it. You have none yet, and it never falls by itself.";
+/** What Hype says while no card in the deck reads it: what the cards that read it do with it (Worth the Hype, Cool Down, The Big Reveal, Crowd Barrier), and that none is held yet. */
+export const HYPE_UNREAD = "Some cards turn it into Fright, Block or cards, or hold the door with it. You have none yet, and it never falls by itself.";
 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage

@@ -7,12 +7,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, vi } from "vitest";
 
+/** What the page's elements ask of it: what was given the focus last. */
+type Page = { readonly body: Knot; readonly held: { by: Knot | null } };
+
 class Knot {
   parentNode: Knot | null = null;
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
   readonly dataset: Record<string, string> = {};
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;
@@ -58,16 +61,28 @@ class Knot {
     return k;
   }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  get children(): Knot[] { return this.childNodes.filter((k) => k.nodeType === 1); }
   get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
   all(): Knot[] { return this.nodeType === 1 ? [this, ...this.childNodes.flatMap((k) => k.all())] : []; }
-  /** Of what a page asks for by a selector, a class alone (`.card-window`). */
-  querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
+  /** Of what a page asks for by a selector: a class alone (`.card-window`), or what `matches` knows. */
+  querySelector(what: string): Knot | null { return this.all().slice(1).find((k) => (what.startsWith(".") ? (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1)) : k.matches(what))) ?? null; }
   querySelectorAll() { return []; }
-  focus() {}
-  scrollIntoView() {}
+  /** Nothing inert takes the focus, and nothing that is not on the page. */
+  focus() {
+    const { body, held } = this.ownerDocument as Page;
+    if (held.by === this || !body.contains(this) || this.closest("[inert]") !== null) return;
+    held.by = this;
+    for (const on of [...(body.hears.get("focusin") ?? [])]) on({ type: "focusin", target: this, relatedTarget: null, bubbles: true, preventDefault() {}, stopPropagation() {} });
+  }
+  /** As Chrome's answer (161), a promise each: an effect that hands it to React as its clean-up stops the page as what it stood on goes (2026-12-24). */
+  scrollIntoView() { return Promise.resolve(); }
+  scrollTo() { return Promise.resolve(); }
+  scrollBy() { return Promise.resolve(); }
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
+  /** The nearest that `is` so, from itself up. */
+  up(is: (k: Knot) => boolean): Knot | null { return is(this) ? this : (this.parentNode?.up(is) ?? null); }
   matches(what: string): boolean {
     // What has the focus here has it by a key.
     return what === ":focus-visible" || what.split(",").some((one) => {
@@ -75,20 +90,32 @@ class Knot {
       return tag !== undefined && (tag === "" || this.nodeName === tag.toUpperCase()) && (attr === undefined || (value === undefined ? this.attrs.has(attr) : this.attrs.get(attr) === value));
     });
   }
+  /** Nothing is laid out here, so nothing stands in anything. */
+  readonly offsetParent = null;
+  readonly offsetLeft = 0;
+  readonly offsetTop = 0;
   getClientRects() { return []; }
+  getAnimations() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
-  /** What react-dom listens for here, and what it hears first, on the way down (its capture). */
-  readonly hears = new Map<string, (e: unknown) => void>();
-  readonly first = new Map<string, (e: unknown) => void>();
-  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { (how === true || (typeof how === "object" && how.capture === true) ? this.first : this.hears).set(type, on); }
-  removeEventListener() {}
+  /** What listens here, react-dom among them, and what hears first, on the way down (its capture). */
+  readonly hears = new Map<string, Set<(e: unknown) => void>>();
+  readonly first = new Map<string, Set<(e: unknown) => void>>();
+  private of(how?: boolean | { capture?: boolean }) { return how === true || (typeof how === "object" && how.capture === true) ? this.first : this.hears; }
+  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { this.of(how).set(type, (this.of(how).get(type) ?? new Set()).add(on)); }
+  removeEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { this.of(how).get(type)?.delete(on); }
 }
 
-/** Stands `node` on a page of its own until the test is over. */
-export async function mounted(node: ReactNode) {
+/** What React was given for an element. */
+const propsOf = (k: Knot): Readonly<Record<string, unknown>> => (k as unknown as Record<string, Readonly<Record<string, unknown>>>)[Object.keys(k).find((x) => x.startsWith("__reactProps")) ?? ""] ?? {};
+const PRESSES = ["onClick", "onPointerDown", "onPointerUp"] as const;
+export { Knot };
+
+/** Stands `node` on a page of its own until the test is over. `has`: what else the page's window has. */
+export async function mounted(node: ReactNode, has: object = {}) {
   const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
     createElement: (name: string) => new Knot(doc, 1, name), createElementNS: (_: string, name: string) => new Knot(doc, 1, name),
     createRange: () => ({ selectNodeContents() {}, getClientRects: () => [] }),
+    getElementById: () => null,
     createTextNode: (words: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: words }),
   });
   const hears = new Map<string, Set<(e: unknown) => void>>(), early = new Set<(e: unknown) => void>();
@@ -100,8 +127,11 @@ export async function mounted(node: ReactNode) {
     },
     removeEventListener: (kind: string, on: (e: unknown) => void) => void hears.get(kind)?.delete(on),
   };
-  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
-  vi.stubGlobal("window", win);
+  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), held: { by: null }, defaultView: win });
+  // What is taken off the page leaves the focus to the body, and nobody is told.
+  const focused = (): Knot => ((by) => (by !== null && body.contains(by) ? by : body))((doc as unknown as Page).held.by);
+  Object.defineProperty(doc, "activeElement", { get: focused });
+  vi.stubGlobal("window", Object.assign(win, has));
   // A test that hears the page's keys itself has put its own there.
   if (!("addEventListener" in globalThis)) {
     vi.stubGlobal("addEventListener", win.addEventListener);
@@ -118,10 +148,10 @@ export async function mounted(node: ReactNode) {
   let under: Knot | null = null;
   const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: { readonly down?: boolean } & object = {}) => act(async () => {
     if (target === null) return;
-    let stopped = false;
-    const e = { type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() { stopped = true; }, ...how };
-    if (how.down === true) body.first.get(type)?.(e);
-    if (!stopped) body.hears.get(type)?.(e);
+    let [stopped, prevented] = [false, false];
+    const e = Object.defineProperties({ type, target, relatedTarget, bubbles: true, preventDefault() { prevented = true; }, stopPropagation() { stopped = true; }, ...how }, { cancelBubble: { get: () => stopped }, defaultPrevented: { get: () => prevented } });
+    if (how.down === true) for (const on of [...(body.first.get(type) ?? [])]) on(e);
+    if (!stopped) for (const on of [...(body.hears.get(type) ?? [])]) on(e);
   });
   return {
     /** The mouse goes onto the first element with this attribute, or off the page where there is none. `how`: what else the browser says of it. */
@@ -136,13 +166,34 @@ export async function mounted(node: ReactNode) {
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
-    focus: (attr: string, value: string) => fire("focusin", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null),
-    /** It moves, over that element. */
-    moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    focus: (attr: string, value: string) => act(async () => body.all().find((k) => k.attrs.get(attr) === value)?.focus()),
+    /** The elements round what has the focus, the innermost first, by this attribute; none where nothing has it. */
+    focused: (attr: string): readonly string[] => {
+      const all: string[] = [];
+      for (let k: Knot | null = focused(); k !== null && k !== body; k = k.parentNode) if (k.attrs.has(attr)) all.push(k.attrs.get(attr)!);
+      return all;
+    },
+    /** It moves, over that element: whoever listens on the page's window hears it first, and the element the same move, before anything is drawn anew. */
+    moves: (attr: string, value: string, how: object) => act(async () => {
+      for (const on of [...(hears.get("pointermove") ?? [])]) on({ type: "pointermove", ...how });
+      await fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how);
+    }),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */
     move: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** What of the page is pressed now, by whatever of its own hears a press, and may be: no button that is shut or lies under something opened over it. */
+    pressable: () => body.all().filter((k) => (k.nodeName === "BUTTON" || PRESSES.some((on) => on in propsOf(k))) && k.up((x) => propsOf(x)["disabled"] === true || propsOf(x)["inert"] === true) === null),
+    /** One press on `k` as a browser tells it, the window's own listeners first: the pointer comes, goes down and up, and it clicks. */
+    pressOn: async (k: Knot, pointerType: "mouse" | "touch") => {
+      const how = { down: true, pointerType, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail: 1, clientX: 0, clientY: 0, timeStamp: performance.now(), currentTarget: null, nativeEvent: undefined };
+      if (pointerType === "mouse") await fire("pointerover", k, null, how);
+      for (const type of ["pointerdown", "pointerup", "click"]) {
+        await act(async () => [...(hears.get(type) ?? [])].forEach((on) => on({ ...how, type, target: k, preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {} })));
+        await fire(type, k, null, how);
+      }
+      if (pointerType === "mouse") await fire("pointerout", k, null, how);
+    },
     /** The style each element with this attribute has now. */
     styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
@@ -157,6 +208,8 @@ export async function mounted(node: ReactNode) {
     },
     /** The style of the first element with this attribute, as it stands now. */
     styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
+    /** Takes it down before the test is over, for a test that stands many: one left standing draws itself again with each tooltip of the next. */
+    away: () => act(async () => root.unmount()),
     /** Draws this in its place, as React would on a page that has changed. */
     draw: (next: ReactNode) => root.render(next),
     /** Runs `does` and lets the page take in what comes of it. */
@@ -164,7 +217,8 @@ export async function mounted(node: ReactNode) {
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */
     tells: async (kind: string, e: object) => {
       const all = [...(hears.get(kind) ?? [])];
-      await act(async () => all.forEach((on) => on(e)));
+      // As in a browser, one that another took away meanwhile hears it no more.
+      await act(async () => all.forEach((on) => hears.get(kind)?.has(on) === true && on(e)));
       return all.length;
     },
     /** A key pressed on the page: those who listen on its window hear it, first those who asked for it first, until one stops it; then `then`. */

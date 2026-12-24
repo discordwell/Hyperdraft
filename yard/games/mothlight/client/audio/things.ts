@@ -174,6 +174,13 @@ export const THINGS = {
     button(s, 0, f, 1);
     button(s, s.vary(0.034, 0.25), f * 0.82, 0.4);
   }),
+  // One falls on the water: a small round drop, and the button knocks as it turns over.
+  "gold.lands": fx("effects", 260, -12, 4, (s) => {
+    const f = s.vary(410, 0.1);
+    s.tone({ type: "sine", freq: f, to: f * 2.1, at: 0.012, dur: 0.075, attack: 0.004, peak: 0.8 });
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: 1500, to: 620, q: 0.8, attack: 0.002, peak: 0.4 });
+    button(s, 0.004, s.vary(700, 0.06), 0.35);
+  }),
   // A little of Pip's health back where it is kept: warm, and hardly struck.
   "heart.one": fx("effects", 260, -13, 3, (s) => {
     s.tone({ type: "sine", freq: s.vary(294, 0.02), to: 330, at: 0, dur: 0.2, attack: 0.012, peak: 0.7 });
@@ -212,6 +219,11 @@ export const THINGS = {
     paper(s, 0, 0.3, 700, 1500, 0.9);
     paper(s, 0.12, 0.2, 1500, 800, 0.6);
     s.burst({ at: 0.27, dur: 0.05, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.55 });
+  }),
+  // Up to the chart: two strokes of his wings, and the wind over the sea grows wide.
+  lift: fx("ui", 900, -3, 3, (s) => {
+    for (let i = 0; i < 2; i++) { const at = i * s.between(0.13, 0.16); s.burst({ at, dur: 0.12, type: "lowpass", freq: 330 + 60 * i, to: 150, q: 0.7, attack: 0.02, peak: 0.95 - 0.2 * i }); paper(s, at + 0.02, 0.09, 900, 500, 0.3); }
+    s.burst({ at: 0.08, dur: 0.78, type: "bandpass", freq: 360, to: 1250, q: 0.6, attack: 0.3, peak: 0.5 });
   }),
   // A new day on the chart: an oar put in.
   oar: fx("effects", 900, -10, 2, (s) => {

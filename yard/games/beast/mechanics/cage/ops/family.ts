@@ -24,8 +24,8 @@ import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
-export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims" | "P-foes";
-export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims", "P-foes"];
+export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-turn" | "P-aims" | "P-picks" | "P-foes";
+export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-turn", "P-aims", "P-picks", "P-foes"];
 
 /** Who builds each family of words. */
 export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
@@ -39,6 +39,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
   giveaway: "P-giveaway",
   turn: "P-turn",
   aims: "P-aims",
+  picks: "P-picks",
 };
 
 /** A family's id: a word family, or the trophies' (P-trophies), the dares' cage side (P-dares) and the things' own rules (cage/foes), which build no word. */
@@ -104,7 +105,7 @@ export type RuleKit = {
   readonly addHype: (n: number, ev?: CageEvent, foe?: number) => void;
   /** His Hype as a card reads it (the `hypeRead` point folded in: Second Camera). */
   readonly hype: () => number;
-  /** Spend his Hype as The Big Reveal does (Confetti Cannon's half where he holds it): returns what was spent. */
+  /** Spend all his Hype as Cool Down does (Confetti Cannon's half where he holds it): returns what was spent. */
   readonly spendHype: () => number;
   /** Draw n cards a card makes him draw, counted for Extra! Extra!. */
   readonly draw: (n: number) => void;
@@ -258,7 +259,7 @@ export type Points = {
   readonly burst?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** The cage has burst and everybody it let out (`out`) is out: Stampede. `push`: what the cage pushed as it burst. */
   readonly burstOver?: (p: PointCtx & { readonly push: number; readonly out: readonly number[] }) => void;
-  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Brace Yourself, Clown Car's and Shoulder Pads' prices. Returns the price. */
+  /** The health holding the door costs, `price` as the cage prices it for `short` bars: Clown Car's and Shoulder Pads' prices. Returns the price. */
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Shoulder Pads' Block. */
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;

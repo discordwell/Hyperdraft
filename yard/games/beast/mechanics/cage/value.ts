@@ -119,7 +119,6 @@ function hypeRate(es: EncSim, ctx: RuleCtx, looseCount: number): number {
     for (const o of opsOf(es, uid)) {
       const n = Number.isFinite(o.n) ? o.n : 0;
       if (o.ev === "scareByHype") per += n * FOE_HP;
-      else if (o.ev === "reveal") per += n * FOE_HP * looseCount;
       else if (o.ev === "cooldown") per += n * BLOCK;
       else if (o.ev === "megaphone") per += FOE_HP;
       else if (o.ev === "aimed" && ctx.t.hypeRule === "aimed") per += FOE_HP;
@@ -464,25 +463,22 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "star":
       return f.hit * 0.25;
     case "scareByPush":
-      return fright(share(k.push)) * k.caged;
+      return fright(share(k.push * (f.loose - 1 + k.caged)));
     case "scareByStatuses":
       return fright(n * 0.5);
     case "scareByHype":
       return fright(n * k.hype);
-    case "reveal":
-      return fright(n * k.hype) * f.loose;
     case "scareByNoise":
       return fright(n * k.noise) * f.loose;
     case "megaphone":
       return fright(k.hype) * k.aimed;
+    // The rest of the hand's noise on one thing, so many times more; the others hear none of it, nor does the cage.
     case "louder":
-      return fright(k.loudAfter * n) * f.loose;
+      return fright(k.loudAfter * (n + 1)) - fright(k.loudAfter) * f.loose + BAR * k.loudAfter * k.caged;
     case "bars":
       return bars(n);
     case "double":
       return bars(k.bars);
-    case "barsByNoise":
-      return bars(n * k.noise);
     case "barsByPush":
       return bars(share(k.push)) * k.caged;
     case "barsByClasses":

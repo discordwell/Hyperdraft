@@ -33,7 +33,7 @@ import { mapGlyphs } from "./grid.tsx";
 import { HEAD } from "./corners.ts";
 import { keepPlan } from "./history.tsx";
 import { Machine } from "./machine.tsx";
-import { CagePay } from "./pay.tsx";
+import { CageSlips } from "./pay.tsx";
 import { RoomWon } from "./room-behind.tsx";
 import type { TapeStop } from "./run-tape.ts";
 import { AGAIN, PACE, SHADE, WINDS, mayRun, openedIn, shadeFrames, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt } from "./run-tape.ts";
@@ -446,9 +446,10 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   const { h } = scene.rect, top = scene.rect.y - at.y, floor = floorOf(scene.backdrop);
   const l = fightLayout(props.dress, first, box), hero = l?.stands.get(HERO) ?? null;
   const parts = box.form === "phone" ? woundBack(props.dress, tape)?.bar(pageObs(props.model)!).progress?.parts : undefined;
+  const shown = tapeNow(props.model) === "blow" ? blow : first;
   const room = (own: Model, left: number, out: ReactNode = null) => (
     <div key={left} style={{ position: "absolute", left: left - at.x, top: -at.y, width: 0, height: 0, ...litBy(scene.backdrop) }}>
-      <RoomWon won={own} dress={props.dress} box={box} />
+      <RoomWon won={own} dress={props.dress} box={box} onStage={own === shown} />
       {out}
       <Pays room={own} dress={props.dress} box={box} />
     </div>
@@ -494,7 +495,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
 /** What the open cage of a room stands at, on its tag as in the fight. */
 function Pays(props: { readonly room: Model; readonly dress: Dress | null; readonly box: DesignBox }) {
   const l = fightLayout(props.dress, props.room, props.box), cage = cageNow(props.room);
-  return l === null || cage === null ? null : <div style={{ pointerEvents: "none" }}><CagePay pays={cage.pays} preview={null} rect={l.cage} /></div>;
+  return l === null || cage === null ? null : <div style={{ pointerEvents: "none" }}><CageSlips cage={{ pays: cage.pays }} preview={null} rect={l.cage} plate={null} /></div>;
 }
 
 /** How far up the picture its floor begins to go into the dark under it. */

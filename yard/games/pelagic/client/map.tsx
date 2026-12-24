@@ -231,20 +231,20 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
 }
 
 /** What each picture is, small, for one who is new here: pointed at, it says what such a place holds, and all of its kind on the map lean out. */
-export function SeaKey(props: { readonly map: MapFacts; readonly act: number; readonly across: number; readonly style: CSSProperties }) {
+export function SeaKey(props: { readonly map: MapFacts; readonly act: number; readonly across: number; /** On a narrow desk: at its full size it lies on the uppermost stops. */ readonly small?: boolean; readonly style: CSSProperties }) {
   const { it } = useLater(DRAWINGS), { map } = props;
   if (it === null) return null;
   return (
-    <div data-sea-key="" data-region="map-key" style={{ position: "absolute", display: "grid", gridTemplateColumns: `repeat(${props.across}, max-content)`, gap: "2px 16px", alignItems: "center", ...props.style }}>
-      {LOOKS.filter((k) => map.stops.some((s) => s.kind === k)).map((k) => <Kind key={k} kind={k} word={map.kinds[k] ?? k} {...it.stopPictures(k, DEPTH_OF_ACT[props.act]!, 0)} />)}
+    <div data-sea-key="" data-region="map-key" style={{ position: "absolute", display: "grid", gridTemplateColumns: `repeat(${props.across}, max-content)`, gap: props.small ? "2px 8px" : "2px 16px", alignItems: "center", ...props.style }}>
+      {LOOKS.filter((k) => map.stops.some((s) => s.kind === k)).map((k) => <Kind key={k} kind={k} w={props.small ? 40 : 52} word={map.kinds[k] ?? k} {...it.stopPictures(k, DEPTH_OF_ACT[props.act]!, 0)} />)}
     </div>
   );
 }
-function Kind(props: Layers & { readonly kind: string; readonly word: string }) {
+function Kind(props: Layers & { readonly w: number; readonly kind: string; readonly word: string }) {
   const term = useKindTerm(props.word), tip = useTip({ title: props.word, line: term?.short ?? "" }, { page: term === null ? null : termPage(term.id), focusable: false });
   return (
     <span {...(term === null ? {} : tip)} data-kind={props.kind} style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink)" }}>
-      <span aria-hidden="true" style={{ position: "relative", width: 52, height: 39 }}>
+      <span aria-hidden="true" style={{ position: "relative", width: props.w, height: props.w * 0.75 }}>
         {[props.back, props.pupils, props.front].map((src, i) => src !== undefined && <img key={i} alt="" draggable={false} src={src} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />)}
       </span>
       {props.word}

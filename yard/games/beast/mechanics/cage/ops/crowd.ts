@@ -9,8 +9,6 @@
 //   many stand on the board, loose or caged.
 // - The heads readers (`blockByHeads`, `hypeByHeads`, `barsByHeads`): n for each head in the cage.
 // - Help Me Out (`barsOnRun`, a power): each thing that runs in puts up n percent of its push as bars; copies add.
-// - Peer Pressure (`scareByHeads`, aimed; A3 r2, judge-bold B21 and judge-sameness 1.2): its thing n for each head in the
-//   cage, so the Crowd's count lands on a lone big thing.
 // - Bring a Friend (`scareClass`): n on every loose thing of its target's class, the target among them.
 // - Domino Effect (`passOn`): the loose thing to its target's right, in board order, takes as much Fright as the target
 //   holds; the target keeps its own (a reader leaves its count standing; the fixer's F2). A3 r2 (judge-bold B16): each
@@ -171,7 +169,7 @@ function scareRun(w: WordAct, harder: number): void {
 }
 
 /** Its words that count the heads in the cage. */
-const HEADS: ReadonlySet<PoolCardEv> = new Set(["blockByHeads", "hypeByHeads", "barsByHeads", "scareByHeads"]);
+const HEADS: ReadonlySet<PoolCardEv> = new Set(["blockByHeads", "hypeByHeads", "barsByHeads"]);
 
 /** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
 function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
@@ -219,10 +217,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "barsOnRun":
       stateOf(s).onRun += n;
       port.emit("power", n);
-      return;
-    case "scareByHeads":
-      if (aim === undefined) return;
-      kit.frighten(aim.uid, n * headsRead(w));
       return;
     case "scareClass": {
       if (aim === undefined) return;
@@ -339,8 +333,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `put up ${q(barsNoun)} for each thing in the cage`;
     case "barsOnRun":
       return `this fight, what runs in puts up ${share(k, "its push", "its push")} in bars`;
-    case "scareByHeads":
-      return `frighten ${who} ${num} for each thing in the cage`;
     // A3 r2 (judge-true-text, minor): the target takes it too, said as the grammar says a target left out ("every other").
     case "scareClass":
       return `${lead}frighten every loose thing of its class ${num}`;
@@ -455,9 +447,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A power: its share of each runner's push, for every thing the fight runs in.
     case "barsOnRun":
       return RUNNERS * bars((k.push * n) / 100);
-    // Its heads on one thing: a cell's mean heads, in the cage when it is played half the time.
-    case "scareByHeads":
-      return fright(n * CELL * FIGHT.later);
     case "scareClass":
       return fright(n) * (1 + (FIGHT.loose - 1) * SAME_CLASS);
     // The Fright a thing about half full holds, onto the thing beside it where one stands, and on down a row of more
@@ -617,7 +606,6 @@ export const crowd: Family = {
     hypeByHeads: "things in the cage",
     barsByHeads: "things in the cage",
     barsOnRun: "the push of each runner",
-    scareByHeads: "things in the cage",
     passOn: "its Fright",
     passBoth: "its Fright",
     scareByLoose: "loose things",

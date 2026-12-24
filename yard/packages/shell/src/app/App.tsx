@@ -217,8 +217,9 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
-  // A stage that goes says nothing more of who stands where.
+  // A stage that goes says nothing more of who stands where, and one that comes has said nothing yet.
   useEffect(() => () => store.setPresent(null), [store]);
+  useState(() => void (store.stageSays = false));
   // Under the introduction nobody stands there yet, whom the stage drew there or not: the fight begins as that closes.
   const stand = useRef<readonly FigureId[]>([]);
   useLayoutEffect(() => {
@@ -252,6 +253,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         jump={snap.shell.back === true ? (snap.shell.jump ?? null) : null}
         onApi={(api) => {
           store.stageApi = api;
+          store.stageSays = true;
         }}
         onPresent={(ids) => {
           stand.current = ids;
@@ -368,18 +370,24 @@ function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
   return !intro || stands || store.clock.frozen();
 }
 
+/** Whether the introduction covers the whole page: a game's own drawing of it does, and the shell's where no bar and no frame of the game's stays in sight. */
+export const introCovers = (game: Pick<GameClient<GameShape>, "frame">, intro: Intro, form: DesignBox["form"]): boolean =>
+  intro.draw !== undefined || (game.frame === undefined && ((form === "phone" ? intro.phoneBar : intro.bar) ?? 0) === 0);
+
 /**
- * Whether the run's introduction has the line to itself. A game's own drawing of it covers the whole page (game.ts
- * `Intro.draw`), so until every picture of it has come, and what its drawing asks for with them (the page right after it),
- * nothing of the page under it is drawn or asked for, and what the pages before it had asked for is let go. Regression
- * (a first visit at 75 KB a second, 2026-12-23): the title he had left, the page under the story and its stage shared the
- * line with the first of its four paintings, and none of them came before the story was over.
+ * Whether the run's introduction has the line to itself. One that covers the whole page: until every picture of it has
+ * come, and what its drawing asks for with them (the page right after it), nothing of the page under it is drawn or asked
+ * for, and what the pages before it had asked for is let go. Regression (a first visit at 75 KB a second, 2026-12-23): the
+ * title he had left, the page under the story and its stage shared the line with the first of its four paintings, and none
+ * of them came before the story was over. And again in the shell's own drawing (130 KB a second, 2026-12-24): 400 KB of a page nobody saw came before its picture.
  */
-function useAlone(game: GameClient<GameShape>, intro: Intro | null, inRun: boolean): boolean {
+function useAlone(store: Store<GameShape>, intro: Intro | null, inRun: boolean, form: DesignBox["form"]): boolean {
+  const { game } = store;
   const [, look] = useState(0);
-  const waits = (): boolean => awaited().length > 0 || introScreens(intro!).some(({ picture }) => picture !== null && filesOf(game.art, picture).some((url) => !hasCome(url)));
+  // Not before the page has turned to it: what the one under it asks for would hold that up (app/turn.ts).
+  const waits = (): boolean => store.turning !== null || awaited().length > 0 || introScreens(intro!).some(({ picture }) => picture !== null && filesOf(game.art, picture).some((url) => !hasCome(url)));
   const over = useRef(false);
-  const covers = inRun && intro?.draw !== undefined;
+  const covers = inRun && intro !== null && introCovers(game, intro, form);
   // Once: the page under it asks for pictures of its own from then on.
   over.current = covers && (over.current || !waits());
   const alone = covers && !over.current;
@@ -402,12 +410,15 @@ export function begun(was: boolean, page: PageKind, scene: Pick<StageScene, "fig
   return was || present === null || scene === null || scene.figures.every((f) => f.kind !== "fighter" || present.has(f.id));
 }
 
+/** The files of the introduction he sees next (store.ts `storyNext`): they come before the stage of the fight behind it (main.tsx). */
+export const storyAhead = (store: Pick<Store<GameShape>, "storyNext" | "game">): readonly string[] => store.storyNext.flatMap((key) => filesOf(store.game.art, key));
+
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
-function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
+function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"], intro: Intro | null): void {
   const { game } = store;
   useEffect(() => {
-    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills())));
-  }, [game, obs]);
+    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills()), storyAhead(store)));
+  }, [store, obs, intro]);
   useEffect(() => () => ahead.stop(), []);
 }
 
@@ -616,19 +627,18 @@ export function App() {
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
-  useNextPictures(store, snap.obs);
+  useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
 
-  // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
-  // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
-  // the fight is something to read meanwhile, and is drawn as it is.
+  // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
+  // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
+  // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
-  const alone = useAlone(store.game, intro, s.screen === "game");
-  const none = alone || store.passing;
+  const alone = useAlone(store, intro, s.screen === "game", f?.form);
   useEffect(() => {
-    if (s.screen !== "title" && !none) void part?.want();
-  }, [part, s.screen, none]);
+    if (s.screen === "game" && intro === null) void part?.want();
+  }, [part, s.screen, intro === null]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
@@ -657,7 +667,8 @@ export function App() {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
-      if (!asking.current && !waiting.current && !wiki.isOpen() && (store.turning !== "goes" || onTheWay(e))) void (wikiTakes(store, e) || routeKey(store, e));
+      // Nor under the picture of the page that goes, which stands until the one that comes is whole (turn.ts).
+      if (!asking.current && !waiting.current && !wiki.isOpen() && (store.turning === "goes" ? onTheWay(e) : !store.waits)) void (wikiTakes(store, e) || routeKey(store, e));
     };
     // A browser may press a button as Space is let go, whatever became of its going down.
     const onKeyUp = (e: KeyboardEvent) => void (spendsOnSpace(e) && e.preventDefault());
@@ -680,7 +691,7 @@ export function App() {
   const on = stagePage(kind, intro !== null, staged);
   // A stage that stood on the page before stays where it is; one not built yet is not under a story that covers it.
   const covered = s.screen === "game" && intro?.draw !== undefined;
-  const drawn = staged.includes(on) && (first || on !== kind) && (!covered || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
+  const drawn = staged.includes(on) && (first || on !== kind) && (!(covered || alone) || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
   built.current = drawn !== null && !partComing;
   // As the first lesson's things leave, the player's own stands there alone.
   const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };

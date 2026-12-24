@@ -13,6 +13,8 @@ import type { CardFaceView, Observation } from "../../../../packages/core/src/in
 import type { ActionKey, DressItem, Legal, Rect, ViewProps, CardFace, Size } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import type { Taken } from "../../../../packages/shell/src/ui/CardList.tsx";
+import { useTaken } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { Card } from "../pictured.tsx";
 import { CardsCell, shutInOf } from "../offer.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -56,7 +58,7 @@ import { offeredFace } from "../in-deck.ts";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
@@ -210,15 +212,21 @@ function PhoneBonusWords(props: { readonly name: string; readonly says: string }
   );
 }
 
-/** A room's bonus on a phone's reward page: the crowd's thumbs-up, its name and its price, the whole the button that takes it. */
-function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
-  const tip = useTip(bonusTip(props.b));
+/** A room's bonus on a phone's reward page: the crowd's thumbs-up, its name and its price, which a press on it makes the button that gives the prize money (views.tsx `BonusOffer`). */
+function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect; readonly taken: Taken }) {
+  const { b, taken } = props, at = `bonus:${b.name}`, up = taken.up === at;
+  const tip = useTip(bonusTip(b));
   return (
-    <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, ...HOLDS, overflow: "hidden" }}>
+    <div data-region="bonus" {...(b.k === null ? {} : taken.on(at))} style={{ ...box(props.r), display: "flex", ...(up ? { outline: `2px solid ${PALETTE.pink}` } : {}) }}>
+      <ActionButton goods actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} label={`${b.name}. ${bonusTip(b).line}`} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, ...HOLDS, overflow: "hidden" }}>
         {/* "This room's" is left to its tooltip. */}
-        <PhoneBonusWords name={props.b.name} says={`For ${props.b.price.replace("this room's ", "")}`} />
+        <PhoneBonusWords name={b.name} says={`For ${b.price.replace("this room's ", "")}`} />
       </ActionButton>
+      {up && (
+        <ActionButton pays actionKey={b.k} control="give" tip={null} attrs={MAIN_KEY} style={{ position: "absolute", right: 0, top: 0, bottom: 0, minHeight: TAP, minWidth: 0, padding: "0 10px", whiteSpace: "nowrap" }}>
+          <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>GIVE <Price n={bonusAsks(b)} /></span>
+        </ActionButton>
+      )}
     </div>
   );
 }
@@ -263,10 +271,10 @@ function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; rea
 }
 
 /** The control a sheet carries: the page's action on the card, its whole room. */
-function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: string; /** The machine sells here: no price of it shakes (vending.tsx). */ readonly noSale?: boolean; readonly lacks?: string | null; readonly control: string; readonly moveOn?: string; readonly children: ReactNode; readonly onPressed?: () => void }) {
+function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: string; /** The machine sells here: no price of it shakes (vending.tsx). */ readonly noSale?: boolean; /** It pays, or gives something up. */ readonly pays?: boolean; readonly lacks?: string | null; readonly control: string; readonly moveOn?: string; readonly children: ReactNode; readonly onPressed?: () => void }) {
   return (
     <span {...(props.noSale === true ? { "data-no-sale": "" } : {})} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "stretch" }}>
-      <ActionButton actionKey={props.k} short={props.lacks} attrs={MAIN_KEY} {...(props.reason === undefined ? {} : { reason: props.reason })} control={props.control} {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.onPressed === undefined ? {} : { onPressed: props.onPressed })} style={{ flex: 1, minHeight: TAP, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 20 }}>
+      <ActionButton pays={props.pays} actionKey={props.k} short={props.lacks} attrs={MAIN_KEY} {...(props.reason === undefined ? {} : { reason: props.reason })} control={props.control} {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.onPressed === undefined ? {} : { onPressed: props.onPressed })} style={{ flex: 1, minHeight: TAP, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 20 }}>
         {props.children}
       </ActionButton>
     </span>
@@ -358,7 +366,7 @@ export function PhoneReward(props: Dressed) {
     );
   const head = rewardHeading(o);
   const shut = shutInOf(o);
-  const taken = bonusTaken(m);
+  const taken = bonusTaken(m), taking = useTaken(m.obs);
   const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, beside: wonModel(m) !== null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
@@ -391,7 +399,7 @@ export function PhoneReward(props: Dressed) {
       {taken !== null && rectOf(l, "bonus 1") !== null && <PhoneBonusDone b={taken} r={rectOf(l, "bonus 1")!} />}
       {parts.bonus.map((x, i) => {
         const r = rectOf(l, `bonus ${i + (taken === null ? 1 : 2)}`);
-        return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
+        return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} taken={taking} />;
       })}
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} main={skipIsAll(parts)} />
       {shown !== null && (
@@ -626,7 +634,7 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly siz
         </div>
       )}
       <div data-sheet-act="" style={{ ...box(rel(s.act)), display: "flex", alignItems: "stretch" }}>
-        <SheetAct k={t.k} reason={notNow(t.sold, t.price, o.run.gold)} noSale lacks={t.sold ? null : shortOf(t.price, o.run.gold)} control={`buy-${t.id}`} moveOn="card">
+        <SheetAct k={t.k} reason={notNow(t.sold, t.price, o.run.gold)} noSale pays lacks={t.sold ? null : shortOf(t.price, o.run.gold)} control={`buy-${t.id}`} moveOn="card">
           <SheetTake words={<>BUY <Price n={t.price} full={t.full} /></>} by={trayCards(t)} />
         </SheetAct>
       </div>
@@ -713,7 +721,7 @@ export function PhoneStudy(props: Dressed) {
           o={o}
           close={() => setSheet(null)}
           act={
-            <SheetAct k={shown.k} {...(shown.k === null && work === "remove" ? { reason: keptWhy(shown.card, null, true) ?? "" } : {})} control={`better-${shown.uid}`}>
+            <SheetAct pays k={shown.k} {...(shown.k === null && work === "remove" ? { reason: keptWhy(shown.card, null, true) ?? "" } : {})} control={`better-${shown.uid}`}>
               {PAGE_WORK[work].act}
             </SheetAct>
           }
@@ -842,7 +850,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
   );
 }
 
-/** The cards used up this fight (not the ones in the Cardboard Box), as the replay has folded them, each faced as the deck faces it. */
+/** The cards used up this fight (not the ones in Wait For It's box), as the replay has folded them, each faced as the deck faces it. */
 function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;

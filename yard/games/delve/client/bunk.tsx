@@ -20,6 +20,7 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { listArrows } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Nugget, seamMetal } from "./bar.tsx";
 import { Card } from "./card.tsx";
@@ -366,7 +367,7 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
   if (!props.live) return <span style={box}>{face}</span>;
   return (
     <span onClickCapture={once} style={{ display: "block", flex: "none" }}>
-      <ActionButton actionKey={pick.key} tip={tip} style={box}>
+      <ActionButton pays actionKey={pick.key} tip={tip} style={box}>
         {face}
         <span className="display" style={{ flex: 1, display: "flex", alignItems: "flex-end", fontSize: "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
           Raise it
@@ -568,7 +569,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
   const face = paneFace(room), pane = 2 * (face.w + RAISE.pad) + FORGED_W;
   const cols = listCols(all.length, room.w, pane);
   const listed = (c: CardView, card: ReactNode): ReactNode => (
-    <span key={c.uid} onPointerEnter={() => setOver(c.uid)} onFocus={() => setOver(c.uid)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: c === at.card ? "4px solid var(--game-ink-lamp)" : undefined, outlineOffset: 1 }}>
+    <span key={c.uid} data-list-card="" onPointerEnter={() => setOver(c.uid)} onFocus={() => setOver(c.uid)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: c === at.card ? "4px solid var(--game-ink-lamp)" : undefined, outlineOffset: 1 }}>
       {card}
     </span>
   );
@@ -576,7 +577,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
     <div data-region="night-list" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
       <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "stretch", ...ON_SLAB, padding: LIST.pad, maxHeight: "100%", boxSizing: "border-box" }}>
         <div className="col" style={{ minHeight: 0, flex: "none", justifyContent: "center" }}>
-          <div ref={list} data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${LISTED.w}px)`, columnGap: LIST.gap, rowGap: all.some((p) => p.alike > 1) ? ALIKE_H + 4 : LIST.gap, padding: `6px 8px ${ALIKE_H + 2}px 14px`, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+          <div ref={list} data-zone="sit" onKeyDown={listArrows} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${LISTED.w}px)`, columnGap: LIST.gap, rowGap: all.some((p) => p.alike > 1) ? ALIKE_H + 4 : LIST.gap, padding: `6px 8px ${ALIKE_H + 2}px 14px`, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => listed(p.card, <NightPick pick={p} picked={p === held} o={o} send={props.send} />))}
             {kept.map((k) => listed(k.card, <NightKept kept={k} o={o} />))}
           </div>
