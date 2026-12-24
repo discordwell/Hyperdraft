@@ -4,9 +4,6 @@
 :root[data-text] :is(.phone .tb-hand,.tb-hand.narrow) .card.lift .wall .brief{font-family:"Barlow Condensed";font-weight:600;line-height:1.08;letter-spacing:0}
 :root[data-text] .phone .slim .card.lift .wall header{font-size:var(--named)}/* as large as the longest name can stand (table.js, fit) */
 
-/* the weld round a better card is a whole number of points wide: at 4.5 and at some heights of a card Chromium 161, drawing by the graphics card's way in software, left out the bar, her orders and the pictures on the cards */
-:root[data-text] .phone .lift.welded .wall::before{border-image-width:5px}
-
 /* a key is as large as what stands on it, and so is the ground of the plus on a picture */
 :root[data-text] .phone :is(.ic-card i,.port)>.plus{width:calc(13px + 14px*var(--text-more));height:calc(13px + 14px*var(--text-more))}
 :root[data-text] .tb kbd{min-width:calc(19px + 20px*var(--text-more));height:calc(19px + 20px*var(--text-more))}
