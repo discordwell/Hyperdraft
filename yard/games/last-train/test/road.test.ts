@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cardDef, cloneState, createCard, createLog, deckCards, encSim, mapView, observe, relicId, relicPool, starterTier } from "../../../packages/core/src/index.ts";
+import { cardDef, cloneState, createCard, createLog, deckCards, encSim, mapView, observe, relicId, relicPool, relicText, starterTier } from "../../../packages/core/src/index.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import type { EventKey } from "../content/events/index.ts";
 import { OFFER_KEYS } from "../content/events/offers.ts";
@@ -85,6 +85,8 @@ function keepsItsWord(before: GameState, choice: string): GameState {
   const { state: after } = choose(before, choice);
   const want: Partial<Record<keyof Has, number>> = {};
   let page: Page | undefined;
+  /** What the fitting named says of itself, which may be more than one sentence. */
+  let fitting = "";
   for (const said of sentencesOf(way)) {
     const read = SENTENCES.find(([re]) => re.test(said));
     // A fitting there for the taking is named, and hers.
@@ -92,8 +94,10 @@ function keepsItsWord(before: GameState, choice: string): GameState {
     if (relic !== undefined) {
       expect(after.run.relics).toContain(relic.id);
       want.fittings = 1;
+      fitting = relicText({ game, combat: null }, relic);
       continue;
     }
+    if (fitting.includes(said)) continue;
     if (read === undefined) {
       told(said, before, after);
       continue;

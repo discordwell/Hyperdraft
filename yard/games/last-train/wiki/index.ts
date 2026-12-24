@@ -21,6 +21,9 @@
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import type { Manual } from "../../../packages/wiki/src/manual.ts";
+import { enemiesSection, packManual } from "../../../packages/wiki/src/manual.ts";
+import type { Model } from "../../../packages/wiki/src/model.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
@@ -84,6 +87,16 @@ const COMES_BACK: ComesBack = Object.fromEntries(
 /** A fight's place: its act's plate, under the art run's name for it (art-runs/yard-last-train, `bg.<act>.<place>`). */
 const PLATE: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
 const PICTURES: Readonly<Record<string, string>> = Object.fromEntries(Object.values(game.content.cases).flatMap((c) => (PLATE[c.act] === undefined ? [] : [[c.place.plate, PLATE[c.act]!]])));
+
+/**
+ * The game's manual: every pack's, but that only the foes of its hard fights and its boss are told whole. With what each
+ * of Act 1's does it was 12,086 words, over the 12,000 the owner asked for (2026-12-03).
+ */
+const manual = (model: Model): Manual => {
+  const whole = packManual(model);
+  const foes = enemiesSection(model, "What the foes of a hard fight and the bosses do, with rough odds where it is random. Every foe shows its next move over its head, and its own page has them all.", false);
+  return { ...whole, sections: whole.sections.map((s) => (s.id === foes.id ? foes : s)) };
+};
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
@@ -175,5 +188,5 @@ export const wikiData: PackWikiData = {
   hitGlyph,
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
   credits: CREDITS,
-  own: { caseParts: fightParts, enemyParts: foeParts, runParts: runParts(), stops: STOPS },
+  own: { caseParts: fightParts, enemyParts: foeParts, runParts: runParts(), stops: STOPS, manual },
 };
