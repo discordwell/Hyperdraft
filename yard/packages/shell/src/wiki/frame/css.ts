@@ -138,7 +138,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-hits .wk-asked { column-span: all; }
 .wk-hits h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font: 700 16px/1.2 var(--w-body); text-transform: none; letter-spacing: normal; opacity: .75; }
 /* The answer stands first and the lists after it (the owner's Mac, 2026-12-24). How high the box is is the lists' to say: it keeps its size while one goes through them. */
-.wk-shown { height: 0; min-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 26px 28px; border-right: 2px solid var(--w-paper-2); touch-action: pan-y; }
+.wk-shown { display: flow-root; height: 0; min-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 26px 28px; border-right: 2px solid var(--w-paper-2); touch-action: pan-y; }
 .wk-root .wk-shown h2 { margin: 2px 0 12px; font-size: calc(38px * var(--w-k)); }
 .wk-root .wk-shown h4 { font-size: calc(38px * var(--w-k)); }
 .wk-shown p { margin: 0 0 10px; font-size: 19px; }

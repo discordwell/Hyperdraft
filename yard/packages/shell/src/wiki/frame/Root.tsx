@@ -135,6 +135,8 @@ export function WikiRoot(props: WikiRootProps) {
   const pressed = useRef<{ readonly on: number; readonly finger: boolean; readonly lit: boolean }>({ on: -1, finger: false, lit: false });
   /** The lit thing that is to be pointed at once the page it stands on is there again. */
   const sought = useRef<number | null>(null);
+  /** Where the mouse was last, and whether it has rested there since a thing was shown: what comes to lie under it then is not pointed at. */
+  const mouse = useRef<{ readonly x: number; readonly y: number; readonly rests: boolean } | null>(null);
 
   const later = (ms: number, does: () => void): void => {
     if (waits.current !== null) clearTimeout(waits.current);
@@ -168,6 +170,7 @@ export function WikiRoot(props: WikiRootProps) {
   const see = (tos: readonly string[], page: string): void => {
     const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => t.to === to && now[n] != null)).find((n) => n >= 0) ?? -1;
     if (i < 0) return go(page, line);
+    mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true };
     clear();
     setLists(false);
     if (table) return pointAt(i);
@@ -248,8 +251,20 @@ export function WikiRoot(props: WikiRootProps) {
       setPeeks((was) => (was.length > level ? was.slice(0, level) : was));
       if (level === 0) setOn(-1);
     });
+  /**
+   * Whether the mouse rests where it was as a thing was shown. A browser says "over" of whatever the page has brought under it,
+   * too. Regression (the lead of the card games, 2026-12-24): SEE IT lit the thing, and a moment later what had come to lie
+   * under the mouse that had not moved took its place.
+   */
+  const rests = (e: PointerEvent): boolean => {
+    const was = mouse.current;
+    // Shown by a key before the mouse was ever seen here: its first move of its own says where it is.
+    const still = was?.rests === true && (Number.isNaN(was.x) ? e.type !== "pointermove" || (e.movementX === 0 && e.movementY === 0) : Math.hypot(e.clientX - was.x, e.clientY - was.y) < 2);
+    if (!still) mouse.current = { x: e.clientX, y: e.clientY, rests: false };
+    return still;
+  };
   const onPointerOver = (e: PointerEvent): void => {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || rests(e)) return;
     const at = e.target as Element;
     const says = at.closest<HTMLElement>("[data-wk-say]");
     if (says !== null) setSaid({ text: says.dataset["wkSay"]!, near: nearOf(says) });
@@ -270,7 +285,11 @@ export function WikiRoot(props: WikiRootProps) {
     leaves(level);
   };
   const onPointerMove = (e: PointerEvent): void => {
-    if (e.pointerType === "touch" || (e.movementX === 0 && e.movementY === 0)) return;
+    if (e.pointerType === "touch") return;
+    // The first move after a rest points at what lies there by then.
+    if (mouse.current?.rests === true) return onPointerOver(e);
+    rests(e);
+    if (e.movementX === 0 && e.movementY === 0) return;
     const row = (e.target as Element).closest<HTMLElement>("[data-wk-n]"), n = row === null ? chosen : Number(row.dataset["wkN"]);
     pick(n === chosen ? null : n);
   };

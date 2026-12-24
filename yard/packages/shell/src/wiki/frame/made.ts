@@ -13,6 +13,8 @@ export type Wiki = {
   readonly e: Entries;
   readonly at: ReadonlyMap<string, AnyEntry>;
   readonly paths: ReadonlyMap<string, Address>;
+  /** A word that names a stop of the map ("Shop"), by its address, with that stop's: the stop's page says all of the word's, and what stands there. */
+  readonly stopTells: ReadonlyMap<string, Address>;
   readonly fights: ReadonlyMap<string, FightEntry>;
   readonly groups: ReadonlyMap<string, Group>;
   /** The small questions of each address, and each by its id. */
@@ -45,10 +47,13 @@ export function madeOf(e: Entries): Wiki {
   const speak = (id: string) => speaks.get(id) ?? (speaks.set(id, { cards: [], relics: [] }), speaks.get(id)!);
   for (const c of e.cards) for (const w of new Set(c.words ?? [])) speak(w).cards.push(c);
   for (const r of e.relics) for (const w of new Set(r.words ?? [])) speak(w).relics.push(r);
+  const same = (name: string): string => name.toLowerCase().replace(/^(the|an?) /, "");
+  const names = new Map(e.words.map((x) => [x.id, same(x.name)]));
   const made: Wiki = {
     e,
     at: new Map(all.map((x) => [x.to, x])),
     paths: new Map(all.map((x) => [pathOf(x.to), x.to])),
+    stopTells: new Map(e.stops.flatMap((s) => (s.word !== undefined && names.get(s.word) === same(s.name) ? [[`t:${s.word}`, `s:${s.id}`] as const] : []))),
     fights: new Map(e.fights.map((f) => [f.id, f])),
     groups: new Map(e.groups.map((g) => [g.id, g])),
     asksOn,
@@ -88,8 +93,16 @@ export type Place =
   | { readonly on: "why" }
   | { readonly on: "nothing" };
 
-/** Where a page stands now that has moved, a page of the game's own that another entry says as well (entries.ts `moved`); any other as it is. */
-export const nowAt = <P extends string | null>(w: Wiki, page: P): P | string => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
+/**
+ * Where a page stands now that another entry says as well: a page of the game's own that has moved (entries.ts `moved`), and
+ * a word that names a stop. Any other as it is. Regression (2026-12-24): of an Unknown stop the map led to the word, which
+ * says that one does not know what it is, and the events that can stand there were on another page.
+ */
+export function nowAt<P extends string | null>(w: Wiki, page: P): P | string {
+  if (page === null) return page;
+  const at = w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page);
+  return w.stopTells.get(at) ?? at;
+}
 
 /** The place where what stands on the page the player was on is gathered to be read. */
 export const NOW = "/now";
@@ -111,7 +124,7 @@ export function placeFrom(w: Wiki, asked: string | null): Place {
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
-  return "to" in at ? { on: "entry", to: at.to, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
+  return "to" in at ? { on: "entry", to: nowAt(w, at.to) as Address, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
 }
 
 /** The address of a place behind the game's own: what a link carries, and what "Copy its address" copies. */
