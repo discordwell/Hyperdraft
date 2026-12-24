@@ -57,7 +57,7 @@ of 150 for the first, 70 more for each next one, 25 more for each turn over the 
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
 Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 10 every turn from turn 2 and 4 more for each plate that is off (2 and 1 on
-Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 357 before the level, 600 on Hard, and strikes by `CLOCK`
+Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
 (8 as the fight opens, then 8 up for the hammer that hit and 8 down for the other; 4 and 4 on Regular).
 
@@ -66,7 +66,7 @@ quarter more for each blessing she held when she took his debt. It doubles each 
 most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
 she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
 
-*Regular* has 65 in 100 of the health and 50 of the hits; the Town Clock has 72 in 100 of that and the Giant 62 (`GENTLER`). Of 200 first runs a simulated newcomer, who plays any card she
+*Regular* has 65 in 100 of the health and 50 of the hits; the Giant has 62 in 100 of that (`GENTLER`). Of 200 first runs a simulated newcomer, who plays any card she
 can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
 ask something of their own. A third of those who still fall do so in the undercity, which is meant to be the hardest road.
 
@@ -91,7 +91,7 @@ the fights won:
 | Act 2 | 6.7, 3.4 | 6.8, 3.0 | Suet 12.6, 7.2 |
 | Act 3 | 4.5, 4.3 | 4.9, 5.3 | Lord Alabaster 20.9, 5.2 |
 
-The Town Clock, fought on 24 December from twelve doors of the same player, takes 11.4 in 3.3 turns where the Pay Wagon takes
+The Town Clock, fought on 24 December from twelve doors of the same player, takes between 10.1 (1,080 health) and 13.7 (1,260) in 3.5 turns and more where the Pay Wagon takes
 9.3 in 3.0 since it has its guns (3.9 in 2.8 before; the table is from before). The Giant at the Gate, from twelve other doors that day, takes
 14.6 in 4.4 turns where the Pay Wagon takes 13.2 in 3.1 from the same twelve; nobody fell to either. With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
 alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its

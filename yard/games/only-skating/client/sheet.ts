@@ -6,9 +6,12 @@ import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
+import { KIND_WORD } from "../mechanics/line/say.ts";
+import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { STICKERS } from "./stickers.ts";
-import { STICKER } from "./skin/inks.ts";
+import { icons } from "./skin/flat.ts";
+import { PALETTE, STICKER } from "./skin/inks.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
 
@@ -174,7 +177,8 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
 }
 /* What her coin does not reach is dark, as in the hand, and less so while it is read. */
 [data-dear] { filter: saturate(.45) brightness(.6); transition: filter .12s ease-out; }
-[data-dear]:hover, [data-dear]:has(:focus-visible) { filter: saturate(.7) brightness(.85); }
+[data-dear]:is(:active, :has(:focus-visible)) { filter: saturate(.7) brightness(.85); }
+@media (hover: hover) { [data-dear]:hover { filter: saturate(.7) brightness(.85); } }
 /* What is given for nothing (raise.tsx): the one she has chosen is lifted and the others go dark (the owner's sheet, 2026-12-24). */
 [data-raises] { transition: translate .12s ease-out, filter .12s ease-out; }
 [data-raises][data-raised] { translate: 0 calc(var(--u, 1px) * -16); z-index: 1; }
@@ -274,6 +278,11 @@ body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility:
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
 [data-region="lesson"][data-good] [data-is="skip"] { display: none; }
+/* SKIP hangs in the page's corner, where the signs of a run are, at every step and size, and the button that goes on is in the box: a thumb that pressed NEXT and
+   came down there once more ended the lesson (played by thumb, 2026-12-24). It hangs by the page and not by the box, so nothing may move the box by a transform. */
+[data-region="lesson"] [data-is="skip"] { position: fixed; top: 10px; right: 12px; background: var(--paper); color: var(--on-paper); box-shadow: 2px 3px 6px var(--shadow); }
+[data-region="lesson"][data-form="phone"] [data-is="skip"] { top: 2px; right: 6px; }
+[data-region="lesson"][data-form="phone"][data-low][data-waits] { transform: none; left: 0; right: 64px; margin-inline: auto; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
 [data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
 [data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }
@@ -313,18 +322,24 @@ ${LIST} > [data-way]:active > [data-way-strip] { transform: translateY(2px); }
 ${LIST} > p { margin: 2px 0 0 !important; padding: 7px 12px 8px !important; background: #11151d; color: #f1ebd8; opacity: 1 !important; clip-path: polygon(.6% 0,100% 3%,99.4% 100%,0 96%); }
 `;
 
+/** A kind of trick by its name, as its slip is headed. */
+const named = (k: Kind): string => KIND_WORD[k].one.charAt(0).toUpperCase() + KIND_WORD[k].one.slice(1);
 /** An explanation: a slip of paper, its name on a band of ink (the owner's sheet, 2026-12-24). Its size, `--u`, and its paper are skin.tsx's. */
 const SLIP = `
 .tip[data-slip] { --fs-sm: calc(var(--u) * 18); background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
 [data-form="phone"] .tip[data-slip] { --fs-sm: calc(var(--u) * 15); }
 .tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 calc(var(--u) * 22)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
 .tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
+/* A kind of trick has its sign before its name (the owner's sheet, 2026-12-24). */
+${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band] .display::before { content: ""; display: inline-block; vertical-align: -0.12em; width: 1em; height: 1em; margin-right: calc(var(--u) * 8); background: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30"><path fill-rule="evenodd" d="${icons[k]}" fill="${PALETTE[k]}"/></svg>`)}") 50% 50% / contain no-repeat; }`).join("\n")}
 .tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
 /* A finger's controls are 44 high and their band is not: they reach a little over the body. */
 [data-form="phone"] .tip[data-slip] [data-tip-head] { align-items: center; }
 [data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] { padding-block: 0; }
 [data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] .display { padding-block: calc(var(--u) * 8) calc(var(--u) * 7) !important; }
 [data-form="phone"] .tip[data-slip] [data-tip-band] button { margin: 0 0 -7px !important; }
+/* Her line's first words, held by a finger, stand over the kerb beside the foes: what their terms are is said behind MORE. */
+[data-form="phone"] .tip[data-slip][data-tip-open^="Your line"]:has([data-tip-more]) [data-tip-terms] { display: none !important; }
 .tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }

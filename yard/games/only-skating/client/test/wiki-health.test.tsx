@@ -45,7 +45,7 @@ describe("the paintings a foe's page shows", () => {
 describe("what a foe does by the place it stands in", () => {
   // Regression (2026-12-24): the Town Clock's page said "Every turn: Strikes the Hour." and "On Hard only its health changes.", and nothing of the hour.
   it("stands on its own page, with what Hard makes of it", () => {
-    for (const [id, does] of [["town_clock", /^Strikes the Hour: .*Each trick moves it one hour on/], ["giant", /^Hammer: .*with the left hammer if you landed.* On Hard: Each starts at/]] as const) {
+    for (const [id, does] of [["town_clock", /^Strikes the Hour: .*Each trick moves it one hour on.*on Hard you lose as much health as the hour, on Regular half/], ["giant", /^Hammer: .*with the left hammer if you landed.* On Hard: Each starts at/]] as const) {
       const parts = wikiData.own!.enemyParts!(id), foe = Object.values(game.content.enemies).find((e) => String(e.id) === id)!;
       expect(parts.flatMap((p) => p.lines).join(" ")).toMatch(does);
       expect(sameOnHard(game, foe, parts)).toBeNull();
