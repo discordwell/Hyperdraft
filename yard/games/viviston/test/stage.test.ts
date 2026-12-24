@@ -2676,7 +2676,9 @@ test("what is left of a ship is hauled down by the hand that has it and lies on 
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;
-    while (!it.broke()) it.until((ms += 16)); const { x } = it.p(it.wreck); it.until(ms + 1250);
+    while (!it.broke()) it.until((ms += 16)); const { x } = it.p(it.wreck), end = ms + 1250, on = (): Spot => { const h = it.p("a0"), w = it.p(it.wreck); return { x: h.x - w.x, y: h.y - w.y }; };
+    // As the fight was won its hand sprang to another place on it (2026-12-24).
+    for (let was = on(); ms < end; was = on()) { it.until((ms += 16)); expect(far(on(), was), `its hand on it, ${end - ms} ms before the end`).toBeLessThan(24); }
     const near = free.filter((n) => n % 4 < 2).toSorted((a, b) => Math.abs(it.at(a).x - x) - Math.abs(it.at(b).x - x))[0], lies = it.p(it.wreck);
     if (near !== undefined) expect(far(lies, it.at(near)), "in its cubicle").toBeLessThan(6);
     else { expect(Array.from({ length: 20 }, (_, n) => far(lies, it.at(n))).every((d) => d > 40), "in none").toBe(true); expect(far(it.p("a0"), lies)).toBeLessThan(170); }

@@ -1929,7 +1929,7 @@ export class Stage {
       if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.towed(id)) { q.seen = this.now; continue; }
       // What her hand hauls down goes no other way than that, and the hand with it: no spring is between them (asked for so, 2026-12-24).
       if (q !== undefined && this.bringing.has(id)) { Object.assign(q, to, { vx: 0, vy: 0, shake: Math.max(0, q.shake - dt * 3.4), seen: this.now }); continue; }
-      if (q !== undefined && on !== null && this.bringing.has(on)) { const was = last.get(on), now = at.get(on); if (was !== undefined && now !== undefined) { q.x += now.x - was.x; q.y += now.y - was.y; } }
+      if (q !== undefined && on !== null && this.bringing.has(on) && /* it hangs still until it tears */ this.bringing.part(on, this.now) > 0) { const was = last.get(on), now = at.get(on); if (was !== undefined && now !== undefined) { q.x += now.x - was.x; q.y += now.y - was.y; } }
       // A new hand grows out of her.
       if (q === undefined && id[0] === "a" && !this.returned) out.push([id, to.x]);
       if (q === undefined) { this.pos.set(id, { ...(!this.returned && ((id[0] === "a" && !this.o.calm) || (young && lateSlot(id) === null)) ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
@@ -3291,7 +3291,7 @@ export class Stage {
   private setsHome(v: Fight, ids: readonly string[], room: number): ReadonlyMap<string, number> | null {
     if (!this.trial || this.o.calm || this.floating !== null) return null;
     const all = ids.filter((id) => { const q = thingOf(v, id); return q?.kind === "wreck" && q.home === null && handsOn(v, id).length > 0; }), into = this.takesIn(v, all.map((id) => [id, this.p(id).x])), each = Math.max(0, Math.min(0.12, (room - HAULS - 0.1) / Math.max(1, all.length - 1)));
-    all.forEach((id, i) => { this.bringing.turns(id, handsOn(v, id)[0]!.id, { ...this.p(id) }, this.now, i * each); }); return into;
+    all.forEach((id, i) => { const by = handsOn(v, id)[0]!.id; this.bringing.turns(id, { id: by, at: { ...this.p(by) } }, { ...this.p(id) }, this.now, i * each); }); return into;
   }
   /** How it is drawn as it goes down into her. */
   private goesInto(id: string): Pick<Hull, "into"> { const at = this.rackAt(this.going?.into?.get(id)); return at === undefined ? {} : { into: { at, wide: at.wide, high: at.high, way: this.bringing.part(id, this.now) } }; }
