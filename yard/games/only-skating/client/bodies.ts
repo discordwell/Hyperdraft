@@ -145,7 +145,7 @@ export function topOf(key: string): number | null {
 /** The bodies of all these, by their keys, each once. */
 export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];
 
-/** The bodies the fight on the stage stands its foes in: those that were here as it began. */
+/** The bodies the fight on the stage stands its foes in: those that are here. */
 let standing: ReadonlySet<BodyId> = new Set();
 export const standsIn = (now: Iterable<BodyId>): void => void (standing = new Set(now));
 /** Whether a foe of this fight stands in a body out of a file, so that it goes on legs of its own. */

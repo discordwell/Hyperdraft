@@ -33,7 +33,7 @@ export const FIRST_SPOTS: readonly SpotId[] = [
 /**
  * The first minute, nearest first: her, whom the title waits for; the story, picture by picture, for she may be past it before
  * the next (one that does not come is left to the page that draws it); then the kerb and her cards; then those she meets, who may still come
- * while the story lies over their fight (skin/site.tsx `useBuiltWith`).
+ * while the story lies over their fight, or into it (skin/theatre.tsx `makeCast`).
  */
 comesFirst(
   later(async () => {
