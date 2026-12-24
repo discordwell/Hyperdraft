@@ -45,6 +45,8 @@ import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
 import { facesOnce, withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
+import { wikiParts } from "./wiki/Framed.tsx";
+import { followAddress } from "./wiki/address.ts";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
@@ -213,7 +215,8 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
 // card or a trophy opened nothing: only the terms' pages are known without it.
 const stageFirst = stagePart(game.stage);
-const thenOthers: readonly Later<unknown>[] = [game.views.part ?? null, PANEL].filter((p) => p !== null);
+const wikis: readonly Later<unknown>[] = game.wiki?.frame === undefined ? [PANEL] : wikiParts(game);
+const thenOthers: readonly Later<unknown>[] = [...(game.views.part === undefined ? [] : [game.views.part]), ...wikis];
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
 
 /** ms after which a title he is still on has the rules fetched too: he may well open them next. */
@@ -316,12 +319,13 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
+  if (game.wiki?.frame !== undefined) followAddress();
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
   const stageHere = behind(stageFirst === null ? [] : [stageFirst], () => Promise.race([quiet(), goneOn]));
   const near = (): void => {
-    void PANEL.want();
+    for (const p of wikis) void p.want();
     wantPages();
     game.wiki?.near?.();
   };

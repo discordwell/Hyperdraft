@@ -155,7 +155,8 @@ describe("the ending of a run lost in Act 3", () => {
       const m = drawn("hard", w, h);
       expect(wagers(m)).toEqual([`deal-${Object.keys(DEALS)[0]!}`]);
       expect(m.indexOf('data-control="again"')).toBeLessThan(m.indexOf('data-control="deal-'));
-      expect(m).toContain('data-control="new-regular"');
+      expect(m.indexOf('data-control="new-regular"')).toBeGreaterThan(-1);
+      expect(m.indexOf('data-control="new-regular"')).toBeLessThan(m.indexOf('data-control="deal-'));
     }
     expect(wagers(drawn("regular", 1440, 900))).toEqual([]);
   });

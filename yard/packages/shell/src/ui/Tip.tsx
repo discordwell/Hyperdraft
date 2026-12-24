@@ -41,7 +41,7 @@ import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setFramed, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
@@ -1556,8 +1556,16 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
-/** Whether a held explanation has more below its foot than shows. */
-export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+/**
+ * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
+ * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
+ */
+const REACH = 10;
+/**
+ * Whether a held explanation has more below its foot than shows. Regression (Delve! on a phone, 2026-12-24): at 4 px a
+ * marked word on the last line counted as more, so "Tap a card, then this block, to lay it" lay under the fade.
+ */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > REACH;
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
@@ -1831,6 +1839,7 @@ export function TipLayer() {
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);
+    setFramed(store?.game.wiki?.frame !== undefined);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
     return store === null ? undefined : followActs(store);
   }, [store]);

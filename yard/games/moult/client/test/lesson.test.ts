@@ -179,7 +179,7 @@ describe("the way to the tutorial and back", () => {
     store.closeIntro();
     return store;
   }
-  const saved = (store: Page): unknown => (JSON.parse(store.deviceStore()!.getItem(storageKey(client.ns, "save"))!) as { readonly state: unknown }).state;
+  const saved = (store: Page): string | null => store.deviceStore()!.getItem(storageKey(client.ns, "save"));
 
   // It opened by itself on a browser's first run until the owner had every game's title offer it (2026-12-24).
   it("does not come by itself: a first run goes from its opening to the road", () => {
@@ -198,9 +198,10 @@ describe("the way to the tutorial and back", () => {
       expect(store.send({ kind: "act", key: key as ActionKey })).toBe(null);
     }
     expect(isEnd(lessonOf(store.obs() as Observation)!.now)).toBe(true);
-    expect(saved(store)).toEqual(before);
-    leave(store);
-    expect(saved(store)).toEqual(before);
+    expect(saved(store)).toBe(before);
+    store.leaveTutorial();
+    expect([store.sessionMode(), store.inTutorial()]).toEqual(["run", null]);
+    expect(saved(store)).toBe(before);
     expect(told(store.obs())).toEqual(seen);
     expect(store.past.last).toEqual([]);
   });

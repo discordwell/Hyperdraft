@@ -180,7 +180,7 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 [data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
-[inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+[inert]:not([data-away]) button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
 /* A way to begin on a title (app/Starts.tsx): its word, and a smaller line under it. The question a press asks has its room there before it is asked, two lines of it, so the button neither grows nor moves. */
 :where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
 :where([data-start-line] > *) { grid-area: 1 / 1; }
