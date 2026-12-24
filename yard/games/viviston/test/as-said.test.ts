@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { board, K, night, press as does } from "./board.ts";
-import { step } from "../fight/engine.ts";
+import { meet } from "./questions/proof.ts";
+import { GROUPS } from "../content/groups.ts";
+import { Fight, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 
 /** What a player sees of a board as a turn ends. */
@@ -41,5 +43,20 @@ describe("a container taken out goes to the unguarded bay that is struck hardest
   it("adds up all that comes to a bay, and stays before its own if anything comes there", () => {
     expect(at(missiles([shot(1, 5, { t: "lob" }), shot(1, 4), shot(3, 8)]))).toBe(1);
     expect(at(missiles([shot(0, 1, { t: "lob" }), shot(3, 8)]))).toBe(0);
+  });
+});
+
+describe("we know where the ship at the way out is thin", () => {
+  /** A hand laid on this ship, and what that comes to: the grip there, and what the ship at the way out has left as the turn ends. */
+  const on = (group: string, kind: string, thin: boolean): readonly number[] => {
+    const f = new Fight(K, meet(group, thin ? { begins: ["weak"] } : {})), g = f.s.foes.find((x) => x.kind === kind)!, [a, b] = f.s.arms;
+    f.puts(a!, g.id); f.puts(b!, g.id);
+    return [f.gripOn(g.id), night(f.s).foes.find((x) => x.id === "f1")?.hull ?? 0];
+  };
+  it.each(Object.entries(GROUPS).flatMap(([id, g]) => (g.rank === "boss" ? [[id, id === "capstan" ? "chain" : g.foes[0]!] as const] : [])))("%s: the first hand on the %s has twice its grip", (group, kind) => {
+    const [plain, left] = on(group, kind, false) as [number, number], [grip, less] = on(group, kind, true) as [number, number];
+    expect(grip).toBe(plain * 1.5);
+    // Nothing hurts Appeal, and it is caught the sooner. A pane that only cracks is whole again as the turn ends, and the one out of reach is squeezed from its tether on.
+    if (group !== "appeal" && group !== "glasshouse") expect(less).toBe(Math.max(0, left - plain / 2));
   });
 });

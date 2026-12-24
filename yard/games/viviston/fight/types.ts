@@ -603,6 +603,8 @@ export type FoeOf<N> = {
   readonly light?: boolean;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
+  /** Nobody gets hold of it: what hands have of it is this other ship, by its kind. Where we know the ship at the way out to be thin, it is there (asked for so, 2026-12-24). */
+  readonly handsOn?: string;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */
@@ -666,8 +668,6 @@ export interface C {
   hulled(f: SeenFoe): boolean;
   /** The foe with the least hull, and never one whose number is no hull (`FoeKind.counted`); `not` is left out. */
   weakest(not?: string): SeenFoe | undefined;
-  /** The foe with the most hull. */
-  strongest(not?: string): SeenFoe | undefined;
   /** The foe that stands after this one, round to the first; undefined when it is alone. `among`: those that may be meant. */
   nextFoe(id: string, among?: (f: SeenFoe) => boolean): SeenFoe | undefined;
   /** Whether a hand gets hold of this at all: false for a ship that is out of reach, or that lets no hand near it. */

@@ -487,9 +487,6 @@ export class Fight implements C {
   weakest(not?: string): Foe | undefined {
     return this.s.foes.filter((f) => this.hulled(f)).reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && (q.hull > p.hull || (q.hull === p.hull && q.slot > p.slot))) ? p : q), undefined);
   }
-  strongest(not?: string): Foe | undefined {
-    return this.s.foes.reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && q.hull <= p.hull) ? p : q), undefined);
-  }
   nextFoe(id: string, among: (f: SeenFoe) => boolean = () => true): Foe | undefined {
     const at = this.foe(id)?.slot ?? -1;
     const rest = this.s.foes.filter((f) => f.id !== id && among(f)).sort((a, b) => a.slot - b.slot);
@@ -2482,8 +2479,9 @@ export class Fight implements C {
     for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);
     if (back.length > 0) this.arrive();
     if (this.s.begins.includes("wounded")) Object.assign(this.s.wounds[RULES.middle] as Wound, { n: RULES.wounded, was: RULES.wounded });
-    const boss = this.s.begins.includes("weak") ? this.strongest() : undefined;
-    if (boss) boss.thin = "";
+    // The first of its group is the ship at the way out, whoever stands beside it with more hull: at Appeal the mark was on a ship that had come back (asked for so, 2026-12-24).
+    const [boss] = this.s.begins.includes("weak") ? this.s.foes : NONE, by = boss && this.kind(boss).handsOn, thin = this.s.foes.find((f) => f.kind === by) ?? boss;
+    if (thin) thin.thin = "";
     for (const c of this.s.deck.slice()) {
       const d = this.def(c);
       if (d.on.fightStart !== undefined) this.call(d, "fightStart", c, null);
