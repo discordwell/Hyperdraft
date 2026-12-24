@@ -165,10 +165,10 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         if (!pressCard(store, uid as CardUid, e.currentTarget, false) || (choosing && !now)) return;
         startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
       }}
-      onClick={() => {
-        if (!drag.meant(uid as CardUid)) return;
-        if (chooseKey !== null) store.press(chooseKey);
-        else if (!choosing || now) store.select(uid as CardUid);
+      onClick={(e) => {
+        if (chooseKey !== null) {
+          if (drag.chooses(uid as CardUid, e)) store.press(chooseKey);
+        } else if (drag.meant(uid as CardUid) && (!choosing || now)) store.select(uid as CardUid);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
