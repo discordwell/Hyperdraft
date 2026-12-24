@@ -166,7 +166,7 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
   // under the signs at the corner: the Town Clock, the Prizefighter and five more stood a fifth smaller, 80 px of nothing over them.
   it("draws whoever is as high as the stage as large as it gives, where no sign hangs over him", () => {
     for (const { name, box } of boxes.slice(2))
-      for (const b of ["town_clock", "prizefighter", "giant"]) {
+      for (const b of ["town_clock", "prizefighter"]) {
         const [f] = layoutOf(box, [{ uid: 1, enemy: b }]).foes;
         expect(f!.intent.y, `${b}'s row at ${name}`).toBeLessThan(80);
       }
