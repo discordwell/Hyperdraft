@@ -367,6 +367,27 @@ const HELPED: Readonly<Record<string, Proof>> = {
     // Nobody can stand before a squeeze.
     expect(() => five.end([["sperm-whale", "g>h"]])).toThrow();
   },
+  "boss-2c": (hard) => {
+    const sources = ["source-glow", "source-glow", "source-drift", "source-drift"];
+    const at = { ...hard, hunt: "boss-2c", sources, floor: ["sperm-whale"], hand: ["moray", "grouper", "krill", "salp", "nip"] };
+    const dark = (w: Water): readonly string[] => fallView(w.es, w.s).blind!.next;
+    // Two for the Bosun, three for the Moray; with a Krill beside a Bosun one more is still short of him.
+    expect([dark(on(at).cast("moray").cast("grouper")), dark(on(at).cast("krill").cast("grouper"))]).toEqual([["glow"], ["drift"]]);
+    // As much on one as on the other, with a card of both, and one of no colour beside them.
+    expect([dark(on(at).cast("salp")), dark(on(at).cast("salp").cast("nip", { at: "hunter" })), dark(on(at).cast("nip", { at: "hunter" }))]).toEqual([[], [], []]);
+    // Glow this turn: Drift is there the next, and so in turns.
+    const w = on(at).cast("moray");
+    const mana = (orders = ""): object => (w.take({ t: "endTurn", payload: orders }), { ...w.s.mana });
+    expect(mana()).toEqual({ glow: 0, drift: 2, heat: 0, any: 0 });
+    w.cast("grouper");
+    expect(mana()).toEqual({ glow: 2, drift: 0, heat: 0, any: 0 });
+    // From half her health on, even ones go dark too.
+    const { hp, hardBaseHp = hp } = enemyDef(game.content, w.es.enc.enemies[0]!.enemy);
+    const late = on(at);
+    (late.es.enc.enemies[0]! as { hp: number }).hp = Math.ceil((hard.hard === true ? hardBaseHp : hp) / 2) + 2;
+    late.end([["sperm-whale", "s"]]);
+    expect(dark(late.cast("salp"))).toEqual(["glow", "drift"]);
+  },
   // ---- Act 3
   "a3-first-slime": (hard) => {
     const at = { ...hard, hunt: "a3-first-slime", floor: ["sperm-whale", "wreckfish^20"], food: 6, hand: ["nip"] };

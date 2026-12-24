@@ -587,6 +587,16 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 - **The great turn.** Two of them in one turn: the others get harder once in the hunt's turn and not twice.
 - **What it does besides.** Nothing. No turn that turns it, no more kin.
 
+### The Flasher (`boss-2c`, Act 2)
+
+*"The colour you spend most on gives you no mana next turn."*
+
+- **What it asks.** What to spend on. A deck of one colour has every other turn dark. A deck of two spends as much on one as on the other and loses nothing, or all on one this turn and all on the other the next. Cards of no colour are free of it, and so is a card of two colours when nothing else is played.
+- **What she can do every turn.** The order of her cards does not matter, the sum does: one more card of the second colour, or one left in the hand, and another colour goes dark or none. That is said before END TURN on the sources themselves.
+- **How it turns.** At half her health the second lamp opens and she takes two colours at a time, even ones too. So the way that was safe is shut, and the last third of the hunt is won with what is on the floor, with mana of any colour, and with a third colour.
+- **What it does besides.** Strikes in twos and threes. No kin.
+- **Why it is not what was paid.** Whose mana pays the part of a cost without a colour is the game's own choice, so by the mana spent the game would have chosen for her what goes dark. By the colour on the card it is hers.
+
 ## What the numbers rest on
 
 All nineteen were tried in a rough copy that is thrown away: a small search player played each on Hard, eight fights with the starter in Act 1, twelve with six decks of runs in Acts 2 and 3. It knows none of the new rules and only looks a turn ahead, so where a rule asks for a plan (feed the shark, wait for the seal, keep most of them home) it pays more than one who has read the sentence. Its costs are for comparing, not for reading as health. By the same player, today's hunts (Act 1's as they were before their frenzies moved a turn later) cost on average, plain and hard: Act 1 7.0 and 9.6, Act 2 4.0 and 11.5, Act 3 4.0 and 8.9; these cost 6.9 and 10.4, 4.5 and 12.2, 10.0 and 18.6. Act 1 is no dearer than it was, and Act 3 is meant to be. Measure each again once it is built.
