@@ -140,7 +140,7 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 `client/test/{doors,ahead,place-sign,facts}.test.tsx`, and `players/proof.ts --fights a1-clock` against decks that break the game.
 
 ## 1. The Pay Wagon (`a1-boss`): built
-> **Block all of a man's hit, and he tears 40 off the Wagon instead.**
+> **Block a man and he tears 40 off the Wagon, and its guns hit 4 harder.**
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
   stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
   lamp in it, where it says NEXT.
@@ -151,23 +151,28 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 - **What she sees as she plays:** the men take her Block from left to right, and each one's sign turns from the 2 to a
   crowbar and a 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
 - **It grows:** as turn 1 ends the doors slam and plates come down over them: 270 Block, which stays. With each of its
-  moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. On turns 2, 4 and 6 the cannon
-  fires: 8, 13, 18. All of it is over its head a turn before. The next men come up in front of it, never behind.
+  moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. The next men come up in front of it,
+  never behind.
+- **Its guns:** there is one behind each plate. From turn 2 the Wagon fires every turn, for 10 with all its plates on, and
+  each plate that is off makes it 4 more: as her next turn begins a barrel runs out of its side, and the number over it goes
+  up. So the men she stops are what takes it apart and what makes it dangerous, and nobody can stand behind Block for long.
+  Two men stopped on turn 1 and three on turn 2 are 200 off it, and 18 and then 30 coming at her. Felling them is safe and
+  slow.
 - **The doors are its second room:** what a landing on turn 1 leaves standing has 270 before it on turn 2. It needs no
   other.
 - **Why** (for `story/reasons.md`): a man who can't get his pay out of her takes it out of the box it was promised from,
   and whoever has been paid goes home, because pay is all he stayed for.
-- **There:** the Wagon, 430 health, then the 270; Troopers of 18. On Regular 280 and 176; Troopers of 12 who hit for 1;
-  the cannon at 4, 6 and 8; and a plate is 70, so that a new player's little Block is worth a landing.
+- **There:** the Wagon, 470 health, then the 270; Troopers of 18. On Regular 280 and 161; Troopers of 12 who hit for 1;
+  its shot is 2, and 1 more for each plate; and a plate is 70, so that a new player's little Block is worth a landing.
 - **It asks a small deck** to stand there. One Brace stops both men, and that is 80 off the Wagon, a landing it hasn't
   got. So riding on with Block up pays, while the line grows and the hits for riding double.
 - **It asks a big deck** whether to go through the men, who eat 18 each, or to let them work and keep the line another
   turn. Five men on turn 4 are 90 of a landing, or 200 off the Wagon.
-- **A turn-1 kill:** 466 in one landing while the doors are open. The two go down like pins, what is left goes in
+- **A turn-1 kill:** 506 in one landing while the doors are open. The two go down like pins, what is left goes in
   through the doors, and it tips over on its side with nothing falling out. The queue stands and looks. 2 fights of 41
   for the careful one, none of 54 for the blind, none of 220 for the newcomer. A 600 on turn 2 sends plates over the
   wall, one for each 40.
-- **Good today, and stays:** how big it is; the cannon that grows, over its head a turn before; "the best fight I have
+- **Good today, and stays:** how big it is; the number over its head that grows; "the best fight I have
   played" was three turns of it with two landings held back, and that is what this asks for every time. The shop's stock
   in its strongbox, and the closing picture.
 - **Goes:** Collect Back Pay, the single Trooper it called and paid out of its own health, and the Levy's one more hit
@@ -192,9 +197,18 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
   it. What it had, a crowd in front of the thing she wants, is in this one: the men stand in the way, and go home.
 - **Lacks:** a foe who can't be named while others stand before him; what a foe's hit came to, told to the row; a call
   that brings a number of men, into the places before the caller.
-- **To make it harder or easier:** the plate. 5 more on it is a shorter fight for everybody and most for the weak.
+- **To make it harder or easier:** its shot with every plate on (`content/act1.ts`) and what each plate adds
+  (`GUN`, `mechanics/line/spots-bosses.ts`). The plate's own 40 as well: 5 more on it is a shorter fight for everybody and most for the weak.
 
-Counted as built, the same doors: careful on Hard 3, 20, 60 in 2.9 turns for 3.9 health (30 fights, none lost); blind 3, 17,
+**The guns came on 24 December.** Until then its cannon fired on turns 2, 4 and 6, for 8, 13 and 18, and a player wrote that it
+never threatened: his men hit for 2, the cannon fired once, and the right last click was always the last man. It took 3 to 4
+health of a good deck, a third of what the Town Clock takes of the same ones. Thirteen decks from the Town Clock's door, 62
+health, on Hard, the careful player: 3.5 health before, 8.8 with the guns, 9.3 in 3.0 turns with the guns and 470 health where he
+had 430; nobody fell, and the one who came with 41 health went on with 4. Six of the thirteen still pay nothing or 1: they stop
+two turns with 30 Block and more, and land 450 on turn 3 before it can fire at them a third time. A gun that adds more is no
+answer to them, since it is the others who feel it; a longer fight would be.
+
+Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns for 3.9 health (30 fights, none lost); blind 3, 17,
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
 
@@ -458,7 +472,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   that counts double throughout.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing with no kind
   doubled. A deck whose turn goes on after it lands can do both in one.
-- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
+- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
+  run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
   them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The second number of `hp` is a turn for every
   deck however small it is, and dear for one that needs two or three turns to build a line.
@@ -608,7 +623,7 @@ every sign that stood and into him, and he never got up: 8 health.
 
 | | What grows | His great blow, and since when she reads it | It asks a small deck | It asks a big deck | Moves he gets to make, today and with this |
 |---|---|---|---|---|---|
-| The Pay Wagon | the queue, and the gun | the cannon, 8, 13, 18: over its head from the turn before, as today | stand there behind Block | through them, or wait? | 1, then 2 |
+| The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | four landings, not one | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |

@@ -1173,7 +1173,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",
-  bids_card: "upgrade",
+  bids_card: "deck",
   came_spin: "spin",
   came_grind: "grind",
   came_hands: "hands",

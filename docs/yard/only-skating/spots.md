@@ -1019,7 +1019,8 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   what he bids. She goes through on one side; the other man's `paddle` goes up, he says it, and then he sees what he has
   bought.
 - **The rule:** her first landing in the fight. If the one it isn't named on still stands, he pays what he holds up, and
-  goes. One holds 35 coin, the other a card already Fixed out of the offer after the fight. Which holds which is over
+  goes. One holds 35 coin, the other a second card after the fight (it was one already Fixed until
+  24 December, when all of Act 3's came to be). Which holds which is over
   their heads.
 - **Why:** she went through one frame and not the other, so it is sold, and the one who has bought it wants it home
   before it rains.
