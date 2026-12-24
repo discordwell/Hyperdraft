@@ -15,7 +15,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView, Game, Observation } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, FigureId, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, FigureId, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -532,12 +532,32 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           const h = hand.find((x) => x.uid === uid);
           return h === undefined || uid === aiming ? null : { ...faceOf(h, h.uid, b.onIt), text: "" };
         }}
+        draw={(face, w, h) => <InTheAir card={hand.find((x) => x.uid === face.uid)} face={face} w={w} h={h} o={b.onIt} />}
         foot={(held) => plateUnder(l, inRoom.current, held, b.on)}
       />
       {goesOnto !== null && <ArrowSays thing={b.lineOf(goesOnto)} then={b.aimedAt(goesOnto)} at={thingCol(goesOnto)} wide={l.size.w} />}
     </div>
   );
 }
+
+/**
+ * A card in the air: under its picture stand the numbers its tab has (`TabMarks`), since it is too small for its words.
+ * Regression (looked at by touch at 844 by 390, 2026-12-24): there was an empty white field there.
+ */
+function InTheAir(props: { readonly card: HandCard | undefined; readonly face: CardFace; readonly w: number; readonly h: number; readonly o: BeastObs }) {
+  const { card, w, h } = props, loud = card === undefined ? null : loudNow(props.o, card);
+  return (
+    <>
+      <Card face={props.face} w={w} h={h} kindWord={false} />
+      {card !== undefined && (
+        <span data-air-says="" style={{ position: "absolute", left: AIR_PAD, right: AIR_PAD, bottom: 16, color: "var(--on-card, var(--ink))" }}>
+          <TabMarks numbers={handNumbers(props.o, card)} loud={loud !== null && loud > 0 ? loud : null} w={w - 2 * AIR_PAD} most={2} />
+        </span>
+      )}
+    </>
+  );
+}
+const AIR_PAD = 7;
 
 /** How large what an arrow says is, about. */
 const SAID = { w: 92, h: 30 } as const;

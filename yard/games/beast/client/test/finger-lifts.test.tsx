@@ -126,6 +126,8 @@ async function table(w: number, h: number) {
     tab: (uid: number) => middle(tab(uid)),
     /** The card read large, by its number. */
     read: () => { const face = root.having("data-card-read")[0]; return face === undefined ? null : Number([face, ...face.having("data-card-uid")].map((x) => x.attributes.get("data-card-uid")).find((n) => n !== undefined)); },
+    /** What the card in the air says, by its signs. */
+    inTheAir: () => root.having("data-air-says").flatMap((x) => x.having("data-card-number").map((n) => n.attributes.get("data-card-number"))),
     rings: () => root.having("data-aim-at").length,
     arrow: () => root.having("data-arrow").length,
     pick: (uid: number) => act(async () => void store.send({ kind: "local", msg: { t: "aim", card: uid } })),
@@ -150,6 +152,8 @@ for (const [w, h] of [[844, 390], [667, 331]] as const) {
     expect(t.read()).toBe(duck);
     await t.finger.to(t.floor);
     expect([t.read(), drags.get()?.uid]).toEqual([null, duck]);
+    // In the air it says what its tab says: 5 Block, and the cage calmed by half.
+    expect(t.inTheAir()).toEqual(["block", "calm"]);
     await t.finger.up();
     expect(t.played).toEqual([`play:${duck}`]);
   }, 60_000);
