@@ -145,9 +145,10 @@ const FIGHTS: readonly Fight[] = [
   // The middles, one a run (2026-12-23, as asked: the same fight stood there on day 4 of every run). Each asks another
   // thing of the row she lays.
   //
-  // Which cards she lays first: the rock keeps the first to strike it each Work, and the third splits it. Then what chewed
-  // the props comes up the tunnel at what she built against the rock (2026-12-22).
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true } },
+  // Which cards she lays first: the rock keeps the first to strike it each Work, and the third splits it. What chewed the
+  // props comes up the tunnel on turn three, behind the rock, and pulls down what she built against it (2026-12-23, as
+  // asked: "the Root Gnawer comes on turn 3 and stands beside the stone". Alone after the rock it cost nobody health).
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], turn: 3, after: true } },
   // How loud the row is: the Digger carries off her ore, a turn at a time, and every ore she digs to be first gives the bear
   // behind him one more blow. Both sit turn one out, so she has one Work to be loud in.
   { id: IDS.bearDigger, scene: "a1.mid.bear", role: "middle", foes: [waits("noonman"), waits("bear")] },

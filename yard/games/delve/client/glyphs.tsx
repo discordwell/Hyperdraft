@@ -111,7 +111,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A broad unlit core and cold rim stay visible on all three plates.
   dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
   // The wall of three stones that Guard is, and a blow through it (2026-12-23).
-  "past-guard": { svg: guard() + line("M1.8 12H20.4M14.4 6L21 12L14.4 18", 3, INK.hit), title: "Past guard" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
   // The dark drawing in: a wedge from each side, and what light is left between them. The wedges are the strike's rose: in

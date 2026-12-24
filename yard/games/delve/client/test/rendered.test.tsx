@@ -346,7 +346,7 @@ describe("the course's marks before Work", () => {
     expect(rules).not.toBeNull();
     const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
-    const does = (tier: number) => cardSays(cardData(game, hitter!.card)!, tier, t, hitter!.tier).first;
+    const does = (tier: number) => cardSays(game.content.cards[hitter!.card]!.name, cardData(game, hitter!.card)!, tier, t, hitter!.tier).first;
     expect(text.startsWith(does(fire.tier)), text).toBe(true);
     expect(does(fire.tier)).not.toBe(does(hitter!.tier));
   });

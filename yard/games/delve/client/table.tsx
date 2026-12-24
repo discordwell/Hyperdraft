@@ -1347,7 +1347,7 @@ const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "L
  * are counted there and listed where the foe is pointed at or pressed (2026-12-23, as asked: "under its feet health and at
  * most the marks that change something this turn; everything else opens with a press or the pointer on the foe").
  */
-export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly does?: readonly GlyphName[]; readonly now?: boolean; readonly tip: { readonly title: string; readonly line: string } };
+export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly now?: boolean; readonly tip: { readonly title: string; readonly line: string } };
 
 /**
  * A blow as its chips say it: from the front, past her walls, or from behind her. Regression
@@ -1391,11 +1391,11 @@ export const snapWords = (n: number, times: number): string =>
 
 /**
  * What the dark does in each place, in one line, which the dark's sign beside the act's name on its map says in its tooltip:
- * on the meadow it hides a move and lets its blow by Guard, in the caves it makes a night thing Ravenous (whose own sign and
+ * on the meadow it hides a move, in the caves it makes a night thing Ravenous (whose own sign and
  * number stand on its plate), and in the Old Country it hides a move. `more`: how much harder the caves' night things hit.
  */
 export const darkLine = (place: Place, more: number): string =>
-  place === "fell" ? "In the dark, foes hide their moves and hit past Guard." : place === "salt" ? `In the dark, night things hit ${more} harder.` : "Foes hide their moves until a light stands.";
+  place === "fell" ? "In the dark, foes hide their moves." : place === "salt" ? `In the dark, night things hit ${more} harder.` : "Foes hide their moves until a light stands.";
 
 /**
  * Where an unlit foe stands, by place, and what that costs (synthesis 2.11; course/words.ts `DARK`). In words the game
@@ -1404,21 +1404,19 @@ export const darkLine = (place: Place, more: number): string =>
  * "puts it back to sleep" read as the eel sleeping). Two short sentences each, read at once (as asked, 2026-12-23).
  */
 const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: string }>> = {
-  fell: { title: "In the dark", line: "You can't see its next move, and only a wall stops its hits. A light you set down lights it." },
+  fell: { title: "In the dark", line: "You can't see its next move. A light you set down lights it." },
   salt: { title: "In the dark", line: "Night things hit harder in the dark. A light you set down ends that." },
   // The Old Country's foes stand in starlight too dim to read a move by (rule light.hall; the print's Noon Hall was a
   // glare): T7 r9 fight unit, 2026-12-11, ask T4-pack-names.
   hall: { title: "In the dim starlight", line: "You can't see its next move. A light you set down shows it." },
 };
 
-/** The meadow's, for a foe with a move that passes walls: its own sign names that move and says what meets it (`reachLine`). */
-const UNLIT_PAST = { ...UNLIT.fell, line: "You can't see its next move. A light you set down lights it." };
 /** With a light in the row, in the place of "A light you set down lights it.". */
 const LIGHT_COMES = "The light on your blocks lights it when it activates.";
 
-/** The same with a Hard Hat (2026-12-22): each hit from the dark deals less in every place, and Guard meets the meadow's. */
+/** The same with a Hard Hat (2026-12-22): each hit from the dark deals less in every place. */
 const UNLIT_HAT: typeof UNLIT = {
-  fell: { title: UNLIT.fell.title, line: `You can't see its next move. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits, and your Guard meets them.` },
+  fell: { title: UNLIT.fell.title, line: `You can't see its next move. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits.` },
   salt: { title: UNLIT.salt.title, line: `Night things hit harder in the dark. Your Hard Hat takes ${KEEP.hardhat.less} off every hit from the dark.` },
   hall: { title: UNLIT.hall.title, line: `You can't see its next move until a light stands. Your Hard Hat takes ${KEEP.hardhat.less} off each of its hits until then.` },
 };
@@ -1452,20 +1450,20 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
 
 /**
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
- * On the Fell an unlit foe's mark says only a wall stops its hits; a night thing in the dark there says what the light laid
+ * On the Fell a night thing in the dark says what the light laid
  * in the row does to it (`light`, the forecast's). `ring`: how many Standing Stones stand. What the dark does and the moves
  * that pass walls open with a press or the pointer on the foe: in the dark the "?" over its head is its one sign (2026-12-23,
  * as asked: "The three small signs on his plate go behind the press").
  */
 export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0): Mark[] {
   if (f === undefined) return [];
-  const unlit = hat ? UNLIT_HAT[place] : place === "fell" && reach.moves.length > 0 && !reach.held ? UNLIT_PAST : UNLIT[place];
+  const unlit = hat ? UNLIT_HAT[place] : UNLIT[place];
   const out: Mark[] = [];
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
   const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line.replace(/ A light you set down [^.]*\.$/, "")} ${LIGHT_COMES}` } : unlit;
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: ["past-guard"] as const } : {}), tip: lights });
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
@@ -1481,7 +1479,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "ore", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
   if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, now: true, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
-  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach) } });
   return out;
 }
 
@@ -1541,13 +1539,13 @@ export function reachHeld(o: DelveObs): boolean {
 /** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow and Stand in the Dark". */
 const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
 
-/** What a foe's mark says of its moves that pass walls. `unseen`: it strikes from the meadow's dark, past Guard too. */
-function reachLine(reach: Reach, unseen: boolean): string {
+/** What a foe's mark says of its moves that pass walls. */
+function reachLine(reach: Reach): string {
   const one = reach.moves.length === 1;
   const said = listed(reachNames(reach.moves, "its"));
   const pass = `${said.charAt(0).toUpperCase()}${said.slice(1)} ${one ? "reaches" : "reach"} past your walls`;
   if (reach.held) return `${pass}, but a card on your blocks makes them take it this turn.`;
-  return unseen ? `${pass}, and from the dark past your Guard too.` : `${pass}. Your Guard still takes ${one ? "it" : "them"} first.`;
+  return `${pass}. Your Guard still takes ${one ? "it" : "them"} first.`;
 }
 
 /**
@@ -1751,11 +1749,11 @@ export const chipItem =
   (digits: number, name = ""): LineItem =>
   (u, least) =>
     Math.max(chipWidth(u, digits, least), nameWidth(name, chipNamePx(u)));
-/** A mark with `digits` in its number, `more` glyphs after its own, and with Names on its name under it. */
+/** A mark with `digits` in its number, and with Names on its name under it. */
 export const markItem =
-  (digits: number, name = "", more = 0): LineItem =>
+  (digits: number, name = ""): LineItem =>
   (u, least) =>
-    Math.max(markWidth(u, digits, least) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, chipNamePx(u)) + 2 * 2 * u);
+    Math.max(markWidth(u, digits, least), name === "" ? 0 : nameWidth(name, chipNamePx(u)) + 2 * 2 * u);
 
 /**
  * The scale a status line's items are drawn at: the largest, up to 0.8, at which every item stands inside the line, in as
@@ -2150,7 +2148,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
-  const now = data === null ? null : wordsNow({ data, tier, t, own, rise: rise + more, counted: read, dealt, guards, dug: dug.alone === true ? Math.min(dug.took, (data.digs ?? 0) * digAt(t, tier)) : dug.took });
+  const now = data === null ? null : wordsNow({ name: c.name, data, tier, t, own, rise: rise + more, counted: read, dealt, guards, dug: dug.alone === true ? Math.min(dug.took, (data.digs ?? 0) * digAt(t, tier)) : dug.took });
   // Honed, it gains more each time it activates, and nothing that lasts goes unsaid (LN456).
   const words = now === null || honed === 0 ? now : { ...now, rest: [...now.rest, `Gains ${levels(honed)} each time.`] };
   return {
