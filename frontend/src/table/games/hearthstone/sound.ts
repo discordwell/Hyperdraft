@@ -205,6 +205,12 @@ const voices: Record<string, Voice> = {
     for (const [at, f, k] of [[0, 330, 0.7], [0.16, 430, 1], [0.34, 370, 0.8]] as const) s.burst({ at: at + s.between(0, 0.03), dur: 0.3, type: 'bandpass', freq: s.vary(f, 0.08), to: f * 1.9, q: 0.8, attack: 0.13, peak: k });
     embers(s, 0.1, 0.45, 5, 0.3);
   }),
+  catches: v(820, -10, (s) => { // on the door: the fire behind a window catches
+    s.burst({ at: 0, dur: 0.26, type: 'bandpass', freq: 240, to: 900, q: 0.7, attack: 0.12, peak: 1 });
+    flame(s, 0.07, 0.6, 122, 0.8);
+    embers(s, 0.1, 0.55, 14, 0.5);
+    leads(s, 0.16, 3, 0.2, 0.25); // the lead ticks as it grows warm
+  }, 2),
   setLight: v(260, -8, (s) => {
     pane(s, 0, 680, 0.8);
     thud(s, 0, 158, 0.12, 0.8);

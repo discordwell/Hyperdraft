@@ -66,11 +66,9 @@ def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
 
 
 def test_the_chapter_of_signs_is_a_list_of_signs():
-    signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
-    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage.", "under": "Haunts", "to": "t:haunt-claw",
-                               "looks": "the three scratches in a white circle, three stripes, the scratches"}
-    heart = {k: v for k, v in signs["{heart 7}"].items() if k != "looks"}
-    assert heart == {"sign": "{heart 7}", "name": "Its health", "line": "On a creature: its health", "under": "On a creature"}
+    signs = {s["sign"]: {k: v for k, v in s.items() if k != "looks"} for s in json.loads(get_entries("kindling").body)["signs"]}  # `looks`: words to find it by
+    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage.", "under": "Haunts", "to": "t:haunt-claw"}
+    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "On a creature: its health", "under": "On a creature"}
 
 
 def test_the_wiki_of_scp_says_whose_world_it_is_and_under_what_licence():

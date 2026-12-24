@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import subprocess
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -106,3 +107,10 @@ def test_no_answer_is_asked_for_in_the_words_of_another_ones_question(game):
     asks = json.loads(entries_text(game))["asks"]
     own = {a["q"].lower().strip("?"): a["q"] for a in asks}
     assert [(w, a["q"]) for a in asks for w in a.get("also", []) if own.get(w.lower().strip("?"), a["q"]) != a["q"]] == []
+
+
+@pytest.mark.parametrize("game", QUESTIONS["games"])
+def test_a_question_stands_once(game):
+    """Six games had "How do I win with the Mage?" and "How do I win with Mage?" one under the other, with two answers (2026-12-24)."""
+    often = Counter(re.sub(r"\bthe ", "", a["q"].lower()) for a in json.loads(entries_text(game))["asks"])
+    assert [q for q, n in often.items() if n > 1] == []

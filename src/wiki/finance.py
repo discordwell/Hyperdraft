@@ -125,9 +125,9 @@ MANUAL = (
          "they hit me though i had traders standing there"),
         ("Why did I lose Capital?", "What nobody blocked hits it. When you end your turn, the bill for your Debt comes off it. A Trader that dies in Debt costs it too, and so does "
          "drawing from an empty deck. The clock at the top of the table shows which.",
-         "i lost points and nobody attacked me", "my number went down", "why is my flag lower now", "lost 3 at the end of my turn and nobody even attacked"),
+         "i lost points and nobody attacked me", "my number went down", "why is my flag lower now", "lost 3 at the end of my turn and nobody even attacked", "why did my money go down at the start of my turn", "my capital went down", "i lose life every turn", "why is my flag number smaller"),
         ("What do the two numbers on a Trader mean?", "The black ball is its Attack, what it hits for. The white patch is its Health, how much it can take in one turn before it dies.",
-         "black ball and white patch", "numbers on the balloon animals", "which number is which"),
+         "black ball and white patch", "numbers on the balloon animals", "which number is which", "what is the green number and the red number", "what do the numbers on the animals mean"),
     ), "test_an_attack_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "Your Cash fills up: {FIRST_CASH} on your first turn and {ONE} more every turn, up to {CASH_MOST}. You draw a card. Then play cards, borrow, pay back and "
