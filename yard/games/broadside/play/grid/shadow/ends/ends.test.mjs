@@ -81,6 +81,15 @@ test('One Cable: it cuts every small ship between the two, three spaces wide, he
   const far = Math.sign(s.him.y - s.y); ship(s, 801, s.x, s.y + 6 * far); ship(s, 802, s.x + 2, s.y + 6 * far); ship(s.him, 803, s.him.x - 1, s.him.y - 5 * far); ship(s.him, 804, s.him.x - 2, s.him.y - 5 * far); for (const [q, l] of [[s, s.ships], [s.him, s.him.ships]]) for (const p of l) { const [dx, dy] = B.dirs[q.face], a = p.x - q.x, b = p.y - q.y; p.keep = [a * dx + b * dy, b * dx - a * dy] }
   const { state, events } = rules.step(s, 'end'); assert.deepEqual(events.filter((e) => e.t === 'gone').map((e) => [e.id, e.why]).sort(), [['s801', 'cut'], ['s803', 'cut']]); assert.deepEqual([state.ships.map((p) => p.id), state.him.ships.map((p) => p.id)], [[802], [804]])
 })
+test('One Cable: from turn six he draws it in, a space for each whenever a turn ends; the count, the way and where he will lie are told before', () => {
+  let s = match('onecable', [2, -18, 0]), before = null
+  for (let turn = 1; turn <= 8; turn++) {
+    const { signs, way } = rules.see(s).him.end, { state, events } = rules.step(s, 'end'), next = { ...state, waits: 0 }; assert.deepEqual(signs, [turn < 6 ? { id: 'winds', turns: 7 - turn } : { id: 'winds', n: 1 }])
+    const drawn = events.filter((e) => e.t === 'shove' && e.by === 'cable').map((e) => e.id); assert.deepEqual(drawn, turn < 6 ? [] : ['me', 'him'], `turn ${turn}`); assert.equal(!!way, turn >= 6)
+    if (before) assert.ok(before.includes(lies(next).join()), `where he lies after turn ${turn} is among the ways that were told a turn before`)
+    before = rules.see(s).him.cone.map((w) => w.cells.map(String).sort().join()); s = next
+  }
+})
 /** A Corvette of hers that lies there, t spaces to his bow and o to his starboard, and works on him. */
 const beside = (s, id, t, o, card = 'corvette') => { const [dx, dy] = B.dirs[s.him.face]; s.ships.push({ id, kind: card, card, x: s.him.x + t * dx - o * dy, y: s.him.y + t * dy + o * dx, face: s.face, hull: 2, of: 2, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on: 'him', keep: [t, o], bay: null, prey: null, boarded: 0, age: 0, struck: 0 }) }
 const raked = (hits = {}) => { const s = match('rake', [6, 16, 1]); for (const [side, n] of Object.entries(hits)) { const o = side === 'port' ? -1 : 1, [dx, dy] = B.dirs[s.him.face]; s.torps.push({ id: 700 + o, kind: 'torpedo', card: 'torpedo', mine: 1, x: s.him.x - 2 * o * dy, y: s.him.y + 2 * o * dx, face: (s.him.face + (o > 0 ? 3 : 1)) % 4, n, run: 3, turns: 0, hull: 1 }) } return s }
