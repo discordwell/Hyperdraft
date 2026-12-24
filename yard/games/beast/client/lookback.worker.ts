@@ -12,8 +12,11 @@ const same = (said: string): Did => ({ do: said, did: said, done: said });
 /** A name on the page (Engine.name), and what was done by it. */
 const TOLD: readonly (readonly [RegExp, (what: string) => Did])[] = [
   [/^End turn: (shut the door on .+)$/, same],
+  [/^End turn: hold the door$/, () => ({ do: "hold the door", did: "held the door", done: "held the door" })],
   [/^End turn: hold the door \(take (\d+)\)$/, (n) => ({ do: `hold the door for ${n} health`, did: `held the door for ${n} health`, done: `held the door for ${n} health` })],
   [/^End turn: the cage bursts/, () => same("let the cage burst")],
+  [/^End turn: the bars give/, () => same("let the bars give")],
+  [/^End turn: the bars hold/, () => ({ do: "end the turn", did: "ended the turn", done: "ended the turn" })],
   [/^Put in the box (.+)$/, (card) => same(`put ${card} in the box`)],
   [/^Put on top (.+)$/, (card) => same(`put ${card} on top of the draw pile`)],
   // A look at the top of the draw pile: what stays there, the next to be drawn first.

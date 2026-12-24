@@ -7,6 +7,10 @@
 // This is the one that thinks: it says what is to be played (`Job`) and reads how it came out, and knows nothing of who
 // plays it. In the page four workers do (worker.ts), in a test one after another in Node (`answer`).
 //
+// Every sentence says what was played out or looked up and no more (2026-12-24: "a sentence that says more than was counted is
+// worse than none"). The order is from the last turn back (as asked, the same day): at the end of a run a fight goes on for
+// ten turns, and one played on from its last two is a short one, so that something true stands there after a few seconds.
+//
 // The numbers a player is told are never those a change was picked by: of forty changes tried a few times each the
 // luckiest looks good. The one picked is played again, and the turn as it was beside it, on shuffles neither has seen.
 
@@ -45,7 +49,9 @@ export type Asks = {
 const FROM_START = 4;
 /** How many steps the player thinks ahead for an action (the owner's letter: 1500), and in a fight where a turn of it takes this device longer than `slowMs`: the same player for every play of one answer. */
 const STEPS = { all: 1_500, few: 600, slowMs: 1_500 };
-/** Of the plays from the fight's start this share won, or less, is a fight lost when it began. */
+/** A turn from which this share is won is one the fight could be won from, whatever came before it. */
+const HALF = 0.5;
+/** Of the plays from the fight's start this share won, or less, is a fight the game does not win from its start either. */
 const LOST_AT_FIRST = 0.25;
 /** The turn as it was played has to win this much less often than the player does from its start, or it is not the turn's fault. */
 const FAULT = 0.25;
@@ -98,8 +104,12 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   const turns = turnsOf(r, fight), last = turns?.at(-1);
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return tell({ lines: [say.cannot], end: "cannot" });
 
+  // 0. What the last turn lacked: it is only looked at, so it is there first. Said until a turn is found that decided, and beside it.
+  const lastly = await lastTurn(), closing = (decided: number | null): readonly string[] => (decided === turns.length - 1 ? [] : lastly);
+  if (lastly.length > 0) tell({ lines: lastly, end: null });
+
   const began = now();
-  ownTurn(r, startOf(turns[0]!));
+  ownTurn(r, startOf(turns.at(-2) ?? last));
   const steps = now() - began > STEPS.slowMs ? STEPS.few : STEPS.all;
   const plays = async (doing: string, of: number, jobs: readonly Omit<Extract<Job, { t: "play" }>, "t" | "steps">[]): Promise<readonly Came[]> => (await ask(doing, of, jobs.map((j) => ({ t: "play", steps, ...j })))) as readonly Came[];
   const shuffles = (n: number, from = 0): readonly number[] => Array.from({ length: n }, (_, k) => from + k);
@@ -116,22 +126,31 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     return before.get(turn)!;
   };
   const between = (lo: number, hi: number): readonly number[] => [...new Set([1, 2, 3].map((k) => lo + Math.round(((hi - lo) * k) / 4)))].filter((t) => t > lo && t < hi);
-  const starting = from(0, FROM_START), ahead = Promise.all(between(0, n).map((t) => from(t, FROM_START)));
-  let start = await starting;
-  if (share(start) <= 0.5) start = await from(0, FROM_START, FROM_START);
   const costly = [...(fight.before ?? [])].sort((x, y) => y.cost - x.cost)[0];
   const cost = costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)];
-  if (share(start) <= LOST_AT_FIRST) return tell({ lines: [say.began(turns[0]!.n, fight.whole, start), ...cost, ...(await lastTurn(null))], end: "nothing" });
-  tell({ lines: [say.couldWin(turns[0]!.n, fight.whole, start)], end: null });
+  // From the last two turns first. Where one of them is won half the time or more, no turn before it is asked about.
+  let decides = -1, half = HALF;
+  const back = [n - 1, n - 2].filter((t) => t >= 0);
+  await Promise.all(back.map((t) => from(t, FROM_START)));
+  for (const t of back) if (decides < 0 && share(before.get(t)!) >= half) decides = t;
+  if (decides < 0) {
+    if (n > 2) tell({ lines: [say.gone(turns[n - 2]!.n, before.get(n - 2)!), ...lastly], end: null });
+    const starting = before.has(0) ? Promise.resolve(before.get(0)!) : from(0, FROM_START), ahead = Promise.all(between(0, n - 2).map((t) => from(t, FROM_START)));
+    let start = await starting;
+    if (share(start) <= HALF) start = await from(0, FROM_START, FROM_START);
+    if (share(start) <= LOST_AT_FIRST) return tell({ lines: [say.began(turns[0]!.n, fight.whole, start), ...cost, ...closing(null)], end: "nothing" });
+    tell({ lines: [say.couldWin(turns[0]!.n, fight.whole, start), ...lastly], end: null });
 
-  await ahead;
-  let decides = 0;
-  for (let lost = n; lost - decides > 1; ) {
-    const places = between(decides, lost);
-    await Promise.all(places.filter((t) => !before.has(t)).map((t) => from(t, FROM_START)));
-    const fails = places.find((t) => share(before.get(t)!) < share(start) / 2) ?? lost;
-    decides = places.filter((t) => t < fails).at(-1) ?? decides;
-    lost = fails;
+    await ahead;
+    half = share(start) / 2;
+    decides = 0;
+    for (let lost = back.filter((t) => t > 0 && share(before.get(t)!) < half).at(-1) ?? n; lost - decides > 1; ) {
+      const places = between(decides, lost);
+      await Promise.all(places.filter((t) => !before.has(t)).map((t) => from(t, FROM_START)));
+      const fails = places.find((t) => share(before.get(t)!) < half) ?? lost;
+      decides = places.filter((t) => t < fails).at(-1) ?? decides;
+      lost = fails;
+    }
   }
 
   // 2. Whether it was the turn as he played it, or what came after it: his own keys on other shuffles, beside the player's.
@@ -155,17 +174,16 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   for (const other of turns.map((_, i) => i).filter((i) => i !== decides && i <= decides + 1).reverse().slice(0, 3)) {
     if (worst.fault >= FAULT) break;
     if (!before.has(other)) await from(other, FROM_START);
-    if (share(before.get(other)!) >= share(start) / 2) worst = await judged(other);
+    if (share(before.get(other)!) >= half) worst = await judged(other);
   }
   const turned = (turn: number): string => say.turned(turns[turn]!.n, before.get(turn)!, turn + 1 < turns.length ? (before.get(turn + 1) ?? null) : null);
-  if (worst.fault < FAULT) return tell({ lines: [turned(decides), say.luck(first.done), ...cost, ...(await lastTurn(decides))], end: "nothing" });
-  tell({ lines: [turned(worst.turn)], end: null });
+  if (worst.fault < FAULT) return tell({ lines: [turned(decides), say.luck(first.done), ...cost, ...closing(decides)], end: "nothing" });
+  tell({ lines: [turned(worst.turn), ...closing(worst.turn)], end: null });
 
   // 3. That turn with one thing of it changed at a time.
   const found = await changed(worst.turn, worst.part);
-  if (found === null) return tell({ lines: [turned(worst.turn), say.none, ...cost, ...(await lastTurn(worst.turn))], end: "nothing" });
-  tell({ lines: found.lines, end: null, show: found.show });
-  tell({ lines: [...found.lines, ...(await lastTurn(worst.turn))], end: "found", show: found.show });
+  if (found === null) return tell({ lines: [turned(worst.turn), say.none, ...cost, ...closing(worst.turn)], end: "nothing" });
+  tell({ lines: [...found.lines, ...closing(worst.turn)], end: "found", show: found.show });
 
   async function changed(at: number, partAt: number): Promise<{ readonly lines: readonly string[]; readonly show: Shown } | null> {
     const turn = turns![at]!, part = turn.parts[partAt]!, own = part.taken.map((x) => x.key), trying = `Trying turn ${turn.n} other ways`;
@@ -200,16 +218,15 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     return null;
   }
 
-  /** The line of the last turn, where it was not the one that decided and could have been lived through: "what it lacked, and what in the hand would have given it". */
-  async function lastTurn(decided: number | null): Promise<readonly string[]> {
+  /** The line of the last turn, where it could have been lived through on the cards as they lay: "what it lacked, and what in the hand would have given it". */
+  async function lastTurn(): Promise<readonly string[]> {
     const at = turns!.length - 1, turn = turns![at]!;
-    if (decided === at) return [];
     const part = turn.parts.length - 1, did = turn.parts[part]!.taken.map((x) => x.key);
     const all = everyChange(r, turn.parts[part]!, part);
     const [own, ...looks] = (await ask("Looking at your last turn", 0, [did, ...all.map((c) => c.keys)].map((keys): Job => ({ t: "look", turn: at, part, keys, shuffles: LAST.looks })))) as readonly Look[];
     if (own!.lives > LAST.looks - LAST.lives) return [];
     const lives = all.map((change, i) => ({ change, look: looks[i]! })).filter((x) => x.look.lives >= LAST.lives);
-    const best = lives.sort((a, b) => sizeOf(a.change) - sizeOf(b.change) || b.look.lives - a.look.lives || b.look.looks - a.look.looks)[0];
+    const best = lives.sort((a, b) => sizeOf(a.change) - sizeOf(b.change) || b.look.lives - a.look.lives || b.look.looks - a.look.looks).find((x) => !leftOf(r, playedOut(r, turn, x.change).end).lost);
     return best === undefined ? [] : [say.last(shortOf(r, turn.parts[part]!.start, did), best.change)];
   }
 }

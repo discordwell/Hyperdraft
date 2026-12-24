@@ -16,16 +16,22 @@ lies in the run's save, with RECORD RUNS on or off, and goes nowhere else. A new
 ## What it does
 
 1. It begins the lost fight again and goes through it by his own keys, to have every turn as it began.
-2. From where a turn began the strong player of `packages/sim`, with a narrow search, plays on to the end four times. The cards to
+2. It looks at his last turn: what it lacked, and what in the hand would have given it. That takes a second and is said at once.
+3. From where a turn began the strong player of `packages/sim`, with a narrow search, plays on to the end four times. The cards to
    come and all else he could not see are drawn anew each time, so the answer never rests on a hidden card.
-3. A quarter of the fight at a time it finds the turn before which it mostly wins and after which it seldom does.
-4. It plays that turn his way and its own way on the same shuffles. If his way is no worse, the cards that came after lost
-   the fight, and the line says that.
-5. It tries one change at a time: a card left out, played, or played on another; two in another order; another way to end the turn;
+4. It asks that of the last two turns first, for a fight played on from there is a short one. Won from one of them half the time, that is
+   the turn. Else it goes to the start, and finds a quarter of the fight at a time the turn before which it mostly wins and after which it
+   seldom does.
+5. It plays that turn his way and its own way on the same shuffles. If his way is no worse, the line says how often the game won with his.
+6. It tries one change at a time: a card left out, played, or played on another; two in another order; another way to end the turn;
    the strong player's own turn, cut down to the least that does as well. The best stay for a second and a third round.
-6. Of those that win about as often it keeps the smallest, and plays both ways again on ten shuffles nobody has seen yet. It says the change only
+7. Of those that win about as often it keeps the smallest, and plays both ways again on ten shuffles nobody has seen yet. It says the change only
    if that wins at least four in ten more than his way.
-7. Where nothing stands out it says so, and names the fight on the way that cost the most health.
+8. Where none does, it says so, and names the fight on the way that cost the most health.
+
+Every sentence says what was played out or looked up, and no more. Where the game has not won the fight from its start either, it says how
+often it tried, and not that the fight was lost: this player is a quick one, and at the Beast's last boss the strongest won 3 of 12 where
+it won none of 16.
 
 Up to four workers share the plays, one fewer than the machine has cores. Each finding is told as soon as it is there. The script of the
 workers is about 390 KB, and is fetched on the press, not before. A fight the player thinks long over (one turn takes the machine more
@@ -66,7 +72,12 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
   encounter's. The answer is one for the page: two places that show it show the same, and it is asked once.
 - **Words.** Cards and foes go by the names the player reads, and END TURN is said by itself. A key that is neither a card nor the end of
   the turn gets its words in the second argument of `serve` (`Words` in `packages/lookback/src/words.ts`). Last Train says
-  its lever that way: "pulled the lever to HIGHBALL".
+  its lever that way: "pulled the lever to HIGHBALL". The step's name on the page is handed in beside its key, for a game whose
+  words hang on it: the Beast tells "End turn: hold the door (take 4)" as "held the door for 4 health".
+- **A turn laid out and worked as one.** Delve! lays cards on blocks, lifts and moves them, and then works the row. Its `Rules.plain`
+  gives the keys that lay the row as it was worked, so what was laid and lifted again is no step of the turn.
+- **A blunder to test with.** `packages/lookback/test/lost-on-purpose.ts` plants one in a game's own fights: a card kept in the hand, or
+  one laid or aimed elsewhere, that alone lost a won fight.
 - **An engine not on core** writes its own worker. What page and worker say to each other is `src/lookback/talk.ts`, and no
   word in it is a rule of a game.
 

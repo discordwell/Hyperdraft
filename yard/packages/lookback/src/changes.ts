@@ -54,10 +54,13 @@ const ALIKE_MOST = 3;
 
 type Option = { readonly key: ActionKey; readonly card: number | null; readonly ends: boolean };
 
+/** What the page offers on a state; read off the observation that costs least (Engine.counted), which offers the same. */
+const legalOn = <G extends GameShape>({ engine }: Rules<G>, on: StateOf<G>) => engine.legal((engine.counted ?? engine.observe).call(engine, on));
+
 /** What can be done on a state, each with the card it is about and whether it ends the turn. */
 function optionsOf<G extends GameShape>(r: Rules<G>, on: StateOf<G>): readonly Option[] {
   const before = markOf(r, on);
-  return r.engine.legal(r.engine.observe(on)).flatMap(({ key, action }) => {
+  return legalOn(r, on).flatMap(({ key, action }) => {
     const s = r.engine.step(on, key);
     return s.ok ? [{ key, card: cardOf(action), ends: cameOf(r, before, s.state) === "ended" && endsTurn(action) }] : [];
   });
@@ -132,7 +135,7 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
       const all = steps(r, part.start, keys);
       if (all === null) return [];
       const now = all.filter((x) => !did.includes(x.key));
-      const cards = now.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
+      const cards = now.flatMap((x) => cardOf(legalOn(r, x.on).find((l) => l.key === x.key)?.action) ?? []);
       const was = part.taken.filter((x) => !keys.includes(x.key));
       if (was.length === 0 && now.length === 0) return [{ kind: "order", part: at, keys, was, now: all, about: [] }];
       return [{ kind: "turn", part: at, keys, was, now, about: cards.length === now.length ? cards : [] }];

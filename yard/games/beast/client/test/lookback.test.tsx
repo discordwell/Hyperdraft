@@ -44,7 +44,10 @@ describe("the words for a step", () => {
   it.each([
     ["End turn: shut the door on two", "shut the door on two"],
     ["End turn: hold the door (take 28)", "held the door for 28 health"],
+    ["End turn: hold the door", "held the door"],
     ["End turn: the cage bursts (3 get out)", "let the cage burst"],
+    ["End turn: the bars give (it hits for 15)", "let the bars give"],
+    ["End turn: the bars hold (3 break)", "ended the turn"],
     ["Put in the box Louder!+", "put Louder!+ in the box"],
     ["Put on top Louder!", "put Louder! on top of the draw pile"],
     ["Scry: keep Double Take, Creepy Mask; discard Duck", "kept Double Take, Creepy Mask on top of the draw pile, in this order"],

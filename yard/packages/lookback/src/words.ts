@@ -94,7 +94,8 @@ export function cameTo(was: Left, now: Left, stood: Left): string | null {
   if (was.lost && !now.lost) return "you would have lived through that turn";
   const said: string[] = [], standing = (l: Left, uid: number) => l.foes.some((f) => f.uid === uid);
   const felled = stood.foes.filter((f) => standing(was, f.uid) && !standing(now, f.uid));
-  if (felled.length > 0) said.push(`${listed(felled.map((f) => f.name))} would have fallen that turn`);
+  // Two of one name are counted: "Hall Miner and Hall Miner" says who fell and not how many.
+  if (felled.length > 0) said.push(`${new Set(felled.map((f) => f.name)).size < felled.length ? `${felled.length} of the foes` : listed(felled.map((f) => f.name))} would have fallen that turn`);
   if (now.health - was.health >= WORTH_SAYING) said.push(`you would have kept ${now.health - was.health} more health`);
   const all = (l: Left) => l.foes.reduce((a, f) => a + Math.max(0, f.hp), 0), dealt = all(was) - all(now);
   if (said.length === 0 && dealt >= WORTH_SAYING) said.push(`${was.foes.length === 1 ? was.foes[0]!.name : "the foes"} would have lost ${dealt} more health`);
@@ -118,7 +119,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
   /** What was done: "Turn 2. You played X on the clerk." */
   const what = (turn: number, c: Change<G>): string => {
     if (c.kind === "order") return `Turn ${turn}. The cards were right, but not their order.`;
-    if (c.was.length > SAID_MOST) return `Turn ${turn}. It was the turn as a whole, and no one card in it.`;
+    if (c.was.length > SAID_MOST) return `Turn ${turn}. The game played most of it another way.`;
     if (c.was.length > 0) return `Turn ${turn}. You ${all(c.was, "did")}.`;
     return c.about.length > 0 ? `Turn ${turn}. You kept ${cards(c)} in your hand.` : `Turn ${turn}. You did not ${all(c.now, "do")}.`;
   };
@@ -137,12 +138,19 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     cannot: "This fight can't be played again in this version of the game, so it can't say.",
     /** The fight from its start could be won: said while the rest is still looked for. */
     couldWin: (from: number, whole: boolean, c: Count): string => `This fight could still be won ${whole ? "when it began" : `at turn ${from}`}. ${played(c.of)}, and won ${won(c)}.`,
-    turned: (turn: number, before: Count, after: Count | null): string => `Turn ${turn} decided this fight. From where it began the game wins ${count(before)}${after === null ? "" : `, from where it ended ${count(after)}`}.`,
+    turned: (turn: number, before: Count, after: Count | null): string => `Most was lost in turn ${turn}. From where it began the game won ${count(before)}${after === null ? "" : `, from where it ended ${count(after)}`}.`,
     found: (turn: number, c: Change<G>, came: string | null, was: Count, now: Count): readonly string[] => [what(turn, c), other(c, came), `${played(was.of)}. Your way it won ${won(was)}, the other way ${now.won}.`],
-    began: (from: number, whole: boolean, c: Count): string => `This fight was lost ${whole ? "when it began" : `by turn ${from}, the first the game still has`}. ${played(c.of)}, and won ${won(c)}.`,
-    /** The deciding turn was played well enough: what came after it was not in his hands. */
-    luck: (c: Count): string => `It was not what you did in it, but what came after: done your way, with other cards to come, the game still wins ${count(c)}.`,
-    none: "Nothing you did in it stands out: no one thing done otherwise wins much more often.",
+    /**
+     * The player has not won it from where it began, or hardly. That says what was counted, and no more: at the end of a run
+     * the strongest player won now and then where this quick one won none of eight (2026-12-24).
+     */
+    began: (from: number, whole: boolean, c: Count): string =>
+      `The game could ${c.won === 0 ? "not" : "hardly"} win it from ${whole ? "the start" : `turn ${from}, the first it still has,`} either: it played it ${times(c.of)}, the cards shuffled anew each time, and won ${won(c)}.`,
+    /** Said early, while the turns before are still looked at. */
+    gone: (turn: number, c: Count): string => `When turn ${turn} began, the game could ${c.won === 0 ? "not win it any more" : "hardly win it any more"}: it played on ${times(c.of)}, the cards shuffled anew each time, and won ${won(c)}.`,
+    /** His own turn won about as often as the player's: what came after it was not in his hands. */
+    luck: (c: Count): string => `With that turn just as you played it, and other cards to come, the game ${c.won === 0 ? "" : "still "}won ${count(c)}.`,
+    none: "The game tried that turn in other ways, and none of them won much more often.",
     cost: (f: Fought): string => `On the way here ${f.name} cost you the most: ${f.cost} health.`,
     /** The last turn, where something in the hand would have carried him through it. */
     last: (short: number | null, c: Change<G>): string => {

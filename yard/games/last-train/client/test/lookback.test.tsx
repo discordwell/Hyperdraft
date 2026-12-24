@@ -55,12 +55,12 @@ describe("a lost fight looked back at", () => {
     expect(ways[1]!.keys.length).toBe(ways[0]!.keys.length + 1);
   });
 
-  it("says so where the fight was lost when it began, and names the one that cost the most on the way", async () => {
+  it("says so where the game cannot win the fight from its start either, and names the one that cost the most on the way", async () => {
     // One health left, before the first of them that is lost from every shuffle.
     const f = FIGHT_KEYS.find((k) => wins(made(k, 1), [], 4) === 0)!, base = made(f, 1);
     const t = await told(kept(base, line(base).keys, [{ name: "The Water Stop", cost: 9 }, { name: "The Long Grade", cost: 31 }, { name: "The Yard", cost: 0 }]));
     expect(t).toMatchObject({ end: "nothing" });
-    expect(t.lines[0]).toMatch(/^This fight was lost when it began\. The game played on from there 8 times, .* and won none\.$/);
+    expect(t.lines[0]).toBe("The game could not win it from the start either: it played it 8 times, the cards shuffled anew each time, and won none.");
     expect(t.lines[1]).toBe("On the way here The Long Grade cost you the most: 31 health.");
     expect(t.show).toBeUndefined();
   });
