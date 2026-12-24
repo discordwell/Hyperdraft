@@ -41,7 +41,7 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import type { Given } from "./ahead.tsx";
 import { countWords } from "./ahead.tsx";
 import type { LastPress } from "./come.ts";
-import { GONE, MOVED, comes, hurries, inARow, strays, usePointerMoves } from "./come.ts";
+import { GONE, MOVED, comes, hurries, inARow, mouseAt, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
 import { Heap } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
@@ -628,7 +628,10 @@ export function Lever(props: LeverProps) {
     const timer = setTimeout(() => setRests(true), PULL_SEEN);
     return () => clearTimeout(timer);
   }, [props.rest]);
-  const press = useRef<LastPress>({ at: null });
+  // The way on comes under a mouse that ended the turn before it. Regression (films, 2026-12-23): all a won fight held out
+  // went grey as it came, as if it were being left.
+  const [found] = useState(() => (one ? mouseAt() : null));
+  const press = useRef<LastPress>({ at: found });
   /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
   const pressed = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
   usePointerMoves((p) => (strays(press.current, p), strays(pressed.current, p, GONE)));

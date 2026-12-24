@@ -19,6 +19,7 @@ import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { AshState, TrainRun } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
+import { paintedAtWork, stage } from "../art.tsx";
 import { audio } from "../audio.ts";
 import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
@@ -189,6 +190,19 @@ describe("the Cinders of the ash pan", () => {
 });
 
 describe("the cue table on the train's whistle", () => {
+  // Regression (the carriages painted at work, 2026-12-24): the stage has no pose by a card's name, so a carriage that hit
+  // nothing never showed its picture at work, and one that hit showed it for five frames.
+  it("shows a carriage at work in its picture at work, which the stage has under another name than the card's", () => {
+    const { laid } = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
+    for (const [n, kind] of [[1, "headbutt"], [2, "coal_shovel"]] as const) {
+      expect(first(laid, posed(FIG.car(n), kind)).b, kind).toMatchObject({ as: "attack" });
+      expect(stage.poses(`car_${kind}`), kind).toEqual(["idle", "attack"]);
+      expect(paintedAtWork(kind), kind).toBe(true);
+      // It changes from one picture to the other as a thing does: at once, and never swelling into its rest.
+      expect(stage.looks(`car_${kind}`).rigid, kind).toBe(true);
+    }
+  });
+
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));

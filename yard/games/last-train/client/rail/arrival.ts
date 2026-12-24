@@ -125,7 +125,7 @@ export class Arrival {
   }
 
   carry(base: Carry, clock: number): Carry {
-    return this.on === null ? base : { ...base, dx: base.dx + this.leftAt(clock) * this.on.far };
+    return this.on === null ? base : { ...base, dx: base.dx + this.leftAt(clock) * this.on.far, past: true };
   }
 
   /** The heaves of a town's wheels since the last frame: the ground gives under each. */
