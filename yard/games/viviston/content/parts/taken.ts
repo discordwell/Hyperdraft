@@ -239,7 +239,7 @@ const posted = (c: C, a: Hand): SeenFoe | undefined => {
   return f;
 };
 export const letterbox = part({
-  id: "letterbox", name: "Blow Catcher", family: "taken", rarity: "common", looks: "jaw", grip: 2, places: 1, n: {},
+  id: "letterbox", name: "Shutter Trap", family: "taken", rarity: "common", looks: "jaw", grip: 2, places: 1, n: {},
   text: "Once a fight, in your turn, it can grab a blow before it lands, and holds it as a missile.",
   job: "turns their blow into your stone",
   // Once: 2026-12-22, measured. Every turn, one of them stopped more than any other common part, and whoever chose by worth took it.
@@ -299,7 +299,7 @@ export const sorryGun = part({
 /** What it hits with where so many hands are on the ship: more by half of a container, wreck or missile it holds, once it has grown that way. */
 const lance = (c: C, a: Hand, n: { readonly x: number; readonly more: number; readonly half: number }, on: number): number => n.x + n.more * on + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
 export const looseOne = part({
-  id: "looseOne", name: "Follow-Up Lance", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 3, half: 2 },
+  id: "looseOne", name: "Twin Lance", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 3, half: 2 },
   // Harder for each hand on that ship, where every grab was the same small hit: hands belong on one ship (asked for so, 2026-12-24).
   text: "Each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
   job: "moves when the others do, and hardest where they gather",
@@ -314,7 +314,7 @@ const biggest = (f: SeenFoe): Act | undefined =>
 /** Whether the lid is on this foe: the one it holds, or with Every Lid all of that name. */
 const lidded = (c: C, a: Hand, f: SeenFoe): boolean => c.held(a).some((id) => id === f.id || (c.foe(id)?.kind === f.kind && has(a, "kettleLid", "own")));
 export const kettleLid = part({
-  id: "kettleLid", name: "Strike Block", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
+  id: "kettleLid", name: "Heavy Lid", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
   text: "Caught or not, the ship it holds does not strike its largest blow. With only one, it does not strike at all.",
   job: "half a hold, and still worth it",
   on: { foeActs: (c, a, _n, act, f) => !lidded(c, a, f) || act !== biggest(f) },
@@ -410,7 +410,7 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Late Throw", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
+  id: "bigLoudOne", name: "Casting Rod", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
   text: "Can throw what it grabs at once. It lands as the turn ends, larger by the number of every other throw of this turn.",
   job: "one blow out of all that is thrown in a turn",

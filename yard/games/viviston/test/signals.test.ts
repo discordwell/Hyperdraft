@@ -69,7 +69,7 @@ describe("signals", () => {
         if (u.v === "card") expect(after.deck.map((c) => c.id)).toContain(u["id"]);
         if (u.v === "gain") expect(after.people.at(-1)?.id).toBe(u["id"]);
         if (u.v === "next") expect(after.begins).toContain(u["how"]);
-        if (u.v === "promise") expect(after.promises.map((p) => p.id)).toContain(u["id"]);
+        if (u.v === "promise") expect([...after.promises, ...after.returns].map((p) => p.id)).toContain(u["id"]);
         if (u.v === "fight") expect(after.tally.won).toMatchObject({ [u["rank"] as string]: 1 });
         if (u.v === "parts") {
           const cards = asked.flatMap((p) => ("ask" in p && p.ask === "parts" ? p.cards : []));

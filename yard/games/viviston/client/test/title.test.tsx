@@ -70,7 +70,8 @@ function under() {
   return { kept, obs: store.currentSession()!.obs() };
 }
 
-beforeEach(async () => { when = await import("../lesson/when.ts"); });
+// The page as the script draws it, and not the build.
+beforeEach(async () => { vi.stubEnv("SSR", false); when = await import("../lesson/when.ts"); });
 
 describe("with no run under way", () => {
   it("one press on Regular or Hard is the run", () => {

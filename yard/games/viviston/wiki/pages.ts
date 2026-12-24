@@ -3,6 +3,7 @@
 
 import { rests } from "../content/parts/found.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
+import { SPREAD } from "../rules/returns.ts";
 import type { Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
@@ -63,10 +64,12 @@ export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];
 const STOP_FORMS: Readonly<Record<Stop, readonly string[]>> = { fight: ["fights?"], hard: ["hard fights?", "prison ships?"], port: ["docks?"], quiet: ["the drift"], lifeboat: ["escape pods?"], graveyard: ["wreck fields?"], signal: ["signals?"], boss: ["(?<!no other )ways? out", "boss(?:es)?", "berth"] };
 const { shows, eat, rules, port, graveyard } = numbers;
+/** The fewest days after which somebody comes back in the same act. */
+const SOON = Math.min(...Object.values(signals).flatMap(({ back }) => (typeof back?.when === "number" ? [back.when] : [])));
 export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
   fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port, ACTS), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
   lifeboat: STOP_LINES.lifeboat(numbers.lifeboat), graveyard: [...STOP_LINES.graveyard(graveyard.parts, graveyard.salvage, numbers.start.arms), HANDS_BY(graveyard.hands.common, graveyard.hands.uncommon, graveyard.hands.rare)],
-  signal: STOP_LINES.signal(), boss: STOP_LINES.boss(shows.boss, 3, numbers.relights, ACTS.at(-1) ?? "", BERTH),
+  signal: STOP_LINES.signal(SOON, SOON + SPREAD), boss: STOP_LINES.boss(shows.boss, 3, numbers.relights, ACTS.at(-1) ?? "", BERTH),
 };
 
 /** The groups a kind of foe stands in, and of what rank: a ship that only stands alone and hard is a named one. */
@@ -179,7 +182,7 @@ const ownNames = once((): ReadonlyMap<string, readonly string[]> => new Map(hay(
  * and last the signals that have it in their story. What only comes later answers to its name alone, with "The" or "A"
  * before it or without, and somebody to his own name alone: a choice says "Wilf" and no more. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still
  * waits for a press (the lead, 2026-12-22). By its former name a part is found where that is asked for, begun or with a
- * word before it too ("Hauling", "Full Spasm"), but then after everything that is called or says so today.
+ * word before it too ("Hauling"), but then after everything that is called or says so today.
  */
 export function lookUp(typed: string, former = false): Entry[] {
   const words = wordsOf(typed);

@@ -281,7 +281,7 @@ describe("the wiki", () => {
     const later = entries().filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
-      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Blow Catcher", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
+      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
       expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
       const short = l.title.split(" ").slice(0, -1).join(" ");
       if (l.kind === "person") expect(lookUp(l.title).find((e) => e.id === l.id)?.short).toBe(FOLLOWS_SAY.aboard);
@@ -293,12 +293,11 @@ describe("the wiki", () => {
   });
 
   it("finds a part by its former name beside the game, and not in the game", () => {
-    expect(Object.keys(FORMER)).toHaveLength(21);
+    expect(Object.keys(FORMER)).toHaveLength(19);
     for (const [id, was] of Object.entries(FORMER)) {
       expect(lookUp(was, true)[0]?.id, was).toBe(`c:${id}`);
       expect(lookUp(was.slice(0, 5), true).map((e) => e.id), was).toContain(`c:${id}`);
     }
-    expect(lookUp("Full Spasm", true)[0]?.id).toBe("c:tantrum");
     expect(lookUp("hull", true)[0]?.id).not.toBe("c:wrongWayUp");
     expect(lookUp("Hauling Hook")).toEqual([]);
     expect([formerNow("coatHooks", new Date("2026-12-24")), formerNow("coatHooks", new Date("2027-01-08"))]).toEqual(["Hauling Hook", null]);
@@ -1023,7 +1022,7 @@ describe("a signal's page", () => {
       if (then.awaits.length > s.awaits.length) said(FOLLOWS_SAY.awaits);
       if (JSON.stringify(then.told) !== JSON.stringify(s.told)) said(tongue.words(uses.filter((u) => u.v === "know")));
       const follows = o.follows.filter((f) => !f.ifFirst || s.tally.home === 0).map((f) => f.signal);
-      expect(then.promises.map((p) => p.id), ship).toEqual(follows);
+      expect([...then.promises, ...then.returns].map((p) => p.id), ship).toEqual(follows);
       // What no line of the page speaks of has not changed.
       expect([then.act, then.arms, then.chart], ship).toEqual([s.act, s.arms, s.chart]);
     }
@@ -1037,12 +1036,12 @@ describe("a signal's page", () => {
     for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? book.signals[id]?.inside ?? "")}`);
   });
 
-  it("says when and where whoever comes back stands as the run does it: at a stop of the next act, of the kind it names, and never at a signal", () => {
+  it("says when and where whoever comes back stands as the run does it: at a stop of the kind it names, in the next act or some days later, and never at a signal", () => {
     const kinds = { port: "At a dock", quiet: "In the drift", fight: "At a fight", lifeboat: "At an escape pod" } as Readonly<Record<string, string>>;
     let seen = 0;
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows.filter((x) => x.at === undefined)) {
       const when = FOLLOWS_SAY.when(f), s = play({ ...opens(1), place: { at: "seam" }, promises: [{ id: f.signal, act: 1 }] }, "on"), stop = s.chart.stops.find((x) => x.id === s.returns[0]?.stop)!;
-      if (s.chart.stops.some((x) => kinds[x.kind] === when.slice(0, kinds[x.kind]?.length))) expect(when, f.signal).toMatch(new RegExp(`^${kinds[stop.kind]} in the next act`));
+      if (s.chart.stops.some((x) => kinds[x.kind] === when.slice(0, kinds[x.kind]?.length))) expect(when, f.signal).toMatch(new RegExp(`^${kinds[stop.kind]} ${typeof book.signals[f.signal]?.back?.when === "number" ? "3 or 4 days later, or " : ""}in the next act`));
       expect(sailsTo(s, stop.id).place).toEqual({ at: "signal", id: f.signal });
       expect(sailsTo(s, signalsOn(s)[0] as string).place).not.toEqual({ at: "signal", id: f.signal });
       seen++;

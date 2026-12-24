@@ -63,7 +63,7 @@ it("no ship from the end of an act comes back, nor one that stands beside it", (
 
 // The page of this fight stood still from its first picture on, for the wall asked for a third left of its first one (2026-12-24).
 it("its wall is drawn in every picture, from whole to the last slab, whichever ship breaks", async () => {
-  const drawn: string[] = [], g: CanvasRenderingContext2D = new Proxy({} as CanvasRenderingContext2D, { set: () => true, get: (_, k) => (k === "canvas" ? { width: 1728, height: 934 } : k === "getTransform" ? () => ({ a: 1 }) : k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : () => { drawn.push(String(k)); }) });
+  const drawn: string[] = [], g: CanvasRenderingContext2D = new Proxy({} as CanvasRenderingContext2D, { set: () => true, get: (_, k) => (k === "canvas" ? { width: 1728, height: 934 } : k === "getTransform" ? () => ({ a: 1 }) : k === "createRadialGradient" || k === "createLinearGradient" ? () => ({ addColorStop: () => undefined }) : () => { drawn.push(String(k)); }) });
   vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => g }) });
   for (const order of [["picket", "cutter", "seenAndNotHeard"], ["seenAndNotHeard", "picket", "cutter"]]) {
     const wall = new Niches(); await Promise.resolve();

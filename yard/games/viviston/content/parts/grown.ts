@@ -424,7 +424,7 @@ export const phantomLimb = part({
 });
 
 export const tantrum = part({
-  id: "tantrum", name: "Throwing Reflex", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: { twice: 2 },
+  id: "tantrum", name: "Spasm", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: { twice: 2 },
   text: "While it holds, a container, wreck, missile or caught ship that another hand lets go of or loses is thrown at the ship with the least hull.",
   job: "every slip is a throw, and nothing can be put down",
   on: {
@@ -437,9 +437,9 @@ export const tantrum = part({
       if (to) c.hurl(l.id, to.id, has(a, "tantrum", "own") && l.why === "slip" ? n.twice : 1);
     },
   },
-  own: { name: "Slip Reflex", grip: 5, text: "After a slip, {twice:times} as large." },
+  own: { name: "Slip Spasm", grip: 5, text: "After a slip, {twice:times} as large." },
   metal: {
-    name: "Full Reflex", grip: 4, text: "When it grabs, so is every container, wreck and missile adrift.",
+    name: "Full Spasm", grip: 4, text: "When it grabs, so is every container, wreck and missile adrift.",
     on: {
       grab: (c) => {
         for (const x of c.adrift().slice()) {

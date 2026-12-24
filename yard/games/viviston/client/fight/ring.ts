@@ -6,7 +6,7 @@ import { C } from "./ink.ts";
 
 /** Seconds: until the notches that were still open are filled, for the run round it, and until its glow is gone. */
 const FILLS = 0.2, RUNS = 0.45, GLOWS = 0.4;
-const TOP = -Math.PI / 2, WHOLE = 2 * Math.PI, WHITE = "#fffaf0", OPEN = "rgba(235,228,216,.34)", DARK = "rgba(4,6,10,.62)", SHADE = "rgba(4,6,10,.4)";
+const TOP = -Math.PI / 2, WHOLE = 2 * Math.PI, WHITE = "#fffaf0", OPEN = "rgba(235,228,216,.34)", DARK = "rgba(4,6,10,.62)", SHADE = "rgba(4,6,10,.5)";
 
 export type Ring = {
   /** Its notches, those that are filled by now, those that hands hold, and those they will hold with what is dragged. */
@@ -19,7 +19,7 @@ export type Ring = {
 };
 
 export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: number, { pull, lit, grip, will, caught, freed, stays, since, warn }: Ring, /** Takes out of it where words and signs stand. */ opens: () => void): void {
-  const step = WHOLE / pull, gap = Math.min(0.06, 0.9 / pull), line = (from: number, to: number, wide: number, color: string): void => { if (to <= from) return; t.strokeStyle = color; t.lineWidth = wide * z; t.beginPath(); t.arc(at.x, at.y, r, TOP + from, TOP + to); t.stroke(); };
+  const step = WHOLE / pull, gap = Math.min(0.06, 0.9 / pull), line = (from: number, to: number, wide: number, color: string, off = 0): void => { if (to <= from) return; t.strokeStyle = color; t.lineWidth = wide * z; t.beginPath(); t.arc(at.x, at.y, r + off * z, TOP + from, TOP + to); t.stroke(); };
   const notch = (i: number, wide: number, color: string): void => { line(i * step + gap, (i + 1) * step - gap, wide + 4, DARK); line(i * step + gap, (i + 1) * step - gap, wide, color); };
   const filled = caught ? Math.max(lit, (pull * since) / FILLS) : lit, run = caught && !freed ? Math.max(0, Math.min(1, (since - FILLS) / RUNS)) : 0, held = stays === undefined ? pull : Math.min(pull, stays), closed = run * WHOLE, to = Math.min(closed, held * step), glow = run === 0 ? 0 : run < 1 ? 1 : Math.max(0, 1 - (since - FILLS - RUNS) / GLOWS);
   t.save(); t.lineCap = "butt";
@@ -34,8 +34,8 @@ export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: numb
     else if (i < filled) { const fresh = fills && i >= filled - 1.5; notch(i, fresh ? 16 : 10, fresh ? WHITE : C.flesh); }
     // What the hand that is dragged would fill.
     else if (i < will) { t.save(); t.globalAlpha *= 0.5; notch(i, 10, C.flesh); t.restore(); }
-    // Before pale stone an open one was lost: a shade lies round it.
-    else { line(i * step + gap, (i + 1) * step - gap, 8, SHADE); line(i * step + gap, (i + 1) * step - gap, 4.5, OPEN); }
+    // Before pale stone an open one was lost: a shade lies on both sides of it.
+    else { for (const side of [-1, 1]) line(i * step + gap, (i + 1) * step - gap, 1.8, SHADE, side * 3.15); line(i * step + gap, (i + 1) * step - gap, 4.5, OPEN); }
   }
   if (run > 0) {
     line(0, to, 13, DARK); line(0, to, 9 + 5 * (run < 1 ? 0 : glow), C.lamp);

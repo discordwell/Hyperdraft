@@ -105,6 +105,8 @@ export type Arms = {
   web?(id: string): (Spot & { readonly turn: number }) | null;
   /** Where an arm grows out of her, where its elbow is and where its hand, as it was drawn last: whoever looks after it asks here (asked for so, 2026-12-23). Null for one that was not drawn. */
   ends?(id: string): { readonly foot: Spot; readonly elbow: Spot; readonly hand: Spot } | null;
+  /** How far this is from a hand as it was drawn last, from its arm, both nought where they are, and from the middle of its palm: whoever presses a hand means what they see (asked for so, 2026-12-24). Null for one that was not drawn. */
+  off?(id: string, at: Spot): { readonly hand: number; readonly arm: number; readonly palm: number } | null;
   /** How far a hand that hangs with this part reaches to each side of its arm, and how far left of it its number stands, clear of the part. `size`: half of its palm, `down`: how far that is under her, whose belly is at `line`. Without it, or null: its picture is not there yet. */
   spans?(part: string, size: number, down: number, line: number): { readonly left: number; readonly right: number; readonly number: number } | null;
   /** Where the feet of them are drawn, behind herself and so outside the board: whoever darkens the board darkens this with it. Null before it is there. */

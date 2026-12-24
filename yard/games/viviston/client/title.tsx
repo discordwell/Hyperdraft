@@ -56,7 +56,7 @@ const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? vi
 /** She is the picture and the words stand in the black under her (asked for so, 2026-12-23): how high her cranes go and how low her belly is, in dots of the painting; how high all that is said is, with the way to the lower edge; and how broad she is at the most, for the page. */
 const WIDE = 1536, TOPS = 150, BELLY = 651, BROAD = 0.94, ROOM = { desk: { says: 306, over: 22 }, phone: { says: 142, over: 5 } } as const;
 /** Her place, and how far down her belly is there. What room is left goes over and under her. */
-function great(box: DesignBox): { readonly view: Stand; readonly foot: number } {
+export function great(box: DesignBox): { readonly view: Stand; readonly foot: number } {
   const { w, h } = box.size, { says, over } = ROOM[isPhone(box) ? "phone" : "desk"], k = Math.min((BROAD * w) / WIDE, (h - over - says) / (BELLY - TOPS)), top = over + 0.42 * (h - over - says - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
   const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
 }
@@ -106,10 +106,11 @@ export function Title({ box, model, send }: Props) {
     addEventListener("pointerdown", back, true); addEventListener("click", back, true); return () => { removeEventListener("pointerdown", back, true); removeEventListener("click", back, true); };
   }, [sure]);
   // One of them is lit: the run that goes on; for whoever never played it the tutorial; else what was begun last (asked for so, 2026-12-24).
-  const lit = saved ? "continue" : !goesOn && !taught() ? "tutorial" : store.lastDifficulty;
+  // The build knows nothing of that: until the script has come none is lit, or for somebody who has played the light would jump (2026-12-24).
+  const lit = saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() ? "tutorial" : store.lastDifficulty;
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
-      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={!leaves} /></>}
+      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={!leaves} /></>}
       {shown !== null ? <AtWork body={body} leaves={leaves} /> : <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
