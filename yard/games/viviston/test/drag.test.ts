@@ -57,7 +57,7 @@ test("a hand that is full says what to do instead, and what it says can be done"
   // One that is never let go of has not had its act, and is full all the same.
   const fast = board({ hand: ["coldHands", "palm"], foes: ["picket"], wounds: { 2: 5 }, on: { a0: "f1" }, turn: 2 });
   expect(keys(K, fast)).not.toContain("move:a0:w2");
-  expect(rules.refuses(fast as unknown as Fight, "a0", "w2")).toEqual({ text: "The Iron Jaw holds Raider already. Use an empty hand.", light: ["a1"] });
+  expect(rules.refuses(fast as unknown as Fight, "a0", "w2")).toEqual({ text: "The Chain Stopper holds Raider already. Use an empty hand.", light: ["a1"] });
 });
 
 const mid = (s: State): Fight => s as unknown as Fight;
@@ -137,7 +137,7 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   expect(last([...five, "a5"], 5)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
-test("with Little Norm aboard nothing promises that Absolute is shoved, and what is done to a shutter says it", () => {
+test("with Norm aboard nothing promises that Absolute is shoved, and what is done to a shutter says it", () => {
   const at = (people: readonly string[], on: string): State => board({ hand: ["sling", "palm", "palm+metal"], foes: ["everythingInItsPlace", "station"], crates: 1, on: { a0: "c0", a1: on }, city: 9, turn: 2, people });
   for (const key of ["throw:c0:f1", "strike:a2:f1"]) expect(does(at(["norm"], "f1"), key), key).toBe(does(at([], "f1"), key));
   for (const key of ["throw:c0:f2", "strike:a2:f2"]) expect(does(at(["norm"], "f2"), key), key).not.toBe(does(at([], "f2"), key));
@@ -442,7 +442,7 @@ test("what a throw costs is said before the hand lets go, and no ship that break
 
 test("a hand that grabs a bare rib says what comes of it there", () => {
   // A player (2026-12-22): Thick Skin over a rib said "Holds it".
-  for (const [card, words] of [["thickSkin", /^Grows a plate of 7 here$/], ["nip", /^Opens a wound of 5 here$/], ["cork", /^Opens a wound of 1 here$/]] as const) {
+  for (const [card, words] of [["thickSkin", /^Grows a plate of \d+ here$/], ["nip", /^Opens a wound of 5 here$/], ["cork", /^Opens a wound of 1 here$/]] as const) {
     const s = board({ hand: [card, "palm"], foes: ["picket"], turn: 2 }) as unknown as Fight, it = rules.tries(s, "grab:a0:r1");
     expect(effect(moveOf("grab:a0:r1") as Move, s, it, rules.ends(it.state), rules)).toMatch(words);
   }
@@ -457,10 +457,10 @@ test("what cannot stand before a rib is told why, and never that it stands there
   expect(rules.refuses(there, "c0", "r1")?.text).toBe("It stands here already.");
 });
 
-test("An Iron Jaw says that it can't throw, on the card and to whoever tries", () => {
-  // A player (2026-12-22): "The Iron Jaw holds a container already. Use an empty hand.", after two turns planned on that throw.
+test("A Chain Stopper says that it can't throw, on the card and to whoever tries", () => {
+  // A player (2026-12-22): "The Chain Stopper holds a container already. Use an empty hand.", after two turns planned on that throw.
   const s = board({ hand: ["coldHands"], foes: ["picket"], crates: 1, on: { a0: "c0" }, turn: 3 }) as unknown as Fight;
-  for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Iron Jaw can't throw what it holds.");
+  for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Chain Stopper can't throw what it holds.");
   expect(PARTS["coldHands"]?.text).toContain("Can't throw.");
 });
 

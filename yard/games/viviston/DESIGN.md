@@ -20,7 +20,7 @@ Three acts: **the Approach** (the Melk), **the Cordon** (the Bitaxi), **the Shad
 
 There is no gold. **Containers** are the money, and in a fight they are armour and things to throw. She sets out with 9.
 
-**The siege tightens.** At 30, 20, 10 and 0 lights every shot of theirs hits 1 harder: +1, +2, +3, +4. At 0 lights the city does not fire in the last fight, and each day costs her 3 blood. So days are never free, and the row of lights is the run's clock.
+**The siege tightens.** At 30, 20, 10 and 0 lights every shot of theirs hits 1 harder: +1, +2, +3, +4. At 0 lights the city does not fire in the last fight, and each day costs her 3 blood. So days are never free, and the picture of the city, where a light goes out each day, is the run's clock.
 
 ## The fight, in ten lines
 
