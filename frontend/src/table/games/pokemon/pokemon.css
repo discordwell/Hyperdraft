@@ -471,7 +471,7 @@
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
 /* A first hand without a Basic is shown by whoever had it, where the new one comes: mine at the foot, theirs at the head. */
-.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation: pk-shown-hand .92s both; }
+.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: .92s; }
 .pk-shown[data-seat=foe] { --way: -1; top: calc(56px + 8 * var(--u)); bottom: auto; }
 .pk-shown[data-seat=foe] > small { order: 1; }
 .pk-shown[data-kind=mulligan] > div > * { flex: none; width: var(--shown); }
