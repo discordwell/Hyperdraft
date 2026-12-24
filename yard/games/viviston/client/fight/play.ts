@@ -258,7 +258,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.
     case "grips": if (e.arm !== undefined && e.why !== "more") s.clenches(e.arm, takes / 1000); break;
-    case "gives": if (foe !== undefined) { foe.hull = Math.max(0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
+    case "gives": if (foe !== undefined) { foe.hull = Math.max(/* a ship may take less than they give (asked for so, 2026-12-24) */ later.find(({ e: q }) => q.t === "hurt" && q.id === id && q.by === "hands")?.e.left ?? 0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = e.left ?? foe.hull - n; s.counts(id, -n);
         if (e.by === "hands") { s.yields(id); break; }

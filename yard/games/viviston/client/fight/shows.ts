@@ -1,5 +1,6 @@
 // What can be seen on a ship of how far on it is with what it does: read off the acts the board shows, never off anything it does not say. `how` is one number; `marks` are the places on its
 // picture (`marks` in `art/index.json`, in that order). A ship that is not here shows only what is common to all: its wounds, her hands on it, and that it is about to fire.
+import { panes } from "../../content/foes/glasshouse.ts";
 import type { Act, Fight, Foe } from "./seam.ts";
 
 export type Shows = { readonly how?: number; readonly marks?: readonly number[] };
@@ -26,6 +27,8 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   properDistance: (f) => ({ how: clamp((Math.max(0, ...shots(f).map((a) => a.n ?? 0)) - 11) / 11) }),
   // Its press stands the wider open the fewer lengths of its chain are out.
   capstan: (_f, v) => { const it = v.foes.find((q) => q.kind === "chain"); return { how: it === undefined ? 0 : clamp(1 - (it.hull - 1) / Math.max(1, it.max - 1)) }; },
+  // Its nine panes, whole, cracked or gone.
+  glasshouse: (f) => ({ marks: panes(f.hull) }),
   // It has a hand of hers, which hangs in its loop.
   pressBoat: (f) => ({ how: typeof f.memo?.["card"] === "string" && f.memo["card"] !== "" ? 1 : 0 }),
   // Six places that fill: it drinks what our open wounds bleed. And it burns her every turn it is there, held or not: its four tanks are fuller by half a one each time (asked for so, 2026-12-23).
