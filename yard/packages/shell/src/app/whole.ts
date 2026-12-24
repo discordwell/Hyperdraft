@@ -11,6 +11,7 @@
 import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
 import type { Needs } from "../game.ts";
+import { notBegun } from "../ui/seen-first.ts";
 import { PICTURES_MS, takes } from "./early.ts";
 
 /** The longest a page is waited for, ms, from when it was to come. */
@@ -44,6 +45,8 @@ export type Looks = {
   readonly makes: () => number;
   /** Reads what the page drawn now lacks, for one page that comes. */
   readonly lacks: (store: Staged, slow: boolean) => () => Lacks;
+  /** What on the page has been asked to move and has not begun. */
+  readonly moves: () => readonly Animation[];
 };
 
 export const LOOKS: Looks = {
@@ -52,6 +55,7 @@ export const LOOKS: Looks = {
   slow: () => takes(PICTURE_KB) > PICTURES_MS,
   makes: () => MADE_MS + takes(UNTOLD_KB),
   lacks: lacking,
+  moves: notBegun,
 };
 
 /** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
@@ -81,7 +85,7 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
       read = performance.now();
     }
     const names = toCome(), files = names.filter(isFile);
-    const loading = typeof document !== "undefined" && document.querySelector("[data-loading-page]") !== null;
+    const loading = typeof document !== "undefined" && document.querySelector('[data-region="app"] [data-loading-page]') !== null;
     return { files: loading ? [...files, "the script"] : files, made: slow && (stage() || files.length < names.length) };
   };
 }

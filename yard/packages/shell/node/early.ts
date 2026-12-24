@@ -13,6 +13,7 @@ import { startsHere } from "../src/app/starts.ts";
 import type { Fills, Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
+import { FILLS } from "../src/ui/press-fill.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
 import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
@@ -295,6 +296,8 @@ const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 [${STILL}] [data-breathes] { animation: none !important; }
 [${EARLY}] :is([data-region="streak"], [data-region="last-runs"], [data-region="replaces-save"], [data-region="goes-on"]) { visibility: hidden; }
 [${EARLY}]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
+/* Once the control he pressed fills, it says how far the game is, and no line at the page's foot does. */
+[${EARLY}]:has([${FILLS}]) [data-loading] { visibility: hidden; }
 @media (pointer: coarse) { [${EARLY}] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }`;
 
 /** A sheet a game's module puts in the document: what the element is called, and where it stands. */
