@@ -21,3 +21,13 @@ it("a second fight paints none of her hands again", async () => {
   expect(await fight(), "each is painted once").toBeGreaterThan(inHands().length);
   expect(await fight()).toBe(0);
 });
+
+/** Without a picture of their own in a fight still: they look like a Palm there. */
+const PLAIN = ["palm", "churchOrgan", "dinnerGong", "halfABridge", "somebodysAnchor"];
+// Two hands that looked the same were taken for each other in two fights (2026-12-24): each has a picture of its own, and it is there.
+it("no two hands have one picture in a fight", async () => {
+  const { gripOf, ownOf } = await import("../look/grips.ts"), { CARDS } = await import("../content/cards.ts"), { existsSync } = await import("node:fs"), { join } = await import("node:path");
+  const all = Object.keys(CARDS).map((id) => { const tool = gripOf(id), name = tool === null ? ownOf(id) : ["grip", "part"].map((of) => `${of}-${tool}`).find((q) => existsSync(join(import.meta.dirname, `../look/art/${q}.webp`))) ?? null; return { id, name }; });
+  expect(all.flatMap(({ id, name }) => (name === null ? [id] : [])).sort()).toEqual([...PLAIN].sort());
+  const named = all.flatMap(({ name }) => (name === null ? [] : [name])); expect(named.filter((q, i) => named.indexOf(q) !== i)).toEqual([]);
+});

@@ -6,6 +6,7 @@ import { idle } from '../client/her-layer.tsx';
 import type { Observation } from '../rules/observe.ts';
 import { drawingsOpen, outlines } from '../ship-painted/ahead.ts';
 import { picture, url } from './art.ts';
+import { CALLS } from './calls/index.ts';
 import { gripIn, gripOf, ownOf } from './grips.ts';
 import { holds } from './holds.ts';
 import { homeAt } from './home.ts';
@@ -26,6 +27,8 @@ export function brings(obs: Observation): Promise<void> {
   const { page } = obs;
   if ('at' in page) {
     if (page.at === 'quiet') { const home = homeAt(obs); return home === null ? all([]) : all([sentFor(url(home.file))]); }
+    // It is known what waits there as she sets out, so it comes while the chart still shows her under way (asked for so, 2026-12-24).
+    if (page.at === 'signal') { const call = CALLS[page.id]; return call === undefined ? all([]) : all([theArms().then((m) => m.brings()), ...[...call.pictures('box-0'), ...(call.desk.who !== undefined && 'cut' in call.desk.who ? [call.desk.who.cut] : [])].map(picture)]); }
     return page.at === 'fight' ? fightBrings(page.fight as unknown as Drawn) : all([]);
   }
   return page.ask !== 'wrecks' ? all([]) : all([holds(false), holds(true), ...page.wrecks.flatMap((w) => w.parts.flatMap((c) => partIn(c.id)?.src ?? []))].map((src) => sentFor(src)));
@@ -40,7 +43,7 @@ async function opens(obs: Observation): Promise<void> {
 }
 /** `newest`: where the run is already, while the page before still plays its end. */
 export function useNeeds(newest: Observation | null): void {
-  const at = newest === null ? '' : 'at' in newest.page ? newest.page.at : newest.page.ask;
+  const at = newest === null ? '' : 'at' in newest.page ? (newest.page.at === 'signal' ? newest.page.id : newest.page.at) : newest.page.ask;
   useEffect(() => { if (newest !== null) opening = opens(newest); }, [at]);
   // While the chart is read, and once: her hands, and what the card needs long for as a fight opens.
   useEffect(() => { if (at !== 'chart' || opened) return; const soon = setTimeout(() => idle(() => { opened = true; void theArms().then((m) => m.shapes()).catch(() => undefined).then(() => drawingsOpen(pageStands)); }), 900); return () => clearTimeout(soon); }, [at]);
