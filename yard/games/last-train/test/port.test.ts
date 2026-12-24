@@ -91,21 +91,20 @@ describe("the port names the carriage the hook and the Devil's reach will take",
     expect(trainIn(endTurn(s, "", game).state, game).hook).toEqual([rear]);
   });
 
-  it("the Devil's Reach brackets the carriage that hit hardest last pass, and the front carriage when none hit", () => {
-    const base = coupled(start("a3_devil", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt", "brace"]);
-    const reach = (lastRun: Record<string, number>) =>
+  it("the Devil's Reach brackets the carriage that hits hardest, and the front carriage when none hits", () => {
+    const deck = start("a3_devil", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]);
+    const reach = (...cars: CardKey[]) =>
       edit(
-        base,
-        (es, t) => {
+        coupled(deck, cars),
+        (es) => {
           const devil = es.enc.enemies[0]!;
           const move = enemyDef(es.game.content, devil.enemy).pattern.actions.find((a) => a.name === "Reach")!;
           devil.intent = { ...devil.intent!, action: move.id };
-          t.lastRun = lastRun;
         },
         game,
       );
-    expect(bracketed(reach({ [String(trainIn(base, game).cars["2"])]: 2 }))).toEqual([2]);
-    expect(bracketed(reach({}))).toEqual([1]);
+    expect(bracketed(reach("brace", "headbutt", "brace"))).toEqual([2]);
+    expect(bracketed(reach("brace", "brace"))).toEqual([1]);
   });
 });
 

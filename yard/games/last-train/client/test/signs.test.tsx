@@ -27,8 +27,6 @@ if (process.env["SIGNS_TABLE"] !== undefined) writeFileSync(process.env["SIGNS_T
 
 /** The skull stamped on a foe felled before it can act lets the pointer through to the foe, whose own words say it falls. */
 const THROUGH = "on a foe: it falls";
-/** A foe's order of moves is a list of names, as long as the list is. */
-const ORDER = /^(It opens with|Its moves go|After this move|It does the same)/;
 const MOST = { sentences: 2, words: 26 } as const;
 
 describe("a sign on a page", () => {
@@ -38,7 +36,7 @@ describe("a sign on a page", () => {
   });
 
   it("is explained in two sentences at most, each thing it says on a line of its own", () => {
-    const long = all.flatMap((s) => (s.says?.line ?? "").split("\n").filter((l) => !ORDER.test(l) && (sentencesIn(l) > MOST.sentences || wordsIn(l) > MOST.words)).map((l) => `${s.says!.title}: ${l}`));
+    const long = all.flatMap((s) => (s.says?.line ?? "").split("\n").filter((l) => sentencesIn(l) > MOST.sentences || wordsIn(l) > MOST.words).map((l) => `${s.says!.title}: ${l}`));
     expect([...new Set(long)]).toEqual([]);
   });
 

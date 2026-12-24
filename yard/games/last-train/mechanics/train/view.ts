@@ -49,7 +49,7 @@ export type FlatcarView = {
   readonly plays?: readonly { readonly uid: number; readonly name: string; readonly key: string; readonly tier: number }[];
   /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
   readonly far?: true;
-  /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
+  /** The damage this carriage dealt in the last whole pass (its words in the text game). */
   readonly last: number;
 };
 
@@ -59,6 +59,8 @@ export type FlatcarView = {
  */
 export type TrainView = {
   readonly heat: number;
+  /** Something in the run makes Heat or uses it, or has (heat-here.ts): until then its number stands nowhere. */
+  readonly heats: boolean;
   readonly drag: number;
   readonly free: number;
   readonly flatcars: readonly FlatcarView[];
@@ -126,9 +128,9 @@ function doesNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCa
 /**
  * What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid
  * as text. `goneFor`: the carriages the foes are going for. `ctx`: the fight, for what holds on the train and what each
- * carriage does by it.
+ * carriage does by it. `heats`: whether Heat is anything to the run.
  */
-export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = [], seesTwo = false, ctx: TrainCtx | null = null): Json {
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = [], seesTwo = false, ctx: TrainCtx | null = null, heats = s.heat > 0): Json {
   const data = dataOf(game);
   const drag = dragged(s);
   // The loaded carriages as the acts read them (run.ts `coupledFlatcars`), for each one's words where it stands.
@@ -179,6 +181,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   }
   const view: TrainView = {
     heat: s.heat,
+    heats,
     drag: s.drag,
     free: flatcars.filter((x) => x.card === null && x.laid === null).length,
     flatcars,

@@ -40,6 +40,11 @@ function over(ctx: TrainCtx, foe: number): void {
   delete ctx.s.fight.notes[encoresKey(foe)];
 }
 
+/** The fight with this turn's show over, for a reading of the turns to come: its encores and its bottles are none of theirs. */
+export function showsOver(ctx: TrainCtx): void {
+  for (const { foe } of showsOn(ctx)) over(ctx, foe);
+}
+
 /** The turn's bottles come to the hand. */
 export function handsOut(ctx: TrainCtx): void {
   const { port, s } = ctx;
