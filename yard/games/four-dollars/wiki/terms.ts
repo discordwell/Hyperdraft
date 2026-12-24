@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -600,14 +600,14 @@ export const terms: GameTerms = {
       id: "defeat",
       name: "Defeat",
       short: "A step that fills when you beat the enemy it names.",
-      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do."],
+      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do.", `With Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, any symbol goes there too once every other step is full. Each is worth ${ON_HIM} of his health, and adds to what you hit.`],
     }),
     row({
       id: "held",
       name: "Saved symbols",
       forms: ["held symbols", "saved symbols", "(?<=(?:are|is|be) )held", "saved for the next steps"],
       short: "When all that is left in the open steps is somebody to beat, the symbols you spend wait for the next steps.",
-      page: ["They go on as soon as the next steps open.", "No more are saved than the steps still to come can use.", "At any other time, symbols that fit no open step go to the optional step if it takes them, and are lost if not."],
+      page: ["They go on as soon as the next steps open.", "No more are saved than the steps still to come can use.", "At any other time, symbols that fit no open step go to the optional step if it takes them, and are lost if not.", "With five men, once every other step is full, any symbol goes on the man himself."],
     }),
     row({
       id: "optional-step",
