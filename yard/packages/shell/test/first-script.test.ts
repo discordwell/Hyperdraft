@@ -91,4 +91,8 @@ describe("what loads before the title", () => {
   it("nor does Pelagic's take its figures, pictures, the pages between its fights or the fight's stage (client/later.tsx brings them)", () => {
     expect(lateIn(join(YARD, "games/pelagic/client/index.tsx"), /^games\/pelagic\/(?:skin\/(?:figures|pictures|places|theatre|roster)|client\/(?:deep|pages|story|drawn|fight|board\/stage))\.tsx?$/)).toEqual([]);
   });
+
+  it("nor does Last Train's take what moves in the story's paintings (client/alive.tsx brings it once a painting is here)", () => {
+    expect(lateIn(join(YARD, "games/last-train/client/index.tsx"), /^games\/last-train\/client\/alive\//)).toEqual([]);
+  });
 });
