@@ -222,7 +222,7 @@ def _exile_if_it_would_die_this_turn(creature_id: str, source_id: str, state: Ga
 
     interceptor = Interceptor(id=new_id(), source=source_id, controller=state.objects[creature_id].controller,
                               priority=InterceptorPriority.TRANSFORM, filter=would_die, handler=exile_instead,
-                              duration='end_of_turn')
+                              duration='end_of_turn', laid_on=creature_id)
     interceptor.timestamp = state.next_timestamp()
     state.interceptors[interceptor.id] = interceptor
 
