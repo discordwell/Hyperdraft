@@ -90,6 +90,13 @@ describe.each(Object.entries(CASES))("%s", (id, { man, step, fills }) => {
 });
 
 describe("any symbol on the man himself", () => {
+  // Regression (2026-12-24): the card said "Fill 1", for the last box of the testimony, and its second lay on him.
+  it("a card that fills says all it lays, what is left for him once the last step is full among it", () => {
+    const s = holding(oneShort("captain_royce"), "stool_pigeon");
+    expect(screen(s).hand[0]!.text).toMatch(/^Fill 2\./);
+    expect(on(play(noir, s, inHand(s)[0]!), CASES["captain_royce"]!.step)[0]).toBe(1);
+  });
+
   const { man, step } = CASES["captain_royce"]!;
   /** Royce with this health and this much on him, these cards in hand. */
   const royce = (hp: number, laid: number, ...cards: readonly string[]): GameState => holding(lies(at(open("captain_royce"), man, hp), step, laid), ...cards);

@@ -135,7 +135,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Make (?:.+? Hesitate|it flee)(?:(?: and|,) (.+))?\.$/.exec(s))) return m[1] === undefined ? "none" : promises(`${m[1].charAt(0).toUpperCase()}${m[1].slice(1)}.`);
   // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
-  if (/^Owe \d+\.$|^The others swing at him, not at you\.$/.test(s)) return "none";
+  if (/^Owe \d+\.$|^The others swing at him, not at you\.$|^Captain Royce holds back one blow this turn\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
   if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$/.test(s)) return "none";
   return null;
@@ -289,8 +289,20 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
         const unlisted = spreads.filter((x) => !x.listed).length;
         const free = hits.length - spreads.reduce((n, x) => n + (x.listed ? x.ns.length : 0), 0);
         if (spreads.length > 0 && (unlisted === 0 ? free !== 0 : free < 0)) say(`${hits.length} hits on all enemies, shown ${hits.length - free}`);
+        // Where the first of them empties the room and the next men come in, they are not as many for each part: a part is over
+        // when it comes round to somebody it has hit, or when the hit is the next part's.
+        const parts = spreads.length > 1 && unlisted === spreads.length ? spreads.flatMap((x) => x.ns) : null;
+        if (parts !== null) {
+          let [k, met] = [0, new Set<number>()];
+          for (const t of hits) {
+            const uid = t.e.target.unit === "enemy" ? (t.e.target.uid as number) : -1;
+            if (met.has(uid) || (!shows(parts[k]!, t, false) && parts[k + 1] !== undefined && shows(parts[k + 1]!, t, false))) [k, met] = [Math.min(k + 1, parts.length - 1), new Set()];
+            met.add(uid);
+            if (!shows(parts[k]!, t, false)) say(`a hit on all enemies landed ${t.e.amount}, shown ${parts[k]}`);
+          }
+        }
         let at = 0;
-        for (const spread of spreads) {
+        for (const spread of parts === null ? spreads : []) {
           const its = hits.slice(at, (at += spread.listed ? spread.ns.length : Math.ceil(Math.max(0, free) / unlisted)));
           its.forEach((t, i) => {
             const n = spread.listed ? spread.ns[i] : spread.ns[0];
@@ -417,7 +429,11 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
  * intent, did nothing, and its numbers are all 0.
  */
 function intentLanded(who: string, intent: IntentView | null, by: readonly Tagged[], self: EnemyUid | null): string[] {
-  if (intent === null || intent.hesitate) return by.length === 0 ? [] : [`${who} showed no action and did ${by.map((t) => t.e.e).join(", ")}`];
+  if (intent === null || intent.hesitate) {
+    // One who goes by his own reaction as a step fills at the end of your turn (the Guest from Below) has made no move.
+    const did = by.filter((t) => !(t.e.e === "defeated" && t.e.enemy === self && t.e.how === "fled"));
+    return did.length === 0 ? [] : [`${who} showed no action and did ${did.map((t) => t.e.e).join(", ")}`];
+  }
   const bad: string[] = [];
   const parts = intent.parts;
   const zeroes = parts.every((p) => (p.part === "hit" ? p.hits === 0 && p.perHit === 0 : p.part === "block" ? p.amount === 0 : p.part === "status" ? p.stacks === 0 : p.part === "arrives" ? p.arrivals.every((a) => a.count === 0) : p.part === "flees" ? p.count === 0 : p.part === "drinks" || p.part === "advance" ? p.n === 0 : true));
