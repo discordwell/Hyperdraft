@@ -58,6 +58,8 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 [data-intent-of][data-deed="next"] { transition: none; animation: enc-next calc(160ms * var(--pace)) var(--ease-out) backwards; }
 @keyframes enc-next { from { opacity: 0; margin-bottom: 22px; } }
 /* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
+/* What the card held out brings at once (chips.ts, now), in the aim's own rim. */
+[data-chip-now] { outline: calc(4 * var(--u)) solid var(--aim-tag); }
 [data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
 [data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
 @keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }

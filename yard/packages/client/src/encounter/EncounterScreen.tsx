@@ -112,18 +112,21 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
+  const all = clearsAll(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
+  const brings = [...clears.values(), ...(all === null ? [] : [all])];
+  const comesNow = brings.find((c) => c.wave !== undefined)?.wave?.i ?? null;
   const playKey = shownOptions.length === 1 ? shownOptions[0]!.key : null;
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend, handPlaces(store).of(m)) : null;
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents, comesNow })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow],
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
-  const falls = fallsNow(m, snap, plan, clears, clearsAll(settled ? session : null, shownOptions, m.pv.enemies));
+  const falls = fallsNow(m, snap, plan, clears, all);
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -150,7 +153,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
-      <WayChips m={m} plan={plan} falls={falls} reduced={reducedMotion} />
+      <WayChips m={m} plan={plan} falls={falls} held={brings} reduced={reducedMotion} />
       </Leaves>
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
