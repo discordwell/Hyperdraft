@@ -10,7 +10,7 @@
 // land; and a "?" stood on numbers that were certain.
 
 import type { CardSymbol, CardUid, EncounterView, EndTurnPlan, IntentView, Json, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool, TraitView } from "@yard/core";
-import { STATUSES, coming } from "@yard/core";
+import { HESITATE, STATUSES, coming } from "@yard/core";
 import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
@@ -18,6 +18,7 @@ import { stepsOf } from "./beats.ts";
 import { countFirst } from "./chips.ts";
 import type { Wants } from "./Holds.tsx";
 import type { Then } from "./places.ts";
+import { twiceWords } from "./twice.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
@@ -36,8 +37,11 @@ export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   return a.arrival !== null ? null : a.intent.nothing !== null || a.intent.hesitate ? a.intent : { ...a.intent, nothing: sp.plan.closes ? "closes" : "falls" };
 }
 
-/** Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes him Hesitate. */
-export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate) ? [a.uid as number] : [])));
+/**
+ * Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes
+ * him Hesitate, or fills a step that turns it into that (the County Recorder's October books, Matron Pruce's charts).
+ */
+export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate || a.intent.action === HESITATE.id) ? [a.uid as number] : [])));
 
 /**
  * The fight with the crane's hook where your pitch leaves it (mechanics case/rooms/act2/crane.ts): a step it fills swings the
@@ -49,7 +53,7 @@ export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
   const view = enc.mech?.["case"] as CaseView | undefined;
   if (crate?.own === undefined || view?.says === undefined) return enc;
   const { now, mark } = crate.own as unknown as { readonly now: { readonly sign: RuleSign; readonly short: string }; readonly mark: TraitView };
-  if (view.says.sign.who === now.sign.who) return enc;
+  if (view.says.sign.who === now.sign.who && view.says.sign.n === now.sign.n) return enc;
   const enemies = enc.enemies.map((e) => {
     const others = (e.traits ?? []).filter((t) => t.id !== mark.id);
     return { ...e, traits: e.uid === crate.foe ? [...others, mark] : others };
@@ -270,9 +274,10 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`).join("; ");
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
-    ["CASE", !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
+    ["CASE", plan.closesThen === true ? `${placed}. The case closes before your next turn.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
   if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
+  if (enc.sleepsOn !== undefined && !plan.closes) rows.push(["SLEEP", staged.length > 0 ? "a card is spent, so nothing counts twice next turn" : `next turn ${twiceWords(enc.sleepsOn)}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes && !lastBlows(plan)) return rows;

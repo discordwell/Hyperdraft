@@ -9,10 +9,12 @@ import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { gods } from "../bible/story.ts";
+import { BAILIFF_OF } from "../content/gods.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
@@ -169,14 +171,17 @@ const PAIRS: OwnEntries["pairsBy"] = {
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
+/** What a Bailiff hits for, by the act; the one in the fight has it over his head. */
+const doubling = (k: Kind): string => ((first) => `He starts at ${first(1)} in Act 1 and ${first(2)} in Act 2, ${moreEach(d)} for each blessing you already had, and hits twice as hard every turn.`)((act: number) => debtPrice(game, k, act, 0, []).bailiff.hit);
 /** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
   knight_captain: "His Great Hammer hits harder each time he swings it.",
   inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} does nothing to him.`,
   old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
-  pay_wagon: "You reach it only through its men. Stop a man with your Block and he tears a plate off it, but then its guns hit harder.",
-  town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. As your turn ends it strikes: the later the hour, the more health you lose, and Block doesn't stop it.",
+  pay_wagon: "You reach it only through its men. When your Block stops all of a man's hit, the Wagon loses health, but its guns hit harder.",
+  town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. The later the hour, the bigger your landing, and the more health you lose as your turn ends. Block doesn't stop that. Land, and the hand drops back to one.",
+  giant: "One hammer comes down if you land, the other if you ride on. The one that hits gets heavier and the other lighter. Block stops it.",
   cook: "You can't land on him while a pot hangs before him. Bring your line up to the pot's heat, and land on that: it tips over him.",
   prizefighter: "The more you have landed on him, or have waiting to land, the harder he hits. Block stops it.",
   provost: "He blows his Whistle, and you can't ride on next turn. That is the turn he fires his Pistol.",
@@ -193,29 +198,32 @@ const RULES: Readonly<Record<string, string>> = {
   mummer: "Your Cue hits twice as hard if you ride on.",
   framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
   lord: "You can't land on him until your tricks have left marks on his floor. Each turn every mark costs him a lot of health, and you a little.",
-  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from then on that kind counts double.",
+  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from your next turn on that kind's points count double, in the line already too.",
   lord_deep: `Each ride takes you a step deeper into the pool. There your landing counts two, three, four times over, and so does his blow. He stays down only if you fell him from step ${DEEP.bottom} or deeper.`,
   no_grind: "Each grind you play costs you health while this sign stands.",
   no_hands: "Each hand trick you play costs you health while this sign stands.",
   no_flip: "Each flip you play costs you health while this sign stands.",
   no_spin: "Each spin you play costs you health while this sign stands.",
-  bailiff_spin: "He comes for a debt you owe the Carver. He hits half again as hard as the other Bailiffs, and twice as hard every turn.",
-  bailiff_grind: "He comes for a debt you owe the Scab. Half your Block rots away before he hits, and he hits twice as hard every turn.",
-  bailiff_hands: "He comes for a debt you owe the Catch. If he hurts you it costs you a Grip, and he hits twice as hard every turn.",
-  bailiff_flip: "He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn, and he hits twice as hard every turn.",
+  bailiff_spin: `He comes for a debt you owe the Carver. ${doubling("spin")}`,
+  bailiff_grind: `He comes for a debt you owe the Scab. Half your Block rots away before he hits. ${doubling("grind")}`,
+  bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
+  bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
 const SWEEPER = "bald man bowed long coat wide broom name tag cleaner", BAILIFF = "goat legs ram horns beard hook brown coat devil", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton white hat white suit striped towel";
 const LOOKS: Readonly<Record<string, string>> = {
   trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
   sister: "nun pointed white hood beard sword bell door shield", wright: "hood one glowing eye mechanic wrench censer smoke robe",
-  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell", knight_captain: "knight armour cape hammer bell", oathless: "old man armour book sword paper",
+  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell door", knight_captain: "knight armour hammer bell door", oathless: "old man armour book sword paper",
   shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
-  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
-/** Whose blow is another with every trick she plays or every ride: a list of their turns would say a number that is not so. */
-const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep"];
+/**
+ * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
+ * she owes: a list of their turns would say a number that is not so.
+ */
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
@@ -290,7 +298,7 @@ const signs: readonly SignEntry[] = [
   { sign: "hit_coin", name: "Hit, and takes coin", line: "It hits you for that much. Whatever your Block doesn't stop costs you as much coin, too." },
   { sign: "cue", name: "Hit, twice if you ride", line: "It hits you for that much, or twice as much if you ride on this turn." },
   { sign: "penance", name: "Hit for each trick", line: "It hits you that much for every trick this turn.", to: "t:trick" },
-  { sign: "grows", name: "Next time", line: "How hard the hit beside it will be the next time." },
+  { sign: "grows", name: "Next turn", line: "How hard the hit beside it will be next turn." },
   { sign: "aim", name: "Aim", line: "The hit beside it misses if you take that much health off him first." },
   { sign: "armour", name: "Block", line: "It guards itself, or the one beside it. Your landing has to go through that first.", to: "t:block" },
   { sign: "mend", name: "Heals", line: "It heals that much, itself or its friends." },
@@ -351,7 +359,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
-    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep Pool]]. The map shows which."],
+    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which."],
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */
@@ -397,6 +405,8 @@ export const entries: OwnEntries = {
   unsaid: ["receiver"],
   everyday: ["v:more", "v:again"],
   fightLines,
+  // What the hour does is told with its fight, which stands on the same page.
+  lineIs: (line, id) => (id === "town_clock" && line.startsWith("Strikes the Hour: ") ? "tabled" : undefined),
   events, eventKinds, stops,
   signs,
 };

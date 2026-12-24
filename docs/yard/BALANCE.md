@@ -73,6 +73,7 @@ fight door ([`packages/count`](../../yard/packages/count/README.md)).
 - A number has a ±. Two that overlap are the same.
 - A count is worth no more than its player, and is taken with two before it is believed: by the same rules one that weighs 6 turns won 73, 56 and 23 of 100 with chosen cards, any and
   the first ten, one that weighs 16 won 95, 79 and 51. A card it plays badly looks bad; play the odd ones once by hand.
+  And where every run of a player ends at one fight, in its first turn, look at the player before the fight.
 - Strength is what a card saves in a deck, an act and a fight, on the same shuffles with it and without. There is no list from best to worst.
 - A change made after the count is a new game: count again.
 

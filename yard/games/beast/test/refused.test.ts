@@ -35,7 +35,7 @@ const VIRAL: ActionCardDef = { ...(pack.content.cards[kindId("hype_man")] as Act
 const POWER: ActionCardDef = { ...(pack.content.cards[kindId("hype_man")] as ActionCardDef), id: POWER_ID, name: "Test Power", base: { cost: 0, keywords: ["exhaust"], effect: [cageOp("amp"), cageOp("loud", 1)] }, upgraded: { cost: 0, keywords: ["exhaust"], effect: [cageOp("amp"), cageOp("loud", 0)] } };
 const game: Game = { ...pack, content: { ...pack.content, cards: { ...pack.content.cards, [VIRAL_ID]: VIRAL, [POWER_ID]: POWER } } };
 
-/** Three Hall Moths, the starter and one card at the face given, that card in hand, the cage changed, the trophies held. */
+/** Three D-Class, the starter and one card at the face given, that card in hand, the cage changed, the trophies held. */
 function withCard(card: CardId, upgraded: boolean, change: (c: CageState) => void, trophies: readonly TrophyKey[] = []): { readonly s: GameState; readonly uid: CardUid } {
   const deck = [...STARTER.map((k) => ({ card: kindId(k), upgraded: false })), { card, upgraded, tier: upgraded ? 1 : 0 }];
   const s0 = encounterState(game, { caseId: caseId(`${PREFIX}moths`), difficulty: "regular", soured: false, deck, relics: trophies.map(trophyId), flags: [], hp: 70 }, 1);

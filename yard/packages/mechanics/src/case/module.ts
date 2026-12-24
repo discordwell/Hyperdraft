@@ -4,9 +4,10 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
-import { symbolGoalOf } from "./place.ts";
-import { endTurnSpend, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
+import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
+import { FIRST, markFirst, markName, markProblem } from "./first.ts";
+import { layGiven } from "./given.ts";
+import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor, takesOn } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -241,7 +242,10 @@ export const caseModule: Mechanic = {
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
     scried: (es, s) => ruleOf(es)?.hooks?.scried?.(es, s),
-    cardDone: (es, s, card, target) => ruleOf(es)?.hooks?.cardDone?.(es, s, card, target),
+    cardDone: (es, s, card, target) => {
+      layGiven(es);
+      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target);
+    },
     statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
@@ -265,8 +269,9 @@ export const caseModule: Mechanic = {
   },
   // The cards it asks for of the hand are spent now (spend.ts SPEND_NOW); its other word takes symbols off the case (tear.ts TEAR).
   handChoice: {
-    take: (es, _s, _ev, card, on) => pitchNow(es, card, { on: on ?? null }),
+    take: (es, _s, _ev, card, on, to) => (to === undefined ? pitchNow(es, card, { on: on ?? null }) : giveOver(es, card, to)),
     steps: (es, _s, _ev, card) => stepsFor(es, card),
+    foes: (es, _s, _ev, card) => takersOf(es, card),
     takeOff: (es, _s, _ev, step) => tearOff(es, step),
     words: (ev) => (ev === TEAR ? { pick: "take", done: "take no more" } : { pick: "spend", done: "spend no more" }),
     pick: (es) => pickToSpend(es),
@@ -282,7 +287,14 @@ export const caseModule: Mechanic = {
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
   hub: officeHub,
-  acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
+  acts: {
+    play: true,
+    // Marking a step gives nothing, so no search weighs it: it is legal and not listed.
+    menu: buyMenu,
+    problem: (es, _s, payload) => (payload.startsWith(FIRST) ? markProblem(es, payload) : buyProblem(es, payload)),
+    name: (es, _s, payload) => (payload.startsWith(FIRST) ? markName(es, payload) : buyName(es, payload)),
+    apply: (es, _s, payload) => (payload.startsWith(FIRST) ? markFirst(es, payload) : buy(es, payload)),
+  },
   endTurn: {
     none: () => "",
     menu: spendMenu,
@@ -295,7 +307,7 @@ export const caseModule: Mechanic = {
       if (key !== payload && !(closerCounts(es) && spendPayload(p.put, p.optionalFirst, p.sent, true) === payload)) return `write the spend's cards in ascending order: ${key}`;
       if (!spendMenu(es).includes(spendPayload(p.spend, p.optionalFirst))) return "that spend is not legal now (rules 9, 22, 23, 42)";
       // The menu lists no cards put on a step: which of two open steps a card goes to is the player's to say, not a move of its own.
-      return Object.values(p.sent).every((to) => openSteps(es.enc.progress).some((s) => s.key === to && symbolGoalOf(s.def) !== null)) ? null : "that step takes no symbols now";
+      return Object.values(p.sent).every((to) => takesOn(es, to) !== null) ? null : "that step takes no symbols now";
     },
     name: (payload, card) => {
       const p = spendOf(payload);

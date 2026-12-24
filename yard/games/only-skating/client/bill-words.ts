@@ -8,14 +8,16 @@ import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
-import { metByBlock, stands } from "./bill.ts";
-import { leavesAt } from "./line.tsx";
+import { metByBlock, spared, stands } from "./bill.ts";
+import type { Left } from "./costs.ts";
+import { hitOf, leavesAt } from "./line.tsx";
 import type { End, Took } from "./shape.tsx";
 
 /** A part of a bill as its own sentence. */
 export function partLine(p: BillPart): string {
   const { n } = p;
   switch (p.why) {
+    case "hits": return `Hits you for ${n} once you have landed.`;
     case "closes": return `They close in for ${n}. It doubles each turn${p.through === true ? ", and Block doesn't stop it" : " you don't land"}.`;
     case "falls": return n > 0 ? `You wipe out: ${n} health.` : "You wipe out.";
     case "energy": return `Your next turn begins with ${n} energy instead of ${p.usual}.`;
@@ -23,10 +25,12 @@ export function partLine(p: BillPart): string {
     case "hangs": return `What was hanging over you lands: ${n}.`;
     case "place": return `This place takes ${n}.`;
     case "strikes": return `You're hit at once for ${n}.`;
-    case "asks": return `${p.name ?? "This"} takes ${n}.`;
+    case "asks": return `It takes ${n} health.`;
     case "mends": return `You get ${n} back.`;
     case "block": return `${n} more Block comes with it.`;
     case "bares": return `You lose ${n} Block first.`;
+    case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
+    case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
   }
 }
 
@@ -38,7 +42,7 @@ const BY_NAME = 2;
 
 /** What an end does to one of them: the health it takes, and a mend on their turn as its own (one mended whole is said too). */
 function takesOf(t: Took, name: Names): string {
-  const who = name(t.uid), healed = t.healed ?? 0, all = t.hp + healed;
+  const who = name(t.uid), healed = t.healed ?? 0, all = hitOf(t);
   if (t.up !== undefined) return t.twice === true ? `${who} falls, gets back up with ${t.up} and falls again` : `${who} takes ${all}, falls and gets back up with ${t.up}`;
   if (t.falls) return `${who} takes ${all} and falls`;
   if (t.goes === true) return `${who} is gone`;
@@ -56,16 +60,17 @@ function becomesOf(e: Pick<End, "foe" | "took">, name: Names, his: number): stri
 /** Many of them, counted: who falls, who is only gone, and what the rest take. */
 function countedOf(took: readonly Took[], more: string): readonly string[] {
   const falls = took.filter((t) => t.falls && t.up === undefined).length, gone = took.filter((t) => !t.falls && t.goes === true).length;
-  const hit = took.filter((t) => t.up !== undefined || (!t.falls && t.goes !== true && t.hp > 0)), all = hit.map((t) => t.hp + (t.healed ?? 0)), same = all.every((n) => n === all[0]);
+  const hit = took.filter((t) => t.up !== undefined || (!t.falls && t.goes !== true && t.hp > 0)), all = hit.map(hitOf), same = all.every((n) => n === all[0]);
   const many = (n: number, one: string, two: string): readonly string[] => (n === 0 ? [] : [`${n}${more} ${n === 1 ? one : two}`]);
   return [...many(falls, "falls", "fall"), ...many(gone, "is gone", "are gone"), ...many(hit.length, `takes ${all[0]}`, same ? `take ${all[0]} each` : `take ${all.reduce((a, b) => a + b, 0)} in all`)];
 }
-/** What it does to them in one sentence, or "" where it does nothing. */
-function doesLine(e: Pick<End, "foe" | "took">, name: Names, his: number | null): string {
+/** What it does to them, and the debts it lets go, in one sentence, or "" where it does nothing. */
+function doesLine(e: Pick<End, "foe" | "took" | "gone">, name: Names, his: number | null): string {
   const own = e.foe !== null && his !== null, others = own ? e.took.filter((t) => t.uid !== e.foe) : e.took;
   const names = others.map((t) => name(t.uid)), one = own ? name(e.foe!) : null, apart = others.length <= BY_NAME && new Set(names).size === names.length;
   const said = [...(own ? [becomesOf(e, name, his)] : []), ...(apart ? others.map((t) => takesOf(t, (uid) => (name(uid) === one ? "another" : name(uid)))) : countedOf(others, own ? " more" : " of them"))];
-  return said.length === 0 ? "" : `${capitalize(andList(said))}.`;
+  const does = said.length === 0 ? "" : capitalize(andList(said)), gone = e.gone ?? "";
+  return does === "" ? gone : gone === "" ? `${does}.` : `${does}, and ${gone.charAt(0).toLowerCase()}${gone.slice(1)}`;
 }
 
 // ---- what it costs her ---------------------------------------------------------------------------------------------------------
@@ -82,16 +87,23 @@ function asked(m: SpotMark | undefined): readonly string[] {
   }
 }
 
-/** What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards and the energy of her next turn. */
-export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick">>, hp: number | null = null): string {
-  const a = end.after;
-  if (a === null) return "Their next moves are hidden, so you can't know what you take.";
+/**
+ * What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards, the
+ * energy of her next turn, and what Decay takes. `ends`: that her turn is over with it, where no name over the words says so.
+ *
+ * Regression (2026-12-24, somebody new in the Deep Pool): Decay stood among the things a ride does besides, of which RIDE ON
+ * says one, so it was left out wherever the ride did anything else.
+ */
+export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick" | "rides">>, hp: number | null = null, ends = false): string {
+  const a = end.after, decays = end.rides?.decays === undefined ? "." : `, and ${end.rides.decays}`;
+  if (a === null) return `${ends ? "You end your turn, and their" : "Their"} next moves are hidden, so you can't know what you take${end.rides?.decays === undefined ? "." : `, only that ${end.rides.decays}`}`;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
-  if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}.`;
+  if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
   const costs = [
+    ...(ends ? ["end your turn"] : []),
     ...(a.takes > 0 ? [`take ${a.takes}`] : end.gains !== undefined ? [`get ${end.gains} health back`] : []),
     // "Lose", not "spend": a Bailiff's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
     ...(a.grip > 0 ? [`lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}`] : []),
@@ -101,17 +113,32 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
     ...(energy === undefined ? [] : [`begin your next turn with ${energy.n} energy`]),
   ];
   const on = end.goesOn === true;
-  return costs.length === 0 ? (on ? "Your turn goes on." : "You take nothing.") : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}.`;
+  if (ends && costs.length === 1) costs.push("take nothing");
+  return costs.length === 0 ? (on ? "Your turn goes on." : `You take nothing${decays}`) : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}${decays}`;
 }
 
 // ---- the two controls ----------------------------------------------------------------------------------------------------------
 
 const both = (...said: readonly string[]): string => said.filter((s) => s !== "").join(" ");
-/** What a landing says: what it does to them, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
-export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), afterLine(e, hp));
-/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
-export const rideLine = (e: Pick<End, "after" | "bill" | "rides" | "took"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string =>
-  both(doesLine({ foe: null, took: e.took }, name, null) || (e.after === null ? "" : (e.rides?.more[0] ?? covers ?? "")), afterLine(e, hp));
+/** A sentence with more told in it, not after it: an end is told in two. */
+const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
+/** What is left over of it, and whether whoever is next in comes for that (On the Nose). */
+function doorLine({ door }: End): string {
+  if (door === undefined) return "";
+  return door.shuts === 0 ? `with ${door.spare} left over, more than ${door.most}: whoever is next in comes.` : `with ${door.spare === 0 ? "nothing" : door.spare} left over: ${door.shuts === 1 ? "whoever is next in stays" : `the next ${numberWord(door.shuts)} lots stay`} out.`;
+}
+/** What a landing says: what it does to them and for her cards, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
+export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
+  const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
+  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), afterLine(e, hp, e.goesOn !== true && !e.wins));
+};
+/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else, with nothing for Decay to take, `covers`), and what it costs her. */
+export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
+  const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
+  // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
+  const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
+  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? (e.rides?.decays === undefined ? covers : null) ?? "")), line, afterLine(e, hp));
+}
 
 /** What each cause is in the sum: after its number. */
 const SUM: { readonly [K in BillPart["why"]]?: (p: BillPart, e: Pick<End, "cards">) => string } = {
@@ -124,10 +151,17 @@ export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number)
   const takes = [...(hits > 0 ? [`${hits} from their hits`] : []), ...b.parts.flatMap((p) => (p.n > 0 && SUM[p.why] !== undefined ? [`${p.n} ${SUM[p.why]!(p, e)}`] : []))];
   if (e.after === null) return takes.length === 0 ? null : `${capitalize(andList(takes))}, and whatever their hidden moves do.`;
   const stopped = Math.min(metByBlock(b), stands(b, block)), back = b.parts.filter((p) => p.why === "mends").reduce((n, p) => n + p.n, 0);
-  const less = [...(stopped > 0 ? [`the ${stopped} your Block takes`] : []), ...(back > 0 ? [`the ${back} you get back`] : [])];
+  const less = [...(stopped > 0 ? [`the ${stopped} your Block takes`] : []), ...(spared(b) > 0 ? [`the ${spared(b)} your line takes`] : []), ...(back > 0 ? [`the ${back} you get back`] : [])];
   if (takes.length === 0) return back > 0 ? `You get ${back} back.` : null;
   if (takes.length === 1 && less.length === 0) return `All of it${takes[0]!.replace(/^\d+/, "")}.`;
   return `${andList(takes)}${less.length === 0 ? "" : `, less ${andList(less)}`}.`;
 }
 /** What stands over the sum: the number on the splash. */
 export const sumTitle = (e: Pick<End, "after" | "gains" | "own">): string => (e.gains !== undefined ? `You get ${e.gains} back` : e.after === null ? `You take ${e.own ?? 0} or more` : e.after.takes === 0 ? "You take nothing" : `You take ${e.after.takes}`);
+
+/**
+ * What a foe's words say of his bar where RIDE ON has scraped it: LAND's strip under a bar says whose it is, and that end is
+ * across the page. Regression (2026-12-24, somebody new, by thumb): with nothing on the line a bar went from 20 to 15, and he
+ * read it as the 5 that foe would heal.
+ */
+export const barLine = (left: Left | null): string => (left?.rides !== true || (left.leaves >= left.hp && !left.falls) ? "" : left.falls ? " Riding on puts this one out of the fight." : ` Riding on leaves ${left.leaves} of it.`);

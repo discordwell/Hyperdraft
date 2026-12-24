@@ -97,7 +97,7 @@ const cast: Bible["cast"] = [
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["Bring it to me and you'll all be paid in full!"] },
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
-  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Bring her here and you can eat first."] },
+  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Hand her over and you can eat first."] },
   // Act 2's other boss. He is there to be fought, and says nothing.
   { id: "fighter", name: "the Prizefighter", role: "boss", want: "the purse", fear: "going down" },
   // The third: two men and one boss. They stand in the road and say nothing either.
@@ -218,6 +218,7 @@ const act1: Scene[] = [
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
   { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
+  { key: "a1-giant", act: 1, day: 12, slot: "boss", title: "The Giant at the Gate", fight: true },
   // 8.2: the closing, through the gate. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
@@ -301,7 +302,7 @@ const act2: Scene[] = [
   ...his("a2-boss", {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Old Road", fight: false,
     names: { people: ["boss-2"] }, states: ["boss-2.why", "boss-2.harm"],
-    opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm" }),
+    opening: say("boss-2", "Nibs! Hand her over and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm; his other arm he holds out before Scuff, who stands behind him" }),
     lines: [say("tagalong", "No.")],
   }),
   { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, meets: meet(["boss-2", "boss-2"]) },
@@ -510,6 +511,7 @@ export const story: Bible = {
       // it names him, and no run is owed a reason for him (the owner, 2026-12-24). Act 3's is one man, whichever way he fights.
       { act: 1, boss: "boss-1", scene: "a1-boss", why: [] },
       { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
+      { act: 1, boss: "giant", scene: "a1-giant", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
       { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
       { act: 2, boss: "pair", scene: "a2-plank", why: [] },

@@ -17,7 +17,7 @@ import { motionLevel, systemReduced } from "../stage/level.ts";
 import { PlaceAfter } from "../stage/SoftPlace.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
+import { SYMBOL_PAGE, pickSign, words } from "../shared/theme/symbols.ts";
 import { Drawing, Sym } from "../shared/ui/Sym.tsx";
 import { ruleDrawing } from "../encounter/rule-things.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -85,6 +85,22 @@ export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; 
   return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: props.line ?? "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
+/**
+ * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
+ * often he has pressed for it all the same: then it says what he is short.
+ */
+export function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
+  const { asked = 0 } = props;
+  return (
+    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
+      {props.list != null && props.list > props.price && <s>{props.list}</s>}
+      <Sym name="coin" size={20} />
+      <span>{props.price}</span>
+      {asked > 0 && props.short > 0 && <span className="short-by">${props.short} short</span>}
+    </span>
+  );
+}
+
 /** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
 const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
   [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
@@ -92,21 +108,27 @@ const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?
   [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/favor|owes? you/, "owed"],
-  [/\bcards?\b/, "gift", (t) => /^\d+/.exec(t)?.[0] ?? ""],
 ];
+
+/** A number of cards to keep, 1 where it is not said, as `Fact` takes its sign. */
+export const pickFact = (picks = 1): { readonly sym: SymbolName; readonly n?: string } => {
+  const { sym, n } = pickSign(picks);
+  return n === null ? { sym } : { sym, n };
+};
 
 export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
 /** One of those things as its picture; whatever has none of its own is a thing you keep. */
 export function Given(props: { readonly said: string; readonly size: number }) {
-  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
+  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
   const count = n?.(props.said) ?? "";
-  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
+  const sign = sym !== null ? { sym, ...(count === "" ? {} : { n: count }) } : /\bcards?\b/.test(props.said) ? pickFact(Number(/^\d+/.exec(props.said)?.[0] ?? 1)) : { sym: "relic" as const };
+  return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
 export function JobStamp(props: { readonly job: JobView; readonly tips?: boolean }) {
-  const tip = useTip({ page: null, title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
+  const tip = useTip({ page: "t:lead", title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
   const pad = useTapPad(true);
   const says = props.tips === true && props.job.says !== "";
   return (

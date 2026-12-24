@@ -8,7 +8,7 @@ import { PART_TITLE, PartSign, Price } from "./cost.tsx";
 import type { SeenPart } from "./costs.ts";
 import type { End } from "./shape.tsx";
 
-export function PartTold(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all: boolean }) {
+export function PartTold(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all: boolean; readonly paper?: boolean; readonly bolt?: boolean }) {
   const { part } = props.part;
   return <PartSign {...props} attrs={useTip({ title: part.name ?? PART_TITLE[part.why], line: partLine(part) }, { focusable: false })} />;
 }

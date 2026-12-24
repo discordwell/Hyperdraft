@@ -141,10 +141,14 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   return coming || onBoard.length === 0 || onBoard.some((e) => e.intent?.action === from || e.cursor.first?.includes(from) === true || ahead(e.cursor));
 }
 
+/** The move the actor takes up for `turn`: what its pattern picks, its cursor moved on, as the steps filled and the room (`FoeRules.move`) make it. */
+export function moveFor(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  const own = effectiveAction(es, actor, nextAction(es, actor, pattern, cursor, turn));
+  return actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own;
+}
+
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
-  const picked = nextAction(es, actor, pattern, cursor, turn);
-  const own = effectiveAction(es, actor, picked);
-  const intent: ShownIntent = { action: actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own, hesitate: false };
+  const intent: ShownIntent = { action: moveFor(es, actor, pattern, cursor, turn), hesitate: false };
   es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: intent.action, hesitate: false });
   return intent;
 }
@@ -157,7 +161,7 @@ export function nextOf(es: EncSim, e: EnemyState): ActionId | null {
   const actor: IntentActor = { actor: "enemy", uid: e.uid };
   const { pattern } = enemyDef(es.game.content, e.enemy);
   if (e.cursor.first === undefined && e.cursor.taken >= pattern.opener.length && pattern.then.kind !== "cycle") return null;
-  return mechFoeMove(es, e.uid, effectiveAction(es, actor, nextAction(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1)));
+  return moveFor(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1);
 }
 
 /**
@@ -286,10 +290,26 @@ function doesNow(es: EncSim, e: EnemyState): Effect {
   return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect;
 }
 
+const hitsYou = (es: EncSim, does: Effect): boolean => strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+
 /** Whether this enemy attacks you at the end of this turn: what he does holds an attack, or cards of yours that hit in his hands. */
-export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
-  const does = doesNow(es, e);
-  return strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+export const aboutToAttack = (es: EncSim, e: EnemyState): boolean => hitsYou(es, doesNow(es, e));
+
+/**
+ * The next blow at you in this enemy's own order, as the swaps in force and the room have it: what he swings with when he
+ * drops whatever he was about (`goad`). Null where he has none. No pick is rolled for it: of moves he picks among it is
+ * the likeliest. Changes nothing.
+ */
+export function nextBlow(es: EncSim, e: EnemyState): ActionId | null {
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  const { then } = pattern;
+  const at = Math.max(0, e.cursor.taken - pattern.opener.length);
+  const round = then.kind === "cycle" ? then.order.map((_, i) => then.order[(at + i) % then.order.length]!) : [...then.options].sort((a, b) => b.weight - a.weight).map((o) => o.action);
+  for (const id of [...(e.cursor.first ?? []), ...pattern.opener.slice(e.cursor.taken), ...round]) {
+    const move = mechFoeMove(es, e.uid, effectiveAction(es, { actor: "enemy", uid: e.uid }, id));
+    if (hitsYou(es, actionDef(pattern, move, es.run.difficulty).effect)) return move;
+  }
+  return null;
 }
 
 /** How many of your coming cards he plays at you at the end of this turn. */

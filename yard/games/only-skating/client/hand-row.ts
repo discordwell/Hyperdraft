@@ -1,7 +1,7 @@
 // How her hand lies in its row, on the desk and on a phone. Cards stand side by side as wide as the row lets them, their
 // words whole; past that they overlap, all by the same width, and each shows its cost, its name and its picture in what is
 // in sight of it (hand-slim.tsx). Either way the row keeps the room one card needs to come up large, so nobody beside it
-// ever loses more of itself than it had covered.
+// ever loses more of itself than it had covered: on a phone, whose cards are small, no more than a fifth of what it shows.
 //
 // Whose place the pointer is on, who goes aside for the card come up and how far, and the row while cards come and go under
 // a resting pointer are the shell's (ui/hand/row.ts), asked here of her rows. Nothing here reads a page.
@@ -30,6 +30,8 @@ export type HandRules = {
   readonly middle?: number;
   /** The least of a card in sight there: a hand too full for it, or for its words, takes the whole row. */
   readonly sight: number;
+  /** The least share of what a card shows in the row that it still shows while another is large; absent, all of it. */
+  readonly gives?: number;
 };
 
 export type HandRow = Row<HandPlace> & { readonly room: number; readonly rules: HandRules; /** Cards have gone out of it and nobody has closed up yet (`rowLeft`). */ readonly open?: true };
@@ -41,7 +43,7 @@ const TIGHT = 4;
 function evenly(k: number, room: number, r: HandRules): { readonly w: number; readonly step: number; readonly narrow: boolean } {
   const w = Math.min(r.most, Math.floor((room - (k - 1) * TIGHT) / (k + r.grows - 1)));
   if (w >= r.whole) return { w, step: w + (k === 1 ? 0 : Math.min(r.gap, Math.floor((room - k * w) / (k - 1)))), narrow: false };
-  const step = Math.floor((room - r.large - r.lap) / (k - 1));
+  const step = Math.floor(Math.min((room - r.large - r.lap) / (1 + (r.gives ?? 1) * (k - 2)), (room - r.lap) / k));
   return step >= r.most + r.gap ? { w: r.most, step: r.most + r.gap, narrow: true } : { w: Math.min(r.most, step + r.lap), step, narrow: true };
 }
 

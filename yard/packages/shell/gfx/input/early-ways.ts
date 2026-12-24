@@ -26,7 +26,7 @@ async function held(page: Page): Promise<() => Promise<void>> {
     await r.continue();
   });
   await page.goto("index.html", { waitUntil: "commit" });
-  await page.waitForFunction(() => document.querySelector("#root > *") !== null);
+  await page.waitForFunction(() => document.querySelector("#root > *, [data-early]") !== null);
   test.skip((await page.locator("[data-early]").count()) === 0, "the game's title is drawn by its script alone");
   return async () => {
     come();

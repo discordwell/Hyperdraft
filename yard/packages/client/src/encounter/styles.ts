@@ -5,6 +5,7 @@
 
 import { PAYS } from "../shared/layout/encounter.ts";
 import { TURNED } from "../shared/timeline/durations.ts";
+import { asText, asTextOf } from "../shared/theme/text.ts";
 import { RAISED_K } from "../shared/layout/encounter.ts";
 
 /** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
@@ -115,7 +116,7 @@ button.enc-block { --tick: 1.05; }
 .enc-controls[data-controls-by="left"] { --shut: inset(0 100% 0 0); }
 .enc-controls { z-index: 2; display: flex; gap: 6px; align-items: stretch; animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-controls > * { flex: none; min-height: 0; padding: 0 12px; display: flex; align-items: center; white-space: nowrap; font-size: var(--fs-lg); line-height: 1; }
-.enc-controls > .paper { padding: 0 10px; font-size: 16px; border: var(--stroke-hair) dashed var(--ink); }
+.enc-controls > .paper { padding: 0 10px; font-size: ${asText(16)}; border: var(--stroke-hair) dashed var(--ink); }
 .enc-phone-controls > span > button, .enc-phone-controls > span > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
 .enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-frame-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
@@ -150,6 +151,10 @@ button.enc-block { --tick: 1.05; }
 .enc-sign[data-under] > .enc-sign-paper { background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); padding-top: 0.42em; animation-name: enc-sign-down; }
 @keyframes enc-sign-out { from { transform: translateX(calc(-100% - 8px)); } }
 @keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
+/* The same at the head of the slip's own words, standing in their first row. */
+.enc-sign-head { display: inline-flex; align-items: center; gap: 0.28em; margin-right: 0.4em; padding: 0 0.28em; border: 1.5px solid currentColor; border-radius: 0.2em; vertical-align: -0.2em; line-height: 0.85; font-family: var(--font-display); font-weight: 400; white-space: nowrap; --cut: var(--spot); }
+/* What a first fight is told before its rule. */
+.enc-says-first { display: block; }
 .enc-sign-pic { position: relative; display: inline-flex; }
 .enc-sign-n { display: inline-flex; align-items: center; gap: 0.12em; font-variant-numeric: tabular-nums; }
 .enc-sign-n[data-won="false"] { opacity: 0.75; }
@@ -166,9 +171,9 @@ button.enc-block { --tick: 1.05; }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
 .enc-pays-list .enc-pays[data-pays="now"] .fact { color: var(--spot-on-ink); }
 .enc-pays-things { display: flex; align-items: center; gap: 0.7em; }
-.enc-pays .job-stamp { position: static; font-size: calc(17 * var(--u)); }
+.enc-pays .job-stamp { position: static; font-size: calc(${asTextOf(17)} * var(--u)); }
 /* The card the case makes better if the next press closes it: beside the kind of lead, and on it in its slot. */
-.enc-betters { display: inline-flex; align-items: center; gap: 0.3em; color: var(--spot-on-ink); --cut: var(--panel); font-family: var(--font-display); font-size: max(15px, calc(18 * var(--u))); line-height: 1; letter-spacing: var(--track-display); text-transform: uppercase; white-space: nowrap; }
+.enc-betters { display: inline-flex; align-items: center; gap: 0.3em; color: var(--spot-on-ink); --cut: var(--panel); font-family: var(--font-display); font-size: max(${asText(15)}, calc(${asTextOf(18)} * var(--u))); line-height: 1; letter-spacing: var(--track-display); text-transform: uppercase; white-space: nowrap; }
 .plus-stamp.enc-better-stamp { right: 4%; top: auto; bottom: 40%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); min-width: 17px; min-height: 17px; border-width: var(--stroke-hair); z-index: 1; animation: enc-better calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
 @keyframes enc-better { from { opacity: 0; scale: 1.8; } }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
@@ -211,25 +216,12 @@ button.enc-block { --tick: 1.05; }
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;
 }
-.enc-zone {
-  position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
-  display: flex; align-items: flex-start; justify-content: center;
-}
-/* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
-   somebody, heavier where the play fells one of them, and whole once the card is over it. It lies on the floor's own
-   layer, as the rings do, so that no number is under it. The ring on the one it will hit closes on him. */
-.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
-.enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
-@keyframes enc-zone-in { from { transform: translate(var(--from)); } }
+/* The room, for a card that names nobody (RoomFrame.tsx): its frame comes in as the card is lifted. It lies on the floor's
+   own layer, as the rings do, and the ring on the one it will hit closes on him. */
+.enc-room { position: absolute; left: 0; top: 0; pointer-events: none; animation: enc-room-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+@keyframes enc-room-in { from { transform: translate(0, 22px); } }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
-.enc-zone[data-hot="true"] { border-style: solid; }
-.enc-zone-label {
-  margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
-  font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
-  border: var(--stroke) solid var(--paper);
-}
-.enc-zone[data-hot="true"] .enc-zone-label { background: var(--aim-ring); color: var(--aim-halo); border-color: var(--aim-halo); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case {
@@ -271,21 +263,24 @@ button.enc-block { --tick: 1.05; }
 .enc-optional { align-items: center; gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); border: calc(3 * var(--u)) dotted var(--step-join); border-radius: calc(9 * var(--u)); }
 .enc-optional .enc-tile[data-tone="optional"] { border-color: transparent; }
 .enc-optional[data-done="true"] { border-style: solid; border-color: var(--on-step-done); }
-/* Open, it is pressed to go first: its frame lights under the pointer and while a symbol it takes is held or staged for the
-   case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
+/* Open, it is pressed to go first: its frame lights under the pointer, and is solid once it goes first; its pay lights when
+   ending the turn now fills it. */
 .enc-optional[data-control] { position: relative; cursor: pointer; }
 .enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 12%, transparent); }
-.enc-optional[data-wanted="true"] { border-color: var(--step-join-done); }
 .enc-optional[data-selected="true"] { border-style: solid; border-color: var(--step-join-done); }
 .enc-optional[data-hot="true"] { border-style: solid; border-color: var(--step-join-done); background: color-mix(in srgb, var(--spot) 60%, transparent); }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
-.enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
+/* On the step pressed to go first, at its corner: a name begins 11 of its units in, so the sign ends there. */
+.enc-first { position: absolute; left: calc(-11 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
+.enc-put { position: absolute; left: calc(-3 * var(--u)); top: calc(100% - 1 * var(--u)); display: flex; gap: calc(2 * var(--u)); pointer-events: none; z-index: 1; }
+.enc-put > span { width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(16 * var(--u)); line-height: 1; white-space: nowrap; }
+/* A larger name (Settings' TEXT; CaseBand.tsx says how large) stands in the row it had, its capitals' head where it was: they have the room there. */
+.enc-tile-name { position: relative; top: calc(0.36 * (var(--name, 16) - 16) * var(--u)); font-size: calc(var(--name, 16) * var(--u)); line-height: calc(16 * var(--u)); white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }
@@ -293,6 +288,9 @@ button.enc-block { --tick: 1.05; }
 /* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the Defeat's colour, so it
    is never taken for the thin slash between two symbols. */
 .enc-way-or { align-self: stretch; width: calc(4 * var(--u)); margin: 0 calc(7 * var(--u)); background: var(--step-mark); transform: skewX(-18deg); }
+/* Any symbol on the man himself (laid.ts): its sign and the number still missing, large as his face beside it. */
+.enc-laid { flex-direction: row; gap: calc(3 * var(--u)); font-size: calc(34 * var(--u)); line-height: 1; }
+.enc-laid [data-preview] { font-size: calc(26 * var(--u)); opacity: 0.8; outline: none; border-bottom: 2px dashed currentColor; }
 .enc-ko { position: relative; display: inline-flex; color: var(--step-mark); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
 /* His own head where the man on the floor has his. */
@@ -313,6 +311,7 @@ button.enc-block { --tick: 1.05; }
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */
 .enc-tile-piece { position: absolute; left: calc(4 * var(--u)); bottom: calc(3 * var(--u)); display: inline-block; pointer-events: none; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 60%, transparent)); }
+.enc-tile-piece[data-tile-relic] { left: calc(-10 * var(--u)); bottom: calc(-9 * var(--u)); }
 /* A step that would tell him something (story/found.ts), while it has not: the end of a written page sticks up from behind it. */
 .enc-tile-asks {
   position: absolute; left: calc(7 * var(--u)); bottom: calc(100% + 2px); width: calc(25 * var(--u)); height: calc(12 * var(--u)); pointer-events: none;
@@ -322,7 +321,10 @@ button.enc-block { --tick: 1.05; }
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
-.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-21 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* As far over its tile as the page's edge leaves it (--over: what lies above a tile). */
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: 0 calc(3 * var(--u)); top: calc(-1 * min(21 * var(--u), var(--over))); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* It is low, and the step's name stands a little lower for it, so that it ends over the letters. */
+.enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(3 * var(--u)); }
 /* Yellow is for what is done for you: longer, or something off it, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
@@ -353,12 +355,19 @@ button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background
 button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) dashed var(--slip-ink); --cut: var(--spot) !important; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
 button.enc-clip-slot[data-strong="true"] { box-shadow: 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
 button.enc-clip-slot[data-hot="true"] { border-style: solid; }
+/* Sleep on It: a moon and what the night is worth; struck out where a card on the case costs it. */
+.enc-twice { position: relative; display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-twice[data-twice="lost"]::after { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 3px; margin-top: -1.5px; rotate: -20deg; background: var(--chip-hurt-glyph); box-shadow: 0 0 0 1.5px var(--cut); }
+.enc-costs-twice { position: absolute; right: -8px; bottom: -9px; z-index: 3; padding: 2px 5px; border-radius: 4px; background: var(--chip-hurt); color: var(--on-chip-hurt); --cut: var(--chip-hurt); box-shadow: 0 0 0 1.5px var(--ink); pointer-events: none; }
+.enc-costs-twice[data-costs-twice="step"] { right: -14px; bottom: auto; top: 50%; translate: 0 -50%; padding: 3px; }
 /* A card that comes to nothing has slipped in its clip and lost its colour. */
 .enc-clip-card { transition: transform calc(160ms * var(--pace)) var(--ease-out), filter calc(160ms * var(--pace)); }
 .enc-reduced .enc-clip-card { transition: none; }
 button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9%); filter: grayscale(0.9) brightness(0.72); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
+/* What a card for one man would leave him, on his bar, while it is over nobody. */
+.foe-could { position: absolute; left: 50%; top: 50%; translate: -50% -50%; line-height: 1; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; color: var(--on-plate); background: var(--plate); --cut: var(--plate); border: 1.5px dashed var(--aim-ring); box-shadow: 0 0 0 1.5px var(--aim-halo); }
 /* The sign on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
 .foe-lock { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--plate); color: var(--on-plate); --cut: var(--plate); border: 2px solid var(--on-plate); box-sizing: border-box; transition: scale 120ms var(--ease-out), background 120ms, color 120ms; }
 .foe-lock[data-refuses] { scale: 1.6; background: var(--mark); color: var(--paper); --cut: var(--mark); border-color: var(--paper); z-index: 1; }
@@ -404,6 +413,9 @@ button.pennant .pennant-label[data-long="true"] {
 /* A phone's cloth is as wide as END TURN: CLOSE THE CASE on it hung over both its ends (2026-12-24, a first player). */
 [data-form="phone"] button.pennant .pennant-label[data-long="mid"] { font-size: 0.8em; letter-spacing: 0; }
 [data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.68em; margin: 0 -12px; }
+/* Its letters are smaller, and so is their shadow: at the desk's 3 px THIS KILLS YOU read double. */
+[data-form="phone"] button.pennant:enabled .pennant-label { text-shadow: 2px 2px 0 var(--pennant-shadow); }
+[data-form="phone"] button.pennant:enabled .pennant-label[data-long="true"] { text-shadow: 1px 1px 0 var(--pennant-shadow); }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

@@ -183,6 +183,10 @@ declare module "*/run/table.mjs" {
 declare module "*/board/acts.js" {
   export function acts(events: readonly object[], before: readonly object[]): object[];
 }
+declare module "*/board/letters.js" {
+  /** A sheet whose letters follow the player's size: it stands in `--text-more` on the root, which the shell sets here and the page in its own window. */
+  export const lettered: (css: string) => string;
+}
 /** The one table of the signs, and the places of a card with theirs. */
 declare module "*/board/named.js" {
   /** The + behind the name of a refitted card, as html. */

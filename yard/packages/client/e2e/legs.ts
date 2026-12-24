@@ -4,7 +4,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, GameState, Observation } from "@yard/core";
-import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { gameForRun, legalAction, newRun, observe, seed, step, withFirst } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Copy } from "./play.ts";
 import type { Plan } from "./policy.ts";
@@ -131,6 +131,8 @@ export class ByKeys implements Copy {
   state: GameState;
   /** How many of the keys are behind it. */
   at = 0;
+  /** The state before each of them. */
+  private readonly past: GameState[] = [];
   constructor(state: GameState, keys: readonly ActionKey[]) {
     this.game = gameOf(state);
     this.state = state;
@@ -152,7 +154,28 @@ export class ByKeys implements Copy {
   apply(action: Action): void {
     const r = step(this.game, this.state, action, { events: false });
     if (!r.ok) throw new Error(`${action.t} was refused in Node`);
+    this.past[this.at] = this.state;
     this.state = r.state;
     this.at++;
+  }
+  /** Stands where he stood before action `at`, in that state. */
+  standAt(at: number, state: GameState): void {
+    this.at = at;
+    this.state = state;
+  }
+  /**
+   * Goes back to the last moment before this one that looks like `o`: an UNDO on the page. False where none does. Which
+   * step is marked to go first is no matter: UNDO leaves that mark as it is.
+   */
+  backTo(o: Observation): boolean {
+    const seen = JSON.stringify(o);
+    const first = o.screen.view === "encounter" ? (o.screen.first ?? null) : null;
+    for (let i = this.at - 1; i >= 0; i--) {
+      const was = this.past[i];
+      if (was === undefined || JSON.stringify(observe(this.game, withFirst(was, first))) !== seen) continue;
+      this.standAt(i, was);
+      return true;
+    }
+    return false;
   }
 }

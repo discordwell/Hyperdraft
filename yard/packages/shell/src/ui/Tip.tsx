@@ -29,7 +29,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExtern
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { isGuarded, pressAtLift, swallowReleaseClick } from "./click.ts";
-import { eventNow, whenHeld } from "./hold.ts";
+import { TIP_PRESS_MS, TIP_SLOP, eventNow, whenHeld } from "./hold.ts";
 import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
@@ -115,14 +115,11 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
  */
 export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
-/** Hover opens after this, long-press after that (ui-v2 section 9). */
+/** Hover opens after this, a long press after `TIP_PRESS_MS` (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
-export const TIP_PRESS_MS = 400;
+export { TIP_PRESS_MS, TIP_SLOP };
 /** From here a phone takes a touch for a long one: on a control with no words of its own its lift presses nothing, whatever the browser sends (`released`). */
 export const LONG_TOUCH_MS = 500;
-
-/** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
-export const TIP_SLOP = 10;
 
 /**
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped (a
@@ -532,11 +529,12 @@ export class Tips {
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
    * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (another
    * game by finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
-   * was spent.
+   * was spent. Regression (2026-12-24): a control round a card says what the card says too, and a card laid in a slot, held to
+   * read it, was taken back unread.
    */
   private slowPress(p: Press): boolean {
     const key = p.acts ? (p.from.getAttribute?.("data-action-key") ?? null) : null;
-    return key !== null && isNameOnly(p.words()) && this.putsDown(key);
+    return key !== null && isNameOnly(p.words()) && cardFaceOf(p.from) === null && this.putsDown(key);
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the
@@ -1468,7 +1466,8 @@ export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: numb
 /**
  * The attribute of a part of the page that says where the words of what is in it stand (`placeAt`): `"side"`, beside it at its
  * own top, left of it before right; `"foot 552"`, over what they explain with their foot at that height of the page, in design
- * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do.
+ * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do,
+ * unless they would hide more of what is kept clear there than between those two, or at the page's foot (`placeLeast`).
  */
 export const TIP_STANDS = "data-tip-stands";
 
@@ -1487,6 +1486,45 @@ export function placeAt(says: string | null, anchor: Box, part: Box, tip: { read
   // Over it; else to a side by the least that leaves clear what is.
   const xs = [mid, ...kept.flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to, x))).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
   return xs.map((x) => ({ x, y })).find(free) ?? null;
+}
+
+/**
+ * Of `other` and the best places between the two a part says (`"foot 552 10 390"`), the one that hides least of what is kept clear: words too
+ * tall for the room over that height stand on what lies under it there, sooner than on what she weighs them against, and at the page's own foot
+ * where that hides less by more than a tenth of a part. Regression (2026-12-24, on a phone, a finger held on RIDE ON): its explanation lay over
+ * two of the three LANDs and the bars, and by a place's own thing over the price of landing on that.
+ */
+export function placeLeast(says: string | null, anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], other: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
+  const [way, foot, from, to] = (says ?? "").split(" ").map((x, i) => (i === 0 ? x : Number(x))) as [string, number?, number?, number?];
+  if (way !== "foot" || foot === undefined || from === undefined || to === undefined || anchor.y < foot - GAP) return other;
+  const y = Math.max(GAP, Math.min(foot, room.h - GAP) - tip.h), low = Math.max(GAP, room.h - GAP - tip.h), mid = anchor.x + anchor.w / 2 - tip.w / 2;
+  const weigh = (at: { readonly x: number; readonly y: number }): number => hidesWhole({ ...at, ...tip }, clear) + (meets({ ...at, ...tip }, anchor) ? WHOLE : 0) + (at.y === low && low !== y ? WHOLE / 10 : 0);
+  const xs = [mid, ...[anchor, ...clear].flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to - tip.w, x))), near = [y, low].flatMap((top) => xs.map((x) => ({ x, y: top })));
+  return near.reduce((a, b) => (weigh(b) < weigh(a) ? b : a), other);
+}
+
+/** The attribute of a page of things to choose from, each a control: what a finger holds open on it stands on none of the others (`placeAmong`). */
+export const TIP_AMONG = "data-tip-among";
+
+/**
+ * Where an explanation stands on a page of choices (`TIP_AMONG`): where it would (`at`), while that is on none of the others
+ * (`choices`); else by its anchor clear of them all, or on the anchor itself, which is the one she holds (`onto`: not on a
+ * card, whose words are read with it); else where it hides the least of them. Regression (played by thumb, 2026-12-24): the
+ * words of a Rest lay over the way to fix a card, and the tap that was meant for that one fell on the explanation's WIKI.
+ */
+export function placeAmong(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], choices: readonly Box[], at: { readonly x: number; readonly y: number }, onto = true): { readonly x: number; readonly y: number } {
+  if (!choices.some((c) => meets({ ...at, ...tip }, c))) return at;
+  const kept = [...clear, ...choices], held = (v: number, most: number): number => Math.max(GAP, Math.min(most - GAP, v));
+  const past = [anchor, ...kept];
+  const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w, ...past.flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => held(x, room.w - tip.w));
+  const ys = [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h, ...past.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP])].map((y) => held(y, room.h - tip.h));
+  const weigh = (p: { readonly x: number; readonly y: number }): number => {
+    const box = { ...p, ...tip }, hidden = hidesWhole(box, kept);
+    const away = Math.hypot(Math.max(0, anchor.x - p.x - tip.w, p.x - anchor.x - anchor.w), Math.max(0, anchor.y - p.y - tip.h, p.y - anchor.y - anchor.h));
+    // All of the anchor weighs as much as standing 200 px off it, and the least of another choice more than either; farther than `FAR` it is no place by it.
+    return away > FAR ? Infinity : (hidden === 0 ? 0 : 100 * WHOLE + 10 * hidden) + hidesWhole(box, [anchor]) * (onto ? 0.2 : 10) + 10 * away;
+  };
+  return xs.flatMap((x) => ys.map((y) => ({ x, y }))).reduce((a, b) => (weigh(b) < weigh(a) ? b : a), at);
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -2131,9 +2169,12 @@ export function TipLayer() {
         const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
         const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
         const says = root.el.closest(`[${TIP_STANDS}]`), its = says === null ? null : placeAt(says.getAttribute(TIP_STANDS), anchor, rel(says.getBoundingClientRect()), size, room, clear);
-        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeLeast(says === null ? null : says.getAttribute(TIP_STANDS), anchor, size, room, clear, placeSparing(anchor, size, room, clear, spare(), beside)));
         if (p === null) break;
-        out.push({ id: o.id, ...p, box: { ...p, ...size } });
+        const among = onIt === null && root.pinned && root.el.closest(`[${TIP_AMONG}]`) !== null;
+        const choices = !among ? [] : [...seen.querySelectorAll("button:not(:disabled)")].filter((x) => !x.contains(root.el) && !root.el.contains(x) && x.closest("[role=tooltip], [inert]") === null).map((x) => rel(x.getBoundingClientRect()));
+        const stand = among ? placeAmong(anchor, size, room, clear, choices, p, cardFaceOf(root.from ?? root.el) === null) : p;
+        out.push({ id: o.id, ...stand, box: { ...stand, ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.

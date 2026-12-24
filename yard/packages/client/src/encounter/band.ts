@@ -6,7 +6,7 @@
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
 // beat is open; a Defeat is a man on the floor with its enemy's face; a filled step is
-// stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
+// stamped; the fist is lit once beating those who stand closes the case (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
@@ -20,12 +20,17 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
+import { pageOfRoom } from "../shared/wiki/pages.ts";
+import type { Laid } from "./laid.ts";
+import { laidOf } from "./laid.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
   | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
   | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** Any symbol on the man himself (laid.ts): how many more put him down, no circles, and `then` with what is in hand let go; `toGo` null until he takes any, where that hand opens it. */
+  | { readonly way: "laid"; readonly toGo: number | null; readonly then: number | null }
   /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
   | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly pic?: { readonly pic: string; readonly n?: number }; readonly count: number; readonly placed: number; readonly missed: boolean };
 
@@ -81,10 +86,10 @@ export type Band = {
    * fill, and the glyph of what a full meter does.
    */
   readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
-  /** Rule 181, ruling 5: null until the last wave is in. */
   /**
-   * The way through by fighting. `sets`: passing the case by it puts these in the casebook (IfClearedView.text), drawn as the
-   * clue under the fist. `waits`: somebody is still to come, so it is not open yet and stands barred.
+   * The way through by fighting (rule 181); null in a case that has none. `sets`: passing the case by it puts these in the
+   * casebook (IfClearedView.text), drawn as the clue under the fist. `waits`: beating those who stand now closes nothing, so
+   * it stands barred.
    */
   readonly fist: { readonly waits: boolean; readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
   readonly tip: TipWords;
@@ -102,13 +107,17 @@ export type BandInputs = {
   readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
+  /** The steps what your relics gave goes on as things stand (EncounterView `given`). */
+  readonly given?: ReadonlySet<StepKey> | undefined;
+  /** How many symbols lie on a step once the card in hand is played where it is held (targeting.ts `putOn`): penciled in as a spend's are. */
+  readonly put?: ReadonlyMap<StepKey, number>;
   /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
   readonly meterNext?: number | null;
   readonly meanings: Readonly<Record<string, string>>;
   /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
   readonly title?: string | null;
-  /** An ordinary case, which closes once everybody in it is beaten (rule 181). */
-  readonly fights?: boolean;
+  /** What lies on the man himself as the page shows it (laid.ts); left out, as the observation has it. */
+  readonly laid?: Laid | null;
 };
 
 /** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
@@ -149,7 +158,7 @@ export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
 }
 
 /** A step's count after the staged spend, or undefined when the spend puts nothing on it. */
-const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
+const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.theirs?.find((x) => x.step === key)?.after ?? l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
 
 /** Whether the staged spend fills the step. */
 const fills = (l: SpendLanding | null, key: StepKey, optional: boolean): boolean => l?.filled.some((x) => x.step === key && x.optional === optional) === true;
@@ -160,8 +169,9 @@ const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") :
 const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
 
 /**
- * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Two glyphs alike in a
- * row are one ("his moves change": the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
+ * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Glyphs alike in a row are
+ * one with all their faces (three who leave; the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
+ * Regression (seen on the Mayor's Special, 2026-12-24): one a face, the tab was twice its step's width and ran into the next step's.
  */
 export function tabOf(parts: readonly PartView[]): TabPart[] {
   const all = parts.map((p): TabPart => {
@@ -179,7 +189,11 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
       }
     }
   });
-  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.n !== all[i - 1]!.n || t.faces.join() !== all[i - 1]!.faces.join());
+  return all.reduce<TabPart[]>((out, t) => {
+    const last = out.at(-1);
+    if (last?.sym !== t.sym || last.n !== t.n) return [...out, t];
+    return [...out.slice(0, -1), { ...last, faces: [...new Set([...last.faces, ...t.faces])] }];
+  }, []);
 }
 
 /** How much of it: the number beside its glyph on the tab, null where there is none to say. */
@@ -227,14 +241,15 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
  * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
  * lost, not held, if spent for it (rule 28).
  */
-function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
+function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
-  return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
+  const his: Way[] = settled || laid === null ? [] : [{ way: "laid", toGo: laid.open ? laid.toGo : null, then: laid.then?.toGo ?? null }];
+  return [...goals.filter((g) => !(settled && g.goal === "symbols") && !(g.goal === "symbols" && g.worth !== undefined)).map((g): Way => {
     if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
-  });
+  }), ...his];
 }
 
 /** What a step takes, said as a sentence: "It takes 3 symbols: lens or book." The rule's own "1 of lips" is no sentence (2026-12-24, a first player). */
@@ -243,20 +258,24 @@ function takesWords(g: Extract<StepView["goals"][number], { readonly goal: "symb
   return `It takes ${g.accepts.length === SYMBOLS.length ? `any ${n}` : `${n}: ${orList(SYMBOLS.filter((x) => g.accepts.includes(x)))}`}.`;
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null): TipWords {
   if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
-  const twoWay = s.goals.length > 1;
+  const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
+  const opened = laid?.open === true ? laid : null;
+  const twoWay = s.goals.length > 1 && onHim === undefined;
   const lines: string[] = [];
   if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
   else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
+  else if (opened !== null) lines.push(`Hit him, or put any symbol here: each is worth ${opened.worth} of his health. What you hit and what you put here add up.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
     // Rule 35: one already down fills it the moment its beat opens.
     if (defeat.done) lines.push(`${s.text}: done already, so this fills when it opens.`);
     else lines.push(who === null ? "Beat that enemy." : words("ko", { name: who }).line);
+    if (onHim !== undefined && !defeat.done) lines.push(`Once every other step is full, any symbol goes here too, each worth ${onHim} of his health.`);
   } else {
     const symbols = s.goals.find((g) => g.goal === "symbols");
     lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));
@@ -267,14 +286,41 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
   if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
-  return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
+  return { page: "t:step", title: opened !== null ? `${s.name} · ${opened.toGo} to go` : twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>, found: string | null): string {
   if (found !== null) return `${s.name}: ${found}`;
-  const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
+  const progress = s.size === null || s.goals.some((g) => g.goal === "symbols" && g.worth !== undefined) ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
   const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
+}
+
+/** Why the way through by fighting is shut now (core's `fightWaits`). */
+const FIST_WAITS: Readonly<Record<NonNullable<EncounterView["fightWaits"]>, string>> = {
+  comes: "Somebody is still to come. Once they're all in, you can close the case by beating everybody.",
+  untouchable: "Somebody here can't be hit, so beating the others doesn't close the case.",
+  rises: "Somebody here gets up again, so beating everybody doesn't close the case.",
+};
+
+/**
+ * The way through by fighting, in an ordinary case there from first to last: lit where beating
+ * everybody who stands now closes the case, else struck, and its words say why. Regressions: with no fist beside the steps
+ * a case was read as one that cannot be won by fighting (a first half hour, 2026-12-23); and the struck fist went without a
+ * word in Down in the Third as the bell rang for his round, the very turn beating him closed the case (a stranger, 2026-12-24).
+ */
+function fistOf(enc: EncounterView): Band["fist"] {
+  const f = enc.fightThrough;
+  if (f !== null) {
+    // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
+    // says so (break-bleed lost 30 HP to the Roofs without a word on any screen). The words build's cold look (2026-12-09):
+    // "In the casebook: The Ragman was warned." read as a penalty for winning, so it says the flag comes of closing it this way.
+    const sets = clearedFlags(enc.ifCleared);
+    // Where it closes as its last step fills, it pays as a step's case does.
+    const extra = sets.length > 0 ? ` Closing it by fighting: ${sets.map(sentence).join(" ")}` : enc.ifCleared?.then === "cracked" ? "" : " Nothing extra for it.";
+    return { waits: false, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes.${extra}` } };
+  }
+  return enc.fightWaits === undefined ? null : { waits: true, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: FIST_WAITS[enc.fightWaits] } };
 }
 
 /** The case band of one snapshot. */
@@ -283,6 +329,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
+  const here = inp.laid !== undefined ? inp.laid : laidOf(enc, { beats: progress, enemies: enc.enemies }, (uid) => enc.enemies.find((e) => e.uid === uid)?.enemy ?? null, inp.landing, { landing: inp.preview, cuts: new Map(), put: new Map() });
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open && b.nextTurn !== true ? "open" : "locked";
     const waits = b.nextTurn === true ? (enc.beats[bi - 1]?.steps.at(-1)?.name ?? null) : null;
@@ -292,8 +339,10 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const placed = Math.max(0, (p?.placed ?? s.placed) - inp.landing(s.key));
       const state: TileState = filled || beatState === "done" ? "done" : beatState;
       const after = afterOf(inp.preview, s.key, false);
-      const w = ways(s.goals, placed, after);
-      const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+      const laid = here?.step === s.key && state !== "done" ? here : null;
+      const played = inp.put?.get(s.key);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid);
+      const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
       const found = filled && !over && !lost ? foundIn(enc.case.id, s.key) : null;
@@ -301,7 +350,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         key: s.key,
         state,
         // A Defeat alone is its burst and face, no name (mock 4); a two-way step keeps its name over the split (ui-v2-additions 2).
-        name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
+        name: state === "open" && !s.goals.every((g) => g.goal === "defeat" || (g.goal === "symbols" && g.worth !== undefined)) ? s.name : null,
         ways: w,
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
         tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
@@ -311,10 +360,10 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
-        startRelic: s.startRelic ?? null,
+        startRelic: s.startRelic ?? (inp.given?.has(s.key) === true ? (enc.given?.at(-1)?.relic ?? null) : null),
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
@@ -329,7 +378,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       ? null
       : (() => {
           const after = afterOf(inp.preview, o.key, true);
-          const w = ways(o.goals, o.placed, after);
+          const played = inp.put?.get(o.key);
+          const w = ways(o.goals, o.placed, played === undefined ? after : Math.max(played, after ?? 0));
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const found = o.filled ? foundIn(enc.case.id, o.key) : null;
@@ -382,20 +432,11 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { page: "t:rival", title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
         })();
 
-  const f = enc.fightThrough;
-  // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
-  // says so (break-bleed lost 30 HP to the Roofs without a word on any screen).
-  const sets = clearedFlags(enc.ifCleared);
-  // The words build's cold look (2026-12-09): "Beat this one and the case closes. In the casebook: The Ragman was warned."
-  // read as a penalty for winning, so the line says the flag comes of closing it this way, by fighting.
-  // While somebody is still to come it stands there barred. Regression (a player's first half hour, 2026-12-23): with no
-  // fist beside the steps a case was read as one that cannot be won by fighting.
-  const waits = f === null && inp.fights === true && enc.ifCleared?.then === "next";
-  const fist = waits ? { waits, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: "Somebody is still to come. Once they're all in, you can close the case by beating everybody." } } : f === null ? null : { waits, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
+  const fist = fistOf(enc);
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
-  return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
+  return { name, beats, optional, meter, fist, tip: { page: pageOfRoom(enc.case.id) ?? "t:case", title: name, line: sentence(summary) } };
 }
 
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */

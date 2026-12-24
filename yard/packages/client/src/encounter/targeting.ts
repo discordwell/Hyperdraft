@@ -2,10 +2,11 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { CardUid, DrinkingView, EndTurnPlan, IfClearedView, Statuses } from "@yard/core";
+import type { CardUid, DrinkingView, EndTurnPlan, EnemyId, IfClearedView, Statuses, StepKey } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
-import { answerKey, answersHim } from "./answer.ts";
+import { answerKey, answersHim, stopsOf } from "./answer.ts";
+import type { ComingRewrite } from "./band.ts";
 import type { Held } from "./places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
@@ -112,6 +113,54 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
   return out;
 }
 
+/** The enemies a card that names nobody gives another blow to than they show (Crack Wise): their new numbers show while it is only raised. */
+export function provoked(session: Session | null, options: readonly PlayOption[]): Set<number> {
+  const out = new Set<number>();
+  const only = options.length === 1 && options[0]!.target === null ? options[0]! : null;
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "intent" && e.goaded === true) out.add(e.actor!);
+  return out;
+}
+
+/** Whom a card calls in now (Come On In): who they are and the way they come by, and what its blow leaves each of them. */
+export type CalledIn = { readonly comes: IfClearedView; readonly men: readonly { readonly enemy: EnemyId; readonly hp: number; readonly left: number }[] };
+
+export function callsIn(session: Session | null, options: readonly PlayOption[]): CalledIn | null {
+  const p = session === null || options.length !== 1 || options[0]!.target !== null ? null : session.previewPlay(options[0]!.key);
+  if (p === null || p.cleared === null) return null;
+  const men = new Map<number, { enemy: EnemyId; hp: number; left: number }>();
+  for (const { e } of eventsOf(p.events)) {
+    if (e.e === "arrived" && e.told === true) men.set(e.enemy, { enemy: e.def, hp: e.hp, left: e.hp });
+    else if (e.e === "hp" && e.unit.unit === "enemy" && men.has(e.unit.uid)) men.get(e.unit.uid)!.left = e.after;
+  }
+  return men.size === 0 ? null : { comes: p.cleared, men: [...men.values()] };
+}
+
+/** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour), the optional one too; none where it depends on whom it is played on. */
+export function putOn(session: Session | null, options: readonly PlayOption[]): Map<StepKey, number> {
+  const each = options.map((o) => {
+    const out = new Map<StepKey, number>();
+    for (const { e } of eventsOf(session?.previewPlay(o.key)?.events ?? [])) if (e.e === "placed") out.set(e.step, e.after);
+    return out;
+  });
+  const [one, ...rest] = each;
+  return one !== undefined && rest.every((x) => x.size === one.size && [...one].every(([k, n]) => x.get(k) === n)) ? one : new Map();
+}
+
+/** The steps the one play held out asks something else of (Judge Birdsall): the pencil on them says so before it is played. */
+export function rewrittenBy(session: Session | null, options: readonly PlayOption[]): Map<StepKey, ComingRewrite> {
+  const only = options.length === 1 ? options[0]! : null;
+  const out = new Map<StepKey, ComingRewrite>();
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "rewritten") out.set(e.step, { n: null, later: false, stop: null, against: false, says: null });
+  return out;
+}
+
+/** What each man a card can be pinned on would then be worth to the case (Pin It on Him), with what is on him already. */
+export function pinnedOn(session: Session | null, options: readonly PlayOption[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const o of session === null ? [] : options) for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "pinned") out.set(e.enemy, e.total);
+  return out;
+}
+
 /** The enemies a play sends off (rule 58, Talk Him Down): their plates say so where a blow's cut would stand. */
 export function sentOff(session: Session | null, options: readonly PlayOption[]): Set<number> {
   const out = new Set<number>();
@@ -152,7 +201,7 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
  * While aiming (SPEC §6.2): each legal target's key, left to right as the plates stand, and the one in focus,
  * the enemy pointed at or moved to with Left and Right, else the first. Its preview is the one drawn.
  */
-export type Aim = { readonly keys: ReadonlyMap<number, string>; readonly order: readonly number[]; readonly focus: number | null };
+export type Aim = { readonly keys: ReadonlyMap<number, string>; readonly order: readonly number[]; readonly focus: number | null; /** The card is given to one of them for what stops him, and not played. */ readonly stops?: true };
 
 export function aimOf(aiming: number | null, aimAt: number | null, options: readonly PlayOption[], enemies: readonly { readonly uid: number }[]): Aim {
   const keys = new Map<number, string>();
@@ -160,6 +209,19 @@ export function aimOf(aiming: number | null, aimAt: number | null, options: read
   const order = enemies.map((e) => e.uid).filter((u) => keys.has(u));
   const focus = aimAt !== null && keys.has(aimAt) ? aimAt : (order[0] ?? null);
   return { keys, order, focus };
+}
+
+/**
+ * While a card is given to one of several men it stops (Snapshot.aimStops): the men who take it, each with the press that
+ * gives it to him, the move he makes this turn before the one he shows for the next. None of them is in focus before one
+ * is pointed at, for none is chosen. Regression (a phone at the Wake, 2026-12-24): the press asked HIRED MOURNER 3 or
+ * HIRED MOURNER 5, no number stood on the men, and the raised card lay over one of them.
+ */
+export function stopAim(m: EncounterModel, snap: { readonly aiming: number | null; readonly aimAt: number | null }): Aim {
+  const keys = new Map<number, string>();
+  if (snap.aiming !== null) for (const s of stopsOf(m, snap.aiming as CardUid)) if (!keys.has(s.uid)) keys.set(s.uid, answerKey(s.uid, snap.aiming as CardUid, s.ahead));
+  const order = m.pv.enemies.map((e) => e.uid as number).filter((u) => keys.has(u));
+  return { keys, order, focus: snap.aimAt !== null && keys.has(snap.aimAt) ? snap.aimAt : null, stops: true };
 }
 
 /**

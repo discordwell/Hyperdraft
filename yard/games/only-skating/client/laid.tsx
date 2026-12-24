@@ -14,8 +14,9 @@ import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
-import { RestedOver, SceneOver, overPictures } from "./over.tsx";
+import { RestedOver, SceneOver, pictureStands } from "./over.tsx";
 import { mapPlace } from "./map-over.tsx";
+import { Once } from "./once.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { drawerKey } from "./pile.tsx";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
@@ -30,7 +31,8 @@ export const PAGES = later(() => import("./between.ts"));
 /** What the page he goes to is drawn with, while it is not here (by its name: the shell's `GameClient.needs`). */
 export function pageNeeds(page: string): Promise<unknown> | null {
   const kind = page.split(":")[0]!;
-  if (PAGES.now().it !== null || kind === "title" || kind === "newRun") return null;
+  // The story and what lies over a page are drawn with what the title came with.
+  if (PAGES.now().it !== null || ["title", "newRun", "intro", "over"].includes(kind)) return null;
   if (kind === "fight" && document.querySelector('[data-form="phone"]') === null) return null;
   return PAGES.want();
 }
@@ -78,7 +80,7 @@ function byForm(name: keyof PagesBetween): View<Shape> {
     const Page = (props.box.form === "phone" ? pages?.PHONE_PAGES : pages?.DESK_PAGES)?.[name] as ComponentType<Props> | undefined;
     return Page === undefined ? null : (
       <Barred.Provider value={pageObs(props.model)?.barred ?? null}>
-        <Page {...props} />
+        <Once><Page {...props} /></Once>
       </Barred.Provider>
     );
   };
@@ -90,7 +92,7 @@ function byForm(name: keyof PagesBetween): View<Shape> {
  */
 function useOnMap(props: Pick<Props, "model" | "box">): boolean {
   const { model: m, box } = props, covered = usePageCovered();
-  return route(m).view === "run" && m.scene >= overPictures(m).length && !covered && !(box.form === "phone" && offerOf(pageObs(m)).length > 0);
+  return route(m).view === "run" && !pictureStands(m) && !covered && !(box.form === "phone" && offerOf(pageObs(m)).length > 0);
 }
 const PageCorner = (props: Props): ReactNode => <Corner {...props} isMap={useOnMap(props)} />;
 
@@ -106,7 +108,7 @@ function MapDrawer(props: Props) {
 
 /** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
 function FormedFight(props: Props) {
-  return props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />;
+  return <Once>{props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />}</Once>;
 }
 function PhoneFight(props: Props) {
   const Page = usePages()?.PhoneFight;
@@ -128,13 +130,14 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     ending: byForm("ending"),
     drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: MapDrawer },
     full: { [DRAWER.map]: mapPlace },
+    keepsOffers: () => true,
     corner: PageCorner,
     drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,
     drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
     // a rest the run went straight on from, over the fight it came to. The corner stays live over both (`bar`).
-    over: (m) => (m.scene < overPictures(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver, bar: true } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver, bar: true } : null),
+    over: (m) => (pictureStands(m) ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver, bar: true } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver, bar: true } : null),
     stage: stageScene,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };

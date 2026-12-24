@@ -73,7 +73,7 @@ function page(state: GameState): string {
 }
 
 describe("the reward page after an act's first fight", () => {
-  // Regression (a first-time player, 2026-12-22): three Lab Rats, a cell each, paid 3, and the page said "2x2 + 1x1 + 1x1
+  // Regression (a first-time player, 2026-12-22): three Forget-Me-Nots, a cell each, paid 3, and the page said "2x2 + 1x1 + 1x1
   // + 1x1 = +7" over a picture of Act 1's boss, whose cell it had added to theirs.
   it("counts the cells of that fight, and not the boss's of the act before", () => {
     const room = Object.values(game.content.cases).find((c) => c.act === 2 && c.tier === "normal" && stepOf(game, c.id) === null && oneHandOf(game, c.id) === null)!;

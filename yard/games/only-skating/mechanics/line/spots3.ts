@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -153,7 +153,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (s.rode && s.cards.length > 0 ? 1 : 0),
   },
   "a3-first-play": {
-    says: "Land exactly three tricks of three kinds: the one you don't hit leaves.",
+    says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     more: `Do it once, while both of them stand; plain cards don't count. The next one in does your landing over again: 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     passes: "He isn't in the play: your three tricks don't send him away.",
@@ -164,11 +164,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es, s }, end) => {
       if (end.t !== "land" || actsOn(s) < ACTS) return null;
       const up = leftUp(es, end);
-      if (up.length === 0) return { n: ACTS, ends: true, says: "Three acts: nobody else comes." };
+      // A Bailiff who stands is in no play: the fight goes on with him (LAND said it was won).
+      if (up.length === 0) return { n: ACTS, ...(nobodyUp(es, end) ? { ends: true } : {}), says: "Three acts: nobody else comes." };
       return { n: ACTS, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Three acts: one of them goes." };
     },
     before: ({ es }, did) => {
-      if (did.ends === true) callOff(es);
+      if (did.foe === undefined) callOff(es);
     },
     did: ({ es }, _, did) => {
       if (did.foe !== undefined) goes(es, did.foe);
@@ -237,7 +238,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
-    counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s)[tricksOf(s).indexOf(card) + 1]?.nth === THIRD + 1 ? 2 : 0),
+    // One still in her hand has none after it: a fourth from a turn before, first in the line, made it count twice there (2026-12-24).
+    counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s).some((c, i, all) => c.nth === THIRD + 1 && all[i - 1] === card) ? 2 : 0),
+    countsSays: ({ s }, card) => (tricksOf(s).at(-1) === card ? "A turn's third trick scores nothing until you play a fourth." : "A turn's third trick counts twice once there is a fourth."),
     joined: ({ es, s, now }) => {
       now.n = s.tricksThisTurn;
       if (now.n === THIRD) placeCostsHer({ es, s }, third(isHard(es)));
@@ -250,7 +253,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
-    says: (h) => `Your damage fills the ditch. At ${ditch(h)} it floods: they're gone, you take ${flood(h)}.`,
+    says: (h) => `Your damage fills the ditch. At ${ditch(h)} a flood takes them and hits you for ${flood(h)}.`,
     rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The water hits you for ${flood(h)}, which Block stops, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
     more: "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry.",
     passes: "The flood doesn't take him.",
@@ -263,13 +266,13 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
-    stopsAtOne: true,
+    restSkips: () => true,
     does: (at, end) => {
       if (end.t !== "land" || end.landing.endsFight || !floods(at, end.landing)) return null;
       const { es } = at, takes = leftUp(es, end);
       const wins = takes.length > 0 && es.enc.waves.every((w) => w.came > 0) && es.enc.enemies.every((e) => takes.includes(e.uid as number) || end.landing.fells.includes(e.uid as number));
       return {
-        n: takes.length, step: true, thing: "water", goes: takes, ...(wins ? { ends: true } : {}), ...(takes.length === 0 ? {} : { mark: { does: "out", n: `${takes.length}` } }),
+        n: takes.length, step: true, thing: "water", goes: takes, ...(wins ? { ends: true } : {}), mark: { does: "out", n: `${takes.length}` },
         says: takes.length === 0 ? "The ditch floods with nobody left to take." : `The ditch floods and takes ${andList(takes.map((uid) => foeName(es, uid as EnemyUid)))}.`,
       };
     },
@@ -288,7 +291,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-review": {
     says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
-    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
+    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each pays you ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, and leaves you one card.`,
     name: "A good review",
     thing: "stars",
@@ -394,8 +397,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-bids": {
     says: "Your first landing: the one you don't land on pays his bid and leaves.",
-    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
-    more: "One pays 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
+    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays you what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
+    more: "One pays you 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
     passes: "He bids nothing, and if you land on him first nobody pays.",
     name: "Sold",
     thing: "paddle",
@@ -418,7 +421,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     stands: ({ now }, uid) => {
       const pay = BIDS[now.on.indexOf(uid)];
       if (pay === undefined) return [];
-      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays it, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
+      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays you that, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
     },
   },
   "a3-early": {
@@ -443,6 +446,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const n = tricksOf(s).filter((c) => c.put.spin > 0).length * dues(isHard(es));
       return { n, noHit: true, says: n === 0 ? "" : `Who steps in has come about the spins you land: you lose ${n} health.` };
     },
+    stills: ["bailiff_grind", "bailiff_hands", "bailiff_flip", "bailiff_spin"],
     turnStarts: (at) => {
       // Who has had his due this turn.
       at.now.on = [];
@@ -461,10 +465,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land") return null;
       const fallen = theirs(at.es).filter((uid) => !leftUp(at.es, end).includes(uid) && !gaveHim(at, uid));
       if (fallen.length === 0) return null;
-      const { debts, pays } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
+      const { debts, pays, goes } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
       const coin = (fallen.length - debts) * NOTHING_FOR_HIM;
       const goes_ = debts === 0 ? "" : debts === 1 ? "your oldest debt goes" : `your ${numberWord(debts)} oldest debts go`;
-      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays };
+      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays, goes };
     },
     did: ({ es, now }, _, did) => {
       now.n += did.n;
@@ -518,7 +522,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
-    says: (h) => `Beat your biggest landing of the run. Until you do, landing costs ${steps(h)} health.`,
+    says: (h) => `Beat your best landing at a plain fight. Until then landing costs ${steps(h)} health.`,
     rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
     more: "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing.",
     name: "A new number",
@@ -535,7 +539,11 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const with_ = [...new Set(s.cards.map((c) => c.uid))].filter((uid) => fixable.has(uid));
       return { n: end.landing.deals, says: `${number(end.landing.deals)} goes up by your name.`, pays: [{ pays: "fix", ...(with_.length === 0 ? {} : { of: with_ }) }] };
     },
-    note: ({ now }) => (now.n === 0 ? null : `${number(now.n)} to beat`),
+    // Which fight it was she did it at: by now it is a week old.
+    note: ({ es, s, now }) => {
+      const at = s.record?.at === undefined ? undefined : es.game.content.cases[s.record.at as keyof typeof es.game.content.cases]?.name;
+      return now.n === 0 ? null : `${number(now.n)} to beat${at === undefined ? "" : `, from ${at}`}`;
+    },
     at: () => 0,
   },
 };

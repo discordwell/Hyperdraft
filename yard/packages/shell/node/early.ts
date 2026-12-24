@@ -6,13 +6,15 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
+import { ANSWERS, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
 import type { Fills, Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
+import { FILLS } from "../src/ui/press-fill.ts";
+import { DOWN } from "../src/ui/pressed.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
 import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
@@ -290,11 +292,17 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
  * for the app. A finger held on it selects no words, as on the app (theme/touch.ts).
  */
 const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
-[${EARLY}] :is([${ANSWERS}], [${KEPT_PRESS}]) { opacity: 1; }
+[${EARLY}] :is([${ANSWERS}], [${KEPT_PRESS}], [${DOWN}]) { opacity: 1; }
+/* The script's own title while it is only gone through (App.tsx): nobody sees it, so nothing on it changes by and by. */
+[data-region="app"][${EARLY}] * { transition: none !important; }
 [${EARLY}] [${ANSWERS}] { cursor: pointer; }
 [${STILL}] [data-breathes] { animation: none !important; }
 [${EARLY}] :is([data-region="streak"], [data-region="last-runs"], [data-region="replaces-save"], [data-region="goes-on"]) { visibility: hidden; }
 [${EARLY}]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
+/* Once the control he pressed fills, it says how far the game is, and no line at the page's foot does, the shell's or the game's own (by \`html[data-waits]\`). */
+[${EARLY}]:has([${FILLS}]) [data-loading] { visibility: hidden; }
+body:has(> [${EARLY}] [${FILLS}])::after { content: none !important; }
+[${GOES}], [${GOES}] * { pointer-events: none !important; }
 @media (pointer: coarse) { [${EARLY}] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }`;
 
 /** A sheet a game's module puts in the document: what the element is called, and where it stands. */

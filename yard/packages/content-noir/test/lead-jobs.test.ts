@@ -231,6 +231,10 @@ describe("the man more a kind of lead brings stands in the place's own order", (
     });
     const front = act(noir, two, { t: "play", card: 1 as never, target: enc(two).enemies[0]!.uid }).state;
     expect([hitters(front), reached(front)]).toEqual([[goon], [goon]]);
+    // Regression (2026-12-24): with the man before him bleeding out as he comes to swing, the goon's move is rolled only then,
+    // and the page said one of them with its numbers.
+    const bleeds = edit(two, (c) => { enc(c).enemies[0]!.statuses = { ...enc(c).enemies[0]!.statuses, bleeding: 3 }; });
+    expect([see(bleeds).incoming.total, see(bleeds).incoming.unknown]).toEqual([0, [{ why: "foundOut" }]]);
   });
 
   it("nobody hits you whom no card can reach, whatever the lead came as; only in the light's own dark do they", () => {
