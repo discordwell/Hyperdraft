@@ -179,6 +179,7 @@
 @keyframes mx-under { from { opacity: 0; translate: 0 40%; } }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
+.mx-spent { position: absolute; left: 50%; top: 40%; z-index: 4; translate: -50% -50%; font-size: calc(var(--w) * .26); } .mx-spent .mx-pip { background: var(--mx-ink); color: #fff; box-shadow: 0 0 0 2px #fff; }
 .mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
 .mx-other { position: relative; width: calc(var(--w) * .56); aspect-ratio: .84; flex: none; }
 /* What the fight would bring: a guest that is not there yet. */

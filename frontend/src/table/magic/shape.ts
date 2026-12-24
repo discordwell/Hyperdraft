@@ -122,7 +122,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number } | null;
+  ask: { kind: string; prompt: string; source: string | null; about?: string; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }
@@ -147,6 +147,9 @@ export function weighed(now: Combat | null, then: Combat | null): Combat | null 
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
 /** It is your turn, and this came in it: it cannot attack before the next. Whoever is in the fight already, or tapped, has no use for that. */
 export const waits = (board: MagicBoard, id: string): boolean => !!board.cards[id]?.sick && !board.cards[id].tapped && !board.combat?.lanes.some((l) => l.attacker === id) && board.active === 'you' && [...board.you.creatures, ...board.you.others].includes(id);
+/** A creature of yours that the move weighed now taps, for mana or for its own ability, and that is then no more use in a fight: not one sent into it. */
+export const spent = (now: MagicBoard, then: MagicBoard | undefined, id: string): boolean => !!then && now.you.creatures.includes(id) && !now.cards[id]?.tapped && !!then.cards[id]?.tapped && !then.combat?.lanes.some((l) => l.attacker === id || l.blockers.includes(id));
+export const SPENT = 'Tapped for this. It cannot attack or block until your next turn.';
 /** The picture's address under `/api/pic/`, which can be had at a width. */
 export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));
 /** Of a row at home, who is drawn there while a move is weighed. Whoever is out in the fight, or would come to be, is drawn

@@ -418,6 +418,13 @@ class Hearthstone(TableGame):
                 break
         return tuple(line)
 
+    def at_end(self, game: Hearth, seat: str) -> dict[str, Any]:
+        """The traps that never sprang show what they were."""
+        end = game.copied()
+        for side in end.core.sides:
+            side.hearth = [x._replace(card=x.card._replace(seen=True)) if x.down else x for x in side.hearth]
+        return self.board(end, seat)
+
     def tell(self, board: dict[str, Any]) -> str:
         cards, say = board["cards"], telling.value
         ids = lambda zone: zone if isinstance(zone, list) else []
@@ -570,9 +577,11 @@ def _played_out(w: Game, seat: int) -> tuple[int, bool]:
 
 
 def _stirs(g: Game, foe: int) -> bool:
-    """Whether anything of ``foe``'s answers to what an attack or a hero power does; else their blows are all there is to add up."""
+    """Whether anything of ``foe``'s answers to what an attack or a hero power does, or one of its own has to fall before the power has a
+    place for whom it calls; else their blows are all there is to add up."""
     s = g.sides[foe]
-    return any(d.dies is not None or not SILENT.issuperset(d.on or ())
+    waits = len(s.board) >= BOARD_MAX and not s.power_used and s.mana >= g.power_cost(foe) and g.power_refusal(foe) is not None
+    return waits or any(d.dies is not None or not SILENT.issuperset(d.on or ())
                for d in (*(CARDS[k] for m in s.board for k in (m.key, *m.extra)), *([s.weapon.d] if s.weapon is not None else [])))
 
 

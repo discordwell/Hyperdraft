@@ -140,3 +140,40 @@ def test_with_no_time_left_hard_finishes_its_turn_and_does_not_give_it_away():
             seen += 1
             assert hurried.move(D.clone(g)) != D.PASS, (seed, g.turn)
     assert seen >= 3
+
+
+def _lands(s: Scene, seat: int, tapped: bool) -> None:
+    for i in s.g.bf:
+        if s.g.obj[i].ctl == seat and s.g.obj[i].card.land:
+            s.g.obj[i].tapped = tapped
+
+
+def test_ophiomancer_attacks_where_judith_shoots_whoever_blocks_it():
+    """Critic 12b, 2026-12-24, on how Hard plays Sacrifice: a 3/2 went at two 4/4. It looks silly until one sees that Judith
+    shoots 1 at a 4/4 that has blocked it. He liked it: it stays."""
+    s = Scene(hand=("Gatekeeper of Malakir", "Hordeling Outburst", "Legion Warboss", "Beetleback Chief"), colours="BR", lands=4, life=16,
+              their_life=20, their_lands=2, their_hand=("Managorger Hydra", "Blade Splicer", "Scavenging Ooze", "Swords to Plowshares", "Briarhorn"),
+              mine=("Ophiomancer", "Snake", "Judith, the Scourge Diva", "Shambling Ghast"), theirs=("Luminarch Aspirant+3", "Conclave Mentor+2", "Charming Prince"))
+    for name in ("Judith, the Scourge Diva", "Shambling Ghast"):
+        s.obj(name).since = s.g.turn        # cast this turn
+    for seat in (0, 1):
+        _lands(s, seat, True)
+    D.apply(s.g, D.PASS)
+    move = Player(0, "hard", random.Random(3)).move(s.g)
+    assert move[0] == "attack" and s.id("Ophiomancer") in move[1]
+
+
+def test_two_fives_go_together_or_not_at_all():
+    """Critic 12b, 2026-12-24: Hard sent its two best into four guards who could take both, and had nobody left. Asked with
+    numbers it was right: played on 60 times each from there, Hard against Hard, it wins 12 with both, 2 with nobody and none
+    with one alone, for they cost the other side its four guards."""
+    s = Scene(hand=("Swamp",), colours="UB", lands=7, life=17, their_life=18, their_hand=("Archangel of Thune", "Boros Elite", "Mountain"), their_lands=5,
+              mine=("Gurmag Angler", "Fallen Shinobi", "Gorging Vulture"),
+              theirs=("Kor Skyfisher", "Glorious Anthem", "Siege-Gang Commander", "Goblin", "Goblin", "Goblin"))
+    s.obj("Kor Skyfisher").tapped = True
+    _lands(s, 1, True)
+    D.apply(s.g, D.PASS)
+    both = {s.id("Gurmag Angler"), s.id("Fallen Shinobi")}
+    for seed in (1, 2, 3):
+        move = Player(0, "hard", random.Random(seed)).move(s.g)
+        assert move[0] == "attack" and len(both & set(move[1])) != 1
