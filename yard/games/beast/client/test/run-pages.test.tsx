@@ -51,7 +51,7 @@ import {
   unknownSays,
 } from "../grid.tsx";
 import type { Room } from "../plan-lies.ts";
-import { CORRIDOR, bossPageOf, corridorsOf, deskPlanGeometry, sheetOf } from "../plan-lies.ts";
+import { CORRIDOR, bossPageOf, corridorsOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
 import { phonePlanGeometry } from "../phone/pages.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Msg, Shape } from "../shape.tsx";
@@ -409,10 +409,10 @@ describe("the run on the Site's plan", () => {
     expect(stopSays({ ...o, run: { ...o.run, act: 3 } } as typeof o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
   });
 
-  // The run's page on a wide desk and a narrow one, the map opened in a fight, and a phone's page and its drawer.
-  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), drawer: deskPlanGeometry(12, { w: 1370, h: 828 }, { side: 4, top: 60 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), sheet: phonePlanGeometry(12, { x: 0, y: 0, w: 600, h: 290 }) };
+  // The run's page on a wide desk and a narrow one, a past video's, the map opened over a page of each, and a phone's page and its drawer.
+  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 828 }), strip: stripPlanGeometry(12, { w: 320, h: 696 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), sheet: phonePlanGeometry(12, { x: 0, y: 0, w: 600, h: 290 }) };
 
-  it("lays every room on the sheet from left to right, clear of every other and of the boss's page, on every page that has the plan", () => {
+  it("lays every room on the sheet from left to right, or from the foot up where it stands, clear of every other and of the boss's page, on every page that has the plan", () => {
     for (let n = 1; n <= 12; n++) {
       const map = planOf(obsOf(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
       for (const [on, geometry] of Object.entries(PLANS)) {
@@ -422,10 +422,10 @@ describe("the run on the Site's plan", () => {
         const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
         for (const a of rooms) for (const b of rooms) if (a.id < b.id) expect(apart(a.box, b.box), `${on}, seed ${n}: ${a.id} and ${b.id}`).toBe(true);
         const byRow = new Map(map.stops.map((s) => [s.id, s.row ?? 0] as const));
-        for (const a of rooms) for (const b of rooms) if (byRow.get(a.id)! < byRow.get(b.id)!) expect(a.cx).toBeLessThan(b.cx);
+        for (const a of rooms) for (const b of rooms) if (byRow.get(a.id)! < byRow.get(b.id)!) expect(sheet.stands ? b.cy < a.cy : a.cx < b.cx, `${on}: ${a.id} before ${b.id}`).toBe(true);
         const last = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
         for (const name of ["The Grey Man", "The Counting Man", "SCP-3125"]) {
-          const page = bossPageOf(sheet, last, name, !["page", "narrow", "drawer"].includes(on));
+          const page = bossPageOf(sheet, last, name, !["page", "narrow", "video", "drawer", "strip"].includes(on));
           expect(page.picture, `${on}: ${name}'s picture`).toBeGreaterThanOrEqual(40);
           expect(page.x + page.w).toBeLessThanOrEqual(sheet.paper.w);
           for (const r of rooms) expect(apart(page, r.box), `${on}, seed ${n}: ${name}'s page and ${r.id}`).toBe(true);
@@ -445,7 +445,13 @@ describe("the run on the Site's plan", () => {
         const doors = new Map<string, number[]>();
         for (const [a, b] of map.paths) {
           const from = sheet.rooms.get(a)!.box, to = sheet.rooms.get(b)!.box, [[x1, y1], [x2, y2]] = lines.get(`${a}>${b}`)! as [readonly [number, number], readonly [number, number]];
-          // From one's right side to the other's left, and nothing stands between two rows.
+          // From one's right side to the other's left (its top to the other's foot where the plan stands), and nothing stands between two rows.
+          if (sheet.stands) {
+            expect([y1, y2, x1 > from.x && x1 < from.x + from.w, x2 > to.x && x2 < to.x + to.w], `${on}, seed ${n}: ${a}>${b}`).toEqual([from.y, to.y + to.h, true, true]);
+            for (const r of sheet.rooms.values()) expect(r.box.y >= y1 || r.box.y + r.box.h <= y2, `${on}, seed ${n}: ${a}>${b} clear of ${r.id}`).toBe(true);
+            for (const [side, x] of [[`${a} out`, x1], [`${b} in`, x2]] as const) doors.set(side, [...(doors.get(side) ?? []), x]);
+            continue;
+          }
           expect([x1, x2, y1 > from.y && y1 < from.y + from.h, y2 > to.y && y2 < to.y + to.h], `${on}, seed ${n}: ${a}>${b}`).toEqual([from.x + from.w, to.x, true, true]);
           for (const r of sheet.rooms.values()) expect(r.box.x + r.box.w <= x1 || r.box.x >= x2, `${on}, seed ${n}: ${a}>${b} clear of ${r.id}`).toBe(true);
           for (const [side, y] of [[`${a} out`, y1], [`${b} in`, y2]] as const) doors.set(side, [...(doors.get(side) ?? []), y]);
