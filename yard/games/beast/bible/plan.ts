@@ -39,6 +39,7 @@ import { story } from "./story.ts";
  * standing, and promise 19 says which door judges a dare when two shut in one turn and that a door in the middle of a
  * turn that clears the room judges it as the fight closes, before the case pays (LN248, LN249; the T3 r5 referee's G3 and T7). Promise 6
  * names the door's price as the tuning's (`doorPrice`), which fork door-price reads, in place of 20.2's draft 2.
+ * 2026-12-24, as asked: promise 18 no longer says that no card may take one loose thing and not another (Switcheroo).
  *
  * T5 r5's fixer worded two more on its findings (results/T5/r5/p1/fixer.md): promise 19's forfeit lost in the run's last
  * fight lands as that fight closes (F2: it was owed at a fight that never came), and promise 14 keeps the last copy of
@@ -67,7 +68,7 @@ export const PROMISES = [
   // each a floor (The Big Reveal's Fright, Cool Down's Block, Star Power's and Make Some Noise!'s draw), so the exception
   // goes, as the promise foresaw ("which A3 floors or prices").
   "A converter spends what it reads, and a route's reader has a floor.",
-  "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+  "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. A card whose thing the cage picks is aimed at none.",
   "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
   "`dare` writes none of `cage`'s state.",
@@ -119,7 +120,7 @@ const SCALES_SAID = {
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
-  "cards played this turn": "for each card played this turn",
+  "cards played this turn": "played this turn",
   "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
@@ -129,6 +130,10 @@ const SCALES_SAID = {
   "things that count as 2": "for each such thing",
   "cells shut this fight": /\bfor each cell this fight\b|\bfor each card this draws\b/i,
   "things shut in this run": "things shut in this run",
+  // 2026-12-24: Tug of War's.
+  "the push of what is loose": "the push of every loose thing",
+  // 2026-12-24: Hold It In's.
+  "the Loud of your other cards": "saves up their Loud",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each card already aimed at it this turn",
   "points its hits lose": "for each point lost",
@@ -156,11 +161,11 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (36
- * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 127 reward kinds (38
+ * common, 57 uncommon, 32 rare; the probe's 49 kept and 78 new, the last six of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 80 scalers (2026-12-24, shorter faces: Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Tug of War, Hold It In and Just a Rehearsal; 2026-12-24, shorter faces: Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
@@ -174,7 +179,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 80 } as const;
+const DECIDED = { cards: 135, relics: 62, scalers: 83 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

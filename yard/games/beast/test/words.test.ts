@@ -32,6 +32,7 @@ import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, FAMILY_IDS, TROPHY_KEYS } from "../mechanics/types.ts";
 import { FOES, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { SAYS_LOUD } from "../client/reads.ts";
 import { terms } from "../wiki/terms.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
@@ -80,6 +81,8 @@ function num(k: KindKey, tier: number, word: string): number {
 /** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
   encore: [undefined, " Loud 3, or as loud as your loudest card this turn."],
+  // As asked, 2026-12-24: what it has saved up, none on the shelf and in the deck.
+  hold_it_in: [" Loud 0 so far.", " Loud 0 so far."],
 };
 
 describe("a card's words, read from its operations", () => {
@@ -142,7 +145,7 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare") + 3}. Make it Jumpy twice. Loud 1.`);
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
-    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba (?:loose )?thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does
@@ -219,10 +222,11 @@ describe("a card's words, read from its operations", () => {
   // Regression (2026-12-21): seven faces ran past their box in a full hand. And (the coordinator, 2026-12-22): Thumbnail
   // Face, Speaker Stack and Triple Dog Dare had no picture in the hand, for "the words give way, not the picture". Drawn
   // at 1728 by 934, where the hand's words are 14 px, a face of 130 letters or fewer keeps its picture under a name of one
-  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words.
+  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words. A face leaves the sentence of its
+  // Loud to its horn (client/reads.ts `SAYS_LOUD`).
   it("no card says more than leaves its picture in the hand", () => {
     const faces = Object.values(pack.content.cards).flatMap((c) =>
-      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).length })),
+      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).replace(SAYS_LOUD, "").length })),
     );
     expect(faces.filter((x) => x.letters > 108)).toEqual([]);
   });
@@ -468,6 +472,9 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     take: () => {},
     give: () => {},
     letOut: () => [],
+    playedOut: () => [],
+    purse: () => 0,
+    pay: () => {},
     layEgg: () => undefined,
   };
 }

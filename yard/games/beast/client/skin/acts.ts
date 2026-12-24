@@ -67,6 +67,13 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   quiet_set: { motion: "hush", hand: "quiet_sign" },
   night_shift: { motion: "dare", hand: "mug" },
 
+  // ---- the finds of 2026-12-24, each in a gesture that was there: the tap on tiptoe, his weight on the door, the dance.
+  got_your_nose: { motion: "tiptoe", stand: "front" },
+  tug_of_war: { motion: "slam", stand: "door", fly: "dust" },
+  switcheroo: { motion: "dance", stand: "behind", fly: "none" },
+  just_a_rehearsal: { motion: "wave", hand: "megaphone", stand: "cage", fly: "none" },
+  pay_you_to_get_in: { motion: "gift", hand: "cheque", stand: "front", fly: "money" },
+
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
   prize: { motion: "gift", hand: "prize" },
@@ -109,6 +116,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the Volume
   make_noise: { motion: "bang", hand: "cymbals", stand: "end", fly: "rings" },
   air_horn: { motion: "shout", stand: "home", fly: "rings" },
+  // 2026-12-24: all of it out at once, in the shout that was there until its own comes with his new body.
+  hold_it_in: { motion: "shout", stand: "cage", fly: "rings" },
   wall_of_sound: { motion: "bars", hand: "speaker", fly: "rings" },
   louder: { motion: "shout", hand: "gramophone", size: 1.2, stand: "home" },
   encore: { motion: "dance", hand: "guitar", stand: "end", fly: "notes" },
