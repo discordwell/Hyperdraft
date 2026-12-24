@@ -41,12 +41,12 @@ export type Drawn = {
   readonly tones: Tones; /** The colours of its hand where that begins, across it as `ACROSS` goes; null: they are not known yet. */ readonly hand: readonly Colour[] | null;
   /** 1 as it is, and how much of its strength is gone. */ readonly light: number; readonly spent: number;
 };
-/** Draws the places `from` to `to` of it. */
-export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, post, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1): void {
+/** Draws the places `from` to `to` of it. `round`: no hand is at its end, and it is not cut off there. */
+export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, post, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1, round = false): void {
   if (to - from < 1) return; const n = line.length - 1, step = Math.max(0.5, away(line[0]!, line[1]!)), soon = Math.min(n * 0.4, (20 * unit) / step), first = Math.max(1, bend - leaves), /* on a short one the dark of its foot is as soft as on others */ fades = Math.max(first, Math.min((56 * unit) / step, 0.95 * (n - leaves)));
   const ways = line.map((_, i) => { const a = line[Math.max(0, i - 1)]!, b = line[Math.min(n, i + 1)]!, l = away(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; });
   const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(post ? THICK.wrist : THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));
-  const side = (i: number, k: number): Spot => ({ x: line[i]!.x - ways[i]!.y * k * half(i), y: line[i]!.y + ways[i]!.x * k * half(i) });
+  const cap = (i: number): number => (round ? Math.sqrt(1 - (1 - Math.min(1, ((to - i) * step) / half(to))) ** 2) : 1), side = (i: number, k: number): Spot => ({ x: line[i]!.x - ways[i]!.y * k * half(i) * cap(i), y: line[i]!.y + ways[i]!.x * k * half(i) * cap(i) });
   const lit = (i: number, t: number): number => t * (-ways[i]!.y * LIGHT.x + ways[i]!.x * LIGHT.y), tone = (q: number, pale: number): readonly number[] => { const shade = 1 - mix(0.34, 0.2, pale) * smooth((-q - 0.05) / 0.6); return [0, 1, 2].map((j) => mix(tones.dark[j]! * 1.42, tones.pale[j]! * 0.985, pale) * shade); }, rgb = (c: readonly number[]): string => { const bright = light * (1 - 0.24 * spent), grey = 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!; return `rgb(${c.map((v) => Math.round(255 * Math.max(0, Math.min(1, mix(v, grey, 0.4 * spent) * bright)))).join(' ')})`; }, edge = (pale: number): readonly number[] => [0, 1, 2].map((j) => mix([0.80, 0.47, 0.62][j]!, [0.98, 0.72, 0.68][j]!, pale));
   g.save(); g.setTransform(d, 0, 0, d, 0, 0);
   // Her line goes over into it in a soft flare to both sides.
