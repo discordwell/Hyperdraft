@@ -39,9 +39,9 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
   gained(x.c, x.r.data, x.port, w, amount);
 }
 
-/** A standing wall has gained `amount` health, in the Work or by a foe's blow (struck.ts): said, and guarded for by a Rampart. */
-export function gained(c: CourseState, data: (card: string) => CourseCardData, port: Pick<WorkPort, "emit" | "guard">, w: Built, amount: number): void {
-  port.emit("mended", amount, { card: w.uid, block: w.at });
+/** A standing wall has gained `amount` health, in the Work or by a foe's blow (struck.ts, which says whose, `by`): said, and guarded for by a Rampart. */
+export function gained(c: CourseState, data: (card: string) => CourseCardData, port: Pick<WorkPort, "emit" | "guard">, w: Built, amount: number, by?: FoeRef): void {
+  port.emit("mended", amount, { card: w.uid, block: w.at, ...(by === undefined ? {} : { foe: by }) });
   if (guardsNow(c, data, w)) port.guard(amount);
 }
 

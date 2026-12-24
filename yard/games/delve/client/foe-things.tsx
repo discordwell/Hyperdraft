@@ -8,7 +8,7 @@ import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import type { CourseView, WallsHit } from "./shape.tsx";
+import type { CourseView, WallsHit, WallHow } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { menOn } from "./foe-looks.ts";
@@ -205,6 +205,26 @@ export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
   done.rolls.get(uid)?.off === true ? { ...movedBy(done.rolls.get(uid)!.by * step), opacity: 0 } : done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
+/** Where the stones a foe's blow leaves in a wall come from and where they sit, in hundredths of its block, and their size. */
+const JAMS = [[96, 22, 60, 38, 13], [104, 50, 70, 58, 16], [92, 70, 50, 76, 12], [108, 36, 34, 24, 10]] as const;
+const JAMS_CSS = [0, 1].map((k) => `@keyframes delve-jams-${k}{16%{transform:translateX(-7%) scale(.86,1.1);filter:brightness(1.7)}46%{transform:translateX(2%) scale(1.07,1.03)}}@keyframes delve-lodges-${k}{from{opacity:1;transform:translate(var(--fx),var(--fy)) rotate(80deg)}40%{opacity:1;transform:none}100%{opacity:0;transform:none}}`).join("");
+/**
+ * A wall that a blow makes no hole in (Is That All?, 2026-12-24; its picture: "the stones only jammed tighter by its
+ * skull"): it is squeezed short and tall, what the blow brought is lodged in it, and it stands there as sound as it was.
+ */
+function Jammed(props: { readonly again: boolean; readonly children: ReactNode }) {
+  const k = props.again ? 1 : 0;
+  return (
+    <div data-wall-struck="jams" style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", animation: `delve-jams-${k} var(--t-slow) ease-out` }}>
+      {props.children}
+      <style>{JAMS_CSS}</style>
+      {JAMS.map(([fx, fy, x, y, size], i) => (
+        <span key={`${k}:${i}`} aria-hidden="true" style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${size}%`, aspectRatio: "1", background: i % 2 === 0 ? INK.stone : INK.slateLight, boxShadow: `inset 0 0 0 2px ${INK.coal}`, opacity: 0, pointerEvents: "none", "--fx": `${((fx - x) * 100) / size}%`, "--fy": `${((fy - y) * 100) / size}%`, animation: `delve-lodges-${k} calc(var(--t-slow) * 1.8) ease-in` } as CSSProperties} />
+      ))}
+    </div>
+  );
+}
+
 /** Where a blow has split a wall, over its three courses of stone. */
 const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
 /**
@@ -213,8 +233,9 @@ const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
  * it. Inside what its block does (`goesBy`), so a wall the Mason has pushed is struck where it stands now. Before that, in
  * her own Work, it heaves for each foe it hits (`threw`: how often so far).
  */
-export function WallStruck(props: { readonly how: "cracks" | "falls" | undefined; readonly threw?: number | undefined; readonly children: ReactNode }) {
+export function WallStruck(props: { readonly how: WallHow | undefined; readonly threw?: number | undefined; readonly children: ReactNode }) {
   const { how, threw = 0, children } = props;
+  if (how === "jams" || how === "jams again") return <Jammed again={how === "jams again"}>{children}</Jammed>;
   if (how === undefined) return threw === 0 ? children : <div data-wall-hits={threw} style={{ position: "absolute", inset: 0, ...heaves(threw) }}>{children}</div>;
   return (
     <div data-wall-struck={how} style={{ position: "absolute", inset: 0, ...(how === "falls" ? GNAWN : JOLTED) }}>

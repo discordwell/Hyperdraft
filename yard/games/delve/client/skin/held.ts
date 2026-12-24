@@ -6,7 +6,7 @@ import { tool, type Tool } from "./tools.ts";
 import type { Model } from "./voxels.ts";
 
 export type Held = Tool | "stone" | "ore" | "wedge" | "whetstone" | "spade" | "door" | "timber" | "jar" | "moonstone" | "mirror"
-  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "steps" | "barrow" | "gap";
+  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "steps" | "barrow" | "gap" | "lump" | "match" | "bone";
 export type Item = { readonly kind: Held; readonly size?: number; readonly ink?: string };
 
 const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","spear","adze","bar","hatchet","hammer"]);
@@ -64,6 +64,19 @@ function thing(m: Model, kind: Thing, ink?: string) {
       b(I.slate,-3,-3,-2, 7,6,6);
       b(ink ?? I.bluesilver,-4,-1,-3, 4,4,4, "steel");
       b(ink ?? I.bluesilver,1,1,-2, 4,3,4, "steel");
+      return;
+    // Ore with no rock round it.
+    case "lump":
+      b(ink ?? I.bluesilver,-4,-4,-3, 8,8,8, "steel");
+      b(I.rime,-4.6,1,-3.4, 3,3,3, "glass", 1);
+      return;
+    case "match":
+      b(I.oak,0,-3,0, 1.4,13,1.4, "grain", 1);
+      b(I.coal,-.4,10,-.4, 2.2,2.4,2.2, "rock", -2);
+      return;
+    case "bone":
+      b(I.rime,-1.4,-8,-1.4, 3,17,3, "hide", 1);
+      for (const y of [-10.4,7.4]) for (const x of [-3.4,.4]) b(I.rime,x,y,-1.6, 3.4,3.6,3.4, "hide", 1);
       return;
     case "wedge":
       for (let i = 0; i < 4; i++) b(i ? I.iron : I.brass, -2+i*.5,-3+i*4,-1, 6-i*1.3,4,5-i*.6, "steel");

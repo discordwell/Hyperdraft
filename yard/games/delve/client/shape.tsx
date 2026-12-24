@@ -494,7 +494,9 @@ export type DelveView = {
   readonly loud?: LoudWork;
 };
 /** What a foe's blow does to each wall it lands on, by the wall's uid. */
-export type WallsHit = { readonly [uid: number]: "cracks" | "falls" };
+export type WallsHit = { readonly [uid: number]: WallHow };
+/** It cracks, it falls, or it sits the tighter for it (Is That All?, 2026-12-24): one name and the other by turns, so that each blow is seen. */
+export type WallHow = "cracks" | "falls" | "jams" | "jams again";
 /** The turn the view is in, 0 outside a fight. */
 export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 

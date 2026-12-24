@@ -21,7 +21,7 @@ import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import type { Came, FoeName } from "../mechanics/course/names.ts";
-import { signIn, startsFire } from "../mechanics/course/forecast.ts";
+import { feedsWall, signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn, namesInStep, namesNow, renamed } from "../mechanics/course/names.ts";
 import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
@@ -31,7 +31,7 @@ import { eventPage } from "./event.ts";
 import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
-import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
+import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent, WallHow, WallsHit } from "./shape.tsx";
 import { louder } from "./heard.ts";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
@@ -682,10 +682,10 @@ function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
 }
 
 /** The wall of hers a foe's blow lands on, and whether it cracks or falls (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read"). */
-function wallStruckBy(e: GameEvent): { readonly uid: number; readonly how: "cracks" | "falls" } | null {
-  if (e.e !== "mech" || e.by !== COURSE || (e.ev !== "walled" && e.ev !== "broke" && e.ev !== "flat")) return null;
+function wallStruckBy(e: GameEvent, hit: WallsHit): { readonly uid: number; readonly how: WallHow } | null {
+  if (e.e !== "mech" || e.by !== COURSE || (e.ev !== "walled" && e.ev !== "broke" && e.ev !== "flat" && !feedsWall(e))) return null;
   const uid = e.about?.card as unknown as number | undefined;
-  return uid === undefined ? null : { uid, how: e.ev === "walled" ? "cracks" : "falls" };
+  return uid === undefined ? null : { uid, how: e.ev === "mended" ? (hit[uid] === "jams" ? "jams again" : "jams") : e.ev === "walled" ? "cracks" : "falls" };
 }
 
 /** What an event does to the health of a wall of hers: so much more or less, or, for one that lay flat and `stood`, so much in all. */
@@ -759,8 +759,8 @@ export const engine: Engine<Shape> = {
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const loud = louder(v, e as GameEvent);
     if (loud !== null) v = { ...v, loud };
-    const wall = wallStruckBy(e as GameEvent);
-    if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
+    const struck = v.walls?.turn === turnIn(v) ? v.walls.hit : {}, wall = wallStruckBy(e as GameEvent, struck);
+    if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...struck, [wall.uid]: wall.how } } };
     if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {
       const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
       return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };

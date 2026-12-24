@@ -183,6 +183,24 @@ describe("Wren in her row", () => {
     expect(actor.act(500)?.at).toBe(.5);
   });
 
+  it("leans on her pick through the foes' turn after Is That All?, till a blow gets to her or her next turn", () => {
+    const lay = (then: (a: Actor) => void) => {
+      const actor = new Actor(ground(() => "a")), one = { spot: 1, lead: 270, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null } as const;
+      actor.begin("delve_isthatall", one, 0, null);
+      then(actor);
+      return actor;
+    };
+    const leans = lay((a) => a.yawns(2000));
+    expect(leans.busy(1500)).toBe(false);
+    expect([leans.stance(1500), leans.stance(3000)]).toEqual([leans.stance(1900), leans.stance(1900)]);
+    expect(leans.stance(1500)).not.toEqual(REST);
+    expect(leans.hands(1500).lead).toMatchObject({ kind: "pick", size: 1.75 });
+    for (const up of [lay((a) => a.straightens(2000)), lay((a) => a.rest(2000))]) {
+      expect(up.poses(1999)).toBe(true);
+      expect(up.stance(2600)).toBe(REST);
+    }
+  });
+
   // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
   it("stays by a foe that strikes back at her until that has landed, and then goes on", () => {
     const at = (answered: boolean) => {

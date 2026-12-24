@@ -17,6 +17,7 @@ import type { ActBeat, Plan, Spot } from "./plan.ts";
 import type { DelveEvent, DelveObs, DelveView } from "./shape.tsx";
 import { HERO, foeFigure } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
+import { MOTIONS, type Motion } from "./skin/motions.ts";
 import { METAL } from "./skin.tsx";
 import { courseOf } from "./table.tsx";
 
@@ -39,7 +40,7 @@ const LEAD = {
   tended: 190,
   /** The same card once more: drawn back and done again where she is. */
   again: 170,
-  /** To the thing that stands, and two pats on it. */
+  /** To the thing that stands, and two pats on it (what else takes longer than its way there says so: motions.ts `takes`). */
   pats: 520,
   /** The grease rubbed in, before she sets out. */
   rubs: 320,
@@ -188,7 +189,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
     spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
     ...(job === null ? {} : { thing: job.thing }), ...(by === null ? {} : { by: { card: by, ms: Math.round(paceOf(fires.length) * rubs) } }),
     metal: metalOf(at),
-    lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (rubs + (job !== null ? LEAD.pats : nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 && rubs === 0 ? LEAD.chained : LEAD.far) : LEAD.block)))),
+    lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (rubs + (job !== null ? LEAD.pats : nth > 1 ? LEAD.again : stood ? LEAD.tended : (MOTIONS[move.motion] as Motion).takes ?? (move.stand === "foe" || move.stand === "face" ? (i > 0 && rubs === 0 ? LEAD.chained : LEAD.far) : LEAD.block))))),
     then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null, ...(firstGrease(fires, at) === i + 1 ? { rubs: true as const } : {}) },
   };
   return { beat: "pose", who: HERO, pose: card, as: "idle", plan };

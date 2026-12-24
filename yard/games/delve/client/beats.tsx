@@ -30,7 +30,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { BREATHES } from "../mechanics/course/foes/toad.ts";
-import { signIn, startsFire } from "../mechanics/course/forecast.ts";
+import { feedsWall, signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
@@ -57,7 +57,7 @@ import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { COSTS, choseAt, dugBeats, dugBy, paysOut } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
-import { oreBeats } from "./ore-flies.tsx";
+import { oreBack, oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
@@ -189,6 +189,7 @@ const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? 
 function oreHeld(ms: number, e: Extract<DelveEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const course = courseOf(at.before ?? null);
   if (course?.seam === undefined || ("level" in at && at.level === "off")) return [{ beat: "hold", ms }];
+  if (e.ev === "putBack") return oreBack(ms, { n: e.n, metal: course.seam.metal, block: course.len - 1 });
   return oreBeats(ms, { n: e.n, metal: course.seam.metal, block: (e.ev === "dug" || e.ev === "quiet") && course.seam.all !== true ? course.len - 1 : (e.about?.block ?? -1) });
 }
 
@@ -232,6 +233,7 @@ const before = (cue: EventCue): DelveEvent[] => {
 
 /** What the course tells of a wall that a blow has met. */
 const OF_WALLS: ReadonlySet<string> = new Set(["walled", "broke", "flat"]);
+const ofWall = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && (OF_WALLS.has(e.ev) || feedsWall(e));
 
 const isFoeHit = (e: DelveEvent): e is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => e.e === "hit" && e.attack && e.target.unit === "enemy";
 /** Whatever hits a foe, a card's blow or not: its own gas does. */
@@ -806,7 +808,7 @@ function letGo(cue: EventCue, at: At): { readonly beside?: number; readonly behi
 const walksIn = (x: DelveEvent, at: At): boolean => x.e === "arrived" && !HEAVES_UP.has(x.def) && !isKing(x.def) && !(at.before?.foes ?? []).some((f) => f.uid === (x.enemy as unknown as number));
 
 /** What is told of a blow on her once it has landed, on its cue; and the card of a wall it broke, on its way to her pile. */
-const ofBlow = (x: DelveEvent): boolean => (x.e === "hp" && x.cause === "damage" && x.unit.unit === "player") || (x.e === "block" && x.delta < 0) || (x.e === "mech" && x.by === COURSE && (OF_WALLS.has(x.ev) || x.ev === "robbed")) || brokenOff(x);
+const ofBlow = (x: DelveEvent): boolean => (x.e === "hp" && x.cause === "damage" && x.unit.unit === "player") || (x.e === "block" && x.delta < 0) || ofWall(x) || isMech(x, COURSE, "robbed") || brokenOff(x);
 const brokenOff = (x: DelveEvent): boolean => x.e === "cardMoved" && x.from === "exhausted" && x.to === "discard";
 
 /**
@@ -991,13 +993,15 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
       return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), ...oreHeld(HOLD.dig, e, at), ...oreTakes(cue, at), ...heardBeats(e, at)];
     }
+    case "mended":
     case "walled": {
+      if (e.ev === "mended" && !feedsWall(e)) return [];
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
       // Crawler's three took two seconds and a half.
       const { list, i } = placeOf(cue);
       // Its part of a blow that is seen to land is told as that lands (2026-12-23: it cracked a third of a second after the blow).
       const said = before(cue), hit = said.findIndex(isHeroHit);
-      if (hit >= 0 && cameUp(said[hit + 1]) !== "holds" && said.slice(0, hit).every((x) => x.e !== "mech" || (x.by === COURSE && OF_WALLS.has(x.ev)))) return [];
+      if (hit >= 0 && cameUp(said[hit + 1]) !== "holds" && said.slice(0, hit).every((x) => x.e !== "mech" || ofWall(x))) return [];
       return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
     }
     // A foe's hit that falls into a burnt block's gap (2026-12-24, Burn That Bridge) is the end of his blow: he has run at her, and goes back.
@@ -1018,6 +1022,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
       return oreHeld(HOLD.loosed, e, at);
+    case "putBack":
+      return oreHeld(HOLD.dig, e, at);
     case "packed":
       if (e.about?.foe !== undefined) return [{ beat: "own", move: SPILLS, who: foeFigure(e.about.foe as unknown as number), n: e.n, ms: HOLD.spills }];
       return oreHeld(HOLD.packed, e, at);

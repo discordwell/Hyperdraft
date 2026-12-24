@@ -422,7 +422,12 @@ export class FightStage {
       else if ([...this.lasts.values()].some(l => l.onto?.who === rig.who && Math.abs(t-l.lands) < STRUCK)) this.foes.takes(rig.who, REELS.blow, t, REELS.ms);
       else this.foes.struck(rig.who, t, b.beat === "hit" ? takesBlow(blowsOf(rig.art)[0], b.amount, b.blocked) : null);
     }
-    for (const b of d.beats) if (b.beat === "hit" && b.who === HERO && !actor.busy(t))
+    // What her walls take in whole does not move her where she leans at it (Is That All?, 2026-12-24); what gets to her does.
+    for (const b of d.beats) if (b.beat === "hit" && b.who === HERO) {
+      if (b.blocked) actor.yawns(t);
+      else actor.straightens(t);
+    }
+    for (const b of d.beats) if (b.beat === "hit" && b.who === HERO && !actor.busy(t) && !actor.poses(t))
       this.hurt = throwsHer(b.blocked || b.amount <= 0 ? "held" : wayOf(b.toward, this.heaved), b.amount, t);
     if (hero !== undefined && d.beats.some(b => b.beat === "own" && b.move === WREN_FALLS)) {
       endMusic();
@@ -839,7 +844,7 @@ export class FightStage {
       const thrown = reduced || rig !== hero || hero.kind === "down" || pose === "defeat" ? null : struckBody(this.hurt, now);
       if (thrown !== null) return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box: standWren(stamp, this.hers(thrown, now), actor.hands(now), x, y-rise, view, light, s.alpha, s.ground) };
       if (rig === hero && hero.kind !== "down" && pose === "idle") {
-        const body = this.hers(REST, now, true);
+        const body = this.hers(actor.stance(now), now, true);
         if (body !== REST) return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box: standWren(stamp, body, actor.hands(now), x, y-rise, view, light, s.alpha, s.ground) };
       }
       const fell = reduced ? null : this.foes.fell(rig.who, now);

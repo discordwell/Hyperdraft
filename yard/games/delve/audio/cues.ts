@@ -156,7 +156,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   loosed: "course.loosed",
   packed: "course.quiet",
   burnt: null,
-  putBack: "course.loosed",
+  putBack: "course.mended",
   bridged: null,
   // Heard as the hit it is.
   turnsOn: null,

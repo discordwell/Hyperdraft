@@ -77,6 +77,10 @@ const BLEND = 80;
 export const TAIL = 330;
 /** She is standing in her place this long after she gets home. */
 const SETTLE = 130;
+/** She is out of a pose she stood in this long after she gives it up. */
+const UP = 260;
+/** A yawn of hers in one takes this long. */
+const YAWN = 520;
 /** A stride covers up to this many of her cells, and takes no less than this long. */
 const STRIDE = { far: 24, least: 60 } as const;
 /** Her way on and home: cells a ms. */
@@ -109,12 +113,14 @@ export class Actor {
   private hurt: { readonly t: number; readonly hard: boolean } | null = null;
   private count = 0;
   private won = false;
+  /** How she stands in her place while the foes act, where a card of her row has her stand so (`Motion.stays`), and since when she has given it up; and when a blow last did nothing to her in it. */
+  private pose: { readonly move: Move; over: number | null; yawned: number } | null = null;
   /** Until when a number stands on the stage. */
   private numbers = -Infinity;
   ground: Ground;
   constructor(ground: Ground) { this.ground = ground; }
 
-  clear() { this.played.length = 0; this.hurt = null; this.won = false; }
+  clear() { this.played.length = 0; this.hurt = null; this.won = false; this.pose = null; }
 
   /** The blow that is landing wins the fight: she goes home from it only once no number hangs over the stage (2026-12-23, as asked: "gone before she takes the first step"). */
   wins() { this.won = true; }
@@ -158,9 +164,11 @@ export class Actor {
     this.won = false;
     const g = this.ground, c = g.cell;
     const later = plan.sets === true, move = moveOf(name, plan.digs > 0, later);
+    if ((this.pose?.over ?? null) !== null) this.pose = null;
     const first = plan.on[0] ?? null;
     const { goal, mark } = this.place(name, plan.spot, plan.digs > 0, later, first, t);
     const from = this.x(t), was = this.body(t);
+    if ((MOTIONS[move.motion] as Motion).stays !== undefined) this.pose = { move, over: null, yawned: -Infinity };
     const contact = blow ?? t+plan.lead;
     const near = Math.abs(goal-from) < 2*c;
     const starts = t+(contact-t)*(plan.by?.ms ?? 0)/Math.max(1, plan.lead), early = (MOTIONS[move.motion] as Motion).there;
@@ -237,8 +245,27 @@ export class Actor {
     return this.played.find(p => p.plan.thing === r.name && p.plan.spot === r.plan.spot && p.began < r.began);
   }
 
+  /** Whether she stands as a card has her stand while the foes act. */
+  poses(t: number): boolean { return this.pose !== null && (this.pose.over === null || t < this.pose.over); }
+  /** She gives that up. */
+  straightens(t: number) { if (this.poses(t)) this.pose!.over = t; }
+  /** What she has built takes a blow whole: her head goes back and her eyes shut, and she is as she was. */
+  yawns(t: number) { if (this.poses(t)) this.pose!.yawned = t; }
+  /** How she stands in her place: at rest, or as a card has her. */
+  stance(t: number): Body {
+    if (this.pose === null) return REST;
+    const { move, over, yawned } = this.pose, m: Motion = MOTIONS[move.motion], up = over === null ? 0 : (t-over)/UP, u = (t-yawned)/YAWN;
+    if (up >= 1) return REST;
+    const so = poseAt(m, m.stays!);
+    return between(u > 0 && u < 1 ? between(so, { ...so, nod: so.nod-34, look: so.look-24, shut: 1 }, both(clamp(u < .7 ? u/.3 : (1-u)/.3))) : so, REST, both(clamp(up)));
+  }
+  private idle(t: number): Hands {
+    return this.pose === null || t >= (this.pose.over ?? Infinity)+UP*.6 ? IDLE_HANDS : { lead: this.pose.move.lead, off: this.pose.move.off };
+  }
+
   /** The replay is over: she goes home, whatever was still to come. */
   rest(t: number) {
+    this.straightens(t);
     const r = this.last();
     // A fight won before it was thrown down: it goes with the rest.
     for (const p of this.played) if (waits(p)) p.cleared = t;
@@ -273,7 +300,7 @@ export class Actor {
   /** Whether anything of hers may still move at `t`. */
   moving(t: number): boolean {
     const r = this.last();
-    return this.busy(t) || (r !== undefined && t < goneAt(r)) || this.played.some(p => p.plan.thing !== undefined && t < goneAt(p));
+    return this.busy(t) || t < (this.pose?.over ?? -Infinity)+UP || t < (this.pose?.yawned ?? -Infinity)+YAWN || (r !== undefined && t < goneAt(r)) || this.played.some(p => p.plan.thing !== undefined && t < goneAt(p));
   }
 
   /** Where her feet are across the stage. */
@@ -307,7 +334,7 @@ export class Actor {
 
   body(t: number): Body {
     const r = this.last(), a = this.act(t);
-    if (r === undefined || a === null) return REST;
+    if (r === undefined || a === null) return this.stance(t);
     const c = this.ground.cell, over = this.over(t)/c;
     let p = this.aimed(r, poseAt(MOTIONS[r.move.motion], a.at, a.blows.next), a);
     r.ways.forEach((w, i) => {
@@ -318,7 +345,7 @@ export class Actor {
     if (over > 0) p = { ...p, y: p.y+Math.min(13, over*.62), fy: p.fy+Math.min(22, over), by: p.by+Math.min(20, over*.9), lean: p.lean+Math.min(16, over) };
     if (r.left === "home") {
       const home = this.end(r)-SETTLE;
-      p = between(p, REST, both(clamp((t-home+60)/(SETTLE+40))));
+      p = between(p, this.stance(t), both(clamp((t-home+60)/(SETTLE+40))));
     }
     const { by } = r.plan;
     if (by !== undefined && t < r.starts+BLEND) p = between(poseAt(MOTIONS[moveOf(by.card).motion], clamp((t-r.began)/Math.max(1, r.starts-r.began))*.72), p, both(clamp((t-r.starts)/BLEND)));
@@ -344,11 +371,13 @@ export class Actor {
   /** What is in her hands: the card's things until she has set them down, thrown them or gone on; then her pick. */
   hands(t: number): Hands {
     const r = this.last(), a = this.act(t);
-    if (r === undefined || a === null) return IDLE_HANDS;
-    if (r.left === "home" && t > r.ways.at(-1)!.t0+90) return IDLE_HANDS;
+    if (r === undefined || a === null) return this.idle(t);
+    if (r.left === "home" && t > r.ways.at(-1)!.t0+90) return this.idle(t);
     const { lead, off, motion, pieces } = r.move, { by } = r.plan;
     // What she puts on first is in her other hand, and the tool it is for in her own.
     if (by !== undefined && t < r.starts-40) return { lead, off: moveOf(by.card).off };
+    // What she puts back in the rock is of its metal.
+    if (motion === "thumb") return { lead: a.at < .5 ? { ...lead!, ink: r.plan.metal ?? lead!.ink! } : null, off };
     const gone = motion === "throw" ? (a.at > .36 && a.at < .5) || a.at === .5 && (a.blows.next === 0 || a.blows.next > .86) || a.at > .5
       : motion === "plant" || motion === "stack" ? a.at >= .5
       : motion === "build" ? a.at > .9

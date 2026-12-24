@@ -26,6 +26,10 @@ export type Motion<B = Body> = {
   readonly down?: number;
   /** She is there after so much of its way in, where what she does before it lands is done there too. None: as it lands. */
   readonly there?: number;
+  /** She stands so in her place once her row is done, as she does at this share of it, until her next turn or a blow that gets to her. None: as she always stands. */
+  readonly stays?: number;
+  /** Its way in, in ms at Normal, where it does more on the way than one that only gets there (plays.ts `LEAD`). */
+  readonly takes?: number;
 };
 
 const HALF = .5;
@@ -68,6 +72,8 @@ const level = (angle: number, low = 0): Partial<Body> => {
 
 /** When her two pats are on the stone, as shares of the way in: she stays on the second a moment, and the light in it is up. */
 export const PATS = [.44, .84] as const;
+/** When she first presses the ore she puts back, as a share of the way in. */
+export const PRESSED = .42;
 
 export const MOTIONS = {
   /** A point struck down: raised over the shoulder in both hands, down into it, pulled free. */
@@ -299,6 +305,33 @@ export const MOTIONS = {
     [.86, { yaw: 40, look: 50, lean: -6, nod: -4, x: -1, y: 0, hx: 12, hy: 20, fx: 3, bx: -4, bt: 0 }, out],
     [1, { yaw: 40, look: 46, lean: 0, nod: 0, x: 0, y: 0, hx: 9, hy: 13, hz: -5, gx: -5, gy: 12, gz: -2, fx: 1, bx: -1, bt: 0 }],
   ], there: .36 },
+  /** The pick set down on its head, both hands on the end of it and her chin on them (2026-12-24): she looks at them, and that is all. */
+  chin: { keys: [
+    [0, { yaw: 40, look: 60, lean: 4, x: -1, y: 0, hx: 9, hy: 18, hz: -5, ta: 20, gx: -3, gy: 13, gz: -3, haft: 0 }],
+    [.16, { yaw: 50, look: 66, lean: -8, y: 2, hx: 12, hy: 31, ta: 130, gx: 8, gy: 26, gz: -6, fx: 3, bt: 16 }, out],
+    [.28, { lean: 8, y: -1, hx: 14, hy: 24, hz: -4, ta: 180, gx: 13, gy: 26, gz: -5, fx: 4, bx: -4, bt: 0 }, fall],
+    [.42, { yaw: 30, look: 26, lean: 14, nod: 0, x: 0, y: -2, hx: 15, hy: 24, hz: -3, ta: 180, gx: 15, gy: 27, gz: -5 }],
+    [.5, { look: 26, lean: 18, nod: 6, x: 1, y: -3, bx: -6, bt: 40 }],
+    [.62, { look: 14, nod: -20, shut: 1 }],
+    [.8, { look: 28, nod: 6, shut: 0, lean: 18, y: -3, hx: 15, hy: 24, hz: -3, ta: 180, gx: 15, gy: 27, gz: -5 }],
+    [1, { yaw: 30, look: 44, lean: 0, nod: 0, x: 0, y: 0, hx: 10, hy: 13, hz: -5, ta: 0, gx: -6, gy: 12, gz: -1, fx: 0, bx: 0, bt: 0 }, out],
+  ], stays: .5, takes: 340 },
+  /**
+   * A lump of ore pressed back where it came from (2026-12-24, its picture: "with her thumb, like a loose tooth, and looks over
+   * her shoulder to see who noticed"): it is set to its hole and will not go, she looks round, and leans on it with all she has.
+   */
+  thumb: { keys: [
+    [0, { yaw: 60, look: 40, lean: 6, y: -1, hx: 8, hy: 15, hz: -6, gx: 6, gy: 14, gz: -8 }],
+    [.16, { yaw: 74, look: 74, lean: 4, hx: 13, hy: 21, hz: -5, gx: 11, gy: 20, gz: -7, fx: 6, bx: -4 }, out],
+    [PRESSED/2, { lean: 18, x: 2, hx: 18, hy: 21, gx: 6, gy: 17, bt: 24 }, fall],
+    [.27, { lean: 12, x: 1, look: 40 }, out],
+    [.33, { look: -26, nod: -4, lean: 6, x: 0, hx: 17 }, out],
+    [.42, { look: -32, nod: 0, lean: 4 }],
+    [.5, { yaw: 78, look: 72, lean: 30, nod: 10, x: 5, y: -3, hx: 21, hy: 20.5, gx: 4, gy: 16, fx: 10, bx: -10, bt: 50 }, fall],
+    [.62, { lean: 28, x: 4.5 }],
+    [.8, { yaw: 52, look: -28, lean: 6, nod: 0, x: 1, y: 0, hx: 12, hy: 16, gx: -5, gy: 12, gz: -2, fx: 4, bx: -4, bt: 0 }, out],
+    [1, { yaw: 30, look: 36, lean: 0, x: 0, hx: 10, hy: 13, hz: -5, gx: -6, gy: 12, gz: -1, fx: 0, bx: 0 }, out],
+  ], there: .3, takes: 640 },
   /** Her tool arm up and bent, "the grease rubbed in" at the elbow (2026-12-24, as asked), and her fist up over it. */
   rub: { keys: [
     [0, { yaw: 0, look: 14, lean: 4, nod: 8, y: -1, hx: 11, hy: 18, hz: -6, ta: 20, gx: 1, gy: 12, gz: -9, haft: 0 }],

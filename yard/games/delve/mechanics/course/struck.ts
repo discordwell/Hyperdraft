@@ -85,7 +85,7 @@ function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
   // beside "12 taken by your walls").
   // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
-  if (wall !== undefined) gained(c, dataFn(es.game), coursePort(es), wall, w.gains);
+  if (wall !== undefined) gained(c, dataFn(es.game), coursePort(es), wall, w.gains, w.by);
   else if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);

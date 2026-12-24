@@ -77,12 +77,15 @@ const cairnTop = (of: number) => Array.from({ length: of }, (_, i) => 5.4-i*.25)
 
 /** The seam at the row's end: a stump of rock with its metal in it. */
 const faces = cached(12, key => {
-  const [ink, k] = JSON.parse(key) as [string, number];
+  const [ink, k, hole = "none"] = JSON.parse(key) as [string, number, ("none" | "open" | "filled")?];
   const m = new Model();
   m.add(I.slate, -2, 0, -8, 17, 30, 19, "rock", -2);
   m.add(I.slateDeep, 2, 28, -5, 12, 7, 14, "rock", -1);
   m.add(I.slate, -5, 0, -4, 6, 11, 12, "rock", -1);
-  for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
+  for (const [y, z] of hole === "none" ? [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const : [[5,-6],[24,4]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
+  // In the side that is seen, at her end of it.
+  if (hole !== "none") m.add(I.coal, -.6, 11, -8.6, 11, 12, 2, "rock", -5);
+  if (hole === "filled") { m.add(ink, .7, 12.4, -10.6, 8.4, 9, 5, "steel", 1); m.add(I.rime, 5.4, 17.4, -11.2, 3, 3, 2, "glass", 1); }
   return sprite(m, k);
 });
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
@@ -237,7 +240,7 @@ function cairn(v: View, r: Running, p: Of<"cairn">, since: number) {
 function face(v: View, r: Running, actor: Actor) {
   if (actor.ground.holds !== undefined) return;
   const hit = r.contacts[0]!, since = v.t-hit, up = both(clamp((v.t-r.began)/110)), down = sunk(v, r);
-  const s = faces(JSON.stringify([r.plan.metal ?? I.bluesilver, v.k]));
+  const s = faces(JSON.stringify([r.plan.metal ?? I.bluesilver, v.k, ...(r.move.pieces.some(p => p.of === "hole") ? [since < 0 ? "open" : "filled"] : [])]));
   const jolt = since >= 0 && since < 150 ? (Math.floor(since/28)%2 ? -1 : 1)*(1-since/150)*1.6 : 0;
   sinking(v, s, point(v, actor.face(), 1+jolt, 0), Math.max(1-up, down));
 }

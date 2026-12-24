@@ -125,6 +125,9 @@ export type Preview = {
   readonly after: GameState;
 };
 
+/** Whether a foe's blow gave a wall of hers this health in place of taking it (Is That All?, 2026-12-24); a card's own gift to a wall names no foe. */
+export const feedsWall = (e: GameEvent): boolean => e.e === "mech" && e.by === COURSE && e.ev === "mended" && e.about?.foe !== undefined;
+
 /** The sign an event of the log carries, if it is one. */
 export const signIn = (e: GameEvent): FoeSign | null => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? ((e.about?.own ?? null) as unknown as FoeSign | null) : null);
 
