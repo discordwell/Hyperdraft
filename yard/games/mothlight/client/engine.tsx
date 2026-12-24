@@ -1,5 +1,5 @@
 
-import type { Action, EnemyView, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EnemyView, EventBlock, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
@@ -19,6 +19,7 @@ import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
+import { undoable, walk } from "./undo.ts";
 
 /** An act's keeper comes: who of them have come up so far, by their figures; whether the page holds back its hand and its plates for them; when it was told, on the replay's clock. */
 export type Comes = { readonly who: readonly FigureId[]; readonly hides: boolean; readonly at: number };
@@ -31,13 +32,13 @@ export type Paid = { readonly gold: number; readonly health: number };
 
 /**
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
- * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
- * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
+ * was before the next act's chart, until it has swept. `fired`: the Power that did something last in the step replayed,
+ * for its plaque to light. `locks`: the Verger's, as that step tells
  * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx). `flares`: how often each relic has gone
  * off, and `gust`: the last heavy blow, for the string of lights (string.tsx). `acted`: the foes who have had their turn (sign.ts).
  */
-export type Local = { /** Who still stood there as the run was lost: they stand on the last page too. */ readonly stood: Stood | null; readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null; readonly acted: Acted };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
+export type Local = { /** Who still stood there as the run was lost: they stand on the last page too. */ readonly stood: Stood | null; readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null; readonly acted: Acted };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
 
 /** Foes by their place in the fight and what they are. */
 /** `maxHp`: what it had grown to, which its size shows (table.tsx); a run taken up later no longer knows. */
@@ -53,7 +54,6 @@ export type Model = {
   readonly aim: number | null;
   readonly rest: { readonly heal: number } | null;
   readonly lit: MothObs | null;
-  readonly chart: boolean;
   readonly paid: Paid | null;
   readonly fired: Fired | null;
   readonly burnt: readonly number[];
@@ -90,28 +90,6 @@ export type Shape = {
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 
-function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean {
-  for (const x of entries) if ("block" in x ? walk(x.children, test) : test(x)) return true;
-  return false;
-}
-
-// A foe's next move and who comes when one falls are fixed and shown, so neither tells anything new: a play that turns a
-// foe's move can be taken back.
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-function reveals(e: GameEvent): boolean {
-  switch (e.e) {
-    case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
-    case "shuffled":
-    case "turnStarted":
-    case "encounterEnded":
-    case "runEnded":
-      return true;
-    default:
-      return false;
-  }
-}
-
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
 
@@ -146,10 +124,11 @@ export const engine: Engine<Shape> = {
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
-  name: (obs, key) => spokenName(obs, key as string),
+  // An answer by its own words, which Undo names it by too: what it costs is on its board, a sentence of its own.
+  name: (obs, key) => obs.road.choice === null || obs.screen.view !== "board" ? spokenName(obs, key as string) : (obs.screen.hub?.find((h) => (h.key as string) === key)?.name ?? spokenName(obs, key as string)),
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
+  undoable: (action, log, before) => undoable(action, asBlocks(log), before),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

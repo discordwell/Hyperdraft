@@ -12,6 +12,7 @@ import { cardFace } from "./pack.tsx";
 import { DRAW } from "./skin.tsx";
 import { PLATES } from "./pages/pictures.ts";
 import { PICTURES } from "./stage/pictures.ts";
+import { GROUNDS } from "./book/pictures.ts";
 import { Stage } from "./book/Leaf.tsx";
 import type { Paint } from "./signs/brush.ts";
 import { emblemOf, jarOf, letterOf } from "./signs/things.ts";
@@ -75,7 +76,8 @@ const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" heig
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
 export const art: ArtTable = {
-  picture: (key) => PLATES[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
+  // `ground/<id>`: the ground of a fight, which the wiki shows its places by.
+  picture: (key) => PLATES[key] ?? GROUNDS[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
   figure: (key) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`]?.url ?? null,
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? emblem(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? letter(key) : key.startsWith("jar/") ? jar(key) : box),
 };

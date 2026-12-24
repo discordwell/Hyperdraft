@@ -11,8 +11,9 @@ import { LOOK_TITLE_CSS } from "../../look/title-css.ts";
 import { lies } from "../../look/flank.ts";
 import { wanted } from "../../look/wanted.ts";
 import her from "./her.webp?inline";
+import load from "./load.webp?inline";
 import work from "./work.webp?inline";
-import cuts from "./her.json";
+import baked from "./her.json";
 
 /** What of the game's style sheets the title is drawn with. */
 const WORN = /\.hf-(?:title|name|hook|ways|start|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
@@ -45,7 +46,8 @@ html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 let sheet = "";
 const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(all)]).filter(worn).join("\n") + FIRST);
 
-/** Her body with its doors open, as it is at the start of every run, and what is about her on the title besides: her containers, and her hands at work with two of them (`bake.mjs`). Where each lies in her painting (`look/flank.ts`), in dots of that. */
+/** Her body with its doors open, as it is at the start of every run; what is about her on the title besides, her containers and her hands at work with two of them; and her containers on the first page of a run (`bake.mjs`). Where each lies in her painting (`look/flank.ts`), in dots of that. */
+const { cuts } = baked;
 type Picture = keyof typeof cuts;
 /** Where it lies for the middle of her place and her length, in the same measure. */
 function lay(of: Picture, place: { readonly x: number; readonly y: number }, long: number): Record<"left" | "top" | "width" | "height", number> {
@@ -62,7 +64,7 @@ export function First({ stand, other }: { readonly stand: Stand; readonly other:
         <div className="hf-water" data-place="title" /><div className="hf-sheet" /><div className="hf-hold" />
         <div className="hf-her">
           <i className="hf-first" data-of="her" style={{ ...lay("her", stand, stand.w), backgroundImage: `url("${her}")` }} />
-          {!other && <i className="hf-first" data-of="work" style={{ ...lay("work", stand, stand.w), backgroundImage: `url("${work}")` }} />}
+          {!other && <><i className="hf-first" data-of="work" style={{ ...lay("work", stand, stand.w), backgroundImage: `url("${work}")` }} /><i className="hf-first" data-of="load" hidden style={{ ...lay("load", stand, stand.w), backgroundImage: `url("${load}")` }} /></>}
         </div>
         <div className="hf-front" />
       </div>

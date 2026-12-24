@@ -188,7 +188,7 @@ export type Condition =
   | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean }
-  /** The boss dealt for this act is (is: true) or is not this one, named by its fallback case. Only where the act lists several (`DealtPlaces.boss`). */
+  /** This run was dealt that boss for his act (run/deal.ts), whichever act it is in now, or (is: false) was dealt another: a scene that shows him is his runs' alone. */
   | { readonly cond: "boss"; readonly case: CaseId; readonly is: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;

@@ -6,7 +6,7 @@
 //   node games/moult/players/thingbench.ts read a.jsonl
 //   node games/moult/players/thingbench.ts keep a.jsonl      the worths alone, as the RELICS of measured.ts
 //
-// It does not see what a thing is worth on the road: gold, upgrades, the rest given up for the Broken Bolt.
+// It does not see what a thing is worth on the road: gold, upgrades, the rest given up for the Brittle Varnish.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";

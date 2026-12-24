@@ -19,8 +19,8 @@ export type Face = "played" | "coupled";
  */
 export type Place = { readonly flatcar: number; readonly coupled: readonly number[]; readonly cows?: number; readonly alight?: number; readonly alightTimes?: number; readonly goesOut?: boolean };
 
-/** What a face is said with: the numbers of the train's rules and the ash's, where it stands (null for a card's own face), and what each cow aboard adds to its damage and Block numbers (a Play side reads none). */
-export type Saying = { readonly face: Face; readonly t: TrainTuning; readonly ash: AshTuning; readonly place: Place | null; readonly cows: number };
+/** What a face is said with: the numbers of the train's rules and the ash's, where it stands (null for a card's own face), what each cow aboard adds to its damage and Block numbers (a Play side reads none), and for a Play side in the hand the Cinders she has now, in it and in the ash pan. */
+export type Saying = { readonly face: Face; readonly t: TrainTuning; readonly ash: AshTuning; readonly place: Place | null; readonly cows: number; readonly cinders?: number | undefined };
 
 /** One part of a face's words: a clause that may join the clauses beside it with "and", or sentences that stand alone. */
 export type Part = { readonly alone: false; readonly clause: string } | { readonly alone: true; readonly sentences: readonly string[] };

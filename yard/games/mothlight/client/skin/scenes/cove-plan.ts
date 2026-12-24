@@ -24,7 +24,7 @@ const SEATS: Readonly<Record<1 | 2 | 3, { readonly sits: Seat; readonly sleeps: 
 };
 
 /** One of them on the glass, `half` to each side. */
-export function seatOn(place: string, half: number, does: "sits" | "sleeps" | "works"): { readonly x: number; readonly y: number; readonly size: number } {
-  const act = Number(place.at(-1)) as 1 | 2 | 3, seat = SEATS[act][does];
+export function seatOn(act: 1 | 2 | 3, half: number, does: "sits" | "sleeps" | "works"): { readonly x: number; readonly y: number; readonly size: number } {
+  const seat = SEATS[act][does];
   return { x: planOf(half, act)[seat.by] + seat.x, y: seat.y, size: seat.size };
 }

@@ -5,13 +5,15 @@ import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
-import cuts from "../first/her.json" with { type: "json" };
+import baked from "../first/her.json" with { type: "json" };
+import { madeOf } from "../first/made-of.ts";
 import { belongs, pictured } from "../first/stands.ts";
 import { partsOf } from "../her.ts";
 import type { Her } from "../ship.ts";
 import { STARTER_BODY } from "../start.ts";
 import { FLANK } from "../../look/flank.ts";
 
+const { cuts } = baked;
 /** The pictures that are here; all others are on their way for as long as the test lasts. */
 let here: (name: string) => boolean = () => true;
 vi.mock("../../look/art.ts", async (original) => {
@@ -47,8 +49,8 @@ describe("her picture", () => {
     const fit = boxOf(window, early.client.forms ?? [], undefined, early.client.fillsWindow === true); if (!fit.ok) throw new Error(fit.reason);
     const html = early.other.titleOf(early.client, { save: false, runs: 0, streak: false, device: null })(fit.box);
     const { great } = await import("../title.tsx"), { laidIn } = await import("../parts.tsx"), box = laidIn(fit.box), { view } = great(box), she = await stands({ x: view.x * box.scale + box.offset.x, y: view.y * box.scale + box.offset.y }, view.w * box.scale, window);
-    for (const of of ["her", "work"] as const) {
-      const style = new RegExp(`data-of="${of}" style="([^"]*)"`).exec(html)![1]!, side = (name: string): number => Number(new RegExp(`(?:^|;)${name}:(-?[\\d.]+)px`).exec(style)![1]);
+    for (const of of ["her", "work", "load"] as const) {
+      const style = new RegExp(`data-of="${of}"[^>]* style="([^"]*)"`).exec(html)![1]!, side = (name: string): number => Number(new RegExp(`(?:^|;)${name}:(-?[\\d.]+)px`).exec(style)![1]);
       // The same two places of her, on the picture and on her: where a container stands.
       for (const n of [0, 16]) {
         const room = FLANK.bays!.cubicles[n]!, dot = { x: room.x, y: room.y + (room.high - FLANK.bays!.box.high) / 2 }, cut = cuts[of], x = side("left") + ((dot.x - cut.x) / cut.w) * side("width"), y = side("top") + ((dot.y - cut.y) / cut.h) * side("height"), at = she.place(`cubicle:${n}`, true)!;
@@ -56,6 +58,7 @@ describe("her picture", () => {
       }
     }
   });
+  it("is of her as she looks now: else run `node client/first/bake.mjs <built site>` again", () => { expect(baked.made).toBe(madeOf()); });
   // It is cut along her outline, and her painting is as well: her flukes, her brow and her belly lie on the edges of both.
   it("was cut where she lies in her painting", () => {
     const { x, y, w, h } = cuts.her; for (const [is, was] of [[x, 0], [x + w, FLANK.w], [y + h, FLANK.h]] as const) expect(Math.abs(is - was)).toBeLessThan(2);

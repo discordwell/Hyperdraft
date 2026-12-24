@@ -21,21 +21,21 @@ import { opened, opens, shown, theFoes, turnOn } from "../helpers/pack.ts";
 describe("Act 1's foes", () => {
   theFoes(ACT1_FOES, {
     yard_bull: { at: "ahead", hard: ["58", "hit 11, +1", "drag 1, hit 10, +1", "hit 17, +1"], regular: ["49", "hit 10, +1", "drag 1, hit 9, +1", "hit 16, +1"] },
-    heeler: { at: "alongside", hard: ["38", "hit 10, +1", "+1", "again", "car:rear 10, +1", "hit 10, +1"], regular: ["32", "hit 9, +1", "+1", "again", "car:rear 9, +1", "hit 9, +1"] },
-    brand_hand: { at: "aboard", hard: ["28", "board:front, hit 3, +1", "car:mine 6, +1", "hit 6, +1"], regular: ["24", "board:front, hit 2, +1", "car:mine 5, +1", "hit 5, +1"] },
-    brand_hand_rear: { at: "aboard", hard: ["28", "board:rear, hit 3, +1", "car:mine 6, +1", "hit 6, +1"], regular: ["24", "board:rear, hit 2, +1", "car:mine 5, +1", "hit 5, +1"] },
+    heeler: { at: "alongside", hard: ["30", "hit 11, +1", "+1", "again", "car:rear 11, +1", "hit 11, +1"], regular: ["26", "hit 10, +1", "+1", "again", "car:rear 10, +1", "hit 10, +1"] },
+    brand_hand: { at: "aboard", hard: ["22", "board:front, hit 4, +1", "car:mine 7, +1", "hit 7, +1"], regular: ["19", "board:front, hit 3, +1", "car:mine 6, +1", "hit 6, +1"] },
+    brand_hand_rear: { at: "aboard", hard: ["22", "board:rear, hit 4, +1", "car:mine 7, +1", "hit 7, +1"], regular: ["19", "board:rear, hit 3, +1", "car:mine 6, +1", "hit 6, +1"] },
     fence_rider: { at: "alongside", hard: ["18", "car:front 5, +1", "hit 8, +1", "block 5, +2"], regular: ["15", "car:front 4, +1", "hit 7, +1", "block 5, +2"] },
     rustler: { at: "aboard", hard: ["30", "hit 6", "board:newest, hit 4, +1", "again", "car:mine 8, +1", "hit 9, +1", "board:newest, hit 4, +1"], regular: ["26", "hit 5", "board:newest, hit 3, +1", "again", "car:mine 7, +1", "hit 8, +1", "board:newest, hit 3, +1"] },
-    cow_tipper: { at: "aboard", hard: ["33", "board:middle, hit 3, +1", "hit 8, +1", "tip, hit 6, +1"], regular: ["28", "board:middle, hit 2, +1", "hit 7, +1", "tip, hit 5, +1"] },
-    notice_imp: { at: "aboard", hard: ["62", "board:third, hit 7", "again", "bill 3, hit 3, +1", "hit 14, +2"], regular: ["53", "board:third, hit 6", "again", "bill 3, hit 2, +1", "hit 13, +2"] },
-    gandy_dancer: { at: "ahead", hard: ["27", "drag 1, hit 5", "hit 9", "every foe +1, with no press, block 5"], regular: ["23", "drag 1, hit 4", "hit 8", "every foe +1, with no press, block 5"] },
-    rodeo_clown: { at: "alongside", hard: ["15", "block 6", "hit 4"], regular: ["13", "block 6", "hit 3"] },
-    bronc_rider: { at: "alongside", hard: ["42", "hit 12, +2", "car:hardest 10, +1"], regular: ["36", "hit 11, +2", "car:hardest 9, +1"] },
-    brand_inspector: { at: "aboard", hard: ["100", "board:front, +1", "again", "hit 19, +1", "car:mine 15, +1", "board:front, +1"], regular: ["85", "board:front, +1", "again", "hit 18, +1", "car:mine 14, +1", "board:front, +1"] },
-    ramrod: { at: "alongside", hard: ["80", "block 5, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["68", "block 5, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
-    milk_train: { at: "ahead", hard: ["108", "drag 1, hit 6", "hit 7, block 6", "hit 22, +1"], regular: ["92", "drag 1, hit 5", "hit 6, block 6", "hit 21, +1"] },
+    cow_tipper: { at: "aboard", hard: ["26", "board:middle, hit 4, +1", "hit 9, +1", "tip, hit 7, +1"], regular: ["22", "board:middle, hit 3, +1", "hit 8, +1", "tip, hit 6, +1"] },
+    notice_imp: { at: "aboard", hard: ["50", "board:third, hit 8", "again", "bill 3, hit 4, +1", "hit 15, +2"], regular: ["43", "board:third, hit 7", "again", "bill 3, hit 3, +1", "hit 14, +2"] },
+    gandy_dancer: { at: "ahead", hard: ["22", "drag 1, hit 6", "hit 10", "every foe +1, with no press, block 5"], regular: ["19", "drag 1, hit 5", "hit 9", "every foe +1, with no press, block 5"] },
+    rodeo_clown: { at: "alongside", hard: ["12", "block 6", "hit 5"], regular: ["10", "block 6", "hit 4"] },
+    bronc_rider: { at: "alongside", hard: ["34", "hit 12, +2", "car:hardest 10, +1"], regular: ["29", "hit 11, +2", "car:hardest 9, +1"] },
+    brand_inspector: { at: "aboard", hard: ["80", "board:front, +1", "again", "hit 21, +1", "car:mine 15, +1", "board:front, hit 8, +1"], regular: ["68", "board:front, +1", "again", "hit 20, +1", "car:mine 14, +1", "board:front, hit 7, +1"] },
+    ramrod: { at: "alongside", hard: ["58", "block 5, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["49", "block 5, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
+    milk_train: { at: "ahead", hard: ["66", "drag 1, hit 6, +1", "hit 6, block 4, +1", "hit 20, +1"], regular: ["56", "drag 1, hit 5, +1", "hit 5, block 4, +1", "hit 19, +1"] },
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
-    hook_car: { at: "alongside", hard: ["32", "hook", "hit 6"], regular: ["27", "hook", "hit 5"] },
+    hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {

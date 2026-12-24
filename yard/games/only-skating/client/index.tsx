@@ -40,6 +40,7 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { meantBy } from "./table.tsx";
 import { upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 
@@ -185,6 +186,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   sent,
   hooks: null,
+  wiki: { meant: meantBy },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

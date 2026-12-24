@@ -40,6 +40,21 @@ export const DINING_CARDS = {
       [{ do: "on", hears: "played", every: 2, then: [{ do: "block", n: 10 }] }],
     ],
   },
+  on_the_fly: {
+    name: "On the Fly", rarity: "common", cost: [1, 1], paint: "jade",
+    played: [
+      [{ do: "draw", n: 2 }, { do: "on", hears: "pass", nth: [2], till: "turnEnd", then: [{ do: "draw", n: 2 }] }],
+      [{ do: "draw", n: 2 }, { do: "on", hears: "pass", nth: [2], till: "turnEnd", then: [{ do: "draw", n: 3 }] }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 3 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "draw", n: 2 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "draw", n: 3 }] }],
+    ],
+    own: {
+      played: "Draw {draw|cards}. If your train makes a {on.nth|nth} pass this turn, draw {draw#2} more.",
+      coupled: "Deal {hit} damage. The {on.nth|nth} pass each turn draws you {draw|cards}.",
+    },
+  },
   hot_lunch: {
     name: "Hot Lunch", rarity: "common", cost: [1, 1], paint: "jade",
     played: [
@@ -70,8 +85,8 @@ export const DINING_CARDS = {
       [{ do: "hit", n: 4, per: "hand" }],
     ],
     coupled: [
-      [{ do: "hit", n: 1, per: "hand" }],
-      [{ do: "hit", n: 2, per: "hand" }],
+      [{ do: "hit", n: 3, per: "hand" }],
+      [{ do: "hit", n: 4, per: "hand" }],
     ],
   },
   dine_and_dash: {

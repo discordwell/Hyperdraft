@@ -63,8 +63,8 @@ describe("the hook's home", () => {
 describe("the owner's words", () => {
   const shown = new Set([...story.scenes.flatMap((s) => linesOf(s).map((l) => l.text)), ...(story.strings ?? []).map((t) => t.text)]);
 
-  it("lists five lines, each dated", () => {
-    expect(ownerWords).toHaveLength(5);
+  it("lists four lines, each dated", () => {
+    expect(ownerWords).toHaveLength(4);
     for (const w of ownerWords) expect(w.said).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
@@ -72,23 +72,51 @@ describe("the owner's words", () => {
     expect(ownerWords.filter((w) => !shown.has(w.text)).map((w) => w.text)).toEqual([]);
   });
 
-  it("tells LN210 whole, in his order, as the intro's captions", () => {
-    const captions = story.scenes.find((s) => s.slot === "intro")!.lines!.filter((l) => l.by === "narrator").map((l) => l.text);
-    expect(captions.join(" ")).toBe("You are a cow and you died in a slaughterhouse and then, to add insult to injury, went to Cow Hell. And then you stole a train and now you're escaping Cow Hell.");
+  it("tells the opening of 2026-12-23 in three captions, and what the Devil says under them", () => {
+    const intro = story.scenes.find((s) => s.slot === "intro")!.lines!;
+    expect(intro.map((l) => [l.by, l.text])).toEqual([
+      ["narrator", "You are a cow and you were eaten by the worst fucking people in the world."],
+      ["narrator", "And so you were sent to Human Hell."],
+      ["villain", "Now, what am I going to do with you?"],
+      ["narrator", "And then you stole a train."],
+      ["villain", "That's my engine, ma'am. Step down, and we'll say no more about it."],
+    ]);
   });
 
-  it("gives LN213 to the stoker, in the call", () => {
-    const call = story.scenes.find((s) => s.act === 1 && s.slot === "call")!;
-    expect(call.lines!.some((l) => l.by === "stoker" && l.text === "Keep the boiler hot, pick up damned souls, and don't stop for anything.")).toBe(true);
+  it("gives LN213 to the stoker, as the first thing said in the cab", () => {
+    const [first] = story.scenes.find((s) => s.key === "a1-switch")!.lines!;
+    expect([first!.by, first!.text]).toEqual(["stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."]);
   });
 });
 
-// LN220: the three bosses are his, by his names, in his order, and the last is the villain himself.
-describe("the three bosses", () => {
-  it("are the Hangman Express, the Company Town and the Devil Himself", () => {
-    const titles = story.spine.bosses.map((b) => story.scenes.find((s) => s.key === b.scene)!.title);
-    expect(titles).toEqual(["The Hangman Express", "The Company Town", "The Devil Himself"]);
-    expect(story.spine.bosses[2]!.boss).toBe(story.spine.villain);
+// 2026-12-23, the owner: Hell is a throwaway joke of the opening, and the rest of the game is a western. So its words stand
+// on the opening's pages and in his own line for a new driver, and nowhere else a player reads.
+describe("Hell", () => {
+  const HELL = /\bhell\b|\bdamned\b|\bslaughterhouse|\bunderworld\b|\bimps?\b/i;
+  /** Every text of a thing, however deep, with where it stands. */
+  const texts = (x: unknown, at: string): readonly (readonly [string, string])[] =>
+    typeof x === "string" ? [[at, x]] : typeof x === "object" && x !== null ? Object.entries(x).flatMap(([k, v]) => texts(v, `${at}/${k}`)) : [];
+
+  it("is named by the opening and the stoker's first line alone, in the story, the pack and the game's own card", () => {
+    const said = [
+      ...story.scenes.flatMap((s) => [[`${s.key}/title`, s.title] as const, ...linesOf(s).map((l) => [s.key, l.text] as const)]),
+      ...(story.strings ?? []).map((t) => [t.path, t.text] as const),
+      ...story.cast.map((c) => [`cast/${c.id}`, c.name] as const),
+      ...texts(game.content, "pack").filter(([, t]) => t.includes(" ")),
+      ["hook", manifest.hook ?? ""] as const,
+    ];
+    expect([...new Set(said.filter(([, t]) => HELL.test(t)).map(([at]) => at.replace(/^pack\/.*/, "pack")))]).toEqual(["a1-intro/title", "a1-intro", "a1-switch", "pack"]);
+    const packed = texts(game.content, "pack").filter(([, t]) => t.includes(" ") && HELL.test(t)).map(([, t]) => t);
+    expect(new Set(packed)).toEqual(new Set(["Keep the boiler hot, pick up damned souls, and don't stop for anything."]));
+  });
+});
+
+// LN220: each act's own boss is his, by his names, in his order, and the last act ends on the villain himself, whichever way he fights.
+describe("the bosses", () => {
+  it("are first the Hangman Express, the Company Town and the Devil Himself, and nobody but the Devil in the last act", () => {
+    const own = [1, 2, 3].map((act) => story.spine.bosses.find((b) => b.act === act)!);
+    expect(own.map((b) => story.scenes.find((s) => s.key === b.scene)!.title)).toEqual(["The Hangman Express", "The Company Town", "The Devil Himself"]);
+    expect(new Set(story.spine.bosses.filter((b) => b.act === 3).map((b) => b.boss))).toEqual(new Set([story.spine.villain]));
   });
 });
 
@@ -125,6 +153,8 @@ describe("the rows a run deals", () => {
     for (const run of runs) {
       const keys = run.scenes.map((s) => s.key);
       const [a, b] = [keys.indexOf(from), keys.indexOf(to)];
+      // A scene about one of an act's bosses plays in the runs that end on that one.
+      if (a < 0 && story.scenes.find((s) => s.key === from)!.boss !== undefined) continue;
       expect(a >= 0 && b > a, `run ${run.seed} shows ${from} before ${to}`).toBe(true);
       for (const s of run.scenes.slice(a + 1, b)) if (test(s)) n.set(s.key, (n.get(s.key) ?? 0) + 1);
     }
