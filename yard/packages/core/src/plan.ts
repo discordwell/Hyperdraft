@@ -66,6 +66,8 @@ export type SymbolPool = { readonly symbols: readonly Sym[]; readonly wilds: num
 export type SpendLanding = {
   /** Each step the spend reaches, in the order symbols first land on it, the optional step marked (rules 27, 33, 42, 183). */
   readonly steps: readonly StepLanding[];
+  /** The steps somebody else puts symbols on in their turn, and how many lie there then; absent where nobody does. */
+  readonly theirs?: readonly { readonly step: StepKey; readonly after: number }[];
   /** How many symbols of the cards put on a step by hand, and of the wilds these made, lie on that very step, or are tried there and nobody knows yet. */
   readonly own: number;
   /** The steps it fills, in order: those it places on, and a Defeat step already true as its beat opens (rule 35). */
@@ -396,6 +398,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   if (payload !== payloadsOf(game).none(es) && legalAction(game, state, `endTurn:${payload}`) === null) return null;
   const steps: { step: StepKey; optional: boolean; adds: number; after: number }[] = [];
   const filled: { step: StepKey; optional: boolean }[] = [];
+  const theirs = new Map<StepKey, number>();
   let own = 0;
   let hunch = 0;
   let floor = 0;
@@ -412,7 +415,10 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     payload,
     listen(e, enemyTurn) {
       if (e.e === "mech" && tradeOf(e) !== null) trades.push(e);
-      if (enemyTurn) return;
+      if (enemyTurn) {
+        if (e.e === "placed") theirs.set(e.step, e.after);
+        return;
+      }
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
       if (isFoundOut(e)) {
         certain = false;
@@ -444,7 +450,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   const { actors, unknown } = planOf(es, fc);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), ...(fc.betters === null ? {} : { betters: fc.betters }), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), ...(fc.betters === null ? {} : { betters: fc.betters }), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

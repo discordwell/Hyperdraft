@@ -455,6 +455,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
     lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""}${ruleCited(w, "rule 28")}.`);
   }
+  for (const g of v.given ?? []) lines.push(`${g.n} ${g.n === 1 ? "symbol" : "symbols"} from ${g.name} on the way: on the case with the first card you play, or as this turn ends.`);
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn reads if you end your turn now.
   if (v.drinking.next !== null) lines.push(`${v.drinking.next.text}${ruleCited(w, "rule 172")}.`);

@@ -306,6 +306,7 @@ button.enc-block { --tick: 1.05; }
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */
 .enc-tile-piece { position: absolute; left: calc(4 * var(--u)); bottom: calc(3 * var(--u)); display: inline-block; pointer-events: none; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 60%, transparent)); }
+.enc-tile-piece[data-tile-relic] { left: calc(-10 * var(--u)); bottom: calc(-9 * var(--u)); }
 /* A step that would tell him something (story/found.ts), while it has not: the end of a written page sticks up from behind it. */
 .enc-tile-asks {
   position: absolute; left: calc(7 * var(--u)); bottom: calc(100% + 2px); width: calc(25 * var(--u)); height: calc(12 * var(--u)); pointer-events: none;
