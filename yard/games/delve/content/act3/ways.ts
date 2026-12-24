@@ -17,7 +17,7 @@ export type KingComes = {
  * THE WAYS A NEW RUN DRAWS FROM. A way stands in this list from the day its fight plays. Until then only its own page
  * opens it (`?variant=king-house`, `?variant=king-gold`).
  */
-export const KINGS_DRAWN: readonly ["men", ...KingsWay[]] = ["men"];
+export const KINGS_DRAWN: readonly ["men", ...KingsWay[]] = ["men", "house"];
 
 /** Every way there is, drawn or not. */
 export const KING_COMES: readonly KingComes[] = [
