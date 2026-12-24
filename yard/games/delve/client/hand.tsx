@@ -32,7 +32,7 @@ import { Peekable } from "./peek.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { bedrockOf, type Ground } from "./plan.ts";
-import { shared } from "./reckon.ts";
+import { shared, titleOn } from "./reckon.ts";
 import type { Reads } from "./skin.tsx";
 import { readsAt } from "./skin.tsx";
 import { useMoves } from "./refused.tsx";
@@ -78,7 +78,7 @@ const WIDENS = { by: 2, most: 2 } as const;
 /** How much larger than it is laid out a card raised from `place` is drawn. */
 const raisedBy = (place: Pick<Rect, "w" | "h">): number => (place.w / handFull(place).w) * HAND_RAISES;
 
-/** The narrowest a raised card may be laid out for its words: no wider than its place where that is enough, and they stand as large at every width from there to its own. Without `gives`, as wide as its own or wider. */
+/** The narrowest a raised card may be laid out for its words and its name: no wider than its place where that is enough, and both stand as large at every width from there to its own. Without `gives`, as wide as its own or wider. */
 export function raisedWidth(face: Pick<CardFace, "title" | "upgraded" | "plus" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">, gives = true, reads?: Reads): number {
   const full = handFull(place), k = raisedBy(place), says = { title: face.title, plus: plusesOf(face), rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
   const least = Math.round(raisedWords(place) * 10) / 10;
@@ -88,7 +88,9 @@ export function raisedWidth(face: Pick<CardFace, "title" | "upgraded" | "plus" |
   };
   let w = full.w;
   while (w < full.w * WIDENS.most && !stands(w)) w += WIDENS.by;
-  if (gives && w === full.w) while (w - 1 >= full.w / HAND_RAISES && stands(w - 1)) w -= 1;
+  // It gives the others no width its name needs: raised in a full hand a long one shrank to 6 px, and past that.
+  const named = (w: number): number => titleOn(says, { w, h: full.h }, reads ?? readsAt(full.w, full.h)).px, name = named(full.w);
+  if (gives && w === full.w) while (w - 1 >= full.w / HAND_RAISES && stands(w - 1) && named(w - 1) >= name) w -= 1;
   return w;
 }
 
@@ -289,8 +291,9 @@ function HandCard(props: { readonly item: HandItem; readonly ground: Ground; rea
     >
       {item.order !== null && <LitRing order={item.order} radius={9} />}
       {(item.chips.length > 0 || item.raised !== undefined) && (
-        // On its top edge, over its name: any higher a card laid on the course above it lies over them.
-        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 12px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
+        // As asked, 2026-12-24: the gain stands clear of the name, which no sign of ours covers. On the card's top edge: its
+        // letters begin 9 px under that or lower, and a card laid on the course above ends 17 px over it.
+        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 5px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
           {item.raised !== undefined && <MossTag says={`+${item.raised}`} phone={false} attrs={{ "data-would-gain": item.raised }} />}
           <LeftChips chips={item.chips} u={0.8} />
         </span>

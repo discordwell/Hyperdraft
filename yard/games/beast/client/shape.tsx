@@ -93,6 +93,8 @@ export type EndOffer = {
   readonly slips: number;
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
+  /** The health this end gives him back before anybody moves: going into SCP-3125's room, all he lacks (mechanics/cage/gate.ts; 2026-12-24, as asked). Absent with none. */
+  readonly heals?: number;
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
@@ -149,20 +151,18 @@ export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => 
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
-/** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), that the Doorman who let it in hits this turn, or that it waits behind another (SCP-3125's spiders, with what each would hit for now). Null for none of them. */
-export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | { readonly behind: number } | null;
+/** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), or that the Doorman who let it in hits this turn. Null for none of them. */
+export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | null;
 export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
-  const behind = x?.marks.find((m) => m.id === "behind")?.n;
-  return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind === undefined ? null : { behind });
+  return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? null;
 }
 /**
- * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another). Five spiders
- * stand side by side in SCP-3125's room, and on a phone the chips under one covered the next (2026-12-22). With a card held,
- * whether it would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it. `onBody`: those its
- * figure wears as it is drawn now (the Doorman's keys on his belt), which need no second sign.
+ * The marks a thing's plate draws. With a card held, whether it would be one of a pair in the cage or left over (A Cell
+ * for Two) is as the card leaves it. `onBody`: those its figure wears as it is drawn now (the Doorman's keys on his belt),
+ * which need no second sign.
  */
 export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
-  const marks = x.marks.filter((m) => m.id !== "behind" && !onBody.includes(m.id));
+  const marks = x.marks.filter((m) => !onBody.includes(m.id));
   return after === null ? marks : [...(after.pair === undefined ? [] : [after.pair]), ...marks.filter((m) => !isPairing(m))];
 }
 
@@ -852,7 +852,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", turn: "waits", behind: "waits", halved: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "key", stopped: "oneShort", turn: "waits", halved: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
@@ -1006,8 +1006,8 @@ export type Layout = {
   /** The open cage, and its plate ("bars 6 / push 7") on it: a count is drawn on the thing it acts on (the packet). */
   readonly cage: Rect;
   readonly plate: Rect;
-  /** `nth`: its place in the spiders' line of SCP-3125's room (shares.ts `lineUp`), 0 in front. */
-  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly nth?: number })[];
+  /** `back`: it stands in the back rank of the spiders (shares.ts `inRanks`). */
+  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly back?: true })[];
   readonly fallen: readonly Placed[];
   /** The hand's band, the ends of the turn, the piles. */
   readonly hand: Rect;

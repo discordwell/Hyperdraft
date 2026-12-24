@@ -238,6 +238,27 @@ const baresAt: FoeAct = {
   },
 };
 
+/**
+ * A spider of SCP-3125's room jumps on him from where it stands, over the cage and whoever is in its way, hangs on him for
+ * the blow and is thrown back where it came from. All that are loose crouch at once and leave together, and each lands on
+ * him `POUNCE.next` after the one before (2026-12-24, asked for so: "they should all attack at once"; beats.tsx `pounces`).
+ */
+export const POUNCES = "pounces";
+/** How long they crouch and fly before the first of them lands, beside what the stage gives a blow, how long after it each next one lands, and how far apart they are heard to set out, in ms at Normal. */
+export const POUNCE = { flies: 340, next: 200, apart: 70 } as const;
+/** How far short of his middle it lands and how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
+const PREY = { short: 0.62, up: 0.72, arc: 0.85, steep: 2 } as const;
+const pouncesAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to) => {
+    const there = to === null ? -2 : min(0, to.across + PREY.short);
+    // Up before it goes across, and across before it comes down: the one that stands beside the cage clears its corner too.
+    const out = max(0, t / 500 - 0.3) / 0.7, home = min(1, max(0, t - 540) / 420);
+    if (t < 500) return { across: there * out ** PREY.steep, up: PREY.up * ease(out, 0, 0.8) + leap(out, 0, 1, PREY.arc), tall: 1 - 0.22 * swell(t, 0, 120, 200) + 0.08 * swell(out, 0, 0.4, 1), wide: 1 + 0.12 * swell(t, 0, 120, 200), attack: ease(out, 0, 0.45) };
+    return { across: there * (1 - home) ** PREY.steep, up: PREY.up * (1 - ease(home, 0.2, 1)) + leap(home, 0, 1, PREY.arc), attack: 1 - ease(home, 0.3, 0.9), tall: 1 - 0.14 * swell(t, 930, 962, 1000), wide: 1 + 0.1 * swell(t, 930, 962, 1000) };
+  },
+};
+
 /** SCP-939 after a turn that was quiet (2026-12-24): it finds nobody. Its ears are up, its head goes from side to side, and it does nothing else. */
 export const SEARCHES = "searches";
 export const SEARCHES_MS = 1500;
@@ -441,20 +462,20 @@ export const STANCES = {
   // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
   empty: ofItsBody,
 
-  // ---- each place behind the first in the spiders' line (2026-12-23; shares.ts `lineUp`): how far back it is drawn (`farBack`).
-  behind_1: ofItsBody, behind_2: ofItsBody, behind_3: ofItsBody, behind_4: ofItsBody,
+  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`).
+  back_rank: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
 export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
 /** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut or folded up till it opens (scp_3125.ts). */
-export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" || so === "folded" || so === "empty";
+export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" || so === "folded" || so === "empty" || so === "back_rank";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting)_\d$/.test(so);
+/** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "back_rank" || /^(key|lit|mem|eye|net|loud|pose|arm|sting)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -464,14 +485,11 @@ export const memoryOn = (held: number | undefined): readonly Stance[] => ([1, 2,
 export const eyesShut = (finds: number): readonly Stance[] => ([1, 2] as const).filter((n) => n > finds).map((n) => `eye_${n}` as const);
 /** SCP-106's arm in the wall while he is behind a card, as a word of his art key. */
 export const inWall = (behind: unknown): readonly Stance[] => (behind === undefined ? [] : ["in_wall"]);
-/** The place `nth` in the spiders' line as a word of its art key: none for the first, who stands in front. */
-export const inLine = (nth: number): readonly Stance[] => (nth === 0 ? [] : [(["behind_1", "behind_2", "behind_3", "behind_4"] as const)[Math.min(nth, 4) - 1]!]);
 /**
- * How far back a thing stands, in its own heights: the 3D stage draws by depth and not by order, so each place in the line
- * is clear behind all of the one before it, and before the star (theatre.tsx).
+ * How far back a thing stands, in its own heights: the 3D stage draws by depth and not by order, so the spiders' back rank
+ * is clear behind all of the front one, and before the star (theatre.tsx).
  */
-const BACK: Readonly<Partial<Record<Stance, number>>> = { behind_1: 1.4, behind_2: 3.1, behind_3: 5.1, behind_4: 7.2 };
-export const farBack = (so: Stance): number => BACK[so] ?? 0;
+export const farBack = (so: Stance): number => (so === "back_rank" ? 1.4 : 0);
 /**
  * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
  * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before
@@ -571,7 +589,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

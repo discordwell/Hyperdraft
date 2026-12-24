@@ -86,6 +86,9 @@ export const flights = (lands: readonly number[], t: number, first: number, next
 /** He is in his new place after this (ms), as the line makes room. */
 const YIELDS = 380;
 
+/** A place along one who lies on the page beside the stage: where on the stage (px), and half as thick as he is there, in cells of his own. */
+export type Lain = readonly [x: number, y: number, r: number];
+
 /** One with nothing of his own stands in for the fight that has no boss. */
 export class Boss {
   protected who: FigureId | null = null;
@@ -149,6 +152,9 @@ export class Boss {
   }
   /** What of his the page drew beside the stage goes down with him from now on, and is drawn here (../adder.tsx `NeckOf`). */
   hasNeck(): boolean { return false; }
+  /** He comes in by what the page draws of him beside the stage, and does not know yet how that lies; and he is told: from his end on, on the stage. */
+  asksHowHeLies(): boolean { return false; }
+  toldHowHeLies(_line: readonly Lain[]) {}
   moving(now: number): boolean { return onWay(this.aside, now) || (this.fell !== null && now < this.fell.t0+this.falls); }
 
   /** His picture with what he has on him now. */
