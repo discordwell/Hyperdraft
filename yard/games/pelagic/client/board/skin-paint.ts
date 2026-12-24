@@ -139,7 +139,8 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   f.addColorStop(1, L.head);
   g.fillStyle = f;
   if (yet) {
-    g.globalAlpha = alpha * 0.5;
+    g.fillStyle = L.tail;
+    g.globalAlpha = alpha * 0.55;
     g.fill(body);
     g.globalAlpha = alpha;
     g.setLineDash([15, 11]);

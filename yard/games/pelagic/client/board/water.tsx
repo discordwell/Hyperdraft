@@ -54,7 +54,7 @@ import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import { cornerRoom } from "../frame.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, reachX, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -1267,7 +1267,7 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
   const [on, mark0] = [...marks].find(([n]) => n >= turn) ?? [];
   const does = on === undefined || mark0 === undefined ? "" : `It ${DOES[mark0] ?? ""} on turn ${on}. `;
   const then = b.hard.get(turn + 1);
-  const next = then === undefined ? "" : then === 0 ? "Nothing strikes then. " : "It strikes so, if you end this turn as it is. ";
+  const next = then === undefined ? "" : then === 0 ? "Nothing strikes then. " : "What strikes then, as this turn stands. ";
   const tip = useTip({ title: then === undefined ? `Turn ${turn}` : "Next turn", line: last === null ? "" : `${next}${does}${turn >= last ? "It is in its frenzy." : `Its frenzy begins on turn ${last}${v.sooner ? " at the latest" : ""}.`}` }, { page: THING.term(TERM.stages) });
   const row = useRef<HTMLSpanElement>(null);
   // A finger's tap opens its words, and they stay.
@@ -1327,11 +1327,12 @@ function NextNumbers(props: { readonly board: Board; readonly u: Measure; readon
   const on = useSyncExternalStore(live.subscribe, live.glancing, live.glancing);
   if (!on || b.playing) return null;
   const from = { hunter: b.hunter, lanes: b.next };
+  const tag = (w: LaneWay): Pin => { const p = tagOf(from, u, w); return on !== "end" ? p : along(w.way, reachX(w.way, p.x - 118)); };
   return (
     <>
       {on !== "end" && <style>{GLANCE}</style>}
       {[...nextWays(b, homes(b, u), u).values()].map((w) => (
-        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tagOf(from, u, w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
+        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tag(w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
           {w.lane.hidden ? <Glyph name="hidden" size={props.size} /> : w.lane.amount}
           {marksOf(w.lane).map((g) => <Glyph key={g} name={g} size={Math.round(props.size * 0.86)} />)}
         </span>
