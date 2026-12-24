@@ -5,15 +5,13 @@ import { P, random } from './palette.ts';
 // The eyes are the datum on all nine heads. Each head can turn independently
 // of the collar and the shoulder line.
 export function human(p: Object3D, who: string, variant = false, eyesClosed = false) {
-  const scuff = who === 'scuff', old = who === 'wheels', dealer = who === 'velvet';
-  const skin = !dealer && !old && variant ? P.skin : P.face;
+  const scuff = who === 'scuff', old = who === 'wheels';
+  const skin = !old && variant ? P.skin : P.face;
   const hair = old ? P.silver : P.hair;
-  if (dealer || scuff) {
-    // A high cheekbone falls away into a long jaw. Velvet has a finer
-    // chin, Scuff the stronger angle at the back of the jaw.
-    const jaw = dealer ? 4.08 : 4.84;
+  if (scuff) {
+    // A high cheekbone falls away into a long jaw.
     loft(p, skin, [[-7.65, 1.16, 1.48, 0, 4.14], [-7.16, 2.36, 2.92, 0, 2.85],
-      [-5.3, jaw, 5.15, 0, .68], [-3.24, 5.33, 5.89, 0, .14], [-1.48, 6.18, 6.4],
+      [-5.3, 4.84, 5.15, 0, .68], [-3.24, 5.33, 5.89, 0, .14], [-1.48, 6.18, 6.4],
       [.2, 6.13, 6.01], [2, 6.21, 6.32], [5, 6.12, 6.19], [7.6, 4, 4], [8.7, 1, 1]], .98);
   } else loft(p, skin, [[-7.1, 2, 2, 0, 3.7], [-6.6, 3, 3.6, 0, 2.1], [-4.7, 5.15, 5.1, 0, .4],
     [-1.6, 6.35, 6.35], [.35, 6.25, 5.98], [2.1, 6.5, 6.6], [5, 6, 6.15], [7.4, 4, 4], [8.4, 1, 1]], .86);
@@ -22,7 +20,7 @@ export function human(p: Object3D, who: string, variant = false, eyesClosed = fa
     egg(p, P.scar, 6.6*s, -1.3, .85, .48, 1, .43);
     const eye = group(p, 2.68*s, .03, 5.73); eye.rotation.y = .34*s;
     if (eyesClosed) {
-      eye.position.z-=(scuff && s>0) || (dealer && s<0) ? 1.06 : .34;
+      eye.position.z-=scuff && s>0 ? 1.06 : .34;
       egg(eye,skin,0,-.08,.24,1.94,.79,.56,.1*s);
       cord(eye,P.deep,[[-1.75*s,-.21,.55],[0,-.42,.84],[1.47*s,-.28,.75],[2.07*s,-.05,.49]],.13);
     } else {
@@ -32,14 +30,10 @@ export function human(p: Object3D, who: string, variant = false, eyesClosed = fa
       egg(eye, P.ice, scuff ? .51 : -.06, .14, .68, .14);
       rod(eye, P.deep, [-s*1.42, .03, .55], [s*1.45, .47, .52], .16, .22);
     }
-    if (dealer || scuff) {
+    if (scuff) {
       const arch: Pt = [s*.69, 1.36, .61];
-      rod(eye, hair, [-s*1.59, 1.06, .48], arch, dealer ? .15 : .21, .17);
+      rod(eye, hair, [-s*1.59, 1.06, .48], arch, .21, .17);
       rod(eye, hair, arch, [s*2.13, .96, .02], .17, .047);
-      if (dealer && !eyesClosed) {
-        rod(eye, P.deep, [s*1.27, .33, .53], [s*2.05, .53, .33], .19, .035);
-        cord(eye, P.lip, [[-s*1.32, -.61, .33], [s*.3, -.98, .46], [s*1.64, -.61, .13]], .13);
-      }
     } else cord(eye, hair, [[-s*1.67, .8, .53], [s*.6, 1.59, .54], [s*2.1, 1.5, 0]], old ? .31 : .36);
     if (!scuff) cord(eye, P.scar, [[-s*1.24, -.78, .45], [s*.36, -1.24, .62], [s*1.67, -.93, .21]], .13);
     if (old) {
@@ -47,13 +41,13 @@ export function human(p: Object3D, who: string, variant = false, eyesClosed = fa
       rod(p, P.hide, [s*1.62, -3, 5.94], [s*2.65, -5, 5.11], .12, .06);
     }
   }
-  if (scuff || dealer) {
+  if (scuff) {
     loft(p, skin, [[-3.48,.61,.47,0,6.11],[-2.98,.95,1.12,0,6.37],[.05,.58,.54,0,6],[1.39,.67,.29,0,6.03]], .94);
     for (const s of both) {
       egg(p, P.hide, s*.61, -3.22, 6.81, .28, .13, .18);
-      rod(p, P.lip, [s*.55,-4.57,6.11], [s*2.07,-4.92,5.54], dealer ? .31 : .19, .082);
+      rod(p, P.lip, [s*.55,-4.57,6.11], [s*2.07,-4.92,5.54], .19, .082);
     }
-    egg(p, dealer ? P.scar : P.skin, 0, -5.26, 5.89, dealer ? 1.69 : 1.43, dealer ? .42 : .34, .38);
+    egg(p, P.skin, 0, -5.26, 5.89, 1.43, .34, .38);
     cord(p, P.lip, [[-1.96,-4.91,5.6],[0,-4.94,6.21],[1.96,-4.84,5.6]], .15);
   } else {
     loft(p, skin, [[-3.1, 1, .62, 0, 6], [-2.49, 1.13, 1.32, 0, 6.23], [.12, .7, .57, 0, 6], [1.44, .93, .44, 0, 6.13]], .83);
@@ -66,25 +60,6 @@ export function human(p: Object3D, who: string, variant = false, eyesClosed = fa
     for (let i = 0; i<9; i++) egg(p, P.scar, -2.34-i*.33, -1.4+Math.sin(i*2.1)*.33, 6.16-.22*i, .105);
   }
   egg(p, hair, 0, 3.91, -1.98, 7.36, 6.15, 6.85);
-  if (dealer) {
-    // Chin-length bob, blunt at the nape, parted high on her left.
-    loft(p, hair, [[-6.3,6.47,3.15,0,-4],[-3,7.17,4.3,0,-3.65],[3,7.51,5.2,0,-3],
-      [7,6,5.5,0,-1.9],[9.6,3,3,0,-1.43]], .91, .025);
-    for (const s of both) {
-      const tip = s < 0 ? -8.4 : -5.9;
-      loft(p,hair,[[tip,.52,1.15,s*5.86,2.24],[tip+.95,1.33,3.91,s*6.12,.68],
-        [-2,1.48,4.5,s*6.17,.39],[3,1.68,4.81,s*5.91,.64],[7,2.67,4.54,s*3.62,.61],
-        [9.65,1.92,2.41,s*1.38,0]],.85,.024);
-      for (let j=0; j<3; j++) cord(p, P.silk, [[s*3,8.54,2-j],[s*6.95,4,3-j*1.5],
-        [s*7.39,-1,2.52-j*1.51],[s*6.62,tip+1.2,2-j]], .095);
-    }
-    // Sweep the fringe in overlapping arcs, keeping both eyes in view.
-    for (let j=0; j<5; j++) loft(p, hair, [[-1.4+j*.66,.12,.17,-5.59-j*.29,4.66-j*.81],
-      [1.74+j*.68,.93,.68,-4.02-j*.42,5.27-j*.55],[3.46+j*.81,2.22,1.02,-1.34-j*.54,6.03-j*.61],
-      [6.21+j*.64,2.62,1.52,1.17-j*.55,4.82-j*.64],[9.18+j*.16,1.41,1.32,1.55-j*.23,1.52-j*.41]], .92);
-    loft(p,hair,[[.45,.32,.21,5.67,4.05],[3.62,1.61,1,4.46,4.95],[7.47,1.82,1.33,3.71,3.43],[9.42,.81,1.02,1.85,1.41]]);
-    return;
-  }
   // Combed locks, with a broken fringe and windblown tie for Scuff.
   const r = random(116);
   for (let i = 0; i<23; i++) {
