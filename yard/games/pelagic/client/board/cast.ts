@@ -213,7 +213,9 @@ function overRoof(a: Made, x: number, y: number, face: boolean): number {
     // What cannot come so far up is not looked at more closely; of what bends as it moves nobody knows that.
     if (version === 0 && reach.copy(geometry.boundingSphere!.center).applyMatrix4(matrixWorld).y + geometry.boundingSphere!.radius * matrixWorld.getMaxScaleOnAxis() < y + most) return;
     const e = matrixWorld.elements;
-    for (let i = 0; i < count * itemSize; i += 2 * itemSize) {
+    // A few hundred of its corners tell it as well as all do, and this is asked in every frame.
+    const step = Math.max(2, Math.floor(count / SOME)) * itemSize;
+    for (let i = 0; i < count * itemSize; i += step) {
       const [px, py, pz] = [array[i]!, array[i + 1]!, array[i + 2]!];
       const up = e[1]! * px + e[5]! * py + e[9]! * pz + e[13]! - y;
       if (up > most) most = Math.max(most, up - ROOF.slope * Math.max(0, x - (e[0]! * px + e[4]! * py + e[8]! * pz + e[12]!)));
@@ -222,6 +224,7 @@ function overRoof(a: Made, x: number, y: number, face: boolean): number {
   return most;
 }
 const reach = new T.Vector3();
+const SOME = 300;
 
 /** Its arm goes down the way of its strike, out of where it hangs; the one that hangs there is not drawn meanwhile. Null brings it in. */
 function reachOut(a: Made, out: Out | undefined, m: Measure): void {
