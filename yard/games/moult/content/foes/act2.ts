@@ -118,11 +118,11 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "cooks", at: 8, per: 10, eats: 41 }], grows: { ladle: 3, cleaver: 4, skewers: 2, lunge: 2 },
   }),
   beast("upholsterer", "The Upholsterer", {
-    acts, hp: 560, role: "boss",
+    acts, hp: 530, role: "boss",
     // Much, little and what is between: neither no Shell nor all of it does for the three.
-    moves: [move("cuts", "Cuts a piece", "knife", strikes(9, 2), does("names", 18)), move("folds", "Folds it round you", "hook", strikes(7, 3), does("names", 6)), move("tacks", "Tacks it down", "bite", strikes(5, 5), does("names", 12))],
-    lunge: move("lunge", "Pins you", "bite", strikes(6, 4), does("names", 12)),
-    rules: [{ is: "measures" }], grows: { cuts: 3, folds: 2, tacks: 2, lunge: 2 },
+    moves: [move("cuts", "Cuts a piece", "knife", strikes(8, 2), does("names", 14)), move("folds", "Folds it round you", "hook", strikes(5, 3), does("names", 4)), move("tacks", "Tacks it down", "bite", strikes(4, 5), does("names", 10))],
+    lunge: move("lunge", "Pins you", "bite", strikes(5, 4), does("names", 10)),
+    rules: [{ is: "measures" }], grows: { cuts: 2, folds: 2, tacks: 1, lunge: 1 },
   }),
 ];
 

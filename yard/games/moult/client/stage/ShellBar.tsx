@@ -158,9 +158,10 @@ function Named(props: { readonly n: number; readonly has: number; readonly on: R
   const { n, has, on, tall } = props, at = on.at(n), top = at.line * (tall + GAP), x = props.x(at) - GAP / 2;
   return (
     <>
-      {on.between(Math.min(n, has), Math.max(n, has)).map((s, k) => <span key={k} data-misfit="" style={{ position: "absolute", ...props.box(s), boxSizing: "border-box", background: `repeating-linear-gradient(135deg, ${INK.red} 0 2.5px, transparent 2.5px 7px)`, border: `1.3px solid ${INK.red}` }} />)}
-      <span data-named={n} style={{ position: "absolute", left: x - 2.5, top: top - 4, width: 5, height: tall + 8, boxSizing: "border-box", background: INK.green, border: `1px solid ${INK.flake}` }} />
-      <span className="display" style={{ position: "absolute", left: x, top: top - 15, transform: "translateX(-50%)", padding: "0 5px", borderRadius: "9px 2px 9px 2px", background: INK.green, border: `1px solid ${INK.flake}`, color: "#f4ead2", fontSize: 14, lineHeight: "15px" }}>{n}</span>
+      {on.between(Math.min(n, has), Math.max(n, has)).map((s, k) => <span key={k} data-misfit="" style={{ position: "absolute", ...props.box(s), boxSizing: "border-box", background: `repeating-linear-gradient(135deg, ${INK.hornDark} 0 2.5px, transparent 2.5px 7px)`, border: `1.3px solid ${INK.hornDark}` }} />)}
+      <span data-named={n} style={{ position: "absolute", left: x - 2.5, top: top - 4, width: 5, height: tall + 8, boxSizing: "border-box", background: INK.chafer, border: `1px solid ${INK.flake}` }} />
+      {/* The number hangs from it into the bar's other line, where there is mostly nothing: over it stands what is left of her Shell. */}
+      <span style={{ position: "absolute", left: x, top: at.line === 0 ? tall + GAP : top - GAP - tall, transform: "translateX(-50%)", display: "grid", placeItems: "center", height: tall, minWidth: tall + 3, borderRadius: "9px 2px 9px 2px", background: INK.chafer, border: `1px solid ${INK.flake}`, boxSizing: "border-box", color: INK.flake, fontSize: tall - 4, fontWeight: 700, lineHeight: 1 }}>{n}</span>
     </>
   );
 }

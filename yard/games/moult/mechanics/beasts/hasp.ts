@@ -324,7 +324,7 @@ export const HASP: Table<HaspRule> = {
       say(a, off === 0 ? "fits" : "misfit", off, off === 0 ? "It fits." : null);
       if (off > 0) loseHp(a.es, PLAYER, off, { src: "enemy", enemy: a.e.uid });
     },
-    marks: (a) => (a.mine.in ? [{ id: "named", name: "Shell she wants", n: a.mine.n, says: `Have ${a.mine.n} Shell on as this turn ends. As you stand you lose ${Math.abs(a.es.enc.player.block - a.mine.n)} health.` }] : []),
+    marks: (a) => (a.mine.in ? [{ id: "named", name: "Shell she wants", n: a.mine.n, says: `Have ${a.mine.n} Shell on as this turn ends.` }] : []),
     // She has a turn to come nearer.
     worth: (a) => (a.mine.in ? -0.3 * Math.abs(a.es.enc.player.block - a.mine.n) : 0),
   },
