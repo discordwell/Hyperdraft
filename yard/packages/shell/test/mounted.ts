@@ -7,12 +7,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, vi } from "vitest";
 
+/** What the page's elements ask of it: what was given the focus last. */
+type Page = { readonly body: Knot; readonly held: { by: Knot | null } };
+
 class Knot {
   parentNode: Knot | null = null;
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
   readonly dataset: Record<string, string> = {};
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;
@@ -61,10 +64,16 @@ class Knot {
   get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
   all(): Knot[] { return this.nodeType === 1 ? [this, ...this.childNodes.flatMap((k) => k.all())] : []; }
-  /** Of what a page asks for by a selector, a class alone (`.card-window`). */
-  querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
+  /** Of what a page asks for by a selector: a class alone (`.card-window`), or what `matches` knows. */
+  querySelector(what: string): Knot | null { return this.all().slice(1).find((k) => (what.startsWith(".") ? (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1)) : k.matches(what))) ?? null; }
   querySelectorAll() { return []; }
-  focus() {}
+  /** Nothing inert takes the focus, and nothing that is not on the page. */
+  focus() {
+    const { body, held } = this.ownerDocument as Page;
+    if (held.by === this || !body.contains(this) || this.closest("[inert]") !== null) return;
+    held.by = this;
+    for (const on of [...(body.hears.get("focusin") ?? [])]) on({ type: "focusin", target: this, relatedTarget: null, bubbles: true, preventDefault() {}, stopPropagation() {} });
+  }
   scrollIntoView() {}
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
@@ -102,7 +111,10 @@ export async function mounted(node: ReactNode) {
     },
     removeEventListener: (kind: string, on: (e: unknown) => void) => void hears.get(kind)?.delete(on),
   };
-  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
+  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), held: { by: null }, defaultView: win });
+  // What is taken off the page leaves the focus to the body, and nobody is told.
+  const focused = (): Knot => ((by) => (by !== null && body.contains(by) ? by : body))((doc as unknown as Page).held.by);
+  Object.defineProperty(doc, "activeElement", { get: focused });
   vi.stubGlobal("window", win);
   // A test that hears the page's keys itself has put its own there.
   if (!("addEventListener" in globalThis)) {
@@ -138,9 +150,18 @@ export async function mounted(node: ReactNode) {
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
-    focus: (attr: string, value: string) => fire("focusin", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null),
-    /** It moves, over that element. */
-    moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    focus: (attr: string, value: string) => act(async () => body.all().find((k) => k.attrs.get(attr) === value)?.focus()),
+    /** The elements round what has the focus, the innermost first, by this attribute; none where nothing has it. */
+    focused: (attr: string): readonly string[] => {
+      const all: string[] = [];
+      for (let k: Knot | null = focused(); k !== null && k !== body; k = k.parentNode) if (k.attrs.has(attr)) all.push(k.attrs.get(attr)!);
+      return all;
+    },
+    /** It moves, over that element: whoever listens on the page's window hears it first, and the element the same move, before anything is drawn anew. */
+    moves: (attr: string, value: string, how: object) => act(async () => {
+      for (const on of [...(hears.get("pointermove") ?? [])]) on({ type: "pointermove", ...how });
+      await fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how);
+    }),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */

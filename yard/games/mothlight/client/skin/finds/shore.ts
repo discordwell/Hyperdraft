@@ -1,4 +1,4 @@
-// What lies on the shore, one of these at a time: the bodies of ../../relic-art/, the plainer half of them.
+// What lies on the shore, one of these at a time: the plainer half of them.
 
 import * as THREE from "three";
 import type { Build, Finish, Paint } from "../foes/kit.ts";

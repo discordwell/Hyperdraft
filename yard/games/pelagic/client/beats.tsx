@@ -21,6 +21,7 @@ import { comingOf, loomsMs } from "./looms.ts";
 import type { LoomSound } from "../audio/cues.ts";
 import type { Heft, Turn } from "./blow.ts";
 import { RUSH, closing, feltMs, force, hadOf, heardComing, heardGoing, heardLanding, heardOnGuard, heardOnHer, heardUnder, heft, lastOf, rowOf, throughMs, weighs, windMs } from "./blow.ts";
+import { DRAWN } from "./dealt.tsx";
 import { blowOf, clashes } from "./strikes.ts";
 import { turnedIn } from "./turned.ts";
 import type { Works } from "./works.ts";
@@ -824,6 +825,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // Nor with one nobody let go, that joins out of her hand or the spent pile: it is seen to come itself. Regression (the
         // film of 2026-12-23, "a wrong card hangs over Maren"): that card flew after its follower for as long as it swam.
         if (z === ZONE.floor) return i === left ? [stays(e.card as number)] : [];
+        if (a === ZONE.draw && z === ZONE.hand) return [{ beat: "card", uid: e.card as number, from: ZONE.comes, to: z, ms: DRAWN.flies, gap: DRAWN.apart, turns: true }];
         return a === null || z === null || a === z ? [] : [{ beat: "card", uid: e.card as number, from: a, to: z }];
       }
       case "mech":

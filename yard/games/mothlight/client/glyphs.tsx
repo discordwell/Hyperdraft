@@ -57,6 +57,7 @@ export const glyphs: GlyphSet = {
   relic: { svg: line("M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1Z"), title: "Relic" },
   left: { svg: line("M4 18c4-1 7-5 9-10M13 8l-4 1M13 8l1 4M17 4v16"), title: "Left behind" },
   waits: { svg: line("M8 7a2.5 2.5 0 1 0 .01 0M5 20v-5a3 3 0 0 1 6 0v5M16 7a2.5 2.5 0 1 0 .01 0M13 20v-5a3 3 0 0 1 6 0v5"), title: "Waiting" },
+  "goes-under": { svg: line("M12 2.500v11.500M7 9.500l5 5 5-5M3 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"), title: "Falls first" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
   // A foe's own rule, on its plate (mechanics/foes.ts): each named by the rule.
   "foe-guard": { svg: line("M12 3L19 6v6c0 4-3 7-7 9-4-2-7-5-7-9V6ZM7.5 12h8M12.5 9l3 3-3 3"), title: "Guard" },

@@ -12,6 +12,7 @@ import { makeShow } from "./show.ts";
 import { makePip } from "./pip.ts";
 import { DOING } from "./places.ts";
 import { DARKS } from "./scenes/darks.ts";
+import { drawSpoils } from "./spoils.ts";
 import { choices } from "../../content/road.ts";
 
 const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0, ...more });
@@ -36,8 +37,8 @@ const STILLS: Readonly<Record<string, Still>> = {
     stands: [stand("hero", "hero", 2, -0.05, 2.7)],
   },
 };
-/** Drawn each in a way of its own: Pip alone, and the first picture of the opening (aloft.ts). */
-const OTHERS: Readonly<Record<string, (canvas: HTMLCanvasElement) => string>> = { pip: drawPip, harbour: drawAloft };
+/** Drawn each in a way of its own: Pip alone, the first picture of the opening (aloft.ts), and what a fight pays. */
+const OTHERS: Readonly<Record<string, (canvas: HTMLCanvasElement) => string>> = { pip: drawPip, harbour: drawAloft, spoils: drawSpoils };
 /** What stands in the dark water, each before an answer is given, for its page in the wiki (../../wiki/events.ts); a wreck as it lies in the first act. */
 const PLACES = Object.keys(DARKS).map((id) => `dark-${id}`), ACTS: Readonly<Record<string, number>> = Object.fromEntries(choices.map((c) => [c.id, c.act]));
 const placeStill = (id: string): Still => ({ act: ACTS[id] ?? 1, beacons: (ACTS[id] ?? 1) - 1, ground: -1.35, stands: [stand("hero", "hero", -2.75, 0, 2.1)], lights: { flame: 3, within: { place: `dark:${id}`, way: 2 }, doing: DOING } });
@@ -76,6 +77,8 @@ function drawPip(canvas: HTMLCanvasElement) {
   return flat.toDataURL("image/webp", 0.86);
 }
 
+/** The lanterns and the finds. */
+export { drawPortrait, portraits } from "./portraits.ts";
 /** The paintings of the road, and those who stand in them: figures.ts draws each. */
 export { WHOLE, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 export { paintings, picture } from "../road/skin/pictures/index.ts";

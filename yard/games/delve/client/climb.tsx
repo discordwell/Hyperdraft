@@ -5,6 +5,10 @@
 // down as the shaft goes. The page is whole from the first frame, over the way there, and a page that comes from anywhere but
 // the fight is at rest.
 //
+// A won run's page climbs the same way since 2026-12-24, out of the King's hall and up to her lit house (as asked: "by the same
+// way as after a lost run and no longer than it ... no crowd, no confetti, no new words"). What is heard of the win is heard
+// once she is up.
+//
 // 2026-12-23, as asked: "A press on one of the three buttons during the climb does what the button says, at once; a press
 // anywhere else ends the climb at the top. No second press for anybody." The buttons stand still at the foot (views.tsx
 // `Ending`), outside what climbs, and the press that ends it goes on to what it was made on. "The climb is heard: her steps
@@ -49,13 +53,13 @@ const highOf = (f: Frame, form: "desk" | "phone"): number => Math.round((f.h * H
 const shaftPicture = (f: Frame, dug: Dug, high: number): Picture => ({ region: "climb", of: JSON.stringify([f, dug, high]), parts: () => climbUp(f, dug, high) });
 /** The pictures a climb goes by, asked for under the fight it begins in; none where the page will be at the top at once. */
 let ahead: readonly Picture[] = [];
-/** Paints the run's last page while the last turn of its last fight is still played: its dig, and the shaft a lost run's page climbs. */
+/** Paints the run's last page while the last turn of its last fight is still played: its dig, and the shaft it climbs. */
 export function useEndingAhead(measure: DigMeasure | null, dug: Dug | null, form: "desk" | "phone"): void {
   const lively = useLively(), { speed } = useSnap().shell.settings;
   useEffect(() => {
     if (measure === null || dug === null) return;
     const dig = pictured(measure.frame, dug);
-    ahead = lively && PACE[speed] > 0 && !dug.won && dug.hollows.length > 0 ? [dig, shaftPicture(measure.frame, dug, highOf(measure.frame, form))] : [];
+    ahead = lively && PACE[speed] > 0 && dug.hollows.length > 0 ? [dig, shaftPicture(measure.frame, dug, highOf(measure.frame, form))] : [];
     for (const p of [dig, ...ahead.slice(1)]) paintAhead(p);
   });
 }
@@ -106,7 +110,7 @@ html[data-turn-from="fight"][data-turn-to="ending"]::view-transition-old(root) {
   return { ms, css, shaft, picture: shaftPicture(f, dug, high), grass, heard: heard.sort((a, b) => a.at - b.at) };
 }
 
-/** The climb of the page now drawn, or null where it is at rest: a won run's, one with motion off or at Instant, one that comes from anywhere but its fight, and once it has got there or a press has ended it. */
+/** The climb of the page now drawn, or null where it is at rest: one with motion off or at Instant, one that comes from anywhere but its fight, and once it has got there or a press has ended it. */
 export function useClimb(dug: Dug | null, measure: DigMeasure | null, box: DesignBox, body: Size & { readonly top: number }): { readonly way: Way; readonly over: boolean } | null {
   const { speed } = useSnap().shell.settings, form = box.form ?? "desk";
   const [way] = useState(() => {
@@ -132,7 +136,7 @@ export function useClimb(dug: Dug | null, measure: DigMeasure | null, box: Desig
     };
   }, [way, over]);
   useLayoutEffect(() => {
-    if (way !== null) climbs(over ? "up" : "under");
+    if (way !== null) climbs(over ? "up" : "under", dug?.won === true);
   }, [way, over]);
   useLayoutEffect(() => () => climbs(null), []);
   return way === null ? null : { way, over };

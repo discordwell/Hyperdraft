@@ -66,6 +66,8 @@ export type CardInstance = {
 export type ForcedRoll =
   /** A shuffle's result, top of the new draw pile first. Must be a permutation of the shuffled cards. */
   | { readonly forced: "order"; readonly uids: readonly CardUid[] }
+  /** These first in this order, as many of them as are in the pile, and the rest as rolled: how a sample lays the cards nobody has seen (engine/public-sample.ts). */
+  | { readonly forced: "first"; readonly uids: readonly CardUid[] }
   /** A pattern's random pick. */
   | { readonly forced: "pick"; readonly action: ActionId }
   /** Any other roll: the index it lands on. */
@@ -595,6 +597,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
+  readonly sweeps?: 1 | 2;
   /**
    * It is read in the hands of somebody who plays it at you (ops/playsYours.ts): nobody is about to attack him, so what
    * counts blows to come counts none, `dealt` is what this card's own hits have dealt you so far, and `grit` the Grit of

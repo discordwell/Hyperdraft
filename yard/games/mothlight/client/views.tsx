@@ -11,7 +11,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Does } from "./skin/light.ts";
-import { AHEAD, AT, DEED, DOES, HOLDS, PACE, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, AT, DEED, DOES, HOLDS, PACE, PAID, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -31,6 +31,7 @@ import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
+import { phoneCoast } from "./phone/chart.tsx";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
@@ -39,7 +40,10 @@ import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
+import { coastOf } from "./road/chart.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
+import { wideOf } from "./road/place.tsx";
+import { useReliefAhead } from "./road/relief.tsx";
 import { LightString, Quay } from "./string.tsx";
 import { HERO, encounterOf, enemyId, foesOn, layoutOf, tellerOf, topOf, weightOf } from "./table.tsx";
 
@@ -48,6 +52,13 @@ type Props = ViewProps<Shape>;
 const pageObs = (m: Model) => m.shown ?? m.obs;
 
 type Dressed = Props & { readonly dress: Dress | null };
+
+/** The sea under the act's chart is made while another page is looked at. */
+function ChartAhead({ box, run: { act, map }, road }: { readonly box: DesignBox; readonly run: Observation["run"]; readonly road: MothObs["road"] }) {
+  const { w, h } = box.size;
+  useReliefAhead(`${act}-${road.drawn.seed}-${w}-${h}`, () => (box.form === "phone" ? phoneCoast(map!, road.drawn, act, box) : coastOf(map!, road.drawn, act, wideOf(box))).coast);
+  return null;
+}
 
 /** What is over every page of a run and beside it: the string of lights, and Pip's boat with what is owned in it. */
 function Bar({ box, model, send }: Dressed) {
@@ -60,6 +71,7 @@ function Bar({ box, model, send }: Dressed) {
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>
+      {o.run.map !== undefined && <ChartAhead box={box} run={o.run} road={o.road} />}
       <LightString box={box} o={kept} />
       <Boat box={box} send={send} gold={gold} health={{ hp, most }} />
     </>
@@ -150,7 +162,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,
-    scenery: inHand(o),
+    scenery: { ...inHand(o), ...(m.paid === null ? {} : { [PAID]: `${m.paid.gold} ${m.paid.health}` }) },
   };
 }
 

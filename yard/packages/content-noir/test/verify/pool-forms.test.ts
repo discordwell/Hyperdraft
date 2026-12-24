@@ -153,7 +153,7 @@ describe("F3: your Block as a count", () => {
 
   it("Stiff-Arm deals your Block, and the hand shows the number; with none it says what it waits on", () => {
     const s = start(g, { case: "forms_post", deck: deck("f3_stiff_arm") });
-    expect(handText(g, block(s, 7), 1)).toBe("Deal 7 damage (equal to your Block).");
+    expect(handText(g, block(s, 7), 1)).toBe("Deal 7 damage.");
     expect(hp(play(g, block(s, 7), 1, 1))).toEqual([[1, 193]]);
     expect(handText(g, s, 1)).toBe("Deal damage equal to your Block.");
   });
@@ -161,7 +161,7 @@ describe("F3: your Block as a count", () => {
   // The doubled pool's review (2026-12-20): with 5 Grit and no Block the hand read its words and the play dealt 5.
   it("Stiff-Arm at 0 Block still hits for your Grit, and the hand shows that number", () => {
     const s = edit(start(g, { case: "forms_post", deck: deck("f3_stiff_arm") }), (c) => void (enc(c).player.statuses.grit = 5));
-    expect(handText(g, s, 1)).toBe("Deal 5 damage (equal to your Block).");
+    expect(handText(g, s, 1)).toBe("Deal 5 damage.");
     expect(hp(play(g, s, 1, 1))).toEqual([[1, 195]]);
   });
 
@@ -442,6 +442,6 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
       const without = drunk(start(g, { case: "forms_post", deck: deck("needle_beer") }), d);
       expect(handText(g, booth(["needle_beer"], [], d), 1), `Drunk ${d}`).toBe(handText(g, without, 1));
     }
-    expect(handText(g, booth(["needle_beer"], [], 2), 1)).toBe("Deal 4 damage 4 times (twice, and again for each Drunk you have). Drink.");
+    expect(handText(g, booth(["needle_beer"], [], 2), 1)).toBe("Deal 4 damage 4 times. Drink.");
   });
 });

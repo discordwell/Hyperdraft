@@ -302,10 +302,22 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
   return out;
 }
 
-/** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
+/** The cards that hush the others while he holds them and save up their Loud (`saves`; Hold It In, 2026-12-24), by id. */
+const savers = fact((content: Game["content"]): ReadonlySet<string> =>
+  new Set(Object.values(content.cards as Readonly<Record<string, CardDef>>).flatMap((c) => (c.type !== "junk" && cageOps(c.base.effect).some((o) => o.ev === "saves") ? [c.id as string] : []))),
+);
+
+/** Those of them in his hand. */
+function savingNow(es: Pick<EncSim, "game" | "run" | "enc">): readonly number[] {
+  const by = savers(es.game.content);
+  return es.enc.piles.hand.flatMap(({ uid }) => (by.has(es.run.deck[uid]?.card ?? "") ? [uid] : []));
+}
+
+/** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, who asks nothing in this room, and which cards in his hand hush the others. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
   const { plain, slips } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
+  const saving = savingNow(es);
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}), ...(saving.length === 0 ? {} : { saving }) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------
@@ -327,7 +339,7 @@ const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheRoom"];
 /** The cage's words that take a thing's move (section 9): the card is used up. */
-const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge"];
+const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge", "stampede"];
 
 /** The starter deck's cards, each at its base face. */
 function starterFaces(game: Game): CardFace[] {
@@ -360,8 +372,8 @@ export function undoBounds(game: Game): { readonly fright: number; readonly bars
  * every aimed card leads with `aimed`, and only aimed cards carry `AIMED_EVS`; no card lowers a thing's health but as
  * Fright (no core `damage`, `attack` or `loseHp` operation, no status that lowers health); every power and used-up card
  * carries `exhaust`; Put Up Bars, Duck and Hello, Everybody! are `kept`; every card that takes a thing's move and every
- * dare card is used up; no card may be played on one loose thing and not on another (13.5: the module's cash-ins pick
- * their own thing); no enemy move mends more nerve or cuts more bars a turn than section 9 allows, and none uses an
+ * dare card is used up; a card whose thing the cage picks is never aimed (13.5; that no card may take one loose thing and not another fell on 2026-12-24, as asked:
+ * what is picked up shows who takes it, and Switcheroo takes only who could run in); no enemy move mends more nerve or cuts more bars a turn than section 9 allows, and none uses an
  * enemy word A4 has not built (`BUILT_ENEMY_EVS`); no status of the game counts turns (ticks "never", or Starstruck's
  * one move). Each fault names its path.
  */
@@ -489,8 +501,8 @@ export function cageCheck(game: Game): readonly MechFault[] {
       const leads = first !== undefined && first.op === "mech" && first.id === CAGE && first.ev === "aimed" && first.target?.sel === "chosen";
       if (aimedWords.length > 0 && !leads) fault("card", at, `${def.name} is aimed at a thing (${aimedWords.map((o) => o.ev).join(", ")}) and does not lead with aimed`);
       for (const o of aimedWords) if (!o.aimed) fault("card", at, `${def.name}'s ${o.ev} has no target: a card without a target carries no ${o.ev}`);
-      // 13.5, G2: a word the cage picks its own thing for is never aimed, so no card is played on one loose thing and not another.
-      for (const o of cage) if (PICKED.includes(o.ev) && (o.aimed || leads)) fault("card", at, `${def.name} names a thing for ${o.ev}, whose thing the cage picks by a rule: a card that may be played on one loose thing and not on another (13.5)`);
+      // 13.5, G2: a word the cage picks its own thing for is never aimed.
+      for (const o of cage) if (PICKED.includes(o.ev) && (o.aimed || leads)) fault("card", at, `${def.name} names a thing for ${o.ev}, whose thing the cage picks by a rule: the thing it is aimed at would not be the one it is for (13.5)`);
       // The Loud number: one, last, the data's.
       const louds = cage.filter((o) => o.ev === "loud");
       const last = face.effect[face.effect.length - 1];

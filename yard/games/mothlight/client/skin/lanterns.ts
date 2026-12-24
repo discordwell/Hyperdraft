@@ -1,5 +1,4 @@
-// The eight lanterns a run is offered three of, as bodies: what ../relic-art/lanterns.ts draws flat, turned on a lathe and lit
-// from within. They come up out of the water one after another and burn on it (wares.ts says where and how brightly), each
+// The eight lanterns a run is offered three of, as bodies turned on a lathe and lit from within. They come up out of the water one after another and burn on it (wares.ts says where and how brightly), each
 // by a fire of its own that it is told by across the water: a spark, a flame, coals, a red glass, a lens that goes round.
 
 import * as THREE from "three";

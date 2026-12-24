@@ -1,6 +1,7 @@
 // Draws the pictures a run opens on (client/skin/stills.ts) to client/pictures/ and the cover to cover.webp, with Pip alone
 // for the pages and what the wiki shows (the acts' seas, the places in the dark water); and everyone who stands in a painting of the road (client/skin/figures.ts) to client/pictures/cast/, with
-// what each is made of in cast.json. Names draw no more than those: `cast` is all of the road's, `cast/names` one picture's.
+// what each is made of in cast.json. Every lantern and find goes to client/pictures/find/ (client/skin/portraits.ts). Names draw no more than those: `finds`
+// is all of these and `find/coat` one of them, `cast` is all of the road's, `cast/names` one picture's.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "../../packages/shell/node_modules/@playwright/test/index.mjs";
@@ -28,6 +29,9 @@ try {
     }, id);
     await save(join(here, id === "cover" ? "cover.webp" : `client/pictures/${id}.webp`), url);
   }
+  const finds = join(here, "client/pictures/find");
+  await mkdir(finds, { recursive: true });
+  for (const name of (await page.evaluate(() => Stills.portraits)).filter((n) => wanted("finds") || asked.includes(`find/${n}`))) await save(join(finds, `${name}.webp`), await page.evaluate((n) => Stills.drawPortrait(n), name));
   const folder = join(here, "client/pictures/cast"), list = join(here, "client/pictures/cast.json");
   const pictures = (await page.evaluate(() => Stills.paintings)).filter(([id]) => wanted("cast") || asked.includes(`cast/${id}`));
   // The parts of a foe that are met only inside it stand in no painting: the wiki alone shows them, in the light the whole foe has on the last page.

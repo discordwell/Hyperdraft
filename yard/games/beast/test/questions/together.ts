@@ -170,6 +170,20 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "hold-two": {
+    says: "no",
+    shows: "Two Hold It Ins hold back Hello, Loud 2. The first one played lands 2, Encore after it lands its own 3, and the second then lands 2, where it would land 7 if it had saved those.",
+    plays: [
+      {
+        setup: EYES([card("One", "hold_it_in"), card("Two", "hold_it_in"), card("Hello", "hello"), card("Encore", "encore"), ...rest(1)]),
+        script: [
+          ...plays("Hello"), now(...fright(says("hello", "scareLoose"), says("hello", "scareLoose"))),
+          ...plays("One"), now(...fright(says("hello", "scareLoose") + loud("hello"), says("hello", "scareLoose") + loud("hello"))),
+          ...plays("Encore", "Two"), now(...fright(says("hello", "scareLoose") + 2 * loud("hello") + loud("encore"), says("hello", "scareLoose") + 2 * loud("hello") + loud("encore"))),
+        ],
+      },
+    ],
+  },
   "hushed-fright": {
     says: "yes",
     shows: "Surprise! frightens its thing 6 and the other one 1. Quiet, it frightens its thing 5 and the other none, and Scream in the Dark frightens nobody.",
@@ -557,7 +571,7 @@ export const PROOFS: Proofs = {
   },
   "extra-card": {
     says: "fact",
-    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of Clipboard's two on the first turn, for one Quiet on Set! drew, and for the card out of the box. The hand Wait For It kept adds none.",
+    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of Clipboard's two on the first turn, for one Quiet on Set! drew, and for the card out of the box. The hand Wait For It kept adds none, and neither does the card SCP-738 hands back.",
     plays: ((): Play[] => {
       const by = (extra: number, first: readonly DeckEntry[], script: readonly Step[] = [], more: Partial<ExampleSetup> = {}): Play => ({
         setup: EYES([...first, card("Extra", "previously_on"), ...rest(8, "More")], more),
@@ -569,6 +583,10 @@ export const PROOFS: Proofs = {
         by(1, [card("Set", "quiet_set"), ...rest(3)], plays("Set")),
         by(1, [card("Box", "cardboard_box"), ...rest(4)], [...plays("Box"), choose("Rest1"), end()]),
         by(0, [card("Wait", "wait_for_it"), ...rest(4)], [...plays("Wait"), end()]),
+        {
+          setup: inRoom("wish", { Hands: 1, Gold: 2 })([...rest(4), card("Extra", "previously_on"), ...rest(8, "More")]),
+          script: [...plays("Rest1"), now({ check: "hand", is: ["Rest2", "Rest3", "Rest4", "Extra", "Rest1"] }), ...plays("Extra>Hands"), now(...thing(0, { fright: says("previously_on", "scare") }))],
+        },
       ];
     })(),
   },

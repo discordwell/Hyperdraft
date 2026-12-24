@@ -41,7 +41,7 @@ import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { TRIAL } from "./trying.ts";
 import { findsNone, turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, endDraft, gangOf, goesByName, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, endDraft, gangOf, goesByName, handUids, lightKey, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, toldNow, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -317,7 +317,10 @@ function nameOf(o: PgObs, key: ActionKey): string {
 /** What she did by it, where its name does not turn into that by itself. */
 function didOf(o: PgObs, key: ActionKey): Did | null {
   const k = readKey(key);
-  if (k?.t === "order") return orderDid(k.order.kind, inWords(followerName(o, k.follower)), k.order.guards === undefined ? null : strikeSaid(o, k.order.guards), k.order.at === undefined ? null : foeName(o, k.order.at));
+  if (k?.t === "order") {
+    const { kind, guards, at } = toldNow(orderOf(o.turn?.draft ?? NO_DRAFT, k.follower), k.order);
+    return orderDid(kind, inWords(followerName(o, k.follower)), guards === undefined ? null : strikeSaid(o, guards), at === undefined ? null : foeName(o, at));
+  }
   if (k?.t === "light") return lightDid(nameOf(o, key).replace(/^Halve /, ""));
   return actDid(key, nameOf(o, key), (id) => inWords(followerName(o, id)));
 }
@@ -351,10 +354,13 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const want = (id: number): OrderChoice => orderOf(target, id);
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
-  // Then where the Dazzles lie, one after another: from where they lie with those orders given.
-  for (const to of target.light ?? []) {
+  // Then where the Dazzles lie, one after another: from where they lie with those orders given. A target that names none has
+  // them where they come down by themselves, also out of a draft that moved one (2026-12-24: it went on from there).
+  const { light: moved, ...unmoved } = q.draft ?? NO_DRAFT;
+  const light = target.light ?? (moved === undefined ? [] : (turnKeysOf(q.inner, { ...q, draft: unmoved })?.lights.lit ?? []));
+  for (const to of light) {
     const lights = q.draft === null ? undefined : turnKeysOf(q.inner, q)?.lights;
-    const key = lights === undefined ? null : lightKey({ lights }, to, lights.lit.find((x) => target.light?.includes(x) !== true));
+    const key = lights === undefined ? null : lightKey({ lights }, to, lights.lit.find((x) => !light.includes(x)));
     if (key !== null) take(key);
   }
   const d = () => q.draft ?? NO_DRAFT;

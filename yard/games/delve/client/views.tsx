@@ -83,6 +83,7 @@ import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
 import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
+import type { Reads } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
@@ -145,8 +146,8 @@ export const pageLegal = (m: Model): readonly Legal<Shape>[] => pageObs(m)?.lega
 export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
 const bare = CARD_BUTTON;
 
-/** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. */
-export function OfferedCard(props: { readonly takes?: readonly string[]; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
+/** A card offered as a reward: pressing it takes it into the deck, or the cards `takes` names. Its sentence is its tooltip; its next tier, its peek. `reads`: what it has its letters at in place of what a face of its size has. */
+export function OfferedCard(props: { readonly takes?: readonly string[]; readonly reads?: Partial<Reads> | undefined; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid(f.said);
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
@@ -154,7 +155,7 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card {...wareFace(f.face, at)} zone={ZONE.reward} />
+        <Card {...wareFace(f.face, at)} reads={props.reads} zone={ZONE.reward} />
       </ActionButton>
     </Peekable>
   );
@@ -1052,19 +1053,20 @@ const WHY_BOX = {
 } as const;
 
 /**
- * "Why did I lose?" (2026-12-24, as asked: a yellow block beside the next run's, which stays first and is larger). Pressed,
- * it stays in its place as closed rock, under its lines, so none of the ways on moves under the pointer.
+ * "Why did I lose?", in the plain stone of the other quiet ways (`quiet`; 2026-12-24): one yellow block on a page, and it is
+ * the next run's. Pressed, it stays in its place as closed rock, under its lines, so none of the ways on moves under the
+ * pointer.
  */
-function WhyBlock(props: { readonly phone: boolean }) {
+function WhyBlock(props: { readonly phone: boolean; readonly quiet: CSSProperties }) {
   if (useLostFight() === null) return null;
-  const size: CSSProperties = { gridArea: "1 / 1", fontSize: props.phone ? 12 : "var(--fs-md)", letterSpacing: 0, padding: props.phone ? "0 9px" : "0 14px" };
+  const size: CSSProperties = { ...props.quiet, gridArea: "1 / 1", fontSize: props.phone ? 12 : "var(--fs-md)", letterSpacing: 0, padding: props.phone ? "0 9px" : "0 14px" };
   return (
     <span style={{ display: "grid", flex: "none" }}>
       {/* Once asked it lies in the same place as grey tin, as every press that cannot be pressed. */}
-      <button type="button" disabled aria-hidden="true" tabIndex={-1} style={size}>
+      <button type="button" disabled aria-hidden="true" tabIndex={-1} style={{ ...size, background: undefined, color: undefined, border: undefined }}>
         {ASKS}
       </button>
-      <WhyLost style={{ ...size, position: "relative", background: undefined, color: undefined, border: undefined }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
+      <WhyLost style={{ ...size, position: "relative" }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
     </span>
   );
 }
@@ -1105,7 +1107,7 @@ function Ending(props: Props) {
       ) : (
         <>
           <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
-          {!won && <WhyBlock phone={phone} />}
+          {!won && <WhyBlock phone={phone} quiet={quiet} />}
           <OtherButton difficulty={o.inner.run.difficulty} style={quiet} />
         </>
       )}
@@ -1125,11 +1127,10 @@ function Ending(props: Props) {
     </h1>
   );
   const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
-  // Her plate stands where it stands in a fight, and the page's own things past it.
-  const past = besideHer(props.box), pastPlate: CSSProperties = { paddingLeft: past.from, paddingRight: size.w - past.to };
+  // The run is over, so nobody's health stands on its last pages.
   if (won && m.credits === true)
     return (
-      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
+      <Page {...props} region="ending" her={null}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div data-ending="credits" style={slab}>
           {heading(store.game.words.title)}
@@ -1176,12 +1177,9 @@ function Ending(props: Props) {
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
-  // Three wagers side by side take a phone's whole width. Regression (a phone's pages looked through, 2026-12-24): at 667 by
-  // 331 her plate lay on the first one's rule.
-  const wide = phone && offer;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" {...(wide ? { her: null } : { body: pastPlate, her: { plateOnly: true } })}>
+      <Page {...props} region="ending" her={null}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
@@ -1193,7 +1191,7 @@ function Ending(props: Props) {
     );
   const rock = WAYS_H[form] - (phone ? 4 : 8);
   return (
-    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }} her={{ plateOnly: true }}>
+    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }} her={null}>
       <div {...ending} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
         <Climbs climb={climb} measure={measure}>
           <DigPicture dug={dug} {...measure} />
@@ -1202,7 +1200,7 @@ function Ending(props: Props) {
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>
         <div style={{ position: "absolute", left: 8, right: 8 + WALL[form], bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
-        {deals({ position: "absolute", left: phone ? past.from : "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
       </div>
     </Page>
   );
