@@ -614,7 +614,7 @@ const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its
 const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
 
 /**
- * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, the upper half
+ * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, right of its number, the upper half
  * of a ticket and what the line comes to, in the signs PLAY has in the hand; what it takes of hers with a minus. Its frame is
  * whole where the line will be done, and dashed where it waits for a foe to destroy the carriage.
  * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
@@ -626,7 +626,7 @@ export function LineMark(props: { readonly line: LineNow; readonly words: string
   const tip = useTip({ title: "Play line", line: said }, { focusable: false, page: "t:play" });
   const signs = lineGives(props.words, line);
   return (
-    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: chip.w / 2, top: chip.h - 7 + props.under * (look.h + 2), transform: "translateX(-50%)", display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
+    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
       <Glyph name="play-line" size={look.px} />
       {signs.map((s, i) => (
         <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>

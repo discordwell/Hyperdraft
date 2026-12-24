@@ -889,6 +889,8 @@ export function Fight(props: Props) {
   const moves = choice === null && onNewestTurn(m) ? movesOf(m.legal) : new Map<number, ReadonlyMap<number, ActionKey>>();
   const movedTo = laidHeld?.coupled === true ? (moves.get(laidHeld.card) ?? new Map<number, ActionKey>()) : null;
   const moveKey = movedTo !== null && laidHeld!.to.to === "carriage" ? (movedTo.get(laidHeld!.to.flatcar) ?? null) : null;
+  /** The place it would change to. */
+  const moveTo = moveKey === null ? null : (laidHeld!.to as { readonly flatcar: number }).flatcar;
   const heldOver: HeldOver | null = moveKey !== null ? { play: moveKey } : movedTo !== null ? null : laidHeld !== null ? laidOver(laidHeld.card, laidHeld.to) : heldLay !== undefined ? { lay: { card: heldUid!, flatcar: heldLay.flatcar } } : heldPlay === null ? null : { play: heldPlay };
   // A sight moved is the turn as it stands: the foe rested on is one like another again.
   const rests: Rest | null = rest?.on === "foe" && rest.sight === true && !aims.has(rest.uid) ? { on: "foe", uid: rest.uid } : rest;
@@ -911,7 +913,7 @@ export function Fight(props: Props) {
   const over = heldUid === null || heldPlay === null ? null : (playsOf(m.legal, heldUid).find((x) => x.key === heldPlay)?.target ?? null);
   /** What the card held is about where it is: coupled on the carriage it is over, a carriage moved there, or anywhere else played. */
   const about: Marks = !newest || choice !== null ? NO_MARKS
-    : movedTo !== null ? (moveKey === null ? NO_MARKS : marksWith(ahead, { card: laidHeld!.card, on: (laidHeld!.to as { readonly flatcar: number }).flatcar, foe: null }))
+    : movedTo !== null ? (moveKey === null ? NO_MARKS : marksWith(ahead, { card: laidHeld!.card, on: moveTo, foe: null }))
     : laidHeld !== null ? (laidHeld.to.to === "carriage" ? marksWith(ahead, { card: laidHeld.card, on: laidHeld.to.flatcar, foe: null }) : NO_MARKS)
     : heldUid === null || heldUid === PAN_LUMP ? NO_MARKS
     : heldAt !== null ? marksWith(ahead, { card: heldUid, on: heldAt, foe: null })
@@ -958,7 +960,10 @@ export function Fight(props: Props) {
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${why === undefined ? "" : `\n${why}`}` };
   };
-  const standing = standsOn(cars);
+  // With what is held let go where it is, as the turn is read (`heldOver`): a blow stands at the place its carriage then has.
+  const now0 = standsOn(cars), heldTo = laidHeld?.to.to === "carriage" ? laidHeld.to.flatcar : heldAt, heldOn = laidHeld?.card ?? heldUid;
+  const standing = new Map(moveTo === null ? now0 : [...now0].map(([card, flatcar]) => [card, flatcar === moveTo ? now0.get(laidHeld!.card)! : flatcar]));
+  if (heldOn !== null && heldTo !== null && (movedTo === null || moveTo !== null)) standing.set(heldOn, heldTo);
   // A blow that has taken its carriage does not go back over the foe while the turn plays on.
   const aboard = new Set([...standing.keys(), ...(m.shell.busy ? (m.lost ?? []).flatMap((x) => x.card ?? []) : [])]);
   /** What the foes do to the carriages, and the cards of those destroyed for it. */
@@ -1075,7 +1080,7 @@ export function Fight(props: Props) {
   /** The carriages the card of the train in the air can go to. */
   const takesHeld = (f: FlatcarCards): boolean => (movedTo !== null ? movedTo.has(f.flatcar) : laidHeld !== null && f.coupled === null && f.marked === null);
   /** The card on the carriage the one in the air would change places with stands where that came from. */
-  const changesWith = moveKey === null ? null : (cars.find((f) => f.flatcar === (laidHeld!.to as { readonly flatcar: number }).flatcar) ?? null);
+  const changesWith = moveTo === null ? null : (cars.find((f) => f.flatcar === moveTo) ?? null);
   const liftCar = (f: FlatcarCards, rect: Rect): ((e: Press) => void) | null => {
     const to = f.coupled === null || aim !== null ? undefined : moves.get(f.coupled.uid);
     return to === undefined ? null : (e) => liftCoupled(e, { card: f.coupled!.uid, flatcar: f.flatcar, rect, places: l.cars.flatMap((c) => { const key = to.get(c.flatcar); return key === undefined ? [] : [{ flatcar: c.flatcar, rect: carDrop(l, c.flatcar, true), key }]; }), blocked: () => store.getSnapshot().shell.replayKind === "other", act: (key) => void store.send({ kind: "act", key }) });

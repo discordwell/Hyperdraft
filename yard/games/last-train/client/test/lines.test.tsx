@@ -56,6 +56,8 @@ function page(s: LtState) {
   return {
     /** Each Play line shown: whose, when, and its signs with their numbers. */
     lines: () => drawn().flatMap((e) => ("data-line" in e.attrs ? [{ of: Number(e.attrs["data-line-of"]), when: e.attrs["data-line"], signs: e.kids.flatMap((k) => ("data-line-sign" in k.attrs ? [`${k.attrs["data-line-sign"]} ${k.text}`] : [])), says: e.attrs["aria-label"] }] : [])),
+    /** The places a foe's blow is drawn at. */
+    struck: () => drawn().flatMap((e) => ("data-struck" in e.attrs ? [Number(e.attrs["data-struck"])] : [])),
     about: () => drawn().flatMap((e) => ("data-about" in e.attrs ? [e.attrs["data-about"]] : [])),
     hold: (uid: number, over: string) => {
       const ways = [...laysOf(m.legal, uid).map((l) => ({ on: DROP.flatcar(l.flatcar), key: l.key })), ...playsOf(m.legal, uid).map((x) => ({ on: x.target === null ? DROP.stage : DROP.foe(x.target), key: x.key }))];
@@ -99,10 +101,14 @@ describe("a Play line nobody can call off", () => {
   it("marks whom the foes go for once a carriage held stands where it is held", () => {
     const moves = step(START, `play:${cardOf(START, "moove_over")}`).state;
     const front = cardOf(moves, "buffalo_wings", "train");
-    const p = page(moves);
-    p.lift(front, 1, 6);
-    const then = step(moves, `mech:${TRAIN}:${movePayload({ card: front, flatcar: 6 })}`).after.fight!.train.named;
-    expect(p.about()).toEqual(then.map((f) => `carriage:${f}`));
+    // Over a free place, and over the back carriage, which then comes to the front.
+    for (const flatcar of [6, 4]) {
+      const p = page(moves);
+      p.lift(front, 1, flatcar);
+      const then = step(moves, `mech:${TRAIN}:${movePayload({ card: front, flatcar })}`).after.fight!.train.named;
+      expect(p.about(), String(flatcar)).toEqual(then.map((f) => `carriage:${f}`));
+      expect(p.struck(), String(flatcar)).toEqual(then);
+    }
   });
 });
 
