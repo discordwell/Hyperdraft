@@ -223,7 +223,7 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
  * with half its health, unless a landing with three kinds of trick felled it (`line/habits.ts` `getsUpTrait`): a hard
  * fight's or a boss's second part, and the deck and the line that answer it.
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true; readonly parts?: FoeParts };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true; readonly parts?: FoeParts; /** His moves after the first, by id, where they hit harder than it (content/level.ts `later`). */ readonly later?: readonly string[] };
 /** The Receiver's, on each setting: the health it stands up with each time, the first among them, what each card of a landing that takes it down costs her, and the most it does to her in one turn, by the turns it has been out of her (`line/park.ts` `turnsTop`; the numbers are content/park-level.ts's). */
 export type FoeParts = Readonly<Record<"regular" | "hard", { readonly parts: readonly number[]; readonly card: number; readonly turn: { readonly first: number; readonly more: number; readonly most: number } }>>;
 
@@ -266,6 +266,8 @@ export type CaseLine = {
   readonly trick?: string;
   /** Bare floor: no trick here, and no bonus for a kind either. */
   readonly bare?: true;
+  /** A hard fight's and a boss's: the men who hit harder with their later moves (`FoeLine.later`) hit for so much of that here, as hard as with their first. */
+  readonly even?: number;
 };
 
 // ---- a spot's trick (line/spots.ts) --------------------------------------------------------------------------------------

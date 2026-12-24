@@ -6,7 +6,7 @@
 // asks in the kinds' symbols, the Bailiff who comes until she lands it, and that he is gone then.
 // Only what is asked now and what he does now: a later act's price is that act's to say (the lead, 2026-12-23: whoever has
 // never seen the page reads all of it in fifteen seconds). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
-// large (closer.tsx), its price in words; the button there takes it, for a debt is not taken back. Walk on stands apart from them, plainly
+// large (closer.tsx), its price in words; the button there takes it. Walk on stands apart from them, plainly
 // a way past (LN597); the gods' line for the act is said over them in their violet and their lower case, and is never a control. She may take either blessing, both or neither
 // (LN317), two an act and eight a run (LN612).
 //

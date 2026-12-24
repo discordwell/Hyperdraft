@@ -93,26 +93,37 @@ const settled = (part: Later<unknown>): boolean => part.now().it !== null || par
  * nobody looks at a page that long. By then the fight opens, and whoever's body is not here comes into it as it comes (skin/theatre.tsx `makeCast`).
  */
 const BODIES_MS = 6000;
-const PLACES = new Map<string, Later<unknown>>();
+/** Done once these bodies are here, and `BODIES_MS` after it is asked for at the latest. One after another, hers first: side by side on a slow line, none would be here before the last is. */
+const soonHere = async (all: readonly BodyId[]): Promise<true> => {
+  await Promise.race([wantBodiesSoon(all), new Promise((r) => setTimeout(r, BODIES_MS))]);
+  return true;
+};
+/** The bodies in a fight: hers, those of whoever is met at the spot and of whoever stands there now (`standing`), for one may have come in from elsewhere. */
+const bodiesThere = (id: SpotId | null, standing: readonly BodyId[]): readonly BodyId[] => [...new Set([...(id === null ? bodiesOf(["player"]) : bodiesAt(id)), ...standing])];
+
+const allHere = (bodies: readonly BodyId[]): boolean => bodies.every((b) => settled(soonest(b)));
+
+/** One part for a spot and who is there. */
+const oneOf = (all: Map<string, Later<unknown>>, id: SpotId | null, bodies: readonly BodyId[], make: () => Later<unknown>): Later<unknown> => {
+  const under = `${id} ${bodies.join(" ")}`, part = all.get(under) ?? make();
+  all.set(under, part);
+  return part;
+};
+const PLACES = new Map<string, Later<unknown>>(), BARS = new Map<string, Later<unknown>>();
 /**
- * What the fight that begins at a spot waits for: its set, where the spot has one, and the bodies in it, hers, those of
- * whoever is met there and of whoever stands there now (`standing`), for one may have come in from elsewhere. The map has fetched
+ * What the fight that begins at a spot is drawn with: its set, where the spot has one, and the bodies in it. The map has fetched
  * them all as a rule; a run gone on with has seen no map. Null: nothing.
  */
-function placeOf(id: SpotId | null, standing: readonly BodyId[]): Later<unknown> | null {
-  const all = [...new Set([...(id === null ? bodiesOf(["player"]) : bodiesAt(id)), ...standing])], under = `${id} ${all.join(" ")}`, known = PLACES.get(under), set = id === null ? null : setOf(id);
-  if (known !== undefined) return known;
-  if ((set === null || settled(set)) && all.every((b) => settled(soonest(b)))) return set;
-  const place = later<unknown>(async () => {
-    const opens = new Promise((r) => setTimeout(r, BODIES_MS));
-    // One after another, hers first: side by side on a slow line, none would be here before the last is.
-    const bodies = wantBodiesSoon(all);
-    if (set !== null && !(await set.want())) throw new Error("its set did not come");
-    await Promise.race([bodies, opens]);
-    return true;
-  }, []);
-  PLACES.set(under, place);
-  return place;
+function placeOf(id: SpotId | null, bodies: readonly BodyId[]): Later<unknown> | null {
+  const set = id === null ? null : setOf(id);
+  if ((set === null || settled(set)) && allHere(bodies)) return set;
+  return oneOf(PLACES, id, bodies, () =>
+    later(async () => {
+      const here = soonHere(bodies);
+      if (set !== null && !(await set.want())) throw new Error("its set did not come");
+      return here;
+    }, []),
+  );
 }
 
 /** The set of the fight she stands in, while one does. */
@@ -155,8 +166,11 @@ export function fightNeeds(spot: SpotId | null, foes: readonly string[]): Promis
   if (!ownStage()) return null;
   if (!settled(CITY)) return STAGE.want();
   if (CITY.now().it === null) return null;
-  const place = placeOf(ownSet(spot), bodiesOf(foes));
-  return place === null || settled(place) ? null : place.want();
+  const id = ownSet(spot), bodies = bodiesThere(id, bodiesOf(foes)), place = placeOf(id, bodies);
+  // The stage may have stood under the story for longer than it waits by itself: the page that is pressed away waits its own time.
+  const bar = allHere(bodies) ? null : oneOf(BARS, id, bodies, () => later(() => soonHere(bodies), []));
+  const waits = [place, bar].filter((part) => part !== null && !settled(part));
+  return waits.length === 0 ? null : Promise.all(waits.map((part) => part!.want()));
 }
 
 const NEVER: Later<City> = { now: () => COMING, want: () => Promise.resolve(false), subscribe: () => () => {} };
@@ -167,7 +181,10 @@ const Coming = laterTheatre(NEVER, (m) => m.Theatre);
 function Standing(props: StageProps) {
   const { backdrop, figures } = props.scene, began = useRef<{ readonly at: string; readonly place: Later<unknown> | null } | null>(null);
   // What is waited for is settled as a fight begins: whoever comes in later stands as he can until his body is here, and nobody goes while he comes.
-  if (began.current?.at !== backdrop) began.current = { at: backdrop, place: placeOf(ownSet(spotOfPlate(backdrop)), bodiesOf(figures.map((f) => f.art))) };
+  if (began.current?.at !== backdrop) {
+    const id = ownSet(spotOfPlate(backdrop));
+    began.current = { at: backdrop, place: placeOf(id, bodiesThere(id, bodiesOf(figures.map((f) => f.art)))) };
+  }
   const { place } = began.current;
   useLater(place ?? NEVER);
   // The page is told before it is drawn, and says the fight is loading where the set is not here (the shell's App.tsx).

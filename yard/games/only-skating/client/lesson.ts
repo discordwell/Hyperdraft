@@ -177,7 +177,7 @@ export function steps(): readonly Step<At>[] {
       asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays.`,
       then: [],
       good: (now) => onLine(now) > 0,
-      answer: "They knocked me off, so I've one energy less. The line's still up.",
+      answer: "The line's up. The flip's gone: it saved my spin. They knocked me off, so I've one energy less.",
       wrong: "He's still up, and my line's gone.",
     },
     {
@@ -207,7 +207,7 @@ export function steps(): readonly Step<At>[] {
     },
     {
       over: by,
-      state: laid(position({ at: "a1-first-boots", line: ["ollie_flip"], energy: 0 })),
+      state: laid(position({ at: "a1-first-boots", line: ["ollie_flip"], next: ["ollie_180", "boneless", "brace"], energy: 0 })),
       moves: EITHER,
       given: () => false,
       asks: "Every place has a trick. Read this one's, then do it.",
