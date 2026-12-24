@@ -295,11 +295,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useLayoutEffect(() => {
     if (settled) setPlan(NO_PLAN);
   }, [settled]);
-  const byMouse = useRef(false); // the last one was laid with it
-  const lay = useCallback((id: string | null, back = false, mouse = false) => {
+  const lay = useCallback((id: string | null, back = false) => {
     const s = live.current;
     if (!s.laying || s.laying.going || s.sent) return;
-    byMouse.current = mouse;
     if (s.laying.once && id !== null && s.left.includes(id)) back = true;
     if (!back && id !== null && s.left.length >= s.due) note(s.laying.once ? ENOUGH : NONE_LEFT, thing(id));
     else setPlan(({ on, made }) => {
@@ -328,10 +326,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
     });
   }, [line, note, laysOn]);
-  const full = !!laying?.atOnce && !laying.going && left.length === due;
-  useEffect(() => {
-    if (full && byMouse.current) makeLaid();
-  }, [full, makeLaid]);
 
   // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
   const source = hold?.source ?? null;
@@ -680,7 +674,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const twice = !!s.laying?.once && id === laidAt.current.id && at - laidAt.current.at <= TWICE_MS; // a double click chooses it, and does not take it back
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
-        lay(id, false, !touch);
+        lay(id);
       }
       return;
     }

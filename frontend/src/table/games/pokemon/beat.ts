@@ -5,6 +5,8 @@ import { isAside, struckBy } from './aside';
 import { still, strikeOf } from './strikes';
 import type { Card, PkBeat, PokemonBoard, Strike } from './types';
 
+/** A hand without a Basic Pokémon, laid open on the side of the one that had it: the other side's next, and the deal, come when it has been seen. */
+const SHOWN = 1.45;
 /** How long what is only theirs has, in beats: time to know a card by on its way (it is still on it when the next thing begins), and less for the rest. */
 const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
 /** A blow at one of yours stands until it has been felt, however long their turn has been. */
@@ -39,7 +41,7 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
   const strike = b.kind === 'strike' ? strikeOf(b.name, b.type).lasts : 0;
   const lasts = b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
-      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined;
+      : b.kind === 'first' ? 0.05 : b.kind === 'mulligan' ? SHOWN : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined;
   return {
     ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),
