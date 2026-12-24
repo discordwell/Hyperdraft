@@ -102,11 +102,13 @@ function seatOf(float: Float, hand: Ends, { card, n }: Pile, stand: Stand, tilt:
 /** Close by what it names, and not off the tip of a blade beside it. */
 const edgeBy = ({ rim, half, hangs }: Omit<Seat, 'line'>, mid: number, phone: boolean): number => { const by = rim.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y), gap = phone ? 2 : 5; return hangs ? Math.max(...by) + gap : Math.min(...by) - gap; };
 const within = (rim: readonly Spot[], x: number, y: number): boolean => rim.reduce((is, a, i) => { const b = rim.at(i - 1)!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is; }, false);
-/** A name that would stand on what the next hand has goes aside, as far as its own hand reaches. */
+/** A name that would stand on what the next hand has goes aside, as far as its own hand reaches and no farther than it must. */
 function aside(seats: readonly (Seat | null)[], tall: number, phone: boolean): readonly (Seat | null)[] {
   for (const q of seats) if (q !== null) {
-    const free = ([mid, line]: At): boolean => !seats.some((p) => p !== null && p !== q && [-1, -0.5, 0, 0.5, 1].some((u) => [0.1, 0.8].some((v) => within(p.rim, mid + u * q.half, line + (q.hangs ? v : -v) * tall))));
-    const to = Array.from({ length: 17 }, (_, i): At => { const mid = Math.min(Math.max(q.left, q.mid + ((i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * q.wide) / 16), q.left + q.wide); return [mid, edgeBy(q, mid, phone)]; }).find(free); if (to !== undefined) [q.mid, q.line] = to;
+    // How much of it lies on another's, in points along its two edges.
+    const on = ([mid, line]: At): number => [-0.85, -0.6, -0.3, 0, 0.3, 0.6, 0.85].flatMap((u) => [0.1, 0.8].map((v) => [mid + u * q.half, line + (q.hangs ? v : -v) * tall] as const)).filter(([x, y]) => seats.some((p) => p !== null && p !== q && within(p.rim, x, y))).length;
+    const places = Array.from({ length: 17 }, (_, i): At => { const mid = Math.min(Math.max(q.left, q.mid + ((i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * q.wide) / 16), q.left + q.wide); return [mid, edgeBy(q, mid, phone)]; });
+    [q.mid, q.line] = places.reduce((best, at) => (on(at) < on(best) ? at : best));
   }
   return seats;
 }
