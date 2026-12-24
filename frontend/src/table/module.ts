@@ -149,8 +149,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. */
-  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. `decks`: all there are to pick, for a door where they stand in the picture itself. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean; decks?: Deck[] }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
@@ -167,6 +167,8 @@ export interface GameModule<B extends Board = Board> {
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
+  /** Whether `DoorTop` goes on with this run: a match of it left standing is then not offered a second time beside it. */
+  keepsRun?: (run: string) => boolean;
   /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
    * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text. Default: nothing, all of it is told. */
   says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'line' | 'text')[];

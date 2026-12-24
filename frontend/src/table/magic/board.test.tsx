@@ -282,7 +282,7 @@ it.each([['draft', '.mx-unit'], ['mtg', '.ty-fig']])('%s: who is exiled is neith
 // The critic, 2026-12-24: after a lost match "Look back" showed the table without its owner's lands.
 it.each(['draft', 'mtg'])('%s: who looks back at a lost match sees the table as it stood', async (game) => {
   const fallen = () => document.querySelector(game === 'mtg' ? '.ty-bare, .ty-fig[data-doom]' : '.mx[data-lost]') !== null;
-  await sit(game, board({ stack: [], ask: null }), [], 'over', true, { won: false, cause: 'life', reason: '' });
+  await sit(game, board({ stack: [], ask: null }), [], null, true, { won: false, cause: 'life', turns: 6 });
   await waitFor(() => expect(fallen()).toBe(true), { timeout: 8000 });
   const back = await screen.findByRole('button', { name: 'Look back' }, { timeout: 8000 });
   await new Promise((done) => { setTimeout(done, 650); }); // a press in the end's first moment was still meant for the board

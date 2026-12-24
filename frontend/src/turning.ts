@@ -166,10 +166,10 @@ let turnedTo: string | null = null;
 /** Whether the newest build was looked for already on the way to this page. */
 export const isNewest = (path: string): boolean => turnedTo === path;
 
-/** `useNavigate`, a page turned at a time. */
-export function useTurning(): (to: string) => void {
+/** `useNavigate`, a page turned at a time. What it gives back is done once the page has turned, or somebody has gone elsewhere. */
+export function useTurning(): (to: string) => Promise<void> {
   const go = useNavigate();
-  return useCallback((to) => void turnTo(to, () => go(to)), [go]);
+  return useCallback((to) => turnTo(to, () => go(to)), [go]);
 }
 
 /** Every link inside the site turns the page, and what it leads to is on its way as soon as it is pointed at. */
