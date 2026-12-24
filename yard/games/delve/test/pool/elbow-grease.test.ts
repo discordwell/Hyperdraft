@@ -71,7 +71,7 @@ describe("Elbow Grease", () => {
     expect(p.fires.map((x) => [x.uid, x.times, x.by])).toEqual([[pick, 1, undefined], [pick, 1, one], [pick, 1, two], [pick, 1, two]]);
     expect(p.dealt.map((d) => d.fire)).toEqual([1, 2, 3]);
     const said = flat(p.events).flatMap((e) => (e.e === "mech" && (e.ev === "dug" || e.ev === "acted") ? [e.ev === "dug" ? "dug" : e.told] : []));
-    expect(said).toEqual(["dug", ...Array(3).fill("Block 5: Pick still hits, by Elbow Grease.")]);
+    expect(said).toEqual(["dug", "Block 5: Pick still hits, by Elbow Grease.", ...Array(2).fill("Block 5: Pick still hits, by Elbow Grease+.")]);
   });
 
   it("is in no row: the search never lays it, and a press on it says why", () => {

@@ -13,6 +13,7 @@ import { PARTS, POOL, KEEPSAKE_POOL, ROAD_POOL, RUN_POOL, STARTER_DECK, STATUS_P
 import type { CardSkeleton, PoolKey } from "../../content/pool/skeleton.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { isStub } from "../../mechanics/course/ops/family.ts";
 import { FAMILIES, FAMILY_OF, OPS, TODAY_OPS, isPoolOp } from "../../mechanics/course/ops/index.ts";
 import { SCALES, courseScales } from "../../mechanics/course/scales.ts";
@@ -21,7 +22,8 @@ import { DELVE_ARCHETYPES } from "../../mechanics/types.ts";
 
 const CARDS = Object.entries(POOL) as [PoolKey, CardSkeleton][];
 // ADDENDUM-12 part 2 (2026-12-19; LN538): the trader's own cards are no reward's; the plan counts them apart.
-const REWARDS = CARDS.filter(([, c]) => c.rarity !== "starter" && c.fenceOnly !== true);
+/** What a reward may show: a card another has replaced is offered nowhere (content/index.ts `notOffered`). */
+const REWARDS = CARDS.filter(([k, c]) => c.rarity !== "starter" && c.fenceOnly !== true && game.content.notOffered?.includes(kindId(k as KindKey)) !== true);
 const TRADER = CARDS.filter(([, c]) => c.fenceOnly === true);
 const idOf = (key: string): string => `delve_${key}`;
 const cardOf = (g: Game, key: string): CardDef | undefined => g.content.cards[idOf(key) as keyof Game["content"]["cards"]];
@@ -63,7 +65,7 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
   it("holds the plan's counts: 106 reward cards (48 common, 42 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
     expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 48, 42, 16]);
-    expect(CARDS.length - REWARDS.length - TRADER.length).toBe(6);
+    expect(CARDS.length - REWARDS.length - TRADER.length - game.content.notOffered!.length).toBe(6);
     expect(TRADER.length).toBe(plan.counts["traderCards"]);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
     expect(Object.keys(STATUS_POOL)).toHaveLength(plan.counts["statuses"]!);

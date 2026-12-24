@@ -188,6 +188,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   // Never laid: she does this before the first blow of a card that has dug (plan.ts `by`), whose tool stays in her hand.
   delve_grease: ["rub", "here", null, in_("ore", .5, I.gold), { of: "sparks", ink: I.gold }],
   delve_lastjob: ["pat", "block", null, null, { of: "job" }],
+  delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],
   delve_prop: ["plant", "block", in_("timber", 1.05), null, { of: "prop", item: in_("timber", 1.05) }],
