@@ -2245,7 +2245,7 @@ export class Stage {
     for (const f of seen) {
       // With what is dragged let go of: who is caught then says nothing more, and who is not says it again.
       const now = foeOf(then, f.id), does = now === undefined || !this.iconic ? null : this.o.rules.signs(then, now, end), text = now === undefined ? null : does !== null ? does.words : this.o.rules.notice(then, now, end);
-      if (does !== null && does.icons.length > 0) { if (moved(f) || (f.kind !== "cable" && (/* the arm of a hand on it goes through that place, and on a phone a shutter's own number lies on it */ handsOn(v, f.id).length > 0 || (this.phone && f.kind === "station") || this.covered(f)))) this.besides_.set(f.id, does.icons); else { t.save(); t.globalAlpha = this.read(f.id); read.push(...this.puts(t, f, does.icons, this.footOf(f)).flatMap((q) => this.boards(q))); t.restore(); } }
+      if (does !== null && does.icons.length > 0) { if (moved(f) || (f.kind !== "cable" && (/* under it is stone, and nothing is said on that (asked for so, 2026-12-24) */ (this.hulls?.frame?.(f.kind) ?? null) !== null || /* the arm of a hand on it goes through that place, and on a phone a shutter's own number lies on it */ handsOn(v, f.id).length > 0 || (this.phone && f.kind === "station") || this.covered(f)))) this.besides_.set(f.id, does.icons); else { t.save(); t.globalAlpha = this.read(f.id); read.push(...this.puts(t, f, does.icons, this.footOf(f)).flatMap((q) => this.boards(q))); t.restore(); } }
       if (text === null) continue;
       const at = sign(t, f, text, this.phone, eye, [...read, ...(this.hulls?.along?.(f.id) ?? []).map((q) => ({ ...q, r: 20 * z }))], { top: this.bar, right: this.w }, this.grab === null ? null : (had.get(f.id) ?? null), now?.acts.some((a) => a.t === "leave" && this.runs(now, a)) === true ? WARN : C.lamp, others(f), seen.filter((q) => q !== f).flatMap((q) => this.numbers(q)));
       this.signs.set(f.id, at); read.push(...this.boards(at));
@@ -2261,7 +2261,7 @@ export class Stage {
     }
   }
   /** Where stands what a ship does as the turn ends: at its foot, where its name stood. The Cable has it beside the number of its lengths, for that is what it speaks of, and off its line. */
-  private footOf(f: Foe): Spot { const p = this.p(f.id); if (f.kind === "cable") return { x: p.x + (this.phone ? 26 : 38 * this.z), y: p.y + (this.phone ? 19 : 32 * this.z) }; const r = this.radius(f.id), low = this.lowName() * this.z, foot = this.hulls?.frame?.(f.kind)?.foot ?? 0; return { x: p.x, y: p.y - (this.lifted.get(f.id) ?? 0) + Math.max(r + low, foot * r + /* under its door, not on it */ 20 * this.z) }; }
+  private footOf(f: Foe): Spot { const p = this.p(f.id); if (f.kind === "cable") return { x: p.x + (this.phone ? 26 : 38 * this.z), y: p.y + (this.phone ? 19 : 32 * this.z) }; return { x: p.x, y: p.y - (this.lifted.get(f.id) ?? 0) + this.radius(f.id) + this.lowName() * this.z }; }
   /** The names over her resting hands: the middle of each, half as wide and half as high as it is. */
   private called: readonly (Mark & { readonly half: number })[] = [];
   /** Where the number of a hand stands that is about to stow: beside its wrist, off the cubicle and what is in it (asked for so, 2026-12-23). */

@@ -90,8 +90,8 @@ export type Hulls = {
   shields?(): readonly Shield[];
   /** Of one of the Court: its body, which lies level, from the middle of the ship: from where to where it goes, how high its middle is, half as thick as it is, and its hollows for hands. Null: it has none, or has not been drawn (asked for so, 2026-12-24). */
   block?(id: string): { readonly left: number; readonly right: number; readonly y: number; readonly thick: number; readonly hollows: readonly Spot[] } | null;
-  /** Of one of the Court, in radii from its middle: how far it goes up with what hangs over it, how far down, and how far to the left beside its number, which is not to stand on stone. Null: it is no such ship (asked for so, 2026-12-24). */
-  frame?(kind: string): { readonly top: number; readonly foot: number; readonly left: number } | null;
+  /** Of one of the Court, in radii from its middle: how far it goes up with what hangs over it, and how far to the left beside its number, which is not to stand on stone. Null: it is no such ship (asked for so, 2026-12-24). */
+  frame?(kind: string): { readonly top: number; readonly left: number } | null;
   /** Of one of the Court: how heavy a loose piece of a ship of this kind is, 0 to 1; undefined: it has none (look/stone.ts; asked for so, 2026-12-24). */
   heft?(kind: string, piece?: number): number | undefined;
   /** The pieces that came down since this was last asked, where the board says where they stand (`down`). */
