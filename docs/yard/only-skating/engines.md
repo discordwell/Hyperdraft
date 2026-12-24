@@ -134,7 +134,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 
 ### Out of the offers now (near-copies)
 Kick Turn, the old Revert, Pivot, Inverted 540, Fakie 360, Fifty-Fifty, Boardslide, Nosegrind, Crooked Grind, Lockdown, Scab
-Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip. They stay in the pack at rarity `special`, which no offer deals, because its test fights and
+Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
 pages use them.
 
 ## Hard edges, decided
