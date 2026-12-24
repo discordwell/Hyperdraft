@@ -158,7 +158,7 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
       expect(its(f)).toEqual([3, f.uids[3]]);
       expect(its({ ...f, s: press(f).next })).toEqual([2, undefined]);
       const both = hall([null, null, null, thick]);
-      expect(its({ ...both, s: press({ ...both, payload: "" }).next }), "and with him standing: he digs so once a fight").toEqual([2, undefined]);
+      expect(its({ ...both, s: press({ ...both, payload: "" }).next }), "and with him standing: his next is turn 4").toEqual([2, undefined]);
     });
 
     it("with him felled, with no wall standing, or on any other turn it keeps to its own block, and one the noise brings always does", () => {

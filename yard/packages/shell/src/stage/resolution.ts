@@ -44,12 +44,12 @@ export const SHARP: number = asked("sharp") > 0 && asked("sharp") < 1 ? asked("s
  */
 const WIDEST: number | undefined = asked("widest") > 0 ? asked("widest") : undefined;
 
-/** A 3D buffer let wider than `THREE_WIDEST` has as many pixels as the screen on a desk, and on a phone up to this many a design pixel. */
+/** A 3D buffer let wider than `THREE_WIDEST` (a game's own cinema/keyed.ts `Lit.widest`, or the address) has as many pixels as the screen on a desk, and on a phone up to this many a design pixel. */
 const SHARP_PHONE = 2;
 
 /**
  * The stage's resolution for the window's pixel ratio, the design box's scale and form, and the stage that draws; the
- * 3D stage's also no more than `THREE_WIDEST` buffer pixels across its `width` (design px), or than `widest`.
+ * 3D stage's also no more than `THREE_WIDEST` buffer pixels across its `width` (design px), or than its game's own `widest`.
  */
 export function stageResolution(dpr: number, scale: number, form: Form = "desk", stage: StageKind = "pixi", width = 0, widest = WIDEST): number {
   const cap = widest === undefined || stage === "pixi" ? STAGE_CAPS[form][stage] : form === "phone" ? SHARP_PHONE : Number.POSITIVE_INFINITY;

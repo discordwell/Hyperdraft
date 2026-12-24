@@ -4,8 +4,10 @@
 // hand card's size.)
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useStore } from "../app/context.tsx";
 import type { CardFace, Rect } from "../game.ts";
+import { levelOf } from "../stage/level.ts";
 import { Card } from "./card/Card.tsx";
 import type { DragBack, DragState, DragStore, HeldSize } from "./drag.ts";
 import { drags, drawnAt } from "./drag.ts";
@@ -14,10 +16,15 @@ import { drags, drawnAt } from "./drag.ts";
  * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
  * Regression (the Beast's phone page, 712 by 300, 2026-12-22): a small card rides over the finger, and dragged up to a
  * thing it went out of the window by its name.
+ *
+ * `foot`: what no corner of it comes down to, wherever the pointer is (as asked, 2026-12-23: a card held over the lower half
+ * of a thing lay on the numbers it was about to change).
  */
-export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(GHOST_TOP, s.y - s.grab.y);
-/** Room over the ghost for the corner its tilt lifts. */
-const GHOST_TOP = 6;
+export const ghostTop = (s: Pick<DragState, "y" | "grab" | "w" | "h">, foot: number | null = null): number => Math.max(GHOST_TOP, Math.min(s.y - s.grab.y, foot === null ? Infinity : foot - s.h - (s.w / 2) * Math.sin((TILT * Math.PI) / 180) - CLEAR));
+/** How it hangs, in degrees; the room over it for the corner that lifts, and how far its lowest corner stands off a foot. */
+const TILT = 3, GHOST_TOP = 6, CLEAR = 4;
+/** The spring from where it hung to where it hangs once what it keeps clear of is another. */
+const SPRING = { duration: 160, easing: "cubic-bezier(.2, .9, .3, 1.15)" } as const;
 
 /** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (2026-12-23). */
 const OWN_LAYER = { willChange: "transform" } as const;
@@ -32,9 +39,10 @@ const homeward = (from: DragBack, to: Rect): CSSProperties =>
  * far over the pointer, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
  * not the shell's whole card. `brief`: the card in the hand is drawn with no words (Card `brief`), where it is lifted that
  * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
- * much of it is left (0 where the page already draws what it is about to become).
+ * much of it is left (0 where the page already draws what it is about to become). `foot`: how low its foot may come where
+ * it is held (`ghostTop`), over the plate of what it is aimed at; null where it is aimed at nothing.
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number; readonly foot?: (held: DragState) => number | null }) {
   const store = props.store ?? drags;
   const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -48,10 +56,22 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);
   const clear = s === null ? false : (props.clear?.(s.over) ?? false);
+  const page = useStore();
+  const foot = held === null ? null : (props.foot?.(held) ?? null), top = s === null ? 0 : ghostTop(s, foot);
+  const ghost = useRef<HTMLDivElement>(null), hung = useRef<{ readonly uid: number; readonly foot: number | null }>(null);
+  useLayoutEffect(() => {
+    const was = hung.current;
+    hung.current = s === null ? null : { uid: s.uid, foot };
+    if (s === null) return;
+    store.hangs(ghostTop(s) - top);
+    if (was === null || was.uid !== s.uid || was.foot === foot || levelOf(page.getSnapshot().shell.settings.motion) === "off") return;
+    // It goes with the pointer all the while: only what is left of the way from where it hung is a move.
+    ghost.current?.animate([{ translate: `0 ${ghostTop(s, was.foot) - top}px` }, { translate: "0 0" }], { ...SPRING, composite: "add" });
+  }, [store, s, foot, top]);
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div ref={ghost} data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top, zIndex: "var(--z-flight)", pointerEvents: "none", transform: `rotate(${-TILT}deg)`, ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}

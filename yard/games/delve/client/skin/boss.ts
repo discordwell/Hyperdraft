@@ -6,6 +6,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { BossSeen } from "../plan.ts";
 import type { Lighting } from "../skin.tsx";
+import type { Stamp } from "./batch.ts";
 import type { Blow } from "./foes.ts";
 import { modelOf } from "./cast.ts";
 import { surface } from "./paint.ts";
@@ -46,8 +47,10 @@ export function burst(v: View, s: number, seed: number, many: number, x: number,
   if (s > 0 && s < 1) for (let i = 0; i < many; i++) chip(v, inks[i%inks.length]!, [x+(chance(seed, i)-.5)*wide*(1+s), y-high*(.3+.7*chance(seed, i+40))*4*s*(1-s)], 1+Math.round(chance(seed, i+80)), 1);
 }
 
-/** The stage under a boss's things: where it is drawn, and Wren's place on it. */
-export type Hall = View & { readonly her: { readonly x: number; readonly y: number } };
+/** The stage under a boss's things: where it is drawn, Wren's place on it and how tall she is, and the middle of each block of her course, how far down those begin and how wide one is. */
+export type Hall = View & { readonly her: { readonly x: number; readonly y: number; readonly tall: number }; readonly spots: readonly number[]; readonly tread: { readonly y: number; readonly w: number } };
+/** How the stage would have a boss who draws himself (`draws`): his place, his height and the light on him, the rim of one pointed at, how far a blow has him lean, and whether nothing moves on this page. `over`: the page's picture over the course, where it has one. */
+export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly home: number; readonly y: number; readonly height: number; readonly light: Lighting; readonly alpha: number; readonly edge: string | null; readonly tilt: number; readonly still: boolean };
 /** Stands a figure on the stage, as the stage stands the others. */
 export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
 export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };
@@ -111,8 +114,11 @@ export class Boss {
 
   /** His picture with what he has on him now. */
   art(art: string, _now: number): string { return art; }
-  /** How tall he is, how far under the place the page has for his feet, `gone` px from his place, and how much of him (0 to 1) is in the ground. */
-  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number; readonly under?: number } { return { height, down: 0 }; }
+  /** How tall he is, how far under the place the page has for his feet, `gone` px from his place, how much of him (0 to 1) is in the ground, and how wide his shadow is, of what his whole picture has. */
+  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number; readonly under?: number; readonly shade?: number } { return { height, down: 0 }; }
+  /** He is drawn now with his body so, `x` and `y` px off his place, `cell` px to a cell of his: for one who has a thing of the page's on him. And where that is now, off its place there and turned so many degrees. */
+  wears(_body: Blow, _x: number, _y: number, _cell: number, _now: number) {}
+  worn(): { readonly x: number; readonly y: number; readonly turn: number } | null { return null; }
   /** How far (px) his head is over where the page has it by now. */
   over(_height: number, _now: number): number { return 0; }
   /** How many steps darker a figure stands in his room that wears no lamp of its own, and how much of the dark lies over the page's ground under it. */
@@ -131,6 +137,10 @@ export class Boss {
   /** How far (px) up one so tall is thrown that stands at `x`; and each block of the course. */
   tossed(_x: number, _height: number, _now: number): number { return 0; }
   shaken(_spots: readonly number[], _unit: number, _now: number): ReadonlyMap<number, Thrown> { return new Map(); }
+  /** One who is no figure on two feet draws himself, and says where; null for one who stands as any other. */
+  draws(_: Drawn): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null { return null; }
+  /** He is behind everybody now. */
+  isBehind(_now: number): boolean { return false; }
   /** His fall, where he stood: what of it is behind those who still stand, and before them. */
-  fallen(_v: View, _stands: Stands, _front: boolean) {}
+  fallen(_v: Hall, _stands: Stands, _front: boolean) {}
 }

@@ -1,4 +1,4 @@
-// The cards' pictures that have an eye of their own (skin/takes.ts), as they are read: small, and side by side.
+// The cards' pictures (skin/takes.ts) as they are read: small, and side by side.
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
@@ -36,9 +36,9 @@ function black(take: Take, window: Window): readonly boolean[] {
 const count = (cells: readonly boolean[]) => cells.filter(Boolean).length;
 const takes = Object.entries(TAKES);
 
-describe("a card's picture with an eye of its own", () => {
-  it("is a card's of the game", () => {
-    expect(takes.map(([id]) => id).filter((id) => !(id in game.content.cards))).toEqual([]);
+describe("a card's picture", () => {
+  it("is there for every card of the game, and for no other", () => {
+    expect(takes.map(([id]) => id).sort()).toEqual(Object.keys(game.content.cards).sort());
   });
 
   it("is about something large near its middle, in each window a card has", () => {

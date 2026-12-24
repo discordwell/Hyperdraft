@@ -44,6 +44,8 @@ class Knot {
   hasAttribute(name: string) { return this.attrs.has(name); }
   toggleAttribute(name: string, on: boolean) { on ? this.attrs.set(name, "") : this.attrs.delete(name); }
   appendChild(k: Knot) { return this.insertBefore(k, null); }
+  prepend(k: Knot) { this.insertBefore(k, this.firstChild); }
+  remove() { this.parentNode?.removeChild(this); }
   insertBefore(k: Knot, before: Knot | null) {
     k.parentNode?.removeChild(k);
     k.parentNode = this;
@@ -62,13 +64,21 @@ class Knot {
   /** Of what a page asks for by a selector, a class alone (`.card-window`). */
   querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
   querySelectorAll() { return []; }
-  closest() { return null; }
   focus() {}
+  /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
+  closest(what: string): Knot | null {
+    const is = what.split(",").some((one) => {
+      const [, tag, attr, value] = /^([a-z]*)(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(one.trim() || "-") ?? [];
+      return tag !== undefined && (tag === "" || this.nodeName === tag.toUpperCase()) && (attr === undefined || (value === undefined ? this.attrs.has(attr) : this.attrs.get(attr) === value));
+    });
+    return is ? this : (this.parentNode?.closest(what) ?? null);
+  }
   getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
-  /** What react-dom listens for here, past the capture, which the page never uses. */
+  /** What react-dom listens for here, and what it hears first, on the way down (its capture). */
   readonly hears = new Map<string, (e: unknown) => void>();
-  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { if (how !== true && (typeof how !== "object" || how.capture !== true)) this.hears.set(type, on); }
+  readonly first = new Map<string, (e: unknown) => void>();
+  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { (how === true || (typeof how === "object" && how.capture === true) ? this.first : this.hears).set(type, on); }
   removeEventListener() {}
 }
 
@@ -87,7 +97,13 @@ export async function mounted(node: ReactNode) {
   };
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
+  // A test that hears the page's keys itself has put its own there.
+  if (!("addEventListener" in globalThis)) {
+    vi.stubGlobal("addEventListener", win.addEventListener);
+    vi.stubGlobal("removeEventListener", win.removeEventListener);
+  }
   vi.stubGlobal("document", doc);
+  vi.stubGlobal("Element", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal("getComputedStyle", () => ({}));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -95,7 +111,13 @@ export async function mounted(node: ReactNode) {
   leave = () => act(async () => root.unmount());
   await act(async () => root.render(node));
   let under: Knot | null = null;
-  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: object = {}) => act(async () => void (target !== null && body.hears.get(type)?.({ type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() {}, ...how })));
+  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: { readonly down?: boolean } & object = {}) => act(async () => {
+    if (target === null) return;
+    let stopped = false;
+    const e = { type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() { stopped = true; }, ...how };
+    if (how.down === true) body.first.get(type)?.(e);
+    if (!stopped) body.hears.get(type)?.(e);
+  });
   return {
     /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
     point: async (attr: string, value = "") => {
@@ -104,8 +126,8 @@ export async function mounted(node: ReactNode) {
       await fire("pointerout", from, under);
       if (from === null) await fire("pointerover", under, null);
     },
-    /** It clicks where it is. */
-    click: () => fire("click", under, null),
+    /** It clicks where it is, `how`: what else the browser says of it. */
+    click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */
@@ -114,6 +136,14 @@ export async function mounted(node: ReactNode) {
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** All it says, as it stands now. */
     says: () => body.textContent,
+    /** A click on the first element that carries `attr`, as React hands it to what listens there. */
+    clicked: (attr: string, e: Readonly<Record<string, unknown>>) => {
+      const at = body.all().find((k) => k.attrs.has(attr))!;
+      const props = (at as unknown as Record<string, { readonly onClick: (e: unknown) => void }>)[Object.keys(at).find((k) => k.startsWith("__reactProps"))!]!;
+      return act(async () => props.onClick(e));
+    },
+    /** The style of the first element with this attribute, as it stands now. */
+    styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
     /** Draws this in its place, as React would on a page that has changed. */
     draw: (next: ReactNode) => root.render(next),
     /** Runs `does` and lets the page take in what comes of it. */

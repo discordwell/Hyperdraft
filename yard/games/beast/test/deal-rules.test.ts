@@ -122,7 +122,7 @@ describe("Same Again Porridge", () => {
   it("the four starters do twice as much and are no louder, and Duck leaves a quarter", () => {
     const { dealt } = runOf(deal);
     expect(words(dealt, "surprise")).toBe("Frighten a thing 10. Loud 1.");
-    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 12 bars, +6 for each caged thing with no extra push. Quiet.");
+    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 12 bars, +6 for each calm thing in the cage. Quiet.");
     expect(words(dealt, "hello", 1)).toBe("Frighten every loose thing 4, +2 for each loose thing. Loud 2.");
     expect(words(dealt, "duck")).toContain("¼ of what it was");
     expect(rulesOf(dealt, dealt.rules.mechanics.defining).find((r) => r.id === "cage.panic")!.text).toContain("Duck leaves each thing ¼ of its extra push");
@@ -176,10 +176,10 @@ describe("Back-to-Front Earmuffs", () => {
     }
   });
 
-  // Encore's better face and Down the Chute are as loud as a count of theirs makes them (2026-12-22): loud cards both.
+  // Encore's better face is as loud as a count of its own makes it (2026-12-22): a loud card. Down the Chute is Loud 3.
   it("a card made loud by its own count is quiet, and makes no noise when it is played", () => {
     expect(words(dealt, "encore", 1)).toBe("Draw a card. Quiet.");
-    for (const tier of [0, 1]) expect(words(dealt, "jumble_sale", tier)).toMatch(/ Draw as many(, \+1)?\. Quiet\.$/);
+    for (const tier of [0, 1]) expect(words(dealt, "jumble_sale", tier)).toMatch(/ draw as many(, \+1)?\. Quiet\.$/);
     const own = runOf("back-to-front-earmuffs", ["encore"]);
     const encore = deckOf(own.state, "encore")[0]!;
     own.state.run.deck[encore] = { ...own.state.run.deck[encore]!, tier: 1 };

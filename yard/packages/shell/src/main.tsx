@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind, behindTitle } from "./app/later.ts";
@@ -45,6 +45,8 @@ import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
 import { facesOnce, withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
+import { wikiParts } from "./wiki/Framed.tsx";
+import { followAddress } from "./wiki/address.ts";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
@@ -213,7 +215,8 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
 // card or a trophy opened nothing: only the terms' pages are known without it.
 const stageFirst = stagePart(game.stage);
-const thenOthers: readonly Later<unknown>[] = [game.views.part ?? null, PANEL].filter((p) => p !== null);
+const wikis: readonly Later<unknown>[] = game.wiki?.frame === undefined ? [PANEL] : wikiParts(game);
+const thenOthers: readonly Later<unknown>[] = [...(game.views.part === undefined ? [] : [game.views.part]), ...wikis];
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
 
 /** ms after which a title he is still on has the rules fetched too: he may well open them next. */
@@ -301,7 +304,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
-  store.passing = left.presses.includes(START);
+  store.passing = beginsRun(left.presses);
   flushSync(() =>
     createRoot(root, { onCaughtError: (error, { errorBoundary }) => (errorBoundary instanceof Stopped ? report(error) : console.error(error)) }).render(
       <Stopped back={back} saved={() => storage !== null && storage.getItem(storageKey(game.ns, KEY.save)) !== null} load={load} now={() => performance.now()}>
@@ -316,12 +319,13 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
+  if (game.wiki?.frame !== undefined) followAddress();
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
   const stageHere = behind(stageFirst === null ? [] : [stageFirst], () => Promise.race([quiet(), goneOn]));
   const near = (): void => {
-    void PANEL.want();
+    for (const p of wikis) void p.want();
     wantPages();
     game.wiki?.near?.();
   };

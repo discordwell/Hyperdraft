@@ -39,8 +39,8 @@ describe("the fists on the bar", () => {
 
   const THINGS: Readonly<Record<string, Omit<Made, "on">>> = {
     "nothing": {},
-    "Thick, but It Pinches+": { mech: { tight: 1, tightPer: 4 } },
-    "the Bed to Grow Strong In": { relics: ["bed"] },
+    "A Size Too Small+": { mech: { tight: 1, tightPer: 4 } },
+    "the Camp Bed": { relics: ["bed"] },
     "the Bloody Apron": { relics: ["apron"], things: { lost: 8 } },
     "the Apron and the Bed": { relics: ["apron", "bed"], things: { lost: 13 } },
     "the Trophy Cord": { relics: ["cord"], trophies: 2 },

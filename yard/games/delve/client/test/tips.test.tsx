@@ -163,7 +163,7 @@ describe("every control delve draws", () => {
     // A1 r2 (2026-12-12, LN162): a way on is a stop of the act's map (the shell's RunMap, `stop-<id>`), and the trader's
     // controls are read too. A scene's CONTINUE is the shell's panel over the page (App), with its own tooltip. G2
     // (2026-12-12): the run bar's button to the run's counts.
-    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, CONTROL.stats, "lay", "lift", "takeCard", "skipCard", "takeRelic", "mech", "stop", "buyCard", "leaveFence"]) expect([...drawn.keys], k).toContain(k);
+    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.pack, CONTROL.stats, "lay", "lift", "takeCard", "skipCard", "takeRelic", "mech", "stop", "buyCard", "leaveFence"]) expect([...drawn.keys], k).toContain(k);
     expect(Object.keys(client.views.drawers)).toContain(DRAWER.stats);
   });
 });

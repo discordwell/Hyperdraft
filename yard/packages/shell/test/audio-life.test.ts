@@ -31,7 +31,7 @@ const flush = async () => {
 type El = HTMLMediaElement & { readonly loads: number };
 
 function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE) {
-  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table } as GameClient<TinyShape>) });
+  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table, views: { ...tiny.views, newRun: () => null } } as GameClient<TinyShape>) });
   let press: (() => void) | null = null;
   let show: ((on: boolean) => void) | null = null;
   const player = installAudio(
@@ -102,6 +102,40 @@ describe("the shell's sound on a phone", () => {
     expect(p.world.files).toEqual(["fight.webm"]);
     expect(p.world.bedsHeard()).toContain("fight.webm");
     expect(p.player.probe().errors).toEqual([]);
+  });
+
+  // Regression (a first visit, filmed 2026-12-23): the first fight stood silent for 4.5 s while its bed came.
+  it("fetches the file a page names once its own bed has enough to play through and its pictures are in, and plays that one", async () => {
+    let pictures = () => {};
+    class Line extends RecordingWorld {
+      enough = () => {};
+      titleIn = false;
+      calm = () => (this.titleIn ? new Promise<void>((ok) => (pictures = ok)) : ((this.titleIn = true), Promise.resolve()));
+      override element(files: readonly string[]): HTMLMediaElement | null {
+        return Object.assign(super.element(files)!, { readyState: 1, addEventListener: (_: string, fn: () => void) => (this.enough = fn) });
+      }
+    }
+    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
+    const p = page(world, own);
+    p.press();
+    await flush();
+    expect(p.world.files, "nothing on the title").toEqual(["fight.webm"]);
+    p.store.openNewRun();
+    await flush();
+    expect(p.world.files, "its own file still comes").toEqual(["fight.webm"]);
+    Object.assign(world.elements[0]!, { readyState: 4 });
+    world.enough();
+    await flush();
+    expect(p.world.files, "the page's pictures still come").toEqual(["fight.webm"]);
+    pictures();
+    await flush();
+    expect(p.world.files).toEqual(["fight.webm", "hard.webm"]);
+    expect(p.el("hard.webm")!.paused).toBe(true);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.files, "asked for once").toEqual(["fight.webm", "hard.webm"]);
+    expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
   });
 
   it("starts on the next press a file bed the browser refused outside one", async () => {

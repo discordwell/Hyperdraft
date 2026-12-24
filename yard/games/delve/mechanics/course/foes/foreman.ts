@@ -12,6 +12,7 @@ export const foreman: Foe = {
   // 2026-12-22 (a first player): the tip said "a number" while the one he called stood only on his board. 2026-12-23
   // (another): it said each card is a blow more and never where that ends, and six cards on a call of three were three blows.
   says: (_hard, n) => `${n === undefined ? "He calls a number." : `He calls ${n} card${n === 1 ? "" : "s"} this turn.`} He strikes once, and again for each card off it, ${MOST_BLOWS} at most. Digging never takes you over.`,
+  brief: (_hard, n) => `He ${n === undefined ? "calls a number" : `calls ${n} card${n === 1 ? "" : "s"} this turn`}: he strikes once, and again for each card off it, ${MOST_BLOWS} at most.`,
   more: [
     `He calls ${CALLS["Drive"]}, then ${CALLS["Sweep"]}, then ${CALLS["Bellow"]}, over and over. He strikes once, and once more for each card laid over or under his number, ${MOST_BLOWS} times at most.`,
     "A card that digs ore is counted last. It can make up his number and never go over it.",

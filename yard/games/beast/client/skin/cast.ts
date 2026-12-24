@@ -13,6 +13,7 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
+import { SCP_939_FIGURE } from './scp_939.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
@@ -87,6 +88,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...OLD_THINGS,
+  ...SCP_939_FIGURE,
   ...SIDE_DOOR_FIGURE,
 };
 
@@ -113,6 +115,8 @@ export type Figure = {
   readonly fears?: (is: boolean) => void;
   /** What the Beast does for having won, for as long as the picture he won in stands behind a page (acts.ts `WON`), or null: told by the fight's stage alone. */
   readonly wins?: (so: Won | null) => void;
+  /** Whether he keeps his eyes on what stands still for it, to his right (2026-12-23; SCP-173): told by the fight's stage alone. */
+  readonly watches?: (is: boolean) => void;
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
   /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
@@ -127,6 +131,9 @@ export type Figure = {
 const startOf = (ms: number): number => (ms < 70 ? ms / 70 : Math.max(0, 1 - (ms - 70) / 260) ** 2);
 /** How far a start throws a head back, and the body under it, in radians. */
 const STARTS = { head: .34, body: .07 } as const;
+
+/** How long the Beast looks elsewhere once he takes his eyes off what stood still for them, in seconds. */
+const LOOKS_AWAY = 1.3;
 
 /** For a turn as it is worked out, and the way across a head. */
 const TURN = new THREE.Quaternion(), ACROSS = new THREE.Vector3(1, 0, 0);
@@ -165,6 +172,10 @@ export function makeCast(key: string, close = false): Figure {
   let blow = 0;
   /** How afraid he is by now and is to be, 0 to 1. */
   let fear = 0, feared = 0;
+  /** How far his eyes are on what he keeps still, 0 to 1, whether they are to be, and since when he has looked away from it. */
+  let gaze = 0, gazes = false, left: number | null = null;
+  /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
+  const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
   const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0, comes: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
@@ -237,10 +248,10 @@ export function makeCast(key: string, close = false): Figure {
     }
     lids(pair, shut);
     motions.push((time, attack, hit) => {
-      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : Math.max(sight.lens, hero.lens())) + .7 * sight.away);
+      pupils.position.x = -facing * size * ((1 - gaze) * (.29 * (hero === null ? lens : Math.max(sight.lens, hero.lens())) + .7 * Math.max(sight.away, away())) - .26 * gaze);
       brows.visible = pair.visible;
-      // Snapped open (`lids`), they neither blink nor squint.
-      if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
+      // Snapped open (`lids`), they neither blink nor squint; nor do his on what moves when he does.
+      if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * (1 - gaze) * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
       pair.scale.x = Math.max(pair.scale.x, 1 + .5 * Math.max(0, mood.eyes - 1));
     });
     return pair;
@@ -280,7 +291,7 @@ export function makeCast(key: string, close = false): Figure {
     rig.removeFromParent();
     const mover = new THREE.Group();
     root.add(mover.add(rig));
-    hero = buildHero({ body, joint, hand, eyes, sight: () => sight, root, mover, close, finish: piece => { piece.finish(material); }, fear: () => fear });
+    hero = buildHero({ body, joint, hand, eyes, sight: () => sight, root, mover, close, finish: piece => { piece.finish(material); }, fear: () => fear, gaze: () => gaze, away });
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
@@ -656,6 +667,7 @@ export function makeCast(key: string, close = false): Figure {
   if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
   const animate: Figure['animate'] = (time, attack, power, act = null, told = null, room) => {
     fear = time === 0 ? feared : fear + Math.max(-1, min(1, feared - fear)) * min(1, Math.max(0, time - last) / .35);
+    gaze = time === 0 ? Number(gazes) : gaze + Math.max(-1, min(1, Number(gazes) - gaze)) * min(1, Math.max(0, time - last) / .12);
     const struck = told?.struck ?? null, walked = told?.walked ?? null;
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
@@ -749,7 +761,7 @@ export function makeCast(key: string, close = false): Figure {
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, poses: hero.poses };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }

@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { Asks, Settable } from "../src/ui/card/Card.tsx";
-import { Card, levelOf, shareFace } from "../src/ui/card/Card.tsx";
+import { Card, levelOf, shareFace, standsTall } from "../src/ui/card/Card.tsx";
 import { wordsOf } from "../src/ui/card/faces.ts";
 import { render, testStore } from "./helpers.ts";
 
@@ -25,6 +25,32 @@ describe("a face of words", () => {
   it("marks the number that is new against what it was, and no other word", () => {
     const html = drawn({ ...face, was: { first: "Hit 6", text: "every foe.\nDraw a card.", cost: 1 } });
     expect([...html.matchAll(/<mark[^>]*>(.*?)<\/mark>/g)].map((m) => plain(m[1]!))).toEqual(["9"]);
+  });
+});
+
+// Regression (a hand of eleven at 1728 by 934, 2026-12-23): the last line of a card with much to say lost the lower parts of its
+// letters, for a part of a px its words stood taller than was read, and for the line round a window with no picture.
+describe("the last line of a face of words", () => {
+  /** A face's words `tall` px high, drawn `k` times as large as they are laid out. */
+  const set = (tall: number, k: number) => {
+    const box = (w: number, h: number) => ({ getBoundingClientRect: () => ({ width: Math.fround(w * k), height: Math.fround(h * k) }), offsetWidth: w, offsetHeight: Math.round(h) });
+    return { ...box(107, 95), firstElementChild: box(107, tall) } as unknown as HTMLElement;
+  };
+
+  it("has room for all of its words, down to a third of a px, at every size the face is drawn at", () => {
+    for (const k of [0.8535, 1, 7 / 6, 1.211]) expect([95, 95.2, 95.45, 95.6].map((tall) => standsTall(set(tall, k))), `drawn ${k} times`).toEqual([95, 95, 96, 96]);
+  });
+
+  it("is drawn a little under its line too, where a letter's foot stands, and up to the frame", () => {
+    const text = /<div class="card-text"[^>]*style="([^"]*)"/.exec(drawn(face))![1]!.replace(/ /g, "");
+    expect(text).toContain("margin-bottom:-2px");
+    expect(text).toContain("padding-bottom:2px");
+  });
+
+  it("gives up nothing to a window that holds no picture", () => {
+    const window = (html: string) => /<div class="card-window"[^>]*style="([^"]*)"/.exec(html)![1]!.replace(/ /g, "");
+    expect(window(render(testStore().store, createElement(Card, { face, w: 152, h: 212, windowMost: 0 })))).toMatch(/height:0.*border:0/);
+    expect(window(drawn(face))).not.toContain("border:0");
   });
 });
 

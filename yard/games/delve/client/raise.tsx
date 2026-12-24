@@ -94,7 +94,7 @@ const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 /** The stone before Wren, in the page's px: where the card's middle lies on it and how wide it is there. Her blow comes from its left. */
 export type Stone = { readonly x: number; readonly y: number; readonly w: number };
 
-/** Where what crosses the page starts from: the ore's mark on the bar, the card's tile. */
+/** Where what crosses the page starts from: the ore's mark on her belt, the card's tile. */
 type From = { readonly host: HTMLElement; readonly bar: Box | null; readonly tile: Box };
 
 /**
@@ -109,7 +109,7 @@ export function Raising(props: { readonly raised: Raised; readonly card: CardVie
     const host = wholePage(), tile = props.tile();
     if (host === null || tile == null) return;
     const boxOf = boxIn(host);
-    const bar = raised.paid === null ? null : (document.querySelector(`[data-ore="${raised.paid.metal}"] [data-glyph]`) ?? document.querySelector("[data-ore-folded] [data-glyph]"));
+    const bar = raised.paid === null ? null : document.querySelector(`[data-ore="${raised.paid.metal}"] [data-glyph]`);
     setFrom({ host, bar: bar === null ? null : boxOf(bar), tile: boxOf(tile) });
     // Its place in the row is empty while it is away.
     if (stone === null || !(tile instanceof HTMLElement)) return;

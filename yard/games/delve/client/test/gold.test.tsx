@@ -48,8 +48,8 @@ function pageOf(s: DelveState, key?: ActionKey): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: BOX })));
 }
 
-/** Every tooltip title on a page that names gold. */
-const goldTips = (page: string): string[] => [...page.matchAll(/data-tip="([^"]*gold[^"]*)"/g)].map((m) => m[1]!);
+/** Every tooltip on a page that names gold, in its title or in its line (a stop's title is what it is, its line what it pays: 2026-12-23). */
+const goldTips = (page: string): string[] => [...page.matchAll(/data-tip(?:-line)?="([^"]*gold[^"]*)"/g)].map((m) => m[1]!);
 
 /** The board page of `s` with the map of act `act` dealt as that act opens. */
 function onAct(s: DelveState, act: 1 | 2 | 3): DelveState {

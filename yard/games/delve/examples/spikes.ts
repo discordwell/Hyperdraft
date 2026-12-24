@@ -234,7 +234,7 @@ const FOLD_TWO: ModuleExample = {
 // (`temperShape` "same", `temperGrows`): a stone Temper lifts each a tier, and one more for each Work it has stood, however many are there.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every tool to its right, a stone Pick and one laid on the last block to dig among them, and a level more each Work it stands; it makes noise only when it lifts",
+  title: "Temper on its block lifts every tool to its right, a level 1 Pick and one laid on the last block to dig among them, and a level more each Work it stands; it makes noise only when it lifts",
   teaches: [],
   setup: {
     ...STILL,
@@ -320,13 +320,13 @@ const TEMPER_FORECAST: ModuleExample = {
 };
 
 // course.stands and course.spike, promise 33. A3 r1 (B3, LN167 R2, 2026-12-12): Light the Room rings at every Work; it
-// grows by nothing, and lifts the cards to its right only by the lights lit, from the third (2026-12-22), so alone it lifts nothing.
+// grows by nothing, and lifts the cards to its right by the lights lit, from the third (2026-12-22), and the next card always (2026-12-24).
 // The A3 r1 fixer (2026-12-12; bold.spike-proved) made it no light; A4 r2 (2026-12-18, the owner's LN442) made it a light
 // again: it lights every foe from its Work on, stays lit beside the course, and counts as one of the lights lit.
 const LIGHT_ROOM: ModuleExample = {
   id: "light-room",
   // The integrator (2026-12-12; LN167 R2, P-lamplight's measure): Light the Room leaves its block after its Work.
-  title: "Light the Room keeps its block for the Work it is laid, then stands beside the course still lit and rings at every Work; it is a light, and alone, one light lit, it lifts nothing",
+  title: "Light the Room keeps its block for the Work it is laid, then stands beside the blocks still lit and rings at every Work; it is a light, and alone it lifts the next card only",
   teaches: [],
   setup: {
     ...base,
@@ -338,13 +338,14 @@ const LIGHT_ROOM: ModuleExample = {
   },
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
-    // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the third.
+    // The Pick to its right is the next card, so it fires a tier higher (2026-12-24). Light the Room is the one light lit, and it
+    // lifts all from the third.
     { act: { do: "endTurn", payload: "{Light}@0,{PickA}@2" } },
     {
       // A4 r2 (2026-12-18, LN442, LN444): it is a light, so the foe behind the front one is lit and its move shows, and
       // the lights lit are one.
       expect: [
-        { check: "enemyHp", enemy: "D1", is: 18 },
+        { check: "enemyHp", enemy: "D1", is: 15 },
         { check: "enemyHp", enemy: "D2", is: 23 },
         { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" },
         { check: "observed", id: "course", at: "blocks.0.free", is: true },
@@ -401,7 +402,7 @@ const LODE_ORE: ModuleExample = {
 // unread intent, and its hits pass Guard and meet walls, until a lampstone lights every foe.
 const UNLIT_STRIKE: ModuleExample = {
   id: "unlit-strike",
-  title: "On the meadow the foe behind the front is unlit: its intent is unread and its hits pass Guard but meet walls, until a light stands",
+  title: "On the meadow the foe behind the front is unlit: its intent is hidden and its hits pass Guard but meet walls, until a light stands",
   teaches: [],
   setup: {
     ...base,
@@ -511,7 +512,7 @@ const RAVENOUS: ModuleExample = {
 // first lays his pick every other turn, so the light shows his own move as well.
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
-  title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",
+  title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the blocks",
   teaches: [],
   setup: {
     ...base,
@@ -541,7 +542,7 @@ const HALL_DARK: ModuleExample = {
 // The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 12.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
-  title: "The dark hides a foe's next move, never the order of its moves: an unread Mender opens on its first move and goes on in order",
+  title: "The dark hides a foe's next move, never the order of its moves: a Mender in the dark opens on its first move and goes on in order",
   teaches: [],
   setup: {
     ...base,

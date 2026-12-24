@@ -6,7 +6,7 @@ import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
 
 export type Pen = CanvasRenderingContext2D;
 export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
-type Paint = string | CanvasGradient;
+export type Paint = string | CanvasGradient;
 type At = readonly [x: number, y: number];
 
 /** The Deep Cells: their dark, their steel, their lamps and their warning paint. */
@@ -19,7 +19,7 @@ export const PLACES = [
   { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
 ] as const;
 
-/** Act 1's rooms (skin/rooms/): the inks of each, by its name in its backdrop's key. */
+/** The rooms that are not an act's hall (skin/rooms/): the inks of each, by its name in its backdrop's key. */
 export const ROOM_INKS = {
   laundry: { deep: "#16303a", steel: "#7fb0b4", light: "#d8fff2", signal: "#ffb35c" },
   boiler: { deep: "#1c0d0c", steel: "#6b3a2c", light: "#ff8a3c", signal: "#ffd05a" },
@@ -32,11 +32,70 @@ export const ROOM_INKS = {
   gym: { deep: "#0d1c17", steel: "#d9a254", light: "#fff3c0", signal: "#ff6b35" },
   lockers: { deep: "#161226", steel: "#d4a83e", light: "#ffe27a", signal: "#ffb52e" },
   nine: { deep: "#0b0b0d", steel: "#8d8982", light: "#ffecc4", signal: "#ffb84a" },
+  // Act 1's own block, seen from more than one side (2026-12-23).
+  stair: { deep: "#140e28", steel: "#6f62a4", light: "#c8c0f6", signal: "#9288e0" },
+  drains: { deep: "#07191a", steel: "#4f8a84", light: "#ffd08a", signal: "#ff9a3c" },
+  swing_doors: { deep: "#1f1126", steel: "#8a5f86", light: "#fff4ec", signal: "#ffc9bb" },
+  light_well: { deep: "#0b1230", steel: "#6f86d2", light: "#ffe49a", signal: "#ffc24e" },
+  own_cell: { deep: "#0f1a2a", steel: "#5c86a0", light: "#d8f0ff", signal: "#f45ab8" },
+  next_door: { deep: "#1e0a14", steel: "#8a4456", light: "#d4ffe8", signal: "#7fe8bc" },
+  corner: { deep: "#0f1420", steel: "#5f7490", light: "#ffd8a8", signal: "#ff5a42" },
+  lengthwise: { deep: "#241418", steel: "#b07a6c", light: "#fff2dc", signal: "#ffb08a" },
+  cloakroom: { deep: "#1c1212", steel: "#9a6a5c", light: "#ffe6c0", signal: "#f0a070" },
+  cube: { deep: "#0c1016", steel: "#7f8b99", light: "#cfe4ff", signal: "#ff2f2a" },
+  bench: { deep: "#1b1226", steel: "#7f86c0", light: "#ffe3a0", signal: "#ff9f4a" },
+  ramp: { deep: "#14181c", steel: "#7a8a6a", light: "#fff0b8", signal: "#f2c230" },
+  quiet: { deep: "#1e1226", steel: "#b08a8c", light: "#fff0c0", signal: "#ffc060" },
+  control: { deep: "#1c0812", steel: "#a87a78", light: "#d4fff2", signal: "#7fe0d0" },
+  ward: { deep: "#110b1a", steel: "#a690b4", light: "#fff4dc", signal: "#ffe0b8" },
+  radio: { deep: "#170c0e", steel: "#a87a5c", light: "#fff0b0", signal: "#ffb04a" },
+  levers: { deep: "#160a0c", steel: "#b08a78", light: "#fff2dc", signal: "#ffc890" },
+  tank: { deep: "#0e091c", steel: "#7f72ac", light: "#f0ffb0", signal: "#b8f03a" },
+  filing: { deep: "#07121e", steel: "#6f9cb8", light: "#fff0b8", signal: "#ffc868" },
+  canteen: { deep: "#071a1c", steel: "#7fb0a4", light: "#eafff6", signal: "#c8ffe8" },
+  goods_lift: { deep: "#120d0f", steel: "#a89e92", light: "#ffe0a0", signal: "#ff9a3c" },
+  post_room: { deep: "#18080c", steel: "#b07860", light: "#ffeec0", signal: "#ffb070" },
+  clockworks: { deep: "#06120d", steel: "#7ea48e", light: "#fff0b8", signal: "#ffc45a" },
+  rot: { deep: "#110d0b", steel: "#b8a888", light: "#fff4d4", signal: "#ffeec8" },
+  kitchen: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#e8ff9a" },
+  service_lift: { deep: "#0d1119", steel: "#94a0ae", light: "#fff0c0", signal: "#ffc070" },
+  paper_cell: { deep: "#1a0b10", steel: "#d08a58", light: "#f4fbff", signal: "#a8d4ff" },
+  gold_cell: { deep: "#1e0d06", steel: "#d8a040", light: "#fff2b8", signal: "#ffc050" },
+  mirror: { deep: "#0b0d16", steel: "#7c889c", light: "#cfe8ff", signal: "#ff6ac0" },
+  lamp_post: { deep: "#08120f", steel: "#5c7a70", light: "#fff2a8", signal: "#ffd050" },
+  long_legs: { deep: "#1b0a22", steel: "#a86a80", light: "#ffd8a0", signal: "#ffa070" },
+  last_van: { deep: "#110f0e", steel: "#a89c84", light: "#fff0c4", signal: "#ff4030" },
+  flagpole: { deep: "#0d0e28", steel: "#7c7ac0", light: "#fff0d4", signal: "#ffb890" },
+  watchtower: { deep: "#09181c", steel: "#6c9a90", light: "#e8f0a8", signal: "#ffb850" },
+  gatehouse: { deep: "#18100e", steel: "#b8985c", light: "#d8ffe8", signal: "#8cf0cc" },
+  brass_lift: { deep: "#0f0b12", steel: "#a8906c", light: "#fff0cc", signal: "#ffb070" },
+  curtain: { deep: "#160916", steel: "#b05868", light: "#ffe8b8", signal: "#ffb878" },
+  shadow_board: { deep: "#1e0b0a", steel: "#c87850", light: "#fff0c8", signal: "#ffc080" },
+  rat_hole: { deep: "#18140a", steel: "#b8b070", light: "#ffe8a8", signal: "#ffa848" },
+  copier: { deep: "#0c122c", steel: "#6a84d0", light: "#e8fff0", signal: "#8cffc0" },
+  night_shift: { deep: "#180e0e", steel: "#a87a54", light: "#fff0cc", signal: "#ffc880" },
+  spare_room: { deep: "#0e1624", steel: "#8cacc4", light: "#fff0dc", signal: "#ffa898" },
+  no_department: { deep: "#14151e", steel: "#9a9eaa", light: "#fff2dc", signal: "#ffd0a8" },
+  scanner: { deep: "#0b1214", steel: "#8aa898", light: "#e8fff4", signal: "#7af0d0" },
+  last_wall: { deep: "#14191d", steel: "#8d9a9e", light: "#eef6f2", signal: "#f6fbf8" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
+  // The Offices' (2026-12-23), each with the act's violet night in it.
+  meeting: { deep: "#14122a", steel: "#5c5792", light: "#e6ecff", signal: "#ff4d5e" },
+  lab: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
+  lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
+  typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
+  burned: { deep: "#0a111f", steel: "#55728f", light: "#ffa662", signal: "#ff6a22" },
+  // The Yard's, under its own moon.
+  floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
+  kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
+  storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
+  dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
+  // SCP-173's own.
+  chamber: { deep: "#13171b", steel: "#868d93", light: "#f0f6fa", signal: "#c2452e" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 
-/** The room a backdrop is, or null for the hall and the later acts' places. */
+/** The room a backdrop is, or null for an act's hall. */
 export function roomNamed(backdrop: string): RoomName | null {
   const name = backdrop.replace(/^bg\/cells\//, "");
   return name !== backdrop && name in ROOM_INKS ? (name as RoomName) : null;

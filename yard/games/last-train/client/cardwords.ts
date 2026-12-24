@@ -19,7 +19,8 @@ export const CARD_CSS = `
 .card:has(> [data-ticket]) { outline: none; }
 [data-ticket] { --ground: var(--game-ink-plum); --stub: var(--stock); --ink: ${DEEP}; text-align: left; font-weight: ${WORDS_HEAVY.plain}; }
 [data-ticket] .card-window { display: block; background: var(--ground); }
-[data-ticket] [data-head] { z-index: 1; box-sizing: border-box; color: var(--on-card); }
+/* It lies over the whole head of the painting and says nothing, so the pointer goes through it to the mark of the card's rarity. */
+[data-ticket] [data-head] { z-index: 1; box-sizing: border-box; color: var(--on-card); pointer-events: none; }
 [data-card-name] { font-stretch: ${CUT_WIDE.name}; }
 /* The name lies on the painting in the game's cut letters, plum round and under them. */
 [data-ticket] [data-card-name] { -webkit-text-stroke: .27em ${DEEP}; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 .1em 0 ${DEEP}); letter-spacing: .01em; text-transform: uppercase; }

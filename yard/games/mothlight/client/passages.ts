@@ -40,6 +40,9 @@ export function setsOut(el: HTMLElement, covered: boolean, pace: number): void {
   flight = from === null ? null : { from, to: null, starts: now, ends: now + PASSES.flies * pace };
 }
 
+/** One page back he is simply where he was. */
+export const isThere = (): void => { flight = null; };
+
 /** Whether the sea has given him over to the page on it. */
 export const givenOver = (): boolean => pictured && (flight === null || performance.now() >= flight.starts);
 

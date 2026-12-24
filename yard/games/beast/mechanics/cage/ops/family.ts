@@ -128,7 +128,7 @@ export type RuleKit = {
   readonly getOut: (uid: number, by: { readonly foe: number; readonly kind: OutKind; readonly n?: number }) => boolean;
   /** The last cell shut is a cell no more, and what was in it is on the board at half its nerve; the place it had, or null with none (cage/foes). */
   readonly openCell: () => number | null;
-  /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it is no big noise. */
+  /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it counts in no turn's Loud. */
   readonly noise: (n: { readonly landed: number; readonly rough: number }) => void;
   /**
    * The card's next hit begins: its thing is aimed at once more, with all a card aimed at it does (a hider found, SCP-173
@@ -179,8 +179,8 @@ export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => voi
  * called for a family that leaves it out, so a family that builds nothing changes nothing.
  */
 export type Points = {
-  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, The Tally Wall, Studio Audience. `block`: the run's cells before this fight; `ahead`: the bars the last fight's won dares put up in it (types.ts `barsAhead`). */
-  readonly init?: (p: PointCtx & { readonly block: readonly Cell[]; readonly ahead: number }) => void;
+  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
+  readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
   /**
@@ -215,12 +215,12 @@ export type Points = {
    * The most Fright a thing can take now, a loose one, or one in the cage by a thing's own rule alone (cage/foes), `room` as the families before left it (Infinity: no top), for the card being
    * played: Cut to Black, a card that stops at a nerve or sends the rest on. Returns the most.
    */
-  readonly room?: (p: FoldCtx & { readonly card: CardInfo | null; readonly th: ThingView; readonly room: number; /** What the card being played has given it already, where the Fright is the card's own. */ readonly given?: number }) => number;
+  readonly room?: (p: FoldCtx & { readonly card: CardInfo | null; readonly th: ThingView; readonly room: number; /** What the card being played has given it already, where the Fright is the card's own. */ readonly given?: number; /** The Fright is a noise's. */ readonly noise?: boolean }) => number;
   /**
    * The part of a noise that may panic a thing, of the `landed` that lands: Lights Out's better face, Make Some Noise!'s
    * extra. The rest frightens a thing as far as its nerve and no further. Returns the part.
    */
-  readonly noisePanic?: (p: FoldCtx & { readonly card: CardInfo | null; readonly landed: number; readonly big: boolean; readonly rough: number }) => number;
+  readonly noisePanic?: (p: FoldCtx & { readonly card: CardInfo | null; readonly landed: number; readonly rough: number }) => number;
   /**
    * Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what
    * of it was past its nerve and the card let go no further (`room`). `by`: who has sent it on already (`RuleKit.passes`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
@@ -253,8 +253,6 @@ export type Points = {
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
   /** The turn ends, before the door (`payload` the end he chose): a hold this turn, Hard Hat. */
   readonly turnEnd?: (p: PointCtx & { readonly payload: DoorPayload }) => void;
-  /** The bars a thing's move cuts (`n` as it says): Steel Bars' weld. Returns the bars it cuts. */
-  readonly cut?: (p: FoldCtx & { readonly n: number }) => number;
   /** The cage was calmed, `taken` panic off it: Laugh Track. */
   readonly calmed?: (p: PointCtx & { readonly taken: number }) => void;
   /** His Hype as a card reads it: Second Camera. Returns it. */

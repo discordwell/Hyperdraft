@@ -1,21 +1,20 @@
 // The title: the name, the ways to begin and to go on, on each a sign and one line of what it is, and nothing told (own.md; the lead,
-// 2026-12-23). Behind it both ships as the game has them (play.tsx). It is drawn in Node too, before
+// 2026-12-23). The ways are the shell's, as on every game's title: what each does, what it asks first and which is lit (docs/yard/shell/starts.md);
+// here is how they look. Behind it both ships as the game has them (play.tsx). It is drawn in Node too, before
 // the script has come, so nothing here reads the window while it renders, and its buttons stand there then as they do after:
 // a press is kept, and one sees that it was (packages/shell/src/app/early.ts). No orange on black, here or anywhere in the game: what is pressed first is as pale as what is hers (the
 // owner, by the lead, 2026-12-23). The colours are the look's: play/grid/pieces/palette.js, by theme.ts.
 // The look of it is all in CSS below: the plates say nothing of themselves but their classes, and the signs are drawn in classes too.
 
-import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
+import type { ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { PressAt } from "../../../packages/shell/src/ui/again.ts";
-import { isAgain } from "../../../packages/shell/src/ui/again.ts";
+import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
+import type { Way } from "../../../packages/shell/src/app/Starts.tsx";
+import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
+import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { Shape } from "./engine.ts";
-import { TUTORIAL } from "./engine.ts";
-import { lastHere } from "./last.ts";
 import { INK } from "../play/grid/pieces/palette.js";
 import { plate } from "../play/grid/pieces/plate.js";
 import { placeOf, savedRun } from "./saved.ts";
@@ -39,32 +38,34 @@ ${plate(".sa-title button")}
 .sa-title .sa-sure{align-content:center}
 .sa-title .sa-go b{font:700 clamp(20px,1.75vw,32px)/1.05 var(--font-display)}
 .sa-title .sa-go small{font:500 clamp(14px,1vw,18px)/1.25 var(--font-body)}
+/* The owner's clause is longer than the line beside it by a letter and a half: set so much closer it is one line wherever that is one, and the plate no higher for it. */
+@media (min-height:481px){.sa-title .sa-regular .sa-face:not(.sa-sure) small{letter-spacing:-.021em}}
 .sa-title .sa-sign{display:block;width:100%;height:auto;aspect-ratio:220/44;margin-bottom:clamp(2px,.4vw,8px)}
-.sa-title .sa-first{--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark)}
+.sa-title :is(.sa-on,[data-lit]){--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark)}
 /* With a run to go on with that is what is there to press: as wide as the three together. */
-.sa-title .sa-go [data-control=continue]{grid-column:1/-1;--cut:clamp(12px,1.2vw,20px);padding:clamp(7px,1vw,18px) clamp(14px,1.4vw,26px)}
-.sa-title [data-control=continue] .sa-face{grid-template-columns:auto 1fr;align-items:baseline;column-gap:clamp(12px,1.4vw,26px)}
-.sa-title [data-control=continue] b{font-size:clamp(28px,3vw,54px)}
-.sa-title [data-control=continue] small{font-size:clamp(16px,1.35vw,24px)}
+.sa-title .sa-go .sa-wide{grid-column:1/-1;--cut:clamp(12px,1.2vw,20px);padding:clamp(7px,1vw,18px) clamp(14px,1.4vw,26px)}
+.sa-title .sa-wide .sa-face{grid-template-columns:auto 1fr;align-items:baseline;column-gap:clamp(12px,1.4vw,26px)}
+.sa-title .sa-wide b{font-size:clamp(28px,3vw,54px)}
+.sa-title .sa-wide small{font-size:clamp(16px,1.35vw,24px)}
 /* Asked a second time, for it takes the saved run: his red, which is on this page only what costs her something. */
-.sa-title .sa-sure,.sa-title [data-asks] .sa-face:not(.sa-sure){visibility:hidden}
-.sa-title [data-asks] .sa-sure{visibility:visible}
-.sa-title .sa-go [data-asks],.sa-title .sa-go [data-asks]:hover:not(:disabled){--plate:${INK.himToo};--lit:${INK.himEdge};--seam:${INK.himEdge};color:#fff}
+.sa-title .sa-sure,.sa-title [data-asking] .sa-face:not(.sa-sure){visibility:hidden}
+.sa-title [data-asking] .sa-sure{visibility:visible}
+.sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:${INK.himToo};--lit:${INK.himEdge};--seam:${INK.himEdge};color:#fff}
 /* The signs: his ship from above and where he looks, and a hand on a card. */
 .sa-sign .his{fill:${INK.foe}}.sa-sign .his2{fill:${INK.himToo}}.sa-sign .pit{fill:${INK.himDark}}
 .sa-sign .then{fill:${INK.himPane};fill-opacity:.34;stroke:${INK.himEdge};stroke-width:1.5;stroke-dasharray:5 3}
 .sa-sign .card{fill:${INK.craft}}.sa-sign .card2{fill:${INK.escort}}.sa-sign .hers{fill:${INK.hers}}.sa-sign .hers2{fill:${INK.hersSide}}
 .sa-sign .way{fill:none;stroke:${INK.hersMark};stroke-width:2;stroke-dasharray:5 4}.sa-sign .open{fill:${INK.hersMark}}.sa-sign .hand{fill:${INK.herEdge};stroke:${INK.herDark};stroke-width:1.5;stroke-linejoin:round}
-.sa-first .then{stroke:${INK.him}}.sa-first .way{stroke:${INK.craft}}.sa-first .hull{fill:${INK.herToo}}.sa-first .hull2{fill:${INK.herSide}}
+[data-lit] .then{stroke:${INK.him}}[data-lit] .way{stroke:${INK.craft}}[data-lit] .hull{fill:${INK.herToo}}[data-lit] .hull2{fill:${INK.herSide}}
 /* What is not a way to begin is smaller, and stands under them. */
 .sa-title .sa-foot{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px);min-height:44px;max-width:clamp(520px,49vw,900px)}
 .sa-title .sa-foot button{font:600 clamp(16px,1.05vw,18px)/1.1 var(--font-display);padding:8px 14px;min-height:40px;--plate:var(--game-deep);--cut:8px;flex:none}
-.sa-title .sa-say{font-size:clamp(14px,1vw,16px)}
+.sa-title [data-region=record-notice]{font-size:clamp(14px,1vw,16px)}
 @media (max-height:480px){
 /* All of it stands clear of the two ships and of the freighters: her bow lies beside Continue, so that is shorter than the row under it. */
 .sa-title .sa-in{padding:6px 16px;gap:5px}.sa-title h1{font-size:40px}.sa-title :is(.sa-go,.sa-foot){width:480px}
-.sa-title .sa-go button{padding-block:6px}.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sign{width:115px}
-.sa-title .sa-go [data-control=continue]{margin-right:40px}.sa-title:has([data-control=continue]) h1{font-size:34px}
+.sa-title .sa-go button{padding-block:6px}.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sure small{min-height:4.8em/* four lines, which the longest question has */}.sa-title .sa-sign{width:115px}
+.sa-title .sa-go .sa-wide{margin-right:40px}.sa-title:has(.sa-wide) h1{font-size:34px}
 .sa-title button{--thick:3px}.sa-title .sa-foot button{min-height:44px}
 }
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
@@ -100,103 +101,39 @@ const Hand = () => (
   </svg>
 );
 
-/**
- * The ways to begin, one press each. The owner, 2026-12-24, for every game: "general rule instead of the hard/easy start where you have to
- * click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can
- * click on". The two lines are the lead's words, 2026-12-23; they are true of play/grid/shadow/page.js `thinks`.
- */
-const WAYS = [
-  { v: "regular", label: "Regular", line: "He looks one turn ahead.", far: 1 },
-  { v: "hard", label: "Hard", line: "He looks as far ahead as you do.", far: 3 },
-] as const satisfies readonly { readonly v: Difficulty; readonly label: string; readonly line: string; readonly far: number }[];
-
 const Face = ({ sign, name, line, more = "" }: { readonly sign?: ReactNode; readonly name: string; readonly line: ReactNode; readonly more?: string }) => (
   <span className={`sa-face${more}`}>
     {sign}
     <b>{name}</b>
-    <small>{line}</small>
+    {line}
   </span>
 );
-
-/** How long the pointer may be away before a way that asks a second time is as it was, in ms: it must not go while somebody reads it (the lead, 2026-12-24: "five seconds at least"). */
-const AWAY_MS = 5000;
-
-/**
- * A new run that takes the place of the saved one is asked for twice, in one place: the first press has the button say what is given up, and
- * a second one begins. It is as it was after Escape, a press anywhere else, or once the pointer has been away for a while; and the second
- * press of a double click, or of a key held down, is none.
- */
-function useSure(begin: (v: Difficulty) => void) {
-  const [sure, setSure] = useState<Difficulty | null>(null);
-  const first = useRef<PressAt>({ x: 0, y: 0, at: 0 });
-  const away = useRef(0);
-  const back = (): void => setSure(null);
-  useEffect(() => {
-    if (sure === null) return;
-    const key = (e: globalThis.KeyboardEvent): void => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      back();
-    };
-    const press = (e: Event): void => {
-      if ((e.target as Element).closest?.("[data-asks]") == null) back();
-    };
-    window.addEventListener("keydown", key, true);
-    window.addEventListener("pointerdown", press, true);
-    return () => {
-      clearTimeout(away.current);
-      window.removeEventListener("keydown", key, true);
-      window.removeEventListener("pointerdown", press, true);
-    };
-  }, [sure]);
-  return (v: Difficulty) => ({
-    "data-asks": sure === v ? "" : undefined,
-    onClick(e: MouseEvent) {
-      const at = { x: e.clientX, y: e.clientY, at: e.timeStamp };
-      if (sure !== v) {
-        first.current = at;
-        setSure(v);
-      } else if (!isAgain(first.current, at)) begin(v);
-    },
-    onKeyDown: (e: KeyboardEvent) => void (e.repeat && e.preventDefault()),
-    onBlur: back,
-    onPointerEnter: () => clearTimeout(away.current),
-    onPointerLeave(e: PointerEvent) {
-      clearTimeout(away.current);
-      if (sure === v && e.pointerType === "mouse") away.current = window.setTimeout(back, AWAY_MS);
-    },
-  });
-}
+/** What the shell gives a way's button, but its explanation: that would open over the name of the game, and the plate says it all. */
+const pressed = ({ button }: Way): Way["button"] => Object.fromEntries(Object.entries(button).filter(([is]) => /^(type|onClick|data-(?!tip).*)$/.test(is)));
+/** One of the three: its sign, and in the same place what it asks before it takes a saved run. */
+const Plate = ({ way, sign }: { readonly way: Way; readonly sign: ReactNode }) => (
+  <button {...pressed(way)} className={`sa-${way.id}`} onKeyDown={(e) => void (e.repeat && e.preventDefault())/* a key held down is one press, and no answer */}>
+    <Face sign={sign} name={way.word} line={<small>{way.rests}</small>} />
+    {way.asks !== null && <Face more=" sa-sure" name={way.word} line={<small role="status">{way.asks}</small>} />}
+  </button>
+);
 
 export function Title({ model, send }: ViewProps<Shape>) {
   const store = useStore();
-  const { words } = store.game;
   const { save } = model.shell;
-  const saved = save.kind === "ok";
-  /** What is pressed first, and nothing else is lit: the saved run, else as hard as the last one was, else the tutorial. */
-  const lit = saved ? "continue" : (model.last ?? "tutorial");
-  useLayoutEffect(() => {
-    const last = model.last ?? lastHere();
-    if (last !== model.last) send({ kind: "local", msg: last });
-  }, [model.last, send]);
-  /** Where the saved run stands. It has its line from the first, for the page before the script does not know it yet. */
-  const [place, setPlace] = useState("");
-  useEffect(() => {
-    const run = saved ? savedRun(store.game as never) : null;
-    setPlace(run === null ? "" : placeOf(run));
-  }, [store, saved]);
-  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
-  const asks = useSure(start);
-  /** A run that is won is over: a new one gives up nothing. */
-  const gives = saved && save.won !== true;
-  // When a run begins the words go out over the ship that stays (play.tsx): what React takes away at once is left there as a picture of itself.
+  const { onward, regular, hard, tutorial, ending } = useStarts();
+  /** Where a run that is won stood at its end. */
+  const won = useMemo(() => (ending === null ? null : savedRun(store.game as never)), [store, ending === null]);
+  // When a run begins the words go out over the ship that stays (play.tsx): what React takes away at once is left there as a picture of itself, in which
+  // nobody finds the title or a button by its name, and no button is down. So nothing in CSS may go by `data-control`.
   const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const at = page.current!;
     const over = at.parentElement;
     return () => {
       const last = at.cloneNode(true) as HTMLElement;
-      for (const e of [last, ...last.querySelectorAll<HTMLElement>("*")]) for (const k of Object.keys(e.dataset)) delete e.dataset[k];
+      last.removeAttribute("data-region");
+      for (const is of ["data-control", "data-down"]) for (const e of last.querySelectorAll(`[${is}]`)) e.removeAttribute(is);
       last.classList.add("sa-leaves");
       last.inert = true;
       last.addEventListener("animationend", () => last.remove());
@@ -207,27 +144,18 @@ export function Title({ model, send }: ViewProps<Shape>) {
     <div className="sa-title" data-region="title" ref={page}>
       <style>{CSS}</style>
       <div className="sa-in">
-        <h1>{words.title}</h1>
+        <h1>{store.game.words.title}</h1>
         <div className="sa-go">
-          {saved && (
-            <button type="button" className="sa-first" data-control="continue" onClick={() => send({ kind: "continue" })}>
-              <Face name={save.won === true ? "See the end again" : "Continue"} line={place || "\u00a0"} />
-            </button>
-          )}
-          {WAYS.map(({ v, label, line, far }) => (
-            <button key={v} type="button" className={lit === v ? "sa-first" : ""} data-control={`new-${v}`} {...(gives ? asks(v) : { onClick: () => start(v) })}>
-              <Face sign={<Looks far={far} />} name={label} line={line} />
-              {gives && <Face more=" sa-sure" name={`Begin on ${label}?`} line={<>This ends the saved run:<br />{place}.<br />Press again to begin.</>} />}
-            </button>
-          ))}
-          <button type="button" className={lit === "tutorial" ? "sa-first" : ""} data-control="tutorial" onClick={() => send({ kind: "start", name: TUTORIAL })}>
-            <Face sign={<Hand />} name="Tutorial" line="Seven lessons, five minutes." />
-          </button>
+          {onward !== null && <button {...pressed(onward)} className="sa-wide sa-on"><Face name={onward.word} line={<StartLine way={onward} />} /></button>}
+          {ending !== null && <button {...pressed(ending)} className="sa-wide"><Face name="See the end again" line={<small>{won && placeOf(won)}</small>} /></button>}
+          <Plate way={regular} sign={<Looks far={1} />} />
+          <Plate way={hard} sign={<Looks far={3} />} />
+          {tutorial !== null && <Plate way={tutorial} sign={<Hand />} />}
         </div>
         {save.kind === "stale" && <SaveRefused save={save} />}
         <div className="sa-foot">
           <button type="button" data-control="settings" onClick={() => send({ kind: "drawer", open: MENU })}>Settings</button>
-          <p className="sa-say">{store.recordNotice && RECORD_NOTICE}</p>
+          <RecordNotice holds style={{ maxWidth: "none", textAlign: "left", textWrap: "wrap" }} />
         </div>
       </div>
     </div>

@@ -122,6 +122,19 @@ describe("a move a room has a thing make before its order", () => {
   });
 });
 
+// Regression (2026-12-24): both of the Doorman's pages said at each of his moves what his door does where the hit is blocked.
+describe("a move's words on a page", () => {
+  const page = (kind: string): string => describeEnemy(game, game.content.enemies[enemyId(`beast_a3_${kind}`)]!).sentences.map(plainSentence).join(" ");
+
+  it.each(["gate_one", "gate_two"])("%s: what his door does stands there once, for each move that hits", (form) => {
+    expect(page(form)).toContain("On each move that hits, if none of it gets past your Block, it swings back on him: ");
+    expect(page(form).split("swings back")).toHaveLength(2);
+    expect(page(form).split("the first in line")).toHaveLength(form === "gate_two" ? 2 : 1);
+  });
+
+  it("the Extra Dog sits and stares, for nothing", () => expect(page("extra_dog")).toMatch(/^Every turn: Sit and Stare\. Its own rule puts in Get Up 8x3\./));
+});
+
 describe("the order the hooks are asked in", () => {
   it("on a card: where it lands, the noise, each run-in, the card done", () => {
     const heard: string[] = [];

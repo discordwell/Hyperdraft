@@ -64,8 +64,8 @@ function played(s: BeastState, key: string) {
 }
 
 describe("Cage Match, seen before it is read (BRIEF 5.92)", () => {
-  it("marks the two that will fight, or every one at its better face, and shows the push it leaves", () => {
-    for (const [up, fighters, push] of [[false, [1, 2], "one fight"], [true, [1, 2, 0], "until one pushes"]] as const) {
+  it("marks the two that will fight, at both faces, and shows the push it leaves", () => {
+    for (const [up, fighters, push] of [[false, [1, 2], "as dealt"], [true, [1, 2], "made better"]] as const) {
       const s = room([["cage_match", up]], [0, 5, 2]);
       const { o, card, key } = held(s, "cage_match");
       const t = turn(s);
@@ -114,9 +114,6 @@ describe("Cage Match, seen before it is read (BRIEF 5.92)", () => {
     expect(goes!.beats.map((x) => (x.beat === "attack" ? [x.who, ...x.at] : x.beat))).toEqual([[b, c], [c, b]]);
     expect(lands!.beats.map((x) => (x.beat === "hit" ? [x.who, x.amount] : x.beat))).toEqual([[c, 6], [b, 6]]);
     expect(lands!.at).toBeGreaterThan(goes!.at);
-    // His Block, as much, after the blows.
-    const guard = laid.find((x) => x.beats.some((y) => y.beat === "guard"))!;
-    expect(guard.seq).toBeGreaterThan(lands!.seq);
   });
 });
 
@@ -159,7 +156,6 @@ describe("what a card's play costs or brings, before the play", () => {
       const line = endLine(end, t.cage);
       expect(line).toContain(`${end.barsLeft} bars stay up`);
       if ((cards as readonly string[]).includes("measure")) expect(line).toContain(`The cell takes only ${end.cellBars.taken} bars`);
-      if ((cards as readonly string[]).includes("scaffolding")) expect(line).toContain("4 bars go up as the door shuts");
     }
   });
 });

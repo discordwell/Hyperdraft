@@ -18,7 +18,7 @@ import type { DelveObs, PaidNow } from "./shape.tsx";
 import { CONTROL, CRUSHER_TURNS_ART, VALUE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { CartAt } from "./skin/stall.ts";
-import { CRUSHER, IN_MOUTH, SCRAPS, TURN, slotOf } from "./skin/stall.ts";
+import { CRUSHER, IN_MOUTH, SCRAPS, TURN, UNDER_STONES, slotOf } from "./skin/stall.ts";
 import { COINS, CRUSHED, GIVEN, coinsFor } from "./stall-times.ts";
 import { faceOf } from "./table.tsx";
 import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
@@ -71,7 +71,7 @@ const PACK = "[data-pack-card]";
 const uidsAt = (el: Element): readonly string[] => (el.getAttribute("data-pack-card") ?? "").split(" ");
 
 /** Where a card given may stand, the first of these the page has: let go over a ware, agreed to beside it, picked for the crusher, or in the pack; at an event's place, the deck's own tile. */
-const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card~="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
+const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card~="${uid}"]`, `[data-control="${CONTROL.pack}"]`];
 
 function stood({ card }: PaidNow): Stood | null {
   const host = wholePage();
@@ -113,31 +113,29 @@ type Mouth = { readonly x: number; readonly y: number; readonly w: number };
 type Paid = { readonly things: readonly Going[]; readonly slot: Element; readonly to: Box };
 
 const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-/** How large a coin is drawn on the run bar, and how much of the slot's width a card and a coin take. */
+/** How large a coin is as it leaves her purse, and how much of the slot's width a card and a coin take. */
 const COIN = 18, FILLS = { card: 0.8, coin: 0.5 } as const;
 
 /**
  * What a step at the stall paid, on its way (2026-12-23, as asked: "the card given goes into the honesty box ..., the ware
  * comes off its place to your pack, the empty place is left standing empty"; "gold paid: coins into the box, and the bar's
- * gold runs down"; "the crusher: takes the card"). gave.tsx draws the ware's way, bar.tsx the gold's.
+ * gold runs down"; "the crusher: takes the card"). gave.tsx draws the ware's way, frame/frame.tsx the gold's.
  */
 export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: DelveObs }) {
   const { paid, o } = props;
   const pace = usePace();
   const [going, set] = useState<Paid | null>(null);
   const then = (was: Stood): void => {
-    const host = wholePage(), slot = document.querySelector("[data-slot]"), count = document.querySelector(`[data-region="run-bar"] [data-value-of="${VALUE.gold}"]`);
+    const host = wholePage(), slot = document.querySelector("[data-slot]"), purse = document.querySelector("[data-purse]");
     if (host === null || slot === null || paid === null || pace === 0 || typeof host.animate !== "function") return;
     const boxOf = boxIn(host), { card, gold } = paid;
-    // Gold leaves from the bar's own coin, so that its number can be read as it runs down.
-    const purse = count?.previousElementSibling ?? count;
     closeUp(was.pack, boxOf, pace);
     const things: Going[] = [];
     if (card !== null && was.gave !== null) {
       // A phone's tab goes as the card it stands for.
       const w = was.gave.w > was.gave.h ? SMALL.w : was.gave.w;
       const taken = paid.crushed ? document.querySelector<HTMLElement>("[data-removed]") : null, mouth = taken === null ? null : middle(boxOf(taken));
-      if (!paid.crushed || mouth !== null) things.push({ key: String(card.uid), card, from: middle(was.gave), w, h: (w * CARD.h) / CARD.w, wait: 0, ...(mouth === null ? {} : { mouth: { x: mouth.x, y: mouth.y - RISES * taken!.offsetHeight, w: taken!.offsetWidth } }) });
+      if (!paid.crushed || mouth !== null) things.push({ key: String(card.uid), card, from: middle(was.gave), w, h: (w * CARD.h) / CARD.w, wait: 0, ...(mouth === null ? {} : { mouth: { x: mouth.x, y: mouth.y - (RISES + UNDER_STONES) * taken!.offsetHeight, w: taken!.offsetWidth } }) });
     }
     if (purse !== null) things.push(...Array.from({ length: coinsFor(gold) }, (_, i): Going => ({ key: `coin ${i}`, card: null, from: middle(boxOf(purse)), w: COIN, h: COIN, wait: i * COINS.apart })));
     set(things.length === 0 ? null : { things, slot, to: boxOf(slot) });
@@ -238,7 +236,7 @@ export function Crushing({ gone, size }: { readonly gone: CardView | null; reado
     run(still, [{ opacity: 0 }, { opacity: 0 }], goes + work);
     run(el.querySelector("[data-turns]"), [{ transform: "none" }, { transform: "translateX(-100%)" }], turn, { delay: goes, iterations: turns, easing: `steps(${TURN})`, fill: "backwards" });
     run(card, [{ opacity: 0 }, { opacity: 0 }], goes);
-    run(card, [{ translate: `0 ${-100 * RISES}%`, easing: draws }, { translate: `0 ${-50 * RISES}%`, offset: 0.5, easing: draws }, { translate: "0 0" }], work, { delay: goes, fill: "backwards" });
+    run(card, [{ translate: `0 ${-100 * RISES}%`, easing: draws }, { translate: `0 ${50 * (UNDER_STONES - RISES)}%`, offset: 0.5, easing: draws }, { translate: `0 ${100 * UNDER_STONES}%` }], work, { delay: goes, fill: "backwards" });
     for (const [i, scrap] of [...el.querySelectorAll("[data-scrap]")].entries())
       run(scrap, [{ opacity: 1, transform: `translate(${(FALLS[i]![0] - FALLS[i]![1]) * cell}px, ${(FALL.to - FALL.from) * cell}px)`, easing: "cubic-bezier(.5, 0, .9, .6)" }, { opacity: 1, transform: "none" }], FALL.ms, { delay: goes + FALLS[i]![2] * (work - FALL.ms) });
     return () => {

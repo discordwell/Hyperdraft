@@ -13,7 +13,6 @@ import { barsPut, holdNowRefusal } from "../../mechanics/cage/ops/build.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, canHold, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
-import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageLine, doorForecast } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -232,25 +231,25 @@ describe("P-build: the Build's rules, played", () => {
 describe("P-build: the words", () => {
   it("each card says what it does at both faces, Not You in the fixer's F7 words", () => {
     expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
-      measure: ["Put up 5 bars. This turn, doors take only the bars they need. Quiet.", "Put up 5 bars. This turn, doors take only half the bars they need, rounded up. Quiet."],
+      measure: ["Put up 5 bars. This turn, bars a door does not need stay up. Quiet.", "Put up 5 bars. This turn, doors take only half the bars they need. Quiet."],
       brace: ["Gain 6 Block. This turn, holding the door costs 1 health a bar. Quiet.", "Gain 6 Block. This turn, holding the door costs 1 health for every 2 bars short. Quiet."],
-      not_you: ["The weakest pusher gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "The weakest pusher gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
+      not_you: ["Whatever pushes least gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "Whatever pushes least gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
-        "Put up 6 bars. The two hardest pushers fight: take the weaker's push off both as Block. Quiet.",
-        "Put up 6 bars. While two push, the hardest two fight: take the weaker's push off both as Block. Quiet.",
+        "Put up 6 bars. The two that push hardest fight: each loses the smaller push. Quiet.",
+        "Put up 9 bars. The two that push hardest fight: each loses the smaller push. Quiet.",
       ],
       deluxe_cage: [
-        "This fight, cards that put up bars put up half again as many. Put up 4 bars. Used up. Quiet.",
-        "This fight, cards that put up bars put up twice as many. Put up 4 bars. Used up. Quiet.",
+        "This fight, cards put up half again as many bars. Put up 4 bars. Used up. Quiet.",
+        "This fight, cards put up twice as many bars. Put up 4 bars. Used up. Quiet.",
       ],
       check_locks: [
-        "Draw a card, +1 for each cell this fight. Put up 3 bars for each card this draws. Quiet.",
-        "Draw a card, +1 for each cell this fight. Put up 5 bars for each past your five. Quiet.",
+        "Draw a card, +1 for each cell this fight. Put up 3 bars for each card drawn. Quiet.",
+        "Draw a card, +1 for each cell this fight. Put up 5 bars for each extra card drawn. Quiet.",
       ],
       scaffolding: [
-        "This fight, doors take only the bars they need. Put up 4 bars. Used up. Quiet.",
-        "This fight, doors take only the bars they need, and put up 4. Put up 4 bars. Used up. Quiet.",
+        "This fight, bars a door does not need stay up. Put up 4 bars. Used up. Quiet.",
+        "This fight, bars a door does not need stay up. Put up 10 bars. Used up. Quiet.",
       ],
       double_up: ["Put up 3 bars. Double your bars. Quiet.", "Put up 6 bars. Double your bars. Quiet."],
     });
@@ -258,8 +257,7 @@ describe("P-build: the words", () => {
 
   it("Final Round's word says the door shuts now and the hold's price", () => {
     // A3 r2 (judge-true-text, minor): the hold's price a bar, as Brace Yourself and Spare Key print theirs.
-    const hold = (n: number): string => `Shut the door. Each bar short costs ${n} health. Draw 2 cards. Loud 1.`;
-    expect([textOf("final_round", 0), textOf("final_round", 1)]).toEqual([hold(CAGE_TUNING.doorPrice), hold(1)]);
+    expect([textOf("final_round", 0), textOf("final_round", 1)]).toEqual(["Shut the door. Each bar short costs 1 health. Loud 1.", "Shut the door. Every 2 bars short cost 1 health. Loud 1."]);
   });
 
   it("each event the family tells has a line", () => {

@@ -1,5 +1,6 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import type { LogEntry } from "../../../packages/core/src/index.ts";
@@ -8,13 +9,14 @@ import { art, stage } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { foes } from "./cast.ts";
 import { heard } from "./audio/cues.ts";
 import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
-import { glyphs } from "./glyphs.tsx";
+import { STOP_GLYPHS, glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson/waters.ts";
 import { PILE_NAMES } from "./pages/deck.tsx";
 import { installPress } from "./press.ts";
@@ -65,9 +67,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
-  wiki: { cardFace, thingPage, why, meant: meantBy },
+  wiki: { cardFace, thingPage, why, meant: meantBy, foes, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   lesson,
   engine,
+  // The way back has a line for each fight and stop, behind the sign it has on the chart.
+  stopGlyphs: () => STOP_GLYPHS,
   skin: skins,
   art,
   glyphs,
@@ -94,6 +98,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio,
   hooks: null,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
   runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
   // The title's coast, and Pip, on a phone held upright.

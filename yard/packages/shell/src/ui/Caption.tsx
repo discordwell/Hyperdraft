@@ -9,10 +9,39 @@
 // brand-new fire door", "in his cell for eleven years"), and no press reached one of them.
 
 import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ATTR } from "../page.ts";
+import { useFontsIn } from "./fonts.ts";
 
 /** A line as a caption draws it: who says it (null: the telling's own), and the line. */
 export type Said = { readonly by: string | null; readonly text: string };
+
+/** The most of a line's box its speaker's name takes, where what is said stands on more than one line beside it: there the name goes onto more lines too. */
+const NAME_SHARE = 0.4;
+
+/** Whether text with these boxes, a box a run of it on a line, stands on more than one line. */
+export const wraps = (boxes: readonly Pick<DOMRect, "top" | "bottom">[]): boolean => boxes.length > 1 && boxes.at(-1)!.top > (boxes[0]!.top + boxes[0]!.bottom) / 2;
+
+/**
+ * Keeps the names of lines that have wrapped to their share. Regression (a lead's look at 667 by 331, 2026-12-23): a name
+ * never wrapped, and beside a long one a line of speech stood in a column a few words wide and was cut at its foot.
+ */
+function useNamesGive() {
+  const lines = useRef<HTMLDivElement>(null);
+  useFontsIn();
+  useLayoutEffect(() => {
+    for (const line of lines.current?.children ?? []) {
+      // Who says it, then the line (`Captions`); the telling's own line stands alone.
+      const [name, said] = line.children as unknown as [HTMLElement, HTMLElement | undefined];
+      if (said === undefined) continue;
+      name.style.maxWidth = "";
+      const text = document.createRange();
+      text.selectNodeContents(said);
+      if (name.offsetWidth > line.clientWidth * NAME_SHARE && wraps([...text.getClientRects()])) name.style.maxWidth = `${NAME_SHARE * 100}%`;
+    }
+  });
+  return lines;
+}
 
 /**
  * `words`: how the counter files a line (a fight's `line`, a scene's `story`); `by`: how it files who says it, with the
@@ -20,12 +49,13 @@ export type Said = { readonly by: string | null; readonly text: string };
  */
 export function Captions(props: { readonly lines: readonly Said[]; readonly words?: "line" | "story"; readonly by?: { readonly words: "line" | "screen"; readonly attrs?: Readonly<Record<string, string>> }; readonly style?: CSSProperties }) {
   const words = props.words ?? "line";
+  const lines = useNamesGive();
   return (
-    <div data-region="captions" className="col" style={{ alignItems: "center", gap: 6, pointerEvents: "none", ...props.style }}>
+    <div ref={lines} data-region="captions" className="col" style={{ alignItems: "center", gap: 6, pointerEvents: "none", ...props.style }}>
       {props.lines.map((l, i) => (
         <p key={i} {...{ [ATTR.caption]: "" }} style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8, maxWidth: "100%", padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "center" }}>
           {l.by !== null && (
-            <span {...props.by?.attrs} data-words={props.by?.words ?? words} className="display" style={{ flex: "none", fontSize: "var(--fs-sm)", opacity: 0.85 }}>
+            <span {...props.by?.attrs} data-words={props.by?.words ?? words} className="display" style={{ flex: "none", minWidth: "min-content", fontSize: "var(--fs-sm)", opacity: 0.85 }}>
               {l.by}
             </span>
           )}

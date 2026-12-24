@@ -99,7 +99,7 @@ describe("a foe whose hits pass walls", () => {
     expect(pastWalls(engine.observe(s))).toBeNull();
     const page = render(s);
     expect(page).toContain(html(wallLine(null)));
-    expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your course makes them take it this turn."));
+    expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your blocks makes them take it this turn."));
     // Its blow is a plain one that turn, and says no more that it passes them.
     const snatch = press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work);
     expect([snatch, layAll(snatch, "getbehind")].map((x) => chipsOf(render(x)))).toEqual([["reach"], ["hit"]]);

@@ -39,9 +39,9 @@ it("an act's map is heard to grow when it is seen to: after the pictures that li
 // "Start" was heard as nothing at all: the run's page and the first picture of its story come in one drawing, and of the two only
 // the page is asked for a sound, which left it to the picture (2026-12-23).
 it("a new run is heard to begin with the first picture of its story", async () => {
-  type Turned = (from: string | null, to: string | null, obs: unknown) => { readonly sound: string } | null;
+  type Turned = (from: string | null, to: string | null, obs: unknown, model: unknown) => { readonly sound: string } | null;
   const { audio } = (await import(new URL("../client/audio.ts", import.meta.url).href)) as { readonly audio: { readonly page: Turned } };
-  expect(audio.page("newRun", "run", { run: { act: 1, map: { at: null, stops: [], scenes: [] } } })?.sound).toBe("told.1");
+  for (const from of ["title", "newRun", "ending"]) expect(audio.page(from, "run", { run: { act: 1, map: { at: null, stops: [], scenes: [] } } }, { scene: 0, shell: { intro: true } })?.sound).toBe("told.1");
 });
 
 // The fifteen pictures of the story after the opening moved and were silent (2026-12-23).
@@ -55,6 +55,6 @@ it("each picture of the story is heard as it moves, whether its page comes with 
     const sound = ACTS[panel]!.heard.length === 0 ? "page" : `told.${panel.slice(6)}`;
     for (const obs of [road, end]) expect(audio.over(n === 0 ? null : `scene:${n}`, `scene:${n + 1}`, obs)?.sound).toBe(sound);
   });
-  expect(audio.page("reward", "run", road, { scene: 0 })?.sound).toBe("told.sold-stag");
-  expect(audio.page("fight", "ending", end, { scene: 0 })?.sound).toBe("told.sold-stag");
+  expect(audio.page("reward", "run", road, { scene: 0, shell: { intro: false } })?.sound).toBe("told.sold-stag");
+  expect(audio.page("fight", "ending", end, { scene: 0, shell: { intro: false } })?.sound).toBe("told.sold-stag");
 });

@@ -12,22 +12,25 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { stepSays } from "../mechanics/cage/words.ts";
 import { look } from "./art.tsx";
 import { run, useMoves } from "./door.tsx";
-import type { CageView, PlayPreview } from "./shape.tsx";
+import type { CageView, Model, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease } from "./skin/foe-pose.ts";
+import { thingAttr } from "./wiki.tsx";
 
 type Pay = CageView["pays"]["rungs"][number];
 
 const MONEY = game.words?.money ?? "prize money";
 const PAID = "You get it when you win the fight.";
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const amount = (p: Pay): string => (p.least === p.most ? String(p.least) : `${p.least} to ${p.most}`);
 
 /** The tag's words: what each number of things pays while the cage is empty, then what one more would make it. */
-export function payTip(pays: CageView["pays"]): TipWords {
+export function payTip(pays: CageView["pays"]): TipWords & { readonly line: string } {
   const { at, rungs } = pays;
   if (at === 0) {
     const each = rungs.slice(0, 3).map((p, i) => (i === 0 ? `1 thing shut in it pays ${amount(p)} ${MONEY}` : i === 1 ? `2 together pay ${amount(p)}` : `${i + 1} pay ${amount(p)}`));
@@ -37,10 +40,10 @@ export function payTip(pays: CageView["pays"]): TipWords {
   return { title: `This cage pays ${amount(rungs[at - 1]!)}`, line: `${next === undefined ? "" : `One more in it before the door shuts makes it ${amount(next)}. `}${PAID}` };
 }
 
-/** The same, and what the cells shut so far pay, as the rows a phone's cage lists under a tap. */
-export function payRows(pays: CageView["pays"]): readonly { readonly title: string; readonly line: string }[] {
+/** The same, what the cells shut so far pay, and the room's bonus while it can be had, as the rows a phone's cage lists under a tap. */
+export function payRows(pays: CageView["pays"], step?: CageView["step"]): readonly { readonly title: string; readonly line: string }[] {
   const shut = pays.shut.reduce((n, x) => n + x, 0);
-  return [...(pays.rungs.length === 0 ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }])];
+  return [...(pays.rungs.length === 0 ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
 }
 
 /** The tag's edge, in the prize's colour. */
@@ -120,6 +123,44 @@ const TILT = -7;
 /** How far over the cage's top a phone's tag starts where it stands on the rail: its own height, less what it lays over the rail. */
 const OVER = 17;
 
+/** The middle of the tag's upper edge on the cage. */
+const tagAt = (r: Rect, phone: boolean, over: boolean): { readonly left: number; readonly top: number } => ({ left: r.x + r.w * 0.42, top: over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1) });
+/** The tag's height, as its letters, its rungs' frames and its own edge make it. */
+const TAG_H = { phone: 24, desk: 33 };
+
+// ---- the room's bonus ---------------------------------------------------------------------------------------------------
+
+type Step = NonNullable<CageView["step"]>;
+/** The picture of what a bonus pays: health, prize money, a card, a fight named on the map. */
+const PAID_IN = { heal: "health", gold: "prize", card: "deck", tip: "map" } as const;
+/** The fight just won has paid its bonus, and is told so (slice.tsx `wonAfter`). */
+export const bonusWon = (m: Pick<Model, "told" | "won">): boolean => m.told?.won === true && m.won?.bonus === true;
+/** Whether a bonus has a sign in the fight: not one taken on the prize page, which has a button for it, and not one that can no longer be had. */
+const bonusShown = (step: Step, won: boolean): boolean => !step.instead && (won || step.now !== "lost");
+const bonusTip = (step: Step): { readonly title: string; readonly line: string } => ({ title: `Bonus: ${step.name}`, line: cap(stepSays(step)) });
+
+/**
+ * The room's bonus as one sign under the cage's price tag (as asked, 2026-12-23: an icon and its number on the page, no
+ * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won, gone once it can no
+ * longer be had. `won`: the fight is won and has paid it.
+ */
+export function BonusSign(props: { readonly step: Step; readonly won: boolean; readonly rect: Rect; readonly tight?: boolean; readonly over?: boolean; readonly clear?: boolean }) {
+  const phone = useForm() === "phone";
+  const step: Step = props.won ? { ...props.step, now: "met" } : props.step;
+  const words = bonusTip(step);
+  const tip = useTip(words, { focusable: false });
+  if (!bonusShown(step, props.won)) return null;
+  const { left, top } = tagAt(props.rect, phone, phone && props.over === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
+  const lit = step.now !== "open", size = phone ? 12 : 17;
+  return (
+    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...TAG, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "1px 4px" : "3px 7px", fontSize: size, zIndex: 2, ...(lit ? { background: PALETTE.ink, color: PALETTE.paper } : {}) }}>
+      <Glyph name="liked" size={size + 1} />
+      <Glyph name={PAID_IN[step.gives.kind]} size={size} />
+      {step.gives.n > 0 && <span>{step.gives.kind === "card" ? `+${step.gives.n}` : step.gives.n}</span>}
+    </div>
+  );
+}
+
 /**
  * The tag itself. With a card held that leaves something in the cage, its prices are the ones after the play, the one the
  * cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted
@@ -128,7 +169,8 @@ const OVER = 17;
 function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean; readonly clear: boolean; readonly over: boolean }) {
   const phone = useForm() === "phone";
   const { at, rungs: now } = props.pays;
-  const tip = useTip(payTip(props.pays), { focusable: false });
+  const words = payTip(props.pays);
+  const tip = useTip(words, { focusable: false });
   if (now.length === 0) return null;
   const after = props.preview?.pays;
   const then = after?.at ?? at;
@@ -138,9 +180,9 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
   const shown = rungs.slice(from, phone ? from + PHONE_RUNGS : undefined);
   const r = props.rect;
   // Where the drawing hangs it (skin/cage.ts `openCage`): from the middle of the cage's top rail.
-  const place: CSSProperties = { left: r.x + r.w * 0.42, top: props.over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
+  const place: CSSProperties = { ...tagAt(r, phone, props.over), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
   return (
-    <div {...tip} ref={props.tag} role="img" aria-label={`${payTip(props.pays).title}. ${payTip(props.pays).line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
       <Glyph name="prize" size={phone ? 12 : 18} />
       {shown.map((p, i) => {
         const k = from + i + 1;

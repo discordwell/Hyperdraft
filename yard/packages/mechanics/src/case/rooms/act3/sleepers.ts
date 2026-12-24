@@ -3,7 +3,7 @@
 
 import type { ActionId, EncSim, EnemyId, EnemyUid } from "@yard/core";
 import { rouse } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** Cards played this turn, and who is awake. */
@@ -40,10 +40,11 @@ export const sleepersRule: RoomRule = {
     acted: (es, s, foe) => keep(es, { ...ward(s), awake: ward(s).awake.filter((uid) => uid !== foe) }),
   },
   // With nobody asleep in the ward there is nobody left to wake.
-  observe: (es, s) => (sleepers(es).length === 0 ? { short: "", sign: { off: true } } : { left: { n: Math.max(0, numbers(es).quiet - ward(s).played), of: numbers(es).quiet } }),
-  narrate: (now) => {
-    const n = (now as { readonly left?: { readonly n: number } }).left?.n;
-    if (n === undefined) return [];
-    return [n === 0 ? "The next card you play wakes a sleeper." : `${n === 1 ? "One more card is" : `${n} more cards are`} quiet this turn.`];
+  observe: (es, s) => {
+    if (sleepers(es).length === 0) return { short: "", sign: { off: true } };
+    const of = numbers(es).quiet;
+    const n = Math.max(0, of - ward(s).played);
+    return { left: { n, of, says: n === 0 ? "The next card you play wakes a sleeper" : `${n === 1 ? "One more card is" : `${n} more cards are`} quiet this turn` } };
   },
+  narrate: saysLeft,
 };

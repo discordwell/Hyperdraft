@@ -102,7 +102,7 @@ describe("the shell he goes into next", () => {
       if (shell === second) state = broken(state);
     }
     const told = ahead(state);
-    expect(told).toContain("Hits again. When a hit of Loy's misses, Loy hits again, once.");
+    expect(told).toContain("Knows you. Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.");
     state = broken(state);
     expect(page(state).loy.enemy).toBe("loy_her");
     expect(told).toEqual(rules(state));

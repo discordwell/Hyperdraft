@@ -51,7 +51,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     // fell the wolf it wakes and the Diggers. The Burrow stands on the map to be chosen, so it pays 3 more.
     // Then, on the reward screen, the forge raises the stone Mattock to bluesilver for 3 of the 7.
     id: "forge-raise",
-    title: "After a fight won, the forge raises one card one level for 3 bluesilver ore, up to bluesilver",
+    title: "After a fight won, the forge raises one card one level for 3 bluesilver ore, up to level 2",
     teaches: [],
     setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 3), card("Mattock", "mattock"), card("Brace4", "brace"), ...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
@@ -69,7 +69,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     // roots-metal Pick that digs the seam's 6 lake-iron ore, and a roots-metal Sledge fells the three Crawlers. Then the
     // stone Heirloom rises to lake-iron for one raise's price, 4 of the 6.
     id: "forge-step",
-    title: "Keld's Heirloom rises two levels for one raise's price, no higher than the ore's metal: stone to lake-iron for 4 lake-iron ore",
+    title: "Keld's Heirloom rises two levels for one raise's price: level 1 to level 3 for 4 lake-iron ore",
     teaches: [],
     setup: fight(10, [card("Muffle", "muffle"), card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("Sledge", "sledge", 4), card("Heirloom", "heirloom"), ...cards("Brace", "brace", 5, 6)], {
       act: 2,
@@ -95,7 +95,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     // raises the stone Mattock to bluesilver, the meadow's metal, for no ore; the next raise, a Brace's, is paid, 3 of
     // the 7.
     id: "forge-free",
-    title: "Keld's Commission has the forge raise one card for no ore, as high as the act's own metal; the next raise is paid",
+    title: "Keld's Commission has the forge raise one card for no ore, as high as the act's own ore raises to; the next raise is paid",
     teaches: [],
     setup: fight(3, [card("PickA", "pick", 4), card("Commission", "commission"), ...cards("Brace", "brace", 2), card("Mattock", "mattock"), card("Brace4", "brace"), ...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
@@ -115,7 +115,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     // on twice: 1 bluesilver ore each time. The first dig sends a Starving Wolf ahead to the Great Tor as he is; the second
     // gives him 4 more health (tuning.digOnHealth: 2 in Act 1 for each noise there, which is the two digs).
     id: "dig-on",
-    title: "Digging on after a fight won: 1 bluesilver ore each time; the first dig sends a wolf ahead to the Great Tor, and each one after gives him more health",
+    title: "Digging on after a fight won: 1 bluesilver ore each time; the first dig wakes a wolf that joins the boss of this act, and each one after gives it more health",
     teaches: [],
     setup: fight(3, [...cards("Pick", "pick", 2, 1, 4), ...cards("Brace", "brace", 8)], { enemies: { DiggerA: 1, DiggerB: 2 } }),
     script: [

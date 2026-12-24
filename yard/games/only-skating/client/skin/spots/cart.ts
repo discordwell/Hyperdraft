@@ -150,7 +150,9 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
     stick.rotation.x = -.3; rod(stick, P.bark, [0, -60, -4], [0, 150, -4], 4.4);
     plate(stick, again ? P.wood : COAT, [[-17, 118], [-31, 128], [-25, 158], [-64, 168], [-68, 178], [-22, 177], [-8, 184], [12, 182], [24, 172], [58, 146], [53, 137], [20, 152], [26, 122], [12, 116]], 0, 5, 0);
     for (const s of [-1, 1]) plate(stick, P.shadow, [[s*4, 122], [s*17, 121], [s*28, 104], [s*24, 90], [s*13, 90], [s*14, 103]], 0, 5, 0);
-    disc(stick, P.wood, 7, 196, 0, 14); plate(stick, again ? P.wood : COAT, [[-8, 197], [-5, 211], [8, 217], [20, 209], [22, 199]], 2, 5, 0);
+    // Her hair in one piece with the wind in it, and her goggles, two brass tacks.
+    disc(stick, P.wood, 7, 196, 0, 14); plate(stick, again ? P.wood : P.shadow, [[-34, 200], [-20, 203], [-30, 214], [-12, 212], [-14, 224], [2, 217], [12, 222], [22, 212], [23, 202], [10, 206], [0, 203], [-4, 188], [-13, 184], [-12, 193]], 2, 5, 0);
+    if (!again) for (const a of [7, 17]) { disc(stick, P.brass, a, 208, 8, 6); disc(stick, P.nickel, a, 208, 12, 3.4); }
     egg(stick, P.deep, 13, 195, 6, 2.2, 3.2, 2); cord(stick, P.scar, [[7, 188, 6], [12, 186, 6], [17, 189, 6]], 1.3, false);
     box(ride, P.maple, 0, 0, 3, 82, 7, 6); for (const s of [-1, 1]) { box(ride, P.maple, s*47, 5, 3, 17, 6, 6, 0, s*.55); disc(ride, P.scar, s*27, -8, 4, 7); }
 

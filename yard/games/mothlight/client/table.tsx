@@ -36,7 +36,7 @@ export const END_COLUMN = 262;
 export const END_W = 232;
 
 /** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
-export const HAND_WORDS = { least: 16, wordsFirst: true, which: "Which foe?" } as const;
+export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
 /** How large a card of the desk's hand is raised: as large as holds the longest rule at the hand's own size. */
 export const LOOK = { w: 244, h: 330 } as const;
 /** `n` cards of the hand in a window this high. Ten of the longest still have all their words side by side, at 92 px wide in the narrowest window; the picture gives way to them. */

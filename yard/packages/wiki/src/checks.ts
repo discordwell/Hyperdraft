@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
+import { withoutNone } from "./behaviour.ts";
 import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, opsIn, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
@@ -276,8 +277,9 @@ function pressed(html: string): { readonly open: string; readonly behind: string
 /**
  * Every enemy in the content has a page whose "What it does" names every move of its pattern, and every case whose
  * Scene acts names every move of the Scene's on its page (the owner's late notes, 2026-12-06, item 10: "only some
- * enemies have the Wiki and the mouseover showing their attack patterns"). The client's tooltip has its own check
- * (packages/client test/encounter/patterns.test.ts).
+ * enemies have the Wiki and the mouseover showing their attack patterns"). An enemy's move may stand there by its name
+ * where its line under "Intents" says what it does. The client's tooltip has its own check (packages/client
+ * test/encounter/patterns.test.ts).
  *
  * An enemy whose game writes its moves itself (own.ts `OwnPart.place` "moves": no order of moves holds for one that
  * answers the player) has every one of those lines on its page, one of them at least saying when it makes its moves, and
@@ -293,15 +295,17 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   const itc = withVoice({ game: model.game, combat: null }, "it");
   // Each move that does something, as the screen prints it; an enemy's every move by name too. A Scene's move that does
   // nothing is its quiet turn, which its page says as "it does nothing" (section 7.2 prints a room by what it does).
-  const printed = (a: PatternDef["actions"][number], actor: "enemy" | "scene"): string | null => (a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : actionText(itc, a, actor));
-  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null): void => {
+  const printed = (a: PatternDef["actions"][number], actor: "enemy" | "scene"): string | null => (a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : withoutNone(a, actionText(itc, a, actor)));
+  // `lines`: what the page says of each move in a line of its own, where the pattern may then give its name alone.
+  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null, lines = ""): void => {
     if (text === null || text === "") {
       details.push(`${who}: no pattern on its page`);
       return;
     }
     for (const a of pattern.actions) {
       const said = printed(a, actor);
-      if (said !== null && !text.includes(said) && !growsTo(text, said)) details.push(`${who}: its page does not print “${said}”`);
+      const named = said !== null && said.startsWith(`${a.name}: `) && text.includes(a.name) && lines.includes(said.slice(`${a.name}: `.length));
+      if (said !== null && !named && !text.includes(said) && !growsTo(text, said)) details.push(`${who}: its page does not print “${said}”`);
     }
   };
   const does = (a: ActionDef, effect: Effect): string => moveDoes(a.name, printed({ ...a, effect }, "enemy")!);
@@ -347,7 +351,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     const told = held ? (behind ?? html) : html;
     const { moves } = placed(model.own.enemyParts?.(e.id) ?? []);
     if (moves.length === 0) {
-      missing(e.name, e.pattern, "enemy", sectionText(told, /<h2>What it does<\/h2>/));
+      missing(e.name, e.pattern, "enemy", sectionText(told, /<h2>What it does<\/h2>/), sectionText(told, /<h2>Intents<\/h2>/) ?? "");
       continue;
     }
     const text = moves.map((p) => sectionText(told, headed(p.title)) ?? "").join(" ").trim();
@@ -518,7 +522,11 @@ function decodedOr(s: string): string {
   }
 }
 
-/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
+/**
+ * Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. A link a page's script
+ * writes later is none yet. Regression (2026-12-24): the plan's script draws its strip itself, and every build of a game with a
+ * plan failed on `#pl-m-${...}`.
+ */
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
   const details: string[] = [];
   let n = 0;
@@ -533,7 +541,7 @@ export function checkLinks(files: ReadonlyMap<string, string>, carried: Readonly
   };
   for (const [path, html] of files) {
     if (!path.endsWith(".html")) continue;
-    for (const m of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+    for (const m of html.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script>)/g, "$1").matchAll(/\s(?:href|src)="([^"]*)"/g)) {
       const raw = m[1]!.replace(/&amp;/g, "&");
       if (/^(https?:|mailto:|data:)/.test(raw)) continue;
       n++;

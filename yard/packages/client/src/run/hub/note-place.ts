@@ -11,6 +11,7 @@
 export const KEEP_CLEAR = [
   '[data-region="run-bar"]:not(.his)',
   ".his > *",
+  '[data-region="corner"]',
   '[data-region="caption"]',
   '[data-region="day-line"]',
   ".hot-label",

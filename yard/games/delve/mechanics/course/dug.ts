@@ -5,7 +5,7 @@
 // has won and the map it stands on.
 
 import type { CaseId, EncSim, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, caseAt, caseDef, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, caseAt, caseDef, dealtAct, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseState, DugRun, DugStop, Tallied } from "../types.ts";
 import { COURSE } from "../types.ts";
 
@@ -156,7 +156,7 @@ function aheadOf(game: Game, run: RunState, last: DugStop | undefined): readonly
     const start = (run.seed as number) + def.act;
     const rows = game.content.map?.rows ?? 6;
     for (let row = 0; row < rows; row++) out.push(row === NIGHT ? { act: def.act, row, kind: "bunk", foes: [] } : { act: def.act, row, kind: "hollow", foes: foesOf(game, run, plain[(start + row * 3) % plain.length]?.id ?? null) });
-    out.push({ act: def.act, row: rows, kind: LAST_STOP, foes: foesOf(game, run, def.boss.fallback) });
+    out.push({ act: def.act, row: rows, kind: LAST_STOP, foes: foesOf(game, run, dealtAct(def, run).boss.fallback) });
   }
   // A boss's hall shows its boss first.
   return out.map((x) => (x.kind === LAST_STOP ? { ...x, foes: [...x.foes].sort((a, b) => Number(isBoss(game, b)) - Number(isBoss(game, a))) } : x));

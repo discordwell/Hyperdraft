@@ -1,29 +1,44 @@
 // A carriage coming onto the train and one going off it, whole. As a card couples, its carriage comes down out of a puff
-// of steam onto the flatcar that waits for it (ride.ts `drops`). One that a blow takes is torn off as the blow lands: it
-// goes up and over to the train's far side, comes down there on its roof, and the land carries it away behind the others,
-// while its flatcar goes on empty. One a hook takes is held askew on its rail, reeled in on the chain (drives.ts), and
+// of steam onto the flatcar that waits for it (ride.ts `drops`). One that a blow takes breaks as the blow lands: its load
+// flies up in pieces cut out of its own painting (broken.ts), the rest goes up and over after them, and all of it is down
+// behind the track within half a second, while its flatcar goes on empty. One a hook takes is held askew on its rail, reeled in on the chain (drives.ts), and
 // hangs from the hook until the hook lets it go. The page's train has already changed when
 // any of this is seen, so each is a second drawing of the carriage, off the picture the stage has in hand.
 
-import { Container, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
+import type { Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DROPS_MS, HANGS_MS } from "../blow.ts";
 import { ART } from "../shape.tsx";
 import { DRAW } from "../skin.tsx";
+import type { Broken } from "./broken.ts";
+import { broken } from "./broken.ts";
 import type { Point } from "./marks.ts";
 import { Marks, out, over, scrap, star, thud } from "./marks.ts";
-import type { Outlines } from "./outline.ts";
+import type { Outline, Outlines } from "./outline.ts";
 import type { Standing } from "./parts.ts";
 
 /** Whether a picture is a bare flatcar's: there is no carriage to tear off it. */
 const bare = (art: string): boolean => art === ART.flat || art === ART.empty;
-/** One torn off is held in the blow, and goes over. */
+/** One torn off is held in the blow, and goes over and down behind the track. */
 const HELD_MS = 70;
-const OVER_MS = 330;
+const OVER_MS = 390;
+/** When it goes under the rail there, as a share of its way. */
+const UNDER = 0.8;
 const SCRAPS_MS = 620;
-/** How far it is turned over as it comes down, and how high it went, as a share of its height. */
-const TURNED = 2.9;
-const HIGH = 1.7;
+/** How far it is turned over by then, how far along the train it gets, as a share of its length, and how high it goes and how far down, of its height. */
+const TURNED = 3;
+const ALONG = 0.6;
+const HIGH = 1.1;
+const DOWN = 1.3;
+/** Its pieces: how long they fly, each a little longer than the one before, and how high, how far apart and how fast turning. */
+const PIECES = { ms: 400, more: 25, high: [1.15, 1.6, 1.3, 0.95], apart: 0.3, turns: [-3.4, 2.2, -2.7, 4.1] } as const;
+
+/** How far down something thrown is, `u` (0 to 1) of its way: `high` over where it set out at the most, and `down` under it at the end. */
+export function thrownTo(u: number, high: number, down: number): number {
+  const a = 2 * high + 2 * Math.sqrt(high * (high + down));
+  return (a + down) * u * u - a * u;
+}
 /** A hook jerks a carriage so far along its rail, px at scale 1, and it hangs so far askew; then so long until it is in, and how large it hangs there, by the hook's own breadth. */
 const JERK = 20;
 const ASKEW = 0.13;
@@ -48,8 +63,11 @@ export class Lost {
   /** Behind the figures, and before them. */
   readonly back = new Container();
   readonly front = new Container();
-  /** What comes off on the far side of the train. */
+  /** What goes down behind the track, cut off at the rail; and what comes off on the far side of the train. */
+  private readonly sinks = new Container();
+  private readonly rail = new Graphics();
   private readonly beyond = new Marks();
+  private readonly cuts = new Map<Outline, Broken | null>();
   /** Where each crane's hook is drawn this frame, and how many stage px one of its drawing's is. */
   private readonly hooks = new Map<FigureId, Point & { readonly unit: number; readonly w: number }>();
   private readonly outlines: Outlines;
@@ -62,7 +80,22 @@ export class Lost {
   constructor(outlines: Outlines, marks: Marks) {
     this.outlines = outlines;
     this.marks = marks;
-    this.back.addChild(this.beyond.root);
+    this.sinks.mask = this.rail;
+    this.back.addChild(this.rail, this.sinks, this.beyond.root);
+    this.sinks.visible = this.rail.visible = false;
+  }
+
+  /** Has the pieces of a carriage cut before a blow can take it. */
+  async readies(art: string): Promise<void> {
+    await this.outlines.load(art);
+    const o = this.outlines.of(art);
+    if (o !== null && !bare(art)) this.breaks(o);
+  }
+
+  private breaks(o: Outline): Broken | null {
+    let b = this.cuts.get(o);
+    if (b === undefined) this.cuts.set(o, (b = broken(o)));
+    return b;
   }
 
   /** Where `crane`'s hook hangs, on the stage. */
@@ -74,16 +107,22 @@ export class Lost {
   private copy(art: string, at: Standing, layer: Container, from: number, to: number, lay: Copy["lay"]): boolean {
     const o = this.outlines.of(art);
     if (o === null) return false;
-    const s = this.idle.pop() ?? new Sprite();
     const { art: p } = o;
-    s.texture = p.texture;
-    s.anchor.set((p.left + p.right) / 2 / p.texture.width, (p.top + p.bottom) / 2 / p.texture.height);
-    s.scale.set(at.h / (p.bottom - p.top));
+    this.fly(p.texture, at.h / (p.bottom - p.top), layer, from, to, lay).anchor.set((p.left + p.right) / 2 / p.texture.width, (p.top + p.bottom) / 2 / p.texture.height);
+    return true;
+  }
+
+  /** A picture drawn from `from` to `to`, laid out by its middle. */
+  private fly(texture: Texture, scale: number, layer: Container, from: number, to: number, lay: Copy["lay"]): Sprite {
+    const s = this.idle.pop() ?? new Sprite();
+    s.texture = texture;
+    s.anchor.set(0.5);
+    s.scale.set(scale);
     s.rotation = 0;
     s.visible = false;
     layer.addChild(s);
     this.copies.push({ s, from, to, lay });
-    return true;
+    return s;
   }
 
   /**
@@ -117,32 +156,42 @@ export class Lost {
   }
 
   /**
-   * A carriage is torn off by the blow that lands at `t`: over it goes, to the far side of the train, so it comes down on
-   * none of those beside it; `paint`: its card's own. `way`: how far the land has gone by at the rail, px on the stage, and
-   * `edge` the page's right side, where the land has carried it off.
+   * A carriage is torn off by the blow that lands at `t`: its load breaks, and over it goes, to the far side of the train,
+   * so it comes down on none of those beside it; `paint`: its card's own. `way`: how far the land has gone by at the rail,
+   * px on the stage: it carries off what is seen where the carriage went down.
+   * Regression (filmed, 2026-12-24): it lay on its roof beside the train for a second and more, over the next foe's blow.
    */
-  torn(at: Standing, t: number, paint: string, way: () => number, edge: number, k: number): void {
-    const lands = t + HELD_MS + OVER_MS;
-    const far = 0.75 * at.w;
-    let from: number | null = null;
-    this.scraps(this.beyond, t, at.x, at.y - 0.4 * at.h, at.y, 4, paint, k);
-    if (bare(at.art)) return;
-    /** How far the land has carried it since it came down. */
-    const gone = (now: number): number => (now < lands ? 0 : way() - (from ??= way()));
-    this.copy(at.art, at, this.back, t, Number.POSITIVE_INFINITY, (s, now) => {
+  torn(at: Standing, t: number, paint: string, way: () => number, k: number): void {
+    const o = bare(at.art) ? null : this.outlines.of(at.art);
+    const b = o === null ? null : this.breaks(o);
+    if (o === null || b === null) return this.scraps(this.beyond, t, at.x, at.y - 0.4 * at.h, at.y, 4, paint, k);
+    this.rail.clear().rect(-1e4, -1e4, 2e4, 1e4 + at.y).fill({ color: DRAW.white });
+    const size = at.h / b.wreck.h;
+    this.fly(b.wreck.texture, size / b.k, this.sinks, t, t + HELD_MS + OVER_MS, (s, now) => {
       const held = over(now, t, HELD_MS), u = over(now, t + HELD_MS, OVER_MS);
-      const after = Math.max(0, now - lands);
-      const x = at.x + 9 * k * held + far * u + gone(now);
-      const hops = after === 0 ? 0 : 0.2 * at.h * Math.exp(-after / 170) * Math.abs(Math.sin(after / 75));
-      s.position.set(x, at.y - at.h / 2 - 7 * k * held * (1 - u) - HIGH * at.h * 4 * u * (1 - u) - hops);
-      s.rotation = 0.07 * held + TURNED * u ** 1.15 + (after === 0 ? 0 : 0.12 * Math.exp(-after / 170) * Math.sin(after / 60));
-      return x < edge + at.w;
+      s.position.set(at.x + 9 * k * held + ALONG * at.w * u, at.y - at.h / 2 - 7 * k * held * (1 - u) + at.h * thrownTo(u, HIGH, DOWN));
+      s.rotation = 0.07 * held + TURNED * u ** 1.15;
     });
-    this.scraps(this.beyond, lands, at.x + far, at.y - 0.5 * at.h, at.y, 6, paint, k);
+    b.pieces.forEach((p, i) => {
+      const ms = PIECES.ms + PIECES.more * i;
+      const [x, y] = [at.x + (p.x - b.wreck.w / 2) * size, at.y - at.h + p.y * size];
+      const [high, down] = [PIECES.high[i % PIECES.high.length]! * at.h, at.y - y + 0.75 * Math.hypot(p.w, p.h) * size];
+      const along = ((i + 0.5) / b.pieces.length - 0.35) * 4 * PIECES.apart * 0.5 * at.w;
+      this.fly(p.texture, size / b.k, this.sinks, t, t + ms, (s, now) => {
+        const u = over(now, t, ms);
+        s.position.set(x + along * u, y + thrownTo(u, high, down));
+        s.rotation = PIECES.turns[i % PIECES.turns.length]! * u;
+      });
+    });
+    const lands = t + HELD_MS + UNDER * OVER_MS;
+    const far = ALONG * UNDER * at.w;
+    let from: number | null = null;
+    this.scraps(this.beyond, lands, at.x + far, at.y - 0.3 * at.h, at.y, 6, paint, k);
     this.beyond.add(lands, lands + 260, (pen, now) => {
       const u = over(now, lands, 260);
       const r = 21 * k * (1 - u * u);
-      for (const [dx, dy] of [[-0.42, 0], [-0.14, -0.16], [0.16, -0.08], [0.44, 0.02]] as const) pen.at(at.x + far + gone(now) + dx * at.w * (0.8 + 0.6 * out(u)), at.y - 0.2 * at.h + dy * at.h - 26 * k * u).puff([[0, 0, r], [r, r * 0.3, r * 0.7]], DRAW.wash, 2.6 * k);
+      const gone = way() - (from ??= way());
+      for (const [dx, dy] of [[-0.42, 0], [-0.14, -0.16], [0.16, -0.08], [0.44, 0.02]] as const) pen.at(at.x + far + gone + dx * at.w * (0.8 + 0.6 * out(u)), at.y - 0.2 * at.h + dy * at.h - 26 * k * u).puff([[0, 0, r], [r, r * 0.3, r * 0.7]], DRAW.wash, 2.6 * k);
     });
   }
 
@@ -268,9 +317,14 @@ export class Lost {
     this.idle.push(c.s);
   }
 
+  destroy(): void {
+    for (const b of this.cuts.values()) b?.wreck.texture.destroy(true);
+  }
+
   draw(t: number, moving: boolean): void {
     this.beyond.draw(t, moving);
-    if (!moving) return this.stop();
+    if (!moving) this.stop();
+    this.sinks.visible = this.rail.visible = this.sinks.children.length > 0;
     if (this.copies.length === 0) return;
     this.copies = this.copies.filter((c) => {
       if (t < c.to) return true;

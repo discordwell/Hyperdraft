@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -12,7 +12,7 @@ const { deep, light, signal } = ROOM_INKS.gym;
 const RING = { x: -560, y: 300 } as const;
 const BOARD = { x: RING.x - 165, y: 78, w: 330, h: 206 } as const;
 /** The ropes that hang free, how long each is, and when in its swing each is. */
-const ROPES = [{ x: -160, long: 330, late: 0 }, { x: 830, long: 372, late: 1.9 }] as const;
+const ROPES = [{ x: -160, long: 330, late: 0 }, { x: 830, long: 372, late: 0.3 }] as const;
 const WOOD = ["#f6cf8a", "#d9a254", "#a86f30", "#6b421b"] as const;
 
 /** Bars up the wall between two posts. */
@@ -103,17 +103,7 @@ export const gym: Room = {
     color += shine(pos, vec2(.004,.05)) * (.14 + .18*near);
     return color * (.95+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture }) {
-    const ropes = ROPES.map(({ x, long, late }) => {
-      const h = long + 70, mesh = patch({ x: x - 40, y: 0, w: 80, h }, 6, new THREE.MeshBasicMaterial({ color: "#b9bda6", transparent: true, depthWrite: false, map: picture(80, h, (pen) => { pen.translate(40, 0); rope(pen, long); }) }));
-      return { x, h, late, mesh };
-    });
-    return (time) => {
-      for (const { x, h, late, mesh } of ropes) {
-        const a = 0.07 * Math.sin(time * 1.05 + late + 0.6);
-        mesh.rotation.z = a;
-        mesh.position.set((x + (h / 2) * Math.sin(a)) / 100, (540 - (h / 2) * Math.cos(a)) / 100, mesh.position.z);
-      }
-    };
-  },
+  moves: [
+    ...ROPES.map(({ x, long, late }): Part => ({ w: 80, h: long + 70, at: [x, 0], hold: [40, 0], color: "#b9bda6", does: swing({ by: 0.06, every: 6, late }), paint(pen) { pen.translate(40, 0); rope(pen, long); } })),
+  ],
 };

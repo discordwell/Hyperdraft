@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
-import { PLACES, brush, placeInks, randomSource, roomNamed } from "./brush.ts";
+import { PLACES, ROOM_INKS, brush, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
@@ -35,15 +35,14 @@ type Sign = "place" | "on air" | "none";
 
 /** The sign over the wall's door: how wide and tall, and how far up from the door's middle, in the wall's px; the door's middle is `DOOR` down. */
 const SIGN = { w: 316, h: 65, up: 326 }, DOOR = 483;
-function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: (typeof PLACES)[number], says: string, onAir = false): void {
+function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: Inks, says: string, onAir = false): void {
   rect(-SIGN.w / 2, -SIGN.up, SIGN.w, SIGN.h, deep);
   rect(-146, -318, 292, 48, onAir ? "#c23125" : steel);
   text(says, 0, -281, 35, "#fff5d8");
 }
 
-/** A sign with another name on it, to hang over the wall's own. */
-function hungSign(backdrop: string, says: string): THREE.Mesh {
-  const palette = placeInks(backdrop);
+/** A sign with another name on it, to hang over the wall's own; `at`: its middle, in the wall's px. */
+function hungSign(palette: Inks, says: string, [x, y]: readonly [number, number]): THREE.Mesh {
   const map = paintedTexture(SIGN.w * 2, SIGN.h * 2, (paint) => {
     paint.scale(2, 2);
     paint.translate(SIGN.w / 2, SIGN.up);
@@ -52,8 +51,22 @@ function hungSign(backdrop: string, says: string): THREE.Mesh {
   map.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w / 100, SIGN.h / 100), new THREE.MeshBasicMaterial({ map }));
   // The wall is 100 px to a unit, its middle at the stage's.
-  mesh.position.set(0, (540 - DOOR + SIGN.up - SIGN.h / 2) / 100, -5.79);
+  mesh.position.set(x / 100, (540 - y) / 100, -5.79);
   return mesh;
+}
+
+/** Hangs up the name a scene says (StageScene.scenery `sign`), and takes it down with it. */
+function nameHangs(root: THREE.Group, palette: Inks, at: readonly [number, number] = [0, DOOR - SIGN.up + SIGN.h / 2]): (scenery?: Readonly<Record<string, string | number>>) => void {
+  let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
+  return (scenery) => {
+    const says = scenery?.["sign"];
+    if (typeof says === "string" && hung?.says !== says) {
+      hung?.mesh.removeFromParent();
+      hung = { says, mesh: hungSign(palette, says, at) };
+      root.add(hung.mesh);
+    }
+    if (hung !== null) hung.mesh.visible = says !== undefined;
+  };
 }
 
 /** The wall of a place, `k` of its 3840 by 1080, to paint with at once: nothing paints it again. */
@@ -345,7 +358,11 @@ const shafts = `
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
   const room = roomNamed(backdrop);
-  if (room !== null) return makeRoom(ROOMS[room], wallTexture);
+  if (room !== null) {
+    // Regression (2026-12-23): O-5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
+    const { root, animate } = makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
+    return { root, animate(time, _mood, scenery) { animate(time); name(scenery); } };
+  }
   const root = new THREE.Group();
   const palette = placeInks(backdrop);
   const clock = { value: 0 };
@@ -416,19 +433,12 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
   const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
   root.add(air);
-  /** The name hung over the door, once a scene has said one (StageScene.scenery `sign`). */
-  let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
+  const name = nameHangs(root, palette);
   return {
     root,
     animate(time, _mood, scenery) {
       clock.value = time;
-      const says = scenery?.["sign"];
-      if (typeof says === "string" && hung?.says !== says) {
-        hung?.mesh.removeFromParent();
-        hung = { says, mesh: hungSign(backdrop, says) };
-        root.add(hung.mesh);
-      }
-      if (hung !== null) hung.mesh.visible = says !== undefined;
+      name(scenery);
       // Each in its own time (2026-12-23): all six went in one beat.
       warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));
       lives.animate(time);

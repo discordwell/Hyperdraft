@@ -10,7 +10,7 @@ import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
-import { PHONE_BLOCK, PHONE_CONTRACT_W } from "./phone/views.tsx";
+import { PHONE_BLOCK } from "./phone/views.tsx";
 
 /** What beat him where no thing did: a dare's forfeit, which lands as his turn starts (mechanics/dare). */
 export const LOST_DARE = "A lost dare";
@@ -35,7 +35,7 @@ export function PinnedRun(props: { readonly aside?: boolean }) {
   if (ended === null || (ended.by === null && (ended.end === null || endLine(ended.end) === null))) return null;
   const pad = phone ? PHONE_BLOCK.pad : 16;
   return (
-    <div data-region="ending-run" className="col" style={{ position: "absolute", top: pad, ...(phone && props.aside === true ? { right: pad, maxWidth: `min(${PHONE_BLOCK.w}px, 100% - ${PHONE_CONTRACT_W + 3 * pad}px)` } : { left: pad, maxWidth: phone ? `calc(100% - ${2 * pad}px)` : 360 }), gap: phone ? 2 : 8, alignItems: "flex-start", padding: phone ? "4px 10px" : "12px 16px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
+    <div data-region="ending-run" className="col" style={{ position: "absolute", top: pad, ...(phone && props.aside === true ? { right: pad, maxWidth: PHONE_BLOCK.w } : { left: pad, maxWidth: phone ? `calc(100% - ${2 * pad}px)` : 360 }), gap: phone ? 2 : 8, alignItems: "flex-start", padding: phone ? "4px 10px" : "12px 16px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
       <BeatBy {...(phone && props.aside === true ? { style: { fontSize: 14 } } : {})} />
       <EndLine style={{ fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.3 }} />
       {!phone && ended.end !== null && <LastRuns style={{ marginLeft: -3 }} />}

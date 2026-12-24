@@ -12,6 +12,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Clock, DesignBox, GameClient, GameShape, Rect, StatusChip } from "../../../../packages/shell/src/game.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { game } from "../../content/index.ts";
 import { SOLD } from "../../mechanics/road.ts";
 import { fight, play } from "../../test/table.ts";
@@ -254,4 +255,26 @@ it("heads the lanterns in the strip on a phone too low to stand them under it", 
     expect.soft(html, `${w} by ${h}`).toContain("Take one with you");
     expect.soft(html.includes('data-strip=""'), `${w} by ${h}`).toBe(h < 390);
   }
+});
+
+// The owner, 2026-12-24 (brief 5.148): "we should show highlights of the acceptable positions".
+it("marks every foe a card picked up can go to and says what it would do there, one that would fall another way, and none for a card of the sea", () => {
+  const two = (room: string) => fight(["beam", "fold", "fold", "fold", "fold"], { room, foes: [1, 400] });
+  const carried = (uid: number, state = two("1_pool")): readonly { readonly place: string; readonly said: string | null; readonly frame: readonly string[]; readonly light: string }[] => {
+    drags.set({ uid, from: "hand", x: 400, y: 320, grab: { x: 0, y: 0 }, w: 93, h: 114, over: null });
+    try {
+      const html = drawn(state);
+      return [...html.matchAll(/data-column-of="(e\d+)"[^>]*style="([^"]*)"/g)].map(([, place, style]) => ({ place: place!, said: new RegExp(`data-outcome="${place}"[^>]*><span>([^<]*)`).exec(html)?.[1] ?? null, frame: style!.match(/border(-style|-width)?:[^;]*/g) ?? [], light: /box-shadow:([^;]*)/.exec(style!)?.[1] ?? "" }));
+    } finally {
+      drags.set(null);
+    }
+  };
+  const aimed = carried(1), sea = carried(2);
+  expect(aimed.map((x) => [x.said, x.light !== ""])).toEqual([["−1 falls", true], [expect.stringMatching(/^−[1-9]/), true]]);
+  expect(aimed[0]!.light).not.toBe(aimed[1]!.light);
+  expect(sea.map((x) => [x.said, x.light])).toEqual([[null, ""], [null, ""]]);
+  // On the pier the bollard takes what is meant for the crab.
+  expect(carried(1, two("1_pier"))[1]!.said).toBe("−0");
+  // Said in the same words with the light and without it: else React took the words away with the light, and a white frame stood round every foe.
+  expect(sea.map((x) => x.frame)).toEqual(aimed.map((x) => x.frame));
 });
