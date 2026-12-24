@@ -61,8 +61,8 @@ export const NOBODY: SpotMark = { does: "nobody" };
 /** A place's sign: the number that counts, or null where its thing says it alone, and what it does. */
 export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
 
-/** What comes down on each of them out of a thing that holds so much, by how much the landing on it comes to. */
-export type Falls = { readonly each: number; readonly words: string };
+/** What comes down on each of them out of a thing that holds so much, by how much the landing on it comes to: of each one that goes over, one after another. */
+export type Falls = { readonly pours: readonly number[]; readonly words: string };
 
 export type SpotRow = {
   /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
