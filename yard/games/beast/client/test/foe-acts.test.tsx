@@ -31,7 +31,7 @@ import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
-import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, LEAPS, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, DOORMAN_READY, FOE_ACTS, FOE_LEAD, GOES_OVER, LEAPS, READY, SEARCHES, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { sceneOf } from "../table.tsx";
@@ -579,6 +579,24 @@ describe("the rules as they are played", () => {
       const [ran, guard] = f.things.map(thingFigure);
       expect(acts(cuesOf(f, playKey(f, 0, 0)), kind), kind).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
     }
+  });
+
+  // Regression (filmed in the game, 2026-12-24): the pins started back one after another as the ball ran in, stood there, and slid out of the
+  // picture upright, for the stage's clock stands still for one that is out of the fight.
+  it("have every loose pin go over at once as the ball runs in, and lie there though its own clock stands still", () => {
+    const f = foeFight(["pin", { key: "pin", in: true }, "pin", { key: "king", fright: 13 }], ["surprise"], { bars: 20 }), laid = cuesOf(f, playKey(f, 0, 3));
+    const goes = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "defeat" ? [{ who: b.who, by: b.by?.pose, waits: b.by?.waits }] : [])));
+    expect(goes).toEqual([{ who: thingFigure(f.things[0]!), by: GOES_OVER, waits: 0 }, { who: thingFigure(f.things[2]!), by: GOES_OVER, waits: 1050 }]);
+    expect(laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.pose === ANSWERS ? [b.who] : [])))).toEqual([]);
+    const tall = (at: number): number => {
+      const { root, animate } = makeCast("enemy/beast_pin");
+      animate(0, 0, 0, { name: GOES_OVER, began: 0, at, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      root.traverse((x) => { if (x instanceof THREE.Mesh && (x.material as THREE.Material).colorWrite) box.expandByObject(x, true); });
+      return box.max.y - box.min.y;
+    };
+    expect([tall(0.02) > 0.95, tall(0.5) < 0.45]).toEqual([true, true]);
   });
 
   it("have SCP-2662 step before the one he aims at, the Hammer Down keep his bars down, and everything that hears the Foxhound start at its bark", () => {
