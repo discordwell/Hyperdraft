@@ -1,0 +1,60 @@
+// The part of the run screens' stylesheet (style.ts) the title is drawn with before the game has come, in a file of its
+// own: the rest is long, and the page's first script would carry it. The whole takes its place in the page, each rule
+// where it stands there.
+
+import { FIRST, frontCss } from "./front.ts";
+
+export const PAGE_CSS = `.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }`;
+
+export const WORDS_CSS = `.kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
+.typed { font-family: var(--font-type); line-height: 1.45; }
+.serif { font-family: var(--font-body); }
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.spot-fill { background: var(--spot); color: var(--on-spot); }`;
+
+export const TITLE_CSS = `/* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
+   on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */
+${frontCss((n) => `calc(${n}px * var(--k))`)}
+.front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
+.front-side { position: absolute; inset: 0; }
+.front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
+.front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
+.front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
+.new-run-start { padding-bottom: calc(6px * var(--k)); }
+.front-small { gap: calc(16px * var(--k)); }
+button.front-choice, a.front-choice {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: calc(24px * var(--k)); text-align: left; text-decoration: none; white-space: nowrap;
+  min-height: calc(50px * var(--k)); min-width: 0; padding: 0 calc(14px * var(--k)); margin-left: calc(-14px * var(--k)); border: 0; border-radius: 0; background: none; color: var(--paper);
+  font-family: var(--font-display); font-size: calc(33px * var(--k)); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1;
+}
+.front-choice[data-small] { font-size: max(17px, calc(26px * var(--k))); min-height: calc(40px * var(--k)); }
+.front-small .front-choice + .front-choice { margin-left: 0; }
+.front-choice[data-first] { width: calc(${FIRST.wide}px * var(--k)); min-height: calc(${FIRST.high}px * var(--k)); padding: 0 calc(20px * var(--k)); margin-left: 0; font-size: calc(42px * var(--k)); background: var(--spot); color: var(--on-spot); --cut: var(--spot); }
+.front-choice:not([data-first])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--spot); transform: translateX(-101%); transition: transform calc(90ms * var(--pace)) var(--ease-out); }
+.front-choice:not([data-first]) { transition: color calc(90ms * var(--pace)) linear, translate calc(90ms * var(--pace)) var(--ease-out); }
+.front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
+.front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
+.front .front-choice:hover { outline: none; }
+.title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
+.front .title-run { font-size: 0.72em; }
+.title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }
+/* What he leaves goes off at the left and what he came to comes in from there, a row after a row. */
+.front-side[data-goes] > * { animation: front-goes calc(100ms * var(--pace)) var(--ease-in) both; }
+.front-side[data-comes] > .front-menu > * { animation: front-comes calc(160ms * var(--pace)) var(--ease-out) both; }
+${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :nth-child(${i + 1}) { animation-delay: calc(${i * 40}ms * var(--pace)); }`).join("\n")}
+@keyframes front-goes { to { translate: calc(-640px * var(--k)) 0; } }
+@keyframes front-comes { from { translate: calc(-640px * var(--k)) 0; } }
+
+/* Title rain (SPEC §7.9). */
+.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
+@keyframes yard-coming { to { opacity: 0.55; } }`;
+
+/** Puts the run screens' stylesheet into the page, or its longer text in the place of the title's. A no-op in Node, where tests render to markup. */
+export function installRunCss(css: string, doc: Document | undefined = globalThis.document): void {
+  if (doc === undefined) return;
+  const el = doc.getElementById("yard-run") ?? doc.head.appendChild(Object.assign(doc.createElement("style"), { id: "yard-run" }));
+  el.textContent = css;
+}
+
+if (globalThis.document?.getElementById("yard-run") == null) installRunCss([PAGE_CSS, WORDS_CSS, TITLE_CSS].join("\n"));

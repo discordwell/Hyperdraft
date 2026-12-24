@@ -20,5 +20,8 @@ export function pageTitle(name: string, variant: VariantShown | null, commit: st
   return [name, ...(variant === null || variant.isDefault ? [] : [variant.title]), ...(commit === null || commit === "" ? [] : [commit])].join(" · ");
 }
 
-/** The build's commit as vite.config.ts stamps it, "-dirty" when built with changes; null when unknown. */
-export const BUILD_COMMIT: string | null = (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null;
+/**
+ * The build's commit, "-dirty" when built with changes; null when unknown. The page itself says it (vite.config.ts
+ * `saysItsCommit`): in a script it would make that file new with every build.
+ */
+export const BUILD_COMMIT: string | null = typeof document === "undefined" ? null : document.querySelector<HTMLMetaElement>("meta[name=build]")?.content || null;

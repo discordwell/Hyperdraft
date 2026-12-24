@@ -5,7 +5,7 @@
 
 import type { Action, CardId, CaseId, Example, FlagId, Game, GameState, JobId, RunExample } from "@yard/core";
 import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, FALLS_MOST, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
-import { examples, wineCellarExample } from "@yard/content-noir";
+import { wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { hashOf } from "../session/save.ts";
@@ -56,7 +56,8 @@ export function cellarSession(game: Game, spec: { readonly shuffles: number; rea
 /** An executable example as a starting state and the actions its script takes, in order. */
 export type ExamplePlay = { readonly id: string; readonly state: GameState; readonly actions: readonly Action[] };
 
-const ALL: readonly (Example | RunExample)[] = [...examples, ...wikiExamples, ...clientExamples];
+// The content's own by its name: its list of examples (`examples`) lies in the page's first scripts, and would bring them there.
+const ALL: readonly (Example | RunExample)[] = [wineCellarExample, ...wikiExamples, ...clientExamples];
 
 /** Every example id the fixtures can load. */
 export const exampleIds: readonly string[] = ALL.map((e) => e.id);
