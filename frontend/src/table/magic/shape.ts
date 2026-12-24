@@ -33,13 +33,18 @@ export interface Card {
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
   level?: number;
+  /** The card's own name, where it goes by the names of its open doors. */
+  room?: string;
   /** What it is attached to. */
   on?: string;
   /** Cards it keeps in exile. */
   held?: string[];
+  /** In exile: who holds it there for as long as they stand, by name; or the step it waits for to come back ("end"). */
+  held_by?: string;
+  returns?: string;
   modes?: string[];
   /** In your hand: what else it can be cast for than its cost. */
-  also?: { how: 'warp' | 'adventure' | 'spree'; cost: string; name?: string }[];
+  also?: { how: 'warp' | 'adventure' | 'door' | 'spree'; cost: string; name?: string }[];
   /** What it was cast for by its warp: it leaves at end of turn, and may be cast from exile later. */
   warped?: string;
   /** What can be done with it besides; a move finds its own by place in this list, or by `id` ("use:evoke"). */
@@ -60,6 +65,8 @@ export interface Side {
   graveyard: string[];
   exile: string[];
   mana: { total: number } & Partial<Record<Colour, number>>;
+  /** Made and not spent yet. */
+  pool?: Partial<Record<Colour | 'C', number>>;
   land_drop: boolean;
   /** 0 for none, 4 at most. */
   speed?: number;
@@ -79,6 +86,8 @@ export interface Lane {
   maybe?: string[];
   /** Somebody could still block it. */
   open?: boolean;
+  /** It has struck: nothing more gets through. The page's own, never sent. */
+  struck?: boolean;
   /** While a move is weighed: who takes the attacker's place (a ninja). The page's own, never sent. */
   instead?: string;
 }
@@ -88,8 +97,8 @@ export interface Combat {
   stage: 'placing' | 'attacked' | 'blocked' | 'done';
   lanes: Lane[];
   /** `between`: a life that is still open, from the least it can come to to the most, as they block and as the choices on
-   * the way go. `comes`: who stands there after it and does not now. */
-  result: { you: number; foe: number; dies: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
+   * the way go. `comes`: who stands there after it and does not now. Who `dies`, and who `maybe` does, may stand beside the fight. */
+  result: { you: number; foe: number; dies: string[]; maybe?: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
   could: { blocker: string; attacker: string; blocker_dies: boolean; attacker_dies: boolean }[];
 }
 
@@ -111,7 +120,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[] } | null;
+  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }
@@ -134,6 +143,8 @@ export function weighed(now: Combat | null, then: Combat | null): Combat | null 
   return { ...then, lanes: [...lanes, ...fresh] };
 }
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
+/** It is your turn, and this came in it: it cannot attack before the next. */
+export const waits = (board: MagicBoard, id: string): boolean => !!board.cards[id]?.sick && board.active === 'you' && [...board.you.creatures, ...board.you.others].includes(id);
 /** The picture's address under `/api/pic/`, which can be had at a width. */
 export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));
 /** Of a row at home, who is drawn there while a move is weighed. Whoever is out in the fight, or would come to be, is drawn
@@ -143,3 +154,14 @@ export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: 
   const out = those(now), will = those(then);
   return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
 }
+
+/** A card as it stands now, and one that a move would bring as it will stand then: what its numbers count is counted for that. */
+export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefined; preview: { board: Board } | null }, id: string, comes: boolean): Card | undefined => {
+  const then = comes ? (preview?.board as MagicBoard | undefined)?.cards[id] : undefined;
+  return typeof then?.name === 'string' ? then : card(id);
+};
+
+/** What lies in exile. */
+export const OUT = 'Out of the match, unless a card brings it back.';
+/** What a graveyard is. */
+export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');

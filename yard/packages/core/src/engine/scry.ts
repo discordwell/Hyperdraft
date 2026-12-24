@@ -17,20 +17,21 @@
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
+import { runShuffled } from "../mechanic.ts";
 import { drive, pause } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
-import { shuffleDiscardIntoDraw } from "./zones.ts";
+import { shuffleDiscardIntoDraw, turnUp } from "./zones.ts";
 
 /**
  * Rule 86 plus scryBonus statics: reveals the next N unseen cards at once and
- * pauses with a `scryPlace` choice holding them and the window. Rule 90: when
+ * pauses with a `scryPlace` choice holding them and the window (`take`: the choice takes one, Choice). Rule 90: when
  * the unseen cards run out first, the discard pile is shuffled in below them
  * (once: this scry's own discards wait for its answer) and the reveal goes
  * on; with nothing left anywhere it reveals what there was. A scry that
  * reveals nothing still shows the window; with no window either, it shows
  * nothing and still counts as a scry (fires `scried`).
  */
-export function beginScry(es: EncSim, n: number): void {
+export function beginScry(es: EncSim, n: number, take?: 1): void {
   const total = n + staticTotal(es, "scryBonus");
   if (total <= 0) return;
   const piles = es.enc.piles;
@@ -55,7 +56,7 @@ export function beginScry(es: EncSim, n: number): void {
     fireHook(es, { on: "scried" });
     return;
   }
-  pause(es, { choice: "scryPlace", revealed, shuffledAt });
+  pause(es, { choice: "scryPlace", revealed, shuffledAt, ...(take === undefined ? {} : { take }) });
 }
 
 /**
@@ -89,9 +90,11 @@ export function placeScried(es: EncSim, window: readonly CardUid[]): void {
     es.log.emit({ e: "cardMoved", card, from: from(card), to: "window", index: i });
   });
   piles.window = [...window];
+  turnUp(es);
   enc.pending = null;
   es.stack.push(...pending.stack);
   fireHook(es, { on: "scried" });
+  if (pending.choice.shuffledAt !== null) runShuffled(es);
   drive(es);
 }
 
@@ -109,6 +112,7 @@ export function scryShown(enc: EncounterState): CardUid[] {
 /** Why `window` cannot answer the pending scry, or null when it can: only cards the scry shows, each at most once. */
 export function scryAnswerProblem(enc: EncounterState, window: readonly CardUid[]): string | null {
   if (enc.pending?.choice.choice !== "scryPlace") return "no scry is pending";
+  if (enc.pending.choice.take === 1 && window.length !== 1) return "this look takes one card";
   const shown = new Set(scryShown(enc));
   const named = new Set<CardUid>();
   for (const uid of window) {
@@ -128,6 +132,8 @@ export function scryAnswerProblem(enc: EncounterState, window: readonly CardUid[
 export function scryMenu(enc: EncounterState): CardUid[][] {
   const shown = scryShown(enc);
   if (shown.length === 0) return [];
+  // A scry that takes one (Choice `take`): each card shown is an answer alone, the card she takes.
+  if (enc.pending?.choice.choice === "scryPlace" && enc.pending.choice.take === 1) return shown.map((card) => [card]);
   const out: CardUid[][] = [shown];
   for (const card of shown) out.push(shown.filter((u) => u !== card));
   for (const card of shown.slice(1)) out.push([card, ...shown.filter((u) => u !== card)]);

@@ -49,7 +49,7 @@ def features(h: E.House) -> dict[str, float]:
         for cat in h.hand[side]:
             add(f"hand.{h.cats[cat].key}", sign)
             add("scrappy", sign * (better[1 - side] - better[side]) / 5 * (h.cats[cat].breed == E.SCRAPPY))
-        if h.round <= E.HAND:
+        if h.round <= E.HALF:
             for cat in h.library[side]:
                 add(f"library.{h.cats[cat].key}", sign)
         if numbers := [h.cats[cat].number for cat in h.hand[side]]:
@@ -104,7 +104,7 @@ class Judge:
             if h.hand[side]:
                 numbers = [self.number[c] for c in h.hand[side]]
                 flat += self.biggest * max(numbers) + self.smallest * min(numbers)
-            if left > E.ROUNDS - E.HAND:
+            if left > E.ROUNDS - E.HALF:
                 for c in h.library[side]:
                     flat += library[c]
             z += -flat - u * late if side else flat + u * late

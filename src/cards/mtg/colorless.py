@@ -1,7 +1,7 @@
 """Colourless cards of the Magic decks."""
 
 from src.cards.card_factories import make_artifact, make_planeswalker
-from src.cards.interceptor_helpers import make_etb_trigger, mana_value, open_library_search, treasure_token
+from src.cards.interceptor_helpers import aimed, make_etb_trigger, mana_value, open_library_search, treasure_token
 from src.engine import (
     CardType, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
     InterceptorResult, new_id, ZoneType,
@@ -102,7 +102,7 @@ def soulguide_lantern_setup(obj: GameObject, state: GameState) -> list[Intercept
                                description="{T}, Sacrifice this artifact: Exile each opponent's graveyard.")
     register_activated_ability(obj, cost="{1}, {T}, Sacrifice this artifact", effect_fn=draw,
                                description="{1}, {T}, Sacrifice this artifact: Draw a card.")
-    return [make_etb_trigger(obj, enters)]
+    return [aimed(make_etb_trigger(obj, enters))]
 
 
 SOULGUIDE_LANTERN = make_artifact(
@@ -152,7 +152,7 @@ def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Inte
             handler=lambda event, st: InterceptorResult(action=InterceptorAction.REACT,
                                                         new_events=exile_a_coloured_permanent(st)),
             duration=duration, is_triggered_ability=True, effect_fn=lambda event, st: exile_a_coloured_permanent(st),
-            description="Exile up to one coloured permanent")
+            description="Exile up to one coloured permanent", aims=True)
 
     def plus_two(o: GameObject, st: GameState, targets) -> list[Event]:
         return [Event(type=EventType.LIFE_CHANGE, payload={'player': o.controller, 'amount': 3}, source=o.id),

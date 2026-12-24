@@ -1,194 +1,267 @@
-// Section 9's fight, turn by turn (docs/yard/only-skating/mechanic/synthesis.md 9; T4 unit pack, round 1): the
-// simulation's searching player's deck of seed 3038 (the starter, 360, Frontside 180, Kick Turn, Wind Up, Pop Out,
-// 50-50, Boardslide, Stalefish), Slate Grip Tape, one debt owed for Speed, at Act 1's boss, the Pay Wagon. Each turn's
-// hand is the section's, planted (the engine's shuffle is not the simulation's); every play and every landing is the
-// engine's. The turns show promise 3 (the landing the screen shows is the landing dealt), promise 4 (Pop Out set down
-// late counts every grind of the line), promise 8 (each turn ridden is 2 more on every hit), promise 10 (Hold keeps the
-// line through a hit bigger than Block, a spent pip each) and promise 12 (a 720 lets the debt go, the gods' line once,
-// the Bailiff gone and Speed hers).
+// Section 7's example fights, turn by turn, on the real pack (docs/yard/only-skating/mechanic/synthesis.md 7.1 to 7.3;
+// T4 unit pack, round 4): the pack's cards, parts and modules, each fight's foes and spot planted as the page gives them
+// (a foe of the page is named by its numbers, which A3 moves; the pack's own foes are unit acts'), each turn's hand
+// planted as the page deals it (the engine's shuffle is not the page's), and every play, price and landing the
+// engine's.
 //
-// Where the built pack plays it otherwise than the page, and why: the Bailiff comes in as her first turn starts, so he
-// sits out the wagon's first act (core rule 54: a foe that comes in on her turn acts from the next enemy turn) and turn
-// 1 takes only the shot of 4; and the strongbox raises every hit of the wagon, not its cannon alone (line/foes.ts
-// `STRONGBOX_STATUS`), so turn 6's shot of 4 is 8 with the box's 2 and a turn ridden, one more than her Block, and Hold
-// takes it there too. She ends on 53 health where the page reads 48. Since T5 r4 the wagon pays the Trooper it calls
-// 13 of its own health (line/foes.ts `wages`), so it stands at 51 after turn 5 where the page reads 64.
+// - 7.1, two debts at The Stair: a Hat Trick with a flip lets the Kick's debt go and his Bailiff changes sides; the
+//   Carver's walks in, and a 720 lets his go too. The gods have seen the Hat Trick (promise 21).
+// - 7.2, a ride, a wipe-out and a 720 at a bowl: the line is kept through the wipe-out (promise 8), and its spins land
+//   at the spot's curve (promise 29).
+// - 7.3, Dead Hang and its bill on a floor: the held hit doubles and is shown on both buttons (promise 14).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CaseDef, EnemyDef, EventBlock, Game, GameState, Json, LogEntry, Op } from "../../../packages/core/src/index.ts";
+import { actionId, cardId, enemyId, observe } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
-import { game } from "../content/index.ts";
-import type { CardKey } from "../content/keys.ts";
+import { game as pack } from "../content/index.ts";
+import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe } from "../content/keys.ts";
 import { OWNER_LINE, debtTell } from "../mechanics/debt/observe.ts";
-import type { LineView } from "../mechanics/line/observe.ts";
-import type { DebtRun } from "../mechanics/types.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
+import type { CaseLine, DebtRun, FoeLine, Kind, LineView, PartyId, SpotShape } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
-import { debtIn, endTurn, fightOf, flat, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
-import { handUid, plantHand } from "./helpers/fixture.ts";
+import { debtIn, edit, endTurn, fightOf, flat, lineIn, mechEvents, play, read, yoursDealt } from "./helpers/fight.ts";
+import { NO_ADDS, withTuning } from "./helpers/fixture.ts";
 
-/** The deck of seed 3038, as section 9 lists it. */
-const DECK: readonly CardKey[] = [...STARTER, "three_sixty", "frontside_180", "kick_turn", "wind_up", "pop_out", "fifty_fifty", "boardslide", "stalefish"];
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const game: Game = withTuning(NO_ADDS, pack);
 
-/** The fight as it opens: the deck, the tape, the debt for Speed, Act 1. */
-function opening(): GameState {
-  return fightOf(game, fight("a1-boss"), DECK, {
-    seed: seedsOf("dev", 1)[0]!,
-    parts: ["slate_grip_tape"],
-    act: 1,
-    debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 }),
-  });
+const SEED = seedsOf("dev", 1)[0]!;
+
+/** A value made the first time it is asked for, so a sibling's stub throws in the test that needs it and not as the file loads. */
+function once<T>(make: () => T): () => T {
+  let made: { readonly v: T } | null = null;
+  return () => (made ??= { v: make() }).v;
 }
 
-/** What a turn did: the cards the engine dealt and the energy it gave, the landing the screen showed, and the step's events. */
-type Turn = {
-  readonly dealt: number;
-  readonly energy: number;
-  readonly shown: Readonly<Record<string, number>>;
-  readonly line: number;
-  readonly mech: ReturnType<typeof mechEvents>;
-  readonly hitsTaken: readonly number[];
-  readonly state: GameState;
-};
-
-/** One turn: the hand planted as the section has it, the cards played in its order, the turn ended on the payload. */
-function turn(s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[], payload: (s: GameState) => string): Turn {
-  const es0 = read(game, s0);
-  const dealt = es0.enc.piles.hand.length;
-  const energy = es0.enc.player.energy;
-  let s = plantHand(game, s0, hand, energy);
-  for (const k of plays) s = play(game, s, handUid(game, s, k)).state;
-  const view = observe(game, s).screen as unknown as { readonly mech: Readonly<Record<string, unknown>> };
-  const lv = view.mech[LINE] as LineView;
-  const line = lineIn(game, s).tricks.length;
-  const r = endTurn(game, s, payload(s));
-  const hitsTaken = flat(r.events as never).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
-  return { dealt, energy, shown: lv.lands, line, mech: mechEvents(r.events), hitsTaken, state: r.state };
+/** How many times a step's events say the owner's line (LN264), in the debt's own words of its events. */
+function ownerLines(events: readonly EventBlock[]): number {
+  return flat(events as unknown as LogEntry[]).filter((e) => e.e === "mech" && e.by === DEBT && (JSON.stringify(e).includes(OWNER_LINE) || (debtTell(e as never, game.words as never) ?? "").includes(OWNER_LINE))).length;
 }
 
-const wagonOf = (s: GameState) => read(game, s).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
-const bailiffOf = (s: GameState) => read(game, s).enc.enemies.find((e) => e.enemy === foe("bailiff"));
-const trooperOf = (s: GameState) => read(game, s).enc.enemies.find((e) => e.enemy === foe("trooper"));
-const land = (on: (s: GameState) => { readonly uid: number } | undefined) => (s: GameState) => `land:${on(s)!.uid}`;
-const ride = () => "ride";
-const hp = (s: GameState) => s.run.hp;
+// ---- the page's foes and spots, planted -----------------------------------------------------------------------------
 
-/** The fight, played turn by turn as section 9 has it. */
-function section9(): readonly Turn[] {
-  const turns: Turn[] = [];
-  let s = opening();
-  const go = (hand: readonly CardKey[], plays: readonly CardKey[], payload: (s: GameState) => string) => {
-    const t = turn(s, hand, plays, payload);
-    turns.push(t);
-    s = t.state;
+const hit = (n: number): Op => ({ op: "attack", amount: n, times: 1 });
+const move = (name: string, ...effect: Op[]): ActionDef => ({ id: actionId(name.toLowerCase().replace(/[^a-z]+/g, "_")), name, effect, ...(effect.some((o) => o.op === "attack") ? { how: "fist" as const } : {}) });
+
+/** A foe of the page: its numbers, its party, its moves in order. */
+function pageFoe(id: string, name: string, hp: number, party: PartyId, moves: readonly [ActionDef, ...ActionDef[]]): EnemyDef {
+  return {
+    id: enemyId(id),
+    name,
+    acts: [1, 2, 3],
+    role: "regular",
+    hp,
+    pattern: { actions: moves, opener: [], then: { kind: "cycle", order: [moves[0].id, ...moves.slice(1).map((m) => m.id)] }, swaps: [] },
+    triggers: [],
+    mech: { [LINE]: { party } satisfies FoeLine as unknown as Json },
   };
-  go(["ollie", "ollie", "ollie", "pop_out"], ["ollie", "ollie", "ollie"], land(wagonOf));
-  go(["brace", "brace", "boardslide", "stalefish"], ["boardslide", "brace", "brace"], land(bailiffOf));
-  go(["three_sixty", "kick_turn", "wind_up", "boneless"], ["wind_up", "kick_turn", "three_sixty"], land(wagonOf));
-  go(["fifty_fifty", "brace", "ollie", "ollie", "brace"], ["fifty_fifty", "brace", "ollie"], ride);
-  go(["frontside_180", "brace", "brace", "ollie", "boneless"], ["frontside_180", "brace", "brace", "ollie"], land(trooperOf));
-  go(["fifty_fifty", "kick_turn", "stalefish", "ollie", "brace"], ["fifty_fifty", "kick_turn", "stalefish"], ride);
-  go(["boardslide", "pop_out", "boneless", "ollie", "brace"], ["boardslide", "pop_out", "boneless", "ollie"], ride);
-  go(["three_sixty", "ollie", "ollie", "brace", "brace"], ["three_sixty", "ollie"], land(wagonOf));
-  return turns;
 }
 
-describe("section 9's fight on the probe pack, turn by turn", () => {
-  const turns = section9();
-  const t = (n: number) => turns[n - 1]!;
+/** The pack with a fight's room and spot as the page gives them: its case by key, its foes in order, its spot's shape and kinds. */
+function onPage(key: string, foes: readonly EnemyDef[], spot: SpotShape, kinds: readonly Kind[]): Game {
+  const id = fight(key);
+  const base = game.content.cases[id]!;
+  const line: CaseLine = { spot, kinds };
+  const cs: CaseDef = { ...base, enemies: foes.map((f) => ({ enemy: f.id, cast: null, ownStep: null })), waves: [], mech: { ...base.mech, [LINE]: line as unknown as Json } };
+  const enemies = { ...game.content.enemies, ...Object.fromEntries(foes.map((f) => [f.id, f])) };
+  return { ...game, content: { ...game.content, enemies, cases: { ...game.content.cases, [id]: cs } } };
+}
 
-  it("opens with the Bailiff for Speed beside the wagon, and she is Winded while he stands: four cards, three energy", () => {
-    const s = opening();
-    expect(bailiffOf(s)?.hp).toBe(20);
-    expect([t(1).dealt, t(2).dealt, t(3).dealt]).toEqual([4, 4, 4]);
-    expect([t(1).energy, t(2).energy, t(3).energy]).toEqual([3, 3, 3]);
+// ---- a turn as the page plays it ---------------------------------------------------------------------------------------
+
+/** The hand set to these cards of the deck, the rest in the draw pile in their order (a planted state). */
+function plantHand(g: Game, s: GameState, keys: readonly CardKey[]): GameState {
+  return edit(g, s, (es) => {
+    const piles = es.enc.piles;
+    const pool = [...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen, ...piles.discard];
+    const hand = keys.map((k) => {
+      const at = pool.findIndex((u) => es.run.deck[u]?.card === cardId(k));
+      if (at < 0) throw new Error(`no ${k} left in the deck to plant`);
+      return pool.splice(at, 1)[0]!;
+    });
+    const like = piles.hand[0]!;
+    piles.hand = hand.map((uid) => ({ ...like, uid }));
+    piles.window = [];
+    piles.unseen = pool;
+    piles.discard = [];
+  });
+}
+
+/** The uid of a card of this key in the hand. */
+function inHand(g: Game, s: GameState, k: CardKey): number {
+  const es = read(g, s);
+  const h = es.enc.piles.hand.find((x) => es.run.deck[x.uid]?.card === cardId(k));
+  if (h === undefined) throw new Error(`no ${k} in hand`);
+  return h.uid as number;
+}
+
+/** Plays these cards of the hand in order. */
+function playAll(g: Game, s0: GameState, keys: readonly CardKey[]): GameState {
+  let s = s0;
+  for (const k of keys) s = play(g, s, inHand(g, s, k)).state;
+  return s;
+}
+
+/** The line as the screen reads it. */
+const viewOf = (g: Game, s: GameState): LineView => (observe(g, s).screen as unknown as { readonly mech: Readonly<Record<string, unknown>> }).mech[LINE] as LineView;
+
+/** The foe of this id standing in the fight, in order of arrival. */
+const foesOf = (g: Game, s: GameState, id: string) => read(g, s).enc.enemies.filter((e) => e.enemy === enemyId(id) && e.hp > 0);
+
+// ---- 7.1 ------------------------------------------------------------------------------------------------------------------
+
+/** 7.1's Sisters of the Stair: 24 health each; Sister A opens on Penance, Sister B on Door Shields. */
+const SISTER_A = pageFoe("page_sister_a", "Sister of the Stair", 24, "nuns", [move("Penance", hit(3), { op: "mech", id: LINE, ev: "penance", n: 1 }), move("Door Shields", { op: "gainBlock", amount: 9, target: { sel: "self" } })]);
+const SISTER_B = pageFoe("page_sister_b", "Sister of the Stair", 24, "nuns", [move("Door Shields", { op: "gainBlock", amount: 9, target: { sel: "self" } }), move("Penance", hit(3), { op: "mech", id: LINE, ev: "penance", n: 1 })]);
+const STAIR = onPage("a1-pilgrims", [SISTER_A, SISTER_B], "stairs", ["hands", "flip"]);
+
+/** The deck: the starter and the tricks 7.1 draws. */
+const DECK_71: readonly CardKey[] = [...STARTER, "kickflip", "three_sixty", "hang_on", "frontside_180", "five_forty", "boardslide"];
+
+/** Two debts from the stash: the Kick's taken first (Afterglow), then the Carver's (Frenzy). */
+const twoDebts = (r: DebtRun): DebtRun => ({
+  ...r,
+  blessings: [
+    { id: "afterglow", god: "flip", act: 1, debt: 1 },
+    { id: "frenzy", god: "spin", act: 1, debt: 2 },
+  ],
+  owed: [
+    { id: 1, god: "flip", blessing: "afterglow", act: 1, from: "stash" },
+    { id: 2, god: "spin", blessing: "frenzy", act: 1, from: "stash" },
+  ],
+  nextId: 3,
+});
+
+const bailiffOf = (s: GameState, god: Kind) => read(STAIR, s).enc.enemies.find((e) => e.enemy === foe(`bailiff_${god}` as FoeKey) && e.hp > 0);
+
+/** Turn 1 of 7.1, played once: the fight as it opens, the line built, its view, and the landing on Sister A. */
+const turn1 = once(() => {
+  const opening = fightOf(STAIR, fight("a1-pilgrims"), DECK_71, { seed: SEED, act: 1, hp: 52, debt: twoDebts });
+  const t1 = playAll(STAIR, plantHand(STAIR, opening, ["kickflip", "three_sixty", "hang_on", "brace", "ollie"]), ["three_sixty", "hang_on", "kickflip"]);
+  const sisterA = foesOf(STAIR, t1, "page_sister_a")[0]!;
+  return { opening, sisterA, v1: viewOf(STAIR, t1), landed1: endTurn(STAIR, t1, `land:${sisterA.uid}`) };
+});
+
+describe("7.1, two debts at The Stair", () => {
+  it("opens with the Kick's Bailiff beside the Sisters, for his is the older debt, and the Carver's still to come", () => {
+    const { opening } = turn1();
+    expect(bailiffOf(opening, "flip")).toBeDefined();
+    expect(bailiffOf(opening, "spin")).toBeUndefined();
+    expect(opening.run.hp).toBe(52);
   });
 
-  it("promise 3: turn 1, three Ollies show 18 on the wagon and land 18; the shot takes 4, and the Bailiff, just in, waits", () => {
-    const w = String(wagonOf(opening()).uid);
-    expect(t(1).shown[w]).toBe(18);
-    expect(t(1).mech.filter((e) => e.by === LINE && e.ev === "landed").map((e) => e.n)).toEqual([18]);
-    expect(wagonOf(t(1).state).hp).toBe(102);
-    expect(t(1).hitsTaken).toEqual([4]);
-    expect(hp(t(1).state)).toBe(66);
+  it("promise 22: turn 1's line of 17 holds a Hat Trick with a flip, all the Kick asks, so the line under the bar has nothing to say", () => {
+    const { v1, sisterA } = turn1();
+    expect(v1.points).toEqual({ tricks: 17, plain: 0 });
+    expect(v1.bar).toEqual({ spin: 2, grind: 0, hands: 2, flip: 1 });
+    expect(v1.grip).toBe(2);
+    expect(v1.counter).toBeNull();
+    const onA = v1.lands.find((l) => l.foe === sisterA.uid)!;
+    expect(onA.landing.deals).toBe(25);
+    expect(onA.letsGo).toBe(1);
   });
 
-  it("turn 2: all cover, 16 Block for 16 coming, and the 3 in the line landed on the Bailiff", () => {
-    expect(t(2).mech.filter((e) => e.ev === "landed").map((e) => e.n)).toEqual([3]);
-    expect(bailiffOf(t(2).state)?.hp).toBe(17);
-    expect(t(2).hitsTaken).toEqual([10, 6]);
-    expect(hp(t(2).state)).toBe(66);
+  it("promise 21: landed on Sister A, the Hat Trick lets the Kick's debt go with the owner's line; the gods have seen it, 25 fells her and carries 1 into Sister B, and the Kick's Bailiff hits her too", () => {
+    const { landed1 } = turn1();
+    const s = landed1.state;
+    expect(mechEvents(landed1.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n)).toEqual([1]);
+    expect(ownerLines(landed1.events)).toBe(1);
+    expect(bailiffOf(s, "flip")).toBeUndefined();
+    expect(bailiffOf(s, "spin")).toBeDefined();
+    const d = debtIn(STAIR, s);
+    expect(d.owed.map((x) => x.id)).toEqual([2]);
+    expect(d.letGo).toEqual([1]);
+    expect(d.seen).toEqual(["hatTrick"]);
+    expect(foesOf(STAIR, s, "page_sister_a")).toEqual([]);
+    expect(foesOf(STAIR, s, "page_sister_b")[0]!.hp).toBe(23 - debtTuning(STAIR).yours.per[0]);
+    expect(yoursDealt(flat(landed1.events as unknown as LogEntry[]))).toEqual([debtTuning(STAIR).yours.per[0]]);
+    expect(lineIn(STAIR, s).cards).toEqual([]);
   });
 
-  it("promise 12: turn 3, a 720 lands 28 and lets her debt go with the gods' line, once; the Bailiff walks off and Speed is hers", () => {
-    const w = String(wagonOf(t(2).state).uid);
-    expect(t(3).shown[w]).toBe(28);
-    const heard = t(3).mech.filter((e) => e.ev === "landed" || e.ev === "spun" || e.ev === "letOff");
-    expect(heard).toEqual([
-      { by: LINE, ev: "landed", n: 28 },
-      { by: LINE, ev: "spun", n: 4 },
-      { by: DEBT, ev: "letOff", n: 1 },
-    ]);
-    const said = t(3).mech.filter((e) => e.by === DEBT).map((e) => debtTell({ by: e.by, ev: e.ev, n: e.n } as never, game.words as never)).filter((x) => x?.includes(OWNER_LINE));
-    expect(said).toHaveLength(1);
-    expect(bailiffOf(t(3).state)).toBeUndefined();
-    expect(debtIn(game, t(3).state).owed).toEqual([]);
-    expect(debtIn(game, t(3).state).free).toEqual(["speed"]);
-    expect(wagonOf(t(3).state).hp).toBe(74);
-    // The strongbox takes 10 of her coin and hits for 5; Kick Turn's 3 Block takes 3 of it.
-    expect(hp(t(3).state)).toBe(64);
-    expect(t(3).state.run.gold).toBe(opening().run.gold - 10);
+  it("turn 2: Frontside 180, the 540 and a Boardslide show 56 on Sister B, a 720; landed, it lets the Carver's debt go and wins the fight with no cut", () => {
+    const s1 = turn1().landed1.state;
+    const hpBefore = s1.run.hp;
+    const t2 = playAll(STAIR, plantHand(STAIR, s1, ["frontside_180", "five_forty", "boardslide", "ollie", "brace"]), ["frontside_180", "five_forty", "boardslide"]);
+    const v2 = viewOf(STAIR, t2);
+    expect(v2.bar).toEqual({ spin: 4, grind: 1, hands: 0, flip: 0 });
+    expect(v2.points.tricks).toBe(14);
+    const sisterB = foesOf(STAIR, t2, "page_sister_b")[0]!;
+    const onB = v2.lands.find((l) => l.foe === sisterB.uid)!;
+    expect([onB.landing.seven20, onB.landing.deals, onB.letsGo]).toEqual([true, 56, 1]);
+    const r = endTurn(STAIR, t2, `land:${sisterB.uid}`);
+    expect(mechEvents(r.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n)).toEqual([2]);
+    expect(ownerLines(r.events)).toBe(1);
+    expect(r.state.run.lastEncounter?.result).toBe("victory");
+    expect([r.state.run.hp, r.state.run.maxHp]).toEqual([hpBefore, game.content.economy.maxHp]);
+  });
+});
+
+// ---- 7.2 ------------------------------------------------------------------------------------------------------------------
+
+/** 7.2's foe: one of 260 health whose intent is a hit of 11, at a bowl (a spin spot), in Act 3. */
+const BIG = pageFoe("page_big", "Big Foe", 260, "keepers", [move("Swing", hit(11))]);
+const BOWL = onPage("a3-boss", [BIG], "bowl", ["spin"]);
+
+/** Turn 1 of 7.2: the fight as it opens, the line built, and the foe. */
+const bowl1 = once(() => {
+  const opening = fightOf(BOWL, fight("a3-boss"), [...STARTER, "five_forty", "kick_turn", "wind_up", "three_sixty"], { seed: SEED, act: 3 });
+  const t1 = playAll(BOWL, plantHand(BOWL, opening, ["five_forty", "kick_turn", "ollie", "brace", "boneless"]), ["five_forty", "kick_turn"]);
+  return { opening, t1, big: foesOf(BOWL, t1, "page_big")[0]! };
+});
+
+describe("7.2, a ride, a wipe-out and a 720 at a bowl", () => {
+  it("promise 29: turn 1's 13 with four spins shows 60 at the bowl's curve, and riding on shows the wipe-out's price: 14 in all, two energy next turn", () => {
+    const { t1, big } = bowl1();
+    const v = viewOf(BOWL, t1);
+    expect(v.bar.spin).toBe(4);
+    expect(v.lands.find((l) => l.foe === big.uid)!.landing.deals).toBe(60);
+    expect([v.ride.takes, v.ride.wipeOut, v.ride.grip]).toEqual([14, true, 0]);
   });
 
-  it("turn 4: owing nothing, she draws five; she rides 10 behind 9 Block, and the shot is covered", () => {
-    expect([t(4).dealt, t(4).energy]).toEqual([5, 3]);
-    expect(lineIn(game, t(4).state).tricks.map((x) => x.key)).toEqual(["fifty_fifty", "ollie"]);
-    expect(hp(t(4).state)).toBe(64);
+  it("promise 8: she rides, pays 14 and wipes out, and the line is kept: turn 2 on two energy builds seven spins and 21 that show 140", () => {
+    const { opening, t1, big } = bowl1();
+    const rode = endTurn(BOWL, t1, "ride").state;
+    expect(opening.run.hp - rode.run.hp).toBe(14);
+    expect(lineIn(BOWL, rode).trickPoints).toBe(13);
+    expect(read(BOWL, rode).enc.player.energy).toBe(2);
+    const t2 = playAll(BOWL, plantHand(BOWL, rode, ["wind_up", "three_sixty", "ollie", "brace", "ollie"]), ["wind_up", "three_sixty"]);
+    const v = viewOf(BOWL, t2);
+    expect([v.bar.spin, v.points.tricks]).toEqual([7, 21]);
+    expect(v.lands.find((l) => l.foe === big.uid)!.landing.deals).toBe(140);
+  });
+});
+
+// ---- 7.3 ------------------------------------------------------------------------------------------------------------------
+
+/** 7.3's foes on a floor in Act 2: a sergeant of 70 who hits 9 and a trooper of 30 who hits 6. */
+const SERGEANT = pageFoe("page_sergeant", "Sergeant", 70, "conscripts", [move("Shot", hit(9))]);
+const TROOPER = pageFoe("page_trooper", "Trooper", 30, "conscripts", [move("Shot", hit(6))]);
+const FLOOR = onPage("a2-gap", [SERGEANT, TROOPER], "floor", ["spin"]);
+
+/** Turn 1 of 7.3: the line built. */
+const floor1 = once(() => {
+  const opening = fightOf(FLOOR, fight("a2-gap"), [...STARTER, "hang_on", "indy", "tail_grab", "madonna"], { seed: SEED, act: 2 });
+  return playAll(FLOOR, plantHand(FLOOR, opening, ["hang_on", "indy", "ollie", "brace", "boneless"]), ["hang_on", "indy"]);
+});
+
+describe("7.3, Dead Hang and its bill on a floor", () => {
+  it("promise 14: four Hands lead, and Ride on shows their 15 with a Grip spent and Dead Hang holding the closing-in 2", () => {
+    const v = viewOf(FLOOR, floor1());
+    expect([v.points.tricks, v.bar.hands, v.grip, v.lead]).toEqual([13, 4, 4, "hands"]);
+    expect([v.ride.takes, v.ride.grip, v.ride.godTrick, v.ride.held]).toEqual([15, 1, "deadHang", 2]);
   });
 
-  it("turn 4's call: the wagon pays the Trooper it calls 13 of its own health (T5 r4, line/foes.ts `wages`)", () => {
-    expect(trooperOf(t(4).state)?.hp).toBe(13);
-    expect(t(4).mech.filter((e) => e.ev === "wages").map((e) => e.n)).toEqual([13]);
-    expect(wagonOf(t(4).state).hp).toBe(wagonOf(t(3).state).hp - 13);
-  });
-
-  it("turn 5: the line came through, so Speed gives a fourth energy; 19 at a half turn lands 23 on the trooper and carries 10 on to the wagon", () => {
-    expect(t(5).energy).toBe(4);
-    const trooper = trooperOf(t(4).state)!;
-    expect(t(5).shown[String(trooper.uid)]).toBe(23);
-    expect(trooperOf(t(5).state)).toBeUndefined();
-    // T5 r4: 51 where the page reads 64, the 13 the wagon paid for the Trooper at turn 4's call.
-    expect(wagonOf(t(5).state).hp).toBe(51);
-    expect(hp(t(5).state)).toBe(62);
-  });
-
-  it("promise 8 and promise 10: turn 6, a riding line of 9 with three Hold; the shot is 2 more for the turn ridden and gets past Block, and a Hold keeps the line", () => {
-    const s = t(6).state;
-    expect(lineIn(game, s).tricks.length).toBe(3);
-    // The shot of 4, the strongbox's 2, the turn ridden's 2.
-    expect(t(6).hitsTaken).toEqual([8]);
-    expect(lineIn(game, s).hold).toBe(2);
-    expect(hp(s)).toBe(61);
-  });
-
-  it("promise 4: turn 7, Pop Out set down after the Boardslide reads it and last turn's 50-50 too: the line reads 37", () => {
-    expect(t(7).energy).toBe(4);
-    const s = t(7).state;
-    // The landing it would make on the wagon: 37, its spin unwound.
-    expect(t(7).shown[String(wagonOf(t(6).state).uid)]).toBe(37);
-    // The cannon at 12, the strongbox's 2, and 4 for two turns ridden (promise 8): bigger than 10 Block, and a Hold takes it.
-    expect(t(7).hitsTaken).toEqual([18]);
-    expect(lineIn(game, s).hold).toBe(1);
-    expect(lineIn(game, s).tricks.length).toBe(7);
-    expect(hp(s)).toBe(53);
-  });
-
-  it("promise 3: turn 8, 47 at two half turns shows 70 on the wagon and lands 70: the fight is won", () => {
-    const w = String(wagonOf(t(7).state).uid);
-    expect(t(8).shown[w]).toBe(70);
-    expect(t(8).mech.filter((e) => e.ev === "landed").map((e) => e.n)).toEqual([70]);
-    expect(t(8).state.run.lastEncounter?.result).toBe("victory");
-    expect(hp(t(8).state)).toBe(53);
+  it("promise 14: turn 2 holds 2 and builds 26; Land shows 26 with the held 2 landing on her, and Ride on shows 11 with 6 held", () => {
+    const rode = endTurn(FLOOR, floor1(), "ride").state;
+    expect(lineIn(FLOOR, rode).held).toBe(2);
+    const t2 = playAll(FLOOR, plantHand(FLOOR, rode, ["tail_grab", "madonna", "ollie", "brace", "boneless"]), ["tail_grab", "madonna"]);
+    const v = viewOf(FLOOR, t2);
+    expect([v.points.tricks, v.bar.hands, v.bar.grind, v.grip]).toEqual([26, 5, 1, 5]);
+    const sergeant = foesOf(FLOOR, t2, "page_sergeant")[0]!;
+    const onSergeant = v.lands.find((l) => l.foe === sergeant.uid)!;
+    expect([onSergeant.landing.deals, onSergeant.landing.heldLands]).toEqual([26, 2]);
+    expect([v.ride.takes, v.ride.held]).toEqual([11, 6]);
   });
 });

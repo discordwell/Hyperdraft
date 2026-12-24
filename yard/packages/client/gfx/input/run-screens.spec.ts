@@ -181,7 +181,8 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await expect(tip).toHaveCount(0);
   // The Fence: a ware the player cannot pay for says how much more it needs.
   await loadFrame(page, [frameObs(["screen:shop"], (o) => o.screen.view === "fence" && o.screen.relics.some((r) => r.price > o.run.gold)).id]);
-  await page.locator("[data-region=fence] [data-cannot=true]").first().hover();
+  // By its edge: a rule's word in it has words of its own.
+  await page.locator("[data-region=fence] [data-cannot=true]").first().hover({ position: { x: 8, y: 8 } });
   await expect(tip).toContainText(/You need \d+ more/);
   // A closed day off at 1024, with a finger: why it is closed, pinned until the next tap.
   await page.setViewportSize({ width: 1024, height: 768 });

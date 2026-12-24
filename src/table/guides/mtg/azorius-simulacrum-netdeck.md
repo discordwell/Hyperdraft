@@ -25,10 +25,14 @@ Three or four lands with both colours and two answers that cost three or less. S
 - No More Lies does nothing against three spare mana. Use it by turn five or against their dearest spell.
 - Creatures under Iceberg or Seam Rip return if those are destroyed. Maelstrom Pulse and Vivien Reid can.
 
+## Against Jeskai Control
+
+Neither of you runs out of answers, so the libraries decide. A match of 62 turns was lost at 24 life with an empty one, after four Stock Up and four Riddlers: from turn 30 on let them be the one who draws.
+
 ## Against Mono-Red Aggro
 
 Life is all that counts: answer each creature the turn it comes, even one for one at a loss of mana. Hexing Squelcher cannot be countered and shields the rest.
 
-## What some three hundred matches showed
+## What the matches showed
 
-It never won before turn 10, and its wins came on turn 23 in the middle: the first six turns are only about living. Three Steps Ahead decided most (24 of 34 when cast, 10 of 35 without), then Ugin (18 of 26). A Day of Judgment cast late, from behind, seldom saved the match (12 of 29): cast it before their second good creature strikes, not after. Golgari, Mono-Red and Dimir are the hard opponents, and five of its losses to Dimir were an empty library: leave Stock Up and Quantum Riddler in hand once twelve cards are left.
+It never won before turn 13, and its wins came on turn 21 in the middle, counting both sides' turns: the first six are only about living. Marang River Regent decided most (41 of 67 when cast, 12 of 60 without), then Ugin (24 of 42). A Day of Judgment cast late, from behind, seldom saved the match (25 of 61): cast it before their second good creature strikes, not after. Dimir, Landfall and Mono-Red are the hard opponents, and fifteen of its seventeen losses to Dimir were an empty library: leave Stock Up and Quantum Riddler in hand once twelve cards are left.

@@ -3,8 +3,7 @@
 // every decision; a log this build cannot rebuild is refused; a folder of logs and saves reads as a corpus.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -13,7 +12,8 @@ import { gameForRun, legalActions, newRun, seed, step } from "@yard/core";
 import type { RecorderStart, RunLog } from "@yard/protocol";
 import { assembleLog, runLogFromActions, runLogText } from "@yard/protocol";
 import type { Corpus, LoadedLog } from "../src/index.ts";
-import { RUN_DEFAULTS, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
+import { RUN_DEFAULTS, RandomBot, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** A greedy bot's run, recorded: G1 is fast and plays to the Fence, rewards and days off. */
 function greedyLog(runSeed: number, cap: number): RunLog {
@@ -69,7 +69,7 @@ describe("reading a run log", () => {
 
   it("a disagreement is measured by a rollout of each side", () => {
     // The random bot disagrees often; two rollouts of its choices against the greedy run's.
-    const cmp = compareRun(run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 2, runRollouts: 0 });
+    const cmp = compareRun(run, { makeBot: () => new RandomBot(3), fightRollouts: 2, runRollouts: 0 });
     const measured = cmp.filter((c) => c.cost !== undefined);
     expect(measured.length).toBeGreaterThan(0);
     for (const m of measured) expect(m.rollout?.player.fight).toBe(true);
@@ -89,7 +89,7 @@ describe("refusals and inputs", () => {
   });
 
   it("a folder of a log, a save and a stray file: two runs read, the stray skipped, a corpus over them", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-read-"));
+    const dir = testDir("yard-runlog-read-");
     writeFileSync(join(dir, "a.jsonl"), runLogText(log));
     // A save as the browser keeps it: the state after the journal's actions.
     const state = newRun(noir, { seed: seed(1_000_003), difficulty: "regular" });
@@ -144,7 +144,7 @@ describe("refusals and inputs", () => {
   // Regression (ux look, 2026-12-06, defects 2 and 4): a log whose chunks arrived last first was skipped as "not a run
   // log" (the header past its first 4,000 characters), and one torn line refused the whole run.
   it("a log in any order reads; a torn or cut one reads as far as it goes and says why; one with no start is refused, saying so", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-short-"));
+    const dir = testDir("yard-runlog-short-");
     const rows = runLogText(log).trimEnd().split("\n");
     writeFileSync(join(dir, "backwards.jsonl"), [...rows].reverse().join("\n") + "\n");
     writeFileSync(join(dir, "torn.jsonl"), [...rows.slice(0, 30), rows[30]!.slice(0, 25), ...rows.slice(31)].join("\n") + "\n");
@@ -189,7 +189,7 @@ describe("refusals and inputs", () => {
   it("a measured disagreement is the mean over several futures, and the report says how many", () => {
     const r = readRun(noir, loaded, null);
     if (!r.ok) throw new Error(r.refusal.reason);
-    const cmp = compareRun(r.run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 2, runRollouts: 0, futures: 3 });
+    const cmp = compareRun(r.run, { makeBot: () => new RandomBot(3), fightRollouts: 2, runRollouts: 0, futures: 3 });
     const measured = cmp.filter((x) => x.cost !== undefined);
     expect(measured.length).toBeGreaterThan(0);
     for (const m of measured) {
@@ -197,14 +197,15 @@ describe("refusals and inputs", () => {
       expect(m.range![0]).toBeLessThanOrEqual(m.cost!);
       expect(m.range![1]).toBeGreaterThanOrEqual(m.cost!);
     }
-    const text = runReport(r.run, runAccount(r.run), { bot: "fallible", rows: cmp });
+    const text = runReport(r.run, runAccount(r.run), { bot: "random", rows: cmp });
     expect(text).toContain("the mean over 3 futures");
-    const one = compareRun(r.run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 1, runRollouts: 0 });
-    expect(runReport(r.run, runAccount(r.run), { bot: "fallible", rows: one })).toContain("do not quote it");
+    const one = compareRun(r.run, { makeBot: () => new RandomBot(3), fightRollouts: 1, runRollouts: 0 });
+    expect(runReport(r.run, runAccount(r.run), { bot: "random", rows: one })).toContain("do not quote it");
+    // Four searches a decision over a whole run: 75 s with the machine full, past the suite's 60 s (2026-12-21).
   });
 
   it("pnpm sim:runlog writes the decisions, a report per run and the summary", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-bin-"));
+    const dir = testDir("yard-runlog-bin-");
     writeFileSync(join(dir, "a.jsonl"), runLogText(log));
     const bin = new URL("../bin/runlog.ts", import.meta.url).pathname;
     const out = execFileSync("node", [bin, dir, "--bot", "none"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });

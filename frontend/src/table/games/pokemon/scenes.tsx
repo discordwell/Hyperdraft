@@ -3,9 +3,8 @@
  * sides, so it changes everything behind the Pokémon. All of it is drawn here, on one 1728 by 894 sheet whose middle
  * 440 units are what a phone sees.
  */
-import { memo, useEffect, useState, type ReactNode } from 'react';
-
-const HORIZON = 318;
+import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { MeadowLive, MeadowStill } from './Meadow';
 
 const Cloud = ({ x, y, s = 1, o = 1 }: { x: number; y: number; s?: number; o?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`} opacity={o}>
@@ -34,29 +33,6 @@ const bumps = (y: number, r: number, from = -40, to = 1780) => {
   }
   return `${d}V${y + 200}Z`;
 };
-
-function Meadow() {
-  return (
-    <>
-      <defs>
-        <linearGradient id="pk-m-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#6fbfe8" /><stop offset=".75" stopColor="#c9ecf3" /><stop offset="1" stopColor="#eef8ec" /></linearGradient>
-        <linearGradient id="pk-m-ground" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#a5d672" /><stop offset=".5" stopColor="#7cc25d" /><stop offset="1" stopColor="#57a34f" /></linearGradient>
-      </defs>
-      <rect width="1728" height="340" fill="url(#pk-m-sky)" />
-      <Cloud x={170} y={70} s={1.7} /><Cloud x={620} y={36} s={1} o={0.85} /><Cloud x={985} y={92} s={1.25} /><Cloud x={1420} y={48} s={1.9} />
-      <path d="M-20 330 210 150l90 66 120-92 190 150 130-76 210 104 170-134 150 96 130-70 240 130 90 46v60H-20Z" fill="#a7cbdc" />
-      <path d="m420 124 58 46-30 6-22-14-34 22-22-20Zm676 40 60 38-34 2-20-14-28 20-22-10Z" fill="#fff" opacity=".85" />
-      <path d="M-20 340V262c160-50 300-46 460 2s330 40 520-10 420-46 790 24v80Z" fill="#8fc3a2" />
-      <path d={bumps(300, 34)} fill="#5aa46a" />
-      <path d={bumps(314, 24, -60)} fill="#478f5b" />
-      <rect y={HORIZON} width="1728" height="600" fill="url(#pk-m-ground)" />
-      <g fill="#fff" opacity=".1">
-        <path d="M352 392 28 900h239l207-508ZM596 392 507 900h239l57-508ZM840 392l145 508h239L1048 392ZM1170 392l293 508h237L1376 392Z" />
-      </g>
-      <Court line="#fff" />
-    </>
-  );
-}
 
 const Palm = ({ x, y, s, flip = 1 }: { x: number; y: number; s: number; flip?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s * flip} ${s})`}>
@@ -208,6 +184,17 @@ function Festival() {
   );
 }
 
+const ROWS = [214, 246, 278, 310];
+const seat = (row: number, i: number): [number, number] => { const x = i * 40 + (row % 2) * 20; return [x, ROWS[row] + 10 - 21 * (1 - ((x - 864) / 884) ** 2)]; };
+
+/** You have won: the people in those seats take pictures of it. Two in three sit at the sides, where nothing hangs before them. */
+const Flashes = () => (
+  <div className="pk-flashes" aria-hidden>{Array.from({ length: 39 }, (_, k) => {
+    const [x, y] = seat((k * 7) % 4, k % 3 === 0 ? 16 + ((k * 5) % 12) : k % 3 === 1 ? (k * 5) % 8 : 36 + ((k * 5) % 8));
+    return <i key={k} style={{ '--x': x - 864, '--y': y - 447, '--late': `${(0.45 + ((k * 0.618) % 1) * 2.7).toFixed(2)}s` } as CSSProperties} />;
+  })}</div>
+);
+
 /** An arena under a steel dome: seats in the dark, light on the floor. */
 function Cage() {
   const ribs = [-760, -560, -370, -185, 0, 185, 370, 560, 760];
@@ -220,12 +207,12 @@ function Cage() {
         <linearGradient id="pk-c-beam" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#e9f6ff" stopOpacity=".5" /><stop offset="1" stopColor="#e9f6ff" stopOpacity="0" /></linearGradient>
       </defs>
       <rect width="1728" height="360" fill="url(#pk-c-sky)" />
-      {[214, 246, 278, 310].map((y, row) => (
+      {ROWS.map((y, row) => (
         <g key={y}>
           <path d={`M-20 ${y + 16}Q864 ${y - 26} 1748 ${y + 16}V${y + 60}H-20Z`} fill={['#2a3d63', '#31476f', '#39527c', '#425d89'][row]} />
           <g fill={['#516b98', '#6480ab', '#7893bb', '#8ba5c9'][row]}>{Array.from({ length: 44 }, (_, i) => {
-            const x = i * 40 + (row % 2) * 20;
-            return <circle key={i} cx={x} cy={y + 10 - 21 * (1 - ((x - 864) / 884) ** 2)} r="8" />;
+            const [x, top] = seat(row, i);
+            return <circle key={i} cx={x} cy={top} r="8" />;
           })}</g>
         </g>
       ))}
@@ -248,15 +235,23 @@ const PLACES: Record<string, { draw: () => ReactNode; dark?: boolean }> = {
   'Festival Grounds': { draw: Festival, dark: true },
   'Battle Cage': { draw: Cage, dark: true },
 };
-const NOWHERE = { draw: Meadow, dark: false };
 
-const Sheet = memo(function Sheet({ name }: { name: string }) {
-  const { draw } = PLACES[name] ?? NOWHERE;
-  return <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{draw()}</svg>;
+const CHALK = <Court line="#fff" />;
+const CLOUDS = <><Cloud x={170} y={70} s={1.7} /><Cloud x={620} y={36} s={1} o={0.85} /><Cloud x={985} y={92} s={1.25} /><Cloud x={1420} y={48} s={1.9} /></>;
+
+/** A place as a picture: on the door, and beside words. The meadow's clouds are on a sheet of their own, so that they can go by without the meadow being painted again. */
+export const Scenery = memo(function Scenery({ name }: { name: string }) {
+  const place = PLACES[name];
+  return (
+    <>
+      <svg viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{place ? place.draw() : <MeadowStill court={CHALK} />}</svg>
+      {!place && <svg className="pk-sky" viewBox="0 0 1728 894" preserveAspectRatio="xMidYMid slice" aria-hidden>{CLOUDS}</svg>}
+    </>
+  );
 });
 
 /** The place, by the name of the Stadium in play. A new one opens out of the middle over the old one. */
-export function Place({ stadium, ghost }: { stadium: string | null; ghost?: boolean }) {
+export function Place({ stadium, ghost, glad, late = 0 }: { stadium: string | null; ghost?: boolean; glad?: boolean; late?: number }) {
   const name = stadium ?? '';
   const [shown, setShown] = useState([name]);
   useEffect(() => {
@@ -265,11 +260,11 @@ export function Place({ stadium, ghost }: { stadium: string | null; ghost?: bool
     return () => clearTimeout(timer);
   }, [name]);
   return (
-    <div className="pk-place" data-ghost={ghost ? '' : undefined}>
-      {shown.map((n, i) => <div key={n} data-new={i > 0 ? '' : undefined}><Sheet name={n} /></div>)}
+    <div className="pk-place" data-ghost={ghost ? '' : undefined} data-meadow={PLACES[name] ? undefined : ''} style={{ '--late': late } as CSSProperties}>
+      {shown.map((n, i) => <div key={n} data-new={i > 0 ? '' : undefined}>{PLACES[n] ? <Scenery name={n} /> : <MeadowLive court={CHALK} clouds={CLOUDS} />}</div>)}
+      {glad && name === 'Battle Cage' && <Flashes />}
     </div>
   );
 }
 
 export const isDark = (stadium: string | null): boolean => !!(stadium && PLACES[stadium]?.dark);
-export const Scenery = Sheet;

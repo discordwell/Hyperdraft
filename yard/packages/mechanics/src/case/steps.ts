@@ -2,10 +2,12 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { drive, fireHook, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, stepFilledStaging } from "@yard/core";
+import { caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
-import { stepComplete } from "./progress.ts";
+import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
+import { caseModule } from "./module.ts";
+import { ruleOf } from "./rooms/index.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -29,6 +31,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.open("caseStep", o.def.name);
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
+    if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
     fireAtOnce(es, { on: "playerStepFilled", optional: true });
     // Rule 139 at once, as for a step: an optional's reward may swap an action (Act 3's Talk Dot down, Harrow Endures).
     if (es.enc.outcome === null) refreshSwappedIntents(es);
@@ -38,31 +41,60 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   if (s === undefined || s.filled) return;
   const beat = openBeatIndex(es.enc.progress.beats);
+  const lay = lying(es).length > 0;
+  const life = s.def.life;
+  const lost = life !== undefined && !stepDone(es, s);
   s.filled = true;
+  if (lost) s.lost = true;
+  // One of them was enough, or the man the case was about is down: the others of its beat ask nothing more, and fill nothing.
+  const hisFall = key === endsWith(es.game.content, es.enc.caseId, es.enc.progress.beats, beat);
+  const over = hisFall || es.enc.progress.beats[beat]?.any === true ? es.enc.progress.beats[beat]!.steps.filter((x) => !x.filled) : [];
+  for (const x of over) x.filled = x.over = true;
   es.log.open("caseStep", s.def.name);
   // Rules 175 and 184: its line is said and those it takes out of the picture leave, the moment it fills.
-  es.log.emit({ e: "stepFilled", step: key, optional: false, ...stepFilledStaging(es, key, beat) });
+  es.log.emit({ e: "stepFilled", step: key, optional: false, ...(lost ? { lost } : {}), ...(over.length === 0 ? {} : { over: over.map((x) => x.key) }), ...stepFilledStaging(es, key, beat, lost) });
+  if (life !== undefined) lifeLeaves(es, life, !lost);
   // Rule 140: only an enemy that stood as the step filled reacts; one its on-fill brought in did not see it (the Ball's
   // Guest from Below, called by Serve the subpoena, would otherwise walk out of the mirror and straight back in).
   const stood = new Set(es.enc.enemies.map((e) => e.uid));
-  resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
-  if (es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
+  // The page you owe on, torn out of the book.
+  const page = es.enc.progress.meter;
+  if (page !== null && caseDef(es.game.content, es.enc.caseId).rival?.page?.tornBy === key) {
+    es.enc.progress.meter = null;
+    es.log.emit({ e: "meter", delta: -page.filled, after: null, page: true });
+  }
+  resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
+  if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
+  if (!lost && es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
+    lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
+    comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
   }
+  if (hisFall && es.enc.outcome === null) othersRun(es);
   es.log.close();
   // Rule 183: the next beat opens once the beat's last step has filled and its on-fill effect and reactions are done (rule 33).
   openNextBeat(es, beat);
   settle(es);
   // Rule 28: the symbols held for later steps are placed as a beat opens.
   if (openBeatIndex(es.enc.progress.beats) !== beat) placeHeld(es);
+  // The fill may have taken the last of them off the floor (core engine/down.ts): the room is then as clear as after a fall.
+  if (lay && lying(es).length === 0) settleFight(es);
+}
+
+/** Nobody stays to fight for a man who is down: whoever stands runs, and whoever lies there is taken along. */
+function othersRun(es: EncSim): void {
+  for (const d of [...lying(es)]) takeAway(es, d.enemy.uid, "fled");
+  for (const uid of es.enc.enemies.map((e) => e.uid)) defeatEnemy(es, uid, "fled");
 }
 
 /** Rules 35, 37, 40, 183: fill the open beat's complete steps (a Defeat or two-way step already true), left to right, then check victory. */
 export function settle(es: EncSim): void {
   if (es.enc.outcome !== null) return;
+  // Whoever lies beaten and is only wanted beaten now stays down (core engine/down.ts), and a Defeat step reads him.
+  stayDown(es);
   // fillStep settles again afterwards, so every complete step fills in order, beat after beat as each opens.
   const ready = openSteps(es.enc.progress).find((s) => stepComplete(es, s));
   if (ready !== undefined) fillStep(es, ready.key, false);
@@ -73,6 +105,14 @@ export function settle(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
+  if (ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
+  es.enc.outcome = "victory";
+}
+
+/** The rest of the case is not needed: what is open is over, and it closes as it does with every step filled. */
+export function closeNow(es: EncSim): void {
+  if (es.enc.outcome !== null) return;
+  for (const s of progressSteps(es.enc.progress)) if (!s.filled) s.filled = s.over = true;
   es.enc.outcome = "victory";
 }
 

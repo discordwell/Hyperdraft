@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Log, MotionSetting } from "../../src/game.ts";
+import { Told } from "../../src/stage/told.ts";
 import type { Mounted } from "./stage-harness.ts";
 import type { FxEvent } from "./fixture.ts";
 import { act } from "./fixture.ts";
@@ -102,6 +103,30 @@ describe("the page's rest after a step", () => {
       for (let i = 1; i < back.length; i++) expect(Math.sign(back[i]!.x - back[i - 1]!.x) * Math.sign(900 - far.x), `it turns back at ${Math.round(back[i]!.t)} ms`).toBeGreaterThanOrEqual(0);
       expect(back.at(-1)!.x).toBeCloseTo(900, 0);
       expect(m.driver.director.placed(m.now())).toBe(true);
+    });
+
+  // Regression (gfx/input/rest.spec.ts on the game whose foes come in as the room is cleared, 2026-12-22): where one frame
+  // outlasted a newcomer's whole walk in, its cue landed and the replay ended in that frame, before the scene had placed
+  // it, so the page rested with a foe whose plate and intent it had yet to show.
+  for (const frame of [16, 900, 4000])
+    it(`does not rest before the page has shown the parts of a foe who came in on the last cue, at ${frame} ms a frame`, () => {
+      const m = mount([{ id: "e1" }, { id: "e2" }], { motion: "full", gone: ["e2"], prune: true });
+      const director = m.driver.director;
+      // The page as either stage tells it (stage/app.ts, cinema/stage.tsx): who stands, and whether their parts are up.
+      let shown: readonly string[] = [];
+      const told = new Told(m.clock, (ids) => (shown = ids));
+      m.replayer.setPlaced(() => director.placed(m.now()) && told.shown(director.present(m.now())));
+      m.run(3000);
+      told.tell(director.present(m.now()));
+      m.play([...act("hero", "e1", { amount: 5 }), { e: "enter", who: "e2", from: "right" }]);
+      for (let i = 0; i < 1000 && m.replayer.busy(); i++) {
+        m.run(frame, frame);
+        // As either stage does with every picture it draws.
+        told.tell(director.present(m.now()));
+      }
+      expect(m.replayer.busy()).toBe(false);
+      expect([...shown].sort(), "everyone who stands has been told").toEqual(["e1", "e2", "hero"]);
+      expect(told.shown(director.present(m.now())), "and their parts have had their fade").toBe(true);
     });
 
   it("rests no later than its hold when a figure never comes to its place", () => {

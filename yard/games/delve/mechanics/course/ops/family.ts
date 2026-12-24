@@ -14,14 +14,14 @@
 // joins it.
 
 import type { Json } from "../../../../../packages/core/src/index.ts";
-import type { Built, Count, CourseCardData, CourseState, FoeRef, LaidCard, OpOf, PoolOp, PoolPort, Size, StatusUnit, StatusWord, Tier, Where, Who, WorkPort, WorkRules } from "../../types.ts";
+import type { Built, Count, CourseCardData, CourseState, FoeRef, InHand, LaidCard, OpOf, PoolOp, PoolPort, Size, StatusUnit, StatusWord, Tier, Where, Who, WorkPort, WorkRules } from "../../types.ts";
 import { COUNTS, FEED_KINDS, STATUS_WORDS } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as an op's builder names them. */
-export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes";
+export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes" | "P-trader";
 
 /** A pool op's name. */
 export type PoolOpName = PoolOp["op"];
@@ -38,6 +38,15 @@ const oneOf =
   (v) =>
     typeof v === "string" && (xs as readonly string[]).includes(v);
 
+/** The cards a word names, as every card says them (2.4). A deal may turn the two about (deals.ts `passedDown`), so an op's words and its rider read its `at`. */
+export const REACHED: Readonly<Record<Where, string>> = { next: "the next card", right: "every card to the right" };
+
+/** Whether a thing on the course reaches block `at` by the word `where`: a rider's read of what work.ts `reach` names for a fire. */
+export const reachesBlock = (where: Where, thing: Pick<Built, "at" | "width">, at: number): boolean => thing.at >= 0 && (where === "next" ? at === thing.at + thing.width : at >= thing.at + thing.width);
+
+/** Five whole numbers from 0 (types.ts `Steps`). */
+export const isSteps: FieldTest = (v) => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0);
+
 /** The field tests every family's parser is written with. */
 export const is = {
   int: ((v) => typeof v === "number" && Number.isInteger(v)) as FieldTest,
@@ -47,8 +56,12 @@ export const is = {
   nat: ((v) => typeof v === "number" && Number.isInteger(v) && v >= 0) as FieldTest,
   num: ((v) => typeof v === "number" && Number.isFinite(v)) as FieldTest,
   bool: ((v) => typeof v === "boolean") as FieldTest,
-  /** A Size: `{ m, plus }`, both numbers, nothing else. */
-  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
+  /** A whole number for each tier, wood to roots-metal (types.ts `Steps`). */
+  steps: isSteps,
+  /** A whole number from 1, the same at every tier, or its steps. */
+  whole: ((v) => is.count(v) || isSteps(v)) as FieldTest,
+  /** A Size: `{ m, plus }` and maybe `d`, all numbers, nothing else. */
+  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus" || (k === "d" && typeof v[k] === "number"))) as FieldTest,
   who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
   where: oneOf<Where>(["next", "right"]),
   counted: oneOf<Count>(COUNTS),
@@ -83,25 +96,55 @@ export const is = {
 export type WorkScratch = {
   /** Tiers gained this Work from the left (`tier`, `tierPer`): the Work adds them to the card's tier. */
   readonly gain: number[];
-  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `refire`): the Work fires the block once more for each. */
+  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `countLaid`): the Work fires the block once more for each. */
   readonly extra: number[];
   /** Digs made quiet (`muffle`): family `dig` reads it. */
   readonly quiet: boolean[];
   /** A card there digs as if on the face (`faceAt`): family `dig` reads it. */
   readonly faceAt: boolean[];
+  /** The Guard a card gives as a card there digs ore, and that card (`guardIfDigs`): family `dig` pays it, once for all the blocks that hold the same one. */
+  readonly digGuard: { readonly by: number; readonly n: number; paid: boolean }[][];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
+  /** The blocks a foe's pick lies in now (course/foes, the King's Miner; 2026-12-22): it is raised as an edge laid there is, and counted as none. */
+  readonly picks: () => ReadonlySet<number>;
+  /**
+   * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
+   * left), by its uid, and gains `each` health for each light lit then; null for none. The Work reads it as it builds.
+   */
+  readonly lampAt: ({ readonly card: number; readonly each: number } | null)[];
+  /**
+   * What the count `oreBeyond` reads in this Work (2026-12-22, Burst the Vein): the ore beyond the seam's own from before
+   * it, and each ore dug in it, once each. Family `dig` adds to it as ore is dug.
+   */
+  ore: number;
+  /** 2026-12-22: the ore dug and shaken loose before this Work, and what blasts had taken of it: a blast takes of its own Work's alone (dig.ts `burnOre`). */
+  readonly before: { readonly ore: number; readonly burnt: number };
+  /**
+   * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
+   * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
+   */
+  readonly onHits: HitGives[][];
+  /** The tier each block last fired at this Work, null for one that has not: what a standing rider's own size reads, and which edges fired. */
+  readonly firedAt: (Tier | null)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
-  /** Edges laid this Work are worked (`worked`, Keld's Mark): family `edges`' `workedNow` reads it. */
-  markWorked: boolean;
-  /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
-  again: boolean;
+  /** 2026-12-22: the tiers next turn's card gains on each block left empty this Work (`sand`): the Work sands them once it is done. */
+  sand: number;
+  /** The blocks the cards that sand lay on as they fired: sanded too. */
+  readonly sandOn: Set<number>;
+  /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
+  readonly again: number[];
   /** Things built this Work, in the order built. */
   readonly builtNow: Built[];
   /** The uids of the cards laid this Work. */
   readonly laidNow: ReadonlySet<number>;
+  /** The foes that stopped the last hit this fire made on them (2026-12-22, course/foes): a status its card gives them rides on that hit and is lost with it. */
+  readonly stopped: Set<FoeRef>;
 };
+
+/** A status the hits of one card give, from the card `by`: `stacks` a hit, or as many as its first hit deals past Guard. */
+export type HitGives = { readonly by: number; readonly status: StatusWord; readonly stacks: number | "dealt" };
 
 /** What fires in one block this Work: a laid card, or a thing already built there. A laid card that stands is `built` once the Work reaches it. */
 export type Slot = {
@@ -112,13 +155,18 @@ export type Slot = {
   readonly data: CourseCardData;
   readonly laid: boolean;
   built: Built | null;
+  /** 2026-12-22: it lies under a foe's shield, where it does nothing but dig (course/foes `shieldOver`). */
+  under?: boolean;
 };
 
-/** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `block` and `edge` the hitting card's, which riders read. */
-export type StrikeOpts = { readonly stoned?: boolean; readonly block?: number; readonly edge?: boolean };
+/** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `spends` the status its foe loses as the hit lands, which lifts no hit of its own; `block` and `edge` the hitting card's, which riders read. */
+export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean; /** One of a hit on several foes, made one foe at a time; a hit given several foes is one already. */ readonly sweeps?: boolean };
 
 /** One hit a card landed, as a standing rider reads it (`onHit`). */
 export type Hit = { readonly card: number; readonly block: number; readonly edge: boolean; readonly foe: FoeRef; readonly amount: number };
+
+/** A thing's blocks: its first (-1 beside the course) and how many. */
+export type Placed = Pick<Built, "at" | "width">;
 
 /** The Work as every fire of it sees it (work.ts builds one a Work). */
 export type WorkCtx = {
@@ -129,32 +177,50 @@ export type WorkCtx = {
   readonly w: WorkScratch;
   /** What fires in each block this Work, by its first block. */
   readonly slots: readonly (Slot | null)[];
-  /** The foes `who` names now, front to back (2.11's lit and the meadow's lamp included). */
-  readonly foes: (who: Who) => FoeRef[];
+  /** How many edges the card in each block is this Work, 0 for none (ops/edges.ts `edgesOn`): the one answer every reader of edges reads. */
+  readonly edges: readonly number[];
+  /** The foes `who` names now, front to back (2.11's lit and the meadow's lamp included), as a hit of the thing `by` finds them from its blocks; without one, a hit of this fire's, or from beside the course (2026-12-22, course/foes `line`). */
+  readonly foes: (who: Who, by?: Placed) => FoeRef[];
+  /** The front foe, found as `foes` finds it; none where the line is empty. */
+  readonly front: (by?: Placed) => FoeRef | undefined;
   /** Hits each foe still standing for what `amount` gives it, with the snap and the riders (work.ts `strike`). */
   readonly strike: (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts?: StrikeOpts) => void;
   /** A sized hit at `tier`, a tier higher per `litTier` against a lit foe. */
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `worked`. */
-  readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own`. */
+  readonly count: (count: Count, self?: { readonly built: Built | null }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;
 };
 
-/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), its tier, and what it built. */
+/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), the tier it fires at (what a Size reads), and what it built. Its own metal, what `Steps` read, is `s.tier`. */
 export type FireCtx = WorkCtx & {
   readonly s: Slot;
   readonly b: number;
   readonly end: number;
+  /** The first and last block its hits set out from: its own, or the block a card of the hand is fired over (Edge on Edge). */
+  readonly aim: readonly [number, number];
   readonly tier: Tier;
   /** The thing it stands as, once built; null for a card that does not stand. */
   readonly self: Built | null;
   /** It was built in this fire. */
   readonly fresh: boolean;
   /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
-  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned?: boolean) => void;
+  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends" | "sweeps">) => void;
+  /**
+   * "After this Work" (2026-12-22): `act` is done once the whole row has fired, the card on the face last of all. Every
+   * card's go left to right as they fired, one for each fire, and `x` keeps the tier this fire had; Long Shift's rounds come
+   * after them. A fight that ends in the Work does none of them.
+   */
+  readonly later: (act: () => void) => void;
+  /**
+   * A card of the hand fires from it, `up` tiers higher (Bright as Day): on no block, so its words find no block beside it
+   * and no seam is under it. It fires at its own metal, with the tiers it keeps and those the keepsakes give every card.
+   * `over` is the block it finds its foe from (2026-12-22, Edge on Edge: the last of its row); without one, the line alone.
+   */
+  readonly fireFromHand: (card: InHand, up: Tier, over?: number) => void;
 };
 
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */
@@ -184,6 +250,8 @@ export type OpHandler<K extends PoolOpName> = {
   readonly onHit?: (op: OpOf<K>, x: StandCtx, hit: Hit) => void;
   /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
   readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;
+  /** While its thing stands: how much more a hit a card is about to land is for (Quarryman's Bar). */
+  readonly liftsHit?: (op: OpOf<K>, x: StandCtx, hit: Omit<Hit, "amount">) => number;
 };
 
 /** A family's ops, each with its handler. */
@@ -237,20 +305,18 @@ export const QUIET_POOL_PORT: PoolPort = {
   lose: () => undefined,
   strip: () => 0,
   wrenGuard: () => 0,
-  fromDiscard: () => null,
+  backNext: () => undefined,
   reveal: () => undefined,
   drawNext: () => undefined,
-  keep: () => undefined,
+  hand: () => [],
   returnNext: () => undefined,
   pull: () => undefined,
   mend: () => undefined,
   exhaustJunk: () => 0,
   ore: () => 0,
   spendOre: () => false,
-  forgeFree: () => undefined,
-  guardStays: () => undefined,
   reachToWalls: () => undefined,
   marks: () => 0,
   hush: () => undefined,
-  arrived: () => [],
+  holdBack: () => undefined,
 };

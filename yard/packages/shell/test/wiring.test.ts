@@ -1,6 +1,4 @@
-// A convention the wiring check (harness `screen.wired`) reads a shell game by: a final of the art run is drawn by the
-// call its name gives (art/names.ts). The other, a frame of an encounter tagged `case:<id>`, is held where the client
-// template's frames are read with its pack (harness/checks/screen/test/wired.test.ts).
+// A shell game's pictures are wired by name: a final of the art run is drawn by the call its name gives (art/names.ts).
 
 import { describe, expect, it } from "vitest";
 import { callOf, callText, fileOfUrl, loadsFinal } from "../src/art/names.ts";

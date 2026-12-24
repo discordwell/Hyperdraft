@@ -2,9 +2,7 @@
 // deck holds and its case, so after a fix round on the probe pack (fixtures/round.ts) only the changed cards' and cases'
 // fights are played, each kept fight the very fight a fresh play makes; and the making says which cards and why.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { DiskCache, Lab, Pool, contentParts, fightKeyOf, fightMaking, fightStamps, startOf } from "../src/index.ts";
@@ -12,10 +10,11 @@ import type { Build, FightOut, Gauntlet, Pilot } from "../src/index.ts";
 import { strengthSalt } from "../src/strength.ts";
 import { after } from "./fixtures/round.ts";
 import type { Round } from "./fixtures/round.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const dirs: string[] = [];
 const fresh = (): string => {
-  const d = mkdtempSync(join(tmpdir(), "yard-fight-standing-"));
+  const d = testDir("yard-fight-standing-");
   dirs.push(d);
   return d;
 };

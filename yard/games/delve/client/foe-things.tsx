@@ -1,0 +1,261 @@
+// What a foe has of its own on Wren's course, over the blocks and under the marks (2026-12-22, the foes' round): the
+// Stone Hound's head over its block, the Crawler on one, a Miner's pick, a stone or a Great Digger's crack in one, the shield behind a run of them. Where each is comes from the course as the page sees it
+// (`CourseView.foes`, `blocks[].stone`); while a turn is replayed, what the foe has done so far moves it (table.tsx `stillDone`).
+// They take no press and say nothing: the signs do (signs.tsx).
+
+import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
+import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { FoeSign } from "../mechanics/types.ts";
+import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import type { CourseView, WallsHit } from "./shape.tsx";
+import { ZONE } from "./shape.tsx";
+import { INK } from "./skin.tsx";
+import { menOn } from "./foe-looks.ts";
+import { foeThing, shield, type FoeThing } from "./skin/foe-things.ts";
+import { blockAt, cellAt, type CourseBox, type FightLayout } from "./table.tsx";
+
+/** A cell of a thing's model, of a block's width: a thing is as coarse as the foe it came from. */
+const CELL = .026;
+/** A Crawler's, over a block. Under the chips of a wall in the narrowest cells (1024 by 768, thirteen blocks and more) it is as small as fits there. */
+const CRAWLER = .0165;
+/** How high a Hall Miner stands on what lies on a block, of its cell; on a bare one, with his foot so far down it; and in a phone's row of marks, of the block. */
+const MAN = .5, MAN_BARE = { tall: .56, foot: .41 }, MAN_MARK = .5;
+/** How strongly he is drawn where he will step: over a card that is dimmed for him. */
+const MAN_COMES = .72;
+/** How strongly a thing is drawn where it will be. */
+const FAINT = .42;
+
+type Layer = "behind" | "front";
+/** One thing: what it is, whose, the block it is over, and where its foot stands, in blocks from the cell's left and from `from` down (`hangs`: `hangsAt`). */
+type Thing = { readonly key: string; readonly thing: FoeThing; readonly block: number; readonly layer: Layer; readonly x: number; readonly y: number; readonly from: "cell" | "face" | "hangs"; readonly over?: boolean; /** Where it will be after its foe's move. */ readonly faint?: boolean; readonly cell?: number; /** How high it stands, of its cell; and how far down it its foot is, where that is not as `from` has it. */ readonly tall?: number; readonly foot?: number; /** It came down in the turn being replayed. */ readonly falls?: true; /** Its foe has fallen in the turn being replayed, and it goes. */ readonly goes?: true; /** It opens in the turn being replayed, as the one who makes it gets under it. */ readonly opens?: true };
+
+/** The blocks a Hound's head is over: the marks of each stand from its left. */
+export const headsOver = (course: Pick<CourseView, "foes">): ReadonlySet<number> => new Set(course.foes.flatMap((f) => (f.ask === "hound" && f.at !== undefined ? [f.at] : [])));
+
+/** The strip at a cell's top where the chips of what stands there are, in two rows where the block is narrow (course.tsx `Built`). */
+export const CHIPS_H = 46;
+/**
+ * Where a Crawler's feet hang, down from the top of its cell, for one `h` high: over a card's picture, or over a wall's
+ * stones under its chips (`stands`). So it is on no figure of the block's, nor on the marks above the cell. Regression (a
+ * first player, 2026-12-22): it sat on the cell's top edge, over the tier each card fires at.
+ */
+export const hangsAt = (c: Pick<CourseBox, "cell">, h: number, stands: boolean): number => (stands ? CHIPS_H + h : .54 * c.cell);
+/**
+ * The blocks where something stands with a Crawler over it, or, faint (true), where one goes next. A phone's block is all
+ * chips there, so it hangs in the row of marks over the block, beside them (course.tsx `RowMarks`).
+ */
+export function overStanding(course: Pick<CourseView, "foes" | "blocks">, covered: ReadonlySet<number>, will: readonly Told[] = []): ReadonlyMap<number, OverIt> {
+  const over = thingsOn(course, covered, [], will).filter((t) => t.from === "hangs" && !covered.has(t.block) && course.blocks[t.block]!.stands !== null);
+  return new Map([...over.filter((t) => t.faint === true), ...over.filter((t) => t.faint !== true)].map((t) => [t.block, { thing: t.thing, faint: t.faint === true }]));
+}
+/** What is over a standing thing, and whether it only comes there. */
+export type OverIt = { readonly thing: FoeThing; readonly faint: boolean };
+/** A cell of one's model in a row of marks. */
+const markCell = (thing: FoeThing, c: Pick<CourseBox, "block">): number => (thing === "man" ? (MAN_MARK * c.block) / foeThing(thing).h : CRAWLER * c.block);
+/** How wide one stands in a row of marks. */
+export const overWidth = (over: OverIt, c: Pick<CourseBox, "block">): number => foeThing(over.thing).w * markCell(over.thing, c);
+/** A Crawler or a Hall Miner in a row of marks. */
+export function OverMark(props: OverIt & { readonly at: number; readonly c: Pick<CourseBox, "block"> }) {
+  const d = foeThing(props.thing), cell = markCell(props.thing, props.c);
+  return <span data-foe-thing={props.thing} data-over={props.at} aria-hidden="true" style={{ display: "block", flex: "none", lineHeight: 0, width: d.w * cell, height: d.h * cell, ...(props.faint ? { opacity: FAINT } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
+}
+
+/**
+ * Every thing of the foes' on the course now. `covered`: the blocks a laid card lies over. `signs`: what the foes have
+ * done so far in the turn being replayed. `will`: what they will do.
+ */
+export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: ReadonlySet<number>, signs: readonly FoeSign[], will: readonly Told[] = []): readonly Thing[] {
+  const has = (at: number | undefined): at is number => at !== undefined && at < course.blocks.length;
+  // What lies or stands on a block fills its cell: a thing over it stands on the cell's top, and on the block's own where nothing does.
+  const high = (at: number): boolean => covered.has(at) || course.blocks[at]!.stands !== null;
+  const done = (uid: number, kind: FoeSign["kind"]): boolean => signs.some((s) => s.foe === uid && s.kind === kind);
+  const own = course.foes.flatMap((f): Thing[] => {
+    // A Great Digger that goes under as the turn is replayed cracks its block then.
+    const cracks = signs.findLast((s) => s.foe === f.uid && s.kind === "cracks")?.on;
+    const at = f.ask === "delver" && cracks !== undefined && "block" in cracks ? cracks.block : f.at;
+    if (!has(at)) return [];
+    const key = `${f.ask}-${f.uid}`;
+    switch (f.ask) {
+      case "hound": {
+        // It looks over what is there from behind it, and comes down over it with its teeth.
+        const bites = done(f.uid, "bite");
+        const where = high(at) ? ({ from: "cell", y: bites ? .43 : .27 } as const) : ({ from: "face", y: bites ? .3 : .15 } as const);
+        return [{ key, thing: bites ? "hound-bites" : "hound", block: at, layer: bites ? "front" : "behind", x: bites ? .66 : .74, ...where, ...(bites ? { over: true } : {}) }];
+      }
+      case "crawler": {
+        const on = (block: number) => ({ thing: "crawler", layer: "front", block, from: "hangs", x: .66, y: 0, cell: CRAWLER, over: true }) as const;
+        return [{ key, ...on(at) }, ...(has(f.next) && f.next !== at ? [{ key: `${key}-next`, ...on(f.next), faint: true } as const] : [])];
+      }
+      // The crack it comes up through, gone once it is up: the stone it leaves lies there.
+      case "delver":
+        return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12, ...(cracks === undefined ? {} : { opens: true }) }];
+      // It is out of the block once it has struck. Under a wall it is behind it, so the wall's health is read over it.
+      case "household":
+        return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: typeof f.mines === "number" ? "behind" : "front", from: "face", x: .4, y: .2 }];
+      default:
+        return [];
+    }
+  });
+  const stones = stonesNow(course, signs).map(({ from, at: block, falls }): Thing => ({ key: `stone-${from}`, thing: "stone", block, layer: "front", x: .46, y: .27, from: "face", ...(falls === undefined ? {} : { falls }) }));
+  // 2026-12-23, as asked: "his mark stands on the block he will take" before Work, faint; then he climbs down onto it, stands there with his pick, and goes when he is felled.
+  const man = (uid: number, block: number) => ({ key: `man-${uid}`, thing: "man", block, layer: "front", from: "hangs", y: 0, over: true, ...(high(block) ? { x: .74, tall: MAN } : { x: .55, ...MAN_BARE }) }) as const;
+  const men = [...menOn(course, signs)].filter(([, m]) => has(m.block)).map(([uid, m]): Thing => ({ ...man(uid, m.block), ...(m.came ? { falls: true } : {}), ...(m.gone ? { goes: true } : {}) }));
+  const next = will.flatMap((s): Thing[] => (s.kind === "steps" && "block" in s.on && has(s.on.block) ? [{ ...man(s.foe, s.on.block), key: `man-${s.foe}-next`, faint: true }] : []));
+  return [...own, ...stones, ...men, ...next];
+}
+
+/** One mark of the turn to come (signs.tsx `Sign`). */
+type Told = { readonly foe: number; readonly kind: string; readonly on: FoeSign["on"] };
+
+
+/** The stones on the course now: each by the block it lay on first (a second one there apart), where it is, and whether it came down in the turn being replayed. */
+function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]): readonly { readonly from: string; at: number; readonly falls?: true }[] {
+  const stones: { readonly from: string; at: number; readonly falls?: true }[] = course.blocks.flatMap((b) => (b.stone === true ? [{ from: String(b.at), at: b.at }] : []));
+  signs.forEach(({ kind, on }, k) => {
+    if (!("block" in on)) return;
+    const i = stones.findIndex((s) => s.at === on.block);
+    if (kind === "stone") stones.push({ from: `${on.block}-${k}`, at: on.block, falls: true });
+    else if (i < 0) return;
+    else if (kind === "pushes") stones[i]!.at++;
+    else if (kind === "breaks" || kind === "throws") stones.splice(i, 1);
+  });
+  return stones;
+}
+
+/** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>> };
+
+export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}): DoneTo {
+  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>();
+  for (const { kind, on } of signs) {
+    if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
+    if (kind === "throws" && "card" in on) thrown.add(on.card);
+    if (kind === "gnaws" && "card" in on) gnawn.add(on.card);
+    if (kind === "frost" && "block" in on) frozen.add(on.block);
+    if (kind === "rolls" && "card" in on) rolledAt.add(on.card);
+    if (kind !== "takes" && kind !== "eats" && kind !== "sticks") continue;
+    if ("card" in on) gone.add(on.card);
+    if ("light" in on) gone.add(on.light);
+    if ("block" in on) blocks.add(on.block);
+  }
+  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw };
+}
+
+/** Two names for one motion, so that a wall that hits again heaves again. */
+const HEAVES_CSS = [0, 1].map((k) => `@keyframes delve-heaves-${k}{30%{transform:translate(7%,-9%) rotate(4deg);filter:brightness(1.5)}}`).join("");
+/** A wall as the `n`th stone of the turn leaves it for a foe, toward the foes and back. */
+const heaves = (n: number): CSSProperties => ({ animation: `delve-heaves-${n % 2} calc(var(--t-fast) * 2) ease-out` });
+
+/** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{opacity:1}}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}`;
+// Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
+export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
+export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
+/** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
+const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rotate(24deg)", animation: "delve-thrown var(--t-slow) ease-in" };
+/** Frost as it creeps over a block from the foes' side, where the Thaw's breath comes from. It stays until her next turn has it for its own. */
+export const CREEPS: CSSProperties = { clipPath: "inset(-20%)", animation: "delve-creeps var(--t-slow) ease-out" };
+/** Over backwards and off the course toward the foes, as a Hall Miner goes who is felled on it. */
+const OVER: CSSProperties = { opacity: 0, transformOrigin: "50% 100%", transform: "translate(45%, -120%) rotate(70deg)", animation: "delve-thrown var(--t-slow) ease-out" };
+/** Shaken, and down in a heap where it stood. */
+const GNAWN: CSSProperties = { opacity: 0, transformOrigin: "50% 100%", transform: "rotate(16deg) scaleY(.16)", animation: "delve-gnawn var(--t-slow) ease-in" };
+/** A wall as a rock rolls into it. */
+const JOLTED: CSSProperties = { animation: "delve-jolts var(--t-slow) ease-out" };
+/** Ore a Digger has dug, on its way out of the seam to the foes' side (2026-12-22, the coordinator: "a thing the player sees leave"). */
+export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -260%) scale(.7)", animation: "delve-ore var(--t-slow) ease-out" };
+/** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
+export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
+  done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
+
+/** Where a blow has split a wall, over its three courses of stone. */
+const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";
+/**
+ * A wall as the foes' blows leave it (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or
+ * falls there), not only read"): it jolts and splits as one lands, and goes down in a heap where it stood as one breaks
+ * it. Inside what its block does (`goesBy`), so a wall the Mason has pushed is struck where it stands now. Before that, in
+ * her own Work, it heaves for each foe it hits (`threw`: how often so far).
+ */
+export function WallStruck(props: { readonly how: "cracks" | "falls" | undefined; readonly threw?: number | undefined; readonly children: ReactNode }) {
+  const { how, threw = 0, children } = props;
+  if (how === undefined) return threw === 0 ? children : <div data-wall-hits={threw} style={{ position: "absolute", inset: 0, ...heaves(threw) }}>{children}</div>;
+  return (
+    <div data-wall-struck={how} style={{ position: "absolute", inset: 0, ...(how === "falls" ? GNAWN : JOLTED) }}>
+      {children}
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: "72%", pointerEvents: "none" }}>
+        <path d={SPLIT} fill="none" stroke={INK.coal} strokeWidth={5} strokeLinejoin="bevel" />
+        <path d={SPLIT} fill="none" stroke={INK.hit} strokeWidth={1.6} strokeLinejoin="bevel" />
+      </svg>
+    </div>
+  );
+}
+
+/** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has set it; null while he has it down, and for any other foe. */
+export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
+  if (f.ask !== "bearer") return null;
+  const did = signs.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers")), on = did?.on;
+  if (did?.kind === "lowers") return null;
+  if (on !== undefined && "block" in on) return { from: on.block, to: on.to ?? on.block };
+  return f.from === undefined || f.to === undefined ? null : { from: f.from, to: f.to };
+}
+
+/** How the shield goes to the half its bearer turns it to, and its shade (signs.tsx) with it. */
+export const SLIDES = "left var(--t-slow) ease-in-out, width var(--t-slow) ease-in-out";
+
+/** The shield behind the blocks it covers, its rim out past them on every side. */
+function Shield(props: { readonly from: number; readonly to: number; /** How many cards it has stopped in the Work being replayed: it jolts at each. */ readonly stopped: number; readonly l: FightLayout }) {
+  const c = props.l.course, cell = c.block * CELL, out = Math.min(c.gap * 1.6, 5 * cell);
+  const r = cellAt(c, props.from, props.to - props.from + 1);
+  const box = { x: r.x - out, y: r.y - out * 1.2, w: r.w + 2 * out, h: r.h + 2.2 * out };
+  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: SLIDES, ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
+}
+
+/** Where the box hangs on a Toll-taker (skin/cast.ts), in his figure's box. */
+const boxOn = (r: Rect): Rect => ({ x: r.x+r.w*.4, y: r.y+r.h*.56, w: r.w*.4, h: r.h*.28 });
+/** The tags of the cards in the box, as his figure has them. */
+const TAGS = [INK.azure, INK.scarf, INK.crown, INK.moss];
+
+/** The foes that hold her cards until they fall. */
+export const HOLDS_CARDS: ReadonlySet<string> = new Set(["toll", "stone"]);
+/**
+ * The place of what a foe holds her cards in, a Toll-taker's box and a Risen Stone, which they fly into and out of
+ * (beats.tsx). It stays where the foe fell: what was in it lies loose there, until each card is in her hand again.
+ */
+export function HeldCards(props: { readonly at: readonly { readonly uid: number; readonly r: Rect }[]; readonly done: readonly FoeSign[]; readonly hand: ReadonlySet<number> }) {
+  const stood = useRef(new Map<number, Rect>());
+  for (const { uid, r } of props.at) stood.current.set(uid, boxOn(r));
+  return [...stood.current].map(([uid, r]) => {
+    const loose = props.done.filter((s) => s.foe === uid && s.kind === "gives" && "card" in s.on && !props.hand.has(s.on.card)).length, w = r.w*.4;
+    return (
+      <span key={uid} data-zone={ZONE.box(uid)} aria-hidden="true" style={{ ...place(r), pointerEvents: "none" }}>
+        {Array.from({ length: loose }, (_, i) => {
+          const off = i-(loose-1)/2;
+          return <span key={i} data-loose="" style={{ position: "absolute", left: (r.w-w)/2, top: r.h*.55, width: w, height: w*1.45, background: INK.paper, boxShadow: `inset 0 0 0 ${w*.08}px ${INK.slateLight}`, transform: `translate(${off*w*1.12}px, ${(i%2)*w*.3}px) rotate(${off*13}deg)`, animation: "delve-loose var(--t-slow) ease-out" }}><span style={{ position: "absolute", inset: "24% 22% 38%", background: TAGS[i%TAGS.length] }} /></span>;
+        })}
+      </span>
+    );
+  });
+}
+
+/** The things of one layer: behind the blocks and what lies on them, or in front of the blocks and under the cards. */
+export function FoeThings(props: { readonly layer: Layer; readonly course: CourseView; readonly covered: ReadonlySet<number>; readonly signs: readonly FoeSign[]; readonly will?: readonly Told[]; readonly l: FightLayout; /** The blocks whose Crawler or Hall Miner is in their row of marks (`overStanding`). */ readonly inRow?: ReadonlyMap<number, OverIt> }) {
+  const c = props.l.course;
+  return (
+    <>
+      {props.layer === "behind" && props.course.foes.map((f) => {
+          const at = shieldAt(f, props.signs), stopped = props.signs.filter((s) => s.foe === f.uid && s.kind === "stops").length;
+          return at === null ? null : <Shield key={`shield-${f.uid}-${stopped}`} {...at} stopped={stopped} l={props.l} />;
+        })}
+      {thingsOn(props.course, props.covered, props.signs, props.will)
+        .filter((t) => t.layer === props.layer && !(t.from === "hangs" && props.inRow?.has(t.block) === true))
+        .map((t) => {
+          const d = foeThing(t.thing), chips = t.from === "hangs" && !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null;
+          const cell = Math.min(t.tall === undefined ? c.block * (t.cell ?? CELL) : (t.tall * c.cell) / d.h, chips ? (c.cell - CHIPS_H) / d.h : Infinity);
+          const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
+          const foot = t.foot !== undefined ? t.foot * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
+          const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
+          return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: "calc(var(--t-slow) * 2)" } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
+        })}
+    </>
+  );
+}

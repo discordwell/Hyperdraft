@@ -164,9 +164,9 @@ def test_door2_activated_ability_unlocks_and_fires_effect():
             player_id=p1.id, source_id=room.id, ability_id="activated:0",
         )
         events = await game.priority_system._handle_activate_ability(action)
-        # Resolve the stack item to fire UNLOCK_DOOR.
-        item = game.stack.items[-1]
-        resolved = item.resolve_fn(item.chosen_targets, game.state) if item.resolve_fn else []
+        # What it does happens at once, without the stack (CR 709.5e).
+        assert not game.stack.items
+        resolved = events
         for ev in resolved:
             game.emit(ev)
         # Emit any follow-ups produced by the unlock handler.

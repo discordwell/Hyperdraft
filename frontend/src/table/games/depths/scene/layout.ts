@@ -2,7 +2,7 @@
  * Where everything lies: the water's five depths, and a berth for every boat. The rules know a boat's depth and nothing
  * of left and right; a boat keeps to the place it was launched at, and gives way only as far as its neighbours need.
  */
-import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board';
+import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board-state';
 import type { Who } from '../../../types';
 import { hullOf } from './hulls';
 import { clamp, mix } from './maths';
@@ -11,6 +11,10 @@ export interface Metrics {
   W: number;
   H: number;
   phone: boolean;
+  /** That phone on its side. */
+  lies: boolean;
+  /** The height of the plates that say what a shot under a finger comes to. */
+  answer: number;
   /** Where the glass cuts the sea. */
   water: number;
   /** The middle line of each depth. */
@@ -25,20 +29,34 @@ export interface Metrics {
   right: number;
   /** The hand's top edge when it stands up. */
   hand: number;
+  /** What you have to spend stands in the lower left corner: no numbers of a boat lie on it, or right beside it. */
+  purse: { right: number; top: number };
 }
 
+/** A window lower than this is a phone on its side (`depths.css` says the same). */
+const LOW = 480;
 export function measure(W: number, H: number): Metrics {
-  const phone = W < 700;
+  const phone = W < 700 || H < LOW, lies = phone && W >= 700;
+  if (lies) { // on its side: all is as small as upright, and the hand lies between the purse and the buttons
+    const water = 102, foot = 90;
+    const pitch = (H - foot - water - 6) / 4.55;
+    return { W, H, phone, lies, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
+  }
   if (phone) {
     const water = Math.round(clamp(H * 0.135, 96, 124));
     const foot = 216;
     const pitch = (H - foot - water - 14) / 4.55;
-    return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6 };
+    return { W, H, phone, lies, answer: 44, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6, purse: { right: 236, top: H - 74 } };
   }
   const water = Math.round(clamp(H * 0.225, 150, 260));
-  const pitch = (H - 112 - water) / 4.52;
-  return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 176 };
+  const pitch = (H - 142 - water) / 4.52;
+  return { W, H, phone, lies, answer: 56, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 206, purse: { right: 400, top: H - 108 } };
 }
+
+/** The marks of the depths on the lead line, from Periscope down: the colour, where each of its flags hangs, and how high it is. Before 2026-12-23 nothing said what they are. */
+export const PENNANTS: Readonly<Record<number, readonly [string, readonly number[], number]>> = {
+  1: ['#d8cba4', [-6], 11], 2: ['#d6d8cc', [-13, 1], 10], 3: ['#8f3a2a', [-20, -6, 8], 10], 4: ['#4a6c86', [-26, -13, 0, 13], 9],
+};
 
 /** The light's lower edge on the screen, when it has come to this depth. */
 export const lightEdge = (m: Metrics, light: number): number => (light >= 4 ? m.H : m.band[light] + (light === 0 ? 0.42 : 0.5) * m.pitch);
@@ -66,6 +84,9 @@ export interface Berth {
   grip: number;
 }
 
+/** Between bows and sterns there is this much of their length: water while there is any, and past `TIGHT` they lie in files. */
+const LOOSE = 1.08, TIGHT = 0.88;
+
 /** What a dark shape measures: the more was paid, the more there is of it. */
 export const darkLength = (card: Card): number => 0.68 + 0.055 * Math.min(8, (card.paid?.[0] ?? 0) + (card.paid?.[1] ?? 0));
 
@@ -88,25 +109,30 @@ export class Berths {
       you: board.you.boats.filter((id) => board.cards[id]?.depth === d),
       foe: board.foe.boats.filter((id) => board.cards[id]?.depth === d),
     }));
+    const long = (id: string, who: Who) => {
+      const card = board.cards[id];
+      return m.boat * (howSeen(card, who === 'you') === 'dark' ? darkLength(card) : hullOf(card).long);
+    };
+    /** How long this row is, bow to stern. */
+    const needs = (d: number, who: Who) => rows[d][who].reduce((sum, id) => sum + long(id, who), 0);
     for (const who of SIDES) {
       for (const d of DEPTHS) {
         const ids = rows[d][who];
         if (!ids.length) continue;
-        const free = !rows[d][who === 'you' ? 'foe' : 'you'].length;
-        const [from, end] = this.span(m, who, free);
-        const to = who === 'foe' && d === 4 && !m.phone ? end - 150 : end; // the big button stands there
+        const [from, end] = this.span(m, who, needs(d, 'you'), needs(d, 'foe'));
+        const to = d === 4 && m.W >= 700 ? Math.min(end, m.right - 150) : end; // the big button stands there
         const row = ids.map((id) => {
           const card = board.cards[id];
-          const seen = howSeen(card, who === 'you');
-          const hull = hullOf(card);
-          const long = m.boat * (seen === 'dark' ? darkLength(card) : hull.long);
-          return { id, card, seen, hull, long, x: this.want(id, who, d, long, m, rows, out) * m.W, y: 0 };
+          return { id, card, seen: howSeen(card, who === 'you'), hull: hullOf(card), long: long(id, who), x: this.want(id, who, d, long(id, who), m, rows, out) * m.W, y: 0 };
         }).sort((a, b) => a.x - b.x);
-        // Bows and sterns may cross a little; past that the row lies in files, and then it is drawn smaller.
-        const files = Math.min(3, Math.ceil(row.length / (m.phone ? 2 : 3)));
-        const tuck = [0.88, 0.52, 0.42][files - 1];
-        const gap = (i: number) => ((row[i - 1].long + row[i].long) / 2) * tuck;
-        const need = row.reduce((sum, _, i) => sum + (i ? gap(i) : 0), (row[0].long + row[row.length - 1].long) / 2);
+        const half = (i: number) => (row[i - 1].long + row[i].long) / 2;
+        const ends = (row[0].long + row[row.length - 1].long) / 2;
+        const between = row.reduce((sum, _, i) => sum + (i ? half(i) : 0), 0);
+        // Bows and sterns may cross a little; past that the row lies in files, and then it is drawn smaller. At the Surface there is no room for files.
+        const files = (to - from) / (between * TIGHT + ends) > (d ? 0.8 : 0.5) ? 1 : Math.min(3, Math.ceil(row.length / (m.phone ? 2 : 3)));
+        const tuck = files === 1 ? clamp((to - from - ends) / (between || 1), TIGHT, LOOSE) : [0, 0.52, 0.42][files - 1];
+        const gap = (i: number) => half(i) * tuck;
+        const need = between * tuck + ends;
         const k = Math.min([1, 0.86, 0.76][files - 1], (to - from) / need);
         // At Crush the last file keeps to the middle line: below it lies the hand.
         row.forEach((b, i) => { b.y = ((i % files) - (d === 4 ? files - 1 : (files - 1) / 2)) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
@@ -124,6 +150,8 @@ export class Berths {
         settle(right, 'up');
         settle(left, 'down');
         row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
+        // Neighbours lie a little higher and lower, so that a fleet is seen and not one long hull.
+        if (files === 1 && d) row.forEach((b, i) => { if ([i, i + 1].some((n) => n > 0 && n < row.length && row[n].x - row[n - 1].x < half(n) * k * 1.3)) b.y = ((i % 2) - (d === 4 ? 1 : 0.5)) * 0.32 * m.pitch; });
         for (const b of row) {
           const long = b.long * k;
           out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, grip: long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });
@@ -139,16 +167,24 @@ export class Berths {
     return out;
   }
 
-  private span(m: Metrics, who: Who, free: boolean): [number, number] {
-    const over = (m.right - m.left) * (free ? 0.12 : m.phone ? 0.03 : 0);
-    return who === 'you' ? [m.left, m.middle + over - (m.phone ? 0 : 10)] : [m.middle - over + (m.phone ? 0 : 10), m.right];
+  /** From where to where a side lies at a depth: its own half, and of the other's what its row needs and that one leaves. */
+  private span(m: Metrics, who: Who, you: number, foe: number): [number, number] {
+    const all = m.right - m.left;
+    if (!you || !foe) {
+      const long = clamp(you || foe, (who === 'you' ? m.middle - m.left : m.right - m.middle) + all * 0.12, all);
+      return who === 'you' ? [m.left, m.left + long] : [m.right - long, m.right];
+    }
+    const [mine, theirs] = [m.left + you, m.right - foe];
+    const line = mine <= theirs ? clamp(m.middle, mine, theirs) : m.left + all * clamp(you / (you + foe), 0.36, 0.64);
+    const water = !m.phone ? 10 : mine <= theirs ? -0.03 * all : 0; // on a phone bows may cross, where there is room beside them
+    return who === 'you' ? [m.left, line - water] : [line + water, m.right];
   }
 
   /** Where a boat lies along the width: where it was, or for a new one the emptiest water of its own half. */
   private want(id: string, who: Who, depth: number, long: number, m: Metrics, rows: { you: string[]; foe: string[] }[], laid: Map<string, Berth>): number {
     const known = this.wants.get(id);
     if (known !== undefined) return known;
-    const [from, to] = this.span(m, who, false);
+    const [from, to] = who === 'you' ? [m.left, m.middle] : [m.middle, m.right];
     const flag = id === 'f0' || id === 'f1';
     let best = who === 'you' ? mix(from, to, 0.34) : mix(from, to, 0.62);
     if (!flag) {

@@ -15,8 +15,10 @@ import { PREFIX, trophyId } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { statusNames } from "../mechanics/cage/rules.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
+import { T, terms } from "../wiki/terms.ts";
 import { edit, putIn, read } from "./helpers/cage-fixture.ts";
 
 /** A fight of the pack: the case by its key (content/fights.ts), the deck these kinds in order, trophies, at full health. */
@@ -102,21 +104,24 @@ describe("T5 r8: the defects this round's lookers found", () => {
 
   // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and Nan and Ruth spoke of the
   // Porter and Ruth cold.
-  it("S2: the pack's intro names the Beast, Ruth, the Porter and the Counting Man before the first fight", () => {
+  // A4 r3: the first boss is the Grey Man (LN701).
+  // A4 r3: the villain is the Doorman, in the Porter's place (LN696).
+  it("S2: the pack's intro names the Beast, Ruth, the Doorman and the Grey Man before the first fight", () => {
     const text = renderIntro(pack.content.intro) ?? "";
-    for (const who of ["The Beast", "Ruth", "The Porter", "The Counting Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
+    for (const who of ["The Beast", "Ruth", "The Doorman", "The Grey Man"]) expect([who, text.includes(`${who}:`)]).toEqual([who, true]);
     expect(text).toContain("After you.");
     expect(pack.content.intro?.screens?.length).toBe(3);
   });
 
-  // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so.
-  it("F1: a burst says before and as it happens that every bar goes", () => {
+  // Looker-first-timer F1: a burst took every bar, and neither the forecast nor a line said so. A4 r3 (LN704, LN717): a
+  // burst takes no bar itself; what gets out breaks them with its hits, and both the forecast and a line say so.
+  it("F1: a burst says before and as it happens what becomes of the bars", () => {
     const s = ed(packFight(STARTER), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 2;
     });
-    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes/.test(l))).toBe(true);
-    expect(told(s, (k) => k === "endTurn:press").lines).toContain("Every bar goes with it: 2 bars.");
+    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half its nerve, Cornered, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
+    expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
   });
 
   // Looker-first-timer F3: Peer Pressure on an empty cage, and The Unboxing at no Hype, did nothing and said nothing.
@@ -139,11 +144,14 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(lines[1]).toMatch(/: panic 2\.$/);
   });
 
-  // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used.
-  it("F8: Never Seen Anything Like It names the four it counts", () => {
+  // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used. It counts
+  // each kind of "mark" since the cards round (2026-12-22), a word the wiki holds, whose tip names every kind there is.
+  it("F8: Never Seen Anything Like It counts by a word whose tip names every kind it counts", () => {
     const text = pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("never_seen")]!, 0) ?? "";
-    expect(text).toContain("Cornered, Spooked, Starstruck, a prize");
+    expect(text).toContain("for each kind of mark on it");
     expect(text).not.toContain("status");
+    const tip = terms.terms.find((t) => t.id === T.mark)!.short;
+    for (const kind of statusNames()) expect(tip, kind).toContain(kind);
   });
 
   // Looker-screen S11: one step said "No card in your deck reads Hype yet." twice.

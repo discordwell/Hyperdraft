@@ -12,3 +12,6 @@ runs/*/lab/*-cache/
 runs/*/lab/*.progress.json
 runs/*/lab/*.progress.json.*.tmp
 runs/*/lab/*.chunks/
+# A game's music, built from its pinned download (tools/audio/build.ts): neither is committed.
+games/*/audio/cache/
+games/*/audio/built/
