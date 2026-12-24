@@ -593,6 +593,11 @@
 .kin-walks > span[data-turned] { transform: scaleX(-1); }
 .kin-walks i { position: absolute; background: #1d1736; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .85; } 78% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+/* And back again: the one that stood there goes dark, and the shadow goes to where it hangs, or fades there. */
+.kin-walks[data-back] { animation: kin-walks var(--goes) reverse both, kin-fades .2s var(--goes) forwards; }
+.kin-darkens { position: absolute; transform-origin: 50% 100%; animation: kin-darkens .07s both; }
+.kin-darkens[data-turned] { --m: -1; }
+@keyframes kin-darkens { from { transform: scale(var(--m, 1), 1); filter: brightness(2.2); } 60% { transform: scale(var(--m, 1), 1); filter: brightness(.3); opacity: 1; } 100% { transform: scale(var(--m, 1), 1); filter: brightness(.08); opacity: 0; } }
 .kin-rises { position: absolute; transform-origin: 50% 100%; animation: kin-rises .93s linear both; }
 .kin-rises > .kin-paper { animation: none; }
 /* its shadow swells, the light falls on it, it stands, and it goes down */
