@@ -1,15 +1,17 @@
 import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { callHelper, composed } from "./compose-away.ts";
+import { shut } from "./kit.ts";
 import { HIGH, WIDE } from "./paint.ts";
-import { pictureQueue, type Pictures } from "./queue.ts";
+import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
 import { shotOf, type Shot } from "./shots.ts";
 
 // Each card's picture: a still of what he does for it (shots.ts, set.ts), drawn by the game itself, before the card is shown where it can be (cards-next.ts).
 // They are drawn a piece of the work in each moment the queue gives (queue.ts), on a canvas of its own, and kept for the page's life.
-// The canvas is kept too: a browser makes one only once the graphics card is done with all it was given, so each new one
-// is a wait in the middle of a fight. Where the page draws no 3D nothing is drawn and the card keeps its sign.
+// The canvas stays until the last of the game's is drawn, and no longer: a browser makes one only once the graphics card is
+// done with all it was given, so each new one is a wait in the middle of a fight. Where the page draws no 3D nothing is drawn
+// and the card keeps its sign.
 
 type Studio = {
   readonly renderer: THREE.WebGLRenderer;
@@ -85,6 +87,11 @@ export function makePictures(shotOf: (card: string) => Shot): Pictures {
     if (studio !== null && (await studio).renderer.getContext().isContextLost()) studio = null;
     studio ??= open(pause);
     return draw(await studio, card, shotOf(card), pause);
+  }, idleMoment, () => {
+    // Regression (2026-12-24, over a whole run): all are drawn by the third fight, and he, the moth and every thing beside them,
+    // some 25 MB in the page and on the graphics card, stood for the page's life.
+    void studio?.then(({ renderer }) => shut(renderer), () => {});
+    studio = null;
   });
   return {
     of: (card) => (unavailable() ? "none" : queue.of(card)),
