@@ -13,7 +13,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_OFFER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
@@ -141,7 +141,9 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
     <ActionButton actionKey={t.k} reason={notNow(t.sold, t.price, props.o.run.gold)} short={shortOf(t.price, props.o.run.gold)} tip={null} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
-          <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} />
+          <span key={thingName(x)} {...TIP_OFFER} style={{ display: "block" }}>
+            <ThingOnTray t={x} o={props.o} w={w} h={h} />
+          </span>
         ))}
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>

@@ -102,6 +102,16 @@ describe("the sign of an offered card", () => {
     expect(on).toContain("hype 0 less");
   });
 
+  // Regression (2026-12-24): its words lay over the card's own picture and over the next card's.
+  it("says its words clear of every card and trophy offered beside it, on a desk", () => {
+    const offered = (s: GameState): readonly string[] => page(s, 1728, 934).split('data-tip-clear="offer"').slice(1);
+    const three = offered(reward(["contagious", "go_viral", "stage_dive"], DECK));
+    expect(three.map((x) => x.includes("data-in-deck"))).toEqual([true, true, true]);
+    const wares = offered(holding(saved(SHOP), DECK)), trays = page(holding(saved(SHOP), DECK), 1728, 934).match(/data-tray="/g)!.length;
+    expect(wares.length).toBeGreaterThan(trays);
+    expect(wares.every((x) => /data-moved="(card|trophy)"/.test(x))).toBe(true);
+  });
+
   it.each(SIZES)("is on no card of a fight's hand, on %s", (_, w, h) => {
     const f = foeFight(["monitor", "monitor"], ["contagious", "go_viral", "bury_tape"]);
     expect(page(f.s, w, h)).not.toContain("data-in-deck");
