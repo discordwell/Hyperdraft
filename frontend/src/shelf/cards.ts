@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Creatures on the bench grow large on the wall', at: '2026-12-24T06:21:34Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Hard sends a hurt Pokémon back in time', at: '2026-12-24T05:52:58Z' } },
+    news: { said: 'Their last Prize card puts out the light', at: '2026-12-24T09:30:00Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
     news: { said: 'Choose one: you see both forms', at: '2026-12-24T06:05:00Z' } },
@@ -36,7 +36,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The last page names everybody who hit you', at: '2026-12-24T09:00:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
+    news: { said: 'The blow that ends a duel splits the ground', at: '2026-12-24T09:31:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'The last blow of a match is seen close', at: '2026-12-24T06:54:24Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',

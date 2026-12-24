@@ -380,12 +380,12 @@ def _segment_step(game: Any) -> bool:
             _attacks_declared(game, [])
         elif active and cm._get_legal_attackers(active) and not game.is_game_over():
             tm._set_step(Step.DECLARE_ATTACKERS)
-            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game):
-                _attacks_declared(game, [AttackDeclaration(a, t) for a, t in person["placed"]])
+            kept = placed(game, active) if person is not None else []
+            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game) and kept == person["placed"]:
+                _attacks_declared(game, [AttackDeclaration(a, t) for a, t in kept])
             else:
                 if person is not None:
-                    can, at = cm._get_legal_attackers(active), _defenders_of(game, active)
-                    person.update(going=None, placed=[p for p in person["placed"] if p[0] in can and p[1] in at])
+                    person.update(going=None, placed=kept)
                 _decide(cur, active, "attack")
         else:
             _attacks_declared(game, [])
@@ -400,7 +400,7 @@ def _segment_step(game: Any) -> bool:
         elif defender is not None and (pairs := _block_pairs(game, defender)) and not game.is_game_over():
             tm._set_step(Step.DECLARE_BLOCKERS)
             if person is not None:
-                kept = [p for p in person["placed"] if tuple(p) in pairs]
+                kept = placed(game, defender)
                 decls = [BlockDeclaration(b, a) for b, a in kept]
                 sure = person["going"] == "block" and kept == person["placed"]
                 person.update(placed=kept, going=None)
@@ -588,6 +588,19 @@ def _block_pairs(game: Any, defender: str) -> list[tuple[str, str]]:
     attackers = _relevant_attackers(game, defender)
     return [(b, a) for b in cm._get_legal_blockers(defender) for a in attackers
             if cm._block_refusal(b, a, defender) is None]
+
+
+def placed(game: Any, seat: str) -> list[list[str]]:
+    """The attackers or blockers the person at ``seat`` has put forward and could still declare: a spell beside them may
+    have killed or tapped one, or taken away what it was sent at."""
+    at = _cursor(game)["people"][seat]["placed"]
+    if not at:
+        return at
+    if game.turn_manager.active_player == seat:
+        can, aims = game.combat_manager._get_legal_attackers(seat), _defenders_of(game, seat)
+        return [p for p in at if p[0] in can and p[1] in aims]
+    pairs = _block_pairs(game, seat)
+    return [p for p in at if tuple(p) in pairs]
 
 
 # ---------------------------------------------------------------------------

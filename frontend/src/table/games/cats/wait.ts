@@ -13,6 +13,9 @@ export function stageOf({ phase, trick }: Pick<CatsBoard, 'phase' | 'trick'>, { 
   return phase === 'answer' && !beat && !trick.answer && (trick.by === 'you' || !!page?.watch) ? 'wait' : null;
 }
 
+/** The last trick has its answer: no cat of the hand is played any more, and nothing it is worth changes. */
+export const isLast = ({ phase, trick, turn, rounds }: Pick<CatsBoard, 'phase' | 'trick' | 'turn' | 'rounds'>): boolean => phase === 'over' || (turn >= rounds && !!trick?.answer);
+
 /** How long from one growl to the next, as a part of the pace: closer and closer. After the last of them it is quiet: somebody takes their time. */
 const ROUNDS = [0.42, 0.34, 0.28, 0.24, 0.24];
 /** When each growl comes, ms after the cat is down. */
