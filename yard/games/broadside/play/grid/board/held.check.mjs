@@ -348,6 +348,15 @@ const CASES = {
     await page.click('[data-do=undo]'); await page.waitForTimeout(200); if ((await look()).guns) return 'taken back, and the gun stays out'
     await begins(10); const none = await look(); await page.mouse.click(...await at()); await page.keyboard.press('f'); await page.waitForTimeout(200); const still = await look(); return none.text === 'none' && !still.told && !still.guns || `with nobody in reach: ${JSON.stringify([none, still])}`
   },
+  // (Act 2 by hand, 2026-12-24: Fire stood lit with "−2" that was told on the board already, and an order went for nothing, twice.)
+  'with a Gun Deck Fire says only what it adds to the guns that go off by themselves, and where it adds nothing a press is a No': async (page) => {
+    const begins = async (far, bays) => { const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts: ['gundeck'] })); Object.assign(s, { rubble: [], torps: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, far); Object.assign(s.him, { face: s.face, ships: [], hand: [], still: 1 }); for (const b of bays) s.bays[b] = { card: 'gun', what: 'gun', hull: 1 }; const q = duel.step(s, 'his:').state; await page.evaluate((s) => window.table.begin(s), q); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && !window.table.busy); return q }
+    const bad = [], left = (s) => duel.see(duel.step(s, 'end').state).him.hull, fire = page.locator('[data-key=fire]')
+    for (const [far, bays] of [[4, [4]], [4, [3, 4, 5]], [5, [4]], [6, [4]]]) { const s = await begins(far, bays), adds = left(s) - left(duel.step(s, 'fire').state), its = duel.step(s, 'end').events.some((e) => e.t === 'gun' && e.id === 'me')
+      const text = await fire.evaluate((e) => `${e.dataset.icon} ${[...e.querySelectorAll('[data-icon=hull]')].map((q) => q.dataset.n).join()}`.trim()), says = await fire.evaluate((e) => e.dataset.name ?? ''); if (text !== (adds ? `fire −${adds}` : 'none')) bad.push(`${far} off, guns at ${bays}: it says ${text} and adds ${adds}`); if (!adds && its && says !== 'They fire by themselves') bad.push(`${far} off: ${says}`)
+      await page.keyboard.press('f'); await page.waitForTimeout(150); if (await page.evaluate(() => !!window.table.state.fire) !== !!adds) bad.push(`${far} off, guns at ${bays}: a press ${adds ? 'gave no order' : 'took an order'}`) }
+    return !bad.length || bad.join('; ')
+  },
   // Both great ships go together, and her guns drew in and slammed out when he had come to his place: 1.2 s before the shot, in the middle of her swing (a film with its sound, 2026-12-23)
   'she swings while he goes, and her guns draw in when that is over and not when he is there': async (page) => {
     const orders = (s) => { if (duel.see(s).waits) s = duel.step(s, 'his').state; s = structuredClone(s); s.bays = s.bays.map(() => ({ card: 'gun', what: 'gun', hull: 1 })); for (const k of ['wheel:1', 'fire']) if (duel.legal(s).some((q) => q.key === k)) s = duel.step(s, k).state; return s }

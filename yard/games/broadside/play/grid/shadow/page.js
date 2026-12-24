@@ -584,6 +584,9 @@ function falls(t, v, future) {
 /** The turn as it goes with Fire: what the button says before it is pressed, how many guns and whom they break, and the bays whose gun is lost before it fires. (A stranger, 2026-12-23: "My middle gun breaks BEFORE I fire.") */
 let read = null
 function firing(t, v = t.seen) { if (!v.me.fires && !rules.legal(t.state).some((k) => k.key === 'fire')) return null; if (read?.state !== t.state) read = { state: t.state, turn: coming(rules, v.me.fires ? t.state : rules.step(t.state, 'fire').state, 1).turns[0] }; return read.turn }
+/** The same turn without the order, where guns of hers go off by themselves in it, else null: what they do then is no work of Fire. (By hand, 2026-12-24: with a Gun Deck "−2" stood on Fire, which was told on the board already, and an order went for nothing.) */
+let own = null
+function unasked(t) { if (own?.state !== t.state) { const turn = coming(rules, t.state.fire ? { ...t.state, fire: 0 } : t.state, 1).turns[0]; own = { state: t.state, turn: went(turn).size ? turn : null } } return own.turn }
 function early(t) { const turn = firing(t), out = new Set(), done = new Set(); for (const e of turn?.events ?? []) if (e.t === 'gun' && e.id === 'me') done.add(e.bay); else if (e.t === 'hit' && e.to === 'me' && e.lost && !done.has(e.bay) && t.seen.me.bays[e.bay]?.holds === 'gun') out.add(e.bay); return out }
 /** Which of her guns fire in that turn; and whether any would, were there no rubble. */
 const went = (turn) => new Set(turn.events.filter((e) => e.t === 'gun' && e.id === 'me').map((e) => e.bay))
@@ -604,12 +607,14 @@ function barred(t) {
 const inWay = (all) => (all.length > 1 ? `${all.length} of your ships are in the way` : `${all[0].name} is in the way`)
 /** The same for the box of that gun. */
 const quiet = (t, b) => { const by = barred(t).get(b); return by ? inWay(t.seen.ships.filter((q) => by.includes(q.id))) : null }
-/** What comes of it, thing by thing, as Fire shows it: a small picture of whoever is hit, and what that does. What breaks goes first, then the captain. */
-function struck(turn, him) {
-  const body = new Map(bodies(turn.before).map((q) => [q.id, q])), all = new Map(), out = new Map()
-  for (const m of volley(turn, 'me').flatMap((g) => g.met)) { const q = all.get(m.id) ?? { hits: [] }; all.set(m.id, q); q.hits.push(...m.hits) }
-  for (const [id, { hits }] of all) {
-    const q = body.get(id), dmg = hits.reduce((n, e) => n + e.dmg, 0), foe = turn.before.foes.find((f) => f.id === id), lost = hits.filter((e) => e.lost).map((e) => e.card), last = turn.events.findLast((e) => e.t === 'hit' && e.to === id), good = turn.gone.some((e) => e.id === id && e.why === 'destroyed'), kind = q?.card ?? q?.kind, word = cards[kind]?.name ?? kinds[kind]?.name ?? 'Something'
+/** Whom her guns meet in that turn, and with what: id to the hits. */
+const metBy = (turn) => { const all = new Map(); for (const m of volley(turn, 'me').flatMap((g) => g.met)) all.set(m.id, [...(all.get(m.id) ?? []), ...m.hits]); return all }
+/** What comes of it, thing by thing, as Fire shows it: a small picture of whoever is hit, and what that does. What breaks goes first, then the captain. was: the turn without the order; what comes in it too is left out. */
+function struck(turn, him, was = null) {
+  const body = new Map(bodies(turn.before).map((q) => [q.id, q])), out = new Map(), had = was ? metBy(was) : new Map(), takes = (hits) => hits.reduce((n, e) => n + e.dmg, 0), comes = (of, id, hits) => JSON.stringify([takes(hits), hits.filter((e) => e.lost).map((e) => e.bay), of.events.findLast((e) => e.t === 'hit' && e.to === id)?.took, of.gone.some((e) => e.id === id && e.why === 'destroyed')])
+  for (const [id, hits] of metBy(turn)) {
+    const before = had.get(id); if (before && comes(was, id, before) === comes(turn, id, hits)) continue
+    const q = body.get(id), dmg = takes(hits) - takes(before ?? []), foe = turn.before.foes.find((f) => f.id === id), lost = hits.filter((e) => e.lost).map((e) => e.card), last = turn.events.findLast((e) => e.t === 'hit' && e.to === id), good = turn.gone.some((e) => e.id === id && e.why === 'destroyed'), kind = q?.card ?? q?.kind, word = cards[kind]?.name ?? kinds[kind]?.name ?? 'Something'
     const [n, does, says] = id === 'him' ? (dmg ? [`−${dmg}`, '', `Takes ${dmg} off his hull.`] : lost.length ? ['', 'breaks', `Breaks the ${cards[lost[0]]?.name ?? lost[0]} in his bay.`] : ['', 'stops', 'His armor takes all of it.']) : good ? ['', 'breaks', 'It breaks.'] : foe && !foe.great ? [`${last.took} of ${last.size}`, '', `${last.took} of the ${last.size} that break it in one turn.`] : dmg ? [`−${dmg}`, '', `Takes ${dmg} off it.`] : ['', 'stops', 'It holds.']
     const thing = id === 'him' ? (lost.length && !dmg ? lost[0] : null) : kind, k = `${thing} ${n} ${does}`; const p = out.get(k) ?? { n: 0, good, rank: good ? 0 : id === 'him' ? 1 : 2, sign: (many) => icon(does || 'hull', n || null, { his: id === 'him' && !does, pic: `${many > 1 ? `<b>${many}</b>` : ''}${thing ? small(thing, true) : drawn('hull')}${does ? drawn(does) : ''}`, name: id === 'him' ? him?.name || 'The captain' : word, says: many > 1 ? says.replace(/^It breaks/, 'They break') : says }) }; p.n++; out.set(k, p)
   }
@@ -620,7 +625,8 @@ function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
   const say = (signs, cls, id, how = {}) => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; for (const q of ['icon', 'name', 'says', 'more']) delete b.dataset[q]; Object.assign(b.dataset, { icon: id, ...how }); b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Fire${signs ? `<small>${signs}</small>` : ''}` }), k) }
   const turn = firing(t, v), silent = v.me.silent && `${v.me.silent[0].toUpperCase()}${v.me.silent.slice(1)}.`; if (!turn) return say('', '', 'fire', silent ? { more: silent } : {})
-  const all = struck(turn, v.him), ward = !all.length && turn.events.find((e) => e.t === 'work' && e.how === 'guard' && e.his && e.by === 'me') /* they go off, and his flight takes it: that is worth an order, for it stops one a turn. The button said that a ship of hers was in the way, and refused (act 1 by hand, 2026-12-23) */, by = new Set([...barred(t).values()].flat()), own = v.ships.filter((q) => by.has(q.id)), lost = !all.length && !ward && early(t).size, told = v.me.fires ? { more: 'It is ordered.' } : {}
+  const was = unasked(t), all = struck(turn, v.him, was), idle = was && !all.length && went(was).size === went(turn).size, ward = !idle && !all.length && turn.events.find((e) => e.t === 'work' && e.how === 'guard' && e.his && e.by === 'me') /* they go off, and his flight takes it: that is worth an order, for it stops one a turn. The button said that a ship of hers was in the way, and refused (act 1 by hand, 2026-12-23) */, by = new Set([...barred(t).values()].flat()), own = v.ships.filter((q) => by.has(q.id)), lost = !all.length && !ward && early(t).size, told = v.me.fires ? { more: 'It is ordered.' } : {}
+  if (idle) return say('', v.me.fires ? 'told' : 'early', 'none', { name: 'They fire by themselves', says: 'Her loaded guns go off without an order this turn. Fire would add nothing.', ...told })
   const signs = all.length ? all.slice(0, 3).map((q) => q.sign(q.n)).join('') : ward ? icon('stops', null, { pic: small('guard', true) + drawn('stops'), name: cards.guard.name, says: 'His flight takes it. It stops one each turn.' }) : lost ? icon('early', lost > 1 ? lost : null) : own.length ? icon('blocked', null, { pic: small(own[0].card) + drawn('blocked'), says: `${inWay(own)}.` }) : unblocked(t, v) ? icon('rock', null, { more: 'It lies before her loaded guns.' }) : ''
   say(signs, v.me.fires ? 'told' : all.some((q) => q.good) ? 'good' : all.length || ward ? '' : 'early' /* a press is a No and no order (press.js) */, signs ? 'fire' : 'none', told)
 }
