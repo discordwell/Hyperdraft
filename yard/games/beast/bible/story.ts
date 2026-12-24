@@ -286,7 +286,7 @@ const act1: Scene[] = [
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place. There's nobody else in here, but only my camera can see that that's not true."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
   find("a1-lost", 1, 3, "Lost Property", host("There's a black statue lying on the lost property, something red that breathes, and a doctor, and they're all asleep. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
-  fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and an officer with a red light is counting two prisoners through."), host("He's shut in with both of them, still counting, and I've turned the taps off."),
+  fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and an officer with a red light is counting two prisoners through."), host("They're all shut in, he's still counting, and I've turned the taps off."),
     { optional: { name: "Wash the night off", pays: [{ kind: "heal" }] } }),
   find("a1-fire-door", 1, 4, "The Room With No Door", host("This room's got four blank walls, a brand-new fire door standing open in one of them, a prisoner on his way out, and a guard who's come to shut the door."), host("I've shut the fire door. It swung open again behind me."),
     { names: { people: ["villain"] },

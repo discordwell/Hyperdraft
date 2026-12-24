@@ -509,7 +509,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   white: "braced",
   quiet: "looms",
   copy: "cocks",
-  patient: "cocks",
+  patient: "braced",
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */

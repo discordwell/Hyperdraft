@@ -323,7 +323,7 @@ describe("the signs the answers name, as the pages draw them", () => {
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
     drawnOn(s).forEach(([on, markup], i) => {
-      // The second D-Class: the first shoves on turn one, and the captain strikes a turn later.
+      // The Fox Captain, behind a D-Class who shoves on turn one.
       for (const e of ["e2"]) {
         const [now, then] = [signOver(markup, e), signOver(next[i]![1], e)];
         expect([now.glyph, then.glyph], `${on}, ${e}`).toEqual(["winds", "hit"]);

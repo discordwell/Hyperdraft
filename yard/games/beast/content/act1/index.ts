@@ -127,6 +127,8 @@ const TENANT_AT: Person = { who: TENANT, at: { x: 0.9, lift: 0.06 } };
 /** The way the laundry's last moth comes out by: the row of dryers at the back of the room. */
 const DRYERS: Way = { id: wayId("dryers"), at: { x: 0.95, lift: 0.1 } };
 
+/** The door the second of the Captain's prisoners comes in by. */
+const SHOWER_DOOR: Way = { id: wayId("shower_door"), at: 0.95 };
 /** Where the guard at the drains has been asleep: the floor beside them. */
 const DRAINS_FLOOR: Way = { id: wayId("drains_floor"), at: 0.8 };
 /** The way the guard with the net comes by: the far end of the block. */
@@ -179,9 +181,10 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
   { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["chair", "tapper", "rats"] },
-  // Two D-class who run after anyone, and the Fox Captain behind them (2026-12-24): scare him, and the three push 14 for 9
-  // prize money. He raises his hand for two turns, so his blow and theirs are not on one turn.
-  { key: "showers", scene: "a1-showers", kind: "fight", things: ["moth", "moth", "captain"], inTurn: true, people: [RUTH_BEHIND] },
+  // The Fox Captain counts two D-class through (2026-12-24): the first is beside him, the second comes in by the door once
+  // those two are shut in. All three at once cost a player who thinks a turn through 11 health on Hard, and this 5; the two
+  // Fox Shields and the third out of the plughole who stood here cost 4.
+  { key: "showers", scene: "a1-showers", kind: "fight", things: ["moth", "captain"], then: { things: ["moth"], via: SHOWER_DOOR }, people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.

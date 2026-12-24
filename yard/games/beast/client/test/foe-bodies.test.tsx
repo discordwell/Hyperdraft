@@ -23,9 +23,9 @@ describe("the kinds of body", () => {
   it("are the things' own: four feet, a heap, all ears, two feet, stone, O-5's, and the men's", () => {
     const by = Object.fromEntries(KINDS.map((k) => [k, Object.keys(READY).filter((key) => kindOf(key) === k)]));
     for (const k of KINDS) expect(by[k], k).not.toEqual([]);
-    expect([kindOf("vents"), kindOf("kennel_dog"), kindOf("rats"), kindOf("tapper"), kindOf("scp_939"), kindOf("patient")]).toEqual(["paws", "paws", "heap", "stone", "ears", "stands"]);
+    expect([kindOf("vents"), kindOf("kennel_dog"), kindOf("rats"), kindOf("tapper"), kindOf("scp_939"), kindOf("copy")]).toEqual(["paws", "paws", "heap", "stone", "ears", "stands"]);
     expect(Object.keys(READY).filter((key) => kindOf(key) === "person")).toEqual(["director"]);
-    for (const key of ["moth", "chair", "guard", "hands", "third_chair", "captain", "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white", "crawler", "big_moth", "storm_arm", "gate_guard"]) expect(kindOf(key), key).toBe("trained");
+    for (const key of ["moth", "chair", "guard", "hands", "third_chair", "captain", "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white", "patient", "crawler", "big_moth", "storm_arm", "gate_guard"]) expect(kindOf(key), key).toBe("trained");
   });
 });
 
@@ -145,7 +145,7 @@ describe("behind the door as it slams", () => {
   });
 
   it("nothing of a thing moves in there but to strike, and it goes on moving once it is out", () => {
-    const key = "enemy/beast_a2_patient", f = makeCast(key);
+    const key = "enemy/beast_a2_scp_049", f = makeCast(key);
     const limbs = (time: number): string => { f.root.position.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.root.rotation.set(0, 0, 0); f.animate(time, 0, 0); const out: string[] = []; f.root.traverse((x) => void out.push([...x.position.toArray(), x.rotation.x, x.rotation.y, x.rotation.z, ...x.scale.toArray()].map((n) => n.toFixed(4)).join())); return out.join("|"); };
     expect(limbs(1)).not.toBe(limbs(1.4));
     f.becomes!(stanced(key, shutAs(0)));

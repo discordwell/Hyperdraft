@@ -415,12 +415,12 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_a2_patient: actThing({
-    name: "SCP-049-2", act: 2, height: 0.72, noun: "man",
+    name: "SCP-049-2", act: 2, height: 0.92, noun: "man",
     kind: "one of the office staff SCP-049 says he has cured, up and walking about",
-    look: "An office worker gone grey, standing straighter than anybody stands. Both his eyes are shut and sewn to his cheeks in thick black stitches, and his mouth is one shut line. A white shirt with rolled sleeves, a red tie, a pass on a green lanyard, black shoes. One forearm is stitched all the way round and the other wrist has a hospital band",
+    look: "An office worker gone grey, standing straighter than anybody stands. Both his eyes are shut and sewn to his cheeks in thick black stitches, and his mouth is one shut line. A white shirt open at the neck on a long sewn seam, a red tie pulled round, dark trousers, one black shoe and one bare foot. The top of his head is sewn on again, one sleeve is torn off at the elbow, and from there that arm is somebody else's",
     idle: `standing quite still and straight with his arms at his sides, ${LEFT}`,
     contact: `both arms straight out level in front of him, his head up and his face as still as before, ${LEFT}`,
-    caged: "lying flat and straight on the cage's floor, quite still, his sewn eyes turned to whoever looks",
+    caged: "standing with his sewn eyes and both hands to the bars, quite still",
   }),
   beast_a2_scp_106: actThing({
     name: "SCP-106", act: 2, height: 0.76, noun: "old man",

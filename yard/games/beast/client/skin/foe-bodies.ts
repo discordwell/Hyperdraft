@@ -161,7 +161,7 @@ export type BodyKind = keyof typeof BODIES;
 const HAS: Readonly<Record<string, BodyKind>> = {
   // The men, and whoever stands and goes as one (2026-12-24).
   hall_moth: "trained", office_chair: "trained", chair: "trained", office_guard: "trained", drain_hands: "trained", third_chair: "trained", captain: "trained",
-  security: "trained", clerk: "trained", typewriter: "trained", lab_rat: "trained", specimen: "trained", masked: "trained", head: "trained", white: "trained",
+  security: "trained", clerk: "trained", typewriter: "trained", lab_rat: "trained", specimen: "trained", masked: "trained", head: "trained", white: "trained", patient: "trained",
   crawler: "trained", big_moth: "trained", storm_arm: "trained", gate_guard: "trained",
   shoes: "trained", gold: "trained", twin: "trained", quiet: "trained", fence_walker: "trained", pole: "trained", runner: "trained",
   kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",

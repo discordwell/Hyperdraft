@@ -439,7 +439,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "winds-up": {
     says: "fact",
-    shows: "Of three D-Class one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. In Two Guards the first winds up for 15 on the next turn and the other for 15 a turn later: with the first shut in nothing comes on turn two, and the other's 15 on turn three. In the showers the second D-Class winds up for 10 and the Fox Captain for 14 a turn later, and two Ducks take 10 of the 16 that come first. In Cell Nine the second Fox Shield's words say the turn after next, and they hit on turn three.",
+    shows: "Of three D-Class one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. In Two Guards the first winds up for 15 on the next turn and the other for 15 a turn later: with the first shut in nothing comes on turn two, and the other's 15 on turn three. In the showers the Fox Captain winds up for 14 beside a D-Class, and two Ducks take 10 of the 20 that come. In Cell Nine the second Fox Shield's words say the turn after next, and they hit on turn three.",
     plays: [
       {
         setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, some(20, "Quiet", "wait_for_it")),
@@ -454,8 +454,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         script: [now({ check: "incoming", is: 0 }), play("Bars1"), play("Bars2"), play("Surprise1", "G1"), play("Surprise2", "G1"), play("Surprise3", "G1"), end(), now(board("G2"), hp(70), { check: "incoming", is: 0 }), end(), now(hp(70), { check: "incoming", is: 15 })],
       },
       {
-        setup: fight(room("showers"), { D1: 1, D2: 2, C: 3 }, some(10, "Duck", "duck")),
-        script: [end(), now(hp(66), { check: "incoming", is: 16 }), play("Duck6"), play("Duck7"), end(), now(hp(60), intent("C", "On My Mark 14"))],
+        setup: fight(room("showers"), { D: 1, C: 2 }, some(10, "Duck", "duck")),
+        script: [end(), now(hp(66), intent("C", "On My Mark 14"), { check: "incoming", is: 20 }), play("Duck6"), play("Duck7"), end(), now(hp(56))],
       },
     ],
   },

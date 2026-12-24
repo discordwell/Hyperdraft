@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece } from './kit.ts';
 import { coat, sides } from './kit.ts';
 import { KNEELS, drill, like } from './drill.ts';
+import { claws, foot } from './bare.ts';
 import { crop, face, glasses, SKINS, type Looks } from './face.ts';
 import { block, cloth, folds, hanging, hard, letters, lit, loft, man, plate, rod, shown, strap, type Hold, type Man, type Pose, type Ring } from './man.ts';
 import { EASY, legs, open, shirt, type Look } from './mtf.ts';
@@ -231,4 +232,57 @@ const gears: Build = kit => {
   });
 };
 
-export const STAFF_FIGURES: Readonly<Record<string, Build>> = { hall_moth: prisoner, chair: researcher, office_chair: researcher, a2_head: gears };
+/** SCP-049-2: one of the office staff after SCP-049 has cured him (2026-12-24). His eyes are sewn shut, his scalp is sewn on again, one forearm is somebody else's, and he stands straighter than anybody stands. */
+const DEAD = coat(0x8c9c98, -.25, .05), OTHERS = coat(0x7a5238, -.25, .05), THREAD = cloth(0x120e12, 0);
+const OFFICE: Look = { cloth: cloth(0xd9d6c6, .08), dark: cloth(0xb7b3a2, .05), gear: hard(0x30343c), web: cloth(0x3a3f4a), glove: DEAD, boot: hard(0x191b1f, .2), hood: cloth(0x30343c) };
+const STILL: Pose = like(EASY, {
+  free: [1, 1], hips: [0, 51.4, 0], pelvis: [0, -.12, 0], chest: [-.03, 0, 0], head: [-.04, .05, .2], feet: [[-4.4, 0, 0, -.12, 0], [4.4, 0, 0, .12, 0]],
+  hands: [[-13.4, -10, 1, .1, -1, .1, 1, 0, .1], [13.4, -10, 1, -.1, -1, .1, -1, 0, .1]], elbows: [[-1, -.1, -.8], [1, -.1, -.8]],
+});
+const LEVEL: readonly [Hold, Hold] = [[-7.5, 21, 31, 0, .1, 1, 0, 1, 0], [7.5, 21, 31, 0, .1, 1, 0, 1, 0]];
+const cured: Build = kit => {
+  const him = man(kit, .6), { chest, head, pelvis } = him;
+  legs(him, { ...OFFICE, cloth: cloth(0x4a4654), dark: cloth(0x383542) }, { pads: false, loose: 1, shoes: (at, color) => (at === him.feet[0] ? shoe(at, color) : foot(at, 1, DEAD, coat(0x5a6664, -.2, .04))) });
+  shirt(him, OFFICE, { pads: false, broad: .94, loose: 1.05, collar: false, torn: 0 });
+  const speaks = face(kit, head, { skin: DEAD, lean: 1, jaw: .4, old: .8, nose: .6, brows: 0x4a4440, stern: 0 });
+  crop(head, 0x3c3230, { thick: .5, parted: -1, brow: .3 }); kit.face(head);
+  // A stitch: a thread across a seam. `sewn` lays them along a line of points.
+  const sewn = (p: Piece, line: readonly (readonly [number, number, number])[], long: number, thick = .22): void => {
+    p.cord(THREAD, thick, ...line.map(([x, y, z]) => [x, y, z] as [number, number, number]));
+    for (let k = 0; k < line.length - 1; k++) for (const u of [.25, .75]) {
+      const [a, b] = [line[k]!, line[k + 1]!], at = a.map((v, i) => v + (b[i]! - v) * u) as [number, number, number], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      p.cord(THREAD, thick, [at[0] - dy / l * long, at[1] + dx / l * long, at[2] + .12], [at[0], at[1], at[2] + .3], [at[0] + dy / l * long, at[1] - dx / l * long, at[2] + .12]);
+    }
+  };
+  // Each lid down over its eye and sewn to the cheek; a seam round his brow where the top of his head was off.
+  for (const side of sides) {
+    head.ball(DEAD, side * 1.75, 7.15, 3.95, 1.5, 1.2, 1.05);
+    sewn(head, [[side * .6, 6.7, 4.95], [side * 1.75, 6.4, 5.05], [side * 2.9, 6.75, 4.6]], .55, .19);
+  }
+  sewn(head, [-1.15, -.75, -.35, 0, .35, .75, 1.15].map((a) => [4.55 * sin(a), 10.2 + .25 * sin(a * 5), 5.3 * cos(a) - .1] as const), .75);
+  // His collar open on the long seam down his chest.
+  chest.shape(DEAD, plate([[-2.7, 6], [2.7, 6], [.3, -5], [-.3, -5]], .7, .15).rotateX(-.24), 0, 18, 6.9);
+  sewn(chest, [[0, 23, 6.3], [.1, 20, 7.1], [0, 17, 7.8], [0, 13.4, 8.5]], .95);
+  const tie = cloth(0x9b2b3c, .06);
+  chest.shape(tie, loft([[23.2, 5.4, 5], [24.6, 4.8, 4.6]], { round: 20, steps: 1 }), 0, 0, 0);
+  chest.shape(tie, plate([[-.7, 9], [.7, 9], [1.5, -6], [0, -8.6], [-1.5, -6]], .5, .1).rotateX(-.1), 3.2, 14, 7.9, .1);
+  pelvis.shape(hard(0x1d1a18, .15), loft([[3.6, 9.3, 7.4, .1], [6, 9.3, 7.4, .1]], { round: 28, steps: 1 }), 0, 0, 0);
+  // The near sleeve is torn off at the elbow: from the seam on that arm was somebody else's.
+  const fore = him.fores[0]!, arm = OTHERS;
+  fore.shape(arm, loft([[2.2, 2.2, 2.3], [0, 3.1, 3.2], [-4, 3.1, 3.2], [-9, 2.3, 2.5], [-13, 1.8, 2.1], [-14.4, 1.6, 1.9]], { round: 22, steps: 4 }), 0, 0, 0);
+  sewn(fore, [-1.4, -.8, -.2, .4, 1].map((a) => [3.2 * sin(a), -1.6, 3.3 * cos(a)] as const), .8);
+  sides.forEach((side, k) => claws(him.hands[k]!, side, k === 0 ? arm : DEAD, coat(0x4a5452, -.1, .04), 4.4, { thick: .7, bend: .2, tip: .5 }));
+  drill(kit, him, {
+    easy: STILL, calm: .12,
+    // Both arms come up level, and nothing else of him moves.
+    ready: like(STILL, { hands: LEVEL, elbows: [[-1, -.6, 0], [1, -.6, 0]] }),
+    blow: like(STILL, { hips: [0, 50, 7], pelvis: [.1, 0, 0], chest: [.16, 0, 0], head: [-.1, 0, .25], feet: [[-5, -10, 0, -.1, .5], [5, 11, 0, .1, 0]], hands: [[-6, 20, 32, .3, .1, 1, .2, .6, 0], [6, 20, 32, -.3, .1, 1, -.2, .6, 0]], elbows: [[-1, -.6, 0], [1, -.6, 0]] }),
+    hit: like(STILL, { hips: [-1, 50.4, -5], chest: [-.16, -.1, 0], head: [-.3, .1, .45], feet: [[-5, -7, 0, -.2, 0], [5, 3, 0, .2, 0]], hands: [[-16, -6, -2, .2, -1, .1, 1, 0, .1], [15, -8, 1, -.1, -1, .2, -1, 0, .1]] }),
+    runs: like(STILL, { chest: [.12, 0, 0], head: [-.1, 0, .35], hands: LEVEL, elbows: [[-1, -.6, 0], [1, -.6, 0]] }),
+    // Face to the bars, and quite still.
+    caged: t => like(STILL, { hips: [0, 51, 3], chest: [.1, 0, 0], head: [.1, 0, .3 + .04 * sin(t * .9)], hands: [[-7, 15, 19, .2, .5, 1, .3, -.4, 0], [8, 17, 19, -.2, .5, 1, -.3, -.4, 0]], elbows: [[-1, -.7, -.2], [1, -.7, -.2]] }),
+    before: 'braced', sleeps: { head: [.5, 0, .3] },
+  }, ({ time, fright, hit }) => speaks(.5 * max(fright, hit), time));
+};
+
+export const STAFF_FIGURES: Readonly<Record<string, Build>> = { a2_patient: cured, hall_moth: prisoner, chair: researcher, office_chair: researcher, a2_head: gears };

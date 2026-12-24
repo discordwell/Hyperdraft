@@ -54,13 +54,13 @@ export function boot(foot: Piece, color: number): void {
 }
 
 /** A combat shirt: its body, two sleeves to the wrist, and a shell on each elbow. */
-export function shirt(him: Man, look: Look, { pads = true, broad = 1, loose = 1, collar = true }: { pads?: boolean; broad?: number; loose?: number; collar?: boolean } = {}): void {
+export function shirt(him: Man, look: Look, { pads = true, broad = 1, loose = 1, collar = true, torn = null }: { pads?: boolean; broad?: number; loose?: number; collar?: boolean; /** The arm whose sleeve is off at the elbow: 0 the one toward him, 1 the other. */ torn?: 0 | 1 | null } = {}): void {
   const b = broad * loose, w = loose * (.5 + .5 * broad);
   him.chest.shape(look.cloth, loft([[-3, 8.5 * b, 5.9 * w], [3, 8.5 * b, 6 * w], [9, 9.6 * b, 6.8 * w, .2], [15, 11.4 * b, 7.3 * w, .3], [19.6, 12.2 * broad, 6.6 * w, 0, 2.3], [22.6, 10 * broad, 5.2, -.4], [24.8, 5.6, 4.6, -.4], ...((collar ? [[27, 4.2, 4.4]] : [[25.6, 4.6, 4.2, -.4]]) as Ring[])], { round: 36, steps: 5, fold: folds(1, .8, [.12, .2, 1.1], [.75, .2, .5]) }), 0, 0, 0);
   sides.forEach((side, k) => {
     const arm = him.arms[k]!, fore = him.fores[k]!;
     arm.shape(look.cloth, loft([[3.9, 1.2, 1.4], [3, 3, 3.1], [1, 4 * w, 4.1 * w], [-2.4, 4.4 * w, 4.5 * w], [-6, 4.1 * w, 4.3 * w], [-11, 3.6 * w, 3.9 * w], [-16, 3.5 * w, 3.7 * w], [-18.4, 2, 2.2]], { round: 26, steps: 5, fold: folds(side + 7, .8, [.2, .16, .8], [.84, .2, 1.2]) }), 0, 0, 0);
-    fore.shape(look.cloth, loft([[1.8, 2.4, 2.5], [0, 3.6 * w, 3.7 * w], [-4, 3.6 * w, 3.6 * w], [-9, 2.9 * w, 3 * w], [-12.4, 2.5 * w, 2.7 * w], [-13.4, 2.5 * w, 2.7 * w]], { round: 24, steps: 5, fold: folds(side + 9, .7, [.1, .2, 1.2], [.75, .3, .7]) }), 0, 0, 0);
+    if (k !== torn) fore.shape(look.cloth, loft([[1.8, 2.4, 2.5], [0, 3.6 * w, 3.7 * w], [-4, 3.6 * w, 3.6 * w], [-9, 2.9 * w, 3 * w], [-12.4, 2.5 * w, 2.7 * w], [-13.4, 2.5 * w, 2.7 * w]], { round: 24, steps: 5, fold: folds(side + 9, .7, [.1, .2, 1.2], [.75, .3, .7]) }), 0, 0, 0);
     if (!pads) return;
     fore.shape(look.gear, block(5.4, 6.4, 1.8, .6, 4, 1.05).rotateY(PI), 0, .4, -3.9);
     fore.shape(look.web, loft([[-3, 3.95, 4], [-1.9, 3.95, 4]], { round: 18, steps: 1 }), 0, 0, 0);

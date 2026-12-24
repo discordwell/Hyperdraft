@@ -105,7 +105,7 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   },
   // Fox Captain (2026-12-24): 5, 9. He pushes 2, and 2 more for each one in the cage with him (mechanics/cage/foes/captain.ts),
   // so a small number here is the point. Nerve and hits are Site Security's size.
-  captain: { name: "Fox Captain", role: "regular", nerve: 14, push: 2, cls: "euclid", moves: [move("Sidearm", "gun", 5), move("Open Fire", "gun", 3, 3)], winds: ["Hand Up", "On My Mark"], long: true },
+  captain: { name: "Fox Captain", role: "regular", nerve: 14, push: 2, cls: "euclid", moves: [move("Sidearm", "gun", 5), move("Open Fire", "gun", 3, 3)], winds: ["Hand Up", "On My Mark"] },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */

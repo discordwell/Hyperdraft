@@ -153,100 +153,6 @@ function doctor(kit: Kit) {
   lower.ring(brass, 0, 17, 0, 7.3, .63, PI / 2);
 }
 
-// The SCP-049-2, one of the office staff, grey, with his eyes sewn shut. He stands straighter than anybody stands, his
-// arms at his sides, and does nothing till he strikes; then both arms come up level, and nothing else of him moves (2026-12-22).
-function patient(kit: Kit) {
-  const { body, joint, move } = kit;
-  const skin = 0xa2afb2, shade = 0x667482, shirt = 0xece8d9, pants = 0x403550;
-  const hair = 0x39262c, thread = coat(0x140e22, 0, 0), tie = 0xce3552, strap = 0x067779;
-  kit.turn(.46);
-  const chest = joint(body, 0, -13);
-  chest.shape(shirt, loft([[-4, 0, 0, 0, 0], [-1, 0, 1, 13, 10], [4, 0, 2, 16, 12],
-    [10, 0, 2, 15, 11], [19, 0, 0, 13, 10], [25, 0, 0, 16, 10], [29, 0, -1, 12, 8], [31, 0, 0, 0, 0]]), 0, 0, 0);
-  body.ball(pants, 0, -14, 0, 14, 8, 10);
-  body.shape(ink, new THREE.CylinderGeometry(14, 14, 4, 24).scale(1, 1, .81), 0, -13, 1);
-  body.box(steel, 0, -13, 12, 7, 4.4, 2);
-  body.box(ink, 0, -13, 13, 4.5, 2.6, 1);
-  chest.ball(skin, 0, 30, 1, 7, 10, 6);
-  const head = joint(chest, -2, 44, 5);
-  kit.face(head);
-  head.shape(skin, loft([[-17, -1, 5, 0, 0], [-16, -1, 5, 8, 8], [-13, -1, 4, 12, 10], [-7, 0, 2, 15, 13],
-    [1, 0, 0, 17.5, 15], [10, 0, 0, 17, 14], [15, 0, 0, 13, 11], [18, 0, 0, 0, 0]], 32), 0, 0, 0);
-  head.ball(hair, 0, 9, -4, 18, 11, 13);
-  head.ball(hair, 0, 14, 3, 15.4, 5.4, 11.4);
-  for (const s of sides) {
-    head.ball(skin, s * 16.2, -2.5, 1, 3.5, 4.6, 3.1);
-    head.ball(shade, s * 17, -2.4, 3.1, 1.7, 2.7, 1.5);
-    head.ball(hair, s * 15, 7, 0, 2.8, 6.7, 6.6, s * .1);
-    // Each lid is down over the eye and sewn to the cheek, in stitches a player can count.
-    const lid = joint(head, s * 7.2, -.4, 13.2);
-    lid.rotation.y = s * .35;
-    lid.ball(shade, 0, 0, -1.4, 6.3, 6, 2);
-    lid.ball(skin, 0, .8, -.4, 5.7, 4.9, 2.2);
-    lid.cord(thread, .75, [-5.4, -1.8, 1.4], [0, -3, 2.7], [5.4, -1.8, 1.4]);
-    for (let i = -2; i <= 2; i++) lid.ball(thread, i * 2.3, -2.7 + i * i * .22, 2.5 - i * i * .26, .82, 3.5, 1);
-  }
-  head.ball(skin, -.3, -4.6, 13.6, 2, 4.2, 3.2);
-  // His mouth is one line, shut.
-  head.cord(thread, .62, [-6, -11.4, 11.4], [0, -11.6, 13.8], [6, -11.4, 11.4]);
-
-  const necktie = joint(chest, 0, 22, 11);
-  necktie.box(tie, 0, 0, 0, 6.5, 5.5, 4, -.14);
-  necktie.shape(tie, loft([[-24, 0, 0, 0, 0], [-20, 0, 0, 3.9, 1.2], [-2, 0, 0, 1.7, 1.3], [0, 0, 0, 0, 0]], 10), 0, 0, 0);
-  for (const s of sides) {
-    chest.box(white, s * 5, 25, 9.4, 6.3, 9.6, 3, -s * .56);
-    chest.cord(strap, .91, [s * 7, 29, 2], [s * 8, 25, 10], [s * 5 + 4, 16, s < 0 ? 14 : 10], [9, 10, 13]);
-  }
-  const pass = joint(chest, 9, 10, 13);
-  pass.box(white, 0, -5.5, 0, 10.4, 11, 1.5);
-  pass.box(strap, 0, -2, .7, 10.5, 2.9, 1);
-  pass.ball(ink, -2, -6, 1, 1.45);
-  pass.box(ink, -2, -8, 1, 3.8, 2, 1);
-  for (const y of [-6, -8]) pass.box(shade, 2.1, y, 1, 3, .86, .55);
-
-  for (const s of sides) {
-    const arm = joint(chest, s * 14, 24, 3);
-    arm.ball(shirt, 0, 0, 0, 6.2, 6.4, 6.6);
-    arm.shape(shirt, loft([[0, 0, 0, 6, 6], [8, s * 4, 3, 5.7, 6], [13, s * 5, 4, 5.2, 5],
-      [16, s * 6, 4, 6.2, 6.2], [20, s * 6, 4, 5.8, 5.6], [20, s * 6, 4, 0, 0]]).rotateX(PI / 2), 0, 0, 0);
-    arm.shape(white, new THREE.CylinderGeometry(6, 6.4, 4, 18).rotateX(PI / 2), s * 6, -4, 19);
-    arm.shape(skin, new THREE.CylinderGeometry(3.5, 4.6, 19, 18).rotateX(PI / 2), s * 6, -4, 29);
-    if (s < 0) {
-      arm.shape(white, new THREE.CylinderGeometry(4.4, 4.4, 4, 16).rotateX(PI / 2), s * 6, -4, 35);
-      arm.ring(tie, s * 6, -4, 34, 4.35, .59);
-    } else {
-      arm.ring(thread, s * 6, -4, 29, 4.24, .68);
-      for (let i = 0; i < 8; i++) arm.ball(thread, s * 6 + 4.24 * cos(i * PI / 4), -4 + 4.24 * sin(i * PI / 4), 29, .73, .73, 2.4);
-    }
-    const palm = kit.hand(arm, [s * 6, -4, 39], .65, skin, s);
-    const leg = joint(body, s * 6, -15);
-    leg.shape(pants, loft([[-26, 3 * s, 1, 0, 0], [-26, 3 * s, 1, 6.2, 6.4], [-22, 3 * s, 2, 6, 6],
-      [-14, s * 2, 6, 5.8, 6.8], [-9, s, 4, 6.1, 7], [0, 0, 0, 7, 7], [4, 0, 0, 5, 5]]), 0, 0, 0);
-    const foot = joint(leg, 3 * s, -27, 1);
-    foot.shape(thread, turn([0, -7], [6.7, -7], [7.8, -6.4], [7.8, -4], [7, -3.5], [0, -3.5])
-      .scale(1, 1, 1.81), 0, 0, 4);
-    foot.ball(ink, 0, -2, 5, 7.4, 4.7, 13);
-    foot.ball(ink, 0, .5, 0, 7, 6, 8);
-    for (const z of [6, 9]) foot.box(shade, 0, 2.5, z, 8, 1.4, 1.3);
-    move((t, a, h) => {
-      // Before a blow both his arms are up over his head; else they hang, and a blow of his brings them up level.
-      const up = kit.stands('cocks', t), hang = (1 - up) * (1 - a);
-      arm.rotation.set(1.5 * hang - 1.75 * up * (1 - a) - .12 * a - .5 * h * hang, s * .45 * up - a * .1, s * .06);
-      palm.rotation.set(1.57 - .1 * up, 0, 0);
-      leg.rotation.x = -s * .24 * a;
-      leg.position.y = -16;
-    });
-  }
-  move((t, a, h) => {
-    chest.rotation.x = .1 * a - .24 * h;
-    chest.scale.y = 1 + .006 * sin(t * .9);
-    // Once in a while his head goes a little over to one side, and stays there, and comes back.
-    head.rotation.z = -.3 * Math.min(1, Math.max(0, 1.6 * sin(t * .55) - .5)) * (1 - a) - .2 * h;
-    pass.rotation.set(-.5 * a - .72 * h, .19, 0);
-    necktie.rotation.set(-.4 * a - .3 * h, 0, 0);
-  });
-}
-
 // SCP-106, the Old Man. His grin rides the tide of the rot. He dives through it and
 // reaches out of two fresher holes, and a blow sends his loose face sliding down his skull.
 function oldMan(kit: Kit) {
@@ -671,7 +577,6 @@ function clockworks(kit: Kit) {
 /** By kind, the key behind `enemy/` and `beast_`. */
 export const ACT_TWO_ELITES: Readonly<Record<string, Build>> = {
   a2_scp_049: doctor,
-  a2_patient: patient,
   a2_scp_106: oldMan,
   a2_scp_914: clockworks,
 };

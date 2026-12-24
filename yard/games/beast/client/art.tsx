@@ -651,7 +651,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a2_scp_3199: [1.1, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
     beast_a2_scp_914: [1.14, PALETTE.lemon, PALETTE.steelDark, PALETTE.paper],
     beast_a2_scp_049: [0.94, PALETTE.night, PALETTE.ink, PALETTE.creamLight],
-    beast_a2_patient: [0.72, PALETTE.steel, PALETTE.grey, PALETTE.paper],
+    beast_a2_patient: [0.92, PALETTE.steel, PALETTE.grey, PALETTE.paper],
     beast_a2_scp_106: [0.76, PALETTE.ink, PALETTE.night, PALETTE.steel],
     beast_a3_scp_079: [0.91, PALETTE.creamLight, PALETTE.steelDark, PALETTE.pool],
     beast_a3_scp_035: [0.95, PALETTE.paper, PALETTE.steel, PALETTE.ink],
