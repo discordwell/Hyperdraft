@@ -361,9 +361,9 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
  * was taken and what it does in his fight (delve-merge, 2026-12-20: the lane drew it as a row of words over the cards,
  * where a phone's cards have no height to give).
  */
-export function PhoneKitTaken(props: { readonly flag: string }) {
+export function PhoneKitTaken(props: { readonly flag: string; readonly o: DelveObs }) {
   const name = KIT_FLAGS.find((f) => f.id === props.flag)?.name ?? props.flag;
-  const words = { title: `You took ${name.replace(/^The /, "the ")}.`, line: kitDoes(props.flag) };
+  const words = { title: `You took ${name.replace(/^The /, "the ")}.`, line: kitDoes(props.flag, props.o) };
   const tip = useTip(words, { acts: false });
   return (
     <span {...tip} data-kit-taken={props.flag} role="img" aria-label={`${words.title} ${words.line}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
@@ -403,7 +403,7 @@ export function PhoneReward(props: Props) {
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
     ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px"),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
-    ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} />] : []),
+    ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} o={o} />] : []),
   ];
   // Who waits with the act's boss (2026-12-22), where dig on does not show him.
   const waits = kind === "fight" && o.face === undefined ? o.atBoss : undefined;

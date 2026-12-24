@@ -952,7 +952,7 @@ describe("a keepsake offered", () => {
     expect(page).toContain(`data-kit-taken="${KIT.dew}"`);
     expect(page).toContain(`data-art="relic/${KIT.dew}"`);
     expect(page).toContain(html("You took the menders' bucket."));
-    expect(page).toContain(html(KIT_DOES.dew));
+    expect(page).toContain(html(KIT_DOES.dew[engine.observe(at).king!.way]));
     for (const flag of Object.values(KIT)) {
       const words = wordsAtRest(pageOf(storeOf({ ...s, inner: { ...inner, run: { ...inner.run, flags: [...s.inner.run.flags, flag] } } })));
       expect(words.length, `${flag}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.reward!);

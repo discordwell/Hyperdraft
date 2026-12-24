@@ -677,7 +677,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const tags = tagsWith(markup, { "data-kit-taken": KIT.dew });
       expect(tags.length, at(size)).toBe(1);
       expect(tags[0]).toContain(html("You took the menders' bucket."));
-      expect(tags[0]).toContain(html(KIT_DOES.dew));
+      expect(tags[0]).toContain(html(KIT_DOES.dew[client.engine.observe(won).king!.way]));
       expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
     }
     expect(PHONE_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
