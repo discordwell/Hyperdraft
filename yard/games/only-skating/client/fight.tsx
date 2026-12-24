@@ -46,7 +46,7 @@ import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
-import { againLine, shareSign, wornFx } from "../mechanics/line/stale.ts";
+import { againLine, wornFx } from "../mechanics/line/stale.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import type { Lifts } from "./hand-on.ts";
@@ -76,12 +76,13 @@ import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { CarriedCard } from "./carried.tsx";
+import { Leap } from "./leap.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers, goesOut } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, liveThings, wakes, wouldDo } from "./spot-board.tsx";
-import { PlaceSign, besideSign, costOf, saidOn, signFoot } from "./spot-sign.tsx";
+import { PlaceSign, besideSign, costOf, onSign, saidOn, signFoot } from "./spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
@@ -92,14 +93,14 @@ import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING } from "./line.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
-import { scoringNothing } from "./signs.tsx";
+import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
 import { Asks, Owes, debtOn } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { litTricks, costWith, doesNothing, endThen, landsWith, ridden, turnsTo, staysOut, useOnEach, useOnHer, useWould } from "./would.ts";
+import { litTricks, costWith, doesNothing, endThen, landsWith, ridden, turnsTo, staysOut, useLeaps, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
@@ -456,7 +457,7 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The same trick again in one line, by how much of itself it counts for (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
+ * it costs her. The same trick again in one line, once it counts for nothing (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
  * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
@@ -482,8 +483,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
   const falls = d === null ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return falls;
-  const share = mech.line.worn[String(h.uid)];
-  if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
+  if (mech.line.worn[String(h.uid)] === 0) return { glyph: "stale", says: NOTHING, line: againOf(h, mech)! };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
@@ -494,13 +494,20 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." } : null;
 }
 
-/** A card's face as its stamp has it: one that would score nothing says so where its points are. */
-export const stamped = (face: CardFace, stamp: Stamp | null): CardFace => (stamp?.says === NOTHING ? redrawn(face, scoringNothing(face)) : face);
+/** Why a card of her hand counts for less than the whole of itself: she has done it already. Null for one that is fresh. */
+export function againOf(h: Pick<HandCard, "uid">, mech: FightMech | null): string | null {
+  const uid = String(h.uid), share = mech?.line.worn[uid];
+  return share === undefined ? null : againLine(share, mech!.line.wornBefore.includes(uid) ? "line" : "turn");
+}
 
-/** What is said of a card of her hand under the pointer: what its stamp means, and what raises its points now. */
+/** A card's face as its stamp has it: one that would score nothing says so where its points are, and those of one that counts for less (`again`, `againOf`) are paler. */
+export const stamped = (face: CardFace, stamp: Stamp | null, again: string | null = null): CardFace => (stamp?.says === NOTHING ? redrawn(face, scoringNothing(face)) : again !== null ? redrawn(face, countingLess(face, again)) : face);
+
+/** What is said of a card of her hand under the pointer: what its stamp means, why it counts for less, and what raises its points now. */
 export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): string | undefined {
   const now = mech?.line.brings[String(h.uid)];
-  const says = [stamp?.line, stamp?.says === NOTHING || now?.times === 0 ? null : now?.from].filter((x) => x != null && x !== "");
+  const again = againOf(h, mech);
+  const says = [stamp?.line, again === stamp?.line ? null : again, stamp?.says === NOTHING || now?.times === 0 ? null : now?.from].filter((x) => x != null && x !== "");
   return says.length === 0 ? undefined : says.join(" ");
 }
 
@@ -686,7 +693,7 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
 export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; /** What a card held for one of them would do on each, and the place of the one it is over. */ readonly held?: { readonly each: ReadonlyMap<string, Would>; readonly on: string | null } }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, costOf(trick?.sign.marks ?? []));
+  const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, costOf((trick?.sign.marks ?? []).filter(onSign)));
   // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;
@@ -743,7 +750,7 @@ export function Fight(props: Props) {
   const onWhom = dragged !== null ? over : overFoe === null ? null : DROP.foe(overFoe);
   // Over the Wood Chipper nothing of it is played.
   const feeding = dragged !== null ? over === DROP.chipper : m.aim !== null && asksFeed;
-  const { would, said } = useWould(m, feeding ? null : looksAt, onWhom), onEach = useOnEach(m, dragged ?? m.aim), foreseen = useOnHer(m, feeding ? looksAt : null);
+  const { would, said } = useWould(m, feeding ? null : looksAt, onWhom), leaps = useLeaps(m, feeding ? null : looksAt, onWhom), onEach = useOnEach(m, dragged ?? m.aim), foreseen = useOnHer(m, feeding ? looksAt : null);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const store = useStore(), deal = store.deal(), toRead = asksToRead(store.lesson());
@@ -858,7 +865,7 @@ export function Fight(props: Props) {
   /** What a card of hers shows, in the hand and carried alike: its cost and its numbers as they are now. */
   const shows = (h: HandCard) => {
     const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, heldUid === h.uid);
-    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp) };
+    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const gets = getsNext(o, held.hand, heldUid, looked, m.shell.replayKind === "own");
@@ -1040,6 +1047,7 @@ export function Fight(props: Props) {
             const face = (
               <>
                 {slim ? <HandSlim {...card} inSight={p.inSight} counts={mech?.line.worn[String(h.uid)]} /> : <HandFace {...card} upright={large} counts={mech?.line.worn[String(h.uid)]} />}
+                <Leap kinds={leaps.get(h.uid) ?? []} w={card.w} inSight={slim ? p.inSight : undefined} top={cardTop(SLOT_MOST.h, drawn.cost, large)} cut={pinnedOf(drawn.pinned ?? "").symbols} />
                 {stamp !== null && (slim ? <HandStamp stamp={stamp} brief left={3} top={cardTop(SLOT_MOST.h, drawn.cost) + 4} /> : <HandStamp stamp={stamp} left={4} top={stampTop(SLOT_MOST.h, drawn.cost, large)} />)}
               </>
             );

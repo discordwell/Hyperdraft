@@ -282,7 +282,7 @@ A part that only does something beside something else you have is not offered to
 | **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | any boss | The hand is a pocket, and it fills. The first one is full already. |  |
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
-| **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
+| **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. Your multiplier stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
 | **Dumpster Key** | uncommon | When you skip a card, you can throw one of yours away for 30 coin. | the run list | For this run a page with nothing on it is still worth walking to, and coin has a second use. |  |
 | **Pay to Play** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
 | **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |

@@ -514,7 +514,11 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
   // Whoever's head is under the signs at the corner and who is next in beside them, or under the place's own.
   const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? Math.max(foot, kept > 0 ? NEXT_FOOT * unitOf(box) : 0) : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
   const bare = new Set(foes.filter((f) => bareHead(f.enemy)).map((f) => f.uid));
-  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
+  // Asked of everybody as he stands with his head all the way up, so that nobody is drawn at another size for ducking it or coming up on the end of a plank.
+  const up = foes.map(({ head: _, ...f }) => f);
+  let low: ReadonlySet<number> = new Set();
+  clearOfSigns(up, (now) => deskLaid(box, up, place, (low = new Set(now))), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
+  return deskLaid(box, foes, place, low);
 };
 /** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
 export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);
@@ -1025,10 +1029,10 @@ export function statusChips(s: Statuses): StatusChip[] {
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
 
 /** What the undercity's people are doing to her, as marks of hers (line/habits.ts `managementNow`). */
-export function managementChips(v: ManagementView): MarkOn[] {
+export function managementChips(v: ManagementView, /** The place's own sign counts her tricks up to it. */ counted = false): MarkOn[] {
   return [
     ...(v.worms > 0 ? [{ glyph: "spin", title: "Worms", n: v.worms, minus: true as const, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
-    ...(v.hush === null ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
+    ...(v.hush === null || counted ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
     ...(v.long === null ? [] : [{ glyph: "trick", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
   ];
 }
@@ -1046,7 +1050,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
     ...(m.heckled ? [on("heckled", `A trick of the same kind as the one before it scores nothing this turn.${mech.line.stale === null ? "" : ` Your last was a ${KIND_WORD[mech.line.stale].one}.`}`)] : []),
     ...(m.lifted.length === 0 ? [] : [{ glyph: "shorthanded", n: m.lifted.length, tip: `${andList([...new Set(m.lifted)].map((uid) => nameIn(enc, uid)))} took ${m.lifted.length === 1 ? "a card" : `${m.lifted.length} cards`}: you drew ${m.lifted.length} fewer this turn.` }]),
-    ...managementChips(mech.line.management),
+    ...managementChips(mech.line.management, mech.line.spot.trick?.key === "a1-under-hush"),
   ];
 }
 
@@ -1296,13 +1300,15 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collectors?.reduce((n, c) => n + (c.foe === (e.uid as number) ? c.n : 0), 0) ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
-  // What he will do in place of his hit if she rides on now, by the ride's own copy, beside that hit: a man she stops goes for the Pay Wagon.
-  const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
-  if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
+  // Each of the Pay Wagon's men comes for his pay and for nothing else: that it is coin too is in the words of his hit, and no sign on every one of them.
+  const blow = (c: IntentChip): IntentChip => (c.glyph === "hit_coin" && has(e, "back_pay") ? { ...c, glyph: "hit" } : c);
+  // Her Block stops all of his hit, so that he does something else: its sign stands beside the hit.
+  const sign = over !== undefined ? over.sign : (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.filter((s) => s.foe === (e.uid as number)).map((is) => ({ is, pale: false }))[0];
+  if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [blow(chipOf(p, i, e, over, spare))] : [])), { glyph: sign.is.does, n: null, times: 1, tip: sign.is.says, ...(sign.pale ? { later: true as const } : {}) }], unread: false };
   // Nobody is hurt yet, and with a line up somebody may be before he gets to it: what he then takes back of it is said with the rest of the move.
   const heals = i.parts.some((p) => (p.part === "mend" || p.part === "heal") && givesNothing(p)) && ((enc.mech as Partial<FightMech> | undefined)?.line?.cards.length ?? 0) > 0 ? mendsBy(e, i.name)?.say.replace(/\.$/, ", if hurt by then.") : undefined;
   const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => {
-    const his = callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
+    const his = callsNobody(p) ? [] : [blow(chipOf(p, i, e, over, spare))].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
     return next === null ? his : grows!.soon ? [...his, next] : his.map((c) => ({ ...c, tip: `${c.tip} ${next.tip}` }));
   })];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
