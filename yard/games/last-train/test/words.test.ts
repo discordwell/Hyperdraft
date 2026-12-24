@@ -420,11 +420,11 @@ describe("what the player sees of the train", () => {
   });
 
   // Regression (a stranger's look, 2026-12-24): a card laid where a foe then climbed on was said to activate as the turn ends.
-  it("a card laid this turn with a foe on it sits out too, and can still be taken back", () => {
+  it("a card laid this turn with a foe on it sits out too, and stays", () => {
     const s: TrainState = { ...state(), drag: 0, boarders: { "3": 99 }, laid: [{ card: 14, flatcar: 3 }] as unknown as TrainState["laid"] };
     const v = trainObserve(game, s, cards);
     expect((v as unknown as TrainView).flatcars.map((f) => f.sits)).toEqual([null, null, "boarder", null]);
-    expect(trainNarrate(v, {} as never).find((x) => x.includes("Carriage 3"))).toBe("  Carriage 3: Brace (bone), coupled this turn: until your turn ends you can take it back. Sits out: a foe stands on it.");
+    expect(trainNarrate(v, {} as never).find((x) => x.includes("Carriage 3"))).toBe("  Carriage 3: Brace (bone), coupled this turn: it stays, for a foe stands on it. Sits out: a foe stands on it.");
   });
 
   it("a carriage with cows aboard says the numbers it will deal and gain, and an alight one how long it has", () => {

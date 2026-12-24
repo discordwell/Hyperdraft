@@ -158,8 +158,8 @@ describe("the Devil's hat on the page", () => {
     expect(turn.train.flatcars.map((f) => [f.boarded, f.laid !== null, f.sits, f.chip])[0]).toEqual([true, true, "boarder", "Sits out: a foe stands on it."]);
     expect(turn.end!.cars.filter((c) => c.flatcar === 1)).toEqual([]);
     for (const box of [desk, phone]) expect(markupOf(stands, box)).toContain('data-sits-out="1"');
-    // Taken back, there is nothing on it to sit out.
-    expect(client.engine.observe(press(stands, (k) => k.startsWith("lift:"))).fight!.train.flatcars[0]!.sits).toBeNull();
+    // It is under his feet: it can't be taken back.
+    expect(client.engine.legal(client.engine.observe(stands)).filter((l) => String(l.key).startsWith("lift:"))).toEqual([]);
   });
 
   // Regression (the same look): on a phone his badge lay on the right end of his plate, over what the turn leaves him.
