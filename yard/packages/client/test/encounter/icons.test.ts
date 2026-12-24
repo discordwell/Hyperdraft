@@ -69,7 +69,7 @@ describe("a fight's page", () => {
     }
   });
 
-  it.each(PAGES)("wears a padlock by the health of whoever no blow can reach yet, on %s", (_, frame) => {
+  it.each(PAGES)("wears the eye that is on her by the health of whoever no blow can reach yet, on %s", (_, frame) => {
     // A player's first half hour, 2026-12-23: "Hear June's story first" was read as a step that is shut, and his best blow was meant for her.
     const lock = /<span[^>]*data-lock[^>]*>/.exec(render(begun("night_court"), frame))?.[0];
     expect(lock).toContain("data-tip");

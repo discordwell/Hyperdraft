@@ -173,6 +173,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
+      if (ctx.his !== undefined && c.status === "grit" && unit?.unit === "player") return idiv(ctx.his.grit, c.every ?? 1);
       return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
     case "stepsLeft":

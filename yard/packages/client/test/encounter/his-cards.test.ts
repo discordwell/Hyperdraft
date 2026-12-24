@@ -8,7 +8,7 @@ import type { CardUid, EncounterView, GameEvent, GameState, LogEntry } from "@ya
 import { endTurnPlan, legalActions, observe, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { intentChips } from "../../src/encounter/chips.ts";
-import { faceUpAt, laidOut } from "../../src/encounter/FaceUp.tsx";
+import { faceUpAt, laidBy, laidOut } from "../../src/encounter/FaceUp.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -17,8 +17,8 @@ import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, render } from "./helpers.ts";
 
 const HIM = "the_other_mr_sloane";
-/** Cards that hit, that cover, that do both or neither, that look at the pile or put something on it, and that count who is about to attack. */
-const DECK = ["haymaker", "duck", "sleeve_card", "case_file", "jab", "second_look", "keep_an_eye_out", "palm_a_card", "legman", "caught_red_handed", "mutual_friend"];
+/** Cards that hit, that cover, that do both or neither, that look at the pile or put something on it, that count who is about to attack, and that hit three times or give you Grit. */
+const DECK = ["haymaker", "duck", "sleeve_card", "case_file", "jab", "second_look", "keep_an_eye_out", "palm_a_card", "legman", "caught_red_handed", "mutual_friend", "flurry", "bad_temper"];
 
 const viewOf = (s: GameState): EncounterView => {
   const { screen } = observe(noir, s);
@@ -40,7 +40,7 @@ function both(s: GameState, payload: string): { readonly shown: unknown; readonl
   const sum = (of: (e: GameEvent) => number) => his.reduce((k, x) => k + of(x.e), 0);
   return {
     sure: plan.unknown.length === 0,
-    shown: { cards: him?.plays ?? [], hits: n("fist"), covers: n("shield"), lost: over ? 0 : plan.lost },
+    shown: { cards: laidBy(plan).map((c) => c.uid), hits: laidBy(plan).reduce((k, c) => k + c.hits, 0) === n("fist") ? n("fist") : "his number is not that of his cards", covers: n("shield"), lost: over ? 0 : plan.lost },
     comes: {
       cards: his.flatMap(({ e }) => (e.e === "cardMoved" && e.from === "window" && e.to === "discard" ? [e.card] : [])),
       hits: sum((e) => (e.e === "hit" && e.target.unit === "player" ? e.amount : 0)),
@@ -96,15 +96,25 @@ describe("the cards he will play at you", () => {
     await assets();
     const next = step(noir, firstTurnState(noir, HIM, { hard: true, cards: DECK }), { t: "endTurn", payload: "" as never });
     if (!next.ok) throw new Error("no second turn");
-    const { store } = testStore();
+    const { store, clock } = testStore();
     store.load(new Session(noir, next.state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     store.timeline.finish();
-    const plays = endTurnPlan(noir, next.state, "")!.actors[0]!.plays!;
+    const plan = endTurnPlan(noir, next.state, "")!, plays = plan.actors[0]!.plays!;
     expect(plays).toHaveLength(3);
     expect(render(store).match(/data-face-up="/g)).toHaveLength(3);
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), noir.content)!;
     expect(laidOut(m)).toEqual(plays);
+    // Each says what it does in his hands, and together they are what comes.
+    const does = laidBy(plan);
+    expect([does.map((d) => d.uid), does.reduce((n, d) => n + d.hits, 0)]).toEqual([plays, plan.total]);
+    expect(render(store).match(/data-does="/g)).toHaveLength(3);
+    // While the turn ends they lie there as they did, until he plays each.
+    store.setSettings({ speed: "normal" });
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    clock.advance(60);
+    expect(store.timeline.busy()).toBe(true);
+    expect(render(store).match(/data-does="/g)).toHaveLength(3);
     // Held for the turn, he plays none, whatever lies on top.
-    expect(faceUpAt({ ...m, laid: [] as readonly CardUid[] })).toEqual([]);
+    expect(faceUpAt({ ...m, laid: [] })).toEqual([]);
   });
 });

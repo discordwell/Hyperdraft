@@ -228,7 +228,7 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         <span className="display spot" data-choice-title="true" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
           SCRY
         </span>
-        {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
+        {p.window.length > 0 && <Count sym="window" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ page: "t:scry", title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
         <Fact sym="swap" tone="paper" size={24} data={{ "choice-line": "true" }} tip={ORDER} />
         <span className="keycap" aria-hidden="true" style={{ position: "static" }}>
@@ -249,7 +249,7 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
 }
 
 /** A symbol and its number, its words in a tooltip. */
-function Count(props: { readonly sym: "eye" | "deck"; readonly n: number; readonly spot?: boolean; readonly tip: TipWords; readonly data: string }) {
+function Count(props: { readonly sym: "window" | "deck"; readonly n: number; readonly spot?: boolean; readonly tip: TipWords; readonly data: string }) {
   const tip = useTip(props.tip);
   const pad = useTapPad(true);
   return (
@@ -311,7 +311,7 @@ function Slot(props: {
     <div className={props.turns === null ? undefined : "enc-scry-new"} data-scry-card={props.c.uid} data-scry-pos={props.n} data-new={props.isNew ? "true" : undefined} data-picked={props.picked ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge, visibility: props.lifted ? "hidden" : "visible", ...(props.turns === null ? {} : ({ "--from": `${props.from - r.x}px`, "--nth": props.turns } as object)) }}>
       <span {...tip} data-scry-badge={props.n} style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 7px", borderRadius: 12, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.isNew ? { background: "var(--spot)", color: "var(--on-spot)" } : { background: "var(--paper)", color: "var(--on-paper)" }) }}>
         {props.n}
-        {!props.isNew && <Sym name="eye" size={14} />}
+        {!props.isNew && <Sym name="window" size={14} />}
         {pad.node}
       </span>
       {/* A tap picks or places the card, wherever on its face it lands (Tip.tsx `actsOf`): its symbols' words open on a hold. */}
