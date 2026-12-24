@@ -183,11 +183,6 @@ class Player:
         for other in ways:
             if other not in tries and D.check_attack(g, other) is None:
                 tries.append(other)
-        if self.level.get("wide", 0) & 2:
-            for i in able:
-                other = tuple(k for k in able if (k in first) != (k == i))
-                if other not in tries and D.check_attack(g, other) is None:
-                    tries.append(other)
         best = self.choose(g, mind, [("attack", t) for t in tries], 0.1, "attack")
         look, late = self.level.get("ahead"), self.late(mind)
 
@@ -205,8 +200,8 @@ class Player:
             fewer = first[:n] + first[n + 1:]
             if fewer not in tries and D.check_blocks(g, fewer) is None:
                 tries.append(fewer)
-        if self.level.get("wide", 0) & 1:
-            tries += mind.others(tries)
+        if not self.level.get("near"):
+            tries += [more for more in mind.others(first) if more not in tries]
         return self.choose(g, mind, [("block", t) for t in tries], 0.1, "block")
 
 

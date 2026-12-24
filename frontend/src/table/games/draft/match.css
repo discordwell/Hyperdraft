@@ -124,7 +124,7 @@
 
 /* each sign in the middle of a sentence: the wiki (`manual.tsx`) */
 .dc-told { --mx-ink: #14243c; --mx-paper: #fff9ec; --mx-cloth: #aeb0dc; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--mx-ink); font: 700 18px/1 var(--t-font); white-space: nowrap; }
-.wiki-signs .dc-told { margin: 0; }
+.t-wiki .dc-told { margin: 0; }
 .dc-told-sign { width: 26px; height: 26px; border-radius: 50%; background: var(--mx-ink); color: #fff5dc; } .dc-told-sign svg { width: 72%; height: 72%; }
 .dc-told-die .dr-die { width: 44px; filter: none; } .dc-told-die .dr-die > b { font: 800 19px/1 var(--t-font); -webkit-text-stroke: 3px var(--rim); paint-order: stroke fill; }
 .dc-told-later { gap: 3px; padding: 2px 6px; border-radius: 6px; background: #1c6470; color: #ff9a86; font-size: 20px; } .dc-told-later[data-way=up] { color: #7fe0a8; } .dc-told-later::before { content: ''; width: 11px; height: 13px; background: #fff5dc; clip-path: polygon(0 32%, 46% 32%, 46% 0, 100% 50%, 46% 100%, 46% 68%, 0 68%); } .dc-told-later svg { width: 21px; height: 21px; }

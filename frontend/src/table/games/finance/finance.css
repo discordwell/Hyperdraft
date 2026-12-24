@@ -391,9 +391,8 @@ button.fi-pin { cursor: pointer; }
 .fi-owing .fi-credit { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); }
 
 /* ---- the wiki: a balloon is shown whole, against its sky */
-[data-game=finance] .wiki-art { object-fit: contain; object-position: 50%; }
-[data-game=finance] :is(.wiki-card-art, .wiki-deck-art) { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
-[data-game=finance] .wiki-deck-art { border-radius: 10px; }
+[data-game=finance] .gw-art img { object-fit: contain; object-position: 50%; }
+[data-game=finance] .gw-art { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
 
 /* A card they play is held up on their side, not over your Capital. */
 @media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; translate: 0 -54%; } }

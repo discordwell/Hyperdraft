@@ -5,6 +5,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { isAside } from '../aside';
 import { useMaybePlay } from '../here';
 import { keepTabInside } from '../../components/draft/focus';
 import { say } from '../audio';
@@ -51,7 +52,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
     const before = document.activeElement as HTMLElement | null;
     own.current?.querySelector<HTMLElement>('[autofocus], .t-close')?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || live.current.reading) return; // first the card held up over it is put away
+      if (e.key !== 'Escape' || live.current.reading || isAside()) return; // first the card held up over it is put away
       e.stopImmediatePropagation();
       say('back');
       live.current.close();
