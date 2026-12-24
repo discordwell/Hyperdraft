@@ -28,7 +28,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const BOX = "the_one_thats_nailed_shut";
 const NAILS = 2;
 const measure = onHard([attack({ ...HITS_ON_HARD, ...putDown })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
-/** On Hard he has your best card in it as he nails it the first time, and it comes back when the box is open. */
+/** On Hard the best card you begin that turn with goes in it as he nails it the first time, and comes back when the box is open. */
 const nails = onHard([asksMore(NAILS, BOX), { op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
 const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
 
