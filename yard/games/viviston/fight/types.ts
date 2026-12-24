@@ -207,7 +207,7 @@ export type State = {
   letBy: readonly string[];
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
-  /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.foes` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */
+  /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.row` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */
   comes?: readonly Coming[];
   /** What each kind of ship has cost her in this fight, in blood: its blows, what its wounds bled, its burns. A fight saved before 24 December 2026 has none. */
   cost?: Readonly<Record<string, number>>;

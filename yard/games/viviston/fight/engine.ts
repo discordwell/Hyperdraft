@@ -24,6 +24,8 @@ export const RULES = {
   least: 2,
   /** Foes at once. */
   foes: 6,
+  /** So many of those that wait behind the row can be there at once; their places are counted from here on (asked for so, 2026-12-24). */
+  row: 8,
   /** Hooks that one act may set off. */
   fuse: 600,
   /** What was done at the last stop: shots on the first turn, and places. */
@@ -770,9 +772,9 @@ export class Fight implements C {
     const k = this.k.foes.get(kind);
     if (!k) throw new Error(`no foe "${kind}"`);
     // Whoever waits behind the row has no place kept in it.
-    const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.foes);
-    if (s.foes.length + comes.length >= RULES.foes) return undefined;
-    let slot = kept === undefined || kept >= RULES.foes ? 0 : kept;
+    const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.row), behind = kept !== undefined && kept >= RULES.row;
+    if (s.foes.length + comes.length >= (behind ? RULES.row : RULES.foes)) return undefined;
+    let slot = kept === undefined || behind ? 0 : kept;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, fullHull(k, s.hulls ?? 1) + (blood ?? 0));
     if (blood !== undefined) f.memo = { blood };
@@ -2400,7 +2402,7 @@ export class Fight implements C {
   begin(foes: readonly string[], arrives: readonly Arrives[] = NONE, back: readonly ComesBack[] = NONE): void {
     this.s.deck = this.shuffle(this.s.deck);
     // Who comes later has its place from the start, and nobody else gets it. Where there are more of them than the row has places, they wait behind it.
-    const behind = foes.length > RULES.foes ? RULES.foes : 0;
+    const behind = foes.length > RULES.foes ? RULES.row : 0;
     if (arrives.length > 0) this.s.comes = arrives.map(({ foe, turn }) => ({ kind: foes[foe] as string, in: turn - 1, slot: behind + foe }));
     if (back.length > 0) this.s.comes = back.map((x, i) => ({ ...x, in: 0, slot: foes.length + i, sent: true }));
     for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);

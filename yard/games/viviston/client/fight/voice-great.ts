@@ -10,8 +10,8 @@ import type { Ev, Fight, Foe } from "./seam.ts";
 
 /** What happens to several within this of each other happens to them at once. ms */
 const ATONCE = 700;
-/** The first three of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
-const PARTS = 240;
+/** The first four of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
+const PARTS = 200;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
 const SPLITS = 700;
 /** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
@@ -71,7 +71,7 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const muster = (e: Ev): boolean => {
     if (e.t === "enter" && e.kind === "muster") { sound.loose(nth("loose")); return true; }
     // As it comes it is one ship, until the first three fall off it.
-    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2]) sound.loose(i, { after: i * PARTS }); return true; }
+    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2, 3]) sound.loose(i, { after: i * PARTS }); return true; }
     // The last of the twelve has an end of its own (bosses.ts).
     if (e.t !== "break" || e.why !== undefined || !is(e.id, "muster")) return false;
     sound.one(small); return true;
