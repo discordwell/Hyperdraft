@@ -14,6 +14,8 @@ const game = { ...made, content: { ...made.content, tuning: shipped.content.tuni
 const open = (kase: string, difficulty: "hard" | "regular", card = "one_lips"): GameState =>
   edit(start(game, { case: kase, deck: Array<string>(40).fill(card), difficulty }), (x) => { x.run.hp = x.run.maxHp = 500; });
 const asks = (s: GameState, key: string): number => { const g = progressSteps(enc(s).progress).find((x) => x.key === key)!.def.goals.find((x) => x.goal === "symbols")!; return g.goal === "symbols" ? g.count : 0; };
+/** What Amos Crale says he hits for. */
+const shownHit = (s: GameState): number | undefined => { const v = observe(game, s).screen; const p = v.view === "encounter" ? v.enemies.find((e) => e.enemy === "amos_crale")?.intent?.parts[0] : undefined; return p?.part === "hit" ? p.perHit : undefined; };
 /** Makes this card of the deck another. */
 const print = (x: GameState, uid: number, card: string): void => { (x.run.deck as unknown as Record<number, { card: string }>)[uid]!.card = card; };
 const of = (s: GameState, enemy: string) => enc(s).enemies.find((e) => e.enemy === enemy)!;
@@ -96,7 +98,7 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
   });
 });
 
-describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsUp.soonWithout`)", () => {
+describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsUp.soon`)", () => {
   const upIn = (s: GameState): number | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.down ?? []).map((d) => d.up - v.turn)[0] : undefined; };
   /** The fight with this one of it one blow from the floor, and these of it gone. */
   const felled = (kase: string, difficulty: "hard" | "regular", who: string, gone: string): GameState => {
@@ -108,18 +110,93 @@ describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsU
     const up = end(game, felled("the_quiet_house", "hard", "matron_pruce", "ward_sleeper"));
     expect([of(up, "matron_pruce") !== undefined, enc(up).turn]).toEqual([true, 2]);
   });
+
+  describe("is Amos Crale while a Pallbearer stands", () => {
+    const sign = (s: GameState) => { const v = observe(game, s).screen; return v.view === "encounter" ? v.enemies.find((e) => e.enemy === "amos_crale")?.traits?.find((t) => t.id === "gets_up") : undefined; };
+    /** The turn he is on his feet again after a fall on this one, played on from there. */
+    const stands = (s: GameState): number => { const from = enc(s).turn; let x = s; for (let n = 0; n < 6 && of(x, "amos_crale") === undefined; n++) x = end(game, x); return enc(x).turn - from; };
+    const one = (difficulty: "hard" | "regular", gone: string): readonly [GameState, GameState] => {
+      const s = edit(open("the_undertaker", difficulty), (x) => { print(x, 1, "one_blow"); enc(x).enemies.find((e) => e.enemy === "amos_crale")!.hp = 1; enc(x).enemies = enc(x).enemies.filter((e) => e.enemy !== gone); });
+      return [s, act(game, setHand(s, [1]), { t: "play", card: 1 as CardUid, target: of(s, "amos_crale").uid }).state];
+    };
+
+    it("and what the sign on him said before, what it says over him as he lies there and when he stands are one number", () => {
+      const [before, down] = one("hard", "");
+      expect([sign(before)?.n, upIn(down), stands(down)]).toEqual([1, 1, 1]);
+      // He shows his blow a whole turn of yours before it lands.
+      const up = end(game, down);
+      expect([of(up, "amos_crale").intent?.action, up.run.hp]).toEqual(["takes_your_measure", down.run.hp]);
+    });
+
+    it("and falling while they act, of what he bleeds, he is up with your next turn as the sign said", () => {
+      const s = edit(open("the_undertaker", "hard"), (x) => { const him = of(x, "amos_crale"); him.hp = 1; him.statuses.bleeding = 5; });
+      const next = end(game, s), him = of(next, "amos_crale");
+      expect([sign(s)?.n, him.falls, enc(next).turn]).toEqual([1, 1, enc(s).turn + 1]);
+      expect(him.hp).toBeGreaterThan(1);
+    });
+
+    it("and with the sons beaten first he lies there, though another comes in while they act: that one lifts him a turn later, if you let him stand", () => {
+      const [before, down] = one("hard", "pallbearer");
+      expect([sign(before)?.n, upIn(down)]).toEqual([3, 3]);
+      const next = end(game, down);
+      expect([of(next, "amos_crale"), of(next, "pallbearer") !== undefined, upIn(next)]).toEqual([undefined, true, 1]);
+      const alone = edit(next, (x) => { enc(x).enemies = []; });
+      expect([upIn(alone), stands(next)]).toEqual([2, 1]);
+    });
+
+    it("and on Regular he keeps his own time, whoever stands", () => {
+      const [before, down] = one("regular", "");
+      expect([sign(before)?.n, upIn(down), stands(down)]).toEqual([undefined, 3, 3]);
+    });
+
+    it("and the register read, they go home and he lies there", () => {
+      const [, down] = one("hard", "");
+      const near = setHand(edit(down, (x) => { print(x, 2, "one_book"); progressSteps(enc(x).progress).find((st) => st.key === "the_register")!.placed = asks(x, "the_register") - 1; }), [2]);
+      const read = end(game, near, [2]);
+      expect([of(read, "pallbearer"), of(read, "amos_crale"), upIn(read)]).toEqual([undefined, undefined, 2]);
+      expect(stands(near) === 1 && stands(read) === 2).toBe(true);
+    });
+  });
+});
+
+describe("What Amos Crale hits for on Hard", () => {
+  it("is more for each of the sons you beat, and no more for those the register sends home", () => {
+    const s = end(game, open("the_undertaker", "hard", "one_book"));
+    const beat = edit(s, (x) => { print(x, 1, "one_blow"); for (const e of enc(x).enemies) if (e.enemy === "pallbearer") e.hp = 1; });
+    const son = of(beat, "pallbearer").uid;
+    const one = act(game, setHand(beat, [1]), { t: "play", card: 1 as CardUid, target: son }).state;
+    const alone = shownHit(s)!;
+    expect(shownHit(one)).toBeGreaterThan(alone);
+    const near = setHand(edit(s, (x) => { print(x, 2, "one_book"); progressSteps(enc(x).progress).find((st) => st.key === "the_register")!.placed = asks(x, "the_register") - 1; }), [2]);
+    const read = end(game, near, [2]);
+    expect([of(read, "pallbearer"), shownHit(read), near.run.hp - read.run.hp]).toEqual([undefined, alone, alone]);
+  });
 });
 
 describe("The Undertaker's box on Hard", () => {
-  it("gets your best card on turn 1, a card with a key stops it, and the box gives it back free when it opens", () => {
-    const best = Object.values(shipped.content.cards).find((c) => c.type === "skill" && c.rarity === "rare")!.id;
-    const s = edit(open("the_undertaker", "hard", "one_key"), (x) => { print(x, 40, best); }), him = of(s, "amos_crale");
+  const BOX = "the_one_thats_nailed_shut";
+  const RARE = Object.values(shipped.content.cards).find((c) => c.type === "skill" && c.rarity === "rare")!.id;
+  /** Turn 1 with your best card, a common one and a key in your hand. */
+  const nailing = (): GameState => setHand(edit(open("the_undertaker", "hard", "one_key"), (x) => { print(x, 40, RARE); print(x, 39, "one_boot"); }), [1, 39, 40]);
+  const marked = (s: GameState): readonly number[] | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.mech!["case"] as { now: { wants: { cards: number[] } | null } }).now.wants?.cards : undefined; };
+
+  it("gets the best card left in your hand on turn 1, the one marked there, and is nailed 2 more; a card with a key stops both, and the box gives the card back free when it opens", () => {
+    const s = nailing(), him = of(s, "amos_crale"), asked = asks(s, BOX);
+    expect(marked(s)?.[0]).toBe(40);
     const took = end(game, s), [held] = enc(took).taken ?? [];
-    expect([held?.card, held?.by]).toEqual([40, him.uid]);
-    expect(enc(end(game, act(game, s, { t: "answer", enemy: him.uid, card: enc(s).piles.hand[0]!.uid as CardUid }).state)).taken ?? []).toEqual([]);
-    const near = setHand(edit(took, (x) => { print(x, 1, "one_key"); const box = progressSteps(enc(x).progress).find((st) => st.key === "the_one_thats_nailed_shut")!; box.placed = asks(x, "the_one_thats_nailed_shut") - 1; }), [1]);
+    expect([held?.card, held?.by, asks(took, BOX), marked(took)]).toEqual([40, him.uid, asked + 2, undefined]);
+    const answered = act(game, s, { t: "answer", enemy: him.uid, card: 1 as CardUid }).state, kept = end(game, answered);
+    expect([marked(answered), enc(kept).taken ?? [], asks(kept, BOX)]).toEqual([undefined, [], asked]);
+    const near = setHand(edit(took, (x) => { print(x, 1, "one_key"); const box = progressSteps(enc(x).progress).find((st) => st.key === BOX)!; box.placed = asks(x, BOX) - 1; }), [1]);
     const opened = end(game, near, [1]);
     expect([enc(opened).taken ?? [], enc(opened).piles.hand.find((h) => h.uid === held!.card)?.free]).toEqual([[], true]);
+  });
+  it("gets the next best where you have spent the best, and none with your hand empty", () => {
+    const s = nailing(), next = marked(s)![1]!;
+    expect(enc(end(game, s, [40])).taken?.map((t) => t.card)).toEqual([next]);
+    const none = setHand(s, []), sign = (x: GameState) => { const v = observe(game, x).screen; return v.view === "encounter" ? v.enemies.find((e) => e.enemy === "amos_crale")!.intent!.parts.find((p) => p.part === "mech") : undefined; };
+    expect([sign(s), sign(none)]).toMatchObject([{ n: 1 }, { n: 0 }]);
+    expect(enc(end(game, none)).taken ?? []).toEqual([]);
   });
   it("is two nails more on Regular", () => {
     const s = end(game, open("the_undertaker", "regular"));
