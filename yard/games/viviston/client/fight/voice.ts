@@ -147,6 +147,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last ship of the act hauls at the hands that hold it, and tears itself loose of them.
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
+      // Where it stands now a hand of hers has more of it (asked for so, 2026-12-24).
+      case "gains": return sound.grip({ after: 120, gain: -3 });
       case "put": return isBox(id) ? sound.rack() : sound.lay();
       // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
       case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : isBox(id) ? sound.rack() : sound.lay();

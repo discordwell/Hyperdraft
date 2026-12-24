@@ -1739,7 +1739,7 @@ export class Fight implements C {
       const n = d.seat?.n(this, a, d.n, id) ?? null;
       if (d.seat === undefined || n === null) return NONE;
       const then = d.seat.lasts === undefined ? null : this.after(id);
-      return [{ arm: a.id, text: then?.loose === true ? (d.seat.lasts as string) : d.seat.text, n: { ...d.n, ...n, ...(then === null ? {} : { comes: then.comes }) } }];
+      return [{ arm: a.id, text: then?.loose === true ? (d.seat.lasts as string) : d.seat.text, ends: then?.loose === true, n: { ...d.n, ...n, ...(then === null ? {} : { comes: then.comes }) } }];
     }));
   }
   /** Once the turn has ended: whether this ship is still there and caught no more, and how many new hands come. */
@@ -2583,7 +2583,7 @@ export function forecast(k: Known, s: State): Stepped {
 /** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
 export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };
 /** `arm`: whose words give it. `text`, `n`: `Seat.text`, and every number for it. */
-export type Gain = { readonly arm: string; readonly text: string; readonly n: Numbers };
+export type Gain = { readonly arm: string; readonly text: string; /** It gives nothing there: the ship would be loose after the turn, and `text` says so. */ readonly ends: boolean; readonly n: Numbers };
 /** Every bay that something held may be set before, the one it stands at among them, each asked of the board as it would be then. */
 export const seats = (k: Known, s: State, id: string): readonly Seated[] => new Fight(k, s).seats(id);
 export const keys = (k: Known, s: State, every = false): string[] => new Fight(k, s).keys(every);
