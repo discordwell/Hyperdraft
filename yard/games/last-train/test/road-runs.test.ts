@@ -129,7 +129,7 @@ describe("the sim's players answer every stop by what each choice is worth to th
       s.run.day += last.row - stopAt(map)!.row;
       (map as { at: string }).at = last.id;
       if (shopsAhead(s.run) > 0) continue;
-      expect(moneyWorth(s.run, 200)).toBe(0);
+      expect(moneyWorth(s.run, 40)).toBe(0);
       const before = deckCards(s.run).length;
       let steps = 0;
       while (stopNow(game, s.run) !== null) {
@@ -147,14 +147,14 @@ describe("the sim's players answer every stop by what each choice is worth to th
   });
 
   it("money is worth what it still buys: less with a full purse than with an empty one, and less with fewer shops ahead", () => {
-    const at = (act: 1 | 2 | 3, money: number): number => moneyWorth(standing("unknown", { act, money, stands: act === 1 ? "a1-form" : act === 2 ? "deal" : "a3-auction" }).run, 50);
+    const at = (act: 1 | 2 | 3, money: number): number => moneyWorth(standing("unknown", { act, money, stands: act === 1 ? "a1-form" : act === 2 ? "deal" : "a3-auction" }).run, 10);
     expect(at(1, 0)).toBeGreaterThan(0);
-    expect(at(1, 5000)).toBe(0);
+    expect(at(1, 1000)).toBe(0);
     expect(shopsAhead(standing("shop", { act: 3 }).run)).toBeGreaterThanOrEqual(1);
   });
 
   it("at the shop she sells a card the deck is better without, once, and goes on to buy", () => {
-    const shop = standing("shop", { act: 1, cards: ["chew_the_cud", "steam_hammer", "cowhand"], money: 60 });
+    const shop = standing("shop", { act: 1, cards: ["chew_the_cud", "steam_hammer", "cowhand"], money: 12 });
     expect(takes(shop)).toMatch(/^sell\//);
     expect(runKind(observe(game, shop))).toBe("fence");
     const sold = act(shop, runChoice(game, observe(game, shop))[0]!.legal.action);

@@ -85,12 +85,12 @@ describe("the shop's card removal (LN539)", () => {
       const rich = drawnAt("shop", size, form);
       const { markup } = drawnAt("shop", size, form, "mouse", (store) => {
         const save = JSON.parse(JSON.stringify(frameOf("shop").save)) as { inner: { run: { gold: number } } };
-        save.inner.run.gold = 10;
+        save.inner.run.gold = 2;
         store.loadFixture(save as unknown as NonNullable<ReturnType<typeof frameOf>["save"]>);
         store.settleNow();
       });
       expect(tagsWith(markup, { "data-control": TAKE_OUT.open }), where).toEqual([]);
-      expect(markup, where).toContain("You have 10.");
+      expect(markup, where).toContain("You have 2.");
       expect(place(markup), where).toBe(place(rich.markup));
     }
   });

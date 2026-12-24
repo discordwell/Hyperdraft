@@ -211,14 +211,14 @@ describe("the pages between fights", () => {
 
   // Regression (a player's look, 2026-12-23): File a claim gave three cards on a bare page, with no word of where she was.
   it("letters the stop's name on the car whose cards it gives, and the money on one a fight paid with", () => {
-    const at = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
+    const at = standing("unknown", { act: 1, stands: "a1-desk", money: 40 });
     const claim = asks(at).ways.find((w) => w.payload === "road:claim")!;
     const { state } = choose(at, claim.payload.slice("road:".length));
     const title = story.scenes.find((x) => x.key === "a1-desk")!.title;
     const side = (m: Model): string => draw(m, Offer).replace(/<h2.*?<\/h2>/, "").replace(/<[^>]*>/g, "");
     expect(side(modelOf(state))).toContain(title);
-    const won = modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } });
-    expect(side(won)).toContain("+12");
+    const won = modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 3, heal: 4 } });
+    expect(side(won)).toContain("+3");
     // No heading is seen on either; a reader hears one.
     expect(draw(won, Offer)).toMatch(/<h2 class="sr-only">Heelers: beaten</);
   });

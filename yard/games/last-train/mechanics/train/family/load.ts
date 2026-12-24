@@ -143,7 +143,7 @@ function spendSays(a: ActOf<"spend">, w: Saying): Part {
 /** How much a typical `spend` finds, and how often a fixed one does. */
 function spendWorth(a: ActOf<"spend">, v: Parameters<Family<"spend", never, never, never>["acts"]["spend"]["worth"]>[1]): number {
   const what = a.what ?? "heat";
-  const mean = what === "heat" ? MEANS.heat : what === "block" ? MEANS.block : what === "energy" ? 1 : 60;
+  const mean = what === "heat" ? MEANS.heat : what === "block" ? MEANS.block : what === "energy" ? 1 : MEANS.money;
   const price = what === "block" ? PRICE.block : what === "energy" ? PRICE.energy : what === "scrip" ? PRICE.money : 0;
   const share = what === "heat" ? HAS_HEAT : 1;
   if (typeof a.n === "number" && a.upTo !== true) return v.either(what === "heat" ? HAS_HEAT : Math.min(1, mean / Math.max(1, a.n)), a.then ?? [], a.else) - price * a.n;

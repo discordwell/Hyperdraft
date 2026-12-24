@@ -473,6 +473,8 @@ export type TrainState = {
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
  * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
  * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
+ * - `byFive`: its money is counted in the small sums of 24 December 2026. A run saved before that has none, and what it
+ *   holds is divided once as it is opened (client/carried.ts).
  */
 export type TrainRun = {
   readonly flatcars: number;
@@ -486,6 +488,7 @@ export type TrainRun = {
   readonly cows?: number;
   readonly done?: readonly string[];
   readonly road?: RoadRun;
+  readonly byFive: true;
 };
 
 /** How long what is owed runs: so many more fights, or what is left of an act, each of them its hard fights alone where it says so; or the whole run. */

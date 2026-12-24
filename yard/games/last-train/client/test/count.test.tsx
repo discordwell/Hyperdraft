@@ -36,17 +36,17 @@ describe("the train between fights", () => {
 });
 
 // Regression (a player's look, 2026-12-24): on a phone the shop's cards cover the train, and nothing there said how many
-// carriages she had while Flying Switch asked 220 to take one.
+// carriages she had while Flying Switch asked 44 to take one.
 describe("a fitting that is offered", () => {
   const FITTINGS = ["flying_switch", "old_flatcar", "turnstile"] as const;
   const shop = (money: number): GameState => {
     const s = standing("shop", { money, train: { flatcars: 6 }, fittings: ["gravity_yard"] });
     if (s.screen.screen !== "fence") throw new Error("no shop");
-    s.screen.stock.relics = FITTINGS.map((k) => ({ relic: fitting(k), price: 220, sold: false }));
+    s.screen.stock.relics = FITTINGS.map((k) => ({ relic: fitting(k), price: 44, sold: false }));
     return s;
   };
 
-  it.each([["she can pay", 400], ["she can't pay", 100]])("says what it makes of the count, where it moves it: one %s", (_name, money) => {
+  it.each([["she can pay", 80], ["she can't pay", 20]])("says what it makes of the count, where it moves it: one %s", (_name, money) => {
     for (const form of SIZES) {
       const { markup } = at(shop(money), form);
       const says = FITTINGS.map((k) => attr(tagsWith(markup, { "data-offer": `relic/${k}` })[0]!, "data-tip-line")!.split("\n").slice(1));
@@ -76,8 +76,8 @@ describe("a rider's ticket", () => {
     for (const form of SIZES) {
       const { signs, tips } = ticket(8, form);
       expect(signs.match(/8\/8/g), form[0]).toHaveLength(2);
-      expect(signs.match(/\+15\b/g), form[0]).toHaveLength(2);
-      for (const t of tips) expect(t).toMatch(/Your train is full, 8 of 8: you get 15 money instead\.$/);
+      expect(signs.match(/\+3\b/g), form[0]).toHaveLength(2);
+      for (const t of tips) expect(t).toMatch(/Your train is full, 8 of 8: you get 3 money instead\.$/);
     }
   });
 });
