@@ -67,6 +67,8 @@ export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at
 
 /** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
 const AT_LEAST = 1.2;
+/** The same for one the keys brought up beside a card that keeps its place: the row's spare room is on both its ends, and only one of them is that one's. */
+const PAST_LEAST = 1.12;
 /** The least of a card in sight while the row lies round another. */
 const SIGHT_LEAST = 40;
 
@@ -80,7 +82,7 @@ const KEEPS = 0.93;
 export function madeWayPast(row: HandRow, at: number, rest: number): Aside | null {
   const { spots, room: right } = row, own = spots[at], next = spots[at + 1], before = spots[at - 1];
   if (own === undefined || rest === at || spots[rest] === undefined) return madeWay(row, at);
-  const large = largeOf(own, row.rules), least = Math.min(large, own.w * AT_LEAST), after = rest > at;
+  const large = largeOf(own, row.rules), least = Math.min(large, own.w * PAST_LEAST), after = rest > at;
   /** Where it opens from, and the room to the row's other end that the cards there leave it. */
   const from = after ? next!.x - Math.min(TIGHT, Math.max(0, next!.x - own.x - own.w)) : own.x - Math.max(0, own.x - before!.x - before!.w - TIGHT);
   const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + KEEPS * inSight(spots, after ? i : at + 1 + i), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
