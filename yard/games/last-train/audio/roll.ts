@@ -249,9 +249,16 @@ function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Ge
 
 const JOINTS = 64;
 
+/**
+ * So far in the train at speed begins, s. A fight's tune comes in on a joint of hers half a second on at the soonest
+ * (packages/shell/src/audio/player.ts `TUNE`), and from her first joint on that was the next one, 0.9 s after the page:
+ * the tune before had gone and nothing came. The joint after 0.4 s is 515 ms on.
+ */
+const SOONEST = 0.4;
+
 export const ROLL = {
   /** At speed, near: the title, and a fight. */
-  "roll.near": drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.2, cars: 0.14, steam: 0.06, rumble: 0.02, wind: 0.012 } })),
+  "roll.near": { ...drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.2, cars: 0.14, steam: 0.06, rumble: 0.02, wind: 0.012 } })), begins: [SOONEST] },
   /** Over it while she is near her end. */
   "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT },
   /** Over it as an act's boss draws up beside her (client/beds.ts): his wheels, and the Devil's horse. */

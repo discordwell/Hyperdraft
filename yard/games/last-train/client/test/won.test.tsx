@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { bedsHere } from "../../audio/beds.ts";
+import { BEAT as JOINT, ROLL } from "../../audio/roll.ts";
 import { SOUNDS } from "../../audio/sounds.ts";
 import { STOPS_MS } from "../../audio/voices.ts";
 import { PART, bedsUnder } from "../beds.ts";
@@ -43,6 +44,14 @@ describe("she stands beside what a fight paid", () => {
     expect(Math.abs(stood - since - STOPS_MS)).toBeLessThanOrEqual(16);
     expect(hand(() => 0).touch("back", { kind: "control", id: HALTS_HEARD })).toMatchObject({ sound: "train.halts", after: WINS, real: true });
   });
+});
+
+// Regression (a player's look, 2026-12-24): the tune of the page before was gone half a second into a fight, and the fight's
+// own came in after 915 ms: a hole under every opening.
+it("a fight's tune comes in as the one before it goes: on the first joint half a second on", () => {
+  const { begins = [0], seconds } = ROLL["roll.near"] as { readonly begins?: readonly number[]; readonly seconds: number };
+  for (const at of begins) expect(Math.ceil((at + 0.5) / JOINT - 1e-6) * JOINT - at).toBeLessThan(0.55);
+  expect(seconds / JOINT).toBeCloseTo(Math.round(seconds / JOINT), 6);
 });
 
 describe("her smoke", () => {
