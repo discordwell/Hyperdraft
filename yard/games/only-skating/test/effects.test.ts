@@ -104,7 +104,7 @@ describe("spin", () => {
     const s = played(["kickflip", "one_foot", "sticky_feet", "revert"]);
     expect([line(s).bar.flip, line(s).bar.spin, line(s).bar.hands]).toEqual([0, 3, 1]);
   });
-  it("Red Mist: 3 cards and 3 energy next turn for each foe a landing fells, a landing that fells none paying nothing", () => {
+  it("Who's Next?: 3 cards and 3 energy next turn for each foe a landing fells, a landing that fells none paying nothing", () => {
     const s = edit(game, played(["red_mist", "kickflip"], "seer_pair"), (es) => void (es.enc.enemies[0]!.hp = 1));
     const after = land(s);
     expect([read(game, after).enc.piles.hand.length, read(game, after).enc.player.energy]).toEqual([8, 6]);
@@ -139,7 +139,7 @@ describe("spin", () => {
 });
 
 describe("grind", () => {
-  it("Handrail: 8 Block as she rides, before the closing-in hit; fixed, 5 for each grind on the bar", () => {
+  it("Down the Banister: 8 Block as she rides, before the closing-in hit; fixed, 5 for each grind on the bar", () => {
     // Its own 4 and the ride's 8, less the closing-in 2; Block falls at her next turn, so the ride is read before it.
     const s = played(["handrail"]);
     const v = observe(game, s).screen;
@@ -197,14 +197,14 @@ describe("grind", () => {
     const after = read(game, ride(s)).enc.enemies.map((e) => e.hp);
     expect(before.map((hp, i) => hp - after[i]!)).toEqual([15, 15]);
   });
-  it("Gravel Rash: Block gained hits the foe with the least health for as much", () => {
+  it("The Best Defence: Block gained hits the foe with the least health for as much", () => {
     const s = edit(game, at(["gravel_rash", "bail_out"], "seer_pair"), (es) => void (es.enc.enemies[1]!.hp = 20));
     const end = playAll(s, ["gravel_rash", "bail_out"]);
     const after = read(game, end).enc.enemies;
     expect(after[1]!.hp).toBe(20 - blockOf(end));
     expect(after[0]!.hp).toBe(read(game, s).enc.enemies[0]!.hp);
   });
-  it("Sparks: a foe that hits her takes 6, plus 6 for each grind on the bar, through its Block or into her Block alike", () => {
+  it("Hot to the Touch: a foe that hits her takes 6, plus 6 for each grind on the bar, through its Block or into her Block alike", () => {
     const s = played(["sparks", "handrail", "handrail"], "seer");
     const before = read(game, s).enc.enemies[0]!.hp;
     const after = ride(s);
@@ -230,18 +230,18 @@ describe("hands", () => {
     const s = played(["hang_on", "let_go"]);
     expect([line(s).grip, line(s).trickPoints]).toEqual([0, 3 + 7 * 3]);
   });
-  it("White Knuckles: spends 2 Grip for 2 cards, and nothing with fewer", () => {
+  it("Reach for It: spends 2 Grip for 2 cards, and nothing with fewer", () => {
     const one = played(["white_knuckles"]);
     expect([line(one).grip, read(game, one).enc.piles.hand.length]).toEqual([1, 0]);
     const s = played(["hang_on", "white_knuckles"]);
     expect([line(s).grip, read(game, s).enc.piles.hand.length]).toEqual([1, 2]);
   });
-  it("Long Game: looks at a card for each Grip, then draws", () => {
+  it("Think Ahead: looks at a card for each Grip, then draws", () => {
     const s = played(["hang_on", "long_game"]);
     const p = read(game, s).enc.pending;
     expect(p?.choice.choice === "scryPlace" ? p.choice.revealed.length : null).toBe(3);
   });
-  it("Yank: a landing spends a Grip and every foe deals half until her next turn", () => {
+  it("Disarm: a landing spends a Grip and every foe deals half until her next turn", () => {
     const hurt = (keys: readonly CardKey[]): number => {
       const s = played(keys, "bite");
       return s.run!.hp - land(s).run!.hp;
@@ -303,7 +303,7 @@ describe("flip", () => {
   it("Flip Out: 3 points for each trick played this turn, its own among them", () => {
     expect(line(played(["one_foot", "rail_ride", "flip_out"])).trickPoints).toBe(4 + 9);
   });
-  it("Switch Up: the hand goes to the discard and as many come back", () => {
+  it("Fresh Hand: the hand goes to the discard and as many come back", () => {
     const s = playAll(at(["switch_up", "brace", "ollie", "ollie"]), ["switch_up"]);
     const p = read(game, s).enc.piles;
     expect([p.hand.length, p.discard.length]).toEqual([3, 4]);
@@ -334,7 +334,7 @@ describe("flip", () => {
     // Smith's own 3 Block, and 3 for the grind it puts on the bar.
     expect(guards).toBe(guarded! - 6);
   });
-  // Regression (2026-12-23, a whole run): Long Game done again as she rode asked her to sort the top of her draw pile before the
+  // Regression (2026-12-23, a whole run): Think Ahead done again as she rode asked her to sort the top of her draw pile before the
   // foes had their turn. Their hits waited behind the choice, and once the turn's draw had taken those cards there was nothing
   // left to choose and no way on.
   it("Ghost Ride: a trick that has her look at her draw pile asks her nothing as she rides, and the foes have their turn", () => {

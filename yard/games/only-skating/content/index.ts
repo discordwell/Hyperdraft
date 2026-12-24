@@ -138,7 +138,7 @@ const tuning: SkateGameTuning = {
   roomWaves: true,
   topTier: 1,
   starterTier: 0,
-  // A Yanked foe deals half (line/foes.ts `YANKED`, the only status that makes a hit smaller).
+  // A Disarmed foe deals half (line/foes.ts `YANKED`, the only status that makes a hit smaller).
   shakenBps: 5000,
   mech: { line: LINE_TUNING, debt: DEBT_TUNING },
 };

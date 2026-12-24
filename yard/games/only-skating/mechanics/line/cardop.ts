@@ -203,7 +203,7 @@ function plainCard(es: EncSim, uid: CardUid): boolean {
   return at !== null && isPlain(at.d, at.tier);
 }
 
-/** The cost printed on a card of the hand as her parts have it: 0 on one that somebody has seen to and on a plain one under Razor Tail, else Flat Bar's on every one. */
+/** The cost printed on a card of the hand as her parts have it: 0 on one that somebody has seen to and on a plain one under Price Cutter, else Flat Rate's on every one. */
 export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
   if (costsNothing(s, card) || isChip(s, card)) return 0;
   if (holds(es, "razor_tail") && plainCard(es, card)) return 0;
@@ -211,7 +211,7 @@ export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFac
 }
 
 /**
- * Where a card goes as its play finishes, by her parts: a plain one Snaps under Razor Tail, a copy out of the Wood Chipper
+ * Where a card goes as its play finishes, by her parts: a plain one Snaps under Price Cutter, a copy out of the Wood Chipper
  * is gone, and the worms have the fight's first out of the deck for good, but never the last card that adds to a line, as
  * at the shop. A copy out of the Chipper is food as well, and costs the deck nothing: else the two parts starve each other.
  * A Style stays in play for this fight and is gone after it.
@@ -240,10 +240,10 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
   return snaps || ((eaten || chip) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
 }
 
-/** What Razor Tail takes off a card's cost now: something off each on a fight's first turn (a plain one costs nothing under it, `lineCosts`). */
+/** What Price Cutter takes off a card's cost now: something off each on a fight's first turn (a plain one costs nothing under it, `lineCosts`). */
 const razorOff = (es: EncSim, card: CardUid): number => (es.enc.turn === 1 && holds(es, "razor_tail") && !plainCard(es, card) ? lineTuning(es.game).parts.razorOff : 0);
 
-/** What is off a card in hand whichever card of the turn it is: what its own words say (`cheaper`), and what Razor Tail takes off. */
+/** What is off a card in hand whichever card of the turn it is: what its own words say (`cheaper`), and what Price Cutter takes off. */
 const alwaysOff = (es: EncSim, s: LineState, card: CardUid): number => heldNow(es, s, card, "cheaper") + razorOff(es, card);
 
 /** How much less a card in hand costs now: what is always off it, and all of it for the turn's first grind trick under Wax. */
@@ -326,7 +326,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
 /** The cards foes who still stand have taken of her next draw (their word `lift`). */
 export const liftedFrom = (es: EncSim, s: LineState): number => s.lifted.filter((by) => es.enc.enemies.some((e) => (e.uid as number) === by && e.hp > 0)).length;
 
-/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, the sponsor's and Loose Trucks' every turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, Pay to Play's and A Screw Loose's every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   spotDrawn(es, s);
   let delta = 0;

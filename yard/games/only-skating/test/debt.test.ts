@@ -236,9 +236,9 @@ describe("the blessings the debt acts on (promise 43)", () => {
     expect([once(after).first, full(after)]).toEqual([0, printed(after)]);
   });
 
-  // Regression (2026-12-23, a test player's F14): on a fight's first turn under Razor Tail as well, a card that costs 0
+  // Regression (2026-12-23, a test player's F14): on a fight's first turn under Price Cutter as well, a card that costs 0
   // showed 1 until one had been played.
-  it("Up the Sleeve with Razor Tail: a card's price without the first one's is what it costs once that is played", () => {
+  it("Up the Sleeve with Price Cutter: a card's price without the first one's is what it costs once that is played", () => {
     const on = plantHand(quiet, fightOf(quiet, FX.rail, [...DECK, "kickflip", "kickflip"], { debt: paid("upTheSleeve"), parts: ["razor_tail"] }), ["kickflip", "kickflip"]);
     const line = (s: GameState) => (observe(quiet, s).screen as unknown as { mech: { line: LineView } }).mech.line;
     const [one, two] = read(quiet, on).enc.piles.hand.map((h) => h.uid as number) as [number, number];

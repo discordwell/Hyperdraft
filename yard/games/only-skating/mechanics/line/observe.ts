@@ -535,7 +535,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.marks.roped) out.push(`  Roped: no ${KIND_WORD[v.marks.ropedOff ?? "grind"].many} this turn.`);
   if (v.marks.whistled) out.push("  Whistled: you cannot ride this turn.");
   if (v.marks.sand > 0) out.push(`  Sand: your next landing deals ${v.marks.sand} less.`);
-  if (v.marks.marked) out.push(`  Marked: your next landing is ${shareWord(0.2)} smaller.`);
+  if (v.marks.marked) out.push(`  Off Balance: your next landing is ${shareWord(0.2)} smaller.`);
   if (v.marks.heckled) out.push("  Heckled: a trick of the same kind as the one before it scores nothing this turn.");
   if (v.marks.lifted.length > 0) out.push(`  Shorthanded: your draw was ${v.marks.lifted.length} short this turn.`);
   const m = v.management;

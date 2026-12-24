@@ -119,7 +119,7 @@ function Coin(props: { readonly n: number; readonly full?: number | undefined; r
   );
 }
 
-/** What a card thrown away costs where no shop asks it (Dumpster Key). */
+/** What a card thrown away costs where no shop asks it (Key to the Dump). */
 export const Costs = (props: { readonly n: number }) => (
   <span role="img" aria-label={`${props.n} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
     <Coin n={props.n} />

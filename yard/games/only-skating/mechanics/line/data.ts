@@ -130,7 +130,7 @@ export function mostKind(deck: readonly CardDef[]): Kind {
   return [...KINDS].sort((a, b) => n[b] - n[a])[0]!;
 }
 
-/** Whether she may be offered a card: under the No Skating Sign, only the kind she holds most of, and cards of no kind. */
+/** Whether she may be offered a card: under One Kind Only, only the kind she holds most of, and cards of no kind. */
 export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean {
   if (!run.relics.includes(part("no_skating_sign"))) return true;
   const deck = Object.values(run.deck).flatMap((c) => game.content.cards[c.card] ?? []);

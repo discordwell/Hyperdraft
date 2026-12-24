@@ -232,7 +232,7 @@ The starting numbers are Slay the Spire's by intent ("for now", `content/index.t
 proportion to every other. Only what is not a multiple of 25 is rounded: she starts with 96 where 95.04 would be exact, and a fight
 pays 14.5 on average where 14.4 would. That is about one part in a hundred. It also ends the odd prices: a half price of 37 becomes 36, a fixed card
 at 112 becomes 108. What a part counts in steps of 25 goes along (the
-Sponsor's Sticker takes 24, the Strongbox counts over 144). The small sums cards and parts pay (3, 8, 15, 20, 30) stay as they are. It is still a
+Pay to Play takes 24, the Strongbox counts over 144). The small sums cards and parts pay (3, 8, 15, 20, 30) stay as they are. It is still a
 change of the rules, so it waits for whoever sets Hard, and then takes one run of the test players, before and after.
 
 **Does not change:** 70 health in the rules, 3 energy, foes' health and blows, points. Rescaling health would touch every blow in the game for nothing.

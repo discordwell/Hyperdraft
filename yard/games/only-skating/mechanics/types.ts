@@ -84,8 +84,8 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
  * - `ridden`: rides on this line so far, the one under way included (Long Way Round);
  * - `grindBlock`: the Block printed on the grind tricks in the line, each card that put a grind its face's Block at its
  *   tier (Lean On It: half of it). The T4 r4 fixer (verifier, finding 3): it read the Block she held, which the starter's
- *   Brace and Boneless and the plain Bail Out give, against this promise and LN297;
- * - `blessings`: blessings she holds (Owe It);
+ *   Brace and Boneless and the plain Tuck and Roll give, against this promise and LN297;
+ * - `blessings`: blessings she holds (Count Your Blessings);
  * - `debtsLetGo`: debts let go this run (Pay Them Back).
  */
 export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWithGrip" | "kinds" | "ridden" | "grindBlock" | "blessings" | "debtsLetGo";
@@ -398,7 +398,7 @@ export type LineCard = {
   framed?: number;
 };
 
-/** What a foe, by uid, owes her in the Crossed Ledger. */
+/** What a foe, by uid, owes her in the Hit List. */
 export type Owes = { readonly foe: number; readonly n: number };
 
 /**
@@ -522,7 +522,7 @@ export type LineState = {
   plays: number;
   /** Foes, by uid, who lose the move they show next (`flinch` in their own turn): it is taken as her turn starts. */
   flinch: number[];
-  /** What each foe has hit her for since she last landed on it, while she holds the Crossed Ledger. */
+  /** What each foe has hit her for since she last landed on it, while she holds the Hit List. */
   owes?: Owes[];
   /** Bail Money has just paid: nothing but what she pays herself hurts her until her next turn, and it pays no second time. */
   bailed: boolean;
@@ -942,7 +942,7 @@ export type LineView = {
   readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, how many there are where they aren't as many as now, and whether that is every turn or each time the move comes round. */
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly times?: number; readonly every: boolean }[];
-  /** What each foe owes her under the Crossed Ledger: what it has hit her for since she last landed on it. */
+  /** What each foe owes her under the Hit List: what it has hit her for since she last landed on it. */
   readonly owes: readonly Owes[];
   /** What is off the first card she plays this turn and off no other: `first` energy off whichever it is (Up the Sleeve), and the whole of the first grind trick (`grind`, Wax). `full`: what each card in her hand costs once that is spent, where it is more than now. */
   readonly once: { readonly first: number; readonly grind: boolean; readonly full: Readonly<Record<string, number>> };
@@ -1008,7 +1008,7 @@ export type LineTuning = {
     readonly organTrucks: number;
     readonly wheelsShare: number;
     readonly crackedDeck: number;
-    /** Wire Pads: the Block a turn ended with none is given. */
+    /** Spare Pads: the Block a turn ended with none is given. */
     readonly wirePads: number;
     /** Shrine Nose: what the first trick of a turn adds for each energy it costs. */
     readonly shrineNose: number;
@@ -1024,7 +1024,7 @@ export type LineTuning = {
     /** Trench Wheels: what any landing deals more, and what each ride on its line adds to that. */
     readonly trenchFlat: number;
     readonly trenchWheels: number;
-    /** Flat Bar: what every card costs. */
+    /** Flat Rate: what every card costs. */
     readonly flatCost: number;
     /** The Strongbox: what each landing deals more, for each so many coin. */
     readonly strongbox: number;
@@ -1042,7 +1042,7 @@ export type LineTuning = {
     readonly plateBlock: number;
     /** Blood Tape: the health each energy she is short of takes. */
     readonly bloodPer: number;
-    /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */
+    /** Pay to Play: the coin a fight takes, and the energy it gives every turn of it. */
     readonly stickerCoin: number;
     readonly stickerEnergy: number;
     /** Bolts: what the trick that stays has its points multiplied by. */
@@ -1061,18 +1061,18 @@ export type LineTuning = {
     /** Thin Soles: the cards more she draws each turn, and the most health it takes. */
     readonly thinDraw: number;
     readonly thinHealth: number;
-    /** Pit Pass: how many times the closing-in hit every foe takes. */
+    /** Mosh Pit Pass: how many times the closing-in hit every foe takes. */
     readonly pitTimes: number;
-    /** Locals Only: the points a trick of the spot's kind has more. Razor Tail: how much less her cards cost on a fight's first turn. */
+    /** Locals Only: the points a trick of the spot's kind has more. Price Cutter: how much less her cards cost on a fight's first turn. */
     readonly localsPoints: number;
     readonly razorOff: number;
     /** Heavy Wheels: the points any trick has more, and those one of a printed cost of `heavyCost` or more has in their place. */
     readonly heavyLight: number;
     readonly heavyPoints: number;
     readonly heavyCost: number;
-    /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
+    /** Follow-Through: what the rest of a landing is multiplied by each time it carries on. */
     readonly kicker: number;
-    /** Loose Trucks: the energy more every turn. */
+    /** A Screw Loose: the energy more every turn. */
     readonly looseEnergy: number;
     /** Two-Tone Deck: what a bar of exactly two kinds adds to the multiplier past what two kinds add for anybody. */
     readonly twoTone: number;
@@ -1085,7 +1085,7 @@ export type LineTuning = {
     /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
     readonly hatWin: number;
     readonly hatPer: number;
-    /** Dumpster Key: the coin each card thrown away costs. */
+    /** Key to the Dump: the coin each card thrown away costs. */
     readonly keyCoin: number;
     /** Wood Chipper: the copies that come out for the card that goes in. */
     readonly chips: number;

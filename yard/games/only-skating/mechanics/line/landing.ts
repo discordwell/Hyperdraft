@@ -113,7 +113,7 @@ export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
 
-/** What a foe has hit her for since she last landed on it, by the Crossed Ledger. */
+/** What a foe has hit her for since she last landed on it, by the Hit List. */
 export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.owes ?? []).find((x) => x.foe === (foe as number))?.n ?? 0;
 
 /**
@@ -162,7 +162,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     items.push({ what: "part", n: cleaved, words: `+ ${cleaved} for the Cleaver`, by: "cleaver" });
   }
 
-  // The Crossed Ledger: what this foe has hit her for since she last landed on it.
+  // The Hit List: what this foe has hit her for since she last landed on it.
   const owed = foe !== null && holds(es, "crossed_ledger") ? owedBy(s, foe as EnemyUid) : 0;
   if (owed > 0) {
     sum += owed;
@@ -295,7 +295,7 @@ function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { read
   if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
   if (through < e.hp) return { dealt: left, fells: false, on: 0 };
   const used = leastFor(es, uid, left, e.hp + e.block);
-  // Kicker: what carries on is doubled, at each foe it carries on past.
+  // Follow-Through: what carries on is doubled, at each foe it carries on past.
   return { dealt: used, fells: true, on: (reaches - used * less) * (holds(es, "kicker") ? lineTuning(es.game).parts.kicker : 1) };
 }
 

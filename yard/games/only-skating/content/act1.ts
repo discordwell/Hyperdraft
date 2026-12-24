@@ -196,7 +196,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     name: "The Provost",
     hp: 52,
     ...rounds((r) => [PROVOST.whistle, pistol(r), PROVOST.call]),
-    traits: [{ id: "reloads", name: "Reloads", says: "Its pistol hits 3 more each time it fires." }],
+    traits: [{ id: "reloads", name: "Better Aim Each Time", says: "Its pistol hits 3 more each time it fires." }],
   },
   // sim `cathedral`: 72 health; three hits of 3 and 1 more each round, then Block 10 and a hit of 7. It opens as a
   // Wright does, with a hit of 7 that seizes a trick, once a fight, so the Wrights' hard fight asks their act.
@@ -211,7 +211,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     name: "Unbending Captain",
     hp: 60,
     ...rounds((r) => [CAPTAIN.wall, hammer(r), CAPTAIN.turn]),
-    traits: [{ id: "unbending", name: "Unbending", says: "Its Great Hammer hits 3 more each time it swings." }],
+    traits: [{ id: "unbending", name: "Harder Each Time", says: "Its Great Hammer hits 3 more each time it swings." }],
   },
   // Two men stand before it, and more each turn: what they do to it is its place's (mechanics/line/spots-bosses.ts).
   pay_wagon: {
@@ -246,7 +246,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     hp: 92,
     // The small one first: nobody is met with a No before she has seen what his signs do.
     ...rounds((r) => [OLD_NO.post, move("No", "club", hit(11 + 3 * (r - 1))), OLD_NO.nono]),
-    traits: [{ id: "firmer", name: "Firmer Each Time", says: "His No hits 3 more each time he says it." }],
+    traits: [{ id: "firmer", name: "Louder Each Time", says: "His No hits 3 more each time he says it." }],
   },
   no_spin: sign("spin"),
   no_grind: sign("grind"),

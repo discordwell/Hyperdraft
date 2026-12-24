@@ -3,7 +3,7 @@
 // button prices decay with the same function the turn's start applies (promise 4). Unit `line-bar`.
 //
 // Where a part or a blessing changes the bar, it is read here (the T4 architect's table): Bell-Metal Bearings, Again
-// and the Ultimate bonus in `printOf`; Organ Trucks, Brass Kicktail and a grind spot's Block in `putOnBar`; Folded Deck,
+// and the Ultimate bonus in `printOf`; Guard Rail, Brass Kicktail and a grind spot's Block in `putOnBar`; Folded Deck,
 // Afterglow's save, Edge's spins that never decay and a flip spot in `decayOf`.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
@@ -76,7 +76,7 @@ export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Ba
 
 /**
  * Puts symbols on the bar as a card is played: 1 Grip for each Hands symbol (promise 9), 3 Block for each grind symbol at
- * a grind spot (promise 29), Organ Trucks' and Brass Kicktail's Block, Bone's on the turn's second kind, and `printed`
+ * a grind spot (promise 29), Guard Rail's and Brass Kicktail's Block, Bone's on the turn's second kind, and `printed`
  * and `tricksThisTurn`.
  */
 export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
@@ -105,7 +105,7 @@ export function symbolParts(es: EncSim, add: BarRead): void {
   if (holds(es, "brass_kicktail")) partDid(es, "brass_kicktail", add.spin * p.brassKicktail);
 }
 
-/** The Block symbols give as they go on the bar, whatever puts them there: a grind spot's, Organ Trucks' and Brass Kicktail's. Reads; writes nothing. */
+/** The Block symbols give as they go on the bar, whatever puts them there: a grind spot's, Guard Rail's and Brass Kicktail's. Reads; writes nothing. */
 export function symbolBlock(es: EncSim, s: LineState, add: BarRead): number {
   const t = lineTuning(es.game);
   let block = 0;

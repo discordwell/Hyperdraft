@@ -57,13 +57,13 @@ const seen = (events: Parameters<typeof flat>[0] | readonly unknown[]): readonly
   flat(events as Parameters<typeof flat>[0]).flatMap((e) => (e.e === "mech" && e.ev === "fired" && e.about?.relic !== undefined ? [[e.about.relic as string, e.n] as const] : []));
 
 describe("the parts at work", () => {
-  it("Flat Bar: a card of 0 and a card of 2 both cost 1", () => {
+  it("Flat Rate: a card of 0 and a card of 2 both cost 1", () => {
     const s = at(["flat_bar"], ["five_forty", "ollie"]);
     const r = play(game, s, one(s, "five_forty"));
     expect(read(game, r.state).enc.player.energy).toBe(read(game, s).enc.player.energy - 1);
   });
 
-  it("Razor Tail: a plain card is free and out of the fight once played", () => {
+  it("Price Cutter: a plain card is free and out of the fight once played", () => {
     const s = at(["razor_tail"], ["ollie"]);
     const uid = one(s, "ollie");
     const r = play(game, s, uid);
@@ -73,7 +73,7 @@ describe("the parts at work", () => {
     expect(seen(r.events)).toContainEqual(["razor_tail", 1]);
   });
 
-  it("Razor Tail: on a fight's first turn every other card costs 1 less, and says so, and on no later one", () => {
+  it("Price Cutter: on a fight's first turn every other card costs 1 less, and says so, and on no later one", () => {
     const energy = (s: GameState): number => read(game, s).enc.player.energy;
     const spent = (parts: readonly PartKey[], turn: number, k: string): number => {
       const s = edit(game, at(parts, [k]), (es) => void (es.enc.turn = turn));
@@ -322,7 +322,7 @@ describe("the parts at work", () => {
     expect(legalActions(game, last).some((a) => a.action.t === "play")).toBe(false);
   });
 
-  describe("Dumpster Key", () => {
+  describe("Key to the Dump", () => {
     /** The page after a fight won with the Key, with so much coin, and a card of hers skipped there. */
     const skipped = (coin: number): GameState => {
       let s = at(["dumpster_key"], ["ollie"]);
@@ -357,9 +357,9 @@ describe("the parts at work", () => {
     });
   });
 
-  // 2026-12-22: the test player read a card passed as the Pebble gone, which never leaves, so with the Dumpster Key it
+  // 2026-12-22: the test player read a card passed as the Pebble gone, which never leaves, so with the Key to the Dump it
   // passed every card and its deck ran out: such runs were won least of any part's.
-  it("Dumpster Key: the test player prices a card passed by a card that can go, never by the Pebble", () => {
+  it("Key to the Dump: the test player prices a card passed by a card that can go, never by the Pebble", () => {
     const s = at(["dumpster_key"], ["ollie"], {}, RAIL, [...DECK, "pebble"]);
     expect(game.content.cards["pebble" as never]).toMatchObject({ type: "junk", leaves: "never" });
     const won = edit(game, play(game, s, one(s, "ollie")).state, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
@@ -372,7 +372,7 @@ describe("the parts at work", () => {
     expect(scoreRunActions(game, obs, junk).find((x) => x.legal.action.t === "skipCard")!.score).toBeCloseTo(0);
   });
 
-  it("The Sponsor's Sticker: coin for energy every turn; short of the coin it takes none and gives none", () => {
+  it("Pay to Play: coin for energy every turn; short of the coin it takes none and gives none", () => {
     const turns = (gold: number): readonly number[] => {
       const s = fightOf(game, fight(RAIL), DECK, { gold, parts: ["sponsors_sticker"] });
       const next = endTurn(game, s, "ride").state;
@@ -524,7 +524,7 @@ describe("the parts at work", () => {
     expect(medal - plain).toBe(Math.floor(best * times));
   });
 
-  it("Wire Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
+  it("Spare Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
     const after = (block: number): readonly (readonly [string, number])[] => {
       const s = edit(game, at(["wire_pads"], []), (es) => void (es.enc.player.block = block));
       return seen(endTurn(game, s, "ride").events);
@@ -554,7 +554,7 @@ describe("the parts at work", () => {
     // What she holds already changes what a part would do.
     expect(fit("twin_tail", {}, tricks)!.lit).toBe(1);
     expect(fit("twin_tail", { blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(3);
-    // It goes by what she pays: under the Flat Bar nothing is free, and with something Up the Sleeve every first trick is.
+    // It goes by what she pays: under Flat Rate nothing is free, and with something Up the Sleeve every first trick is.
     expect(fit("twin_tail", { parts: ["flat_bar"] }, tricks)!.lit).toBe(0);
     expect(fit("twin_tail", { parts: ["flat_bar"], blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(tricks.length);
     expect(fit("bell_metal_bearings", { parts: ["locals_only"] }, ["ollie", "ollie", "fifty_fifty"])!.lit).toBe(3);
@@ -572,7 +572,7 @@ describe("the parts at work", () => {
     expect([suits([], {}, twoKinds, "two_tone_deck"), suits([], { bar: { spin: 2, grind: 2, flip: 2, hands: 2 } }, twoKinds, "two_tone_deck")]).toEqual([true, false]);
   });
 
-  it("Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
+  it("Mosh Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))));
     const next = lineView(s).closing.next;
     expect(next).toBeGreaterThan(0);
@@ -581,7 +581,7 @@ describe("the parts at work", () => {
     for (const e of read(game, r.state).enc.enemies) expect(e.hp).toBeLessThanOrEqual(100 - P.pitTimes * next);
   });
 
-  it("Pit Pass: a foe that hits her takes 4 for each hit, her Block or not", () => {
+  it("Mosh Pit Pass: a foe that hits her takes 4 for each hit, her Block or not", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => (es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))), void (es.enc.player.block = 900)));
     const p = play(game, s, one(s, "ollie")).state;
     const r = endTurn(game, p, `land:${firstFoe(p)}`);
@@ -625,7 +625,7 @@ describe("the parts at work", () => {
     expect(opens).toEqual([P.swellbow, 0, 0]);
   });
 
-  it("No Skating Sign: no reward and no shop offers a kind but the one she holds most of", () => {
+  it("One Kind Only: no reward and no shop offers a kind but the one she holds most of", () => {
     const run = { ...at([], []).run, relics: [part("no_skating_sign")] };
     const held = Object.values(run.deck).map((c) => game.content.cards[c.card]!);
     const most = mostKind(held);
@@ -644,7 +644,7 @@ describe("the parts at work", () => {
     expect(points(["heavy_wheels"], "kickflip")[1]).toContain(`+${points([], "kickflip")[0] + P.heavyLight} to the line`);
   });
 
-  it("Kicker: what goes on past a foe she fells is three times what it was, and the button says so before", () => {
+  it("Follow-Through: what goes on past a foe she fells is three times what it was, and the button says so before", () => {
     const land = (parts: readonly PartKey[]): readonly [number, number] => {
       let s = edit(game, at(parts, ["ollie", "ollie"]), (es) => es.enc.enemies.forEach((e, i) => ((e.hp = i === 0 ? 1 : 500), (e.block = 0))));
       for (let i = 0; i < 2; i++) s = play(game, s, one(s, "ollie")).state;
@@ -703,7 +703,7 @@ describe("the parts at work", () => {
     expect(lineIn(game, r.state).trickPoints).toBe(2 * barSize(lineIn(game, s).bar));
   });
 
-  it("Loose Trucks: she falls before the first turn, which has its usual energy, and has one more every turn after", () => {
+  it("A Screw Loose: she falls before the first turn, which has its usual energy, and has one more every turn after", () => {
     const [firm, loose] = [at([], []), at(["loose_trucks"], [])];
     const energy = (s: GameState): number => read(game, s).enc.player.energy;
     expect(energy(loose)).toBe(energy(firm));
@@ -721,7 +721,7 @@ describe("the parts at work", () => {
     const [once, twice] = [after([], "one_foot"), after(["twin_tail"], "one_foot")];
     expect(twice).toEqual({ trickPoints: 2 * once.trickPoints, bar: { ...once.bar, hands: 2 * once.bar.hands }, shown: 1 });
     expect(after(["twin_tail"], "kickflip")).toEqual({ ...after([], "kickflip"), shown: 0 });
-    // Flat Bar puts a price on it.
+    // Flat Rate puts a price on it.
     expect(after(["twin_tail", "flat_bar"], "one_foot").shown).toBe(0);
   });
 
@@ -733,7 +733,7 @@ describe("the parts at work", () => {
     expect(piles.hand).toHaveLength(read(game, fightOf(game, fight(RAIL), DECK)).enc.piles.hand.length);
   });
 
-  it("Crossed Ledger: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
+  it("Hit List: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
     let s = edit(game, at(["crossed_ledger"], ["five_o"], {}, RAIL, [...DECK, "five_o"]), (es) => {
       es.enc.player.block = 5;
       es.enc.enemies.forEach((e) => ((e.hp = e.maxHp = 500), (e.block = 0), (e.justIn = false)));
@@ -757,7 +757,7 @@ describe("the parts at work", () => {
     expect(owed(landed.state)).toBe(owed(rode.state) - n + hits(landed));
   });
 
-  it("Crossed Ledger is offered to anybody", () => {
+  it("Hit List is offered to anybody", () => {
     expect(lineOffersRelic(game, fightOf(game, fight(RAIL), DECK).run, part("crossed_ledger"))).toBe(true);
   });
 

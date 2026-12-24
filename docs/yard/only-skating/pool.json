@@ -150,7 +150,7 @@
  },
  {
   "key": "bail_out",
-  "name": "Bail Out",
+  "name": "Tuck and Roll",
   "kind": "trick",
   "rarity": "common",
   "family": null,
@@ -170,7 +170,7 @@
  },
  {
   "key": "mixtape",
-  "name": "Mixtape",
+  "name": "Press Play",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -397,7 +397,7 @@
  },
  {
   "key": "feeble",
-  "name": "Feeble",
+  "name": "Flip and Grind",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -938,7 +938,7 @@
  },
  {
   "key": "red_mist",
-  "name": "Red Mist",
+  "name": "Who's Next?",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "spin",
@@ -1060,7 +1060,7 @@
  },
  {
   "key": "handrail",
-  "name": "Handrail",
+  "name": "Down the Banister",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -1088,7 +1088,7 @@
  },
  {
   "key": "sparks",
-  "name": "Sparks",
+  "name": "Hot to the Touch",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -1234,7 +1234,7 @@
  },
  {
   "key": "gravel_rash",
-  "name": "Gravel Rash",
+  "name": "The Best Defence",
   "kind": "trick",
   "rarity": "rare",
   "family": "grind",
@@ -1361,7 +1361,7 @@
  },
  {
   "key": "white_knuckles",
-  "name": "White Knuckles",
+  "name": "Reach for It",
   "kind": "trick",
   "rarity": "common",
   "family": "hands",
@@ -1392,7 +1392,7 @@
  },
  {
   "key": "long_game",
-  "name": "Long Game",
+  "name": "Think Ahead",
   "kind": "trick",
   "rarity": "common",
   "family": "hands",
@@ -1417,7 +1417,7 @@
  },
  {
   "key": "yank",
-  "name": "Yank",
+  "name": "Disarm",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "hands",
@@ -1637,7 +1637,7 @@
  },
  {
   "key": "switch_up",
-  "name": "Switch Up",
+  "name": "Fresh Hand",
   "kind": "trick",
   "rarity": "common",
   "family": "flip",
@@ -1835,7 +1835,7 @@
  },
  {
   "key": "owe_it",
-  "name": "Owe It",
+  "name": "Count Your Blessings",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -2008,7 +2008,7 @@
  },
  {
   "key": "drop_in",
-  "name": "Drop In",
+  "name": "Learn the Hard Way",
   "kind": "trick",
   "rarity": "common",
   "family": null,
@@ -2373,7 +2373,7 @@
  },
  {
   "key": "blindside",
-  "name": "Blindside",
+  "name": "Toss It All",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "spin",
@@ -2398,7 +2398,7 @@
  },
  {
   "key": "victory_lap",
-  "name": "Victory Lap",
+  "name": "Second Wind",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -2503,7 +2503,7 @@
  },
  {
   "key": "money_talks",
-  "name": "Money Talks",
+  "name": "Big Spender",
   "kind": "style",
   "rarity": "uncommon",
   "family": null,
@@ -2659,7 +2659,7 @@
  },
  {
   "key": "rail_burn",
-  "name": "Rail Burn",
+  "name": "No Pain, No Gain",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -2931,7 +2931,7 @@
  },
  {
   "key": "hurricane",
-  "name": "Hurricane",
+  "name": "Corkscrew",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "grind",
@@ -3333,7 +3333,7 @@
  },
  {
   "key": "say_yes",
-  "name": "Say Yes",
+  "name": "The More the Merrier",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -3678,7 +3678,7 @@
  },
  {
   "key": "bank_it",
-  "name": "Bank It",
+  "name": "All In",
   "kind": "trick",
   "rarity": "common",
   "family": null,
@@ -4275,7 +4275,7 @@
  },
  {
   "key": "organ_trucks",
-  "name": "Organ Trucks",
+  "name": "Guard Rail",
   "kind": "keepsake",
   "rarity": "common",
   "text": "Gain 2 Block for each grind you put on the bar.",
@@ -4461,7 +4461,7 @@
  },
  {
   "key": "flat_bar",
-  "name": "Flat Bar",
+  "name": "Flat Rate",
   "kind": "keepsake",
   "rarity": "boss",
   "text": "Whatever a card costs, you pay 1.",
@@ -4482,7 +4482,7 @@
  },
  {
   "key": "razor_tail",
-  "name": "Razor Tail",
+  "name": "Price Cutter",
   "kind": "keepsake",
   "rarity": "boss",
   "text": "Your plain cards cost 0 and Snap.",
@@ -4754,7 +4754,7 @@
  },
  {
   "key": "dumpster_key",
-  "name": "Dumpster Key",
+  "name": "Key to the Dump",
   "kind": "keepsake",
   "rarity": "uncommon",
   "text": "When you skip a card, you can throw one of yours away for 30 coin.",
@@ -4772,7 +4772,7 @@
  },
  {
   "key": "sponsors_sticker",
-  "name": "Sponsor's Sticker",
+  "name": "Pay to Play",
   "kind": "keepsake",
   "rarity": "uncommon",
   "text": "Each fight takes 15 coin from you and gives 1 more energy every turn.",
@@ -4922,7 +4922,7 @@
  },
  {
   "key": "pit_pass",
-  "name": "Pit Pass",
+  "name": "Mosh Pit Pass",
   "kind": "keepsake",
   "rarity": "uncommon",
   "text": "When they close in, every foe takes twice the hit.",
@@ -4984,7 +4984,7 @@
  },
  {
   "key": "no_skating_sign",
-  "name": "No Skating Sign",
+  "name": "One Kind Only",
   "kind": "keepsake",
   "rarity": "common",
   "text": "You are never offered the kind you hold fewest of.",
@@ -5019,7 +5019,7 @@
  },
  {
   "key": "loose_trucks",
-  "name": "Loose Trucks",
+  "name": "A Screw Loose",
   "kind": "keepsake",
   "rarity": "boss",
   "text": "1 more energy every turn. Each fight starts with a wipe-out.",
@@ -5083,7 +5083,7 @@
  },
  {
   "key": "crossed_ledger",
-  "name": "Crossed Ledger",
+  "name": "Hit List",
   "kind": "keepsake",
   "rarity": "rare",
   "text": "Your Bailiffs hit the other foes, not you, while any stand.",
@@ -5170,7 +5170,7 @@
  },
  {
   "key": "kicker",
-  "name": "Kicker",
+  "name": "Follow-Through",
   "kind": "keepsake",
   "rarity": "common",
   "text": "What carries on past a foe you fell is doubled.",

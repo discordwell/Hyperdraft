@@ -323,7 +323,7 @@ numbers are (`PUNCH`); his health is in `content/act2.ts`.
 - **To make him harder or easier:** his health first; then `PUNCH.each`, which is all of the last third of the fight.
 - **On Regular:** 2,925 health, 4 and 1 more for each 115.
 - **LAND's number is his blow as it will come:** it is read off a copy of the landing, so what a card does as she lands is in
-  it (Yank halves it), as `asksAfter` says.
+  it (Disarm halves it), as `asksAfter` says.
 
 Counted by the careful player on Hard, one fight from each of the same dozen decks of act 2, small ones and big ones:
 

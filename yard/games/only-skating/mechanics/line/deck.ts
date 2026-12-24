@@ -1,7 +1,7 @@
 // What a deck is worth, read as a whole: a turn of it, worked out from what every card does beside the others, and the
 // health that turn costs her against the foes of the acts to come. The test player prices a card by it (core
-// `Mechanic.deckWorth`): the deck with the card less the deck without. So Sparks is worth what the deck's grinds make it,
-// the fourth grind is worth more where Sparks is held, a spender is worth the Grip there is to spend, and a middling card
+// `Mechanic.deckWorth`): the deck with the card less the deck without. So Hot to the Touch is worth what the deck's grinds make it,
+// the fourth grind is worth more where Hot to the Touch is held, a spender is worth the Grip there is to spend, and a middling card
 // in a tight deck is worth less than nothing, since it is drawn in place of a better one. Nothing here is a rule of play.
 //
 // The turn is an average: each card is seen as often as the draw reaches it and played as far as the energy goes. The

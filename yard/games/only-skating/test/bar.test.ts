@@ -104,12 +104,12 @@ describe("what a play puts on the bar", () => {
     expect(line.windUps).toBe(0);
   });
 
-  it("Bell-Metal Bearings (LN663): the second trick of a kind each turn puts one more of it; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
+  it("Bell-Metal Bearings (LN663): the second trick of a kind each turn puts one more of it; Guard Rail and Brass Kicktail give Block for grinds and spins", () => {
     const s = handed(FX.ramp, ["three_sixty", "smith"], { parts: ["bell_metal_bearings", "organ_trucks", "brass_kicktail"] });
     playAll(fixture, s, ["three_sixty", "smith"]);
     const line = lineState(fixture, s);
     expect(line.bar, "the 360 puts two; Smith is the turn's second spin trick, so its spin brings a third").toEqual(bar({ spin: 4, grind: 1 }));
-    expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks' a grind; Brass Kicktail's a spin").toBe(3 + LINE_TUNING.parts.organTrucks + LINE_TUNING.parts.brassKicktail * 4);
+    expect(read(fixture, s).enc.player.block, "Smith's 3; Guard Rail's a grind; Brass Kicktail's a spin").toBe(3 + LINE_TUNING.parts.organTrucks + LINE_TUNING.parts.brassKicktail * 4);
   });
 
   it("Again: the first trick each turn puts its symbols twice", () => {
