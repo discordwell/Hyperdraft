@@ -44,6 +44,7 @@
 /* The frame's form for a phone is one that lies on its side. Held upright, what stands beside each other there stands below each other, until the frame has a form for it. */
 @media (max-width: 560px) {
   .wk-root :is(.wk-steps, .wk-firsts, .wk-hards, .wk-aboutc) { grid-template-columns: minmax(0, 1fr); }
+  .wk-root .wk-ph:has(> :nth-child(4)) > :not(em) { zoom: .8; } /* three cards beside each other */
   .wk-root .wk-hits { columns: 1; }
   .wk-root .wk-allw { columns: 2; }
   .wk-root .wk-onetop { flex-wrap: wrap; }
