@@ -7,7 +7,8 @@ import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
 import type { Answer } from "../../content/road.ts";
 import { choices } from "../../content/road.ts";
-import type { FoesView, Room } from "../../mechanics/foes.ts";
+import type { FoesView } from "../../mechanics/foes.ts";
+import { roomOn } from "../../mechanics/foes.ts";
 import { waitingAt } from "../../mechanics/road.ts";
 import type { Lantern, WickView } from "../../mechanics/wick.ts";
 import { WICK_TUNING, flameOf, lanternOf } from "../../mechanics/wick.ts";
@@ -20,7 +21,7 @@ const { maxHp: MOST, startGold: GOLD, bossHealMissing, removal } = game.content.
 const ACTS = [1, 2, 3] as const;
 const CASES = Object.values(game.content.cases);
 const roomOf = (c: CaseDef): string => c.id.replace("moth_", "");
-const thenOf = (c: CaseDef): readonly (readonly string[])[] => ((c.mech?.["foes"] as unknown as Room | undefined)?.then ?? []) as readonly (readonly string[])[];
+const thenOf = (c: CaseDef): readonly (readonly string[])[] => (roomOn(c, "hard")?.then ?? []) as readonly (readonly string[])[];
 const nameOf = (enemy: string): string => Object.values(game.content.enemies).find((e) => e.id === enemy)!.name;
 const names = (s: GameState): string[] => page(s).enemies.map((e) => e.name);
 /** The health the end of this turn costs, up to the start of the next. */
