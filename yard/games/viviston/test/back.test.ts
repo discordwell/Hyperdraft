@@ -8,6 +8,7 @@ import { profiles } from "../client/streak.ts";
 import { run } from "../content/index.ts";
 import { loose, pick } from "../rules/dice.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
+import { pilot } from "../players/run.ts";
 import { find } from "./quick.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
@@ -51,5 +52,22 @@ test("on Regular a choice at a meeting before a fight goes back out of that figh
     expect(s.act(choice).ok).toBe(true);
     expect(s.obs()?.page).toMatchObject({ at: "fight" });
     expect([s.undo(), seen(s) === met]).toEqual(difficulty === "regular" ? [true, true] : [false, false]);
+  }
+});
+
+// The title says "Undo as far back as the last boss", and it went on to the first day of the run (found 2026-12-24).
+test("on Regular the way back ends where the last boss fell: what came after it goes back, the boss stays beaten", () => {
+  for (let seed = 1; ; seed++) {
+    let state = run.newRun({ seed, difficulty: "regular" });
+    const s = at(state, "regular"), plays = pilot(), does = (): void => { const key = plays(state), r = run.step(state, key); if (!r.ok) throw new Error(r.why); state = r.state; expect(s.act(key).ok).toBe(true); };
+    const won = (): boolean => s.obs()!.story.some((x) => x.what === "won" && x.rank === "boss");
+    while (!won() && run.ended(state) === null) does();
+    if (!won()) continue;
+    expect([s.undoDepth(), s.begins()]).toEqual([0, "later"]);
+    const fell = seen(s);
+    for (let n = 0; n < 5; n++) does();
+    while (s.undo());
+    expect([seen(s), won()]).toEqual([fell, true]);
+    return;
   }
 });

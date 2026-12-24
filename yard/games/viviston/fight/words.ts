@@ -84,6 +84,30 @@ export function actText(k: Known, s: State, key: string): string {
   }
 }
 
+/** The same as one tells it, in the verbs of the cards: as it goes into "Before Suture grabs the Slick" (asked for so, 2026-12-24). `the`: a kind of ship where it is spoken of. */
+export function tellAct(k: Known, s: State, key: string, the: (kind: string) => string): string {
+  const [verb, who = "", to = ""] = key.split(":");
+  const it = (id: string): string => {
+    const foe = s.foes.find((f) => f.id === id), x = s.things.find((t) => t.id === id);
+    if (foe !== undefined) return the(foe.kind);
+    if (x === undefined || x.card !== null) return nameOf(k, s, id);
+    return x.kind === "crate" ? "a container" : x.kind === "wreck" && x.of !== null ? `the wreck of ${the(x.of)}` : `the ${inWords(k, x)}`;
+  };
+  switch (verb) {
+    case "grab": case "pass": return `${it(who)} grabs ${it(to)}`;
+    case "move": return `${it(who)} lets go and grabs ${it(to)}`;
+    case "throw": return `you throw ${it(who)} at ${it(to)}`;
+    case "strike": return `${it(who)} hits ${it(to)}`;
+    case "use": return `${it(who)} is used on ${it(to)}`;
+    case "drop": return `${it(who)} lets go`;
+    case "put": return `${it(who)} is put before ${RIB[Number(to)]}`;
+    case "stow": return `you stow ${it(who)}`;
+    case "sit": return `${it(who)} goes to place ${Number(to) + 1}`;
+    case "back": return `you take back what ${it(who)} did`;
+    default: return "you end the turn";
+  }
+}
+
 /** What there is to say of something. `now`: what its rule comes to at this moment; for a foe, what it does as this turn ends. `next`: what a foe does in the turn after, when she can know it. */
 export type Told = { readonly title: string; readonly words: string; readonly now?: string; readonly next?: string };
 
