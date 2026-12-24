@@ -52,7 +52,7 @@ import type { Fling } from "./rail/drives.ts";
 import { goesUnder, inMoon, runsBeside } from "./layout.tsx";
 import { LEAPS } from "./rail/leaps.ts";
 import { gaitOf } from "./rail/ride.ts";
-import { moonOf } from "./moonlight.ts";
+import { moonOf, roundOf } from "./moonlight.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 
@@ -464,6 +464,8 @@ function takenAt(events: readonly LtEvent[], i: number): number {
 
 /** How long the shadow the Devil throws from the moon is on its way to what it bites, by the moon's light: in the dark it only snaps. */
 const SHADE_MS = [500, 700, 700] as const;
+/** The most of them that run on her train at once. */
+const DOGS = 3;
 /** He pulls the cord, and the moon goes on to its next light: the page waits this long for it (rail/lamp.ts). */
 const CORD_MS = 400;
 /** The bell on his cord, and at full moon a cow is heard somewhere. */
@@ -527,7 +529,11 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
   const weight = foeWeight(foe.uid as number, at);
   // The Devil in the moon stays there: it is a shadow that goes along the train to what he strikes (rail/lamp.ts).
   const light = moonOf(String(foe.enemy), foe.intent?.action as string | undefined);
-  if (light !== null) return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: "shot", weight, stays: true, flies: SHADE_MS[light as 0 | 1 | 2], own: true }, { beat: "scenery", cue: `shade:${light}`, who, n: takenAt(events, events.findIndex(isBlow)) }];
+  // Each time the moon has come round one more of them runs with it, as his blows are harder, and is heard.
+  if (light !== null) {
+    const dogs = Math.min(DOGS, roundOf(String(foe.enemy), at.view.inner.encounter?.turn ?? 1));
+    return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: "shot", weight, stays: true, flies: SHADE_MS[light as 0 | 1 | 2], own: true }, { beat: "scenery", cue: `shade:${light}:${dogs}`, who, n: takenAt(events, events.findIndex(isBlow)) }, ...Array.from({ length: dogs - 1 }, (_, i) => heard("voice.hound", { after: 90 * i, rate: 0.8 - 0.12 * i, gain: -4 }))];
+  }
   if (isMachine(foe)) {
     const first = events.findIndex(isBlow);
     const does = (es: readonly LtEvent[]): readonly Beat[] => es.flatMap((e) => eventBeats(e, at, [...within, b]));
@@ -1004,7 +1010,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
 const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920, copy_works: 2450, riverboat_queen: 1250 } as const satisfies Partial<Record<FoeKey, number>>;
 /** The same for a boss with no way of his own yet. */
 const DOWN_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, company_house: 450, devil: 250, devil_aboard: 1500, devil_table: 2700, devil_moon: LEAPS.up } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, company_house: 450, devil: 250, devil_aboard: 1500, devil_table: 2700, devil_moon: LEAPS.seen } satisfies Partial<Record<FoeKey, number>>;
 /** All that is told in a step beside `e`, before it and after it. */
 function toldBeside(e: LtEvent, within: readonly Block<LtEvent>[]): { readonly before: readonly LtEvent[]; readonly after: readonly LtEvent[] } {
   const all = within[0] === undefined ? [] : flat(within[0]);
