@@ -1,11 +1,12 @@
-// On a phone the rungs of a ladder stand closer than a thumb can tell apart. A press on the ladder, or on the end itself, lays out the
-// heights that end can go to now, one over the other along the page's side, each as high as a finger; a press on one sends it there.
+// On a phone the rungs of a ladder stand closer than a thumb can tell apart. A press on the ladder, or on the end itself, lays out how low that
+// end can be pulled, one height over the other along the page's side, each as high as a finger, with a dot for each strength it will ask when
+// the turn ends; a press on one pulls it there.
 
 import { useEffect } from "react";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { type End, type Fight, TOP } from "../fight/beam.ts";
+import { type End, type Fight, START, TOP } from "../fight/beam.ts";
 import { FIGHT } from "./engine.ts";
 import { laidRungs } from "./phone.ts";
 import { HUE, INK } from "./skin.tsx";
@@ -29,7 +30,7 @@ export function Rungs(props: { readonly f: Fight; readonly e: End; readonly size
         {all.map((h) => {
           const by = h - f.h[e];
           const rung = <span aria-hidden="true" style={{ position: "absolute", left: 6, right: 6, top: "50%", height: 28, marginTop: -14, borderRadius: 7, background: by === 0 ? HUE[e] : INK.linen, color: by === 0 ? INK.ivory : INK.lacquer, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-            {by > 0 ? <><Glyph name="up" size={18} />{Array.from({ length: by }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: HUE[e] }} />)}</> : by < 0 ? <Glyph name="down" size={18} /> : null}
+            {by !== 0 && <Glyph name={by > 0 ? "up" : "down"} size={18} />}{Array.from({ length: Math.max(0, START - h) }, (_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: by === 0 ? INK.ivory : HUE[e] }} />)}
           </span>;
           const style = { position: "relative", display: "block", width: "100%", height: each, minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "transparent", boxShadow: "none" } as const;
           return by === 0 ? <button key={h} type="button" aria-label="It stays here" onClick={close} style={style}>{rung}</button>

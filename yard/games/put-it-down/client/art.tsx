@@ -5,7 +5,7 @@
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import SIZES from "../art/sizes.json" with { type: "json" };
-import { CARDS } from "../fight/cards.ts";
+import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
 import { fetchAhead } from "./ahead.ts";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
@@ -73,17 +73,17 @@ function empty(key: string): Drawn {
 }
 
 const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: INK.tile, crates: INK.ochre, music: INK.leaf, one: INK.band, low: INK.rust, curse: INK.plum };
-const DRAWN_BY: Readonly<Record<string, string>> = {
-  up: "up", both: "bothUp", trade: "trade", swap: "swap", back: "back", drop: "drop", lay: "lay", counter: "counter", hold: "hold", arms: "arms", burst: "burst", crack: "crack", lend: "lend", prop: "prop", crate: "crate", shove: "push",
-  startle: "startle", shake: "shake", shut: "shut", mount: "mount", middle: "middle", still: "still", play: "note", quiet: "quiet", soft: "soft", one: "one", again: "again", far: "far", hit: "hitBy", high: "high", rock: "rock", straps: "straps",
-  round: "round", near: "near", worn: "worn", tune: "notes", draw: "draw", carry: "hold", soap: "far", door: "round", more: "again", letgo: "drop", sing: "middle", push: "push", smash: "crate", chorus: "note", choose: "crate",
+/** The symbol of each thing a key does, for the picture that stands in for a painted one. */
+const DRAWN_BY: Readonly<Record<keyof typeof FIGHT_VERBS, string>> = {
+  choose: "crate", crate: "crate", smash: "hitBy", hit: "hitBy", prop: "prop", round: "round", push: "push", boo: "startle", shake: "shake", slick: "near",
+  carry: "hold", spend: "lend", burst: "burst", one: "one", straps: "straps", full: "up", letgo: "drop", soft: "soft", crack: "crack", worn: "worn",
+  more: "again", again: "again", fro: "rock", soap: "far", shut: "shut", door: "round", mount: "mount", sing: "middle", back: "runs", mirror: "swap", rewind: "back",
+  chorus: "note", quiet: "quiet", tune: "notes", draw: "draw",
 };
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {
   const c = CARDS[id];
-  const verb = c?.does[0]?.v;
-  if (verb !== undefined && DRAWN_BY[verb] === undefined) lacks(`no symbol for a card that begins with "${verb}" in client/art.tsx`);
-  const glyph = glyphs[DRAWN_BY[verb ?? ""] ?? "unknown"]!.svg;
+  const verb = c?.does[0]?.v, glyph = glyphs[verb === undefined ? "unknown" : DRAWN_BY[verb as keyof typeof FIGHT_VERBS]]!.svg;
   return (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${GROUNDS[c?.build ?? ""] ?? INK.stone}"/><g transform="translate(12 4)" color="${INK.linen}">${glyph}</g>`, "xMidYMid slice");
 }
 
