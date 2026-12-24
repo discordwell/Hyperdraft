@@ -465,6 +465,9 @@ The rows of what a meeting costs were counted on 23 December while a paid Bailif
 (the same day), and the rooms ask a little more since: on the first 12 boards, by the room alone, Scouts 8.9 health on
 average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. The rest have not been counted again.
 
+(Since 24 December 2026 whoever steps in hits for 3 or 4 on Hard, less than the 11 or 13 told of below, and a man's moves after his
+first hit 2.4 times harder: [level.md](level.md).)
+
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
 > **Landing costs 5 health. Ride on: he takes half the damage, and bites you.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on

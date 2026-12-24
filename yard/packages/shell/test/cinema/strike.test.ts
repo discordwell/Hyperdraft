@@ -52,7 +52,7 @@ function file(): THREE.Group {
 }
 
 /** He is 1 high here, and strikes to the left. */
-const striker = (by: BlowBy, more: { readonly hurt?: HurtBy } = {}) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by }, ...more });
+const striker = (by: BlowBy, more: { readonly hurt?: HurtBy; readonly strikes?: { readonly blow: BlowBy } & Readonly<Record<string, BlowBy>> } = {}) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by }, ...more });
 type Swing = NonNullable<Told["swing"]>;
 /** Every corner of him at a moment of a blow, `carried` that far to the left by the stage. */
 const seen = (cast: ReturnType<typeof striker>, swing: Swing | null, carried = 0) => told(cast, swing === null ? {} : { swing }, 0, carried);
@@ -117,6 +117,13 @@ describe("a body strikes from the hip", () => {
     expect(Math.abs(backOf(lands) - backOf(drawn))).toBeLessThan(0.05);
     expect(frontOf(drawn) - frontOf(lands)).toBeGreaterThan(0.2);
     expect(Math.abs(frontOf(held) - frontOf(lands))).toBeLessThan(0.03);
+  });
+
+  // He may be ready for one and give her another, his boot, as she is down: he stood upright in no time for that.
+  it("sets out in any blow from how he stood ready for one", () => {
+    const cast = striker("frames", { strikes: { blow: "frames", boot: "hoof" } }), stood = told(cast, { ready: "raise" });
+    expect(far(seen(striker("frames"), null), stood)).toBeGreaterThan(0.1);
+    expect(far(stood, told(cast, { ready: "raise", swing: { at: 0.002, left: 1, by: "raise", with: "boot" } }))).toBeLessThan(0.03);
   });
 
   it("comes out of how he stands and goes back into it without a jump", () => {
