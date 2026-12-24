@@ -117,7 +117,7 @@ export const FIGHT_VERBS = {
   now: verb<{ readonly many: boolean }, Piano>({ aims: "foe", run: (c) => c.now(), words: (p) => (p.many ? "As many of them as you like do now what the signs over their heads say" : "One of them does now what the sign over his head says"), worth: (p) => (p.many ? 9 : 5) }),
   useful: verb<N, Piano>({ run: (c, p) => c.useful(p.n), words: (p) => `When this turn ends, whoever is on the floor stays there${p.n > 0 ? "," : " and"} carries as much as he weighs${p.n > 0 ? ` and wants it ${p.n} less` : ""}`, worth: (p) => 8 + p.n * 0.3 }),
   across: verb<N, Piano>({ run: (c, p) => c.across(p.n), words: (p) => `From now on whoever fell off gets on again at the other end${p.n > 1 ? " as soon as the piano is level" : ""}`, worth: (p) => 6 + p.n * 3 }),
-  heavy: verb<N, Piano>({ run: (c, p) => c.just("heavy", p.n), words: (p) => `This turn a hit counts as many times as the one who hits weighs${p.n > 1 ? ", and once more" : ""}`, worth: (p) => 6 + p.n * 3 }),
+  heavy: verb<N, Piano>({ run: (c, p) => c.stay("heavy", p.n), words: (p) => `From now on a hit counts as many times as the one who hits weighs${p.n > 1 ? ", and once more" : ""}`, worth: (p) => 6 + p.n * 3 }),
   racket: verb<N, Piano>({ run: (c, p) => c.stay("racket", p.n), words: (p) => `From now on each crate that falls off is music: everybody on the piano wants it ${p.n} less for each time there was music in this fight`, worth: (p) => p.n, makes: ["music"], reads: ["crate", "music"] }),
   stand: verb<N, Piano>({ run: (c, p) => c.just("floor", p.n), words: (p) => `This turn you can put an end down on the floor. Nobody has to carry anything there, and every slide down to it counts ${p.n === 2 ? "twice" : "three times"}`, worth: (p) => 6 + p.n * 5 }),
   halves: verb<N, Piano>({ run: (c, p) => c.just("halves", p.n), words: (p) => `Each throw this turn, whoever slides at the gentlest slope that moves him wants it half as much${p.n > 1 ? ", and so does whoever he hits" : ""}`, worth: (p) => 12 + p.n * 4 }),
@@ -203,7 +203,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "more", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "more", n: 1 }, { v: "draw", n: 1 }] }),
 
   // Written at 1: of 300 whole runs with it from the start 44 of 100 were won, 48 at 0 (12-24), 55 where it is tuned; a second Floor Wax makes it 51.
-  heavier: key("uncommon", "one", "his", 0, [{ v: "heavy", n: 1 }], { does: [{ v: "heavy", n: 2 }] }),
+  heavier: key("uncommon", "one", "his", 1, [{ v: "heavy", n: 1 }], { does: [{ v: "heavy", n: 2 }] }, one),
   racket: key("uncommon", "crates", "his", 1, [{ v: "racket", n: 8 }], { does: [{ v: "racket", n: 12 }] }, once),
   nosaw: key("rare", "one", "both", 2, [{ v: "stand", n: 2 }], { does: [{ v: "stand", n: 3 }] }),
   // Written at 2, one of each: 48 of 100 were won with it, 52 at 1.

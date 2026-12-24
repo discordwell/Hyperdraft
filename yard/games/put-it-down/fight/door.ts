@@ -40,10 +40,10 @@ function drawCards(f: Fight, n: number): void {
 
 /** What he and she can spend on keys in a turn. */
 export const BREATH = [2, 2] as const;
-const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, round: 0, tune: 0, hit: 0, slick: 0, seat: 0, across: 0, racket: 0, third: 0, half: 0 };
-const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0, back: 0, useful: 0, sweat: 0, heavy: 0, floor: 0, halves: 0 };
+const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, round: 0, tune: 0, hit: 0, slick: 0, seat: 0, across: 0, racket: 0, third: 0, half: 0, heavy: 0 };
+const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0, back: 0, useful: 0, sweat: 0, floor: 0, halves: 0 };
 /** Of these the stronger one holds, and a second that is no stronger lies grey. */
-const STRONGER: readonly Just[] = ["heavy", "floor", "halves"];
+const STRONGER: readonly Just[] = ["floor", "halves"];
 /** A fight that was saved before one of these was there: it goes on where it stood (../client/engine.ts `migrateSave`). */
 export const upToDate = (f: Fight): Fight => ({ ...f, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just } });
 /** The strength of a new turn, and nothing left over from the last one. */
@@ -181,7 +181,7 @@ export function idle(f: Fight, uid: string): string | null {
       crack: () => (health(f) > 1 ? null : "It is the last rung."),
       inside: () => (people(f).some((w) => w.place === MID) ? null : "Nobody has the middle seat."),
       seat: () => (f.stay.seat < u.n ? null : "It holds already."),
-      heavy: () => (f.just.heavy < u.n ? null : "It holds already."), stand: () => (f.just.floor >= u.n ? "It holds already." : f.tips < 1 ? "No throw is left this turn." : null), halves: () => (f.just.halves >= u.n ? "It holds already." : f.tips < 1 ? "No throw is left this turn." : null), slick: () => (f.stay.slick === 0 ? null : "It holds already."), across: () => (f.stay.across < u.n ? null : "It holds already."),
+      heavy: () => (f.stay.heavy < u.n ? null : "It holds already."), stand: () => (f.just.floor >= u.n ? "It holds already." : f.tips < 1 ? "No throw is left this turn." : null), halves: () => (f.just.halves >= u.n ? "It holds already." : f.tips < 1 ? "No throw is left this turn." : null), slick: () => (f.stay.slick === 0 ? null : "It holds already."), across: () => (f.stay.across < u.n ? null : "It holds already."),
       useful: () => (f.just.useful === 0 || f.just.sweat < u.n ? null : "It holds already."),
     };
     const why = whys[u.v]?.() ?? null;
@@ -237,7 +237,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     mirror: () => mirror(f, log),
     rewind: () => rewind(f, log),
     chorus: (n, per, each) => ((sit) => tell(f, sit, per === "one" ? n : per === "sits" ? n * sit.length : n + each * f.made[per], log, PLAYED.includes(per)))(onIt(f).filter((w) => !isThing(w))),
-    stay: (what, n, per = 0, of) => void (f.stay[what] = what === "seat" ? Math.max(f.stay.seat, n) : f.stay[what] + n + (of === undefined ? 0 : per * furtherWith(f.cards, of))),
+    stay: (what, n, per = 0, of) => void (f.stay[what] = what === "seat" || what === "heavy" ? Math.max(f.stay[what], n) : f.stay[what] + n + (of === undefined ? 0 : per * furtherWith(f.cards, of))),
     just: (what, n) => void (f.just[what] = STRONGER.includes(what) ? Math.max(f.just[what], n) : f.just[what] + n),
     draw: (n) => drawCards(f, n),
     tips: (n) => (levels(f, log), void (f.tips += n)),
@@ -265,7 +265,7 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
 /** What the cake is worth to the test players as long as it stands: two rungs. */
 const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health; of what counts, for each it counts and the next two. */
-const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, straps: 5, round: 5, tune: 0.9, hit: 0.3, slick: 4, seat: 6, across: 4, racket: 0.8, third: 5, half: 8 };
+const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, straps: 5, round: 5, tune: 0.9, hit: 0.3, slick: 4, seat: 6, across: 4, racket: 0.8, third: 5, half: 8, heavy: 6 };
 /** How many keys more he reckons with, for whoever sits among the strings when a turn begins. */
 const KEYS_MORE = 4;
 /** What somebody still wants, as the test players see it: less what the keys of a turn will take off him in the piano. */

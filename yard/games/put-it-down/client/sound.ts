@@ -286,7 +286,7 @@ const heft = (w: Pick<Body, "weight"> | undefined): number => semis(5 - 2 * (w?.
 
 /** How five keys of 12-24 are heard as they are played: the iron, the crate, the floor under the castor, a shoe that slips, a door. */
 const FIVE = (f: Fight, was: Fight): readonly SoundAsk[][] => [
-  ...(f.just.heavy > was.just.heavy ? [[{ sound: "crate.on", rate: 0.6 }, { sound: "groans", after: 90, rate: 1.2, gain: -8 }]] : []),
+  ...(f.stay.heavy > was.stay.heavy ? [[{ sound: "crate.on", rate: 0.6 }, { sound: "groans", after: 90, rate: 1.2, gain: -8 }]] : []),
   ...(f.stay.racket > was.stay.racket ? [[{ sound: "crate.on" }, { sound: "note.3", after: 110, rate: semis(-12), gain: -4 }]] : []),
   ...(f.just.floor > was.just.floor ? [[{ sound: "held", rate: 0.8, gain: 2 }]] : []),
   ...(f.just.halves > was.just.halves ? [[{ sound: "slips", rate: 1.4, gain: -4 }]] : []),

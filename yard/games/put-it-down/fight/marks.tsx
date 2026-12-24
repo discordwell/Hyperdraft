@@ -12,7 +12,7 @@ import { type Lay, type Two, lain, onLid, yOf } from "./moves.ts";
 /** An iron weight with how many times it counts. In a box of 36 by 36. */
 export const iron = (n: number): string => `<path d="M18 2.5a5 5 0 0 1 4.6 7H27.5L34 33.5H2L8.5 9.5H13.4a5 5 0 0 1 4.6-7Z" fill="${INK.lacquer}" stroke="${INK.ivory}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="18" cy="7.4" r="1.9" fill="${INK.ivory}"/><text x="17.5" y="28.5" text-anchor="middle" font-family="var(--font-display, inherit)" font-size="17" fill="${INK.ivory}">${"\u00d7"}${n}</text>`;
 /** How many times a hit of his counts now, for whoever is on the lid; null where it counts once. */
-export const blows = (f: Fight, w: Body): number | null => (f.just.heavy === 0 || w.place < 0 || blowOf(f, w) < 2 ? null : blowOf(f, w));
+export const blows = (f: Fight, w: Body): number | null => (f.stay.heavy === 0 || w.place < 0 || blowOf(f, w) < 2 ? null : blowOf(f, w));
 /** At the corner of what he says, or on a crate. */
 export const Iron = ({ n, x, y, size = 38 }: { readonly n: number; readonly x: number | string; readonly y: number | string; readonly size?: number }) => <span aria-hidden="true" data-iron={n} className="display" style={{ position: "absolute", left: x, top: y, width: size, height: size, zIndex: 1, pointerEvents: "none" }}><svg width={size} height={size} viewBox="0 0 36 36" style={{ display: "block", overflow: "visible" }} dangerouslySetInnerHTML={{ __html: iron(n) }} /></span>;
 
@@ -25,7 +25,7 @@ export function Marks({ l, f, now, lies, fit, acts, crashes }: { readonly l: Lay
     <>
       {f.who.filter((w) => isThing(w) && w.place >= 0).map((w) => ((at, n) => n !== null && <Iron key={w.uid} n={n} x={at.x - 17 * q} y={at.y - 50 * q} size={34 * q} />)(on(w), blows(now, w)))}
       {crashes.map(({ uid, n }) => ((w) => w !== undefined && (({ x, y }) => (
-        <span key={uid} data-crash={uid} aria-hidden="true" className="display" style={{ position: "absolute", left: x, top: y - 34, transform: `translate(-50%, -50%) scale(${q})`, display: "inline-flex", alignItems: "center", gap: 3, height: 32, padding: "0 8px 0 5px", borderRadius: 16, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, fontSize: 21, lineHeight: 1, whiteSpace: "nowrap", zIndex: 8, pointerEvents: "none" }}><Glyph name="racket" size={22} />{n}</span>
+        <span key={uid} data-crash={uid} aria-hidden="true" className="display" style={{ position: "absolute", left: x, top: y - 34, transform: `translate(-50%, -50%) scale(${q})`, display: "inline-flex", alignItems: "center", gap: 3, height: 32, padding: "0 8px 0 5px", borderRadius: 16, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, fontSize: 21, lineHeight: 1, whiteSpace: "nowrap", zIndex: 9, pointerEvents: "none" }}><Glyph name="racket" size={22} />{n}</span>
       ))(on(w)))(f.who.find((w) => w.uid === uid && w.place >= 0)))}
       {ENDS.filter((e) => lowest(now, e) === 0 && (lies[e] === 0 || (acts && now.tips > 0))).map((e) => <Ground key={e} l={l} e={e} n={now.just.floor} lies={lies[e] === 0} q={q} />)}
       {ENDS.map((e) => <Stops key={e} l={l} e={e} stops={stops.filter((s) => s.end === e)} f={asks} fit={fit} />)}

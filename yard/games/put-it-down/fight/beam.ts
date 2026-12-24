@@ -82,19 +82,19 @@ export type Count = "swing" | "crate" | "music" | "rung";
  * What holds for the whole fight. `far`, `fro`: every slide counts so many places more.
  * `tune`: what the end of a turn takes off everybody on it. `hit`: what a crate takes more.
  * one that has fallen. `racket`: a crate that falls off is music, and takes so much off everybody on it for each time there was any. `third`, `half`: whoever goes home takes a third, or half, of what everybody else at his end wants with him. `seat`: every slide that begins on the middle seat or right beside it counts four times: how far from it the first seat is that does not. `slick`: nobody holds on at any slope. `worn`: both carry so much more, and as much again for each rung a key broke.
- * `across`: whoever fell off gets on again at the other end; with 2 as soon as it is level.
+ * `across`: whoever fell off gets on again at the other end; with 2 as soon as it is level. `heavy`: a hit counts as often as whoever hits weighs, and with 2 once more (`blowOf`).
  */
-export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick" | "seat" | "across" | "racket" | "third" | "half";
+export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick" | "seat" | "across" | "racket" | "third" | "half" | "heavy";
 /**
  * What holds for this turn alone. `soft`: of what nobody carries only every second breaks a rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
  * carries with carries her end too. `again`: how many places more every slide after the first of the turn counts, whoever slides and whatever made him. `soap`: every slide counts so many more.
  * `door`: so many who fall off get on again at the other end. `down`: so many rungs an end hangs low for nothing. `crash`: so much more a crate takes.
- * `heavy`: a hit counts as often as whoever hits weighs, and with 2 once more (`blowOf`). `floor`: an end can be put down on the floor, which carries it then, and every slide down to it counts so many times.
+ * `floor`: an end can be put down on the floor, which carries it then, and every slide down to it counts so many times.
  * `halves`: whoever slides in a throw at the gentlest slope that moves him wants it half as much, and with 2 whoever he hits as well.
  * `full0`, `full1`: his end, or hers, is taken up again for nothing. `back`: he carries nothing, and each strength of his makes every slide count so many places more.
  * `useful`: whoever is on the floor when it ends stays there and carries as much as he weighs, and wants it `sweat` less.
  */
-export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash" | "full0" | "full1" | "back" | "useful" | "sweat" | "heavy" | "floor" | "halves";
+export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash" | "full0" | "full1" | "back" | "useful" | "sweat" | "floor" | "halves";
 export type Waits = { readonly id: string; readonly want: number; readonly side: End };
 export type Fight = {
   readonly dice: Dice;
@@ -270,7 +270,7 @@ export function put(f: Fight, end: End, log: Log, ours = false): void {
 }
 
 /** How many times a hit of his counts: as often as he weighs with HEAVIER THAN HE LOOKS, and tuned once more. */
-export const blowOf = (f: Pick<Fight, "just">, w: Pick<Body, "weight">): number => (f.just.heavy === 0 ? 1 : w.weight + f.just.heavy - 1);
+export const blowOf = (f: Pick<Fight, "stay">, w: Pick<Body, "weight">): number => (f.stay.heavy === 0 ? 1 : w.weight + f.stay.heavy - 1);
 /** The gentlest slope that moves him. */
 export const gentlest = (f: Pick<Fight, "stay">, w: Body): number => (letGo(f, w) ? 1 : kindOf(w).grip);
 /** Whom somebody falls on who goes off that end: the one who stands nearest to it. */

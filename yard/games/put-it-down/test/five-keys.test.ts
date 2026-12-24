@@ -35,10 +35,10 @@ describe("Heavier Than He Looks", () => {
     expect([by("heavier"), by("heavier+")]).toEqual([1, 2]);
     expect(beside("heavier+")).toBe(2 * beside("heavier"));
   });
-  test("a second one is grey while a stronger one holds, and a tuned one takes over from a plain one", () => {
+  test("it holds for the whole fight; a second one is grey, and a tuned one takes over from a plain one", () => {
     const f = act(hand(two, "heavier", "heavier", "heavier+"), "play:c1");
     expect([whyNot(f, "c2"), whyNot(f, "c3"), blowOf(act(f, "play:c3"), f.who[0]!)]).toEqual(["It holds already.", null, weight + 1]);
-    expect(act(f, "end").just.heavy).toBe(0);
+    expect(blowOf(act(f, "end"), f.who[0]!)).toBe(weight);
   });
 });
 
@@ -138,7 +138,7 @@ describe("If He Goes, I Go", () => {
     expect(wants(then)["keeper"]).toBe(60);
   });
   test("a fight that was saved before these keys goes on where it stood", () => {
-    const f = held([["sitter", 1, 90]], "brace"), { racket: _r, third: _t, half: _h, ...stay } = f.stay, { heavy: _v, floor: _f, halves: _s, ...just } = f.just;
+    const f = held([["sitter", 1, 90]], "brace"), { racket: _r, third: _t, half: _h, heavy: _v, ...stay } = f.stay, { floor: _f, halves: _s, ...just } = f.just;
     expect(upToDate({ ...f, stay, just } as unknown as Fight)).toEqual(f);
     expect(heldBy(f, 0)).toBeGreaterThan(0);
   });
