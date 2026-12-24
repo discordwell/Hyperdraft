@@ -10,7 +10,7 @@
 // the pointer is over a card its numbers are there.
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { ActionDef, EnemyUid, Game, GameState, IntentView, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyUid, EnemyView, Game, GameState, IntentView, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, gameForRun, intentHidden, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
@@ -91,8 +91,8 @@ export type Numbers = {
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
-  /** Those who stand against her, by uid: the health each has, and the move each shows, whole (`IntentView`, as text: known altogether or not at all). */
-  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly move: Maybe<string> }>>>;
+  /** Those who stand against her, by uid: the health each has, and the move each shows and what stands on him, whole (`IntentView`, his traits, as text: known altogether or not at all). */
+  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly move: Maybe<string>; readonly stands: Maybe<string> }>>>;
   /** Each end of the turn open then, by its key. */
   readonly ends: Readonly<Record<string, Maybe<EndNumbers>>>;
 };
@@ -129,7 +129,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, bar: { ...v.bar }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
-    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, move: JSON.stringify(e.intent) }])),
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, move: JSON.stringify(e.intent), stands: JSON.stringify(e.traits ?? []) }])),
     ends: Object.fromEntries(ends),
   };
 }
@@ -516,6 +516,12 @@ export function useOnHer(m: Model, uid: number | null): Would | null {
 export function turnsTo(w: Would, uid: number): IntentView | null {
   const [now, then] = [w.now.foes[uid], w.then.foes[uid]].map((f) => (f === undefined || f === UNSURE || f.move === UNSURE ? null : (JSON.parse(f.move) as IntentView | null)));
   return now == null || then == null || now.action === then.action ? null : then;
+}
+
+/** What would stand on one of them with a card played, where that is not what does now (the hour the Town Clock strikes); null where it is, or nobody can know. */
+export function standsWith(w: Would, uid: number): NonNullable<EnemyView["traits"]> | null {
+  const now = w.now.foes[uid], then = w.then.foes[uid];
+  return now === undefined || now === UNSURE || then === undefined || then === UNSURE || then.stands === UNSURE || then.stands === now.stands ? null : (JSON.parse(then.stands) as NonNullable<EnemyView["traits"]>);
 }
 
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */

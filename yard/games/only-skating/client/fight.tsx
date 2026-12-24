@@ -35,7 +35,7 @@ import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAKES_CLICKS, TIP_STANDS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { EncounterView, EnemyView, IntentView } from "../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
 import { capitalize, cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
@@ -105,7 +105,7 @@ import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { litTricks, costWith, doesNothing, endThen, landsWith, ridden, turnsTo, staysOut, useLeaps, useOnEach, useOnHer, useWould } from "./would.ts";
+import { litTricks, costWith, doesNothing, endThen, landsWith, ridden, standsWith, turnsTo, staysOut, useLeaps, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, FightPlace, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
@@ -117,6 +117,7 @@ import { KINDS } from "../mechanics/types.ts";
 import { hammersOf } from "./hammers.ts";
 import { Hung, dropsStamp, hangsHere, looseEnd } from "./hung.tsx";
 import { dialIn } from "./hour.tsx";
+import { Written } from "./written.tsx";
 import { FightEnds } from "./last.tsx";
 import { usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
@@ -760,15 +761,17 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;
   const costs = each.size === 0 ? priced : { ...priced, blows: blowsOn(priced, turn, each, on, her) };
-  const moves = new Map(enc.enemies.flatMap((e): [number, IntentView][] => {
-    const w = on === null || on === DROP.foe(e.uid as number) ? each.get(DROP.foe(e.uid as number)) : undefined, to = w === undefined ? null : turnsTo(w, e.uid as number);
-    return to === null ? [] : [[e.uid as number, to]];
-  }));
+  const moves = new Map(enc.enemies.map((e): [number, ThenOverHim] => {
+    const uid = e.uid as number, his = DROP.foe(uid), w = on === null || on === his ? each.get(his) : undefined, to = w === undefined ? null : turnsTo(w, uid);
+    // What the place has on him goes on with the card whoever that is for: the Town Clock's hour.
+    const any = would ?? each.get(on ?? his), stands = any === undefined ? null : standsWith(any, uid);
+    return [uid, { ...(to === null ? {} : { intent: to }), ...(stands === null ? {} : { traits: stands }) }];
+  }).filter(([, then]) => Object.keys(then).length > 0));
   const thing = trick === null ? null : (rowOf(trick.key)?.thing ?? null), them = enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp })), { lost, stops } = stopsOf(at.theirs ? null : turn, costs.blows);
   return {
     asked,
     costs,
-    /** The other move a card held for one of them would turn him to, by uid. */
+    /** What a card looked at would have over them, by uid: another move, or another number of the place's. */
     moves,
     lefts: leftsOf(at.theirs ? null : turn, would, asked, them, on === null ? each : undefined, thing),
     // Whoever the card looked at puts down does nothing any more either.
@@ -780,9 +783,21 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
 
 /** The foe an end lands on, by its key. */
 export const landedOn = (turn: SkateObs["turn"], key: ActionKey | null): number | null => turn?.ends.find((e) => e.key === key)?.foe ?? null;
-/** What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him. */
-export const overHead = (e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null =>
-  ends.lost.has(e.uid as number) ? { chips: [LOST_CHIP], unread: false } : intentOf(ends.moves.has(e.uid as number) ? { ...e, intent: ends.moves.get(e.uid as number)! } : e, enc, ends.costs.blows.get(e.uid as number));
+/** What a card would change of what stands over one of them. */
+type ThenOverHim = Partial<Pick<EnemyView, "intent" | "traits">>;
+/**
+ * What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him, and with a card looked at as
+ * that leaves it. Regression (2026-12-24, somebody new to the Town Clock): a card held up had LAND and RIDE ON at -10 and the
+ * sign over the clock at -9.
+ */
+export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null {
+  const uid = e.uid as number, then = ends.moves.get(uid), over = ends.costs.blows.get(uid);
+  if (ends.lost.has(uid)) return { chips: [LOST_CHIP], unread: false };
+  const now = intentOf(e, enc, over);
+  if (then === undefined) return now;
+  const is = intentOf({ ...e, ...then }, enc, over), was = new Map((now?.chips ?? []).map((c) => [c.glyph, c.n]));
+  return is === null || then.traits === undefined ? is : { ...is, chips: is.chips.map((c) => (was.get(c.glyph) === c.n ? c : { ...c, would: true as const })) };
+}
 
 /** What she is asked to choose cards of her hand for. */
 export const choiceWords = (c: { readonly choice: string; readonly own?: { readonly pick: string } }): string => (c.own !== undefined ? capitalize(c.own.pick) : c.choice === "topdeck" ? "On top" : "Snap");
@@ -1003,6 +1018,7 @@ export function Fight(props: Props) {
           <div key={uid} {...pointing(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>
             {/* Where a card or the line is dropped on this foe: its figure on the stage down to its plate. */}
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
+            <Written f={f} enemy={e.enemy as string} trick={trick} />
             {hammersOf(f, e.enemy as string).map((r) => <span key={r.x} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
             {k === null && presses === null && <FigureAnchor name={whoHeIs(e, cooks)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, l.kerb.y)} figure={plate.figure} />}
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} body={figureRect(f.feet, f.height, l.kerb.y)} />}

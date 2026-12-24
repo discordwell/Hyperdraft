@@ -276,10 +276,13 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   is added to her multiplier, a part of the sum like any other. From turn 2 it strikes as her turn ends, whether she lands or
   rides: she loses the hour in health, on Regular half of it, and Block doesn't stop it. Then, if she landed, the hand drops
   back to one; if she rode, the next turn goes on from where it stands. A landing that fells it comes first.
-- **It asks, each turn, for LAND or RIDE ON.** Land the eight now, for eight health, and begin again at the bottom, cheap and
-  small. Or ride: pay the eight, keep them, and land them next turn with whatever they have grown to, if the hand has not gone
-  past twelve by then. And a number still: the trick that makes it one o'clock takes eleven off the multiplier, and eleven off
-  what the turn costs.
+- **It asks how many tricks, and which one last.** The trick that makes it twelve lands biggest, and the one after it takes eleven
+  off the multiplier and eleven off what the turn costs. LAND or RIDE ON it asks less often, since the strike comes with
+  both: land the eight now and begin again at the bottom, cheap and small, or pay the eight, keep them, and land them next turn
+  with whatever they have grown to. Four fights of somebody new (Hard, 16 turns, 27, 30, 7 and 3 health lost) had that open on two
+  turns; early on riding was always right.
+- **A landing in the middle of her turn** (Stomp) leaves the hand where it is until the turn ends: it strikes for the whole hour, and
+  whatever she lands after it that turn has the hour too. Only then does the hand drop.
 - **Why both halves** (24 December, by hand on three decks, then by count on 18 of Hard). As it was built, the hour cost the
   same on both ends and said nothing about which. Five ways were counted, each at two to four healths; these are the ones nearest
   to each other in cost. *Everything* plays every trick and takes the quickest end; *the end* chooses LAND or RIDE ON
@@ -308,8 +311,10 @@ Regular has its own numbers and they stay (2, and 1 for each plate). A beginner'
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
   because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. RIDE ON has the
   hour that stays by its dial, where that is another number than the cost: on Regular. With two Bailiffs beside the clock
-  LAND has no room for the 1, and the pointer says it. In the sum by the line the
-  hour is the dial's sign and what it adds.
+  LAND has no room for the 1, and the pointer says it. With a card held up all three go to what it would make
+  of them. The sum by the line has the hour in its multiplier and no sign for it: pointing at that says "nine o'clock +9",
+  and pointing at the clock says what the hour adds and costs. A browser with no 3D draws the dial over the painting
+  (`written.tsx`).
 - **As she lands:** the tricks are counted up as ever, then the hour comes off the dial over the square into the sum, with
   the bell. After the strike the hand lets go, runs back over its teeth and drops on one, the tower shakes, and the hammer
   sinks with it.

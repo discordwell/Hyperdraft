@@ -49,7 +49,7 @@ function Does(props: { readonly chip: IntentChip; readonly h: number; readonly l
   return (
     <Deed h={props.h} {...(props.lit ? { rim: "var(--hot)" } : {})} attrs={{ ...tip, ...chipAttrs(c), ...(props.lit ? { "data-lit": "" } : {}), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
       {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={c.glyph} />}
-      {says}
+      {c.would === true ? <span style={WOULD_LINE}>{says}</span> : says}
       {IF_SHE_RIDES.has(c.glyph) && <DeedSign name="ride" />}
     </Deed>
   );
