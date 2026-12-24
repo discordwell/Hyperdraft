@@ -11,6 +11,7 @@ import { eventAt } from "./event-at.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { PHONE_STRIP } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,13 +28,14 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { layerOf } from "../grid.tsx";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
-import { STRIP } from "../listed.tsx";
+import { LOW, STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
 import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
@@ -681,6 +683,32 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
     }
     expect(PHONE_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
+  });
+});
+
+describe("the row of raises at a won fight's foot on a phone", () => {
+  // Regression (a run played by finger at 667 by 331, 2026-12-24): each card stood as wide as its words in one line, so a
+  // Chisel's was wider than the row, and the end of its words and its price were in sight at no time.
+  it("stands every card at every level no wider than the row shows, its words in two lines there", () => {
+    const s = frame("reward"), cards = (Object.keys(KINDS) as KindKey[]).filter((k) => cardData(game, kindId(k)) !== null);
+    for (const tier of [1, 2, 3]) {
+      const inner = structuredClone(s.inner);
+      inner.run.act = 3;
+      inner.run.deck = Object.fromEntries(cards.map((k, i) => [String(i + 1), { uid: i + 1, card: kindId(k), tier, lifetime: "run", origin: String(i + 1) }])) as unknown as typeof inner.run.deck;
+      inner.run.mech = { ...inner.run.mech, course: { ...(inner.run.mech?.["course"] as object), ore: { 1: 20, 2: 20, 3: 20, 4: 20 } } };
+      for (const size of [{ w: 667, h: 331 }, { w: 844, h: 390 }]) {
+        const { markup } = onPhone({ ...s, inner }, size), row = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
+        const wide = /grid-template-columns:([\d.px ]+)/.exec(markup.slice(markup.indexOf("data-forge-tiles=")))![1]!.trim().split(" ").map(parseFloat);
+        const tiles = markup.slice(markup.indexOf("data-forge-tiles=")).split(' data-strip="').slice(1, wide.length + 1);
+        expect(tiles.length, at(size)).toBeGreaterThan(100);
+        tiles.forEach((tile, i) => {
+          const name = `${/^[^"]*/.exec(tile)![0]} at ${tier}, ${at(size)}`, [, tag, words] = /data-words="rules"([^>]*)>(.*)/s.exec(tile.split("</div>")[0]!)!, px = Number(/font-size:([\d.]+)px/.exec(tag!)![1]);
+          expect(wide[i], name).toBeLessThanOrEqual(row.w - PHONE_STRIP);
+          expect(px, name).toBeGreaterThanOrEqual(12);
+          expect(wrap(textOf(words!).replaceAll("&#x27;", "'"), px, wide[i]! - LOW.pic - STRIP.round).lines, `${name}: ${textOf(words!)}`).toBeLessThanOrEqual(2);
+        });
+      }
+    }
   });
 });
 
