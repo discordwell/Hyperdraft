@@ -588,16 +588,16 @@ const shyFaced: ModuleExample = {
 // 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
 const hitsAimed: ModuleExample = {
   id: "hits-aimed",
-  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: the second and the third bring its more Fright when aimed at, and Got You Again counts all three",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: the second and the third bring its more Fright when aimed at, and so does the next card",
   teaches: [],
-  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2, G2: 3 }),
+  setup: room("room_096", [card("Peek", "peekaboo"), S(1), D(1), B(1), B(2), S(2), D(2), B(3), S(3), HELLO], { Y: 1, G: 2, G2: 3 }),
   script: [
     // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
     play("Peek", "Y"),
     expect(shown("things.0.fright", 6)),
-    // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
-    play("Again", "Y"),
-    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1)),
+    // Its 3 Jittery, once, and Surprise!'s 6.
+    play("Surprise1", "Y"),
+    expect(shown("things.0.fright", 6 + 3 + 6)),
   ],
 };
 

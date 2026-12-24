@@ -539,7 +539,7 @@
     },
     {
       "n": 18,
-      "text": "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+      "text": "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. A card whose thing the cage picks is aimed at none.",
       "rules": [
         "cage.picks"
       ],

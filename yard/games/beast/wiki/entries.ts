@@ -135,7 +135,7 @@ function does(card: string): readonly string[] {
   return Object.entries({
     "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
     "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo)$/),
-    bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp)$/),
+    bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
     block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
     draw: has(/^(draw\w*|scry)$/),
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
@@ -143,7 +143,7 @@ function does(card: string): readonly string[] {
     calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll)$/),
+    "brings them in": has(/^(runNow|runAll|swap|swapNear)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp)$/),
     money: has(/^dared$/),
     marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
