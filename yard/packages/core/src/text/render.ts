@@ -36,7 +36,7 @@ import { symbolsSeen } from "../engine/triggers.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
 import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { enemyDef } from "../engine/lookup.ts";
@@ -686,6 +686,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return "A card made better takes every copy of it along.";
     case "passRemoves":
       return "When you pass a card reward, take a card out of your deck.";
+    case "passCosts":
+      return `Each card you take out that way costs ${sumSaid(w, mod.set ?? delta)}.`;
     case "noRest":
       return "You cannot rest.";
     case "noFightGold":

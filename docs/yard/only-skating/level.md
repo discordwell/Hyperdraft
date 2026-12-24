@@ -159,6 +159,29 @@ rest in cards, tricks, Block and coin. In eight of the fifteen rooms it still lo
 above. The Bailiffs and the Ditch run past five turns. No strong deck fell, before or now. Of the middling decks' 180
 fights 3 were lost before and 5 now, which one fight a room can't tell from chance.
 
+## Five rooms that ask a strong deck something
+
+In these five a deck that clears a room a turn still had turns with nothing to decide, whoever stepped in. On 24 December
+each got one new rule in place of an old one: [act3-asks.md](act3-asks.md) has the rules and what they ask. So the rows of
+More Attendants, the Ditch and Next in Line in the table above are from before that. Counted like the table, with ten strong
+decks and twelve middling ones, one fight each on Hard; Scouts with twelve decks at the door of Act 2. Health, then turns:
+
+| | the price now | strong, before | strong, now | middling, before | middling, now |
+|---|---|---|---|---|---|
+| The Ditch | 20 health when the damage in it reaches 500 | 3.4, 5.7 | 3.4, 3.2 | 5.1, 5.4 | 2.9, 3.4 |
+| More Attendants | the landing's last trick, or its Fix, twice | 6.2, 3.5 | 0.3, 3.3 | 10.0, 4.6 | 7.1, 4.0 |
+| Next in Line | 8 health for two at once | 10.5, 3.6 | 6.6, 2.6 | 9.6, 3.8 | 6.8, 3.0 |
+| Private View | 8 health, 25 coin or a card for each one felled | 12.1, 4.3 | 10.1, 5.3 | 17.5, 5.8 | 14.2, 5.0 |
+| Scouts | a tenth of what he is dragged for | | | 5.2, 3.0 | 6.7, 3.0 |
+
+No middling deck finds one of them dearer by more than a point or two, and none fell, where four had. A strong deck loses no
+more health than it did. What it pays now is a card for the rest of the run, coin or a short hand, and it chooses which.
+
+Three fights went past nine turns. One is a deck in the Ditch whom nobody can hurt and who lands little: ten turns, eleven
+before. Two are strong decks in Private View, twelve and eleven turns where it was three and four, and that is the player who
+counts: it hands a turn that costs health to a search that would rather let a line grow. One of them had 2,700 on the line on
+turn 2, enough for the room, and rode on for six turns.
+
 ## Tried and not kept
 
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
@@ -211,7 +234,18 @@ on 23 December 2026 can't be set beside a later one.
 
 ## A trick again is worth less
 
-The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards that goes round for ever pays for under two laps, and more different tricks pay for more.
+The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards pays for under two laps, and more different tricks pay for more.
+
+**So do the cards it draws and the energy it gives.** Until 24 December these stayed whole, and that was the one way left to a turn without an end: a few cards at no cost that draw each other, common ones, in a deck cut to nine. Such a turn asked for nothing. It added nothing past its second lap, but it put the whole deck on the line every turn, and only the game's limit of thirty cards stopped it. Now a card that draws one draws it twice in a line, two are 2, 1, 1, three are 3, 2, 1, and every line has an end that can be counted out: the cards in it. To go on she lands, or rides on and takes the hit.
+
+| Somebody who only goes on, cards played in three turns ridden | before | now |
+|---|---|---|
+| Two Drop Ins in a deck of nine | 30, 30, 0 | 12, 1, 4 |
+| Two Scouts in a deck of eight | 30, 30, 3 | 10, 3, 5 |
+| Two Scouts and a Mixtape in a deck of nine | 30, 6, 30 | 13, 6, 4 |
+| Nine cards at no cost, five of them fixed | 30, 30, 30 | 18, 6, 5 |
+| Two Mixtapes in a deck of seven | 6, 6, 3 | 6, 6, 3 |
+| Two Fingerflips under Twin Tail | 7, 7, 7 | 7, 6, 6 |
 
 Two cards are outside it on purpose. Slow Grind triples when she rides, and Muscle Memory doubles when her deck is shuffled, so neither is a trick done again: of 24 strong decks ridden on for up to twelve turns without a landing, the two built on these grew without end and the rest went flat or crept by the fourth lap. What they cost is turns, and from turn 10 the foes close in through Block, twice as hard each turn. They stay as they are: wild, and paid for.
 

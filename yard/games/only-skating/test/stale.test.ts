@@ -1,9 +1,9 @@
 // A trick again is worth less (mechanics/line/stale.ts): the very same card in one line counts whole, half, a quarter and
-// then for nothing; what it draws stays, and the energy it gives until it counts for nothing.
+// then for nothing, in all it does, the cards it draws and the energy it gives too. So no turn goes on for ever.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cardId, gameForRun, observe } from "../../../packages/core/src/index.ts";
+import { cardId, gameForRun, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS } from "../content/keys.ts";
 import { game as pack } from "../content/index.ts";
@@ -12,6 +12,7 @@ import { POOL } from "../mechanics/line/cards.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { PRINTED } from "../mechanics/line/data.ts";
 import { lineObserve } from "../mechanics/line/observe.ts";
+import { SPENT } from "../mechanics/line/words.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import type { LineView } from "../mechanics/types.ts";
 import { LoopFinder } from "../../../packages/sim/src/index.ts";
@@ -56,36 +57,44 @@ describe("the same trick again in one line", () => {
     const both = play(game, play(game, s, a).state, b).state;
     expect(line(both).trickPoints).toBe(2 * line(play(game, s, a).state).trickPoints);
   });
-  it("leaves the cards it draws", () => {
-    let s = at(["scout", ...Array.from({ length: 12 }, () => "ollie" as const)]);
-    s = edit(game, s, (es) => {
-      const p = es.enc.piles;
-      p.unseen.push(...p.hand.splice(0).map((h) => h.uid));
-    });
-    const got = (k: CardKey) => (from: GameState): number => read(game, from).enc.piles.hand.length;
-    const all = times(s, "scout", 4);
-    expect(steps(all.map(got("scout"))).slice(1).every((n) => n === steps(all.map(got("scout")))[1] && n > 0)).toBe(true);
-  });
-  // Regression, 2026-12-23: energy stayed whole for ever, so two cards that gave back what they cost played one turn without end.
-  it("leaves the energy it gives until it counts for nothing, and then gives none", () => {
-    for (const [k, gives] of [["mixtape", 1], ["not_a_scratch", 1], ["look_no_hands", 1]] as const) {
-      const free = POOL[k].cost[0];
-      const all = times(edit(game, at([k]), (es) => void (lineIn(game, es.state).grip = 9)), k, 5).map((s) => read(game, s).enc.player.energy - 30 + free);
-      expect(all, k).toEqual([gives, gives, gives, 0, 0]);
-    }
+  it("draws and gives energy by the same share, a half rounded up", () => {
+    // Its cards lie in her draw pile, more than it can draw; what it costs is given back.
+    const gives = (k: CardKey, fixed: boolean): readonly { readonly cards: number; readonly energy: number }[] => {
+      let s = edit(game, at([k, ...Array.from({ length: 12 }, () => "ollie" as const)], fixed ? [k] : []), (es) => {
+        lineIn(game, es.state).grip = 20;
+        const p = es.enc.piles;
+        p.unseen.push(...p.hand.splice(0).map((h) => h.uid));
+      });
+      return Array.from({ length: 5 }, () => {
+        const was = edit(game, s, (es) => void es.enc.piles.hand.splice(0));
+        s = again(was, k);
+        const { enc } = read(game, s);
+        return { cards: enc.piles.hand.length, energy: enc.player.energy - 30 + POOL[k].cost[fixed ? 1 : 0] };
+      });
+    };
+    const [cards, energy] = [(k: CardKey, fixed = false) => gives(k, fixed).map((x) => x.cards), (k: CardKey, fixed = false) => gives(k, fixed).map((x) => x.energy)];
+    expect(cards("pop_shove_it", true)).toEqual([1, 1, 0, 0, 0]);
+    expect(cards("scout")).toEqual([2, 1, 1, 0, 0]);
+    expect(cards("drop_in")).toEqual([3, 2, 1, 0, 0]);
+    for (const k of ["mixtape", "not_a_scratch", "look_no_hands"] as const) expect(energy(k), k).toEqual([1, 1, 0, 0, 0]);
   });
   it("and the card says so, in its words and in its signs", () => {
-    const text = (s: GameState): string => {
-      const uid = uidOf(s, "mixtape");
+    const text = (s: GameState, k: CardKey): string => {
+      const uid = uidOf(s, k);
       const back = edit(game, s, (es) => void (es.enc.piles.discard.splice(0), es.enc.piles.hand.push({ uid, paired: false })));
       const h = observe(game, back).screen as unknown as { readonly hand: readonly { readonly uid: number; readonly text: string }[] };
       return h.hand.find((x) => x.uid === uid)!.text;
     };
-    const all = times(at(["mixtape"]), "mixtape", 3);
-    expect(text(all[1]!)).toContain("energy");
-    expect(text(all[2]!)).not.toContain("energy");
-    const icons = (worn: number): number => glanceOf(game, game.content.cards[cardId("mixtape")]!, 0, { ...PRINTED, worn: { 1: worn } }, 1).energy;
-    expect([icons(1 / 4), icons(0)]).toEqual([1, 0]);
+    const said = (k: CardKey): readonly string[] => times(at([k]), k, 3).map((s) => text(s, k));
+    expect(said("scout")).toEqual(["Draw 1 card.", "Draw 1 card.", SPENT]);
+    expect(said("manual").slice(0, 2)).toEqual([expect.stringContaining("Draw half a card for each kind"), expect.stringContaining("Draw a quarter of a card for each kind")]);
+    expect(said("mixtape").map((x) => [/draw/i.test(x), /energy/.test(x)])).toEqual([[true, true], [false, false], [false, false]]);
+    const icons = (k: CardKey, worn: number): readonly number[] => {
+      const { draw, energy } = glanceOf(game, game.content.cards[cardId(k)]!, 0, { ...PRINTED, worn: { 1: worn } }, 1);
+      return [draw, energy];
+    };
+    expect([1 / 2, 1 / 4, 0].map((x) => icons("mixtape", x))).toEqual([[1, 1], [0, 0], [0, 0]]);
+    expect([1 / 2, 1 / 4, 0].map((x) => icons("drop_in", x))).toEqual([[2, 0], [1, 0], [0, 0]]);
   });
   // Regression, 2026-12-23: a Powerslide with nothing left in it still emptied the bar, and Primo beside it cost nothing for ever.
   it("takes symbols off the bar until it counts for nothing", () => {
@@ -204,7 +213,6 @@ describe("a trick that happens again by a part, a board or a Style", () => {
       for (let i = 0; i < 2; i++) {
         const { was, now } = plays(g, s, k, first);
         const before = has(was);
-        // The cards it draws stay whole, so what it asks for them does too.
         expect(Object.entries(has(now)).filter(([what, n]) => n > before[what]!), `${k}${fixed ? "+" : ""}`).toEqual([]);
         s = now;
       }
@@ -247,6 +255,68 @@ describe("a turn that lands itself, or buys back what it pays", () => {
     };
     expect(drawn(stomped)).toBe(1 / 2);
     expect(drawn(endTurn(game, stomped).state)).toBeUndefined();
+  });
+});
+
+// Regression, 2026-12-24: the cards a used card drew stayed whole, so any few cards at no cost that draw each other played on
+// until the game's own limit of cards a turn, and nothing was asked for it.
+describe("a turn that only goes on", () => {
+  /** Of somebody who always plays what leaves her the most cards and energy, with all of a small deck in hand: how many cards her turn is, and the health it takes. */
+  const goesOn = (deck: readonly string[]): { readonly plays: number; readonly health: number } => {
+    const [cards, parts] = [deck.filter((k) => !k.startsWith("relic ")), deck.filter((k) => k.startsWith("relic ")).map((k) => k.slice(6))];
+    const keys = cards.map((k) => k.replace("+", "") as CardKey);
+    let s = edit(game, fightOf(game, testFight("dummy"), keys, { fixed: cards.flatMap((k, i) => (k.endsWith("+") ? [i] : [])), parts }), (es) => {
+      const p = es.enc.piles;
+      for (const uid of [...p.window.splice(0), ...p.unseen.splice(0)]) p.hand.push({ uid, paired: false });
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 1e6, maxHp: 1e6 });
+    });
+    const [hp, left] = [s.run.hp, (x: GameState): number => read(game, x).enc.piles.hand.length + 2 * read(game, x).enc.player.energy];
+    for (let plays = 0; ; plays++) {
+      const next = legalActions(game, s).filter((l) => l.action.t === "play").flatMap((l) => {
+        const r = step(game, s, l.action, { events: false });
+        return r.ok && r.state.screen.screen === "encounter" ? [r.state] : [];
+      });
+      if (next.length === 0) return { plays, health: hp - s.run.hp };
+      s = next.reduce((a, b) => (left(b) > left(a) ? b : a));
+    }
+  };
+  const LIMIT = game.content.economy.playsPerTurn.limit;
+  const FEW = ["ollie", "five_o", "nose_grab"] as const;
+  it.each([
+    ["mixtape", "mixtape", ...FEW], ["drop_in", "drop_in+", ...FEW], ["scout", "scout", ...FEW], ["scout", "scout", "mixtape", ...FEW], ["not_a_scratch+", "mixtape", ...FEW],
+    ["pop_shove_it+", "frontside_180+", "one_foot+", "scout", "mixtape"], ["relic twin_tail", "fingerflip", "fingerflip", "pop_shove_it+", "one_foot+", "scout"], ["say_yes+", "scout", ...FEW],
+  ])("ends by itself: %s, %s, %s", (...deck) => {
+    expect(goesOn(deck.filter((k) => k !== undefined)).plays).toBeLessThan(LIMIT);
+  });
+  it("or is paid for, more each time: Primo", () => {
+    const { plays, health } = goesOn(["primo", "scout", ...FEW]);
+    expect(plays < LIMIT && health > plays).toBe(true);
+  });
+  it("since no card gives one, or any energy, once it counts for nothing", { timeout: 60_000 }, () => {
+    for (const k of CARD_KEYS.filter((x) => x !== "primo" && POOL[x].style !== true)) for (const fixed of [false, true]) {
+      const has = (s: GameState): readonly number[] => [read(game, s).enc.piles.hand.length, read(game, s).enc.player.energy, lineIn(game, s).next.draw, lineIn(game, s).next.energy];
+      let s = at([k, ...Array.from({ length: 12 }, () => "ollie" as const)], fixed ? [k] : []);
+      const uid = uidOf(s, k);
+      for (let i = 0; i < 5 && s.screen.screen === "encounter"; i++) {
+        // One card in hand beside it, for one that asks for a card, and a bar and a purse for one that asks for those.
+        const was = edit(game, s, (es) => {
+          const [l, p] = [lineIn(game, es.state), es.enc.piles];
+          const rest = Object.values(es.run.deck).map((c) => c.uid).filter((u) => u !== uid);
+          Object.assign(p, { hand: [uid, rest[0]!].map((u) => ({ uid: u, paired: false, free: true })), window: [], unseen: rest.slice(1), discard: [], exhausted: [] });
+          Object.assign(l, { grip: 20, bar: { spin: 2, grind: 2, hands: 2, flip: 2 } });
+          es.enc.player.energy = 9;
+          es.run.gold = 200;
+          es.run.hp = es.run.maxHp = 70;
+          for (const e of es.enc.enemies) Object.assign(e, { hp: 1e6, maxHp: 1e6 });
+        });
+        const legal = legalActions(game, was).find((l) => l.action.t === "play" && l.action.card === uid);
+        if (legal === undefined) break;
+        const r = step(game, was, legal.action, { events: false });
+        if (!r.ok) throw new Error(`${k} is not played`);
+        s = r.state;
+        if (i >= 3) expect(has(s), `${k}${fixed ? "+" : ""}, time ${i + 1}`).toEqual(has(was).map((n, j) => (j === 0 ? n - 1 : n)));
+      }
+    }
   });
 });
 

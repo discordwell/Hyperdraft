@@ -345,7 +345,7 @@ describe("on the pack", () => {
     const r = playUnit(seats, { kind: "run", tag: "census:540", seed, player: "reference", census: "540" }) as RunRecord;
     expect(r.fights.length).toBeGreaterThan(0);
     const added = r.deck.filter((c) => !(pack.content.starterDeck as readonly string[]).includes(c) && c !== pack.content.hardJunk);
-    // No other card came in. The 540 itself can go for good: Wood Chipper takes the first card she plays.
+    // No other card came in. The 540 itself can go for good: the Wood Chipper eats it.
     expect(added.filter((c) => c !== "five_forty")).toEqual([]);
     const id = BLESSINGS[1];
     const s = forcedStart(pack, seed, id);

@@ -794,7 +794,7 @@ export type RewardRoll =
    */
   | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey; /** They all come at this tier, whatever their own roll says. */ readonly tier?: number }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
-  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
+  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[]; /** The money each costs. */ readonly costs?: number }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** A piece for a kit that is full (rule 191): which one stays behind is picked on the study screen. */
@@ -852,9 +852,9 @@ export type Screen =
   /**
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full, or "leavePiece": which of the full kit's pieces and the new one (`piece`) stays behind.
-   * `then`: work a case paid, not a day off; done, the case's other choices come.
+   * `then`: work a case paid, not a day off; done, the case's other choices come. `costs`: the money each pick costs.
    */
-  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly costs?: number; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

@@ -28,7 +28,7 @@ import { PART_ROWS, partDid, partKey } from "./parts.ts";
 import { landMidTurn } from "./payload.ts";
 import { wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
-import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, staysWhole, worn } from "./stale.ts";
+import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -339,6 +339,9 @@ function landAfter(at: At): boolean {
   return true;
 }
 
+/** So many cards drawn, "half a card" and "a quarter of a card" too: what a used card draws for each thing it counts (`stale.ts`). */
+const cardsSaid = (n: number, more: boolean): string => (n >= 1 ? `${figure(n)} ${more ? "more " : ""}${n === 1 ? "card" : "cards"}` : `${shareOf(n, "a card")}${more ? " more" : ""}`);
+
 /** An act that is so while its card is there (`standing`): nothing is done as it happens. */
 const isSo = (row: Omit<ActRow, "apply">): ActRow => ({ apply: () => false, ...row });
 /** What a usual landing's tricks come to before the multiplier: what one more on the multiplier is worth. */
@@ -425,7 +428,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   draw: {
     apply: (at, n) => (at.now ? at.ops.push({ op: "draw", n }) : (at.s.next.draw += n), true),
-    say: (n, by, _d, _on, next) => (by === ` ${THAT_MANY}` ? `draw that many${next === true ? " more" : ""} cards` : `draw ${figure(n)} ${next === true ? "more " : ""}${n === 1 ? "card" : "cards"}${by}`),
+    say: (n, by, _d, _on, next) => (by === ` ${THAT_MANY}` ? `draw that many${next === true ? " more" : ""} cards` : `draw ${cardsSaid(n, next === true)}${by}`),
     worth: (n, p) => n * p.draw,
     terms: [],
   },
@@ -873,9 +876,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
-    const whole = (d: Do): boolean => on === "play" && staysWhole(d.act, inHand, share);
-    const sized = (d: Do, n: number): number => (whole(d) ? n : worn(n, share));
-    if (!c.do.some((d) => whole(d) || (d.per === undefined ? worn(d.n, share) : share) > 0)) continue;
+    if (!c.do.some((d) => (d.per === undefined ? wornAct(d.act, d.n, share) : share) > 0)) continue;
     const spent = priceNow(es, s, by, c);
     if (spent === null) continue;
     const ops: Op[] = [];
@@ -887,7 +888,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     let did = 0;
     for (const d of c.do) {
       if (!open(es, d)) continue;
-      const n = sized(d, amountOf(d, at));
+      const n = wornAct(d.act, amountOf(d, at), share);
       if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
     }
     if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
@@ -1161,8 +1162,7 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
     const spent = priceNow(es, after, by, c);
     const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
-    const share = shareNext(es, s, by);
-    return { n: staysWhole(d.act, c.next === undefined, share) ? n : worn(n, share), d, c };
+    return { n: wornAct(d.act, n, shareNext(es, s, by)), d, c };
   }
   return null;
 }
