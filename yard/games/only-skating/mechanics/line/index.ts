@@ -18,14 +18,15 @@ import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { lineOfferWeight } from "./first-offer.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { getUp } from "./habits.ts";
-import { spotActed, spotArrivals, spotAttack, spotCame, spotGone, spotIntentText, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
+import { spotActed, spotArrivals, spotCame, spotGone, spotIntentText, spotKeepsBlock, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
-import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
+import { aimsAt, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { copyLine, doubledLine, initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
+import { foeActed, foeAttack, foeShows, weakestTrait } from "./weakest.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
@@ -80,10 +81,13 @@ export const line: Mechanic<LineState, LineRun | null> = {
   hitWords: lineHitWords,
   foes: {
     came: spotCame,
-    acted: spotActed,
-    move: spotShows,
-    attack: spotAttack,
-    traits: spotTraits,
+    acted: (es, s, uid) => {
+      spotActed(es, s, uid);
+      foeActed(s, uid);
+    },
+    move: foeShows,
+    attack: foeAttack,
+    traits: (es, s, uid) => [...spotTraits(es, s, uid), ...weakestTrait(es, s, uid)],
     gone: (es, s, uid, fallen) => {
       getUp(es, s, uid, fallen);
       spotGone(es, s, uid, fallen);
@@ -91,8 +95,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   },
   endTurn: lineEndTurn,
   acts: lineActs,
-  // A card is aimed only to land the line, so at a foe she may land on.
-  aimable: (es, s, enemy) => landable(es, s).includes(enemy),
+  aimable: aimsAt,
   beforeBlock: lineBeforeBlock,
   afterHit: lineAfterHit,
   draw: lineDraw,
