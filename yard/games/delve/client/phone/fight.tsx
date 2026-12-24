@@ -20,7 +20,7 @@ import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/g
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
-import { BELT, LIP, PILES, STONE, WALL, cornerFoot, pilesEnd } from "../frame/room.ts";
+import { BACK, BELT, LIP, PILES, STONE, WALL, cornerFoot, pilesEnd } from "../frame/room.ts";
 import { EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -278,7 +278,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   // Names on adds no line on a phone: a tap on a figure's column lists every chip by name with its words (stage 2: a
   // line more left the stage under its figures' floor on a phone's Chrome, 300 tall).
   const plateH = PLATE_H;
-  const plateTop = course.y - 4 - plateH;
+  const plateTop = course.y - 4 - plateH - (shapes.lies === true ? BACK.phone : 0);
   const ground = plateTop - 4;
   const stage: Rect = { x: 0, y: 0, w: W, h: plateTop };
   const figRoom = ground;

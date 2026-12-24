@@ -44,6 +44,7 @@ import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import type { Raised } from "./lifts.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
+import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
@@ -1278,6 +1279,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const lifted = row.laid.filter((x) => handled(x.uid) === "held"), stirs = new Set([...cracked].filter((at) => overDrop === DROP.block(at) || lifted.some((x) => x.at <= at && at < x.at + widthOf(x.uid))));
   /** How many blocks the card laid from `at` lies on: 1 where a wall that stands does the hitting. */
   const firesWide = (at: number): number => { const x = cards.find((c) => c.laid.at === at); return x === undefined ? 1 : widthOf(x.laid.uid); };
+  // The Adder lies over the row: over a block with a thing, a card or marks on it, its piece there lifts.
+  const lying = course.foes.find(liesOn), pieces = lying === undefined ? [] : piecesOn(m, lying);
+  const full = new Set([...under, ...rowAt, ...course.blocks.flatMap((b) => (b.stands !== null || (b.face && course.seam.ore > 0) ? [b.at] : []))]);
   const did = stillDone(m), done = doneTo(did, wallsHit(m), wallsThrew(m));
   const dugOut = did.filter((s) => s.kind === "digs").length;
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
@@ -1317,6 +1321,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       {cracked.size > 0 && held !== null && <style>{STIRS_CSS}</style>}
       <CourseWindow l={l}>
+      {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front={false} />}
       <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} l={l} />
       {course.blocks.map((b) => (
         <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
@@ -1371,6 +1376,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {/* Where the card in the hand lands if it is let go now: the brightest thing on the row (as asked, 2026-12-23: "it is lit before one lets go"). */}
       {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
       <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={bearers.filter((b) => b.uid !== dragged)} course={l.course} phone={phone} />
+      {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full

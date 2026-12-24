@@ -53,7 +53,7 @@ import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
-import { GILDED, HOUSED, VILLAIN, courseOf, isKing, reachHeld } from "./table.tsx";
+import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 import { goldLands } from "./won.tsx";
@@ -223,6 +223,8 @@ const weightOfDef = (d: EnemyDef | undefined): Weight => (d === undefined ? "med
  * move's `how`, and an act's own move is not in the log, so the foe's whole set of moves decides.
  */
 function swingOfDef(d: EnemyDef | undefined): Swing {
+  // It strikes from where it lies: its neck goes on to her row.
+  if (d?.id === ADDER) return "sweep";
   const hows = (d?.pattern.actions ?? []).flatMap((a) => (a.how === undefined ? [] : [a.how]));
   return hows.length > 0 && hows.every((h) => h === "bite") ? "bite" : "blow";
 }
