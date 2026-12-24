@@ -553,7 +553,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} then={endsAir(b.heldPlays)} waits={endPaid(m) ? "nobody" : awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
+        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} then={endsAir(b.heldPlays, ends)} waits={endPaid(m) ? "nobody" : awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
       )}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
@@ -1409,18 +1409,19 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly then?
  */
 function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly then: CageTurn["ends"][number] | undefined; /** The width its row has. */ readonly w: number }) {
   const o = props.o, priced = props.then ?? o;
+  const breaks = (e: typeof o): number => (e.clears ? 0 : e.hits.bars), air = breaks(priced) !== breaks(o);
   const hype = [...(priced.hype.pays > 0 ? [`−${priced.hype.pays}`] : []), ...(priced.hype.gets > 0 ? [`+${priced.hype.gets}`] : [])];
   const row = endRow(props.w, {
     hype,
-    broken: o.clears ? 0 : o.hits.bars,
+    broken: breaks(priced),
     price: pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "",
     rare: (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0),
   });
   const parts: ReactNode[] = [];
   if (row.bars)
     parts.push(
-      <span key="breaks" data-door-breaks={String(o.hits.bars)} style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name="bars" size={12} />−<span data-value-of={VALUE.breaks(o.payload)}>{o.hits.bars}</span>
+      <span key="breaks" data-door-breaks={String(breaks(priced))} data-preview={air ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", ...(air ? IN_THE_AIR : {}) }}>
+        <Glyph name="bars" size={12} />−<span data-value-of={air ? undefined : VALUE.breaks(o.payload)}>{breaks(priced)}</span>
       </span>,
     );
   if (o.doors !== null && o.doors.swings > 0)

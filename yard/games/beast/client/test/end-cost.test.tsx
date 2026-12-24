@@ -224,3 +224,21 @@ it("a card that scares things as the turn ends has the end say in the air what i
   expect(said(air)).toEqual(said(turnOf(pack, r.state)!.ends));
   expect(said(air)).not.toEqual(said(turnOf(pack, f.s)!.ends));
 });
+
+// Regression (seen in a browser, 2026-12-24): Force It Shut held up, with nobody left in the cage at the turn's end, drew an
+// empty dashed box under a desk's END TURN, and a phone's still said how many bars would break.
+it("says nothing of the door where the card in the air has the end do nothing to it", () => {
+  const f = foeFight([{ key: "moth", in: true }, { key: "moth", in: true }], ["final_round", "duck"], { bars: 6 });
+  expect(turnOf(pack, f.s)!.previews[`play:${f.hand[0]}`]!.ends!.map((o) => [o.payload, o.does])).toContainEqual(["press", "none"]);
+  const held = f.hand[0] as unknown as number;
+  expect(page(f.s, 1728, 934, held)).not.toMatch(/data-door-then="\w+"[^>]*><\/span>/);
+  expect([page(f.s, 750, 340), page(f.s, 750, 340, held)].map((m) => row(m, "press").glyphs.includes("bars"))).toEqual([true, false]);
+});
+
+// Regression (seen in a browser, 2026-12-24): Monster in the Vents held up with everybody in the cage dashed both ends' prices, as if it changed them.
+it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("dashes no price that the card in the air leaves as it is, on %s", (_, w, h) => {
+  const f = foeFight([{ key: "moth", in: true }, { key: "moth", in: true }], ["monster_vents", "duck"]);
+  const held = page(f.s, w, h, f.hand[0] as unknown as number);
+  expect(held).toContain('data-costs="hold"');
+  expect(held).not.toMatch(/data-costs="\w+"[^>]*data-preview=""/);
+});

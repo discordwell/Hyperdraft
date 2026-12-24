@@ -1129,10 +1129,10 @@ export const mayBeMore = (o: Pick<EndOffer, "clears" | "hits">): boolean => o.hi
 /** What stops an end's hits whole, by its sign, where the end then takes nothing: the bars, or his Block. */
 export const stoppedBy = (o: EndOffer): "bars" | "block" | null => (o.clears || o.costs > 0 || o.hits.total === 0 || mayBeMore(o) ? null : o.hits.bars === o.hits.total ? "bars" : "block");
 
-/** The ends a card in the air changes (`PlayPreview.ends`), where every play of it says the same. */
-export function endsAir(plays: readonly (PlayPreview | null)[]): readonly EndOffer[] {
-  const [first, ...rest] = plays.map((p) => p?.ends ?? []);
-  return (first ?? []).filter((o) => rest.every((ends) => ends.some((x) => x.payload === o.payload && x.costs === o.costs && x.hype.pays === o.hype.pays && x.hype.gets === o.hype.gets)));
+/** The ends a card in the air changes (`PlayPreview.ends`) from what they are `now`, where every play of it says the same. */
+export function endsAir(plays: readonly (PlayPreview | null)[], now: readonly EndOffer[]): readonly EndOffer[] {
+  const [first, ...rest] = plays.map((p) => p?.ends ?? []), as = new Set(now.map((o) => JSON.stringify(o)));
+  return (first ?? []).filter((o) => !as.has(JSON.stringify(o)) && rest.every((ends) => ends.some((x) => x.payload === o.payload && x.costs === o.costs && x.hype.pays === o.hype.pays && x.hype.gets === o.hype.gets)));
 }
 
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
@@ -1236,7 +1236,7 @@ function HypeUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
   return props.then === undefined || pays + gets === 0 ? count : <span style={IN_THE_AIR}>{count}</span>;
 }
 
-/** An end's health and its Hype, on one line: there is room for two lines under an end, and the door has the other. */
+/** What END TURN costs in health and does to his Hype, on one line: there is room for two lines under an end, and the door has the other. Under HOLD DOOR no door line stands, and the two break as they need. */
 function PaysUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
   const { pays, gets } = (props.then ?? props.o).hype;
   if (pays + gets === 0) return <CostUnder {...props} />;
@@ -1265,6 +1265,7 @@ function DoorsUnder(props: { readonly o: EndOffer }) {
 function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; readonly held: DoorTrophies }) {
   const { o, then, held } = props;
   if (then === undefined || (then.does === o.does && then.tramples === o.tramples)) return <DoorDoes o={o} held={held} />;
+  if (!doorShown(then)) return null;
   return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} air /></span>;
 }
 
@@ -1307,8 +1308,10 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /*
   );
 }
 
+/** Whether what an end does to the cage draws anything (`DoorDoes`). */
+const doorShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0);
 /** Whether an end's row under it draws anything: what its door does, or what it costs. */
-export const underShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0) || pricedEnd(o) || stoppedBy(o) !== null || o.hype.pays + o.hype.gets > 0 || o.sinks !== undefined;
+export const underShown = (o: EndOffer): boolean => doorShown(o) || pricedEnd(o) || stoppedBy(o) !== null || o.hype.pays + o.hype.gets > 0 || o.sinks !== undefined;
 
 /**
  * What an end does, under its own key and in that key's column, with no frame, for it is read.
@@ -1584,7 +1587,8 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
       </ActionButton>
       <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
-          <PaysUnder o={o} then={props.then} />
+          <CostUnder o={o} then={props.then} />
+          <HypeUnder o={o} then={props.then} />
         </Claimed>
       </EndUnder>
     </div>
