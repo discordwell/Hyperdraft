@@ -7,7 +7,7 @@ export const BEAD_MS = 270;
 export const DOWN_MS = 300;
 /** An Item or a Supporter is over the court by then, and does what it does; then it goes to the discard pile. */
 export const USED_MS = 170;
-/** When the last Prize card turns its face up (`pk-last-up`): the paper flies, and the people cry out. */
+/** When the last Prize card turns its face up (`pk-last-up`): the paper flies, and the people cry out. Theirs has stood there for a moment by then, and the light goes out (`pk-last-night`). */
 export const TURNED_MS = 590;
 /** From the last blow to the page of the end: the card that won stands in the light for so long. */
 export const ENDS_MS = 1000;

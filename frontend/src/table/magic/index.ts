@@ -11,6 +11,7 @@ export { fit } from './fit';
 export { awayIn, countersSay, lifeSays, marksSay, speedSays, throughSays } from './says';
 export { printed, signsWith, wordsAs, type Draw } from './told';
 export { magic, outOf } from './rules';
+export { lastSaid } from './tells';
 export { MOON, Moon, SignOf, Snail, TERMS, meaning, signsOf } from './signs';
 export { Loose, useLoose } from './loose';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';

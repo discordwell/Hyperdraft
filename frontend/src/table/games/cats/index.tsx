@@ -12,6 +12,7 @@ import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
+import { isLast } from './wait';
 import './cats.css';
 import './read.css';
 import './lesson.css';
@@ -19,7 +20,9 @@ import './lesson.css';
 const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last trick' };
 
 /** What the number of a cat is made of now, where the board knows it. */
-function madeOf(id: string, { trick, marks }: CatsBoard): string | null {
+function madeOf(id: string, board: CatsBoard): string | null {
+  const { trick, marks } = board;
+  if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
   const whose = trick && (trick.lead === id) === (trick.by === 'foe') && (trick.lead === id || trick.answer === id) ? 'their' : 'your';
