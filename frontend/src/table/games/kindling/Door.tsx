@@ -1,6 +1,7 @@
 /** The door: the room of the match in the evening. Of each deck a small creature stands on the table, and behind it, on the
  * wall, the shadow of the largest it can become. */
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { say } from '../../audio';
 import type { Deck } from '../../types';
 import { measure, paper, shadow } from './figures';
 import { isNarrow } from './layout';
@@ -58,10 +59,16 @@ export function DoorPicture() {
 }
 
 export function DeckFace({ deck }: { deck: Deck }) {
+  const own = useRef<HTMLSpanElement>(null), was = useRef(deck.id);
+  useLayoutEffect(() => { // another one stands up there: heard as it is on the table
+    if (was.current === deck.id) return;
+    was.current = deck.id;
+    say('lay', { after: 0.08, gain: -2, pan: own.current!.closest('.t-seat:last-child') ? 0.35 : -0.35 });
+  }, [deck.id]);
   const [small, vast, tint] = PUPPETS[deck.id] ?? PUPPETS.storm;
   const cast = measure(vast).shadow;
   return (
-    <span key={deck.id} className="kin-puppet" style={{ '--tint': tint } as CSSProperties}>
+    <span ref={own} key={deck.id} className="kin-puppet" style={{ '--tint': tint } as CSSProperties}>
       <i className="kin-puppet-shade" data-looks={measure(vast).looks} style={{ aspectRatio: String(cast?.r ?? 1), WebkitMaskImage: `url(${shadow(vast)})`, maskImage: `url(${shadow(vast)})` }} />
       <img className="kin-puppet-small" data-looks={measure(small).looks} src={paper(small)} alt="" draggable={false} />
       <img className="kin-puppet-vast" data-looks={measure(vast).looks} src={paper(vast)} alt="" draggable={false} loading="lazy" />
