@@ -6,6 +6,7 @@ import { beat } from './beat';
 import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
+import { goesOn } from './goes';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon, Leads } from './Screens';
 import { Slip } from './signs';
@@ -76,8 +77,7 @@ export default defineGame<FinanceBoard>({
   lesson,
   tell,
   beat,
-  /** The answer to an attack is one movement with the blow: who blocks swings in, and it falls. */
-  goesOn: ({ kind }, last) => (/^(fight|block|unblock)$/.test(last.kind) && /^(block|done)$/.test(kind)) || undefined,
+  goesOn,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
   yourMove: (board) => (board.phase === 'block' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),

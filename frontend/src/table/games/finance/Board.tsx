@@ -5,7 +5,6 @@ import { say } from '../../audio';
 import { read, write } from '../../memory';
 import { Here, NEAR, type Play } from '../../here';
 import { Choice, Controls, Place, usePlay } from '../../kit';
-import { TABLE } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import { fetchAll, picture, sprite } from './art';
 import { Acts, Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
@@ -18,7 +17,7 @@ import { Crash } from './Crash';
 import { halfWay, layoutOf, seated, street, type Box, type Seats, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { attackSays, billSays, stoppable } from './says';
-import { Slip, minus } from './signs';
+import { Slip, TapAgain, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { useStroke } from './Stroke';
@@ -82,21 +81,6 @@ export function HowToBlock() {
     was.current = asked;
   }, [asked]);
   return asked && !met && !hold && !Object.keys(board.attack?.blocks ?? {}).length ? <p className="fi-say">Drag a Trader onto an attacker to block it.</p> : null;
-}
-
-/** A finger is shown first what comes of it, and the next touch does it: the frame's word for that stands at the one that is aimed at (2026-12-24: at a
- *  Trader nothing said so). Over his head, where no number is and the finger hides nothing of it; under what has no room above it; in the street under its own word. */
-export function TapAgain() {
-  const { aim, by, hold, sent, ways, el } = usePlay<FinanceBoard>(), own = useRef<HTMLElement>(null);
-  const at = by === 'tap' && hold && !sent && !ways && aim !== TABLE ? aim : null;
-  useLayoutEffect(() => {
-    const it = own.current, board = it?.offsetParent?.getBoundingClientRect(), half = at === PLACES.foe || at === PLACES.you, r = (half ? document.querySelector('.fi-half-word') : at ? el(at) : null)?.getBoundingClientRect();
-    if (!it || !board || !r) return;
-    const { offsetWidth: w, offsetHeight: h } = it, over = r.top - board.top - h - 2;
-    it.style.left = `${Math.max(4, Math.min(board.width - w - 4, r.left - board.left + (r.width - w) / 2))}px`;
-    it.style.top = `${half || over < 70 ? r.bottom - board.top + 5 : over}px`;
-  }, [at, el]);
-  return at && <small ref={own} className="t-again-word fi-again">Tap again</small>;
 }
 
 const aliveOf = new WeakMap<FinanceBoard, FinanceBoard>();
@@ -269,9 +253,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} goes={going.get(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
-      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
+      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}<TapAgain at={PLACES[lit]} /></span>}
       <HowToBlock />
-      <TapAgain />
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}

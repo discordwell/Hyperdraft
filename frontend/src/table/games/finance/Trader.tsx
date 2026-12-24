@@ -11,7 +11,7 @@ import { comesMs, fillsMs, holdsBack, LOOKS_LEFT } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { plate } from './layout';
-import { Drawn, Fitted, Sign, Slip, Star } from './signs';
+import { Drawn, Fitted, Sign, Slip, Star, TapAgain } from './signs';
 import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
@@ -257,6 +257,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, goes }: { id: string; g
       </span>
       {doomed && <Star className="fi-doomed" says="It dies in this fight, as it stands now." />}
       <span className="fi-name">{card.name}</span>
+      <TapAgain at={`thing:${id}`} />
     </Thing>
   );
 }
