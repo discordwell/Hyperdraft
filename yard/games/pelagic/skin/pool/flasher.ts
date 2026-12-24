@@ -60,8 +60,10 @@ function lamp(j: Joint, r: number) {
   })
   return { turned, burst,
     /** `open` 0 to 1, `flash` how far its light is out of it, in which of `BURNS`. */
-    burn(open: number, flash: number, of: number, t: number) {
-      rays.forEach((ray, i) => { ray.rotation.z = -t * .3; show(ray, i === of && flash < .05 ? ease(open, .3, .5) * (1 + .05 * sin(t * 5)) : 0) })
+    burn(shows: number, flash: number, of: number, t: number) {
+      // Drawn once and still, they stand further open: she is known by them.
+      const open = flat && of < OUT ? lerp(.5, 1, shows) : shows
+      rays.forEach((ray, i) => { ray.rotation.z = -t * .3; show(ray, i === of && flash < .05 && !(flat && of === 0) ? ease(open, .3, .5) * (1 + .05 * sin(t * 5)) : 0) })
       bulbs.forEach((b, i) => { b.visible = i === of; b.scale.setScalar(i === of ? 1 : .01); if (flat && i === of) b.scale.y = max(.12, open) })
       for (const { lid, s } of lids) lid.rotation.z = s * lerp(.05, 1.5, open)
       stars.forEach(([a, b], i) => { show(a, i === of ? flash * (1 + .07 * sin(t * 43)) : 0); show(b, i === of ? flash * (1 + .1 * sin(t * 57 + 1)) : 0) })
@@ -172,7 +174,7 @@ function flash({ body, moves }: Rig) {
     fists.forEach(({ j, hold, far, end, s, light }, i) => {
       const own = slow * 1.3 + i * 2.4, up = s > 0
       j.position.set(20, up ? 12 : 4, up ? 17 : -15)
-      const bob = .1 * sin(own) * live
+      const bob = .07 * sin(own) * live
       const rest = (u: number) => up ? .3 + bob + lerp(-.1, 1, ease(u, .12, .62)) - .5 * ease(u, .7, 1) : -.38 - bob + lerp(-.1, .8, ease(u, .2, .75))
       const guard = (u: number) => up ? .7 + lerp(0, 1.1, ease(u, .1, .6)) : -.5 + lerp(0, 1.7, ease(u, .1, .7))
       const thrown = (u: number) => up ? .72 - .5 * u : -.1 - .1 * u
@@ -206,7 +208,7 @@ function flash({ body, moves }: Rig) {
       brow.rotation.z = s * (-.26 - .16 * max(coil, strike))
     }
     body.rotation.set(.05 * sin(slow * .6) * live, -.08, .03 * breath + .06 * sin(slow * .5) * live + .22 * recoil - .5 * sink)
-    body.position.set(34 * strike - 22 * coil - 18 * recoil - 60 * leave, 3.4 * breath * live + 4 * sin(slow * .9) * live - 4 * strike - 24 * sink, 0)
+    body.position.set(34 * strike - 22 * coil - 18 * recoil - 60 * leave, 2.4 * breath * live + 2.6 * sin(slow * .9) * live - 4 * strike - 24 * sink, 0)
   })
 }
 
