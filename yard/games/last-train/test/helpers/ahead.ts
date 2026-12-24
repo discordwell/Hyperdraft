@@ -124,7 +124,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
     if (sure) expect(`${where}: loses ${d.lost}`).toBe(`${where}: loses ${a.acts.flatMap((x) => x.loses)}`);
     if (sure) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
-    if (sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders}`);
+    if (a.cinders.sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders.n}`);
     if (d.pan !== null && a.pan.sure) expect(`${where}: pan ${d.pan}, tips ${d.tips}`).toBe(`${where}: pan ${a.pan.n}, tips ${a.pan.tips}`);
   }
   return sure;

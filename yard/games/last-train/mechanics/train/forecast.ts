@@ -130,7 +130,7 @@ export type TurnAhead = {
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
   /** The Cinders the turn's end throws, and those a carriage throws in the foes' turn and the pass. */
-  readonly cinders: number;
+  readonly cinders: Left;
   /** The Cinders in the ash pan then. `tips`: a draw by then shuffles, and what is in the pan goes into the draw pile with it. */
   readonly pan: Left & { readonly tips: boolean };
   /**
@@ -586,7 +586,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (block === "enemyAct") act = null;
   };
   endTurn(es, payload);
-  const returned = es.enc.outcome === null ? (s.turn.returned ?? []) : [];
+  // They are in the hand before the pass, so a fight won in it had them back too.
+  const returned = beforeDraw === null ? [] : (s.turn.returned ?? []);
   for (const g of gone) g.back = returned.includes(g.card);
 
   const blind = s.blind ?? [];
@@ -769,7 +770,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     daisy: { ...r.daisy, ...daisy, unseen: r.unseen },
     heat: { n: r.heat, sure: !r.unseen && r.blinded === null && same((x) => x.heat) },
     burned: r.burned,
-    cinders: r.cinders,
+    cinders: { n: r.cinders, sure: !r.unseen && r.blinded === null && same((x) => x.cinders) },
     pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
     next: r.next,
     fromPile: r.fromPile,
@@ -902,7 +903,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, stands: null, unseen: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
-    cinders: 0,
+    cinders: { n: 0, sure: true },
     pan: { n: panIn(state), sure: true, tips: false },
     next: { draw: 0, energy: 0, block: 0, back: 0 },
     fromPile: [],
@@ -1010,14 +1011,20 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const hers = most((x) => x.daisy, state.run.hp);
   const spared = chance ? { n: Math.max(hers.n, standsUpWith(game, state.run), ...all.map((x) => x.daisy.n + x.daisy.cinders)), sure: false } : hers;
   const { fire } = t;
+  /** A carriage that burns up, off every draw: this turn's is sure where each has it go alike. Its card comes back where the fight goes on, though a draw that wins first has no turn for it to come back in. */
+  const burnsOn = (g: Gone): Gone => {
+    const on = all.map((x) => x.fire?.gone.find((o) => o.at === g.at && o.card === g.card));
+    return { ...g, back: on.some((o) => o?.back === true), sure: g.at === "this" && g.sure && on.every((o) => String(o?.fells) === String(g.fells)) };
+  };
   return {
     ...t,
     byFoes: each((k) => ({ n: counted ? 0 : Math.min(...all.map((x) => x.byFoes[k].n)), sure: t.byFoes[k].sure && same((x) => x.byFoes[k].n) })),
     foes: Object.fromEntries(Object.entries(t.foes).map(([uid, f]) => [uid, same((x) => x.foes[uid]?.falls) ? { ...f, ...most((x) => x.foes[uid], hpOf(uid)) } : { ...most((x) => x.foes[uid], hpOf(uid)), sure: false, falls: null }])),
     daisy: { ...t.daisy, ...spared, falls: t.daisy.falls && !chance && same((x) => x.daisy.falls) },
     heat: { ...t.heat, sure: t.heat.sure && same((x) => x.heat.n) },
+    cinders: { ...t.cinders, sure: t.cinders.sure && same((x) => x.cinders.n) },
     pan: { ...t.pan, sure: t.pan.sure && same((x) => x.pan.n) },
-    fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map((g) => (g.at === "this" ? g : { ...g, sure: false })), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
+    fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map(burnsOn), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
     now: {
       // One hit on some draws alone is among them, for it may be. Not sure, it is hit for this much or more.
       foes: Object.fromEntries([...new Set(all.flatMap((x) => Object.keys(x.now.foes)))].map((uid) => {

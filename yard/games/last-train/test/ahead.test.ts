@@ -492,6 +492,46 @@ describe("what the page promises, played", () => {
     expect(encOf(playsAsSaid(own, s, key))).toBeNull();
   });
 
+  // Regression (random trains, 2026-12-24): in the reading the pass won the fight, for the card nobody knows did nothing in it,
+  // and what had come back to the hand by then was not read. That card destroyed the carriage that would have won.
+  it("a carriage that burns up is said to come back to the hand, though the pass after it may win", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "couple", from: "draw", n: 1 }] }, powder_car: { coupled: [{ do: "destroy", who: "others" }] }, headbutt: { coupled: [{ do: "hit", n: 999 }] } });
+    const { s, cars } = fightWith(own, { hand: [], cars: ["bellows", "brace", "headbutt"], draw: Array.from({ length: 6 }, () => "powder_car" as const) });
+    const { said, state } = endsAsSaid(own, edit(s, (_es, t) => void (t.alight = { [String(cars[1])]: 1 }), own));
+    expect([said.won, said.fire!.gone.map((g) => [g.at, g.card, g.back, g.sure])]).toEqual([false, [["this", cars[1], true, true]]]);
+    expect(handOf(state)).toContain(cars[1]);
+  });
+
+  // Regression (random trains, 2026-12-24): the same of a card played that may draw the Cinder that wins the fight as it burns.
+  it("a carriage that burns up is said to come back to the hand, though the card played may draw what wins first", () => {
+    const own = gameWith({ milk_run: { cost: 0, played: [{ do: "draw", n: 1 }] }, bellows: { coupled: [{ do: "on", hears: "burned", then: [{ do: "hit", n: 999, to: "all" }] }] } });
+    const won = new Set<boolean>();
+    for (let n = 1; n <= 20; n++) {
+      const { s: dealt, hand, cars } = fightWith(own, { hand: ["milk_run"], cars: ["bellows", "brace"], draw: Array.from({ length: 5 }, () => "cinder" as const), seed: n });
+      const s = unseen(own, edit(dealt, (_es, t) => void (t.alight = { [String(cars[1])]: 1 }), own), n);
+      const key = `play:${hand[0]!}`;
+      expect(playAhead(own, s, key, "")!.fire!.gone.map((g) => [g.at, g.card, g.back, g.sure]), `seed ${n}`).toEqual([["this", cars[1], true, true]]);
+      won.add(done(own, playsAsSaid(own, s, key), "").won);
+    }
+    expect([...won].sort()).toEqual([false, true]);
+  });
+
+  // Regression (random trains, 2026-12-24): a Cinder drawn destroyed a carriage before it threw two, and the two were told as
+  // though they were sure.
+  it("Cinders thrown in a pass that the draw decides are not said as sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "throw", n: 2 }] }, headbutt: { coupled: [{ do: "on", hears: "cinderDrawn", then: [{ do: "destroy", who: "others" }] }] } });
+    const thrown = new Set<number | null>();
+    for (let n = 1; n <= 20; n++) {
+      const { s: dealt } = fightWith(own, { hand: [], cars: ["headbutt", "bellows"], draw: ["cinder", "brace", "brace", "brace", "brace", "brace"], seed: n });
+      const s = unseen(own, dealt, n);
+      expect(turnAhead(own, s, "")!.cinders.sure).toBe(false);
+      const d = done(own, s, "");
+      hold(`seed ${n}`, turnAhead(own, s, "")!, d);
+      thrown.add(d.cinders);
+    }
+    expect([...thrown].sort()).toEqual([0, 2]);
+  });
+
   // Regression (random trains, 2026-12-22): a card that drew was read on more than one draw only while the fight went on, so
   // one that won it on the page's own draw was said to win.
   it("a card that wins on what it draws is not said to", () => {
