@@ -8,7 +8,7 @@ import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
-import { TERMS, aboutCard, cause, tell } from './words';
+import { TERMS, aboutCard, asksFor, cause, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
 import { elsewhere, leads } from './leads';
@@ -58,6 +58,7 @@ export default defineGame<Scp>({
   calmDeck: true,
   leads,
   elsewhere,
+  asksFor,
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
     { title: 'Lock it up, or steal it', text: 'The guards put heat on a monster until they can lock it up. The thieves break in before that. At each door the guards may pay to close it, and the thieves pay to break it or turn back.', picture: <BreakScreen /> },

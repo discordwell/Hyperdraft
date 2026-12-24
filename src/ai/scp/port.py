@@ -157,7 +157,7 @@ class Port:
                     cell = s.cells[p]
                     need = s.need(cell.card, p)
                     why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
-                           "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
+                           "Not in the turn it was laid" if cell.laid >= s.turn else "No actions left")
                     out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"lock/{p}",
                                       disabled_reason=why))
         else:

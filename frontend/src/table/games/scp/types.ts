@@ -123,7 +123,8 @@ export interface Scp extends Board {
   cells: Cell[];
   unseen: Unseen;
   run: Run | null;
-  question: { who: Who; kind: string; card: string; cards: string[] } | null;
+  /** `left`: how many times it asks from here on, when it asks you. */
+  question: { who: Who; kind: string; card: string; cards: string[]; left?: number | null } | null;
   cards: Record<string, Card>;
 }
 

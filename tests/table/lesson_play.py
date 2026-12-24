@@ -107,8 +107,8 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
                  if true(one, board) and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
 
 
-def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None) -> Optional[str]:
-    """Follow the lesson to its end: None when it holds, or what was in the way."""
+def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None, choose=lambda fits: fits[0]) -> Optional[str]:
+    """Follow the lesson to its end: None when it holds, or what was in the way. ``choose``: among the moves it means."""
     lesson, match = lesson_of(game), sit(game, level, seed)
     at, seen, turns = 0, len(match.steps), set()
     while True:
@@ -135,7 +135,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None)
         if not fits:
             fits = [m for m in open_moves if m.kind in ENDS] or open_moves[-1:]
         say(f"  ({at + 1}) {told}   [{len(fits)} moves]")
-        refused = match.act(fits[0].id)
+        refused = match.act(choose(fits).id)
         if refused:
             return f"step {at + 1} is refused: {refused}"
 
