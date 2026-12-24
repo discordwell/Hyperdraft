@@ -214,6 +214,8 @@ export const PROOFS: Proofs = {
       }
       const boss = holding(first((n) => to(run("regular", n), "last"), (s) => foes(s, "stag").length > 0), "cut cut");
       foe(boss, "stag").hp = 2 * (foe(boss, "stag").hp - foe(play(boss, "cut"), "stag").hp);
+      // It has thrown her once: before that it does not fall.
+      (her(boss) as unknown as { readonly beasts: { readonly foes: Record<string, { made: Record<string, number> }> } }).beasts.foes[foe(boss, "stag").uid]!.made = { throws: 1 };
       const beaten = await onPage(boss);
       expect([depths(beaten, "play:", "play:"), beaten.obs().screen.view]).toEqual([[1, 0], "reward"]);
     },

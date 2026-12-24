@@ -26,6 +26,8 @@ export const allGrow = (n: number): Op => ({ op: "applyStatus", status: "grit", 
 export const cracks = (n: number): Op => ({ op: "applyStatus", status: "exposed", stacks: n, target: { sel: "player" } });
 export const numbs = (n: number): Op => ({ op: "applyStatus", status: "shaken", stacks: n, target: { sel: "player" } });
 export const leaks = (n: number): Op => ({ op: "applyStatus", status: "bleeding", stacks: n, target: { sel: "player" } });
+/** What no foe of weight falls before (mechanics/beasts/king.ts `strikesFirst`). */
+export const TURN = "Not before its turn";
 /** A wind-up: it shows what the move behind it will hit for. */
 export const winds = (): Op => does("winds");
 export { does };
