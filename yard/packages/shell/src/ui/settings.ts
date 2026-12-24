@@ -74,8 +74,8 @@ const VOLUMES = [
 /** The row that plays the game's first lesson again, for each kind (game.ts `lessonOf`). */
 export const LESSON_WAY = {
   lesson: PLAYED,
-  boards: { title: "The first steps", line: "Small fights. A saved run waits." },
-  coached: { title: "Play the lesson", line: "Your run waits where it is." },
+  boards: { title: "Tutorial", line: "Small fights. A saved run waits." },
+  coached: { title: "Tutorial", line: "Your run waits where it is." },
 } as const;
 
 /** What the player can set now, and the ways out: a hook, for a page that is drawn again as one of them changes. */

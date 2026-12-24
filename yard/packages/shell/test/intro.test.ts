@@ -40,7 +40,7 @@ describe("the run's introduction", () => {
 });
 
 // A critic of ten games' films and a lead, 2026-12-23: it stood before every new run, between the player and his first card.
-it("opens by itself until a run is behind him; from then on the new-run page has it for who asks", () => {
+it("opens by itself until a run is behind him; from then on the title and the new-run page have it for who asks", () => {
   const { store } = testStore({ game: withIntro, storage: memoryStore() });
   const drawn = () => [store.getSnapshot().shell.screen, store.getSnapshot().shell.intro];
   store.newRun("regular", { seed: 1 });
@@ -53,6 +53,11 @@ it("opens by itself until a run is behind him; from then on the new-run page has
   expect(drawn()).toEqual(["newRun", true]);
   store.introOn();
   expect(drawn()).toEqual(["newRun", false]);
+  store.toTitle();
+  store.openIntro();
+  expect(drawn()).toEqual(["title", true]);
+  store.introOn();
+  expect(drawn()).toEqual(["title", false]);
 });
 
 it("read on the new-run page, goes on with what the story has shown since; over a run it is the introduction alone", () => {
