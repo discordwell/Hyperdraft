@@ -1,0 +1,50 @@
+[
+ {
+  "out": "../book/card/eyes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/card/split.png"
+  ],
+  "prompt": "Seen from close behind, at the height of the shoulder blades. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for the make of her blue shell and for how it splits down the back; its position and its composition are not to be copied. What it is: One shell under another. The broad back of a big woman in blue fluted shell fills the picture and is cut off by the left, the lower and the right edge. The old outer shell has split from the collar down and its two halves stand open like the two sides of a coat, dull slate blue and thin at the torn edge. In the gap, a hand's breadth wide, there is no skin: there lies a second back plate, whole, smooth and bright ultramarine, with its own ochre edge at the collar, a little smaller than the first. The difference between the dull outer shell and the bright inner one is what the picture is about and is seen first. Above it only the lowest curls of her brown-grey hair, cut off by the upper edge. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/door.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/card/plate.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "Seen from the front, close to, from the belt to the crown of the head. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for the make of the blue shell; the THIRD only for who she is: her face, her hair, her great claw. Their position and their composition are not to be copied. What it is: She has grown and the shell has not. A big tired woman of forty-five fills the picture, her shoulders and arms so thick that the blue breastplate stands off her chest like a child's waistcoat, far too small: it ends above her ribs, one strap has burst and flies out to the side, the shoulder plates sit on top of her shoulders like two saucers. Beside the plates are seen the green lining and a hand's breadth of bare cream skin. She holds her great claw up, bent at the elbow, and looks at her own upper arm, not displeased. No wall, no door. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/relic/peg.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it. A SQUARE picture, composed for that shape from the start: one thing, whole and large, standing on the lower edge; nothing that matters in the outer tenth at either side. What it is: A WOODEN ARM: a false forearm carved of one piece of brown wood, that ends in a plain wooden crab's claw, a little open, its two fingers thick and blunt. The upper end is hollowed out to take a stump and has one leather strap with a buckle. One finger of the claw is notched by a bite. It lies corner to corner, by itself. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/relic/bolt.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it. A SQUARE picture, composed for that shape from the start: one thing, whole and large, standing on the lower edge; nothing that matters in the outer tenth at either side. What it is: A TIN OF VARNISH: a round open tin with its lid leaning against it and a flat brush lying across the top. A thick tongue of clear honey-coloured varnish has run down the front of the tin and dried hard; it is cracked all over like old china, and one splinter of it has sprung off and lies in front. Nothing is written on the tin. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/relic/stone.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it. A SQUARE picture, composed for that shape from the start: one thing, whole and large, standing on the lower edge; nothing that matters in the outer tenth at either side. What it is: A SPARE SHELL: one smooth back plate of blue fluted shell, domed, small enough to be carried, with its ochre edge, tied crosswise with brown cord like a parcel, and the cord ends in a loop to hang it by. It is whole and new. Seen from the front and a little from above, by itself. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ }
+]

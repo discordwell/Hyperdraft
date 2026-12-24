@@ -251,7 +251,7 @@ export const beasts3: EnemyDef[] = [
     put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
-  beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
+  beast("loy_cast", "Loy in your old shell", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {
     acts, hp: 215, role: "boss",
     moves: [move("runs", "Runs", null, does("runs"))],
@@ -264,7 +264,7 @@ export const beasts3: EnemyDef[] = [
   // Card for card: the same shell, and Loy in it from the start.
   beast("loy_you", "Loy in your old shell", {
     acts, hp: 1500, role: "boss",
-    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
+    // Two at the least: a relic that has the first hit of a turn miss (Slippery Silk) made doing nothing safe for as long as she liked.
     moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
     rules: [{ is: "follows" }, { is: "steps" }], grows: { follows: 3 },
   }),
@@ -287,7 +287,7 @@ export const beasts3: EnemyDef[] = [
 /** What Loy asks of her as her squire: a card in her hand for the length of that fight. */
 const TAKES = 8;
 export const left3: CardDef[] = [
-  card(OFFER, "Hand It to Loy", "special", 0, () => [own("gives", TAKES)], "Loy takes #0 Shell off you. Gain 1 energy.", { needs: () => ({ is: atLeast(worn, TAKES), why: `You have less than ${TAKES} Shell.` }) }),
+  card(OFFER, "Give Loy Some Shell", "special", 0, () => [own("gives", TAKES)], "Loy takes #0 Shell off you. Gain 1 energy.", { needs: () => ({ is: atLeast(worn, TAKES), why: `You have less than ${TAKES} Shell.` }) }),
 ];
 
 /**

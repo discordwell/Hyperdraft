@@ -50,7 +50,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
     cord > 0 && `${cord} of it is the Trophy Cord's.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
     comes.length > 0 && smell,
-    ...cast.map((e) => `${e.name} comes for your cast.`),
+    ...cast.map((e) => `${e.name} comes for your old shell.`),
     ...[...new Set(eats.map((e) => e.name))].map((n) => `${eats.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it, stops eating and comes.`),
     hit !== undefined && `${hit.by} hits you for ${hit.n} at once.`,
     // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).
@@ -122,15 +122,15 @@ function Limbs(props: { readonly v: MoultView }) {
 }
 
 /** The shells that are hers and that she is not in, each with its name and its number over its empty collar: what is in the one that lies behind her, and what is left in the one that stands before her. */
-export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Lodger: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
+export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Crab in the Old Shell: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
   const { cast, stand } = props.v;
   const lodges = (n: number): string => (props.lodger === true ? ` As your turn ends it deals ${n} damage to every foe, and half of it is gone.` : "");
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place), there = (which: "lies" | "stands"): boolean => place === undefined || place === "both" || place === which;
   return (
     <>
-      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your cast, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} her={props.her} under={props.under} />}
-      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Standing cast, ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
+      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your old shell, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
     </>
   );
 }
