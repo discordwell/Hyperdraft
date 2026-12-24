@@ -7,7 +7,7 @@
 import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
 import type { HandRow, HandRules } from "./hand-row.ts";
-import { handRowOf, madeWay, onAt, rowAfter, seenOn } from "./hand-row.ts";
+import { handRowOf, inPlace, madeWay, onAt, rowAfter, seenAt, seenOn } from "./hand-row.ts";
 
 /** On the element a card stands in, its uid: what a press by a finger is on. */
 export const HAND_PLACE = "data-hand-place";
@@ -48,7 +48,7 @@ export function useHandOn() {
   const layOut = (cards: readonly number[], room: number, rules: HandRules): HandRow => {
     const was = laid.current?.room === room ? laid.current : null, on = rests.current;
     if (was !== null && was.uids.join() === cards.join()) return was;
-    return (laid.current = was === null || on === null || on.uid === null ? handRowOf(cards, room, rules) : rowAfter(was, cards, on.x));
+    return (laid.current = was === null || on === null || on.uid === null ? handRowOf(cards, room, rules) : rowAfter(was, cards, inPlace(was, was.uids.indexOf(on.uid), on.x)));
   };
 
   /** How the hand lies: its cards, its room, and the card shown large while none is looked at (one picked up). `still`: none is, one is in the air. */
@@ -66,7 +66,10 @@ export function useHandOn() {
       // By the row as the pointer's last move left it, which a press that comes with that move meets before it is drawn.
       under: (e, finger) => {
         const now = laid.current ?? row;
-        return finger ? touched(e) : zone.current === null ? null : (now.uids[onAt(now, along(zone.current, e.clientX))] ?? null);
+        if (finger || zone.current === null) return finger ? touched(e) : null;
+        const x = along(zone.current, e.clientX);
+        // Past the row's ends is no place, but a card come up large or gone aside there reaches out over them.
+        return now.uids[onAt(now, x)] ?? row.uids[seenAt(lies, x)] ?? null;
       },
     };
     shown.current = lies;
@@ -84,10 +87,12 @@ export function useHandOn() {
     const now = shown.current, row = laid.current, had = rests.current;
     if (e.pointerType === "touch" || now === null || row === null || zone.current === null) return;
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
-    // Come onto a hand that has made way for another card (one picked up, or gone to by the keys): the card it is seen on is the one it is on.
-    const seen = up === undefined || up === had?.uid ? null : touched(e);
-    if (seen !== null) keep(seen, x, false);
-    const uid = seen ?? row.uids[onAt(row, x)] ?? null;
+    const place = row.uids[onAt(row, x)] ?? null, seen = now.row.uids[seenAt(now, x)] ?? null;
+    // The card the pointer has brought up lies over its neighbours' places, and there the places say. One that it comes onto
+    // where that has gone aside, or was brought up by something else (picked up, or gone to by the keys), is the one it is on.
+    const own = seen === null || (seen === up && seen === had?.uid);
+    if (!own) keep(seen, x, false);
+    const uid = own ? (place ?? seen) : seen;
     rests.current = { x, uid, finger: false };
     if (had?.uid !== uid) setLook({ uid });
   };

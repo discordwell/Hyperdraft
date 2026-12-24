@@ -590,11 +590,11 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 | `ride` | `ride` | Riding on: on the kicktail while the line is open, and Scuff's turns ridden (the client's `ridden`) |
 | `closing` | `closing` | Ridden, on a foe while her line rides |
 | `dues` | `dues` | Dues: the gods' crack through a black ring |
-| `sword` | `hit` | A hit, whoever it is by: a blade and its number |
+| `sword` | `hit` | A hit: a blade and its number (the client's one sword for every hit) |
 | `shield` | `guard` | Block, on a plate and in an intent (the client's `armour`) |
 | `sack` | `hit_coin` | A hit that takes coin |
-| `jaw` | `mend` | A bite that eats, and gives him health |
-| `polish` | `seized` | The floor polished: a trick of hers is taken off the bar |
+| `jaw` | `mend` | A bite that eats: what he gets back by it |
+| `polish` | `seized` | The floor polished: a trick of hers taken |
 | `rope` | `roped` | Roped off |
 | `heave` | `heave` | The floor heaves |
 | `heart` | `health` | Health |
