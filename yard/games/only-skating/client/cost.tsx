@@ -183,6 +183,9 @@ const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.wh
 /** A fall that takes no health. */
 const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
 
+/** How much nearer to a bolt its figure stands on a strip, of how large it is: a bolt is narrow in its place. */
+export const BOLT = 0.14;
+
 /** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `paper`: it lies on that and not on ink. `attrs`: its own words, where it has them. */
 export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly paper?: boolean; readonly attrs?: object }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
@@ -192,7 +195,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   // Spent, as health is, and none of it: her mint is what she gets (2026-12-24: the fist with a mint number was read as a gain).
   if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
-  if (why === "energy") return <span {...attrs} style={box}><Glyph name="energy" style={look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
+  if (why === "energy") return <span {...attrs} style={box}><Glyph name="energy" style={props.paper === true ? { ...look, marginRight: u(-h * BOLT) } : look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
   const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
     <span {...attrs} style={box}>

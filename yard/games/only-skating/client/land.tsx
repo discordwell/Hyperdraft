@@ -16,7 +16,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { part } from "../content/keys.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { NoLand } from "./board-sign.tsx";
-import { STRIP_GAP, Strip, WOULD_LINE, energyWide, u } from "./cost.tsx";
+import { BOLT, STRIP_GAP, Strip, WOULD_LINE, energyWide, u } from "./cost.tsx";
 import { landLine } from "./bill-words.ts";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
@@ -56,8 +56,8 @@ export const landWide = (look: LandLook): number => {
 };
 /** How near the word the energy stands. */
 const NEXT_TO = 3;
-/** How much nearer still the bolt stands, of how large it is, narrow in its place as it is: so far its figure stands off the points of the splash. */
-const THIN = 0.25;
+/** How much nearer the bolt itself stands, narrow in its place on that side too; by as much and `BOLT` its figure stands off the points of the splash. */
+const THIN = 0.11;
 export const landOut = (look: LandLook): number => LOOKS[look.size].out;
 /** How near each other the middles of two who stand beside each other are, at the nearest. */
 export const nearest = (foes: readonly { readonly plate: { readonly x: number; readonly w: number } }[]): number => {
@@ -175,7 +175,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(2)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(z.pad[0] * 0.6)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
   return (
     <>
-      <Strip h={z.h} f={z.f} cannot={props.cannot} pad={`0 ${u(props.cannot || all ? z.pad[0] : z.pad[1] + (energy === undefined ? 0 : THIN * z.part))} 0 ${u(z.pad[0])}`}>
+      <Strip h={z.h} f={z.f} cannot={props.cannot} pad={`0 ${u(props.cannot || all ? z.pad[0] : z.pad[1] + (energy === undefined ? 0 : (THIN + BOLT) * z.part))} 0 ${u(z.pad[0])}`}>
         {flag}
         {does}
         {signed(look) ? !props.wins && <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
