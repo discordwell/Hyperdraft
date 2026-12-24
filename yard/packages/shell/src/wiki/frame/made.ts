@@ -84,11 +84,15 @@ export type Place =
   | { readonly on: "why" }
   | { readonly on: "nothing" };
 
+/** Where a page stands now that has moved, a page of the game's own that another entry says as well (entries.ts `moved`); any other as it is. */
+const nowAt = (w: Wiki, page: string | null): string | null => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
+
 const SIDE = "/side/";
 /** The place where these cards lie side by side. */
 export const sideOf = (cards: readonly string[]): string => `${SIDE}${cards.map((id) => pathOf(`c:${id}`).slice("/cards/".length)).join(",")}`;
 
-export function placeFrom(w: Wiki, page: string | null): Place {
+export function placeFrom(w: Wiki, asked: string | null): Place {
+  const page = nowAt(w, asked);
   if (page === null) return { on: "table" };
   if (page === WHY_PAGE) return { on: "why" };
   if (page === PLAN_PAGE) return { on: "section", id: "plan", query: new URLSearchParams() };
@@ -96,15 +100,16 @@ export function placeFrom(w: Wiki, page: string | null): Place {
   if (q !== null) return { on: "question", q };
   if (w.at.has(page)) return { on: "entry", to: page as Address, ask: null };
   const [path = "", query = ""] = page.split("?");
-  const asked = new URLSearchParams(query);
+  const with_ = new URLSearchParams(query);
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
-  return "to" in at ? { on: "entry", to: at.to, ask: asked.get("ask") } : { on: "section", id: at.section, query: asked };
+  return "to" in at ? { on: "entry", to: at.to, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
 }
 
 /** The address of a place behind the game's own: what a link carries, and what "Copy its address" copies. */
-export function addressOf(w: Wiki, page: string | null): string {
+export function addressOf(w: Wiki, asked: string | null): string {
+  const page = nowAt(w, asked);
   if (page === null) return "#/how";
   if (page === PLAN_PAGE) return "#/plan";
   return `#${w.at.has(page) ? pathOf(page as Address) : page.startsWith("/") ? page : "/how"}`;
