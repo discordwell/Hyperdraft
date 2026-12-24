@@ -195,16 +195,18 @@ export function Quay({ box, cards, map, back }: { readonly box: DesignBox; reado
       {map !== null && <MapButton here={map === "here"} tip={{ title: "The map", line: "Every stop of this coast and the ways between them." }} style={at(1)}>{picture("chart")}</MapButton>}
       {store.game.words.terms !== undefined && <RulesButton style={at(2)}>{picture("book")}</RulesButton>}
       <SettingsButton style={at(3)}>{picture("burner")}</SettingsButton>
-      {back && <UndoButton named style={BACK[phone ? "phone" : "desk"](top)} />}
+      {back && <UndoButton named style={backAt(box, store.deal() !== null)} />}
     </div>
   );
 }
 
-/** Where that sign hangs, from the quay's timber down. */
-const BACK = {
-  desk: (top: number): CSSProperties => ({ top: top + 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 }),
-  phone: (top: number): CSSProperties => ({ top: top + 3, left: "auto", right: 4, width: 72, height: 57, padding: "16px 0 0", fontSize: 13 }),
-} as const;
+/** Where that sign hangs: under the quay on the desk; on a phone, whose cards stand right under it, at the line's other end, clear of a deal's mark. */
+function backAt(box: DesignBox, deal: boolean): CSSProperties {
+  const { quay, press } = lineOf(box);
+  return box.form === "phone"
+    ? { top: 0, left: quay - box.size.w + (deal ? press : 0) + 4, width: 62, height: 48, padding: "12px 0 0", fontSize: 13 }
+    : { top: topOf(box) - 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 };
+}
 
 /** The run's deal, or the tuning it plays where that is not the game's own, on the line's far end. */
 function Plays({ name, phone }: { readonly name: string | null; readonly phone: boolean }): ReactNode {
