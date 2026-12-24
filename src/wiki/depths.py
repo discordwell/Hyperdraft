@@ -112,8 +112,6 @@ MANUAL = (
         ("Can every boat go down to {BOTTOM}?", "No. The card says how high and how deep it can go."),
         ("How do I dive?", "Drag the boat one depth down. That costs {ONE} Sonar, once a turn, and not in the turn it was launched.",
          "how do i dive", "how do i move a boat", "how do i rise", "go deeper",
-         "how do i go deeper",
-         "how do i go deeper",
          "how do i go deeper"),
         ("Why can’t my boat go deeper?", "It has moved this turn, or was launched this turn, or you have no Sonar, or its card does not let it go lower.",
          "boat wont go any deeper", "cant put my boat at the bottom", "why cant i dive", "my boat does not move"),
@@ -160,8 +158,6 @@ MANUAL = (
          "why cant my boat guard", "why cant i block", "cant block with my planes", "drones cannot guard"),
         ("Why was my boat hit when I fired?", "A loaded boat of theirs guarded, perhaps the one you fired at. It took your torpedo, and fired back at the same moment.",
          "i shot and my own boat got hit", "my boat was hit in my own turn", "they fired back",
-         "i fired first and my own sub got damaged",
-         "i fired first and my own sub got damaged",
          "i fired first and my own sub got damaged"),
     ), "test_guarding_as_the_wiki_tells_it"),
     ("signs", "The signs", (

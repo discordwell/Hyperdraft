@@ -78,14 +78,11 @@ MANUAL = (
         ("What if both sides have none left?", "Whoever's turn it is has won."),
         ("Why did I lose more than one candle?", "For a small creature that falls {SMALL} goes out, for a grown one {GROWN}, for a vast one {VAST}.",
          "why did i lose two candles", "lose 2 candles for one creature", "three candles went out", "why did so many candles go out",
-         "two candles went out why two",
          "two candles went out why two"),
         ("Why did a candle go out?", "A creature of yours fell, or you were attacked with nobody in front, or your turn began with an empty deck.",
          "how do candles go out", "a candle went out and nobody attacked", "candle went out by itself", "what are the candles", "what are the candles for"),
         ("How do I win?", "Put out their {CANDLES} candles. When a creature of theirs falls, some go out: {SMALL} for a small one, {GROWN} for a grown one, {VAST} for a vast"
          " one. One also goes out when you attack while nobody stands in front on their side.",
-         "what are the candles for", "do i lose when all my candles are out",
-         "what are the candles for", "do i lose when all my candles are out",
          "what are the candles for", "do i lose when all my candles are out"),
     ), "test_the_candles_as_the_wiki_tells_it"),
     ("attacking", "Attacking", (
@@ -125,8 +122,6 @@ MANUAL = (
     ), (
         ("What if the one in front falls?", "You choose who comes forward. It costs nothing, and you can still step back in your turn.",
          "my creature died who comes next",
-         "who comes to the front", "it asks who comes to the front what do i do",
-         "who comes to the front", "it asks who comes to the front what do i do",
          "who comes to the front", "it asks who comes to the front what do i do"),
         ("And if my bench is empty?", "Then your front is empty until you lay a creature. It goes straight there.",
          "what happens if i have nobody in front", "no creatures left", "nobody on the bench"),
@@ -140,7 +135,6 @@ MANUAL = (
         ("How many creatures can I have?", "One in front and {BENCH} on the bench.",
          "cant put any more creatures down", "no more room for a creature", "bench is full", "how many creatures fit on the bench",
          "cant lay another creature",
-         "it wont let me put down another one", "no room for another creature",
          "it wont let me put down another one", "no room for another creature"),
         ("How do I block?", "Nobody blocks here: an attack hits the creature in front. Put one there that can take it, and let a hurt one step back to the bench.",
          "protect my creature", "defend my creature"),
