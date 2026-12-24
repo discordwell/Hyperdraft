@@ -1,0 +1,5 @@
+40: 12 and 3 of 12 won
+47: 12 and 1 of 12 won
+87: 12 and 4 of 12 won
+101: 12 and 2 of 12 won
+96 of 140 can be followed

@@ -1,0 +1,10 @@
+47: 11 and 1 of 12 won
+60: 12 and 6 of 12 won
+75: 12 and 2 of 12 won
+99: 9 and 6 of 12 won
+101: 12 and 12 of 12 won
+103: 12 and 2 of 12 won
+106: 12 and 2 of 12 won
+125: 12 and 5 of 12 won
+136: 12 and 3 of 12 won
+86 of 140 can be followed

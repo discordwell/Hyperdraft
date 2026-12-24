@@ -1,0 +1,163 @@
+  (1) Burn The Field Marshal, and it gives 1 mana every turn.   [2 moves]
+      you: Burn The Field Marshal no. 1
+  (2) Spend that mana on one of the cards you kept.   [5 moves]
+      you: Play Silver Lancer
+  (3) You burn or take back one card a turn, so end your turn.   [1 moves]
+      you: End turn
+      foe: Burn The Old River
+      foe: Bark and Claw
+      foe: Its own Old Mossbeard attacks Lady Shirogane
+      foe: End turn
+  (3) Burn Coal Thrower on an enemy.   [1 moves]
+      you: Burn Coal Thrower, Ember on the enemy hero
+  (4) You have mana left, so play another card.   [6 moves]
+      you: Play Silver Lancer
+  (4) Your minion can attack now, their minions or their hero.   [1 moves]
+      you: Your Silver Lancer no. 1 (3/1) attacks the enemy hero
+  (4) You burn or take back one card a turn, so end your turn.   [1 moves]
+      you: End turn
+      foe: Burn Thorn or Seed
+      foe: Play Ember Mountain
+      foe: End turn
+  (4) Burn a third card, because you still have little mana.   [8 moves]
+      you: Burn Wandering Healer
+  (5) You have mana left, so play another card.   [4 moves]
+      you: Play Loyal Hound no. 2
+  (5) You have mana left, so play another card.   [3 moves]
+      you: Play Muster
+  (5) Your minion can attack now, their minions or their hero.   [7 moves]
+      you: Your Silver Lancer no. 1 (3/1) attacks the enemy hero
+  (5) Your minion can attack now, their minions or their hero.   [5 moves]
+      you: Your Silver Lancer no. 2 (3/1) attacks the enemy hero
+  (5) Your minion can attack now, their minions or their hero.   [3 moves]
+      you: Your Retainer no. 1 (1/1) attacks Ember Mountain (8/8)
+  (5) Your minion can attack now, their minions or their hero.   [2 moves]
+      you: Your Retainer no. 1 (1/1) attacks Ember Mountain (8/7)
+  (5) Your minion can attack now, their minions or their hero.   [1 moves]
+      you: Your Retainer (1/1) attacks Ember Mountain (8/6)
+  (5) You burn or take back one card a turn, so end your turn.   [1 moves]
+      you: End turn
+      foe: Play Grandfather Tree: Restore 8 Health to your hero
+      foe: Its own Ember Mountain (8/5) attacks Loyal Hound (4/5)
+      foe: Burn Mirror Maiden
+      foe: End turn
+  (5) Take The Field Marshal back, for each turn in the hearth made it 1 cheaper.   [1 moves]
+      you: Take back The Field Marshal
+  (6) Its mana is gone now, so play The Field Marshal.   [1 moves]
+      you: Play The Field Marshal no. 2
+ME  Its own Silver Lancer no. 1 (3/1) attacks Ember Mountain (8/1) life 30 28 mana 0 0
+ME  Its own Silver Lancer no. 2 (3/1) attacks Old Mossbeard life 30 28 mana 0 0
+ME  End turn life 30 25 mana 0 0
+      THEY Play Ember Mountain life 30 25 mana 0 6
+      THEY Take back The Old River life 30 25 mana 0 2
+      THEY Play The Old River life 30 25 mana 0 2
+      THEY Its own Grandfather Tree (5/6) attacks The Field Marshal (5/5) life 30 25 mana 0 0
+      THEY End turn life 30 25 mana 0 0
+ME  Play Lay Down Arms on The Old River (9/9) life 30 25 mana 3 0
+ME  Burn Candle Priestess life 30 25 mana 1 0
+ME  Play Lay Down Arms on Ember Mountain (8/8) life 30 25 mana 2 0
+ME  Its own Silver Lancer no. 2 (3/1) attacks The Old River (1/1) life 30 25 mana 0 0
+ME  Its own Silver Lancer no. 1 (3/1) attacks Old Mossbeard life 30 25 mana 0 0
+ME  End turn life 30 22 mana 0 0
+      THEY Play Wild Swing on Lady Shirogane life 30 22 mana 0 5
+      THEY Burn The Woods Walk life 26 22 mana 0 1
+      THEY Its own Grandfather Tree (5/1) attacks Lady Shirogane life 26 22 mana 0 2
+      THEY Its own Ember Mountain (1/1) attacks Lady Shirogane life 21 22 mana 0 2
+      THEY Play Sapling Rite life 20 22 mana 0 2
+      THEY Play Spring Rain life 20 22 mana 0 1
+      THEY End turn life 20 22 mana 0 0
+ME  Play Stone Breaker on Forest Kirin life 20 22 mana 4 0
+ME  Burn Banner Bearer life 20 22 mana 0 0
+ME  Its own Retainer no. 1 (2/1) attacks Grandfather Tree (5/1) life 20 22 mana 1 0
+ME  Call a Retainer life 20 22 mana 1 0
+ME  Its own Retainer no. 1 (2/1) attacks Old Mossbeard life 20 22 mana 0 0
+ME  End turn life 20 20 mana 0 0
+      THEY Play Shape Walker: 4/7 with Taunt life 20 20 mana 0 6
+      THEY Take back Stone Breaker life 20 20 mana 0 1
+      THEY Play Stone Breaker on Candle Priestess life 20 20 mana 0 1
+      THEY Its own Ember Mountain (1/1) attacks Retainer no. 1 (2/1) life 20 20 mana 0 1
+      THEY Its own Treant (2/2) attacks Lady Shirogane life 20 20 mana 0 1
+      THEY End turn life 18 20 mana 0 1
+ME  Burn Banner Bearer life 18 20 mana 4 0
+ME  Play Mirror Maiden on Shape Walker (4/7) life 18 20 mana 5 0
+ME  Its own Retainer (3/1) attacks Shape Walker (4/7) life 18 20 mana 0 0
+ME  Its own Stone Breaker (4/3) attacks Shape Walker (4/4) life 18 20 mana 0 0
+ME  End turn life 18 20 mana 0 0
+      THEY Play Shape Walker: 4/7 with Taunt life 18 20 mana 0 5
+      THEY Burn The Green Star life 18 20 mana 0 0
+      THEY End turn life 18 20 mana 0 1
+ME  Burn Drill Captain life 18 20 mana 5 0
+ME  Play The Field Marshal life 18 20 mana 6 0
+ME  Call a Retainer life 18 20 mana 0 0
+ME  Its own Retainer (3/2) attacks Shape Walker (4/7) life 18 20 mana 0 0
+ME  Its own Shape Walker (4/7) attacks Shape Walker (4/4) life 18 20 mana 0 0
+ME  End turn life 18 20 mana 0 0
+      THEY Burn Red Sky Dragon, Ember on Retainer (3/2) life 18 20 mana 0 6
+      THEY Its own Stone Breaker (4/3) attacks Shape Walker (4/3) life 18 20 mana 0 7
+      THEY Play Hearth Keeper life 18 20 mana 0 7
+      THEY Burn Forest Kirin life 18 20 mana 0 3
+      THEY Play Hearth Keeper life 18 20 mana 0 4
+      THEY Take back Mirror Maiden life 18 20 mana 0 0
+      THEY Play Mirror Maiden on The Field Marshal (5/5) life 18 20 mana 0 0
+      THEY Its own Treant (2/2) attacks Lady Shirogane life 18 20 mana 0 0
+      THEY End turn life 16 20 mana 0 0
+ME  Play Fox Guard on its own The Field Marshal (5/5) life 16 20 mana 6 0
+ME  Play Stone Breaker on Forest Kirin life 16 20 mana 4 0
+ME  Its own The Field Marshal (5/5) attacks The Field Marshal (5/5) life 16 20 mana 0 0
+ME  Burn Candle Priestess life 16 20 mana 0 0
+ME  Call a Retainer life 16 20 mana 1 0
+ME  Its own Retainer (3/2) attacks Treant (2/2) life 16 20 mana 1 0
+ME  Play Loyal Hound life 16 20 mana 1 0
+ME  End turn life 16 20 mana 0 0
+      THEY Burn Red Sky Dragon, Ember on Fox Guard (2/2) life 16 20 mana 0 6
+      THEY Play Awaken on Red Sky Dragon no. 2 life 16 20 mana 0 7
+      THEY Its own Red Sky Dragon (7/7) attacks The Field Marshal (5/5) life 16 20 mana 0 2
+      THEY Its own Hearth Keeper no. 1 (3/5) attacks Stone Breaker (4/3) life 16 20 mana 0 2
+      THEY Its own Hearth Keeper no. 2 (3/5) attacks Loyal Hound (1/2) life 16 20 mana 0 2
+      THEY Burn Awaken life 16 20 mana 0 2
+      THEY End turn life 16 20 mana 0 3
+ME  Its own Retainer (3/2) attacks Red Sky Dragon (7/2) life 16 20 mana 7 0
+ME  Play Muster life 16 20 mana 7 0
+ME  Play Drill Captain life 16 20 mana 4 0
+ME  Burn Wandering Healer life 16 20 mana 0 0
+ME  Call a Retainer life 19 20 mana 1 0
+ME  End turn life 19 20 mana 1 0
+      THEY Take back Red Sky Dragon life 19 20 mana 0 7
+      THEY Play Red Sky Dragon life 19 20 mana 0 6
+      THEY Burn The Green Star life 19 20 mana 0 0
+      THEY Its own Hearth Keeper (3/1) attacks Lady Shirogane life 19 20 mana 0 1
+      THEY End turn life 16 20 mana 0 1
+ME  Play Lord of the Castle life 16 20 mana 8 0
+ME  Its own Drill Captain (4/1) attacks Hearth Keeper (3/1) life 16 20 mana 0 0
+ME  Burn Golden Oath, Ember on its own Retainer no. 1 (3/2) life 16 20 mana 0 0
+ME  Call a Retainer life 16 20 mana 1 0
+ME  End turn life 16 20 mana 1 0
+      THEY Its own Red Sky Dragon (7/7) attacks Lady Shirogane life 16 20 mana 0 6
+      THEY Play Wild Swing on Lady Shirogane life 9 20 mana 0 6
+      THEY Burn The Woods Walk life 5 20 mana 0 2
+      THEY Play Ashborn Falconer life 5 20 mana 0 3
+      THEY Play Cellar Scorpion life 5 20 mana 0 3
+      THEY Its own Cellar Scorpion (1/3) attacks Lord of the Castle (6/5) life 5 20 mana 0 0
+      THEY Its own Treant (2/2) attacks Retainer no. 2 (3/2) life 5 20 mana 0 0
+      THEY End turn life 5 20 mana 0 0
+ME  Take back Wandering Healer no. 2 life 5 20 mana 9 0
+ME  Play Wandering Healer on its own Lady Shirogane life 5 20 mana 8 0
+ME  Play Break of Day life 9 20 mana 7 0
+ME  Its own Retainer no. 1 (4/3) attacks Old Mossbeard life 9 18 mana 3 0
+ME  Its own Retainer no. 2 (3/2) attacks Old Mossbeard life 9 14 mana 3 0
+ME  Its own Retainer no. 3 (3/2) attacks Old Mossbeard life 9 11 mana 3 0
+ME  Its own Retainer no. 4 (3/1) attacks Old Mossbeard life 9 8 mana 3 0
+ME  End turn life 9 5 mana 3 0
+      THEY Its own Red Sky Dragon (7/5) attacks Lady Shirogane life 9 5 mana 0 6
+      THEY Burn Spring Rain life 2 5 mana 0 6
+      THEY Play Petal Beast life 2 5 mana 0 7
+      THEY Play Thorn or Seed: Deal 3 damage to a minion on Wandering Healer (3/3) life 2 5 mana 0 2
+      THEY Play Sapling Rite life 2 5 mana 0 2
+      THEY Play The Woods Walk life 2 5 mana 0 0
+      THEY Its own Treant no. 1 (2/2) attacks Retainer no. 2 (3/2) life 2 5 mana 0 0
+      THEY Its own Treant no. 1 (2/2) attacks Retainer no. 2 (3/2) life 2 5 mana 0 0
+      THEY Its own Treant (2/2) attacks Retainer no. 2 (3/1) life 2 5 mana 0 0
+      THEY End turn life 2 5 mana 0 0
+ME  Its own Retainer (4/3) attacks Old Mossbeard life 2 5 mana 6 0
+ME  Burn Coal Thrower, Ember on Old Mossbeard life 2 1 mana 6 0
+True

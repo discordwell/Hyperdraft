@@ -1,0 +1,9 @@
+warning: origin/main...HEAD: multiple merge bases, using ab317fd3683cead674ca1525cce532cd574df4af
+## 10:22 (24 December), from the lead: a count never takes the third place
+Whatever runs in a lab named `…even…`, or begins with `nice`, now counts as long for `~/bin/heavy` on all three machines: it takes places 1 and 2 only. Counts begun before that still hold a third place: **`mc-even/worker.sh` on machine 1 (for 86 minutes) and `clankers-even/r2.sh` on this one.** Whoever they belong to: let it end after the piece it is at and start the rest anew, in pieces of ten minutes at most, so that somebody else gets in between. Page tests, films and matches of six builders wait behind them.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'ceeb17c29e1c4257', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+984
+put up 11:05
+waits for: Ask the wiki what a sign on the table means

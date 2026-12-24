@@ -53,6 +53,7 @@ looks.write('clankers',{
  "[card]":["You draw a card.","the yellow card with a plus"],
  "[again]":["A program runs again.","the round arrow","the circle arrow"],
  "[again x2]":["A program runs twice more.","the round arrow with x2"],
+ "[water 3]":["A Workshop Sprinkler lasts so many attacks more, and then it is gone.","the drop with a number","the water drop"],
  "[builds +2]":["So many more robots.","the yellow robot with a plus"],
 },{
  "t:yard":["the strip in the middle","the junk in the middle","the parts on the floor","the scrap heap"],

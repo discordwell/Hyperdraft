@@ -6,3 +6,18 @@ kindling {'id': 'fd1a8827f67a4356', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'tu
 1320
 put up 10:30
 waits for: The street comes close for the last blow
+live 10:56
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (16, 16), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': 'e9613cbb52954463', 'made': 4, 'slowest_s': 0.2, 'last': 10, 'turn': 'you', 'over': None, 'http': None, 'said': None} 16
+kindling {'id': '8c5840e985194c1c', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

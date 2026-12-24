@@ -1,0 +1,8 @@
+18: 12 and 3 of 12 won
+40: 12 and 0 of 12 won
+46: 12 and 10 of 12 won
+78: 12 and 3 of 12 won
+84: 12 and 5 of 12 won
+111: 12 and 0 of 12 won
+127: 12 and 4 of 12 won
+95 of 140 can be followed

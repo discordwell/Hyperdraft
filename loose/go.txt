@@ -1,0 +1,87 @@
+draft 156 asks []
+===== draft	 1 how do i win
+     How do I win? <win> | A way to win: be faster than they are <way-2> | A way to win: use an arrival twice <way-3>	 2 which card should i take
+     Which card should I take first? <asked-1> | How many cards do I take? <packs-7> | Which card should I take from the deck I beat? <asked-6>	 3 what is a draft
+     What is a draft? <packs-6> | Can I play without drafting? <matches-11> | Do I keep my cards for the next draft? <matches-10>	 4 how many cards do i take
+     How many cards do I take? <packs-7> | How many colours should I take? <packs-4> | u:deck	 5 how many colors should i play
+     How many colours should I take? <packs-4> | What if I have the wrong colours? <asked-5> | c:alloy-myr	 6 how many lands do i need
+     How many cards must a deck have? <deck-4> | How many creatures should I have? <asked-3>	 7 how many creatures should i have
+     How many creatures should I have? <asked-3> | How many cards must a deck have? <deck-4> | How many cards do I take? <packs-7>	 8 where did my card go in the pack
+     Where did the other cards go? <packs-9> | u:packs | u:cards	 9 can i see what the others took
+     Where did the other cards go? <packs-9> | u:matches	10 how do i build my deck
+     How do I build my deck? <deck-3> | What does the magic wand do? <deck-8> | u:deck	11 can i change my deck
+     How do I build my deck? <deck-3> | u:deck	12 can i play a deck without drafting
+     Can I play without drafting? <matches-11> | u:matches | u:deck	13 how many lands can i play
+     How many lands can I play? <turn-4> | How many colours should I take? <packs-4> | How many cards must a deck have? <deck-4>	14 why cant i play this card
+     Why can’t I play this card? <casting-5> | Why can’t I press Play? <deck-5> | Can I play cards on their turn? <casting-6>	15 why cant my creature attack
+     Why can’t my creature attack? <fight-9> | Why did their creature not get hurt? <fight-16> | Can I attack a creature? <fight-10>	16 what is the snail
+     What does the snail mean? <sign-snail> | u:signs	17 how do i block
+     How do I block? <fight-11> | Why can’t I block? <fight-12> | Should I block or take the damage? <asked-7>	18 why did my creature die
+     Why did my creature die? <fight-13> | c:keiga-the-tide-star | c:perilous-myr	19 what do the two numbers mean
+     What do the two numbers on a creature mean? <sign-plate-2-2> | What do the two numbers of a creature mean? <signs-3> | t:1-1-counter	20 what is the lamp
+     What does the lamp by a player mean? <sign-lamp> | u:signs	21 what are the windows
+     What are the windows with landscapes? <signs-4> | What does the open window mean? <sign-open> | What does the window with the blind down mean? <sign-shut>	22 why is the blind down
+     What are the windows with landscapes? <signs-4> | What does the window with the blind down mean? <sign-shut> | What helps against Blink? <against-wu>	23 what is the blue number
+     What does a blue number on a creature mean? <sign-plate-2-2-up> | What does the blue die mean? <sign-die-20> | t:1-1-counter	24 what does flying do
+     t:flying | t:reach | c:cloudkin-seer	25 what does the skull mean
+     What does the grey circle with a skull mean? <sign-b> | What does the arrow with a skull mean? <sign-ends> | Why is the skull on a mana sign? <signs-1>	26 what is a removal spell
+     What is a removal spell? <asked-2> | d:ur | t:counter-target-spell	27 what makes a card good
+     Which card should I take first? <asked-1> | t:investigate | c:good-fortune-unicorn	28 should i take rare cards
+     Which card should I take first? <asked-1>	29 what if i have the wrong colors
+     What if I have the wrong colours? <asked-5> | c:alloy-myr | c:treasure	30 what does explore do
+     t:explore	31 what is a token
+     t:token | t:populate | c:raise-the-alarm	32 what does flash mean
+     t:flash | Why can’t I play this card? <casting-5> | Can I play cards on their turn? <casting-6>	33 can i attack a creature
+     Can I attack a creature? <fight-10> | Why can’t my creature attack? <fight-9> | When should I attack? <asked-8>	34 what happens when i run out of cards
+     What happens when my library is empty? <winning-4> | t:counter-target-spell	35 should i keep my hand
+     Which hand should I keep? <start-1> | Keeping a first hand with five lands and nothing to play early? <wrong-8> | d:wr	36 i have no lands
+     I have too few lands. What now? <asked-10> | How many lands can I play? <turn-4> | I only draw lands. What now? <asked-11>	37 what are the dice
+     What do the dice show? <signs-5> | What does the red die mean? <sign-die-20-foe> | What does the blue die mean? <sign-die-20>	38 who goes first
+     How does a match begin? <start> | t:counter-target-spell | t:first-strike	39 when should i attack
+     When should I attack? <asked-8> | Why can’t my creature attack? <fight-9> | How do I attack? <fight-7>	40 what does the green arrow in a circle do
+     What does the green circle with a tree mean? <sign-g> | What are the red arrows with a number? <signs-6> | t:tap	41 blue dice with 20
+     What do the dice show? <signs-5>	42 what are the little windows with landscapes
+     What are the windows with landscapes? <signs-4>	43 pink lamp
+     What does the lamp by a player mean? <sign-lamp> | u:signs	44 magic wand icon
+     What does the magic wand do? <deck-8>	45 circles with 1 2 3 4 over the cards
+     What do the circles with numbers over the cards mean? <deck-9>	46 arrows between the people
+     What do the arrows between the people mean? <packs-10>	47 +1 with a hand of cards
+     Does it stay? <matches-1> | How do I draw more cards? <cards-4> | How does a match begin? <start>	48 red arrows with a number in front of their creatures
+     What are the red arrows with a number? <signs-6>	49 why can i only take two cards
+     How many cards do I take? <packs-7> | Which card should I take first? <asked-1> | Taking a two-colour card first when a one-colour card is as good? <wrong-5>	50 play button is grey
+     Why can’t I press Play? <deck-5> | t:tap	51 cant change my pick anymore
+     Can I change my pick? <packs-8>	52 not enough mana but i have 4 lands
+     Why can’t I play this card? <casting-5> | How do I get mana? <turn-5>	53 why cant my creature attack yet
+     Why can’t my creature attack? <fight-9> | t:vigilance | t:defender	54 blocker cant block the bird
+     Why can’t I block? <fight-12> | c:slither-blade | c:bird	55 wont let me put another land down
+     How many lands can I play? <turn-4>	56 some of my cards are not in the deck why
+     Why are some of my cards not in the deck? <deck-7> | What happens when my library is empty? <winning-4> | How many cards must a deck have? <deck-4>	57 the good card i saw is gone from the pack
+     Where did the other cards go? <packs-9>	58 lands changed when i added a card
+     How do I add lands to my deck? <deck-6>	59 we both attacked and blocked and both died
+     Why did my creature die? <fight-13>	60 lost life without being attacked
+     I lost life without being attacked. Why? <winning-5> | c:nights-whisper	61 opponent has 8 cards at the start
+     Does it stay? <matches-1>	62 i lost a match is the draft over
+     What if I lose one? <matches-4> | u:matches	63 my creature shrank after the turn
+     Why did my creature shrink after the turn? <cards-6>	64 how do i get more lands in my deck
+     How do I add lands to my deck? <deck-6> | u:deck	65 how to get better cards
+     Which card should I take first? <asked-1> | Where did the other cards go? <packs-9> | A way to win: take the best cards <way-1>	66 always run out of cards in the match
+     How do I draw more cards? <cards-4>	67 never have the right color
+     What if I have the wrong colours? <asked-5> | c:alloy-myr | c:treasure	68 need more creatures
+     How many creatures should I have? <asked-3>	69 how do i get mana quicker
+     How do I get mana? <turn-5> | c:mana-leak | t:mana-value	70 what should i pick first
+     Which card should I take first? <asked-1> | Taking a two-colour card first when a one-colour card is as good? <wrong-5> | t:first-strike	71 how many colors should i play
+     How many colours should I take? <packs-4> | What if I have the wrong colours? <asked-5> | c:alloy-myr	72 which card should i take from the loser
+     Which card should I take from the deck I beat? <asked-6> | c:nights-whisper	73 too many expensive cards?
+     Too many expensive cards? <asked-4>	74 should i just use the deck it made
+     How do I build my deck? <deck-3>	75 should i block or take the damage
+     Should I block or take the damage? <asked-7> | u:signs	76 what is a draft
+     What is a draft? <packs-6> | Can I play without drafting? <matches-11> | Do I keep my cards for the next draft? <matches-10>	77 how many packs are there
+     How many cards do I take? <packs-7> | u:packs	78 how many cards in the deck
+     How many cards must a deck have? <deck-4> | u:deck	79 who are ada bruno and cleo
+     Who are Ada, Bruno and Cleo? <matches-9> | u:matches	80 do i keep my cards for next time
+     Do I keep my cards for the next draft? <matches-10> | t:rebound	81 why did my creature die
+     Why did my creature die? <fight-13> | c:keiga-the-tide-star | c:perilous-myr	82 how many lands can i play
+     How many lands can I play? <turn-4> | How many colours should I take? <packs-4> | How many cards must a deck have? <deck-4>	83 explore
+     t:explore | c:merfolk-branchwalker | c:jadelight-ranger	84 how do i block
+     How do I block? <fight-11> | Why can’t I block? <fight-12> | Should I block or take the damage? <asked-7>	85 why cant my creature attack
+     Why can’t my creature attack? <fight-9> | Why did their creature not get hurt? <fight-16> | Can I attack a creature? <fight-10>	

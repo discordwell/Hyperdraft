@@ -24,7 +24,7 @@ class Manual:
         m.sec={}; m.q={}
         for e in v.elts:
             m.sec[e.elts[0].value]=e
-            for q in e.elts[3].elts: m.q[ast.literal_eval(q.elts[0]) if isinstance(q.elts[0],ast.Constant) else ast.unparse(q.elts[0])]=q
+            for q in (x for x in e.elts[3].elts if isinstance(x,ast.Tuple)): m.q[ast.literal_eval(q.elts[0]) if isinstance(q.elts[0],ast.Constant) else ast.unparse(q.elts[0])]=q
         m.new={}
     def at(m,n): return m.off[n.end_lineno-1]+n.end_col_offset
     def start(m,n): return m.off[n.lineno-1]+n.col_offset

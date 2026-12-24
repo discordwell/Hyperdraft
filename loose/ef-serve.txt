@@ -1,4 +1,3 @@
 auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
 spectator supervisor starting (cooldown=30.0s)
 StreamableHTTP session manager started
-StreamableHTTP session manager shutting down

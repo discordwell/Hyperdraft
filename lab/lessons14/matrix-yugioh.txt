@@ -1,0 +1,4 @@
+yugioh: warrior against goat (Goat Control): 28 of 40, middle turn 15
+yugioh: warrior against monarch (Monarchs): 22 of 40, middle turn 13
+yugioh: warrior against burn (Burn): 17 of 40, middle turn 10
+yugioh: warrior against dragon (Dragons): 25 of 40, middle turn 11
