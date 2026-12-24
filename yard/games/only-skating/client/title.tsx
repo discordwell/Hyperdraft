@@ -23,6 +23,7 @@ import { PLAN_TIP, RULES_TIP, SETTINGS_TIP, storyTip } from "../../../packages/s
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { PaperOf } from "./cost.tsx";
 import type { Asked } from "./gives-up.ts";
 import { READS_MS, comesTo, givesUpWords, lapsed } from "./gives-up.ts";
 
@@ -199,6 +200,7 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
           <LastRuns />
         </div>
       )}
+      <PaperOf />
     </div>
   );
 }

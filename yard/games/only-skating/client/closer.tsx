@@ -132,7 +132,8 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const { up, onLeave, leaves } = props;
   const [taken, setTaken] = useState(false);
   const page = useDesignBox(), foot = page === null ? 0 : kerbH(page), k = page === null ? 1 : unitOf(page);
-  const pad = phone ? PHONE.edge : 32;
+  // On a phone it stands beside the tail, clear of UNDO at the corner too.
+  const pad = phone ? PHONE.edge : 32, beyond = phone && page !== null ? tailW(page) : 0;
   const box = useRef<HTMLDivElement>(null);
   const again = phone && up.free === true && up.key !== null;
   useUnderThumb(box, props.name, again, page === null ? 0 : tailW(page));
@@ -146,7 +147,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   }, []);
   const take = useCallback(() => (up.stays === undefined && up.rest === undefined ? onLeave("taken") : setTaken(true)), [onLeave, up.rest, up.stays]);
   const tip = useTip({ title: "Back", line: "Nothing is spent." });
-  const h = props.room.h - foot - 2 * pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad, h: Math.min(at.card, h) };
+  const h = props.room.h - foot - 2 * pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad - beyond, h: Math.min(at.card, h) };
   const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, ...(leaves === null ? {} : { pointerEvents: "none" }) };
   // What stands round its picture comes and goes with the dark over the page.
   const fades: CSSProperties = { animation: "closer-comes var(--way) linear", ...(leaves === null ? {} : { opacity: 0, transition: "opacity var(--let-go) linear" }) };
@@ -181,7 +182,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
       <style>{`@keyframes closer-comes { from { opacity: 0; } }`}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
-      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, boxSizing: "border-box", ...unit(k), ...fades }}>
+      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, paddingRight: pad + beyond, boxSizing: "border-box", ...unit(k), ...fades }}>
         {!again ? shown : (
           <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} onClick={() => box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>
             {shown}

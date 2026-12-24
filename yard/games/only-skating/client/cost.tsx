@@ -138,6 +138,9 @@ export const useThing = (name: string): string => {
   return url === null ? "none" : `url("${url}")`;
 };
 
+/** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
+export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;
+
 /** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
 export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: object }) {
   return <span data-undo="" {...props.attrs} style={{ ...props.style, ["--paper-of" as string]: useThing("paper"), ["--sign" as string]: u(props.sign) }}>{props.children}</span>;

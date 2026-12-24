@@ -360,10 +360,14 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **A slip of paper says what a thing is** (`client/slip.tsx`): its name in bone on a band of ink, its words in ink under it. It lies under a part on its bolt
   (`client/bolted.tsx`: Wheels's first three, a hard fight's, a boss's), and beside one at the cart.
 - **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of cards. A price is
-  painted nuts under its thing (`Nuts` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed.
+  painted nuts under its thing (`Nuts` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
+  fight could offer come first, whole, and the parts after them.
 - **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
 - **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
   the tail. So are the opening's; SKIP and the rules lie on paper over the tail.
+- **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
+  signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
+- **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).
 - **The reward stands 12 px lower than drawn**, since the four signs stand at the page's top right now.
 
 ### Where the stickers stand (steps 3 to 5)
