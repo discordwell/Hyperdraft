@@ -122,6 +122,14 @@ describe.each(['draft', 'mtg'])('%s, when a part of what an attack costs has com
   });
 });
 
+it('who falls beside the fight, of what it sets off, is seen in the row', async () => {
+  const lanes = [{ attacker: 'titan', at: 'p1', blockers: [], dies: false, kills: [], through: 6 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), hawk: card('Hawk', { power: 1, toughness: 1 }) };
+  await sit('draft', board({ stack: [], ask: { kind: 'block', prompt: '', source: null, options: [], picked: [] }, you: side('p1', { creatures: ['seer', 'hawk'] }), foe: side('p2', { creatures: ['titan'] }), cards,
+    combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 14, foe: 20, dies: ['seer'], maybe: ['hawk'] }, could: [] } }), [PASS]);
+  expect(document.querySelector('.mx-row [data-thing=seer][data-doom]')).not.toBeNull();
+  expect(document.querySelector('.mx-row [data-thing=hawk] .mx-skull')).not.toBeNull();
+});
+
 // The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.
 describe.each(['draft', 'mtg'])('%s, when they block', (game) => {
   const lanes = [{ attacker: 'seer', at: 'p2', blockers: ['titan'], dies: true, kills: [], through: 0 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) };
