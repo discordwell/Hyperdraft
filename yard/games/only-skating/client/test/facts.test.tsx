@@ -67,7 +67,7 @@ const plateOf = (f: FrameRecord): string | null => {
 /**
  * The moments the plan's frames unit names, by frame (T4 r4 unit client, 2026-12-20: the line of four kinds; T7 r5: the
  * Last Park and the secret ending, the gods' offer at a Rest as a composed screen): the title
- * and the new run; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
+ * and the boards a run on Hard may begin with; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
  * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
  * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
  * Bailiff, the counter under the bar, the 720 before and as it lands, and the debt let go; Grabbed, Whistled, Roped;
@@ -78,7 +78,7 @@ const plateOf = (f: FrameRecord): string | null => {
 const NAMED = [
   "title",
   "title-settings",
-  "new-run",
+  "new-run-boards",
   "intro",
   "intro-2",
   "intro-3",

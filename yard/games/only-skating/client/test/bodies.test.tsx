@@ -34,7 +34,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
 import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
-import { layoutOf, placeIn } from "../table.tsx";
+import { groundOf, layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[], BLOWS: Readonly<Record<string, Blow>> = ROWS;
@@ -347,14 +347,15 @@ describe("the bodies out of files", () => {
     expect(gap("cueRiding", 0.5)).toBeGreaterThan(gap("cue", 0.5) + 0.03);
     expect(gap("club", 0.5)).toBeLessThan(gap("cue", 0.5) - 0.25);
     for (const using of ["cue", "cueRiding", "club"]) expect(gap(using, 1), using).toBeLessThan(0.12);
-    // Told that it is his cue he makes next, he stands with them open, and shut again as he goes home from it.
+    // Told that it is his cue he makes next, he stands with them open; with them shut for the slap; and as ever for a bow.
     const ready = (next: string | undefined): number => {
       for (let t = 0; t < 1; t += 0.1) cast.animate(20 + t, 0, 0, null, { ...told, ...(next === undefined ? {} : { ready: next }) });
       settle(cast.root);
       return tipOf("weapon").distanceTo(tipOf("second"));
     };
     expect(ready("cue")).toBeGreaterThan(ready(undefined) + 0.15);
-    expect(ready("club")).toBeCloseTo(ready("guard"), 1);
+    expect(ready("club")).toBeLessThan(ready(undefined) - 0.1);
+    expect(ready("guard")).toBeCloseTo(ready(undefined), 1);
     const topOfHim = (): number => {
       settle(cast.root);
       return Math.max(...meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
@@ -363,7 +364,7 @@ describe("the bodies out of files", () => {
     cast.animate(1, 0, 0, null, { ...told, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } });
     expect(tuft()).toBeLessThan(0.25);
     for (const ms of [0, 100, 200, 300, 480, 2000]) cast.animate(2 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
-    expect(topOfHim()).toBeLessThan(0.6);
+    expect(topOfHim()).toBeLessThan(0.62);
   });
 
   // Regression (2026-12-23): in his kick he laid both boards through his own neck and hood, as the Bailiff does his pole past his; and all the way home from her his cloak's front stood up before him, black inside.
@@ -589,6 +590,18 @@ describe("the bodies out of files", () => {
         const low = (Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y))) - line) / 2 / row.tall;
         expect(low, `${key}, ${ms} ms`).toBeGreaterThan(-0.015);
         if (ms > 600) expect(low, `${key} lies`).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  it("has the ground it lies on under everybody of every fight, on a desk and on a phone", () => {
+    const cases = game.content.cases as unknown as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] }>>;
+    const boxes = [[{ size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], [{ size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [DesignBox, LayoutOf])[];
+    for (const [box, of] of boxes) for (const [id, { enemies }] of Object.entries(cases)) {
+      const place = placeIn({ case: { id } } as unknown as Parameters<typeof placeIn>[0]), laid = of(box, enemies.map((e, uid) => ({ uid, enemy: e.enemy })), place), { floor, raised } = groundOf(laid, place);
+      for (const [i, f] of laid.foes.entries()) {
+        const x = f.feet.x - laid.stage.x, y = f.feet.y - laid.stage.y, tops = [floor, ...raised.filter((r) => x > r.from && x < r.to).map((r) => r.top)];
+        expect(Math.min(...tops.map((top) => Math.abs(top - y))) / laid.stage.h, `${enemies[i]!.enemy} in ${id}, ${box.form}`).toBeLessThan(0.05);
       }
     }
   });

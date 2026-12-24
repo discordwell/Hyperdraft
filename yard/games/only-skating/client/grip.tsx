@@ -51,7 +51,7 @@ export function Wheel(props: { readonly form: Form; readonly n: number | null; r
   }, [n]);
   const [hub, ring, coin] = n === 0 ? ["#a9a493", "#67646a", "#7c7259"] : ["#f1ebd8", "#8797a6", "#e2c689"], changes = then !== undefined && then !== n;
   return (
-    <span {...tip} data-energy="" role="img" aria-label={n === null ? "Energy" : `Energy ${n}`} style={{ position: "absolute", left: u(z.x), top: u(z.y), width: u(z.w), height: u(z.w) }}>
+    <span {...tip} data-energy="" data-goes="" role="img" aria-label={n === null ? "Energy" : `Energy ${n}`} style={{ position: "absolute", left: u(z.x), top: u(z.y), width: u(z.w), height: u(z.w) }}>
       <svg viewBox="0 0 128 128" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", borderRadius: "50%", boxShadow: `0 ${u(5)} ${u(8)} #000` }}>
         <circle cx={64} cy={64} r={63} fill="#0b0e13" />
         <g ref={tyre} fill="none" style={{ transformOrigin: "64px 64px" }}>
@@ -92,7 +92,7 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
   const { n, x } = props, z = AT[props.form].pile, top = props.top ?? null, some = (n ?? 0) > 0, lies = some ? Math.min(3, 1 + Math.floor(n! / 3)) : 0;
   const card: CSSProperties = { position: "absolute", left: u(z.x0), top: u(z.y0), width: u(z.card), height: u(z.high), boxSizing: "border-box", border: `${u(z.edge)} solid ${COSTS.sheet}`, borderRadius: u(z.round), background: COSTS.ink, boxShadow: `0 ${u(2)} ${u(3)} #000`, overflow: "hidden" };
   return (
-    <span style={{ position: "absolute", left: u(x - z.w / 2), top: u(z.y), width: u(z.w), height: u(z.h) }}>
+    <span data-goes="" style={{ position: "absolute", left: u(x - z.w / 2), top: u(z.y), width: u(z.w), height: u(z.h) }}>
       <PileDoor of={props.of} n={n} phone={props.form === "phone"} onOpen={props.onOpen} style={{ position: "relative", display: "block", width: u(z.w), height: u(z.h) }}>
         <span data-pile-thick={lies} style={{ position: "absolute", inset: 0 }}>
           {!some && <span aria-hidden="true" style={{ ...card, borderColor: "transparent", background: "rgba(4,6,9,.42)", backgroundClip: "padding-box", boxShadow: "none" }} />}
@@ -121,7 +121,7 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
 export function Undo(props: { readonly form: Form; readonly right: number }) {
   const paper = useThing("paper"), z = AT[props.form].undo;
   return (
-    <span data-undo="" style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none", ["--paper-of" as string]: paper, ["--sign" as string]: u(z.sign) }}>
+    <span data-undo="" data-goes="" style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none", ["--paper-of" as string]: paper, ["--sign" as string]: u(z.sign) }}>
       <UndoButton style={{ pointerEvents: "auto", flexDirection: props.form === "phone" ? "column" : "row", gap: u(props.form === "phone" ? 0 : 6), minWidth: 0, minHeight: 0, height: u(z.h), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), border: "none", borderRadius: 0, fontSize: u(z.f), letterSpacing: "0.02em" }} />
     </span>
   );

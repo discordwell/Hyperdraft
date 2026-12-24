@@ -273,7 +273,7 @@ function hitsOf(game: Game, kase: CaseId, e: EnemyDef): number {
   const first = [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])].slice(0, 4);
   const each = first.map((id) => {
     const a = e.pattern.actions.find((x) => x.id === id);
-    return a === undefined ? 0 : evenShare(game, kase, e.id, a.id) * [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
+    return a === undefined ? 0 : evenShare(game, kase, e.id, a.id, "hard") * [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
   });
   return each.reduce((a, b) => a + b, 0) / Math.max(1, each.length);
 }

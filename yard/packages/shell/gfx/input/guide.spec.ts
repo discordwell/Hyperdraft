@@ -4,6 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { TITLE_BEGINS, waysIn } from "./begin.ts";
 import type { Win } from "./finger.ts";
 import { opened, pressable, towardFight } from "./finger.ts";
 
@@ -14,12 +15,12 @@ const pageKind = (page: Page) => page.evaluate(() => document.body.getAttribute(
 /** Whether this browser holds the guide's flag (wiki/Tutorial.tsx `guideKey`), as a game with a guide writes it in its first fight. */
 const guided = (page: Page) => page.evaluate(() => Object.keys(localStorage).some((k) => /^yard\..+\.guide$/.test(k)));
 
-/** From the shell's title, a new run on Regular: START, once the page of it takes a press (`GameClient.settleMs`). */
+/** From the title, a new run on Regular, each press once the page takes one (`GameClient.settleMs`). */
 async function begin(page: Page): Promise<void> {
-  await page.click('[data-control="new-run"]');
-  await page.click('[data-setting="difficulty-regular"]');
-  await pressable(page);
-  await page.click('[data-control="start"]');
+  for (const way of await waysIn(page)) {
+    await pressable(page);
+    await page.click(way);
+  }
 }
 
 /** A new run (`begin`), past its introduction, to its first fight; false where none is reached. */
@@ -41,7 +42,7 @@ async function firstFight(page: Page): Promise<boolean> {
 // round a slot under the introduction and its words beside it; on a phone its SKIP lay over CONTINUE.
 test("the guide waits while the run's introduction covers the first fight, and comes once it is gone", async ({ page }) => {
   await opened(page);
-  test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
+  test.skip((await waysIn(page)).length === 0, "the game draws its own title");
   await begin(page);
   const up = await page.waitForSelector("[data-region=intro]", { timeout: 5_000 }).catch(() => null);
   test.skip(up === null, "the game's run opens with no introduction");
@@ -60,13 +61,13 @@ test("the guide waits while the run's introduction covers the first fight, and c
 // first fight showed it again.
 test("the guide of a first fight left for the title does not come back in the next run", async ({ page }) => {
   await opened(page);
-  test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
+  test.skip((await waysIn(page)).length === 0, "the game draws its own title");
   expect(await firstFight(page)).toBe(true);
   const first = await page.waitForSelector("[data-region=guide]", { timeout: 5_000 }).catch(() => null);
   test.skip(first === null, "the game gives no guide");
   await page.click('[data-control="settings"]');
   await page.click('[data-control="to-title"]');
-  await expect(page.locator('[data-control="new-run"]')).toHaveCount(1);
+  await expect(page.locator(TITLE_BEGINS)).toHaveCount(1);
   expect(await firstFight(page)).toBe(true);
   await page.waitForTimeout(600);
   expect(await guide(page)).toBeNull();
