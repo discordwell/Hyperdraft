@@ -386,40 +386,4 @@ export const kitTopUp: RunExample = {
   ],
 };
 
-/** The last card played before a case closes lies in the next hand, for nothing, beside the five drawn (rule 198). */
-const cellar = inCase("wine_cellar", {
-  day: 5,
-  deck: [
-    card("Bourbon", "bourbon"), card("Haymaker", "haymaker"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Duck", "duck"),
-    card("JabA", "jab"), card("JabB", "jab"), card("JabC", "jab"), card("JabD", "jab"), card("JabE", "jab"),
-  ],
-  shuffles: [["Bourbon", "Haymaker", "CrossRef", "IndexCards", "Duck", "JabA", "JabB", "JabC", "JabD", "JabE"]],
-  enemies: { R1: 1, R2: 2, R3: 3, Goon: 4 },
-});
-export const comesAlong: RunExample = {
-  kind: "run",
-  id: "the-last-card-comes-along",
-  title: "The last card comes along",
-  teaches: [95, 198],
-  setup: {
-    ...cellar,
-    encounters: [
-      ...cellar.encounters!,
-      { case: caseId("chalk_on_the_water_tower"), day: null, shuffles: [["JabA", "JabB", "JabC", "JabD", "JabE", "Duck", "Bourbon", "CrossRef", "IndexCards", "Haymaker"]], picks: [], coins: [], enemies: { Mugger: 1 } },
-    ],
-    board: [open(L.chalk, 8)],
-  },
-  script: [
-    play("Bourbon"),
-    play("Haymaker", "Goon"),
-    endTurn("CrossRef", "IndexCards"),
-    expect({ check: "ended", result: "victory" }),
-    act({ do: "skipCard" }),
-    act({ do: "follow", lead: L.chalk }),
-    expect({ check: "hand", is: ["Haymaker", "JabA", "JabB", "JabC", "JabD", "JabE"] }, { check: "energy", is: 3 }),
-    play("Haymaker", "Mugger"),
-    expect({ check: "energy", is: 3 }),
-  ],
-};
-
-export const runExamples: readonly RunExample[] = [kitTopUp, boss, loftInterest, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases, comesAlong];
+export const runExamples: readonly RunExample[] = [kitTopUp, boss, loftInterest, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];

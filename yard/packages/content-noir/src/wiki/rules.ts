@@ -65,7 +65,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   35: "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them. One as the case starts, where more than one step could take it, waits for the first card you play or for that.",
-  39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181; on Hard, rule 137). Nothing happens after that, not even the rest of the effect that filled it.",
+  39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181; on Hard, rule 137). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
   194: "**A case ends with its man:** when the man the last beat of a hard or boss case asks you to beat is down for good, by blows or, with five men, by symbols too (rule 197), everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
   197: "With five men (in Act 1: Captain Royce, the Ragman, the Professor and Victor), once every other step is full, any symbol goes on the man's own step too. Each is worth 6 of his health, on top of what you hit, whatever his Block and whoever stands before him.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
@@ -79,7 +79,7 @@ export const playerRules: Readonly<Record<number, string>> = {
 
   // Enemies, the Scene and rivals
   46: "Enemies stand in a row, and each shows its intent: what it will do on the next enemy turn.",
-  47: "An intent's number is the hit as it will land if you end your turn now. It counts your statuses after your Exposed and Shaken drop, the enemy's Grit, and the statuses the intents before it in that enemy turn apply.",
+  47: "An intent's number is the hit as it will land if you end your turn now. It counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit, and the statuses the intents before it in that enemy turn apply.",
   48: "Each enemy and each Scene follows a fixed pattern, given on its page. Any random choice in it is made when the intent is shown, never when it acts.",
   49: "Every case has a Scene: the room itself. It shows an intent each turn, such as \"1 Sewer Rat arrives\" or \"Fire: 4 damage to you\", and cards cannot target it.",
   51: "The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; then a wave due on the next turn comes in (rule 177).",
@@ -138,7 +138,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   169: "Only rule 13's draw is rolled. A card kept from the turn before, added to your hand, drawn by a start-of-turn or next-turn effect, such as Union Card's, or drawn later in the turn never misses and never has dead symbols.",
   170: "A miss and dead symbols both show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
   171: "A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.",
-  172: "While your Drunk gives either chance, a debuff under you shows both, such as \"Drunk 5: 40% miss, 20% dead symbols\". Until the enemy turn is over it also shows the Drunk your next turn will read if you end your turn now (rules 47 and 154), and the turn after if you drink no more. It says when an enemy may add to it (rule 143).",
+  172: "While your Drunk gives either chance, a debuff under you shows it with both, such as \"Drunk 5: 40% miss, 20% dead symbols\". Until the enemy turn is over it also shows the Drunk your next turn will read if you end your turn now (rules 47 and 154), and the turn after that if you drink no more. It says when an enemy may add to it (rule 143).",
   174: "A card rolled to miss or with dead symbols is otherwise a card in your hand like any other.",
 
   // Scry and the window
@@ -158,18 +158,17 @@ export const playerRules: Readonly<Record<number, string>> = {
   163: "A spent card counts as Paired if it was Paired when it left your hand.",
 
   // Encounters and the run
-  95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; the card that comes along is in your hand (rule 198); your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
+  95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
   175: "A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.",
   96: "When you close a case, you heal 5 HP, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
-  198: "**The last card comes along:** the last card of your deck that you play before a case closes is in your hand as the next case begins, beside the cards you draw. It costs nothing, and stays there until you use it. Spending a card is not playing it, and a favor does not count. If the card has left your deck by then, nothing comes.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
   100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
-  186: "Between two acts, in this order: the boss case's rewards (rule 101); its closing cutscene; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. A relic that stops a case's heal does not stop this one.",
+  186: "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. A relic that stops a case's heal does not stop this one.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",
   104: "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold, or a day (rule 185), as each one says.",
   105: "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the case starts.",
@@ -186,26 +185,26 @@ export const playerRules: Readonly<Record<number, string>> = {
   106: "An act has 12 days, and on each day you do exactly one thing.",
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
-  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. The page shows those you still have days for.",
+  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. The page shows only those you still have days for, and says when a lead would lose one.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if it is a hard case.",
-  113: "A lead's hint symbol is the one most steps of its case name. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the one named earliest along the case, then to the first in symbol order.",
+  113: "A lead's hint symbol is the symbol named by the most steps of its case. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the symbol named earliest along the case, then to the first in symbol order.",
   114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10, unless the midpoint takes every day left (rule 120).",
   115: "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
   185: "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
-  195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone with the day.",
-  116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first hard case. It vanishes, and never sours or sets a flag.",
+  195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone when the day is.",
+  116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first hard case. It vanishes, and never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
   118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days (1 on Hard), with 3 cards to choose from, not 5, that vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. One with no day left to sour in, or whose flag no later case reads, vanishes instead.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
-  120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if still open: day 11, or day 10 in an act with a late case.",
+  120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 hard cases: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
-  122: "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act is left unplayed.",
+  122: "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.",
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and shows so. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).
-  187: "**A hot tip:** the act's next hard case not yet arrived, other than Hard's first, joins the board the next day as a follow-up, goes cold as that day ends and does not arrive again on its own day; with none left, the tip pays $15 instead.",
+  187: "**A hot tip:** the act's next hard case that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with none left to follow, the tip pays $15 instead.",
 
   // Rewards, the shop and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after a hard case.",
@@ -216,7 +215,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   128: "You start each run with $99.",
 
   // Randomness
-  129: "Your choices never change an unrelated random roll: shuffles, intents, card offers, the shop's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
+  129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the shop's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
 
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
@@ -226,18 +225,18 @@ export const playerRules: Readonly<Record<number, string>> = {
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
-  137: "On Hard, bosses and the men of hard cases have 10% more HP in Act 1, rounded up, and most more than that later. From Act 2 on most others have more too, most hit harder, and an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
+  137: "On Hard, bosses and the men of hard cases have 10% more HP in Act 1, rounded up, and most more than that later. In Act 3 most others have more. From Act 2 on most hit harder, and an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
 
   // Steps, names and leads
   138: "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
-  139: "A pattern can swap one action for another from the moment a named step fills, or for the whole case if a named flag is set, or the kit holds a named piece, as it starts. A shown intent of the old action changes at once.",
+  139: "A pattern can swap one action for another from the moment a named step fills, or for the whole case if a named flag is set, or the kit holds a named piece, as it starts. A shown intent of the old action changes to the new one at once.",
   140: "An enemy whose text says \"when any step fills\" does that after each step's own on-fill effect, if it was present as the step filled.",
   141: "A step can start the case with symbols on it, up to its size: for each named flag that is set; for the flags of a named group, no more than the number the step names; and, in the last act, for a named piece the kit holds (rule 193).",
   142: "Each case names the step an enemy's Rewrite changes. The Rewrite may only make that step ask for more, perhaps adding that enemy's defeat. An enemy that arrives during the case Rewrites the step named for the case's first enemy of its type.",
   143: "Some enemy intents add Drunk to you, never taking it above 10. Your next turn reads it like any other Drunk.",
   144: "Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full. It is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the case ends.",
   145: "A Junk card that leaves at the end of the act stays in your deck through every case until the act's boss case closes. A case's second and later copies of it are temporary. An enemy's blow brings one only if it gets through your Block.",
-  146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from those met in cases closed this run, else a fallback. The name changes nothing the enemy does, and a roll never gives a person the case has already shown.",
+  146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from those met in cases you have closed this run, else a fallback. The name never changes what the enemy does, and a roll never gives a person this case has already shown.",
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
   148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step asking for 1 more symbol (the earliest on a tie; a two-way step counts by its symbols), on top of any Hard changes.",
   149: "Each day's new lead, other than the midpoint and the hard cases, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",
