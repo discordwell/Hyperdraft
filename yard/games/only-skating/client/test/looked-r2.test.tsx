@@ -204,7 +204,7 @@ describe("the words of the line and the turn", () => {
   it("say a ride keeps the line, and Grip saves her from a wipe-out", () => {
     expect(termsOf(game)["ride"]).toContain("keeps your line");
     expect(termsOf(game)["ride"]).not.toMatch(/\bbail|loses? (it|the line)/);
-    expect(termsOf(game)["Grip"]).toContain("wipe out");
+    expect(termsOf(game)["Grip"]).toContain("wipe-out");
   });
 
   // Rules 5: at 1400 ms the owner's line stood about 1.5 s, 54 letters, too short to read.
