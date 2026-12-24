@@ -48,7 +48,7 @@ import { foeTouched } from "./answers.ts";
 import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import type { Ground as CarryGround, Taken } from "./carried.ts";
-import { goesTo, groundIn, useCarried } from "./carried.ts";
+import { ON_KEY, goesTo, groundIn, useCarried, useOnKey } from "./carried.ts";
 import { Chip, Course, HeldOver, HeldSmall, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { useRaises } from "./hand-lifts.tsx";
@@ -1406,7 +1406,7 @@ export function Fight(props: Props) {
   const under = useRef<CarryGround | null>(null);
   const dropKey = useDropKey(real, under);
   const [pointed, setPointed] = useState<{ readonly key: ActionKey; readonly aim: number | null; readonly obs: DelveObs | null } | null>(null);
-  const dragged = useDragged();
+  const dragged = useDragged(), onKey = useOnKey();
   // A place pointed at with another card picked, or before the row changed, says nothing of this one; and with a card in the air, where that is says it alone.
   const goes = dropKey ?? (dragged === null && pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
   const m = useMemo(() => modelIf(real, goes), [real, goes]);
@@ -1441,7 +1441,7 @@ export function Fight(props: Props) {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   // What the row, or the card in the air, would raise of the hand (hand-lifts.tsx); nothing while a Work plays.
-  const raised = useRaises((m.view?.fired ?? 0) > 0 ? null : o, dragged ?? real.aim);
+  const raised = useRaises((m.view?.fired ?? 0) > 0 ? null : o, onKey ? null : (dragged ?? real.aim));
   const l = layoutOfModel(m, box);
   const frame = <Frame model={m} send={send} size={box.size} {...(isPhone(l) ? { depthTo: l.course.y - GAP } : {})} />;
   const v = m.view?.inner.encounter ?? null;
@@ -1494,7 +1494,7 @@ export function Fight(props: Props) {
   const worked = workedTurn(m), widths = { ...(turn ?? o.turn)?.widths, ...worked?.widths };
   const turnFor = (uid: number) => (worked?.widths[uid] === undefined ? turn : worked);
   // What the row as laid does with the cards left in the hand, or what the card held would do (2026-12-22; left.tsx).
-  const left = leftShown(o.turn, fired === 0 ? (dragged ?? m.aim) : null);
+  const left = leftShown(o.turn, fired === 0 && !onKey ? (dragged ?? m.aim) : null);
   const now = fired > 0 ? o.turn?.fires[fired - 1] : undefined;
   // What acts from the hand now: a card thrown, or the one by which a card that dug hits too (Elbow Grease).
   const throwing = now?.at === FROM_HAND ? now.uid : (now?.by ?? null);
@@ -1799,7 +1799,8 @@ export function Fight(props: Props) {
       <OreFlies l={l} />
       <LiftedFromHand />
       <ReadsLit o={o} picked={m.aim} />
-      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
+      {/* On WORK, or another control, it is seen through: what the press does is read there, and it plays no card. */}
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} clear={(over) => (over === ON_KEY ? 0.2 : false)} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
     </div>
     </SheetRoom.Provider>
   );
