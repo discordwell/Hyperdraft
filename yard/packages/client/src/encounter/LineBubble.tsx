@@ -239,7 +239,7 @@ export function drawnAt(selector: string, whole = false): Rect[] {
 }
 
 /** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */
-const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
+export const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
 /**
  * A line the profile changes (rule 150, run-whole R2): after a death in Act 2, Strand's warning at the Bell names the Cut.

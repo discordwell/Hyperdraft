@@ -203,7 +203,9 @@ export type TurnForecast = {
   readonly early: { readonly hits: number; readonly pastBlock: number };
   /** Rule 39 (or a pass, rule 181): the encounter is won at the end of your turn, before anyone acts but those who land a last blow (content CaseDef `lastBlows`), whose hits are in `hits`. */
   readonly closes: boolean;
-  /** The card that closing it so makes better for good (run/off-duty.ts `betteredByClose`), or null. */
+  /** Not so, and yet it is won before you play again, by what others do: somebody else's blow, or what a foe has on him, takes the last of them. Never with anything in `unknown`. */
+  readonly closesThen: boolean;
+  /** The card that closing it so, either way, makes better for good (run/off-duty.ts `betteredByClose`), or null. */
   readonly betters: CardUid | null;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -257,7 +259,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const over = playEnd(es, fell === "turn" ? opts : opts.payload === undefined ? {} : { payload: opts.payload }, SPARE).told;
     const all = fell === "turn" ? over : told;
     // What she changes for his health there is the spare too, and says nothing.
-    return { ...all, falls: true, ...(over.lost * 2 < SPARE ? { lost: Math.max(told.lost, over.lost), foes: over.foes } : { lost: told.lost, foes: told.foes }) };
+    return { ...all, falls: true, closesThen: false, ...(over.lost * 2 < SPARE ? { lost: Math.max(told.lost, over.lost), foes: over.foes } : { lost: told.lost, foes: told.foes }) };
   });
 }
 
@@ -295,6 +297,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let foundOut = false;
   let met = false;
   let closes = false;
+  let closesThen = false;
   let betters: CardUid | null = null;
   let bleedNext = 0;
   let lost = 0;
@@ -432,7 +435,6 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     // soon as those with a blow ready have landed it (content CaseDef `lastBlows`), unless that lost it: whoever you were
     // to bring home went down in it.
     closes = sim.enc.outcome === "victory" && (!enemyTurn || (sim.enc.closing === true && sim.enc.unpaid !== true));
-    betters = closes ? betteredByClose(sim) : null;
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.
@@ -457,6 +459,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
       openPlayerTurn(next);
       if (next.enc.outcome === "loss") fell = "opening";
     }
+    closesThen = !closes && next.enc.outcome === "victory" && next.enc.unpaid !== true;
+    betters = closes || closesThen ? betteredByClose(next) : null;
     // Each just in that still stands shows that move as your next turn opens, where a room's own rule may stop it.
     for (const e of later?.enc.enemies ?? []) {
       const shows = (enemyByUid(sim, e.uid) ?? e).intent;
@@ -543,6 +547,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     fromHand,
     early,
     closes,
+    closesThen: closesThen && unknown.length === 0,
     betters,
     kept,
     bleedNext,

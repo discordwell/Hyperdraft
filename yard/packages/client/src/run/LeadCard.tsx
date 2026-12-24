@@ -123,9 +123,10 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 
 /**
  * What a lead that went sour is now (rule 118). Regression (played through, 2026-12-24): it said such a lead pays no card.
- * Every lead that sours is an elite's, and its take of 3 cards comes all the same.
+ * Every lead that sours is a hard case's, and its take comes all the same. How many fewer it offers, never how many: a relic
+ * changes that. (2026-12-24: "3 cards, not 5" was one off with the Pawnbroker's Loupe or the Retainer.)
  */
-export const SOURED = "Harder than it was, and you choose from 3 cards, not 5. It pays the same money and a relic.";
+export const SOURED = "Harder than it was, with 2 fewer cards to choose from. It pays the same money and a relic.";
 
 /**
  * What a lead's days say, on every page that tells one: the days left, today counted, and the words. All of it reads
@@ -135,7 +136,7 @@ export const SOURED = "Harder than it was, and you choose from 3 cards, not 5. I
 export function daysOf(l: LeadView, day: number): { readonly left: number; readonly title: string; readonly line: string; readonly after: string } {
   const left = l.lastDay - day + 1;
   const c = l.goesCold;
-  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder, and you choose from 3 cards, not 5. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
+  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder, with 2 fewer cards to choose from. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
   if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.`, after };
   if (left <= 1) return { left, title: "Last day", line: "Today is the last day it is open.", after };
   return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
