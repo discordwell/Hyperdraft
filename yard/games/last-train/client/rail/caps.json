@@ -35,7 +35,7 @@
   "mail_engine": { "x": 0.665, "feet": 0.554, "up": 0.620, "wide": 0.190 },
   "mail_van": { "x": 0.000, "feet": 0.401, "up": 0.880, "wide": 0.270 },
   "medicine_show": { "x": -0.350, "feet": 0.686, "up": 0.563, "wide": 0.205 },
-  "milk_train": { "x": -0.864, "feet": 0.609, "up": 0.780, "wide": 0.213, "right": true },
+  "milk_train": { "x": -0.885, "feet": 0.544, "up": 0.770, "wide": 0.226, "right": true },
   "model_one": { "x": -0.071, "feet": 0.407, "up": 0.687, "wide": 0.227 },
   "model_two": { "x": -0.090, "feet": 0.554, "up": 0.955, "wide": 0.240 },
   "night_herd": { "x": -1.044, "feet": 0.437, "up": 0.933, "wide": 0.240 },

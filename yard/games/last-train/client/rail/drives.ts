@@ -37,7 +37,8 @@ const LEAST = 0.8;
 
 /** Where what it strikes with leaves it, from the middle of its foot: shares of its width, the way it goes, and of its height. */
 const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
-  "enemy/milk_train": [0.3, 0.45],
+  // Out of the splash its picture shows.
+  "enemy/milk_train": [0.4, 0.55],
   "enemy/hangman": [0.445, 0.19],
   "enemy/hangmans_widow": [0.42, 0.24],
   // The burst at its plough.
@@ -133,7 +134,7 @@ export class Drives {
     d.stopped = [...d.stopped, stops];
     this.drives.set(f.id, d);
     const throws = flings ?? throwsOf(f.art);
-    if (o.first && flings !== "kitchens" && !afloat(f.art)) this.brakes(throws === "steam", from, sets, dir, at, k);
+    if (o.first && flings !== "kitchens" && !afloat(f.art)) this.brakes(throws === "steam" || throws === "milk", from, sets, dir, at, k);
     if (throws === "kitchens") return;
     if (throws === "stabs") return this.stabs(lands, pace, mouth, o.to, k);
     if (throws === "hook") return this.casts(f.id, lands, pace, dir, { ...o, ink: LINES[f.art] ?? DRAW.steel });

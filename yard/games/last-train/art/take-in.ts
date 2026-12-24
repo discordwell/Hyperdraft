@@ -412,14 +412,14 @@ const AT = {
  * A foe's row in client/rail/foes.json, whose other parts ride.ts reads. By eye, where the measure is not sure: `drawn`,
  * how large a pose of it was painted against its rest, and `level`, by how many degrees one is thrown back, clockwise, to
  * be laid level again (0: it stays as painted). `round`: painted facing left, as all are, and turned round to face the
- * train, since it stands on the line ahead of it. `cut`: what is cut out of a pose, outlined in the painting's own px: a thing
+ * train, since it stands on the line ahead of it; "painted": the painter had turned it already. `cut`: what is cut out of a pose, outlined in the painting's own px: a thing
  * that flies on its own, which the game draws, or one that would stand by itself on the page. `hat`: what it wears,
  * outlined in its rest's px. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
  */
 export type Foe = {
   readonly gait?: string;
   readonly rails?: true;
-  readonly round?: true;
+  readonly round?: true | "painted";
   readonly rig?: string;
   readonly strikes?: "right";
   readonly burst?: true;
@@ -456,7 +456,7 @@ const KEEPS_UP: Readonly<Record<Like, Foe>> = {
  */
 export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses: readonly string[]): Foe {
   if (row === undefined) return KEEPS_UP[like];
-  if (other) return { ...(like === "train" ? KEEPS_UP.train : { ...(row.gait === undefined ? {} : { gait: row.gait }), ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
+  if (other) return { ...(like === "train" ? KEEPS_UP.train : { ...(row.gait === undefined ? {} : { gait: row.gait }), ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === undefined ? {} : { round: row.round }), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
     if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || (part === "foot" && typeof v === "number")) return gone("attack") ? [] : [[part, v]];

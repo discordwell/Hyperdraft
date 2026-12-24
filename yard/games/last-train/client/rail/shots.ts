@@ -5,13 +5,16 @@
 
 import { DRAW, PAINT } from "../skin.tsx";
 import type { Shot, Size } from "../blow.ts";
-import { SHOT_MS } from "../blow.ts";
+import { SHOT_MS, shotOf } from "../blow.ts";
 import type { Marks, Pen, Point } from "./marks.ts";
 import { out, over, scrap, star } from "./marks.ts";
 import { chip } from "./pot.ts";
 
 /** All that flies on its own: what the train throws, a ladle's slag, the Ice Car's block, the Riverboat Queen's chips, Doctor Sulfur's bottles and his weight, the Devil's gravy, the plate Model Two rolls out, the Gun Van's parcels, the Mail Engine's burning letters, and the peal of the Chair's bell. */
-export type Missile = Shot | "slag" | "ice" | "chips" | "bottle" | "weight" | "gravy" | "plate" | "parcels" | "letters" | "peal";
+export type Missile = Shot | "fan" | "milk" | "slag" | "ice" | "chips" | "bottle" | "weight" | "gravy" | "plate" | "parcels" | "letters" | "peal";
+
+/** What a card's blow is seen to cross as: steam goes in puffs, but out of Scalding Jet's nozzle in one flat fan of blades, as its picture at work has it. */
+export const crossesAs = (kind: string | null): Missile => (kind === "scalding_jet" ? "fan" : shotOf(kind));
 
 /** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
 const MOUTH_MS = 60;
@@ -33,6 +36,23 @@ function gravy(pen: Pen, r: number, line: number): void {
   pen.poly([-3.2 * r, -0.2 * r, -1.7 * r, -0.8 * r, -0.4 * r, -0.7 * r, 0.5 * r, -1.05 * r, 1.25 * r, -0.2 * r, 0.9 * r, 0.75 * r, -0.2 * r, 0.7 * r, -1.1 * r, 1 * r, -2.1 * r, 0.35 * r], DRAW.patch, line);
   pen.poly([-1.3 * r, -0.3 * r, 0.1 * r, -0.5 * r, 0.6 * r, -0.25 * r, -0.4 * r, 0], DRAW.muzzle);
   pen.dot(-3.8 * r, 0.6 * r, 0.34 * r, DRAW.patch, line).dot(-2.6 * r, -1.35 * r, 0.28 * r, DRAW.patch, line).dot(1.9 * r, -0.9 * r, 0.24 * r, DRAW.patch, line);
+}
+
+/** A splash of milk, as out of a bucket: fat fingers of it before, and its drops. */
+function milk(pen: Pen, r: number, line: number): void {
+  pen.poly([-3.4 * r, 0.1 * r, -2 * r, -0.5 * r, -0.7 * r, -0.7 * r, 0.2 * r, -1.75 * r, 1 * r, -1.95 * r, 0.75 * r, -1.2 * r, 0.35 * r, -0.5 * r, 1.9 * r, -0.65 * r, 2.2 * r, -0.15 * r, 1.5 * r, 0.1 * r, 0.5 * r, 0.2 * r, 1.35 * r, 1.05 * r, 1.2 * r, 1.6 * r, 0.6 * r, 1.45 * r, -0.4 * r, 0.75 * r, -1.9 * r, 0.6 * r], DRAW.white, line);
+  pen.poly([-2.6 * r, 0.22 * r, -1.2 * r, 0.12 * r, 0.1 * r, 0.3 * r, -0.5 * r, 0.5 * r, -1.8 * r, 0.42 * r], DRAW.wash);
+  pen.dot(1.75 * r, -1.75 * r, 0.32 * r, DRAW.white, line).dot(2.7 * r, 0.55 * r, 0.28 * r, DRAW.white, line).dot(-3 * r, -0.85 * r, 0.24 * r, DRAW.white, line);
+}
+
+/** Steam out of a nozzle: long flat blades from one point, spread before it, lemon at the root. */
+function fan(pen: Pen, r: number, line: number): void {
+  const blade = (turn: number, long: number, wide: number, from: number): number[] => {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    return [[from, 0], [0.55 * long, -wide], [long, 0], [0.55 * long, wide]].flatMap(([x, y]) => [(x! * c - y! * s - 2.6) * r, (x! * s + y! * c) * r]);
+  };
+  for (const [turn, long] of [[-0.42, 3.5], [0.42, 3.5], [-0.21, 4.1], [0.21, 4.1], [0, 4.5]] as const) pen.poly(blade(turn, long, 0.36, 0), DRAW.white, line);
+  for (const turn of [-0.21, 0, 0.21]) pen.poly(blade(turn, 2.1, 0.17, 0.2), DRAW.lamp);
 }
 
 /** A block of ice out of a pair of tongs, its near face, its top and one side. */
@@ -119,7 +139,9 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
   } else if (kind === "steam") {
     const r = STEAM[n];
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
-  } else if (kind === "slag") slag(pen, EMBER[n], line);
+  } else if (kind === "fan") fan(pen, STEAM[n], line);
+  else if (kind === "milk") milk(pen, EMBER[n], line);
+  else if (kind === "slag") slag(pen, EMBER[n], line);
   else if (kind === "gravy") gravy(pen, EMBER[n], line);
   else if (kind === "ice") ice(pen, ICE[n], line);
   else if (kind === "bottle") bottle(pen, BOTTLE[n], line);
@@ -139,13 +161,13 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
 }
 
 /** The ink of the streak behind it, or none behind steam and a bell's peal, which are their own. */
-const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, chips: DRAW.white, bottle: DRAW.white, weight: DRAW.white, gravy: DRAW.patch, plate: DRAW.lamp, parcels: DRAW.white, letters: DRAW.lamp, peal: null };
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, fan: null, milk: DRAW.white, chips: DRAW.white, bottle: DRAW.white, weight: DRAW.white, gravy: DRAW.patch, plate: DRAW.lamp, parcels: DRAW.white, letters: DRAW.lamp, peal: null };
 /** The inks of the scraps it knocks out, by turns, where they are not of the iron it struck. */
-const SCRAPS: Readonly<Partial<Record<Missile, readonly [string, string]>>> = { slag: [DRAW.white, DRAW.lamp], ice: [DRAW.white, DRAW.white], bottle: [DRAW.moon, DRAW.moon], gravy: [DRAW.patch, DRAW.patch], plate: [DRAW.lamp, DRAW.white], parcels: [DRAW.paper, DRAW.devil], letters: [DRAW.paper, DRAW.lamp] };
+const SCRAPS: Readonly<Partial<Record<Missile, readonly [string, string]>>> = { milk: [DRAW.white, DRAW.white], slag: [DRAW.white, DRAW.lamp], ice: [DRAW.white, DRAW.white], bottle: [DRAW.moon, DRAW.moon], gravy: [DRAW.patch, DRAW.patch], plate: [DRAW.lamp, DRAW.white], parcels: [DRAW.paper, DRAW.devil], letters: [DRAW.paper, DRAW.lamp] };
 
 /** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
 function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number, chips: string): void {
-  if (kind === "steam") {
+  if (kind === "steam" || kind === "fan") {
     marks.add(lands, lands + LEAVES_MS, (pen, t) => {
       const u = over(t, lands, LEAVES_MS);
       const p = at();
