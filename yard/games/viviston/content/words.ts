@@ -21,6 +21,19 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
 
 const NTH = ["Second", "Third", "Fourth", "Fifth"] as const;
 
+/** One sentence after the other; but what is said of the same fight is one sentence, and so is what is the same in two fights on end (asked for so, 2026-12-24). */
+export function told(lines: readonly string[]): string {
+  const of = (line: string) => /^(\w+)( fight(?: from now)?): (.+)$/.exec(line), all: string[] = [];
+  for (const line of lines) {
+    const last = all.at(-1), was = last === undefined ? null : of(last), is = of(line);
+    if (was === null || is === null) all.push(line);
+    else if (was[1] === is[1]) all[all.length - 1] = `${last}, and ${is[3]}`;
+    else if (was[3] === is[3]) all[all.length - 1] = `${was[1] === "Next" ? "Next two fights" : `${was[1]} and ${small(is[1] as string)}${was[2]}`}: ${is[3]}`;
+    else all.push(line);
+  }
+  return all.map((line) => `${line}.`).join(" ");
+}
+
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
   lifeboat: "You know who is in the next escape pod",
   ports: "You know what the docks ahead want",

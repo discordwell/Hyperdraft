@@ -75,6 +75,8 @@ export type Lexicon = {
   readonly people: Readonly<Record<string, Person>>;
   readonly arms: Readonly<Record<string, Arm>>;
   readonly names: Readonly<Record<string, string>>;
+  /** What several verbs do, as one text. */
+  readonly told: (lines: readonly string[]) => string;
   /** In points of blood, over a whole run: what a part, or a person, is worth to her. For the test players and the odds; no rule reads it. */
   readonly worth: { card(id: string, way: Way | null): number; person(id: string): number };
 };
@@ -133,7 +135,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     },
     can: (uses, at) => uses.every((u) => verbOf(u).can?.(at, u, t) ?? true),
     idle: (uses, at) => uses.length > 0 && uses.every((u) => verbOf(u).idle?.(at, u, t) ?? false),
-    words: (uses, came) => uses.map((u, i) => `${verbOf(u).words(u, t, came?.[i])}.`).join(" "),
+    words: (uses, came) => lex.told(uses.map((u, i) => verbOf(u).words(u, t, came?.[i]))),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
     rules(base, people, arms) {
       const rules = { ...base };
