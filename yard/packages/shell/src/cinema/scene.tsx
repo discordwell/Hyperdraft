@@ -793,11 +793,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-<<<<<<< HEAD
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,same,plays,gait,falls,stays,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
-=======
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,stays,deep,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,endOf,chestOf,
->>>>>>> ef32efc2f43
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,same,plays,gait,falls,stays,deep,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,endOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
