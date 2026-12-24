@@ -8,7 +8,7 @@ import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
 import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
-import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
+import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, RELOAD, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
 export const SECTION_FOUR = caseId("section_four");
 export const DOWN_NUMBER_NINE = caseId("down_number_nine");
@@ -136,7 +136,8 @@ export const unionHallTheLastRally: CaseDef = {
   // Torpedo comes on turn 2.
   enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
   waves: [
-    wave([later(STRIKE_BROKEN, TORPEDO)], 2),
+    // On Hard the last men come a turn sooner, right behind him, so he puts the drum in first: turn 2 is the hall's own, and his bullets fly beside theirs.
+    wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }], 2),
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
     wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
   ],

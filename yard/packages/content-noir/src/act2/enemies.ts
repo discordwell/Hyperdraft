@@ -37,7 +37,7 @@ const bottle = action("bottle_and_drunk", "Bottle", [attack(10), { op: "addDrunk
 const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
 // Three small hits: his Grit counts three times.
 const spray = action("spray", "Spray", [attack(4, 3), apply("grit", 1, self)], "gun");
-const reload = action("reload", "Reload", []);
+export const RELOAD = action("reload", "Reload", []);
 const pick = action("pick", "Pickaxe", [attack(11)], "club");
 export const SHORE_UP = action("shore_up", "Shore Up", [gainBlock(10)]);
 // One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
@@ -76,7 +76,7 @@ export const act2Enemies: readonly EnemyDef[] = [
   // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
   { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 26, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
   // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
-  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, reload]), triggers: [] },
+  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, RELOAD]), triggers: [] },
   // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
   { id: SANDHOG, name: "Miner", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, SHORE_UP]), triggers: [] },
   // Grows: the room's Grit, every third turn.
