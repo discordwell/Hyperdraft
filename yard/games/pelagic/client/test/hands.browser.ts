@@ -158,28 +158,38 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
     for (const [i, x] of fish.entries()) {
       const t: TurnView = engine.observe(s).turn!;
       const from = JSON.stringify(t.draft);
-      const ways = (t.choices[x.id] ?? []).filter((c) => c.key !== null && nameOf(c.order) !== nameOf(t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" }));
-      for (const [w, c] of ways.entries()) {
+      const all = (t.choices[x.id] ?? []).filter((c) => c.key !== null);
+      const had = t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" as const, guards: undefined };
+      const acts = (kind: string): boolean => kind === "s" || kind === "e";
+      // A place is a lane, or strike, eat and rest. One that may strike or eat and still guard (the Grouper, once she has
+      // played a trick) keeps the other half of what it does: a fight with one in it came up as the cards changed (2026-12-23).
+      const given = (c: (typeof all)[number]): (typeof all)[number] => {
+        const both = c.order.kind === "g" && acts(had.kind) ? { kind: had.kind, guards: c.order.guards } : acts(c.order.kind) && had.guards !== undefined ? { kind: c.order.kind, guards: had.guards } : null;
+        return all.find((q) => both !== null && q.order.kind === both.kind && q.order.guards === both.guards) ?? c;
+      };
+      const ways = all.filter((c) => (c.order.kind === "g" || c.order.guards === undefined) && nameOf(c.order) !== nameOf(had) && !(c.order.kind === "g" && c.order.guards === had.guards));
+      for (const [w, place] of ways.entries()) {
+        const c = given(place);
         const next = engine.step(s, c.key!);
         if (!next.ok) continue;
         const want = engine.observe(next.state).turn!;
         const how = (["drag", "press, press", "keys"] as const)[touch ? w % 2 : (w + i + n) % 3]!;
-        const at = `${form} turn ${n} fish ${x.id} ${nameOf(c.order)} by ${how}`;
+        const at = `${form} turn ${n} fish ${x.id} ${nameOf(place.order)} by ${how}`;
         // A strike whose kin will be dead by then is a place only right on it.
         // The strikes too swim to their places as one more or fewer comes, and a fish is put in one where it is drawn.
         await page.waitForTimeout(800);
         const a = await rested(`[data-control="follower:${x.id}"]`);
-        const b = await mid(`[data-drop="${nameOf(c.order)}"]`);
+        const b = await mid(`[data-drop="${nameOf(place.order)}"]`);
         if (a === null || b === null) { fault(at, "nothing drawn"); continue; }
         if (how === "keys") {
           await page.keyboard.press(String(i + 1));
-          if (c.order.kind === "g") {
+          if (place.order.kind === "g") {
             const guards = ways.filter((q) => q.order.kind === "g");
-            for (let k = 0; k <= guards.indexOf(c); k++) {
+            for (let k = 0; k <= guards.indexOf(place); k++) {
               if (k > 0) await page.keyboard.press(String(i + 1));
               await page.keyboard.press("g");
             }
-          } else await page.keyboard.press({ s: "a", w: "w", e: "e" }[c.order.kind as "s"]);
+          } else await page.keyboard.press({ s: "a", w: "w", e: "e" }[place.order.kind as "s"]);
         } else if (how === "drag") {
           await down(a);
           await move(a, b);
@@ -192,7 +202,7 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
           if (o.shots !== undefined && w === 0) {
             mkdirSync(o.shots, { recursive: true });
             await page.waitForTimeout(500);
-            await page.screenshot({ path: join(o.shots, `${form}-${n}-${x.id}-${c.order.kind}.jpg`), type: "jpeg", quality: 84 });
+            await page.screenshot({ path: join(o.shots, `${form}-${n}-${x.id}-${place.order.kind}.jpg`), type: "jpeg", quality: 84 });
           }
           await up();
         } else {

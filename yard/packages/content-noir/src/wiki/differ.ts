@@ -10,7 +10,7 @@ export const differ: WikiData["differ"] = {
   standard: [
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",
-    "After a case: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
+    "After a case: money, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
     "The shop sells cards and relics, and rest heals. Leads ringed in red are elites: harder cases that pay better.",
   ],
   different: [
@@ -36,7 +36,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "A bad hand",
-      text: "If you spend 2 cards and none of their symbols fits an open step, you still get 1 wild on the case. A bad hand always moves the case a little.",
+      text: "If you spend 2 cards and none of their symbols fits an open step, you still get 1 wild on the case.",
       rules: [29],
     },
     {
@@ -71,7 +71,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Elites are a choice",
-      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
+      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for money and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
       rules: [121, 112, 100, 132],
     },
     {

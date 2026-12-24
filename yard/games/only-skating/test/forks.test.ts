@@ -13,6 +13,7 @@ import type { EnemyDef, Game, GameEvent, LogEntry } from "../../../packages/core
 import { contentAt } from "../../../packages/core/src/index.ts";
 import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
 import { forksJob } from "../../../packages/sim/src/forks-file.ts";
+import { makeBot } from "../../../packages/sim/src/task.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { FIGHTS, STARTER, fight } from "../content/keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
@@ -24,7 +25,7 @@ import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, SPLASH, cardRead, familyOf, kitBl
 import type { PopCtx, Unit } from "../players/forks.ts";
 import { BOSS_OF, FORKS_FILE, PLAIN_OF, POPULATIONS, SEEDS_OF, Seats, applySets, armGame, dealt, fightSeed, forcedStart, gather, liftTableFor, loadPack, offerGame, playUnit, popCtx, readForks, seedsAt, twoSpinGame } from "../players/forks.ts";
 import type { RunRecord, WaitRecord } from "../players/record.ts";
-import { debtOf, debtRunOf, fightStart, lineOf, neutralFoe, neutralState, playFight, readStep } from "../players/record.ts";
+import { PLAIN_PLAN, debtOf, debtRunOf, fightStart, lineOf, neutralFoe, neutralState, playFight, playRun, readStep } from "../players/record.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
@@ -261,12 +262,11 @@ describe("a step's log, read", () => {
       said(LINE, LINE_EV.landed, 0),
       said(LINE, LINE_EV.ultimate, 1),
       said(DEBT, DEBT_EV.letGo, 1),
-      said(DEBT, DEBT_EV.seen, 1),
       block([said(LINE, LINE_EV.rode, 4), said(LINE, LINE_EV.held, 8), said(LINE, LINE_EV.held, 16), acts("Bailiff", [hit(-5)]), acts("Trooper", [hit(-3)]), said(LINE, LINE_EV.grip, 0), said(LINE, LINE_EV.wipedOut, 4), said(LINE, LINE_EV.decayed, 2)]),
       said(DEBT, DEBT_EV.bailiff, 1, 7),
       said(LINE, LINE_EV.skated, 1),
     ]);
-    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.seen, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 1, 8, true]);
+    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 8, true]);
     expect(r.ultimates).toEqual(["grind"]);
     expect(r.bailiffs).toEqual([7]);
     expect(r.lostTo(new Set(["Bailiff"]))).toBe(5);
@@ -355,11 +355,17 @@ describe("on the pack", () => {
   it("records each offer the run met as the screen listed it, refused by moving on or taken (LN322, LN323)", () => {
     // The run's own record of answered offers stays empty for an offer left by moving on, so the refusals by act were read
     // as no offer at all (T4 round 4); the recorder reads the listing.
-    const never = playUnit(seats, { kind: "run", tag: "offer-never", seed, player: "reference", offer: "never" }) as RunRecord;
+    // Played by a player who thinks of one card at a time: what is read here is the recorder's, and the reference player
+    // thinks for a minute and more over a single turn of the runs these two became (2026-12-23).
+    const run = (offer: "never" | "always"): RunRecord => {
+      const g = seats.game(offer, "plain");
+      return playRun({ game: g, bot: makeBot(g, { bot: "greedy" }) }, PLAIN_PLAN, seed, { tag: `offer-${offer}`, player: "greedy" });
+    };
+    const never = run("never");
     expect(never.offers.length).toBeGreaterThan(0);
     expect(never.offers.every((o) => o.taken === 0 && o.shown > 0)).toBe(true);
     expect(never.offers[0]!.act).toBe(1);
-    const always = playUnit(seats, { kind: "run", tag: "offer-always", seed, player: "reference", offer: "always" }) as RunRecord;
+    const always = run("always");
     expect(always.offers.some((o) => o.taken > 0)).toBe(true);
     expect(always.debts.filter((d) => d.from === "stash" || d.from === "rest" || d.from === "pump").length).toBe(always.offers.reduce((n, o) => n + o.taken, 0));
   });

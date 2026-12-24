@@ -2,19 +2,16 @@
 // held, with the light of it, the water it shoves, the ink a squid lets go of, and the sand that goes up where it lies.
 // In the hand of everything here: flat colour with the animals' ink round it.
 
-import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { End } from "./end.ts";
-import { darkOf } from "./end.ts";
+import { BEFORE, lampOf } from "./end.ts";
+import { TOUCHES, hard } from "../ends.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, inkCloud, late } from "./skin-paint.ts";
-
-/** The sand of each act's bed, and what is in its shade. */
-const SAND: Readonly<Record<Act, readonly [light: string, shade: string]>> = { blue: ["#dfe0a4", "#a9b277"], sparks: ["#b3a2d6", "#7c6aa6"], bottom: ["#e2d8e4", "#a79db2"] };
 
 /** A number from 0 to 1 that is always the same for the same `i`. */
 const dice = (i: number, k: number): number => {
@@ -60,17 +57,21 @@ function sand(g: G, x: number, y: number, wide: number, high: number, u: number,
     all.ellipse(q.x, q.y, q.r, q.r * 0.8, 0, 0, TAU);
   }
   g.save();
-  g.globalAlpha *= 1 - smooth(0.55, 1, u);
   g.lineJoin = "round";
+  // Its edge goes before it does: at the last it is only a haze.
+  const alpha = g.globalAlpha;
+  g.globalAlpha = alpha * (1 - smooth(0.35, 0.8, u));
   g.strokeStyle = C.ink;
   g.lineWidth = 4.4;
   g.stroke(all);
+  g.globalAlpha = alpha * (1 - smooth(0.5, 1, u));
   g.fillStyle = light;
   for (const q of rolls) {
     g.beginPath();
     g.ellipse(q.x, q.y, q.r, q.r * 0.8, 0, 0, TAU);
     g.fill();
   }
+  g.globalAlpha = alpha * (1 - smooth(0.35, 0.8, u));
   g.strokeStyle = shade;
   g.lineCap = "round";
   g.lineWidth = 3;
@@ -80,6 +81,48 @@ function sand(g: G, x: number, y: number, wide: number, high: number, u: number,
     g.stroke();
   }
   g.restore();
+}
+
+/** The bed as it is ploughed: from where its head came down (`from`) to where that is now (`to`) the sand is turned over in one long ridge, highest where it is thrown up, and stays so. */
+function ridge(g: G, from: number, to: number, y: number, high: number, [light, shade]: readonly [string, string], seed: number): void {
+  const long = from - to;
+  if (long < 8) return;
+  const n = Math.ceil(long / 38);
+  const clods = Array.from({ length: n + 1 }, (_, i) => {
+    const x = Math.max(to, from - i * 38);
+    const fresh = Math.exp(-(x - to) / 90) * smooth(0, 60, long);
+    const r = high * (0.42 + 0.26 * dice(i, seed) + 0.7 * fresh) * smooth(-30, 90, from - x);
+    return { x: x + 8 * (dice(i, seed + 5) - 0.5), y: y - r * 0.24, r };
+  }).filter((q) => q.r > 3);
+  const all = new Path2D();
+  for (const q of clods) {
+    all.moveTo(q.x + q.r * 1.3, q.y);
+    all.ellipse(q.x, q.y, q.r * 1.3, q.r * 0.72, 0, 0, TAU);
+  }
+  g.save();
+  g.lineJoin = "round";
+  g.strokeStyle = C.ink;
+  g.lineWidth = 4.4;
+  g.stroke(all);
+  g.fillStyle = light;
+  g.fill(all);
+  g.strokeStyle = shade;
+  g.lineCap = "round";
+  g.lineWidth = 3;
+  for (const [i, q] of clods.entries()) if (i % 3 === 1) {
+    g.beginPath();
+    g.ellipse(q.x, q.y + q.r * 0.1, q.r * 0.9, q.r * 0.42, 0, 0.4, 2.1);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** When its head came down, where, and where that is now: its nose, a little into the sand. */
+function ploughed(a: Actor, e: End, t: number): { readonly on: number; readonly from: number; readonly to: number } | null {
+  if (e.goes !== "ploughs") return null;
+  const on = t - e.hold - (e.secs - e.hold) * TOUCHES;
+  const nose = (x: number): number => x - 0.94 * e.nose;
+  return on <= 0 ? null : { on, from: nose(e.from.x + BEFORE * (e.to.x - e.from.x)) + 30, to: nose(a.x) + 16 };
 }
 
 /** What birds leave in the water: feathers, that rock as they come down. */
@@ -114,31 +157,45 @@ function feathers(g: G, e: End, on: number, seed: number): void {
 
 /** The ground it comes down on, in the stage's units. */
 export const groundAt = (m: Measure): number => m.food.y + 24;
-/** How long the sand is in the water, in parts of the time the body takes to lie still. */
-const SETTLES = 1.5;
+/** How long the sand is in the water: longer than an ordinary body takes to lie still, and gone before the page turns from a boss. */
+const settles = (e: End): number => Math.min(1.5 * e.rest, Math.max(0.6, 0.8 * e.rest));
+
+/** The dark she falls in: all but the water she is in, down to its foot, where the floor of the hand has gone into the same (fight.tsx). */
+function hersDark(g: G, s: Scene, at: Pt, k: number): void {
+  const { m, down } = s;
+  const f = g.createRadialGradient(at.x, at.y, 40, at.x, at.y, lerp(m.W * 0.8, m.W * 0.42, down));
+  f.addColorStop(0, WATER.dim(0.1 * k));
+  f.addColorStop(0.45, WATER.dim(0.66 * k));
+  f.addColorStop(1, WATER.dim(0.93 * k));
+  g.fillStyle = f;
+  g.fillRect(-20, -20, m.W + 40, m.H + 40);
+  const foot = g.createLinearGradient(0, groundAt(m) - 60, 0, m.H);
+  foot.addColorStop(0, WATER.dim(0));
+  foot.addColorStop(1, WATER.dim(down));
+  g.fillStyle = foot;
+  g.fillRect(-20, groundAt(m) - 60, m.W + 40, m.H - groundAt(m) + 80);
+}
 
 /** Under the animals: the water dark about the blow, the ink it lets go of, its shadow on the bed and the sand behind it. */
-export function paintEndUnder(g: G, s: Scene, act: Act): void {
-  const q = ended(s);
+export function paintEndUnder(g: G, s: Scene): void {
+  const q = ended(s), her = s.actor(FIG.hero);
+  // In the next try of the lesson it lifts from her as she gets up.
+  if (her !== undefined && her.end === null && s.down > 0.01) hersDark(g, s, her, s.down);
   if (q === null) return;
   const { a, e, t } = q;
   const { m } = s;
   const held = 1 - smooth(e.hold, e.hold + 0.16, t);
   if (e.hers === true) {
-    // It goes dark and stays so, but for the water she is in.
-    const k = Math.max(0.7 * (t < e.hold ? 1 : 0), darkOf(e, s.clock));
-    const f = g.createRadialGradient(a.x, a.y, 40, a.x, a.y, lerp(m.W * 0.8, m.W * 0.42, darkOf(e, s.clock)));
-    f.addColorStop(0, WATER.dim(0.1 * k));
-    f.addColorStop(0.45, WATER.dim(0.66 * k));
-    f.addColorStop(1, WATER.dim(0.93 * k));
+    // It goes dark and stays so.
+    hersDark(g, s, a, Math.max(0.7 * (t < e.hold ? 1 : 0), s.down));
+  } else if (e.goes === "dims" && e.dark === undefined && t > e.hold) {
+    // The water is as dark as it is without that light, but for what it gives as it catches.
+    const { lamp, dark } = lampOf(e, s.clock);
+    const f = g.createRadialGradient(a.x, a.y, 30, a.x, a.y, m.W * 0.6);
+    f.addColorStop(0, WATER.dim(0.5 * dark * (1 - Math.min(1, lamp))));
+    f.addColorStop(1, WATER.dim(0.62 * dark));
     g.fillStyle = f;
     g.fillRect(-20, -20, m.W + 40, m.H + 40);
-    // Down to its foot, where the floor of the hand has gone into the same dark (fight.tsx).
-    const down = darkOf(e, s.clock), foot = g.createLinearGradient(0, groundAt(m) - 60, 0, m.H);
-    foot.addColorStop(0, WATER.dim(0));
-    foot.addColorStop(1, WATER.dim(down));
-    g.fillStyle = foot;
-    g.fillRect(-20, groundAt(m) - 60, m.W + 40, m.H - groundAt(m) + 80);
   } else if (held > 0.01) {
     const p = struck(e);
     const f = g.createRadialGradient(p.x, p.y, 60, p.x, p.y, m.W * 0.8);
@@ -164,13 +221,15 @@ export function paintEndUnder(g: G, s: Scene, act: Act): void {
     g.fill();
     g.restore();
   }
-  sand(g, a.x, y - 8, e.long * 0.6, hard(e) ? 104 : 62, (t - e.secs) / (e.rest * SETTLES), a.seed, [SAND[act][1], SAND[act][1]], 8);
+  const ploughs = ploughed(a, e, t);
+  if (ploughs !== null) {
+    ridge(g, ploughs.from + 0.4 * e.nose, ploughs.to + 26, y - 16, 46, [s.bed.heap, s.bed.heap], a.seed);
+    sand(g, ploughs.from, y - 8, e.nose * 0.7, 80, ploughs.on / 0.9, a.seed, [s.bed.heap, s.bed.heap], 7);
+  } else if (e.goes !== "ploughs") sand(g, a.x + (e.middle ?? 0), y - 8, e.long * 0.6, hard(e.goes) ? 104 : 62, (t - e.secs) / settles(e), a.seed, [s.bed.heap, s.bed.heap], 8);
 }
 
-const hard = (e: End): boolean => e.goes === "over" || e.goes === "folds";
-
 /** Over the animals: the light of the blow, the wave that goes out from it through all of the water, and the sand before the body. */
-export function paintEndOver(g: G, s: Scene, act: Act): void {
+export function paintEndOver(g: G, s: Scene): void {
   const q = ended(s);
   if (q === null) return;
   const { a, e, t } = q;
@@ -218,5 +277,11 @@ export function paintEndOver(g: G, s: Scene, act: Act): void {
   }
   g.restore();
   if (e.goes === "up") feathers(g, e, on, a.seed);
-  else sand(g, a.x - 10, groundAt(m) + 10, e.long * 0.54, hard(e) ? 62 : 38, (t - e.secs - 0.02) / (e.rest * SETTLES), a.seed + 7, SAND[act]);
+  else if (e.goes === "ploughs") {
+    const ploughs = ploughed(a, e, t);
+    if (ploughs === null) return;
+    ridge(g, ploughs.from + 0.2 * e.nose, ploughs.to - 12, groundAt(m) + 8, 34, [s.bed.lit, s.bed.heap], a.seed + 7);
+    // It is thrown up before its head for as long as that goes on.
+    sand(g, ploughs.to - 16, groundAt(m) + 6, 0.4 * e.nose + 40, 58, ploughs.on / (0.7 + (e.secs - e.hold) * (1 - TOUCHES)), a.seed + 7, [s.bed.lit, s.bed.heap], 6);
+  } else sand(g, a.x + (e.middle ?? 0) - 10, groundAt(m) + 10, e.long * 0.54, hard(e.goes) ? 62 : 38, (t - e.secs - 0.02) / settles(e), a.seed + 7, [s.bed.lit, s.bed.heap]);
 }

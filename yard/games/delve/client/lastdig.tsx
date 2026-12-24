@@ -14,7 +14,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { EVENT_BY_ID } from "../content/events.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
-import { Painted, cellOf, paintAhead } from "./painted.tsx";
+import { Painted, cellOf } from "./painted.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
@@ -97,9 +97,10 @@ const LEAST = 26;
  * Where the page has its words, its picture and its ways on; null where the deals leave the picture no room. A run that
  * ended in its first act, the most common of all, has more sky and one tall gallery.
  */
-export function digRoom({ w, h }: Size, form: Form, reached: number, deals: boolean): DigRoom | null {
+export function digRoom({ w, h }: Size, form: Form, reached: number, deals: boolean, won = true): DigRoom | null {
   const foot = WAYS_H[form] + (deals ? DEALS_H[form] + OVER_DEALS[form] : 0);
-  const sky = form === "phone" ? (deals ? 50 : reached === 0 ? 84 : 70) : deals ? 132 : Math.round(h * (reached === 0 ? 0.26 : 0.2));
+  // Over a lost run her house stands larger: its dark windows are what the way up comes to (climb.tsx).
+  const sky = form === "phone" ? (deals ? 50 : !won ? 98 : reached === 0 ? 84 : 70) : deals ? 132 : Math.round(h * (!won ? 0.31 : reached === 0 ? 0.26 : 0.2));
   return (h - foot - sky) / ACTS < LEAST ? null : { w, h, sky, foot };
 }
 
@@ -121,10 +122,9 @@ export const oneLine = (words: string, room: number): number => Math.floor(room 
 
 // ---- the picture -----------------------------------------------------------------------------------------------------
 
-type DigMeasure = { readonly frame: Frame; readonly cell: number };
-const pictured = (frame: Frame, dug: Dug) => ({ region: "last-dig", of: JSON.stringify([frame, dug]), parts: () => lastDig(frame, dug) }) as const;
-/** Paints the run's dig while the last turn is still played on the stage, so that the page turns to it whole. */
-export const paintDigAhead = ({ frame }: DigMeasure, dug: Dug): void => paintAhead(pictured(frame, dug));
+export type DigMeasure = { readonly frame: Frame; readonly cell: number };
+/** The run's dig as a picture to be painted before its page (climb.tsx). */
+export const pictured = (frame: Frame, dug: Dug) => ({ region: "last-dig", of: JSON.stringify([frame, dug]), parts: () => lastDig(frame, dug) }) as const;
 
 /** The run's dig over the whole page. */
 export function DigPicture(props: DigMeasure & { readonly dug: Dug }) {

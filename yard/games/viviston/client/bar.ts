@@ -25,7 +25,7 @@ export function crewRow(many: number, room: number, whole: number): { readonly s
  * width, and there the settings were half outside the window and the "+3" of the people lay on the number before it (found on a phone's page 740 wide, 2026-12-24).
  */
 export function cubicleWide(all: number, phone: boolean, w: number): number | undefined {
-  const row = phone ? 15.5 - 0.047 * Math.max(0, 844 - w) : 24, own = (row * 16) / Math.max(16, all);
+  const row = phone ? 15.5 - 0.051 * Math.max(0, 844 - w) : 24, own = (row * 16) / Math.max(16, all);
   return all > 16 || (phone && w < 844) ? own : undefined;
 }
 

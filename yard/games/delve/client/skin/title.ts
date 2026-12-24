@@ -1,11 +1,12 @@
 // What lives on the title (2026-12-23): Wren breathes before the shut gate, and now and then something knocks behind it.
 // Its bars jump, dust comes down, and she looks round. Drawn a pixel to a cell over the painted scene (theatre.tsx).
 
+import type { Painted } from "../../../../packages/shell/src/art/coming.ts";
 import { INK as I } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
 import { tallOf } from "./cast.ts";
-import { solid, surface } from "./paint.ts";
-import { standWren } from "./stage.ts";
+import { SHADE, flat, solid, surface } from "./paint.ts";
+import { standWren, wrenOn } from "./stage.ts";
 import { noise, type Raster } from "./voxels.ts";
 import { entrance, titleHero } from "./world.ts";
 import { REST, between, type Body } from "./wren.ts";
@@ -34,11 +35,19 @@ function bodyAt(t: number): Body {
   return between(stands, { ...stands, look: LOOKS.head, twist: LOOKS.chest }, looks);
 }
 
+/** How she stands in a scene `w` by `h` cells. */
+const stands = (w: number, h: number) => [w*titleHero.x, h*titleHero.y, { unit: 1, k: Math.round(h*titleHero.height)/tallOf("hero") }] as const;
+
+/** The title at its first moment, as `TitleLife` draws it then over the scene, made with no canvas: what the page shows before its script (theatre.tsx `Descent`). */
+export function titleStill(w: number, h: number): Painted {
+  const { r, box, s, under } = wrenOn(bodyAt(0), HANDS, ...stands(w, h));
+  return flat(entrance(w, h), [{ r: s, ...under, alpha: SHADE }, { r, ...box, alpha: 1 }]);
+}
+
 export class TitleLife {
   private readonly w: number;
   private readonly h: number;
   private readonly scene: Raster;
-  private readonly tall: number;
   private gate: Raster | null = null;
   private shown = "";
   /** `scene`: the picture it is drawn over (world.ts `entrance`). */
@@ -46,7 +55,6 @@ export class TitleLife {
     this.scene = scene;
     this.w = w;
     this.h = h;
-    this.tall = Math.round(h*titleHero.height);
   }
 
   /** Paints what is another as the bars are up, before it is wanted. */
@@ -72,6 +80,6 @@ export class TitleLife {
       const x = w*titleHero.x-DUST.half+seed%(2*DUST.half), size = 1+(seed>>5)%3;
       stamp(solid(seed%3 ? I.slateLight : I.mist), Math.round(x+(seed>>3)%5*u), Math.round(h*(DUST.from+(seed>>7)%7/100+DUST.falls*u*u)), size, size);
     }
-    standWren(stamp, body, HANDS, w*titleHero.x, h*titleHero.y, { unit: 1, k: this.tall/tallOf("hero") });
+    standWren(stamp, body, HANDS, ...stands(w, h));
   }
 }

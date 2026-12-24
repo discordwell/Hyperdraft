@@ -229,5 +229,21 @@ export const skipPoint = (page: Page): Promise<Point> =>
     return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
   });
 
+/** A place on the page that takes no press and says nothing, for a tap that only closes what stands open; null where every place does. */
+export const nowhere = (page: Page): Promise<Point | null> =>
+  page.evaluate(() => {
+    const takes = "a, button, input, select, summary, [role=button], [data-control], [data-action-key], [data-tip], [data-pick], [data-explain], [data-hand-card]";
+    for (const y of [0.03, 0.5, 0.25, 0.75, 0.97])
+      for (let x = 0.98; x > 0; x -= 0.04) {
+        const at = document.elementFromPoint(x * innerWidth, y * innerHeight);
+        if (at !== null && at.closest(takes) === null) return { x: x * innerWidth, y: y * innerHeight };
+      }
+    return null;
+  });
+
+/** The cards of the hand that are up, each once: the control a card stands in is marked, whatever face the game draws in it, or its face is. */
+export const cardsUp = (page: Page): Promise<string[]> =>
+  page.evaluate(() => [...new Set([...document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')].flatMap((c) => (c.closest('[data-selected="true"], [aria-pressed="true"]') === null ? [] : [c.dataset["cardUid"]!])))]);
+
 /** The words open over the page, or null. */
 export const openTip = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);

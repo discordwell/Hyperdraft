@@ -7,6 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { lived } from "../../../packages/shell/src/app/held.ts";
 import { useMoves } from "./door.tsx";
 import { PLACES, placeInks } from "./skin/brush.ts";
 import { PASSER, chance, lampAt, openingOf, passerAt, passerPath } from "./skin/lives.ts";
@@ -23,7 +24,7 @@ function tick(ms: number): void {
   frame = all.size > 0 ? requestAnimationFrame(tick) : 0;
   if (document.hidden || ms - last < STEP) return;
   last = ms;
-  for (const paint of all) paint(ms / 1000);
+  for (const paint of all) paint(lived(ms) / 1000);
 }
 
 /** Patches over a painted page, in the box they are laid in; none of them takes the pointer or is read out. */

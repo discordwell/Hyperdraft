@@ -28,6 +28,13 @@ export function refuse(no: HTMLElement, says: Answers): void {
     price.querySelector(".hf-drains")?.animate([{ clipPath: "inset(0 0 0 0)" }, {}], { duration: ms, easing: "cubic-bezier(.3, 0, .3, 1)" });
     return;
   }
+  // At a dock what is missing of the price is an outline from the first (`look/dock.tsx`): it swells.
+  const lacks = no.querySelectorAll<HTMLElement>('.lk-cost > [data-lacks="true"]');
+  if (lacks.length > 0) {
+    says.empty({ after: 0 });
+    if (ms > 0) lacks.forEach((el) => el.animate(SWELL, ms));
+    return;
+  }
   says.no();
   if (ms === 0) return;
   const full = no.dataset["short"] === "racks" ? "racks" : FULL[(no.dataset["why"] ?? "done") as No];

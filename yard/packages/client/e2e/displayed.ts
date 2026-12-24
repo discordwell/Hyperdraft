@@ -40,8 +40,31 @@ export type Shown = {
   readonly keys?: readonly string[];
 };
 
-/** Reads the page once React has drawn the settled state. */
-export async function shown(page: Page): Promise<Shown> {
+/**
+ * Each key that works on a card of the deck, with that of the first card that is equal to it in all the game tells of the
+ * two: a list shows equal cards once, and one button does for them. A card that differs in anything has its own.
+ */
+export function stacks(o: Observation): ReadonlyMap<string, string> {
+  const told = new Map(o.run.deck.map((c) => [c.uid as number, JSON.stringify({ ...c, uid: null })]));
+  const first = new Map<string, string>();
+  return new Map(
+    o.legal.flatMap(({ key, action: a }) => {
+      if (a.t !== "upgrade" && a.t !== "removeCard" && a.t !== "copyCard") return [];
+      const card = `${a.t} ${told.get(a.card)}`;
+      if (!first.has(card)) first.set(card, key);
+      return [[key, first.get(card)!] as const];
+    }),
+  );
+}
+
+/** Reads the page once React has drawn the settled state; `o`, the observation it is read beside: a button for equal cards then counts as the first one's. */
+export async function shown(page: Page, o?: Observation): Promise<Shown> {
+  const read = await readPage(page);
+  const as = o === undefined ? null : stacks(o);
+  return as === null || read.keys === undefined ? read : { ...read, keys: read.keys.map((k) => as.get(k) ?? k).sort() };
+}
+
+function readPage(page: Page): Promise<Shown> {
   return page.evaluate(async () => {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)];
@@ -99,7 +122,8 @@ export function expected(o: Observation, room9: boolean): Shown {
   const screen = s.view === "over" && s.result === "lost" && room9 ? "room9" : s.view;
   const base = { screen, hp: [], gold: [] };
   const run = { hp: [o.run.hp], gold: [o.run.gold] };
-  const keys = [...new Set(o.legal.map((l) => l.key))].sort();
+  const as = stacks(o);
+  const keys = [...new Set(o.legal.map((l) => as.get(l.key) ?? l.key))].sort();
   switch (s.view) {
     case "encounter":
       return {

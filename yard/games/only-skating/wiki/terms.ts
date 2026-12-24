@@ -349,7 +349,7 @@ export function termsFor(g: Game): GameTerms {
       rules: only("line.trick"),
     },
     { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, hand tricks and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
-    { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Every card you play adds its points to your line. It hits nothing until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
+    { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Your tricks put points in it for the multiplier, and your plain cards add damage after that. Nothing hits until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn: the whole line hits the foe you pick, multiplied by spin. Then the line and the bar are empty.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
     {
@@ -420,7 +420,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Spot",
       kind: "term",
       forms: ["spot", "spots"],
-      short: "Where a fight is skated. Some have a trick of their own, on the board over the stage; the others favour the kinds whose symbols they show, and each gets its bonus there.",
+      short: "Where a fight is skated. Some have a trick of their own, on the sign in the top left corner; the others favour the kinds whose symbols they show, and each gets its bonus there.",
       rules: only("line.spot", "line.spot-spin", "line.spot-grind", "line.spot-hands", "line.spot-flip", "line.ultimate-bonus"),
     },
     mark("grabbed", "Grabbed"),
@@ -430,7 +430,7 @@ export function termsFor(g: Game): GameTerms {
     mark("heckled", "Heckled"),
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
-    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}. The cards it draws and the energy it gives stay whole.`, rules: only("line.stale"), glyph: "stale" },
+    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}. It still draws all its cards, and gives all its energy until it counts for nothing.`, rules: only("line.stale"), glyph: "stale" },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.
@@ -499,8 +499,8 @@ export function termsFor(g: Game): GameTerms {
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
-      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask while he stands. Then he's gone, and the blessing is still yours.",
-      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat"),
+      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask. Then he's gone, and the blessing is still yours.",
+      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat", "debt.seen"),
       glyph: "debt",
     },
     {
@@ -508,7 +508,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Bailiff",
       kind: "term",
       forms: ["Bailiff", "Bailiffs"],
-      short: "He comes for a debt in every fight until it is paid, his hit doubles each turn he stands, and several take turns. Land the feat the gods ask while he stands and he's gone for good.",
+      short: "He comes for a debt in every fight until it is paid, his hit doubles each turn he stands, and several take turns. Land the feat the gods ask and he's gone for good.",
       rules: only("debt.bailiff", "debt.pay", "debt.manners"),
     },
     {
@@ -536,10 +536,9 @@ export function termsFor(g: Game): GameTerms {
       name: bibleWord("page/key/rest", "Rest"),
       kind: "term",
       forms: [bibleWord("page/key/rest", "Rest")],
-      // T7 r5 p1 (first-timer 18): "the dark gods make their offer there" read as there alone, and their first offer
-      // comes at the stash a run starts at (debt.offer). T7 r6 (first-timer 14): that stash comes after the first fight,
-      // and the map calls only its X stops a stash, so "where the run starts" read as somewhere never seen.
-      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, and after the first fight of Acts 1 to 3.",
+      // T7 r5 p1 (first-timer 18): "the dark gods make their offer there" read as there alone, and their first offer comes
+      // after a fight (debt.offer).
+      short: "A stop on the map where you rest to heal or fix a card. The dark gods make an offer at every Rest, after your second fight, and after the first of Acts 2 and 3.",
       rules: only("debt.offer"),
     },
 
@@ -550,7 +549,7 @@ export function termsFor(g: Game): GameTerms {
     { id: "coin", name: "Coin", kind: "term", forms: ["coin"], short: "Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck. Some hits take it too.", rules: [], page: ["Fights pay it, and a shop takes it for cards, parts and taking a card out of your deck.", "A hit that loots you takes your health and as much coin again. Only what gets past your Block counts."] },
     { id: "draw-pile", name: "Draw pile", kind: "term", forms: ["draw pile"], short: "The cards still to draw this fight. When it runs out, your discard pile is shuffled in.", rules: [], page: ["The cards still to draw this fight.", "When it runs out, your discard pile is shuffled in."] },
     { id: "discard-pile", name: "Discard pile", kind: "term", forms: ["discard pile"], short: "Played cards go here, and your hand at the end of each turn. It is shuffled into the draw pile when that runs out.", rules: [], page: ["Played cards go here, and your hand at the end of each turn.", "It is shuffled into the draw pile when that runs out."] },
-    { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a Bailiff collects: his hit doubles each turn he stands. Land the feat the gods ask while he stands to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
+    { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a Bailiff collects: his hit doubles each turn he stands. Land the feat the gods ask to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
     { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map with a fight. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", `It pays ${coinOf("normal")} coin and shows you ${numberWord(eco.offerSize)} cards. Take one, or leave them all.`, "The first fight of a run gives you a choice of board parts too."] },
     { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a choice of board parts, and a choice of cards.", rules: [], page: ["A harder fight, drawn bigger on the map.", `That is ${coinOf("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts, and one of ${numberWord(eco.offerSize)} cards if you want it. Rare cards come up more often here.`] },
     { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with a choice hidden in it: a rare card, coin, or work on your deck.", rules: [], page: [`It shows ${numberWord(STASH.shows)} of these, and you take one: ${list(STASH.of.map(stashThing)).replace(/ and (?=[^,]*$)/, " or ")}.`] },

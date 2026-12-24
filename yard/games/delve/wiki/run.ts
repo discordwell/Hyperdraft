@@ -27,7 +27,7 @@ export const STOPS: readonly { readonly id: string; readonly name: string; reado
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
-  { id: "rest", name: "Rest", line: `One night, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or raise any one card a tier for no ore, as high as the forge goes in that act; or burn a card, and every copy of it at its tier leaves your deck for good.`, said: ["Rests"] },
+  { id: "rest", name: "Rest", line: `One night, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or raise any one card a level for no ore, as high as the forge goes in that act; or burn a card, and every copy of it at its level leaves your deck for good.`, said: ["Rests"] },
   { id: "trader", name: "Stall", line: "A card of yours pays for one on the cart of the same rarity. For gold it sells keepsakes and cards no fight gives, and its stone crusher takes a card out of your deck.", said: ["a stall", "stalls"] },
 ];
 
@@ -50,7 +50,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
     asks: ["stalls", "trader", "crusher", "shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
   { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight. The map shows who waits in it."), asks: ["elite", "elites", "hard fights"] },
-  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work fires them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
+  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
   { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
   {
     id: "run.map",
@@ -67,7 +67,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
   {
     id: "run.healing",
     title: "Healing",
-    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
+    text: `After each fight won you heal up to ${FIGHT_HEALS}. Sleep at a Rest to heal ${SLEEP}. A boss beaten heals ${missing(ECO.bossHealMissing.regular)} the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard). In a fight, lay Crust of Bread; Bread Crock heals you after each one. You never heal past your most.`,
     asks: ["heal", "heals", "recover", "health back", "more health", "get health"],
   },
   {

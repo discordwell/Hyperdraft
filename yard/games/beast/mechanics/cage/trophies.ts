@@ -218,7 +218,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `${plainSaid("laugh_track")} ${N.laugh_track.per === 1 ? "Each" : `Every ${N.laugh_track.per}`} panic you calm gives ${N.laugh_track.hype} Hype.`,
+    text: () => `${plainSaid("laugh_track")} ${N.laugh_track.per === 1 ? "Each" : `Every ${N.laugh_track.per}`} extra push you calm gives ${N.laugh_track.hype} Hype.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {

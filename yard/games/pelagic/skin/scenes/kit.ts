@@ -24,7 +24,10 @@ export const glow = (x: number, y: number, w: number, h: number, color: string, 
 export const fireLight = '#ffef9a', lilac = '#b59cf0'
 
 export function scene(water: readonly string[], art: string, light: string = p.light) {
-  const body = '<path fill="url(#water)" d="M0 0H1600V800H0Z"/>' + art
+  // An animal drawn several times in one scene is defined once, under its one id.
+  const known = new Set<string>()
+  const once = art.replace(/<defs><g id="[\w-]+">.*?<\/g><\/defs>/gs, (d) => known.has(d) ? '' : (known.add(d), d))
+  const body = '<path fill="url(#water)" d="M0 0H1600V800H0Z"/>' + once
   const fades = new Set([...body.matchAll(/url\(#fade([a-f0-9]{6})\)/g)].map(m => m[1]!))
   return gradient('water',[...water]) + gradient('beam',[light+'99',light+'33',light+'00']) +
     [...fades].map(c => gradient('fade'+c,['#'+c,'#'+c+'9c','#'+c+'00'],true)).join('') + body

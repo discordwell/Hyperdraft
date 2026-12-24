@@ -4,6 +4,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { drawOf } from "../bin/which-game.ts";
 import { checkLinks } from "../src/checks.ts";
 import type { Draw } from "../src/pictures.ts";
 import { WIKI_DIR, fillPictures, finalsIn } from "../src/pictures.ts";
@@ -67,5 +68,15 @@ describe("pictures a game draws in code", () => {
     const files = pages();
     expect(fillPictures(files, new Map()).size).toBe(0);
     expect(files).toEqual(pages());
+  });
+
+  // Regression (Mothlight, 2026-12-23): its client hands the page each drawing as an SVG address, not as "no picture", and
+  // all 183 frames of its card page stood empty.
+  it("are taken from a client that hands them out as SVG addresses, and never where it shows a file", () => {
+    const own = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><path d="M0 0H4"/></svg>', address = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(own)}`;
+    const from = (shown: string | null): Draw => drawOf({ id: "a-game" }, "a test", { art: { picture: () => shown, standIn: () => () => "<svg/>" } }, {});
+    expect(from(address)("card/x", { w: 4, h: 3 })).toBe(own);
+    expect(from(null)("card/x", { w: 4, h: 3 })).toBe("<svg/>");
+    expect(() => from("/assets/x.webp")("card/x", { w: 4, h: 3 })).toThrow(/shows a picture for card\/x/);
   });
 });

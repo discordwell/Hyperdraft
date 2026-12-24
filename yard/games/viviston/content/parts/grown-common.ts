@@ -217,8 +217,8 @@ export const itchyPalm = part({
 /** Hands that have let go this turn. */
 const letGos = (c: C): number => c.s.now.let;
 export const whip = part({
-  id: "whip", name: "Lash", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 1, more: 0, pull: 0 },
-  // By every hand of the whole fight, where it was a fixed small number: the more hands have opened, the harder it is (asked for so, 2026-12-24).
+  id: "whip", name: "Lash", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 2, more: 0, pull: 0 },
+  // By every hand of the whole fight, where it was a fixed small number: the more hands have opened, the harder it is. Two for each, for with one it saved little however it was played (asked for so, 2026-12-24).
   text: "When it lets go, throws or slips, every ship is hurt by {x} for each hand that has let go in this fight.",
   job: "hurts all of them for every opened hand",
   now: { text: "{sum} now.", n: (c, a, n) => (a.on === null ? null : { sum: n.x * ((c.s.lets ?? 0) + 1) + n.more * letGos(c) }) },

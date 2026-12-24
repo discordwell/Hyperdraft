@@ -62,7 +62,7 @@ const DAYS: readonly { readonly act: ActNo; readonly rule: 120 | 132 }[] = [
 ];
 
 // Regression (a player's log, 2026-12-22): a day of study two days before such a day cost him a lead he had been promised,
-// "and nothing on the way said so": the pin of the lead that has to be followed wore the same dots as every other.
+// "and nothing on the way said so": the pin of the lead that has to be followed wore the same sign as every other.
 describe("a day that will be forced", () => {
   for (const { act, rule } of DAYS)
     it(`act ${act}, rule ${rule}: is on the pin of the lead that forces it, in days before and on the day`, async () => {
@@ -72,9 +72,9 @@ describe("a day that will be forced", () => {
         const day = store.getSnapshot().obs!.run.day;
         store.goHub({ at: "map" });
         const map = render(store);
-        const said = [...map.matchAll(/data-by-day="(\d+)"[^>]*>([^<]*)</g)].map((m) => [Number(m[1]), m[2]]);
-        expect(said).toEqual([[day + before, before === 0 ? "TODAY" : `BY DAY ${day + before}`]]);
-        expect(from(map, `data-pin-tag="${forced}"`).indexOf("data-by-day")).toBeGreaterThan(0);
+        const said = [...map.matchAll(/data-by-day="(\d+)" data-must-by="true"[^>]*>([^<]*)</g)].map((m) => [Number(m[1]), m[2]]);
+        expect(said).toEqual([[day + before, String(day + before)]]);
+        expect(from(map, `data-pin-tag="${forced}"`).indexOf("data-must-by")).toBeGreaterThan(0);
       }
     });
 });

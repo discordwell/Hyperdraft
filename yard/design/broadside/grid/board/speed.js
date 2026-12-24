@@ -1,10 +1,10 @@
-// speed.js: #speed in a toy's address, alone or with others (#dawn#speed). A line at the right of the page says how long a picture takes on this machine.
+// speed.js: #speed in a toy's address, alone or with others (#wall#speed). A line at the right of the page says how long a picture takes on this machine.
 // A press unfolds it, one line for each kind of picture it has seen, and copies that, so that it can be sent to someone; the next press folds it again.
 import { left } from './without.js'
 const KEEP = 240, mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], ms = (v) => (v === undefined ? '-' : v < 10 ? v.toFixed(1) : String(Math.round(v)))
 
-/** What the page is showing, so that a slow fight and a slow morning are two numbers. */
-const kind = (root, table) => { const s = table.dawning?.seconds; return table.looking ? 'first look' : s !== undefined ? (s < 7.2 ? 'first lamp, dark' : root.classList.contains('risen') ? 'first lamp, last' : 'first lamp, morning') : table.busy ? 'a turn' : 'the board' }
+/** What the page is showing, so that a slow fight and a slow wall are two numbers. */
+const kind = (root, table) => { const s = table.dawning?.seconds; return table.looking ? 'first look' : s !== undefined ? (s < 18.7 ? 'the wall' : root.classList.contains('risen') ? 'the wall, last' : 'the wall opens') : table.busy ? 'a turn' : 'the board' }
 
 /** Returns { before(t), after() }, to stand on both sides of the drawing of one picture. t: the page's clock for it, in milliseconds. */
 export function speed(root, canvas, scene, table) {
