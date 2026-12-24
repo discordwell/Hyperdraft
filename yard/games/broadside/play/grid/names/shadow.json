@@ -123,7 +123,7 @@
     "carrier": {"name": "Carrier", "size": 8, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
     "boarder": {"name": "Boarder", "size": 2, "hits": 2, "text": "Goes to a bay of hers, holds it shut and hits it for 2 every turn."},
     "breaker": {"name": "Breaker", "size": 8, "hits": 4, "text": "She cannot crush it, only shove it aside. It lies against her and hits for 4 every turn, on through what lies in the bay."},
-    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"}
+    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?"}
  },
   "things": {
     "theirMine": {"name": "Mine", "text": "One of theirs costs 3 when she goes over it."},
