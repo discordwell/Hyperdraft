@@ -103,6 +103,22 @@ describe("whoever has a body out of a file, with the files late", () => {
     expect(line.asked).toEqual(["trooper", "trooper", "trooper", "trooper"]);
   });
 
+  it("comes in his first copy on a slow line, and his whole file is not asked for beside those of the others", async () => {
+    line.ms = 1000;
+    const { draw, pass } = await stageOf(["player", "trooper"]), { fetchFirstCopy } = await import("../skin/figures.ts");
+    // As the page asks for them (site.tsx `wantBodiesSoon`): the next a few turns after the last is here.
+    void (async () => {
+      for (const id of ["scuff", "trooper"] as const) {
+        for (let turns = 0; turns < 8; turns++) await null;
+        await fetchFirstCopy(id);
+      }
+    })();
+    await vi.waitFor(() => expect(line.asked).toEqual(["scuff"]));
+    expect(who(draw())).toEqual(["outline"]);
+    expect(who(await pass(2100))).toEqual(["body"]);
+    expect(line.asked).toEqual(["scuff", "trooper"]);
+  });
+
   it("comes into the outline of one who came in later, and of a kind that is here he is himself at once", async () => {
     line.ms = 1000;
     const first = await stageOf(["trooper"]);

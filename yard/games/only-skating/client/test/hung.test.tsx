@@ -54,7 +54,7 @@ const does = (s: GameState, key: string): GameState => {
   return r.state;
 };
 /** Each piece by its kind: where it is and the number on it. */
-const pieces = (html: string): Readonly<Record<string, string>> => Object.fromEntries([...html.matchAll(/data-hung="(\w+)" data-hung-is="(\w+)".*?<\/span>([^<]*)<\/span>/g)].map((m) => [m[1]!, `${m[2]} ${m[3]}`]));
+const pieces = (html: string): Readonly<Record<string, string>> => Object.fromEntries([...html.matchAll(/data-hung="(\w+)" data-hung-is="(\w+)".*?<\/svg>([^<]*)<\/span>/g)].map((m) => [m[1]!, `${m[2]} ${m[3]}`]));
 /** What the cards in her hand are stamped with, left to right. */
 const stamps = (html: string): readonly string[] => [...html.matchAll(/data-stale="".*?(?:<\/svg>|<\/i>|<\/span>)?(\+\d+)<\/span>/g)].map((m) => m[1]!);
 
