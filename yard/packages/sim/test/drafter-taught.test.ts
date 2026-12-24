@@ -180,7 +180,7 @@ describe("a spend limit held at 1 brings the Floor for one spent card", () => {
     expect(share).toBeLessThan(0.25);
   });
 
-  it("the limit's price gets back the Floor's wild: Night Shift's and Shoot First, Ask Later's Fill, read in a deck", () => {
+  it("the limit's price gets back the Floor's wild: Night Shift's and Violin Case's Fill, read in a deck", () => {
     const night = inDeck(noir, "night_shift");
     expect(night["spend"]).toBeCloseTo(-rates.turns / 2);
     expect(night["fill"]).toBeCloseTo((Math.sqrt(share) - share) * (rates.turns / 2));

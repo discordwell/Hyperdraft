@@ -732,7 +732,7 @@ export function wordsProblems(f: PageRead): string[] {
   }
   const hub = (page.hub ?? "office") as keyof typeof RUN_TARGETS;
   const s = page.screen;
-  const kind = s === "board" ? hub : s === "study" || s === "fence" || s === "reward" || s === "over" || s === "title" || s === "newRun" ? s : null;
+  const kind = s === "board" ? hub : s === "study" || s === "fence" || s === "reward" || s === "over" || s === "title" || s === "tellers" ? s : null;
   if (kind !== null && runWords > runTarget(kind, engine.leads)) return [`${runWords} words on ${kind} over ${runTarget(kind, engine.leads)}: ${[...screen, ...story].join(" ")}`];
   return clock.map((c) => `a turn number: ${c}`);
 }

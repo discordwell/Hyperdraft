@@ -61,7 +61,7 @@ describe("whatever you carry", () => {
     expect(new Set(intents([])).size).toBe(2);
   });
 
-  // Right Back at You and Back Alley Rules hit back at the man at the Toll's gate, who has 1 health: the fight was over on turn 3.
+  // Shiner and Back Alley Rules hit back at the man at the Toll's gate, who has 1 health: the fight was over on turn 3.
   it("a man who isn't yours to hit is not hurt for hitting you", () => {
     let s = opened("the_toll_on_hill_road" as CaseId, ["shiner"]);
     for (let t = 0; t < 3; t++) s = end(noir, s);

@@ -21,9 +21,10 @@ import { gameForRun } from "@yard/core";
 import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
 import { RunRecorder } from "@yard/protocol";
 import type { KeyValueStore } from "./save.ts";
+import { PLAYER_KEY } from "./keys.ts";
 import { SAVE_KEY, STORAGE_PREFIX } from "./save.ts";
 
-export const PLAYER_KEY = `${STORAGE_PREFIX}player`;
+export { PLAYER_KEY };
 export const HISTORY_KEY = `${STORAGE_PREFIX}runs`;
 export const RUN_KEY = `${STORAGE_PREFIX}run.`;
 export const OUTBOX_KEY = `${STORAGE_PREFIX}outbox`;

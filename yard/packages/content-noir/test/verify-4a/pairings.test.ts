@@ -56,7 +56,7 @@ describe("part 4 section 11 pairings", () => {
   });
 
   // Part 4 section 11, Fixer 2 (2026-12-06).
-  it("8. Take a Few More + Master Plan: every drawn card is Paired, so each turn draws a card for every card drawn, up to 10", () => {
+  it("8. On the Payroll + Master Plan: every drawn card is Paired, so each turn draws a card for every card drawn, up to 10", () => {
     const s = end(play(play(begin("v4_post", [up("on_the_payroll"), up("master_plan"), "f_none", "f_none", "f_none"], { pad: PAD }), 1), 2));
     expect(hand(s).length).toBe(10);
   });
@@ -78,7 +78,7 @@ describe("part 4 section 11 pairings", () => {
     expect(hand(s).length).toBe(5 + 2 + 1);
   });
 
-  it("11. Mind Palace + That Was Close: spending That Was Close alone is a Hunch", () => {
+  it("11. Mind Palace + Index Cards: spending Index Cards alone is a Hunch", () => {
     const s = end(play(begin("v4_post", ["mind_palace", "index_cards"]), 1), [2]);
     expect(placed(s)).toEqual([3 + 1]);
   });

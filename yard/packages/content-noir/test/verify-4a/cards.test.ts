@@ -147,7 +147,7 @@ describe("cards with part 4 vocabulary", () => {
   });
 
   // "Gain 6 Block. Spent: gain 2 Block."
-  it("That Was Close played: 6 Block", () => {
+  it("Index Cards played: 6 Block", () => {
     expect(block(play(begin("v4_post", ["index_cards"]), 1))).toBe(6);
   });
 
@@ -263,7 +263,7 @@ describe("cards with part 4 vocabulary", () => {
   });
 
   // "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust."
-  it("Second Wind Exhausts 2 and gains 2", () => {
+  it("Clear Your Head Exhausts 2 and gains 2", () => {
     let s = play(begin("v4_post", ["clear_your_head", "bruise", "f_none"]), 1);
     s = choose(choose(s, 2), 3);
     expect(energy(s)).toBe(4);

@@ -426,13 +426,13 @@ describe("Bruiser, the doubled pool", () => {
     expect([me(s).statuses.grit, me(s).drunk]).toEqual([3, 1]);
   });
 
-  it.each([false, true])("Guard Up, They Fall (upgraded %s) costs 2: the Block you hold as your turn ends is dealt to every enemy", (u) => {
+  it.each([false, true])("Last Man Standing (upgraded %s) costs 2: the Block you hold as your turn ends is dealt to every enemy", (u) => {
     let s = play(G, begin("bg_arena", [at("last_man_standing", u), "duck"]), 1);
     expect([where(s, 1), me(s).energy, me(s).block]).toEqual(["habits", 1, u ? 10 : 0]);
     s = end(G, play(G, s, 2));
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - (u ? 15 : 5), 200 - (u ? 15 : 5)]);
   });
-  it("Guard Up, They Fall: the Block it deals still stands for the enemy turn", () => {
+  it("Last Man Standing: the Block it deals still stands for the enemy turn", () => {
     const s = end(G, play(G, play(G, begin("bg_biters", ["last_man_standing", "duck"]), 1), 2));
     // 5 Block takes both Biters' 3 and 3 but 1; the Scene's 1 is not an attack.
     expect([hp(s, 1), hp(s, 2), s.run.hp]).toEqual([45, 45, 70 - 1 - 1]);
@@ -550,7 +550,7 @@ describe("Grifter, the doubled pool", () => {
     expect(accepted(G, begin("bg_arena", ["boot_a", "key_a", "wild_a"]), spendAction([1, 2, 3].map(cardUid)))).toBe(false);
   });
 
-  it("They Won't Forget It: Exposed and Shaken on enemies do not drop; Bleeding still does", () => {
+  it("Long Memory: Exposed and Shaken on enemies do not drop; Bleeding still does", () => {
     const held = (memory: boolean) => {
       let s = begin("bg_arena", memory ? ["long_memory", at("rumor_mill", true)] : ["book_a", at("rumor_mill", true)]);
       s = play(G, play(G, s, 1, null), 2, 1);
@@ -559,7 +559,7 @@ describe("Grifter, the doubled pool", () => {
     expect([status(held(true), 1, "exposed"), status(held(true), 1, "shaken"), status(held(true), 1, "bleeding")]).toEqual([1, 1, 2]);
     expect([status(held(false), 1, "exposed"), status(held(false), 1, "shaken"), status(held(false), 1, "bleeding")]).toEqual([0, 0, 2]);
   });
-  it("They Won't Forget It upgraded applies 2 Exposed and 2 Shaken to every enemy as it lands", () => {
+  it("Long Memory upgraded applies 2 Exposed and 2 Shaken to every enemy as it lands", () => {
     const base = play(G, begin("bg_arena", ["long_memory"]), 1);
     const up = play(G, begin("bg_arena", [at("long_memory", true)]), 1);
     expect([where(base, 1), status(base, 1, "exposed"), status(base, 1, "shaken")]).toEqual(["habits", 0, 0]);

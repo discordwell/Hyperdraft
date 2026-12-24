@@ -268,7 +268,7 @@ describe("Scholar (book)", () => {
     const s = play(G, begin(deck, { up }), 1);
     expect(energy(s)).toBe(after);
     expect(hunchWilds(endTurn(s, [2, 3]).events)).toBe(1);
-    // That Was Close alone shows three symbols, so spending it alone is a Hunch.
+    // Index Cards alone shows three symbols, so spending it alone is a Hunch.
     expect(hunchWilds(endTurn(s, [4]).events)).toBe(1);
     // All five still give 2.
     expect(hunchWilds(endTurn(s, [2, 5]).events)).toBe(2);

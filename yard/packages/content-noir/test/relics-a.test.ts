@@ -299,7 +299,7 @@ describe("Grifter", () => {
 
 describe("Fixer", () => {
   // tune-fights (2026-12-06): 2 more on turn 1 (was 1).
-  it("Walk Right In: four spends on turn 1, two on turn 2", () => {
+  it("Skeleton Key: four spends on turn 1, two on turn 2", () => {
     let s = begin("x_post", ["x_boot", "x_lens", "x_lips", "x_key", "x_book"], ["skeleton_key"]);
     expect(spendLimit(s)).toBe(4);
     expect(accepted(G, s, spendAction([1, 2, 3, 4].map(cardUid)))).toBe(true);
@@ -309,14 +309,14 @@ describe("Fixer", () => {
     expect(accepted(G, s, spendAction(handUids(s).slice(0, 3).map(cardUid)))).toBe(false);
   });
 
-  it("One Card Too Many: each Paired card spent draws 1 more card next turn", () => {
+  it("Marked Deck: each Paired card spent draws 1 more card next turn", () => {
     const one = end(G, setHand(begin("x_post", ["x_boot", "x_lens"], ["marked_deck"]), [1, 2], [1]), [1, 2]);
     expect(handUids(one)).toHaveLength(5 + 1);
     const two = end(G, setHand(begin("x_post", ["x_boot", "x_lens"], ["marked_deck"]), [1, 2], [1, 2]), [1, 2]);
     expect(handUids(two)).toHaveLength(5 + 2);
   });
 
-  it("One Card Too Many: an unpaired spend draws nothing extra", () => {
+  it("Marked Deck: an unpaired spend draws nothing extra", () => {
     const s = end(G, setHand(begin("x_post", ["x_boot", "x_lens"], ["marked_deck"]), [1, 2]), [1, 2]);
     expect(handUids(s)).toHaveLength(5);
   });
@@ -540,7 +540,7 @@ describe("doubled pool: Legwork", () => {
 });
 
 describe("doubled pool: Grifter", () => {
-  it("Threatening Calls: each lips card spent puts 1 Shaken on every enemy; a card that shows no lips puts none", () => {
+  it("Party Line: each lips card spent puts 1 Shaken on every enemy; a card that shows no lips puts none", () => {
     const spend = (uids: number[]) => endTurn(setHand(begin("x_three", ["x_lips", "x_lipskey", "x_boot"], ["party_line"]), [1, 2, 3]), uids).events;
     expect(applied(spend([1]), "shaken")).toEqual([1, 1, 1]);
     expect(applied(spend([1, 2]), "shaken")).toEqual([2, 2, 2]);
@@ -558,7 +558,7 @@ describe("doubled pool: Grifter", () => {
     expect(talk([])).toEqual([2, 2, 197 - 3]);
   });
 
-  it("Dossier beside Threatening Calls: one lips card spent shakes every enemy, and each takes the window's damage", () => {
+  it("Dossier beside Party Line: one lips card spent shakes every enemy, and each takes the window's damage", () => {
     const s = end(G, withWindow(setHand(begin("x_three", ["x_lips"], ["party_line", "dossier"]), [1]), [7, 8]), [1]);
     expect(hp(s)).toEqual([197 - 7]);
   });
@@ -665,7 +665,7 @@ describe("doubled pool: drinking", () => {
     expect(enc(end(G, play(G, begin("x_post", ["x_drink"], ["corkscrew"]), 1))).player.energy).toBe(3);
   });
 
-  it("Sobering Salts: turn 3 starts with 2 more cards and no Drunk, and no other turn does", () => {
+  it("Smelling Salts: turn 3 starts with 2 more cards and no Drunk, and no other turn does", () => {
     const two = withDrunk(end(G, begin("x_post", Array<string>(24).fill("x_boot"), ["smelling_salts"])), 6);
     expect([handUids(two).length, enc(two).player.drunk]).toEqual([5, 6]);
     const three = end(G, two);

@@ -94,7 +94,7 @@ export function pageSounds(was: Page, now: Page): readonly Heard[] {
   else if (now.shop !== was.shop) say(now.shop ? "shop.bell" : "door.shut");
   else if (now.ask !== was.ask) say(now.ask === null ? "card.discard" : "page.turn");
   else if (now.screen !== was.screen) {
-    if (now.screen === "newRun" || (now.screen === "title" && was.screen === "newRun") || now.screen === "reward" || now.screen === "study" || now.screen === "over") say("page.turn");
+    if (now.screen === "tellers" || (now.screen === "title" && was.screen === "tellers") || now.screen === "reward" || now.screen === "study" || now.screen === "over") say("page.turn");
     else if (now.screen === "encounter" && was.screen === "board") say("door.open");
     else say(walks(was, now));
   } else say(walks(was, now));

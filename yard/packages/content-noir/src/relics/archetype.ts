@@ -111,7 +111,7 @@ export const FORGED_WARRANT = relic("forged_warrant", "Forged Warrant", "rare", 
   { on: "turnStart", when: turnOne, effect: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }] },
 ]);
 
-export const PARTY_LINE = relic("party_line", "Threatening Calls", "common", [spends("lips", [apply("shaken", 1, allEnemies)])]);
+export const PARTY_LINE = relic("party_line", "Party Line", "common", [spends("lips", [apply("shaken", 1, allEnemies)])]);
 
 export const DOSSIER = relic("dossier", "Dossier", "uncommon", [
   { on: "encounterStart", when: null, effect: [apply("shaken", 1, allEnemies)] },
@@ -128,11 +128,11 @@ export const MATCHBOOK = relic("matchbook", "Matchbook", "uncommon", [
 
 // tune-fights (2026-12-06): 2 more on turn 1 (was 1): at 1 it was worth 0.5 a bench fight, inside the noise of a relic
 // that does nothing; the key opens a case's first step at once.
-export const SKELETON_KEY = relic("skeleton_key", "Walk Right In", "common", [
+export const SKELETON_KEY = relic("skeleton_key", "Skeleton Key", "common", [
   { on: "turnStart", when: turnOne, effect: [{ op: "spendLimit", delta: 2, lasts: "turn" }] },
 ]);
 
-export const MARKED_DECK = relic("marked_deck", "One Card Too Many", "uncommon", [
+export const MARKED_DECK = relic("marked_deck", "Marked Deck", "uncommon", [
   { on: "cardSpent", when: { cond: "paired" }, effect: nextTurn(draw(1)) },
 ]);
 
@@ -145,7 +145,7 @@ export const TWO_HEADED_COIN = relic("two_headed_coin", "Two-Headed Coin", "comm
 ]);
 
 /** The black eye is the point: what a blow took off you goes back to the one who threw it, twice over. */
-export const SHINER = relic("shiner", "Right Back at You", "uncommon", [
+export const SHINER = relic("shiner", "Shiner", "uncommon", [
   { on: "enemyAttacked", when: null, effect: [{ op: "damage", amount: { base: 0, per: 2, of: { count: "tookFromYou" } }, times: 1, target: { sel: "subject" } }] },
 ]);
 
