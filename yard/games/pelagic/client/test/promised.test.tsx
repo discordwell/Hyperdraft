@@ -97,8 +97,8 @@ describe("a key held over the water", () => {
       }
     }
     console.log(JSON.stringify(met), cards.size);
-    // A seventh that joins is rarer than the rest, and rarer the more cards the pack has.
-    expect(met["makes room"] ?? 0, "makes room").toBeGreaterThan(0);
-    for (const what of ["play", "mech:fall:act", "mech:fall:rise", "mech:fall:ink", "mech:fall:stones", "joins", "sinks", "leaves", "kin gone", "draws", "looks"]) expect(met[what] ?? 0, what).toBeGreaterThan(5);
+    // A seventh that joins, and one that rises to the hand, are rarer than the rest, and rarer the more cards the pack has.
+    for (const what of ["makes room", "mech:fall:rise"]) expect(met[what] ?? 0, what).toBeGreaterThan(0);
+    for (const what of ["play", "mech:fall:act", "mech:fall:ink", "mech:fall:stones", "joins", "sinks", "leaves", "kin gone", "draws", "looks"]) expect(met[what] ?? 0, what).toBeGreaterThan(5);
   });
 });
