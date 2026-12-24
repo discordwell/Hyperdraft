@@ -25,6 +25,7 @@ import { Undone, comesToNothing } from './countered';
 import { plain, type Dress } from './dress';
 import { Loose } from './loose';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
+import { giftOf } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Gone, Rip } from './rip';
 import { awayIn, countersSay, lifeSays, throughSays } from './says';
@@ -185,26 +186,28 @@ function Mana({ who }: { who: Who }) {
 
 /** A player: life, large, and what the fight on the table will leave of it. */
 function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | null }) {
-  const { board, preview, table } = usePlay<MagicBoard>();
+  const play = usePlay<MagicBoard>(), { board, preview, table } = play;
   const { Life, Portrait } = useContext(Worn);
   const side = board[who];
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
-  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0), after = will ?? went;
-  const change = preview?.change(`${who}.life`), to = typeof change?.to === 'number' ? change.to : null, says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && fight);
+  // A move weighed in a fight is told with its blows: the life a ninja's coming gives them is a part of how that fight ends.
+  const whole = fightOf(preview?.board as MagicBoard | undefined)?.result, change = whole ? null : preview?.change(`${who}.life`);
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0), after = will ?? went;
+  const to = typeof change?.to === 'number' ? change.to : null, says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && fight);
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
       <span className="mx-life" data-say={says}>
-        <Life
+        <Here.Provider value={(whole ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
           who={who} now={<Stat of={`${who}.life`} label="Life" held late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
           after={after && (
             <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
               {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
             </em>
           )}
-        />
+        /></Here.Provider>
       </span>
     </Thing>
   );
@@ -519,7 +522,7 @@ export function useStays(asks: ReactNode): ReactNode {
 export const Asked = () => useStays(asked(usePlay<MagicBoard>()));
 function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
   const { ask } = board;
-  if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind)) return null;
+  if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind) || giftOf(table.moves)) return null; // what is only given stands on the big button
   const words = table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
   const source = ask.source ? card(ask.source) : undefined;
   const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO);
@@ -553,13 +556,14 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
 function Buttons() {
   const { table, game } = usePlay<MagicBoard>();
   const { moves } = table;
-  const main = game.endMove?.(moves);
+  const main = game.endMove?.(moves), gift = giftOf(moves);
   const hold = moves.find((m) => m.kind === 'hold');
   const wary = !!table.board?.stops?.hold;
   return (
     <div className="mx-buttons">
       <div className="mx-beside">
         {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
+        {gift && <MoveButton move={gift.no} className="mx-small mx-no" says="You do without it, and the match goes on.">No</MoveButton>}
         {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span data-say={wary ? 'On: you are asked each time you could answer. Off: only where it matters.' : 'Off: you are asked only where it matters. On: each time you could answer.'}>Ask me</span></MoveButton>}
       </div>
       <Controls />

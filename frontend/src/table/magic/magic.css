@@ -278,7 +278,7 @@
 .t-hand.mx-hand { position: absolute; left: 200px; right: 250px; top: calc(var(--far) + 2 * var(--row) + var(--mid) + var(--near) + 14px); }
 .mx-buttons { right: 20px; bottom: 16px; z-index: 14; display: grid; gap: 8px; width: 200px; }
 .mx-beside { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
+.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; } .mx-small.mx-no { flex: none; min-width: 72px; }
 .mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
 /* At the hand's side, over the buttons, where the first hand is kept too: nobody stands there, and nobody walks home over it. */
