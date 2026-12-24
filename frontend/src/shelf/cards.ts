@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Ask the wiki how to get past a door, or how to spot a lie', at: '2026-12-24T13:29:57Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The Tutorial says when a robot can block', at: '2026-12-24T12:50:37Z' } },
+    news: { said: 'Ask the wiki where a part belongs, or how to beat a deck', at: '2026-12-24T13:46:48Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'An alarm clock wakes a Trader to attack again', at: '2026-12-24T13:41:17Z' } },
 ];
