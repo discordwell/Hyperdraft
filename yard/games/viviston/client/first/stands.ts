@@ -1,0 +1,26 @@
+// The picture of her that stands in the page before she is drawn (asked for so, 2026-12-24: she is the first thing anybody sees of this game): whether it still stands, and what has to be there before she
+// takes its place. She does so in one frame, and moves from then on; until then she is drawn out of sight.
+
+const root = (): HTMLElement | null => (typeof document === "undefined" ? null : (document.querySelector("#hf-under[data-first]")));
+/** Her picture stands, and nothing of her own is seen. */
+export const pictured = (): boolean => root() !== null;
+let went = 0;
+/** For how long she has been seen herself, in seconds: her heave begins with it. */
+export const seenFor = (): number => (pictured() ? 0 : (performance.now() - went) / 1000);
+
+const lacks = new Set<string>();
+/** This belongs to what is seen of her, and her picture stands until it is there. What comes back says that it is, or that it never will be. */
+export function belongs(what: string): () => void {
+  lacks.add(what);
+  return () => { if (lacks.delete(what) && lacks.size === 0) pictureGoes(); };
+}
+/** Her hands and what they do belong to the title: on the page after it they are not in her picture any more. */
+export const workEnds = (): void => document.querySelector('.hf-first[data-of="work"]')?.remove();
+/** She takes its place. */
+export function pictureGoes(): void {
+  const at = root();
+  if (at === null) return;
+  went = performance.now();
+  delete at.dataset["first"];
+  for (const el of at.querySelectorAll(".hf-first")) el.remove();
+}

@@ -8,7 +8,8 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Arrival } from "./arrive.ts";
 import type { Borne } from "./bears.ts";
 import { Bears, allRibs } from "./bears.ts";
-import { pictureGoes, takeOver } from "./first/first.tsx";
+import { pictureLies } from "./first/first.tsx";
+import { belongs, pictureGoes, pictured } from "./first/stands.ts";
 import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
 import { wanted } from "../look/wanted.ts";
@@ -35,7 +36,7 @@ function layersOf(at: HTMLElement): Layers {
 export function under(): Layers {
   let at = document.getElementById("hf-under");
   // The build drew it into the page's first picture (`first/first.tsx`).
-  if (at !== null && at.parentElement !== document.body) takeOver(at);
+  if (at !== null && at.parentElement !== document.body) document.body.prepend(at);
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
@@ -110,6 +111,8 @@ export const idle = (what: () => void): void => { if (window.requestIdleCallback
 /** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
 const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
 
+/** Her picture stands in the page until all that is seen of her is there (asked for so, 2026-12-24). */
+const isWhole = belongs("her");
 let told = "";
 let growing = false;
 /** So long after she could not be grown a second time she is tried again by herself, in ms. */
@@ -129,7 +132,7 @@ function show(parts: Part[]): void {
   void it.tell({ parts }).then(() => true, (e: unknown) => { console.warn("she could not grow", e); return false; }).then((grown) => {
     growing = false;
     failed = grown ? 0 : failed + 1;
-    if (grown) { under().her.dataset["here"] = "true"; pictureGoes(); } else told = "";
+    if (grown) { under().her.dataset["here"] = "true"; void (it.whole?.() ?? Promise.resolve()).then(isWhole); } else told = "";
     if (grown || failed > 1) stands();
     const later = next ?? (grown ? null : parts);
     next = null;
@@ -204,6 +207,8 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page.
+  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || !opens) pictureGoes(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
   // Who is dead lies as the fight left her: with her back shut.
   useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings, hold: racks }); }, [opens, dead, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
