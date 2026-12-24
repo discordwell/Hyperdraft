@@ -30,6 +30,8 @@ def constants() -> dict[str, object]:
         "DEALT_SECOND": _WORDS[C.HAND + C.SECOND_CARDS], "MORE_TORPEDOES": C.SECOND_TORPEDOES, "MORE_SONAR": C.SECOND_SONAR,
         "HULL": hull, "DECK": deck, "STARTS": DEPTH_NAMES[C.FLAG_STARTS], "ONE": 1, "SURFACE": DEPTH_NAMES[C.SURFACE], "PERISCOPE": DEPTH_NAMES[C.PERISCOPE], "MID": DEPTH_NAMES[C.MID], "DEEP": DEPTH_NAMES[C.DEEP],
         "PERISCOPE_AT": C.PERISCOPE, "MID_AT": C.MID, "DEEP_AT": C.DEEP, "CRUSH_AT": C.CRUSH,
+        "PERISCOPE_LIT": C.PERISCOPE * C.LIGHT_EVERY + 1, "MID_LIT": C.MID * C.LIGHT_EVERY + 1, "DEEP_LIT": C.DEEP * C.LIGHT_EVERY + 1,
+        "REACH_BOTTOM": ", ".join(sorted({c.name for f in FLEETS.values() for c in (f.flagship, *(card for card, _ in f.list)) if c.kind == C.BOAT and c.floor == C.CRUSH})),
     }
 
 
@@ -55,6 +57,11 @@ MANUAL = (
          "what is the dark shape", "black submarine shadows", "the shadows in the water", "the black boats"),
         ("Why can they see my boat?", "It fired or guarded, or it lies in the light, or they spent Sonar on it. Dive below the light, and it is dark again.",
          "why can they see me", "why can they see my sub now", "i never fired and they still see my boat", "the eye on my boat is open"),
+        ("How long do I see a boat that I found?", "Until it dives below the light, or Whisper Below hides it. They can dive on their next turn, for {ONE} Sonar, so fire at it now if you can.",
+         "found their flagship will i still see it next turn", "does a found boat stay found", "does it hide again", "how long does finding last"),
+        ("How do I hide my Flagship again?", "Dive with it after it has fired. That costs {ONE} Sonar, and it is dark again unless the light reaches that far. At the lowest depth it can reach it cannot dive any more, so keep it one depth "
+         "higher.",
+         "hide my flagship again after shooting", "they found my flagship what now", "my flagship is seen", "hide after firing", "get my flagship out of sight"),
         ("How do I hide a boat?", "Dive with it to a depth below the light. It stays dark until it fires or guards, the light reaches it, or they find it.",
          "how do i hide my boat", "make my boat dark", "hide from them"),
     ), "test_dark_and_seen_as_the_wiki_tells_it"),
@@ -63,7 +70,9 @@ MANUAL = (
         "Both sides see everything that lies in the light. The deeper the light comes, the less it costs to look below it.",
     ), (
         ("What is a round?", "One turn of each side."),
-        ("Does the light reach the bottom?", "In round {ALL_LIT}, unless a card holds it up. From then on nothing can hide."),
+        ("When does the light reach each depth?", "{PERISCOPE} in round {PERISCOPE_LIT}, {MID} in round {MID_LIT}, {DEEP} in round {DEEP_LIT}, {BOTTOM} in round {ALL_LIT}. From then on nothing can hide. Dawn Sortie brings it one depth further at once, and Nightfall takes it "
+         "back by one.",
+         "when does the light reach the bottom", "does the light reach the bottom", "how fast does the light sink", "how many rounds until the light is at deep", "when will they see my flagship"),
         ("Can the light come back up?", "By one card: Nightfall."),
         ("How many boats fit at one depth?", "{ROOM_FIRST} of yours, and {ROOM} of theirs.",
          "how many boats can i have", "how many boats can i launch"),
@@ -84,7 +93,9 @@ MANUAL = (
          "what happens when the deck is empty", "no cards left"),
         ("How do I get more Torpedoes and Sonar?", "{TORPEDOES} Torpedoes and {SONAR} Sonar come each turn, and what you do not spend you keep. Some cards bring more, such as Resupply Run.",
          "how do i get more torpedoes", "how do i get more sonar", "ran out of torpedoes", "not enough sonar", "what are the bullets at the bottom left",
-         "gold bullets bottom left"),
+         "gold bullets bottom left",
+         "how many torpedoes do i get each turn", "how much ammo do i get every turn", "how much sonar do i get a turn", "what do i get every turn",
+         "do unused torpedoes carry over"),
         ("How do I draw more cards?", "You draw one each turn. More come only from cards that say so, such as Chart Plot.",
          "how do i draw cards", "how to draw more cards", "get more cards", "my hand is empty"),
     ), "test_a_turn_as_the_wiki_tells_it"),
@@ -112,14 +123,17 @@ MANUAL = (
     ), (
         ("Can a boat move and fire in one turn?", "Yes, in either order. One that fires and then dives is dark again."),
         ("Does a boat that rises go dark?", "No. If it was seen, it is still seen."),
-        ("Can every boat go down to {BOTTOM}?", "No. The card says how high and how deep it can go."),
-        ("How do I dive?", "Drag the boat one depth down. That costs {ONE} Sonar, once a turn, and not in the turn it was launched.",
+        ("Can every boat go down to {BOTTOM}?", "No. The card says how high and how deep it can go. These reach {BOTTOM}: {REACH_BOTTOM}.",
+         "which boats can go to crush", "boats that reach the bottom", "why cant this boat go to crush"),
+        ("How do I dive?", "Drag the boat one depth down. That costs {ONE} Sonar, once a turn, and not in the turn it was launched. To rise is free.",
+         "does it cost something to go down", "what does diving cost", "is going up free",
          "how do i dive", "how do i move a boat", "how do i rise", "go deeper",
          "how do i go deeper",
          "make my submarine go deeper"),
         ("Why can’t my boat go deeper?", "It has moved this turn, or was launched this turn, or you have no Sonar, or its card does not let it go lower.",
          "boat wont go any deeper", "cant put my boat at the bottom", "why cant i dive", "my boat does not move",
-         "my boat wont go down to where the other one is", "it does not go down to that depth"),
+         "my boat wont go down to where the other one is", "it does not go down to that depth",
+         "it wont go down to where my other boat is"),
     ), "test_rising_and_diving_as_the_wiki_tells_it"),
     ("firing", "Firing", (
         "A boat holds one torpedo. It can fire at any enemy boat you see, at any depth. The torpedo hits with the boat’s power, {ONE} less for each depth "
@@ -141,7 +155,7 @@ MANUAL = (
          "their ship is right there but i cant hit it", "why cant i attack"),
         ("Why did my shot do less damage?", "It loses {ONE} for each depth between your boat and the other. Fire from the same depth, and nothing is lost.",
          "why did my shot do less damage", "my shot did less damage than the number says", "what does the minus with the arrow mean",
-         "my sub did less than its attack", "it hit for less than its number",
+         "my sub did less than its attack", "it hit for less than its number", "why did my torpedo only do 1 damage", "why so little damage",
          "it says 3 damage but did only 1"),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
@@ -152,12 +166,15 @@ MANUAL = (
         ("Can the boat that is fired at guard itself?", "Yes, if it is loaded. It is hit, and fires back."),
         ("How hard is the guard hit?", "With the power that is left at its own depth. What it fires back loses {ONE} for each depth too."),
         ("Can two boats guard against one torpedo?", "No, one."),
-        ("Can a boat guard that fired on my turn?", "Not before it has loaded again, at the start of your next turn."),
+        ("Can a boat guard that fired on my turn?", "No. It has one torpedo for both, and loads again when your next turn begins. If you want a guard, leave a boat that has not fired.",
+         "can i still block if i already shot this turn", "fire and guard with the same boat", "does firing use up my guard", "i fired with everything and could not guard"),
         ("Can a dark boat guard?", "Yes, and it is seen then."),
         ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
         ("Can anybody guard against the shot of a guard?", "No."),
         ("Does a guard do what its card does “when you fire it”?", "No. It fires back, and that is all."),
-        ("Why was I not asked about a shot?", "No boat of yours could have changed what came of it.",
+        ("Why was I not asked about a shot?", "No boat of yours could have changed what came of it: none that was loaded lay where the shot passed. Or it was fired dark, and you had too little Sonar to look at who fired. "
+         "Or they played Saturation Strike.",
+         "they shot me and i didnt get to defend", "i could not guard", "it did not let me defend",
          "it didnt ask me if i want to block"),
         ("How do I guard?", "When they fire, drag a boat with a green shield into the way of the torpedo. It takes the hit for the other boat, and fires back.",
          "how do i block", "how do i defend", "how do i protect my flagship", "stop a torpedo", "step in the way"),

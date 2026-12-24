@@ -55,15 +55,6 @@ class CardFace(_Model):
     icons: list[str]
 
 
-class Question(_Model):
-    """A small question, as a player asks it, and its answer."""
-
-    ask: str = Field(min_length=1)
-    answer: str = Field(min_length=1)
-    also: list[str] = []
-    """The same in other words, those of somebody who does not know the game's own yet. Nothing shows them, the search finds by them."""
-
-
 class WikiCard(_Model):
     key: CardKey
     apart: bool = False
@@ -77,8 +68,6 @@ class WikiCard(_Model):
     """The card's picture, as `/api/pic/<art>` takes it."""
     group: str = ""
     """The heading it stands under among the cards."""
-    questions: list[Question] = []
-    """What people ask of this card, or of it and another (`src/wiki/asks`)."""
 
     @model_validator(mode="after")
     def _sha_matches_text(self) -> "WikiCard":
@@ -99,6 +88,22 @@ class WikiDeck(_Model):
     cards: list[DeckEntry] = Field(min_length=1)
     line: str = ""
     art: str | None = None
+
+
+class Question(_Model):
+    """A small question, as a player asks it, and its answer."""
+
+    ask: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    also: list[str] = []
+    """The same in other words, those of somebody who does not know the game's own yet. Nothing shows them, the search finds by them."""
+
+
+class About(Question):
+    """What people ask about one card, or about two together, that its words leave open (`src/wiki/about`)."""
+
+    card: str = Field(min_length=1)
+    """The name on its face, where the question stands; or `#` and the id of a chapter of the manual."""
 
 
 class ManualSection(_Model):
@@ -147,6 +152,7 @@ class WikiPayload(_Model):
     cards: list[WikiCard]
     decks: list[WikiDeck]
     hints: Hints | None = None
+    about: list[About] = []
 
     @model_validator(mode="after")
     def _consistent(self) -> "WikiPayload":
@@ -159,6 +165,8 @@ class WikiPayload(_Model):
             faults.append(f"deck card {key.name} ({key.module}) has no card entry")
         for key in sorted({c.key for c in self.cards if not c.apart} - deck_keys, key=str):
             faults.append(f"card {key.name} ({key.module}) is in no served deck")
+        for name in sorted({a.card for a in self.about} - {k.name for k in card_keys} - {f"#{s.id}" for s in self.manual}):
+            faults.append(f"what is asked about {name} has no card")
         slugs = [glossary_slug(g.term) for g in self.glossary]
         for entry, slug in zip(self.glossary, slugs):
             if not slug:

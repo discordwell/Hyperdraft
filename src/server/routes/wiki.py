@@ -10,7 +10,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from src.wiki import asks, hints
+from src.wiki import about, hints
 from src.wiki.entries import entries
 from src.wiki.schema import WikiPayload
 
@@ -66,4 +66,4 @@ def get_wiki(game: str, load: Loader = Depends(get_loader)) -> WikiPayload:
     if build is None:
         raise HTTPException(status_code=404, detail=f"No wiki for {game} yet.")
     wiki, ids = build(), {d.name: d.id for d in importlib.import_module(f"src.table.games.{game}").GAME.decks()}
-    return asks.put(wiki).model_copy(update={"hints": hints.read(game), "decks": [d.model_copy(update={"id": ids.get(d.name)}) for d in wiki.decks]})
+    return wiki.model_copy(update={"hints": hints.read(game), "about": about.read(game), "decks": [d.model_copy(update={"id": ids.get(d.name)}) for d in wiki.decks]})
