@@ -271,7 +271,9 @@ For one great landing it is the same sum as before; what is new is that the men 
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
-  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. In the sum by the line the
+  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. RIDE ON has the
+  hour that stays by its dial, where that is another number than the cost: on Regular. With two Bailiffs beside the clock
+  LAND has no room for the 1, and the pointer says it. In the sum by the line the
   hour is the dial's sign and what it adds.
 - **As she lands:** the tricks are counted up as ever, then the hour comes off the dial over the square into the sum, with
   the bell. After the strike the hand lets go, runs back over its teeth and drops on one, the tower shakes, and the hammer
