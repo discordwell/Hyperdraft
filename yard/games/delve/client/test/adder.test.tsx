@@ -14,14 +14,17 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { BITE } from "../../content/act1/foes.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { liesOn, piecesOn } from "../adder.tsx";
+import type { Heard } from "../blow-sounds.ts";
+import { heard } from "../blow-sounds.ts";
 import { engine } from "../engine.tsx";
 import { BACK } from "../frame/room.ts";
 import client from "../index.tsx";
-import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import type { DelveEvent, DelveObs, DelveState, Model, Shape } from "../shape.tsx";
+import { HERO, KEY } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { cellAt, layoutOfModel } from "../table.tsx";
 
@@ -125,4 +128,16 @@ describe("The Adder while the turn is played", () => {
     expect(played(state, 2, 55).map(([n]) => n)).toEqual([0, 15, 20, 20]);
   });
   it("loses to the Cracks on it from the tail on", () => expect(played(state, 2, 45).map(([n]) => n)).toEqual([0, 5, 20, 20]));
+});
+
+describe("The Adder as it is heard", () => {
+  const how: Heard = { event: null, foe: () => "delve_adder", lands: "edge", after: 0, run: null, walled: false, off: false };
+  const signed = (sign: FoeSign): DelveEvent => ({ e: "mech", by: COURSE, ev: "sign", n: 1, about: { own: sign as never } });
+  const sounds = (hits: number) => heard([{ beat: "attack", who: "foe-1", at: [HERO], hits, swing: "sweep", weight: "boss" }], how).map((a) => a.sound);
+  it("hisses as it rears up and before it bites", () => expect([sounds(0), sounds(4)]).toEqual([["wind.breath"], ["wind.breath"]]));
+  it("lets a piece be heard as it falls off, and not one that is only struck", () => {
+    const at = (n: number) => heard([], { ...how, event: signed({ foe: 1, kind: "piece", on: { block: 0 }, n } as FoeSign) }).map((a) => a.sound);
+    expect(at(0)).toContain("foe.fall");
+    expect(at(4)).toEqual([]);
+  });
 });

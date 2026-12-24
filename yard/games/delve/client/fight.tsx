@@ -79,7 +79,7 @@ import { ON_GROUND, freePlaces, lineOn, openingOn } from "./phone/ground.ts";
 import { GAP, columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { AdderNeck, adderAreas, bareBlocks, liesOn, piecesOn } from "./adder.tsx";
+import { NeckOf, adderAreas, bareBlocks, liesOn, piecesOn } from "./adder.tsx";
 import { Coiled } from "./coils.tsx";
 import { SignTag, namesOn, signsListed, signsOf, signsOn, tagOf, tagScale, tagWidth } from "./signs.tsx";
 import type { Names, Sign } from "./signs.tsx";
@@ -1558,7 +1558,10 @@ export function Fight(props: Props) {
       <UnderSheet phone={phone !== null} open={read !== undefined}>
       <CutFace place={ground} hour={hour} l={l} />
       {frame}
-      {foes.map((e) => ((own) => (liesOn(own) ? <AdderNeck key={own.uid} n={own.pieces.length} l={l} f={placed(foeFigure(own.uid))} art={look.figureArt(e.enemy)} dark={standsDark(m, own.uid)} /> : null))(course?.foes.find((x) => x.uid === (e.uid as unknown as number))))}
+      {(course?.foes ?? []).filter(liesOn).map((own) => {
+        const e = foes.find((x) => (x.uid as unknown as number) === own.uid);
+        return <NeckOf key={own.uid} uid={own.uid} now={e === undefined ? null : { n: own.pieces.length, l, f: placed(foeFigure(own.uid)), art: look.figureArt(e.enemy), dark: standsDark(m, own.uid) }} />;
+      })}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={heroRows} />
       ) : (

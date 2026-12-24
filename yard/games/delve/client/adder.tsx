@@ -4,7 +4,7 @@
 // strip over the row to itself (frame/room.ts `BACK`). One that falls slides off to the front and leaves the
 // block bare. A piece is pressed for nothing: pointed at, it says what the head says (fight.tsx).
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import { piecesOf } from "../mechanics/course/foes/adder.ts";
@@ -111,11 +111,24 @@ function rowEnd(l: FightLayout, n: number): { readonly x: number; readonly y: nu
 const footOf = (f: Placed, art: string, u: number): number => f.feet.x - (figure(art).w / 2 - FOOT_IN) * ((f.height / tallOf(art)) || u);
 const FOOT_IN = 14;
 
-/** Its neck, from the end of the row up to its figure `f` on the stage. */
-export function AdderNeck(props: { readonly n: number; readonly l: FightLayout; readonly f: Placed; readonly art: string; readonly dark: boolean }) {
-  const { l, f, n } = props, u = cellOf(l), from = rowEnd(l, n), to = footOf(f, props.art, u);
-  const d = neckTo(Math.max(8, (to - from.x) / u), (from.y - f.feet.y) / u, props.dark);
-  return <Picture name="neck" d={d} r={boxAt(d, from.x, from.y, u)} />;
+type NeckAt = { readonly n: number; readonly l: FightLayout; readonly f: Placed; readonly art: string; readonly dark: boolean };
+/** Felled, it gives as its head comes down, lies there with it, and goes from the stage as it does (the shell's director.ts `LIES_ON`: 700 ms still, and 400 to fade). */
+const NECK_CSS = "@keyframes delve-neck-falls{0%{transform:none;opacity:1}8%{transform:translateY(5px)}14%,64%{transform:translateY(3px);opacity:1}100%{transform:translateY(3px);opacity:0}}";
+const GIVES: CSSProperties = { opacity: 0, animation: "delve-neck-falls calc(var(--t-slow) * 3.44) linear" };
+
+/** Its neck, from the end of the row up to its figure `f` on the stage; `gives`: that figure has been felled. */
+function AdderNeck({ n, l, f, art, dark, gives }: NeckAt & { readonly gives: boolean }) {
+  const u = cellOf(l), from = rowEnd(l, n), to = footOf(f, art, u);
+  const d = neckTo(Math.max(8, (to - from.x) / u), (from.y - f.feet.y) / u, dark);
+  return <>{gives && <style>{NECK_CSS}</style>}<Picture name="neck" d={d} r={boxAt(d, from.x, from.y, u)} style={gives ? GIVES : {}} /></>;
+}
+
+/** The neck of the one that lies along her blocks: as it stands (`now`), and after that, while the page still has its pieces, as it stood last. */
+export function NeckOf(props: { readonly uid: number; readonly now: NeckAt | null }) {
+  const last = useRef<{ readonly uid: number; readonly at: NeckAt } | null>(null);
+  if (props.now !== null) last.current = { uid: props.uid, at: props.now };
+  const stood = last.current;
+  return stood === null || stood.uid !== props.uid ? null : <AdderNeck {...stood.at} gives={props.now === null} />;
 }
 
 /** The blocks with nothing on them that has words of its own: there a piece is pointed at where it lies. */
