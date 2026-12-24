@@ -32,7 +32,7 @@ function isBlow(all: Told[], at: number): boolean {
 /** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
-const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+const LASTS: Record<string, number> = { blow: 0.8, swallow: 1.3, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
 /** The number of a last blow is gone before the paper begins to burn, and is read by then. */
 const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
@@ -67,11 +67,24 @@ export const quickness = (beat: Beat, ms: number) => Math.max(0.5, Math.min(1, m
 /** A card that is fed: so long on its way, and then so long in flames, in ms. */
 export const burning = (mine: boolean, quick: number) => ({ comes: (mine ? 150 : 260) * quick, burns: 480 * quick });
 
-export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
+/** Whoever was swallowed is off the board as the next thing is told, and not before: or the others would close up under the jaws. */
+function closed(board: KinBoard): { board: KinBoard; set: Record<string, unknown> } {
+  const set: Record<string, unknown> = {}, now = { ...board }, eaten = (id: string | null | undefined) => !!id && !!board.cards[id]?.swallowed;
+  for (const who of ['you', 'foe'] as const) {
+    const { front, bench } = board[who];
+    if (eaten(front)) set[`${who}.front`] = null;
+    if (bench.some(eaten)) set[`${who}.bench`] = bench.filter((x) => !eaten(x));
+    now[who] = { ...board[who], front: eaten(front) ? null : front, bench: bench.filter((x) => !eaten(x)) };
+  }
+  return Object.keys(set).length ? { board: now, set } : { board, set };
+}
+
+export function beat(raw: Record<string, unknown>, shown: KinBoard, step: Step<KinBoard>): Beat | null {
+  const { board, set: closes } = closed(shown);
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
-  return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, set: { ...closes, ...(b.set as Record<string, unknown>) }, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
@@ -242,12 +255,13 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       return { ...raw, kind: b.kind, set };
     }
     case 'swallow':
+      set[`${id}.swallowed`] = true;
+      return { ...raw, kind: 'swallow', side: who, set };
     case 'home': {
       const side = sideOf(board, id);
       if (!side) return null;
       if (board[side].front === id) set[`${side}.front`] = null;
       else set[`${side}.bench`] = board[side].bench.filter((x) => x !== id);
-      if (b.kind === 'swallow') return { ...raw, kind: 'swallow', side, set };
       set[`${side}.hand_size`] = board[side].hand_size + 1;
       if (later && step.board[side].hand?.includes(id!)) Object.assign(set, { [`${side}.hand`]: [...board[side].hand!, id], [`cards.${id}`]: later });
       return { ...raw, kind: 'home', side, set, says: `${c?.name ?? 'It'} goes back to ${side === 'you' ? 'your' : 'their'} hand` };
