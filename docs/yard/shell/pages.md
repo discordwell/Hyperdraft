@@ -278,6 +278,7 @@ where the row, the open table and the places stand, and keeps which card is up i
   A place that says itself how far it reaches (`near`) keeps to that: Last Train's carriages, over which the sky is free ground.
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
+  Out of the window nothing takes it: let go there it goes home, however near a place stands to the edge.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
   it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.
@@ -285,7 +286,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   `mark(place, lit, over)` what stands in each: what the card puts on a foe, what the foe would then hit for.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
-- `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
+- `draw` puts the game's own face in the row, `look` its own drawing of the card being read. On a phone such a look also says what
+  the card's words mean, as Moult's does (`games/moult/client/stage/phone.tsx`): a finger held on a card reads it there, and no
+  explanation of the shell's opens over it.
 
 In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
 
@@ -299,7 +302,9 @@ card's left edge and width in px of the row, and cards may be of many widths.
   a raised card you have put somewhere yourself. `stays(was, now, x, keeps)` is the row after cards came and went, the card under
   the pointer still under it.
 - `use-row.ts`: `useRow(uids, spots, keeps)` keeps a row so in React. Say `reads(uid, x)` when the mouse has really moved on a
-  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Where a face still glides to its place, `whose(uid, x)` says
+  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Say `left(true)` as it takes a card out of the row, or lets
+  one go that it aimed, and nothing while it holds one: else the row closes up half a second later, under the next press, and
+  another card is played than the one pressed. Where a face still glides to its place, `whose(uid, x)` says
   whose place the move came to. Ask it again at the press, which can come before the page is drawn anew, and where it names
   another card give `startDrag` that one with `pressFor(e)`. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
   hand and is less than half as high as a card is in no line of it. `gives: 1` is for cards that cannot be covered: as others
@@ -327,7 +332,8 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   takes longer is not made longer. A card aimed at one foe is held before them while the wind-up lasts and strikes with the blow
   (`strikesAt` in `src/stage/fx/fx.ts`). Where your figures wind up long, `handMoves: { waits: "hand" }` has it wait raised in the
   hand instead and set off so that it lands with the blow. It lies where it acted for 150 ms, past the blow's own stop, and
-  then goes to its pile.
+  then goes to its pile. Where your figures are not much larger than a card, `handMoves: { strikes: "short" }` has one that
+  strikes stop beside whom it strikes and leave with the blow, so that it lies over neither his face nor the number.
   Nothing waits for that way, and the player's next action does not cut it short. A card that lies in no pile fades into whom it
   acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is

@@ -32,7 +32,7 @@ describe("an act with two bosses", () => {
       before = now;
       profile = profileAfterRun(profile, s);
     }
-    expect([...seen].sort()).toEqual(["a1_hangman", "a1_queen", "a1_spare", "a3_devil", "a3_spare"]);
+    expect([...seen].sort()).toEqual(["a1_hangman", "a1_queen", "a1_spare", "a3_devil", "a3_devil_moon", "a3_devil_table", "a3_spare"]);
   });
 
   it("tells each scene of the one that waits: his own threat, and nothing of the others", () => {

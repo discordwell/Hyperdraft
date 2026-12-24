@@ -4,8 +4,9 @@
 // goes out over a wagon and pours, and a copy of the carriage above grows there white-hot and goes dull: the carriage's own
 // painting in the inks of iron. From then on the copy goes as its carriage goes, a beat later. As the copies strike, each
 // glows and throws its share up at Daisy, its number with it, before the Works' own blow; one whose carriage leaves the
-// train goes white-hot again and runs down as slag. As the Works says its last line, all of its train runs down so from the
-// back, and the iron runs up the line into it: it casts itself out of that (falls.ts), and nothing of it is left on the line.
+// train goes white-hot again and runs down as slag. Its fall begins with them: as the pause of the blow that fells it ends,
+// all of its train runs down so from the back while it says its last line, and the iron runs up the line into it: it casts
+// itself out of that (falls.ts), and nothing of it is left on the line.
 //
 // Every time here is the stage's own, so Fast has all of it, sooner.
 
@@ -60,8 +61,8 @@ const LATE_MS = 90;
 const SHAKES = 0.04;
 /** One that the page says is there, or is gone, and whose moment is not told: it is there so soon after. */
 const UNTOLD_MS = 1400;
-/** As the Works says its last line, each wagon runs down so long after the one behind it, and all of them have in so long. */
-const RECALLS = { first: 100, each: 170, all: 1050 } as const;
+/** As the Works goes, the last wagon runs down at once and each other so long after the one behind it, and all of them have in so long. */
+const RECALLS = { each: 170, all: 1050 } as const;
 
 /** The wheels of a carriage's painting: each middle and radius, as shares of the painted part's width, from its middle and its foot. */
 const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>>;
@@ -264,7 +265,7 @@ export class Copies {
   }
   /** When wagon `n` begins to run down as the Works goes. */
   private runsDown(n: number): number {
-    return this.falls! + (RECALLS.first + (this.cars - n) * Math.min(RECALLS.each, RECALLS.all / Math.max(1, this.cars - 1))) * this.fallsBy;
+    return this.falls! + (this.cars - n) * Math.min(RECALLS.each, RECALLS.all / Math.max(1, this.cars - 1)) * this.fallsBy;
   }
 
   /** The stage has the replay skipped: all of it is as it ends. */

@@ -56,6 +56,8 @@ export type Envelope = {
   readonly unlost?: ClientProfile;
   /** Of a run that stands at a case its day began of itself, with nothing done in it yet (eve.ts). */
   readonly eve?: Eve;
+  /** Of a run on HARD: how many of its last steps go back (undo.ts); absent with none. */
+  readonly back?: number;
 };
 
 export type SaveLoad =
@@ -89,9 +91,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back = 0): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === 0 ? {} : { back }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -156,7 +158,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
   const end = savedEnd(state.run.difficulty, env.end);
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(env.eve === undefined ? {} : { eve: env.eve }) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(env.eve === undefined ? {} : { eve: env.eve }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }

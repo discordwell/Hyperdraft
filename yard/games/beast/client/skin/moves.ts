@@ -126,25 +126,28 @@ export type Part = {
   /** Where on the wall it is held, and which point of it that is; its middle where none is said. */
   readonly at: readonly [x: number, y: number];
   readonly hold?: readonly [x: number, y: number];
+  /** Where it stands on the floor before the wall: how far down its foot is seen, its other measures as it is seen there too. */
+  readonly foot?: number;
   readonly does?: Kind;
 };
 
 /** Puts a room's parts before its wall and gives what sets them to a time. Never hidden, only unseen: a part shown late would be sent to the graphics in the middle of a fight. */
 export function movesOf(parts: readonly Part[], stand: Stand): (time: number) => void {
-  const made = parts.map(({ w, h, paint, fine = 1, color, lit, at, hold = [w / 2, h / 2], does }, k) => {
+  const made = parts.map(({ w, h, paint, fine = 1, color, lit, at, hold = [w / 2, h / 2], foot, does }, k) => {
     const map = paint === undefined ? stand.soft : stand.picture(Math.ceil(w * fine), Math.ceil(h * fine), (pen) => { pen.scale(fine, fine); paint(pen); });
-    const mesh = stand.patch({ x: at[0] - hold[0], y: at[1] - hold[1], w, h }, 1 + k * 0.2, new THREE.MeshBasicMaterial({ map, color: color ?? "#ffffff", transparent: true, depthWrite: false, ...(lit ? { blending: THREE.AdditiveBlending } : {}) }));
-    return { mesh, w, h, at, back: mesh.position.z, off: [w / 2 - hold[0], h / 2 - hold[1]] as const, does };
+    const s = foot === undefined ? 1 : stand.madeAt(foot);
+    const mesh = stand.patch({ x: (at[0] - hold[0]) * s, y: 540 + (at[1] - hold[1] - 540) * s, w: w * s, h: h * s }, 1080 * (1 - s) + 1 + k * 0.2, new THREE.MeshBasicMaterial({ map, color: color ?? "#ffffff", transparent: true, depthWrite: false, ...(lit ? { blending: THREE.AdditiveBlending } : {}) }));
+    return { mesh, w, h, at, s, back: mesh.position.z, off: [w / 2 - hold[0], h / 2 - hold[1]] as const, does };
   });
   return (time) => {
-    for (const { mesh, w, h, at, back, off, does } of made) {
+    for (const { mesh, w, h, at, s: size, back, off, does } of made) {
       if (does === undefined) continue;
       const { turn: a = 0, open = 0, right = 0, down = 0, wide = 1, tall = 1, seen = 1 } = does(time), c = cos(a), s = sin(a), x = off[0] * wide * cos(open), y = off[1] * tall;
       mesh.rotation.set(0, off[0] < 0 ? open : -open, -a);
-      mesh.position.z = back + (Math.abs(off[0]) * sin(open)) / 100;
-      mesh.scale.set((w * wide) / 100, (h * tall) / 100, 1);
-      mesh.position.x = (at[0] + right + x * c - y * s) / 100;
-      mesh.position.y = (540 - at[1] - down - x * s - y * c) / 100;
+      mesh.position.z = back + (size * Math.abs(off[0]) * sin(open)) / 100;
+      mesh.scale.set((size * w * wide) / 100, (size * h * tall) / 100, 1);
+      mesh.position.x = (size * (at[0] + right + x * c - y * s)) / 100;
+      mesh.position.y = (size * (540 - at[1] - down - x * s - y * c)) / 100;
       mesh.material.opacity = seen;
     }
   };
