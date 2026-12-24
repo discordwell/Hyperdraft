@@ -35,7 +35,7 @@ function open(id: string): Store {
   return store;
 }
 
-const page = { images: [], querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} };
+const page = { images: [], createElement: () => ({ canPlayType: () => "probably" }), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} };
 beforeAll(async () => {
   vi.stubGlobal("document", page);
   await assets();
@@ -71,11 +71,43 @@ describe("a hand that lies there", () => {
   });
 });
 
+/** What of a browser's sound the page touches: every context it makes, and everything set going on one. */
+function device() {
+  const made: { state: AudioContextState; woken: number }[] = [], started: string[] = [];
+  class Context {
+    constructor() {
+      const own = { state: "running" as AudioContextState, woken: 0 }, ctx = new OfflineAudioContext(2, 1, 48_000);
+      made.push(own);
+      const acts = {
+        suspend: async () => void (own.state = "suspended"),
+        resume: async () => void ((own.state = "running"), own.woken++),
+        createBufferSource: () => { const src = ctx.createBufferSource(); src.start = () => void started.push("a sound"); return src; },
+      };
+      return new Proxy(ctx, {
+        get: (_, name) => {
+          if (name === "state") return own.state;
+          const is: unknown = name in acts ? acts[name as keyof typeof acts] : Reflect.get(ctx, name, ctx);
+          return typeof is === "function" ? is.bind(ctx) : is;
+        },
+      }) as unknown as Context;
+    }
+  }
+  class Element {
+    load(): void {}
+    play = async () => void started.push("a bed");
+  }
+  return { made, started, Context, Element };
+}
+
 describe("the first press of a page that opened on a fight", () => {
+  const opened = (policy?: string) => {
+    const d = device();
+    for (const [name, it] of Object.entries({ window: { addEventListener() {} }, OfflineAudioContext, AudioContext: d.Context, Audio: d.Element, navigator: policy === undefined ? {} : { getAutoplayPolicy: () => policy }, fetch: async () => ({ ok: false }) })) vi.stubGlobal(name, it);
+    return { ...d, store: open("sorkins_vault") };
+  };
+
   it("finds the sounds drawn, and the air of the place", async () => {
-    vi.stubGlobal("window", { addEventListener() {} });
-    vi.stubGlobal("OfflineAudioContext", OfflineAudioContext);
-    const store = open("sorkins_vault");
+    const { store, made } = opened();
     const engine = installAudio(store, { hooks: false });
     const air = vi.spyOn(engine, "air");
     const state = (): EngineState => engine.state();
@@ -84,9 +116,37 @@ describe("the first press of a page that opened on a fight", () => {
     ahead.want([], []);
     stageStands(store).set(true);
     await vi.waitFor(() => expect(state().loaded).toBeGreaterThan(20), { timeout: 20_000 });
-    expect(state().context).toBe("none");
+    expect([state().context, made.length]).toEqual(["none", 0]);
     expect(air.mock.calls).toHaveLength(1);
     expect(await air.mock.results[0]!.value).not.toBeNull();
+  });
+
+  // Regression (the same machine): a browser waits for the machine's sound as the first context is made, 117 to 233 ms.
+  it("makes no context: one stands there asleep, nothing was started on it, and the press wakes it", async () => {
+    const { store, made, started } = opened();
+    const engine = installAudio(store, { hooks: false });
+    await engine.wait();
+    expect(made).toEqual([{ state: "suspended", woken: 0 }]);
+    // To the rest of the page nobody has pressed yet, and a page hidden and shown again wakes nothing.
+    engine.setBeds({ music: null, ambience: "air.cellar", rain: false });
+    engine.hear({ id: "card.lift" }, "hand");
+    engine.shown(false);
+    engine.shown(true);
+    expect([made[0]!.state, made[0]!.woken, engine.state().context, started]).toEqual(["suspended", 0, "none", []]);
+    engine.unlock();
+    expect(made).toEqual([{ state: "running", woken: 1 }]);
+    expect(engine.state().context).toBe("running");
+    await engine.wait();
+    expect(made).toHaveLength(1);
+  });
+
+  it("makes it where the browser says beforehand that it will let none wait", async () => {
+    const { store, made } = opened("disallowed");
+    const engine = installAudio(store, { hooks: false });
+    await engine.wait();
+    expect(made).toEqual([]);
+    engine.unlock();
+    expect(made).toEqual([{ state: "running", woken: 1 }]);
   });
 });
 
