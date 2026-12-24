@@ -208,7 +208,8 @@ When the plates are what brings it down, both say **Down it goes**.
 - **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
   one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell. It is the
   painted tower, cut into the pieces that move (`final/vigil/pieces/town_clock.webp`, `skin/clock.ts`), its shaft shorter than
-  it was painted so that the face is the largest thing there.
+  it was painted so that the face is the largest thing there, on a phone too. The square round it is painted whole
+  (`bg.square.webp`, `skin/spots/gate-clock.ts`): she rides the beam that barred the gate.
 - **The rule:** each trick moves the hand one hour, and after twelve comes one. It is never set back: where a turn leaves it,
   the next one begins. From turn 2 it strikes as her turn ends, whether she lands or rides: she loses the hour in health, on
   Regular half of it, and Block doesn't stop it. A card that is no trick moves nothing. A landing that fells it comes first.
