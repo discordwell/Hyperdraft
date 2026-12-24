@@ -120,7 +120,9 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
 
   // ---- what it measures
   const says = saysOf(figure.scene), own = (at: P | undefined): THREE.Vector3 | undefined => (at === undefined ? undefined : new V(...at).multiplyScalar(size).applyQuaternion(turned));
-  const seen = placesOf(model, place, middle, at), fingersOf = Object.keys(says.curls ?? {}).filter((name) => /^curl\da1$/.test(name) && bones.has(name)).length;
+  const asked = `${size} ${front}`, had = known.get(figure), seen = had?.asked === asked ? had.places : placesOf(model, place, middle, at);
+  known.set(figure, { asked, places: seen });
+  const fingersOf = Object.keys(says.curls ?? {}).filter((name) => /^curl\da1$/.test(name) && bones.has(name)).length;
   const eyeAt = ["face-eye-1", "face-eye1"].filter((name) => rest.has(name)).map(at), looked = eyeAt.length === 2 ? eyeAt[0]!.clone().add(eyeAt[1]!).multiplyScalar(0.5).sub(at("crown")) : undefined;
   const nose = own(says.nose) ?? seen.nose, high = seen.head.high;
   const measure: Measure = {
@@ -301,6 +303,10 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
   };
 }
 
+type Places = { readonly nose: THREE.Vector3; readonly trunk: Measure["trunk"]; readonly head: Measure["head"] };
+/** What was read off a file's shape, for every time he is stood up again: a tenth of a second's work, and a fight begins with it. */
+const known = new WeakMap<Figure, { readonly asked: string; readonly places: Places }>();
+
 /** The share `k` of the way through a row of numbers, from the least to the greatest. */
 const ranked = (all: number[], k: number): number => (all.length === 0 ? 0 : all.sort((a, b) => a - b)[Math.floor(k * (all.length - 1))]!);
 
@@ -308,7 +314,7 @@ const ranked = (all: number[], k: number): number => (all.length === 0 ? 0 : all
  * What his shape says of him: how broad and how thick his trunk is, how broad and high his head, and where his nose is, the
  * foremost of the middle of his face. His horns, a few corners of many, are no part of his height here.
  */
-function placesOf(model: THREE.Object3D, place: THREE.Object3D, middle: THREE.Vector3, joint: (name: string) => THREE.Vector3): { readonly nose: THREE.Vector3; readonly trunk: Measure["trunk"]; readonly head: Measure["head"] } {
+function placesOf(model: THREE.Object3D, place: THREE.Object3D, middle: THREE.Vector3, joint: (name: string) => THREE.Vector3): Places {
   const into = place.matrixWorld.clone().invert(), at = new V(), trunk: THREE.Vector3[] = [], head: THREE.Vector3[] = [], neck = joint("crown"), hips = joint("body");
   for (const mesh of meshesOf(model)) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 2) {
     const on = holderOf(mesh, i);
