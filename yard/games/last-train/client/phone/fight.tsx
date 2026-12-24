@@ -285,35 +285,47 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const night = input.foes.some((f) => inMoon(f.kind));
   const rows = phoneRows(W, H);
   const { tabH, bandY, groundFoot, alongPlateY, alongFeet } = rows;
-  const rail = night ? groundFoot - PLATE_H - PLATE_UNDER : rows.rail;
-  /** How high the carriages' chips stand over the rail with the engine `Eh` high. */
-  const chipsUp = (Eh: number): number => CAR_MOST * Eh + CHIP.gap + CHIP.h;
-  const engineMost = night ? Math.max(NIGHT.engine, Math.min(rows.engineMost, (rail - chipsUp(0) - BAR_H - MOON.top - NIGHT.tall) / CAR_MOST)) : rows.engineMost;
-  const moon = night ? moonOver(NIGHT.x * W, BAR_H + MOON.top, rail - chipsUp(engineMost) - MOON.top, MOON.r * H) : null;
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
   const bandTop = groundFoot;
   const flatcars = Math.max(0, Math.min(FLATCARS_MOST, Math.floor(input.flatcars)));
+  const wide = (art: string): number => {
+    const a = aspect(art);
+    return Number.isFinite(a) && a > 0 ? a : 1;
+  };
+  const lever = phoneLeverPlace(box.size);
+  const leverAt = leverPress(lever);
+  const leverAll = leverRows(lever);
+
+  // ---- the rail, and how large the train is there
+  const units = 1 + (flatcars + 1) * (CAR + COUPLING);
+  const engineAspect = wide(ART.engine);
+  /** Where a train with its rail at `y` ends: before the lever, whose rows are the narrower the higher they lie. */
+  const trainTo = (y: number): number => Math.min(W - SIDE, ...leverAll.filter((r) => r.y < y).map((r) => r.x - GAP));
+  // Under the moon the rail lies as low as the row of plates lets it. A long train on a small phone is higher up beside
+  // the lever, where it is as long as its chips need.
+  const lowest = groundFoot - PLATE_H - PLATE_UNDER;
+  const chipsNeed = (units * CHIP.least) / (CAR + COUPLING) + 1;
+  const nightRails = [lowest, ...leverAll.map((r) => r.y).filter((y) => y < lowest).sort((m, n) => n - m)];
+  const rail = night ? (nightRails.find((y) => trainTo(y) - SIDE >= chipsNeed) ?? nightRails.at(-1)!) : rows.rail;
+  /** How high the carriages' chips stand over the rail with the engine `Eh` high. */
+  const chipsUp = (Eh: number): number => CAR_MOST * Eh + CHIP.gap + CHIP.h;
+  const engineMost = night ? Math.min((trainTo(rail) - SIDE) / units / engineAspect, Math.max(NIGHT.engine, Math.min(rows.engineMost, (rail - chipsUp(0) - BAR_H - MOON.top - NIGHT.tall) / CAR_MOST))) : rows.engineMost;
+  const moon = night ? moonOver(NIGHT.x * W, BAR_H + MOON.top, rail - chipsUp(engineMost) - MOON.top, MOON.r * H) : null;
+
   // A foe ahead on the rail stands under the bar with what it means to do over its head.
   const usual = !column && input.foes.some((f) => f.place.at === "ahead") ? Math.min(rows.foeH, rail - BAR_H - 2 - INTENT_OVER) : rows.foeH;
   // One taller than usual is so as far as what it means to do still has its place between its head and the train.
   const underTrain = (alongFeet - rail - DROP_UNDER - (column ? INTENT_OVER : 1)) / usual;
   const foeH = (kind: string): number => usual * (!isRider(kind) ? (column ? Math.max(1, Math.min(stature(kind), underTrain)) : stature(kind)) : column ? 1 : Math.max(1, Math.min(RIDER, (rail - BAR_H - 2) / usual, underTrain)));
-  const wide = (art: string): number => {
-    const a = aspect(art);
-    return Number.isFinite(a) && a > 0 ? a : 1;
-  };
 
   // ---- the band: the tabs, and the lever in the corner; the gauge and the piles on the ground over it
   const band: Rect = { x: 0, y: bandY, w: W, h: tabH };
-  const lever = phoneLeverPlace(box.size);
-  const leverAt = leverPress(lever);
-  const leverAll = leverRows(lever);
   const done: Rect = { x: leverAt.x, y: bandY, w: leverAt.w, h: tabH };
   const prompt: Rect = { x: leverAt.x, y: bandY - GAP - TAP, w: leverAt.w, h: TAP };
   const placeOf = (p: FoePlace): FoePlace => (p.at === "aboard" && (p.flatcar < 1 || p.flatcar > flatcars) ? { at: "alongside" } : p);
   const foes = withComing(input.foes).map((f) => ({ ...f, place: placeOf(f.place), art: ART.foe(f.kind), h: moon !== null && inMoon(f.kind) ? MOON.tall * moon.r : foeH(f.kind) }));
   const ahead = foes.filter((f) => f.place.at === "ahead");
-  const past = column ? [] : ahead;
+  const past = column || night ? [] : ahead;
   /** The foes on the ground, left to right: those ahead first, then those alongside. */
   const ground = [...(column ? ahead : []), ...foes.filter((f) => f.place.at === "alongside" && !inMoon(f.kind))];
 
@@ -339,7 +351,6 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const rowFrom = night ? pilesEnd + PLATE_GAP : column && piles[2].y < rowY + PLATE_H + PLATE_GAP ? piles[2].x + piles[2].w + PLATE_GAP : SIDE;
 
   // ---- the foes ahead on the rail past the cowcatcher, on a low phone: the room they take
-  const units = 1 + (flatcars + 1) * (CAR + COUPLING);
   // The train keeps each car's chip a finger wide and apart: the foes ahead stand closer before it shortens further.
   const trainLeast = (units * (CHIP.least + 2)) / (CAR + COUPLING);
   const aheadW = past.map((f) => f.h * wide(f.art));
@@ -357,9 +368,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const trainFrom = past.length > 0 ? SIDE + aheadRoom + AHEAD_GAP : SIDE;
 
   // ---- the train: its largest size, then every vehicle shrunk by one share until the row fits
-  const engineAspect = wide(ART.engine);
   const most = engineMost * engineAspect;
-  const room = (night ? leverAt.x - GAP : W - SIDE) - trainFrom;
+  const room = (night ? trainTo(rail) : W - SIDE) - trainFrom;
   const El = Math.max(1, Math.min(most, room / units));
   const scale = El / most;
   const Eh = El / engineAspect;
@@ -492,7 +502,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const w = f.h * wide(f.art);
     if (moon !== null && inMoon(f.kind)) {
       const feet = { x: moon.x, y: moon.y + MOON.feet * moon.r };
-      const plate: Rect = { x: moon.x + moon.r + GAP, y: moon.y - PLATE_ROW / 2 + TAP / 2, w: FOE_PLATE.column, h: PLATE_H };
+      // Beside the middle of the moon; on the lowest phones higher, over the carriages' chips.
+      const plate: Rect = { x: moon.x + moon.r + GAP, y: Math.min(moon.y - PLATE_ROW / 2 + TAP / 2, rail - chipsUp(Eh) - PLATE_H - 1), w: FOE_PLATE.column, h: PLATE_H };
       return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate, row: true };
     }
     if (p.at === "aboard") {
@@ -581,7 +592,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const unplacedNow = unplaced(intents);
   const foeSpots: FoeSpot[] = placed.map((f) => {
     const { row: _row, ...spot } = f;
-    if (moon !== null) return { ...spot, intent: { x: f.plate.x + f.plate.w / 2, y: f.plate.y - pad - 1 } };
+    if (moon !== null) {
+      // Over his plate; on the lowest phones, where that is under the bar, past its end.
+      const over = { x: f.plate.x + f.plate.w / 2, y: f.plate.y - pad - 1 };
+      return { ...spot, intent: intentPress(over).y >= BAR_H ? over : { x: f.plate.x + f.plate.w + GAP + INTENT.w / 2, y: Math.max(BAR_H, f.plate.y) + pad + INTENT.h } };
+    }
     return { ...spot, intent: intents.get(f.uid) ?? at(f, f.feet.y - f.height - INTENT.gap) };
   });
   const gone = new Set(foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
