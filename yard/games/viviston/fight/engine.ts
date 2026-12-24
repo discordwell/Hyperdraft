@@ -582,7 +582,7 @@ export class Fight implements C {
     const lets = ids.filter((id) => holds(a, id)).map((id) => {
       const f = this.foe(id);
       const rib = f?.rib ?? this.thing(id)?.rib ?? (id.charCodeAt(0) === 119 ? ribOf(id) : null);
-      return { id, why, rib, caught: f !== undefined && (this.were?.has(f.id) === true || this.caught(f)), tame: f?.tame ?? false, last: false };
+      return { id, why, grip: why === "slip" ? 0 : this.power(a, id), rib, caught: f !== undefined && (this.were?.has(f.id) === true || this.caught(f)), tame: f?.tame ?? false, last: false };
     });
     if (lets.length === 0) return;
     for (const l of lets) this.detach(a, l.id);
@@ -599,6 +599,7 @@ export class Fight implements C {
     if (a.on === null && !s.letBy.includes(a.id)) {
       s.letBy = [...s.letBy, a.id];
       s.now.let++;
+      s.lets = (s.lets ?? 0) + 1;
     }
     for (const l of lets) {
       this.moment("letGo", a, l, undefined, "otherLetGo");
