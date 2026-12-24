@@ -4,13 +4,13 @@ import * as THREE from "three";
 import type { Stuff, V3 } from "./cove-stuff.ts";
 import { Heap, PI, TAU, cos, hypot, max, mix, sin, times } from "./cove-stuff.ts";
 
-const GILT = ["#e9a63c", "#d98f2c", "#f0b850", "#c97f28"] as const;
+const GILT = ["#f0a02e", "#e08a20", "#f7b545", "#d17c1e"] as const;
 
 /** A button with its rim, its hollow and its four holes: its middle, how it is turned, how large. */
-export function button(heap: Heap, at: V3, turn: V3, r: number, i = 0, fine = 26, glow = 0.05): void {
-  const was = heap.place.clone(), gilt: Stuff = { color: GILT[i % GILT.length]!, rough: 0.34, metal: 0.55, glow };
+export function button(heap: Heap, at: V3, turn: V3, r: number, i = 0, fine = 26, glow = 0.05, metal = 0.55): void {
+  const was = heap.place.clone(), gilt: Stuff = { color: GILT[i % GILT.length]!, rough: 0.34, metal, glow };
   heap.place = was.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn, "YXZ")), new THREE.Vector3(r, r, r)));
-  heap.turned(gilt, [[0, 0.02], [0.52, 0.02], [0.66, 0.06], [0.76, 0.15], [0.86, 0.19], [0.96, 0.15], [1, 0.05], [1, -0.06], [0.92, -0.14], [0, -0.14]], 0, 0, 0, fine);
+  heap.turned(gilt, [[0, 0.02], [0.58, 0.02], [0.7, 0.05], [0.78, 0.115], [0.86, 0.14], [0.95, 0.12], [1, 0.05], [1, -0.05], [0.94, -0.1], [0, -0.1]], 0, 0, 0, fine);
   // The holes lie on it as four dark rounds: nobody sees through them.
   for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) heap.turned({ color: "#3a1c0a", rough: 0.9 }, [[0, 0.028], [0.105, 0.028]], x * 0.24, 0, z * 0.24, 9).turned({ ...gilt, glow: glow * 0.5 }, [[0.105, 0.024], [0.125, 0.045], [0.15, 0.022]], x * 0.24, 0, z * 0.24, 9);
   heap.place = was;
