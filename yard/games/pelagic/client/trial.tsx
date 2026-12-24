@@ -96,7 +96,7 @@ export function opens(store: Store<Shape>, name: string): boolean {
   const f = fightOf(name.toLowerCase());
   const own = NAMES.find(([, x]) => x === f)?.[0];
   if (own === undefined || !store.openStart(own)) return false;
-  store.send({ kind: "act", key: wayIn(store.getSnapshot().obs!.run.map!.stops as readonly MapStop[]) });
+  store.send({ kind: "act", key: wayIn(store.getSnapshot().obs!.run.map!.stops) });
   return true;
 }
 
