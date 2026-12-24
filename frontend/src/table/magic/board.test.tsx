@@ -193,6 +193,20 @@ it('Magic: whom more than enough damage has hit has 0 left, and not less', async
   expect(document.querySelector('.ty-plate[data-of=seer] .ty-pt')!.textContent).toBe('3/0');
 });
 
+// The critic, 24 December 2026: "A dying creature gets tougher for 0.7 s: 1/2, then 1/4, then 1/0."
+it.each([
+  ['creature', card('Faerie Seer', { power: 1, toughness: 2 }), card('Faerie Seer', { power: 1, toughness: 2, damage: 4 }), '.ty-pt > b:last-of-type', '2'],
+  ['planeswalker', card('Faerie Seer', { types: ['Planeswalker'], loyalty: 3 } as Partial<Card>), card('Faerie Seer', { types: ['Planeswalker'], loyalty: 0 } as Partial<Card>), '.ty-loyalty', '3'],
+])('Magic: whom more than enough damage is on its way to has no more than it had: a %s', async (kind, seer, hit, css, stood) => {
+  const shows = (life: Card) => board({ active: 'you', ask: null, stack: [], you: side('p1', kind === 'creature' ? { creatures: ['seer'] } : { others: ['seer'] }), cards: { ...board().cards, seer: life } });
+  await sit('mtg', shows(seer), [], 'foe');
+  const seen = new Set<string>(), look = setInterval(() => { const said = document.querySelector(`.ty-plate[data-of=seer] ${css}`)?.textContent; if (said) seen.add(said); }, 10);
+  now = { ...now, last: 1, steps: [{ n: 1, by: 'foe', kind: 'resolve', label: 'Shock', source: 'gun', targets: ['seer'], placement: null, undoes: null, beats: [{ kind: 'blow', what: 'gun', to: ['seer'], at: null, by: 'foe', amount: 4, note: null, blows: [['gun', 'seer', 4]], falls: [] }], board: shows(hit) }] };
+  await waitFor(() => expect([...seen]).toContain('0'), { timeout: 6000 });
+  clearInterval(look);
+  expect([...seen]).toEqual([stood, '0']);
+});
+
 describe('the draft', () => {
   const seer = () => document.querySelector<HTMLElement>('[data-thing=seer]')!;
 
@@ -287,20 +301,26 @@ describe('the draft', () => {
   });
 
   it('a Vehicle that is crewed stands there once: what was foreseen of it goes when it comes', async () => {
-    const pick = { ...PASS, id: 'pick', kind: 'choose', label: 'Faerie Seer', targets: ['seer'] }, ask = { kind: 'choice', prompt: 'Crew: tap a creature', source: null, options: [], picked: [], most: 1 };
-    const copter = (types: string[]) => ({ ...board().cards, gun: card('Copter', { types, power: 3, toughness: 3 }) }), laid = board({ active: 'you', stack: [], ask, you: side('p1', { creatures: ['seer'], others: ['gun'] }), foe: side('p2'), cards: copter(['Artifact']) });
-    ahead = { ...laid, ask: null, you: side('p1', { creatures: ['seer', 'gun'] }), cards: copter(['Artifact', 'Creature']) };
-    await sit('draft', laid, [pick]);
-    const stands = () => [...document.querySelectorAll<HTMLElement>('.mx-row [data-thing=gun]')].map((e) => 'ghost' in e.dataset);
-    document.elementFromPoint = () => seer();
-    fireEvent(window, new PointerEvent('pointermove', { bubbles: true, clientX: 20, clientY: 20, pointerType: 'mouse', pointerId: 1 }));
-    await waitFor(() => expect(stands().sort()).toEqual([false, true]), { timeout: 4000 });
-    now = { ...page('draft', ahead, []), turn: 'foe', last: 1 };
-    now.steps = [{ ...now.steps[0], n: 1, by: 'you', kind: 'choose' }];
-    const at = { bubbles: true, cancelable: true, clientX: 20, clientY: 20, button: 0, pointerType: 'mouse', pointerId: 1 };
-    fireEvent(seer(), new PointerEvent('pointerdown', at));
-    fireEvent(window, new PointerEvent('pointerup', at));
-    await waitFor(() => expect(stands()).toEqual([false]), { timeout: 4000 });
+    const crew = { ...PASS, id: 'crew', kind: 'act', label: 'Copter: Crew', source: 'gun', placement: 'use:0' }, sent: string[] = [], had = fetch;
+    const copter = (types: string[]) => ({ ...board().cards, gun: card('Copter', { types, power: 3, toughness: 3 }) }), laid = board({ active: 'you', stack: [], ask: null, you: side('p1', { creatures: ['seer'], others: ['gun'] }), foe: side('p2'), cards: copter(['Artifact']) });
+    ahead = { ...laid, you: side('p1', { creatures: ['seer', 'gun'] }), cards: copter(['Artifact', 'Creature']) };
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/move$/.test(String(url))) {
+        sent.push(JSON.parse(String(init!.body)).move);
+        now = { ...page('draft', ahead, []), turn: 'foe', last: 1 };
+        now.steps = [{ ...now.steps[0], n: 1, by: 'you', kind: 'act', source: 'gun', label: 'Copter: Crew' }];
+      }
+      return had(url, init);
+    });
+    await sit('draft', laid, [crew]);
+    const stands = () => [...document.querySelectorAll<HTMLElement>('.mx-row [data-thing=gun]')].map((e) => 'ghost' in e.dataset).sort(), enter = () => fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    document.querySelector<HTMLElement>('[data-thing=gun]')!.focus();
+    enter();
+    await waitFor(() => expect(stands()).toEqual([false, true]), { timeout: 4000 });
+    enter();
+    await waitFor(() => expect(sent).toEqual(['crew']), { timeout: 4000 });
+    await waitFor(() => expect(document.querySelector('.mx-row [data-thing=gun][data-kind=creature], .mx-row .mx-unit[data-thing=gun]:not([data-ghost])')).not.toBeNull(), { timeout: 4000 });
+    expect(stands()).toEqual([false]);
   });
 
   it('tells a newcomer on the cloth what the pages say, asks for the first hand at its side, and does not tell it twice', async () => {

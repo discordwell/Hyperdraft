@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
+import { Here, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
 import { PRESS_MS, besideRead, dataset, lookOf, useReading } from './reading';
 import type { Board, Move } from './types';
@@ -36,8 +36,6 @@ const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
   return new Set(page.moves.flatMap((m) => (m.source !== null && m.source !== made?.source && can(m) ? [m.source] : [])));
 };
 
-/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
-const NEAR = { finger: 34, mouse: 14 };
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const STILL = 22; // px apart two touches still are one place
 const SLACK = 7; // px a finger or mouse may wander in a tap

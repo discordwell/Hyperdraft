@@ -645,7 +645,7 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
   if (!fight || !blows.length) return fight;
   const landed = blows.filter((h) => !flying.some(([by, to]) => by === h[0] && to === h[1]));
   const spent = new Set(landed.map(([by]) => by));
-  return { ...fight, result: fight.result && { ...fight.result, comes: undefined, maybe: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0, struck: true } : {}) })) };
+  return { ...fight, result: fight.result && { ...fight.result, comes: undefined, maybe: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) || (landed.length && !(l.most ?? l.through)) ? { through: 0, most: 0, struck: true } : {}) })) };
 }
 
 /** Who falls is not foreseen where nobody is asked (`useForetold`). */
