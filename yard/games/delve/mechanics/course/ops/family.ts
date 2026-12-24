@@ -39,7 +39,9 @@ const oneOf =
     typeof v === "string" && (xs as readonly string[]).includes(v);
 
 /** The cards a word names, as every card says them (2.4). A deal may turn the two about (deals.ts `passedDown`), so an op's words and its rider read its `at`. */
-export const REACHED: Readonly<Record<Where, string>> = { next: "the next card", right: "every card to the right" };
+export const REACHED: Readonly<Record<Where, string>> = { next: "the next card", right: "cards to its right" };
+/** What those cards do: "the next card gains a level", "cards to its right gain a level". */
+export const reachedDo = (at: Where, verb: string, rest: string): string => `${REACHED[at]} ${verb}${at === "next" ? "s" : ""} ${rest}`;
 
 /** Whether a thing on the course reaches block `at` by the word `where`: a rider's read of what work.ts `reach` names for a fire. */
 export const reachesBlock = (where: Where, thing: Pick<Built, "at" | "width">, at: number): boolean => thing.at >= 0 && (where === "next" ? at === thing.at + thing.width : at >= thing.at + thing.width);

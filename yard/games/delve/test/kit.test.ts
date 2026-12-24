@@ -179,8 +179,8 @@ describe("the keepers' things in the King's words", () => {
   });
 
   it("the King's moves and his rule say the things that take a part off them, by name, the bucket once for all his moves", () => {
-    const bucket = `mends ${KING.mends}`;
-    expect(FOES["stowe"]!.more!.filter((line) => /bucket/.test(line))).toEqual([`At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`]);
+    const bucket = `heals ${KING.mends}`;
+    expect(FOES["stowe"]!.more!.filter((line) => /bucket/.test(line))).toEqual([`At each of his moves he heals ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`]);
     expect(said("Blow")).toMatch(new RegExp(`^\\d+ damage twice \\([^)]+\\) and ${bucket}$`));
     // His first Call and his first Stand in the Dark are the opener's (2026-12-22): no blow and no Rise, and the blow the shield takes.
     expect(said("Call the Rows")).toBe(bucket);
