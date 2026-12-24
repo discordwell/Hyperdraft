@@ -49,7 +49,6 @@ function lifeStore(screen: string, mode: "run" | "guided" | "fixture" | null = "
     subscribe: (fn: () => void) => (subs.add(fn), () => void subs.delete(fn)),
     emit: () => subs.forEach((f) => f()),
     toTitle: () => void calls.push("toTitle"),
-    openNewRun: () => void calls.push("openNewRun"),
     continueRun: () => (calls.push("continueRun"), true),
   };
   return s satisfies LifeStore & { calls: string[] };

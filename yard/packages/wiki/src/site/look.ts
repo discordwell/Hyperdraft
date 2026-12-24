@@ -116,6 +116,7 @@ table.sortable tr:nth-child(even) td { background: ${faint(page.text, 5)}; }
 /* A card's face, as the game's own: its name on the card's ground, its picture whole, its cost and kind as it writes them. */
 .cf-bar { color: ${card.head}; padding-left: 10px; min-height: 0; }
 .cf-cost + .cf-title { padding-left: 30px; }
+.cf-plus { color: inherit; }
 .cf-art { aspect-ratio: ${look.shape.card}; border-width: 1px 0; border-radius: 0; }
 .cf-type { font: 13px/1.35 var(--mono); text-transform: none; letter-spacing: 0; padding: 6px 8px 0; }
 .cf-type::first-letter, .facts dd::first-letter { text-transform: uppercase; }

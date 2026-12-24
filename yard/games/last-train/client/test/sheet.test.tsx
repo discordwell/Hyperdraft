@@ -301,6 +301,27 @@ describe("the board beside her", () => {
 
 const flat = (xs: readonly LogEntry<LtEvent>[]): LtEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
+// Regression (a player's look, 2026-12-24): the lit part at the chart's foot, a part for each day, said nothing.
+describe("the days in the chart's margin", () => {
+  it("say what the bar says of the day, each part where it is drawn, and no phone draws them", () => {
+    for (const rows of ROWS)
+      for (const size of WINDOWS) {
+        const { markup, model } = redraw(storeOn(onChart(rows, { act: 1, seed: 14 })), size, size.form);
+        const days = tagsWith(markup, { "data-day": null });
+        const where = `${rows} taken, ${size.w} by ${size.h}`;
+        if (size.form === "phone") {
+          expect(days, where).toEqual([]);
+          continue;
+        }
+        const { day } = pageObs(model)!.inner.run;
+        expect(new Set(days.map((t) => attr(t, "data-tip"))), where).toEqual(new Set([`Day ${day} of ${days.length}`]));
+        // They lie side by side over the whole of the foot, from the right.
+        const parts = days.map(boxOf);
+        for (const [i, r] of parts.entries()) if (i > 0) expect(r.x + r.w, where).toBeCloseTo(parts[i - 1]!.x, 1);
+      }
+  });
+});
+
 describe("her run to a stop", () => {
   it("is told once, first of all, by a step that takes her to a stop, and by no other", () => {
     for (const { at, inner } of maps()) {

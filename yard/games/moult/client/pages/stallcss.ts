@@ -48,6 +48,8 @@ ${D} .m-lies:hover:not(:disabled) > .m-lies-on { translate: 0 ${u(-7)}; }
 .m-lies-says > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(24)}; line-height: 1; }
 .m-lies-says > .m-lies-gone { color: ${INK.umber}; font-weight: 600; }
 .m-stall .m-price { font-size: ${read(27)}; }
+/* What is missing stands past the label, on the wood of the shelf, where red is not to be read. */
+.m-lies-says .m-price > em { z-index: 2; margin-left: ${u(14)}; padding: ${u(4)} ${u(9)}; background: ${INK.vellum}; }
 
 .m-remove { display: flex; align-items: center; }
 .m-remove b { font-family: var(--font-display); font-weight: 700; }

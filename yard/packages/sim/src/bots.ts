@@ -6,6 +6,8 @@
 import type { Action, ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
 import { actionKey, caseDef, uncompared } from "@yard/core";
 import type { PublicModel } from "./model.ts";
+import { evaluate } from "./eval.ts";
+import { lossUnder } from "./loss.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
 import { isMove, nothingDone } from "./moves.ts";
 import { lookOn } from "./next-turn.ts";
@@ -188,9 +190,10 @@ export class SearchBot implements Bot {
     const next = followPlan(this.rest, this.game, sample);
     if (next !== null) return { key: legalFor(obs, next).key, steps: 0, search: null };
     const counter: SearchCounter = decisionCounter(this.params);
-    const result = searchTurn(this.game, sample, this.params, counter);
-    const { ahead } = this.params;
-    const chosen = ahead === undefined ? result.plans[0]! : lookOn(this.game, model, result, this.params, ahead, counter);
+    const params = lossUnder(this.params, (w) => evaluate(es, w));
+    const result = searchTurn(this.game, sample, params, counter);
+    const { ahead } = params;
+    const chosen = ahead === undefined ? result.plans[0]! : lookOn(this.game, model, result, params, ahead, counter);
     this.last = { plan: chosen, sample };
     const actions = planActions(chosen);
     // G1 looks again after every play; T2 keeps its plan.
@@ -201,7 +204,7 @@ export class SearchBot implements Bot {
   /** A scry that takes one card (core Choice `take`): the card whose turn searches best, and that turn's plan kept to play. */
   private take(obs: Observation, es: ReturnType<typeof simIn>): Decision {
     const counter: SearchCounter = decisionCounter(this.params);
-    const t = takeChoice(es, this.params, counter);
+    const t = takeChoice(es, lossUnder(this.params, (w) => evaluate(es, w)), counter);
     this.rest = [];
     // A player that looks one turn on searches again with the card in hand, so its lines are played on like any other.
     if (t.result !== null && !this.greedy && this.params.ahead === undefined) {

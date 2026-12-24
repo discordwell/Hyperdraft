@@ -1,10 +1,14 @@
-// The title before the game has come: the page's first script draws it by itself, from the save as the browser keeps it,
-// and keeps a press until the game can take it.
+// The title before the game has come: the page's first script draws it by itself, from what the browser keeps, and keeps a
+// press until the game can take it.
 
 import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
-import type { Past } from "../shared/session/past.ts";
-import type { Press, TitleRun } from "./TitlePage.tsx";
+import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY } from "../shared/session/keys.ts";
+import { recordsRuns, runlogAt } from "../shared/session/records.ts";
+import { firstPast } from "../shared/session/past.ts";
+import type { TitleRun } from "./starts.ts";
+import { givesUpOf, neverPlayed } from "./starts.ts";
+import type { Press, TitleFacts } from "./TitlePage.tsx";
 import { TitleStill, TitlePage } from "./TitlePage.tsx";
 
 /** The run a save holds, read without the game: what the title says of it, or null for none that reads so. */
@@ -19,13 +23,42 @@ export function savedRun(raw: string | null): TitleRun | null {
   }
 }
 
-export function Door(props: { readonly run: TitleRun | null; readonly past: Past; readonly press: (what: Press) => void }) {
+/** The title's facts as the browser's storage has them, for a page at `address`: what the game's own title will say of them (Title.tsx). */
+export function storedFacts(storage: Storage | null, address: URLSearchParams): Omit<TitleFacts, "press"> {
+  const read = (key: string): string | null => {
+    try {
+      return storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const saved = read(SAVE_KEY);
+  const run = savedRun(saved);
+  const past = firstPast(storage);
+  let kept: { readonly lessons?: unknown; readonly record?: unknown } = {};
+  try {
+    kept = (JSON.parse(read(SETTINGS_KEY) ?? "null") as typeof kept | null) ?? {};
+  } catch {
+    // Unreadable settings are the game's own (save.ts `readSettings`).
+  }
+  const difficulty = run?.hard === true ? "hard" : "regular";
+  return {
+    run,
+    past,
+    fresh: neverPlayed({ saved: saved !== null, past, lessons: typeof kept.lessons === "string" ? kept.lessons : "none" }),
+    givesUp: saved === null || (run !== null && run.over !== null) ? null : givesUpOf(run, run === null || address.has("hooks") ? null : { difficulty, ends: past.streaks[difficulty].now }),
+    records: recordsRuns(address) && runlogAt() !== null && kept.record !== false && read(PLAYER_KEY) === null,
+  };
+}
+
+export function Door(props: { readonly facts: Omit<TitleFacts, "press">; readonly press: (what: Press) => void }) {
   const fit = useFrame();
+  const { past } = props.facts;
   const [pressed, setPressed] = useState<Press | null>(null);
-  if (!fit.ok) return <AskLayer ask={fit.reason} over={false} past={props.past} />;
+  if (!fit.ok) return <AskLayer ask={fit.reason} over={false} past={past} />;
   return (
-    <DesignBox frame={fit.frame} ask={null} past={props.past}>
-      <TitlePage run={props.run} past={props.past} still behind={<TitleStill />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
+    <DesignBox frame={fit.frame} ask={null} past={past} open>
+      <TitlePage {...props.facts} still behind={<TitleStill />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
     </DesignBox>
   );
 }

@@ -9,6 +9,7 @@ import type { CSSProperties, FocusEvent, PointerEvent, ReactNode } from "react";
 import { useState } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useFrameNow } from "../shared/layout/phone.ts";
+import { PHONE_LIST } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -17,7 +18,9 @@ import { Sym } from "../shared/ui/Sym.tsx";
 export type Listed<F extends CardFaceView = CardFaceView> = { readonly id: string; readonly now: F; readonly up?: F | undefined; readonly n: number };
 
 /** How large a face of a list is drawn on the desk, against the hand's: the smallest words of any card are then read at 15 px and more. */
-export const LIST_K = 1.28;
+const LIST_K = 1.28;
+/** A list's faces: how large they are drawn, and the least their words are set at where the face does not see to it. */
+export const listFace = (phone: boolean): { readonly k: number; readonly floor: number | undefined } => (phone ? PHONE_LIST : { k: LIST_K, floor: undefined });
 
 /**
  * Equal cards once, in the list's order, each with all that it stands for. Two are equal where the game tells nothing

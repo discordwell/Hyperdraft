@@ -17,6 +17,7 @@ describe("the end-of-turn forecast", () => {
       lost: 0,
       foes: {},
       falls: false,
+      meter: null,
       landing: {
         steps: [
           { step: step("who_sent_you"), optional: false, adds: 1, after: 1 },

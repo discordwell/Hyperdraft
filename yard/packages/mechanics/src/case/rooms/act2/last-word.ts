@@ -5,7 +5,7 @@
 import type { ActionId, EncSim, EnemyId, EnemyState } from "@yard/core";
 import { enemyByUid, progressSteps, rouse } from "@yard/core";
 import { closeNow } from "../../steps.ts";
-import { roomOf } from "../rule.ts";
+import { roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** Who did it and the move he makes when you say so, and what it does (`shot`, and `talk` more a turn); the turn dinner is served, and what each of them does once it is. */
@@ -40,10 +40,8 @@ export const lastWordRule: RoomRule = {
   },
   observe: (es) => {
     const { dinner } = dataOf(es);
-    return es.enc.turn < dinner ? { left: { n: dinner - es.enc.turn, of: dinner - 1 } } : { short: "Dinner is served", sign: { off: true } };
+    const n = dinner - es.enc.turn;
+    return n > 0 ? { left: { n, of: dinner - 1, says: `${n === 1 ? "1 turn" : `${n} turns`} until dinner, this one counted` } } : { short: "Dinner is served", sign: { off: true } };
   },
-  narrate: (now) => {
-    const n = (now as { readonly left?: { readonly n: number } }).left?.n;
-    return n === undefined ? [] : [`${n === 1 ? "1 turn" : `${n} turns`} until dinner, this one counted.`];
-  },
+  narrate: saysLeft,
 };

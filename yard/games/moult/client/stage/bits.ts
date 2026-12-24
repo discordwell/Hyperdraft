@@ -250,13 +250,13 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "jar": {
-      // The jar itself, as it stood on her page: it turns over as it goes, and breaks where it lands.
+      // The jar itself, as it stood on her page, or the shell she shed: it turns over as it goes, and breaks where it lands.
       const go = b.to, of = b.of ?? "";
       if (go === undefined || !inBook(of)) return false;
-      const wide = b.size * 0.19;
+      const pic = of.startsWith("cast/") ? LEAVES[of] : undefined, [wide, slim] = pic === undefined ? [b.size * 0.19, 1] : [b.size * pic.tall, pic.w / pic.h];
       if (u < go.ms) {
         const k = u / go.ms, x = b.x + (go.x - b.x) * k, y = b.y + (go.y - b.y) * k - b.size * 0.3 * 4 * k * (1 - k), a = d * u * 0.02, c = Math.cos(a) * wide * 0.5, s = Math.sin(a) * wide * 0.5;
-        cut(out, of, [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([p, q]) => [x + p! * c - q! * s, y + p! * s + q! * c]), [0, 0, 1, 0, 1, 1, 0, 1], 1);
+        cut(out, of, [[-slim, -1], [slim, -1], [slim, 1], [-slim, 1]].flatMap(([p, q]) => [x + p! * c - q! * s, y + p! * s + q! * c]), [0, 0, 1, 0, 1, 1, 0, 1], 1);
         return true;
       }
       const v = u - go.ms, n = 6, small = wide * (1 - ease.in(part(v, 700, 1050)));
@@ -265,12 +265,12 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         const at = thrown(go.x, go.y, (rnd() - 0.5 - 0.15 * d) * 0.45, 0.15 + 0.45 * rnd(), floor - 8 + 22 * rnd(), (rnd() - 0.5) * 0.03, v), c = Math.cos(at.turn), s = Math.sin(at.turn);
         const [p, q] = [i, i + 1].map((j) => [0.5 + 0.48 * Math.cos((j / n) * Math.PI * 2), 0.52 + 0.46 * Math.sin((j / n) * Math.PI * 2)] as const) as [readonly [number, number], readonly [number, number]], mx = (0.5 + p[0] + q[0]) / 3, my = (0.52 + p[1] + q[1]) / 3;
         const corners = [[0.5, 0.52] as const, p, q];
-        cut(out, of, corners.flatMap(([m, o]) => [at.x + ((m - mx) * c - (o - my) * s) * small * 1.15, at.y + ((m - mx) * s + (o - my) * c) * small * 1.15]), corners.flat(), 1);
+        cut(out, of, corners.flatMap(([m, o]) => [at.x + ((m - mx) * slim * c - (o - my) * s) * small * 1.15, at.y + ((m - mx) * slim * s + (o - my) * c) * small * 1.15]), corners.flat(), 1);
       }
       return true;
     }
     case "cloud": {
-      // Burning Powder, as the book draws a cloud: round after round in one line of ink, flat within; it stands, and goes from its edge.
+      // Quicklime, as the book draws a cloud: round after round in one line of ink, flat within; it stands, and goes from its edge.
       const n = 11, wide = b.size * (0.13 + 0.05 * b.force), k = ease.out(part(u, 0, 110)), goes = part(u, 330, 640);
       if (goes >= 1) return false;
       const rounds = Array.from({ length: n }, (_, i) => {

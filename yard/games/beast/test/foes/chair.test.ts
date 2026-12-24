@@ -56,10 +56,10 @@ describe("the Office Chair", () => {
   });
 
   it("rolls before a card that sends its spare Fright somewhere, and it lands once", () => {
-    // Surprise!+ gives what is past a nerve to the thing furthest from its own, the monitor at the back.
+    // Surprise!+ gives what is past a nerve to the thing furthest from its own, the monitor at the back. Its Loud 1 rolls off the chair too.
     const row: readonly ThingPut[] = [{ key: "chair", fright: 7 }, { key: "monitor", fright: 20 }, "monitor"];
     const g = playIn(foeFight(row, [["surprise", 1]]), 0, 0);
-    expect([fright(g), g.signs]).toEqual([[8, 28, 1], [{ foe: g.things[0], kind: "rolls", on: { thing: g.things[1] }, n: 7 }]]);
+    expect([fright(g), g.signs]).toEqual([[8, 20 + 7 + 1 + 1, 1], [{ foe: g.things[0], kind: "rolls", on: { thing: g.things[1] }, n: 7 + 1 }]]);
     // Two chairs do not send it to and fro.
     expect(after([{ key: "chair", fright: 7 }, { key: "chair", fright: 8, in: true }, { key: "chair", fright: 7 }], [["surprise", 1]], 0)).toEqual([8, 8, 8]);
   });

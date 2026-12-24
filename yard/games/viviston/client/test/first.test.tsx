@@ -72,3 +72,12 @@ describe("her picture", () => {
     void she.whole!().then(() => { is = true; }); await new Promise((done) => setTimeout(done, 20)); expect(is).toBe(whole);
   });
 });
+
+// Regression (2026-12-24): after a run that was won the page opened with Continue, and lost it again as the script came.
+describe("the ways to begin before the script", () => {
+  it.each([["none", false, false], ["one that goes on", true, true], ["one that was won", "won", false]] as const)("have a run to continue: %s", (_, save, is) => {
+    const fit = boxOf({ w: 1728, h: 934 }, early.client.forms ?? [], undefined, true); if (!fit.ok) throw new Error(fit.reason);
+    const html = early.other.titleOf(early.client, { save, runs: save === "won" ? 5 : 0, streak: save === "won", device: null })(fit.box);
+    expect(/<button[^>]*data-control="continue"/.test(html)).toBe(is);
+  });
+});

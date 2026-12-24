@@ -85,6 +85,8 @@ export type GameTerms = {
   readonly unsaid?: readonly string[];
   /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page (`ownPage`). */
   readonly pages?: readonly OwnPage[];
+  /** What a rule's page is called, by the rule's id, where the id's last part ("course.fell") is no word a player reads. */
+  readonly ruleTitles?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -145,9 +147,23 @@ const isTerm = (x: CompiledTerm | NameItem): x is CompiledTerm => "id" in x;
  * is that term.
  */
 export function findTerms(c: CompiledTerms, text: string): readonly TermHit[] {
-  if (c.names.length === 0) return findHits(c.terms, text);
-  return findHits<CompiledTerm | NameItem>([...c.terms, ...c.names], text).filter((h): h is TermHit => isTerm(h.term));
+  let texts = read.get(c);
+  if (texts === undefined) read.set(c, (texts = new Map()));
+  let hits = texts.get(text);
+  if (hits === undefined) {
+    hits = c.names.length === 0 ? findHits(c.terms, text) : findHits<CompiledTerm | NameItem>([...c.terms, ...c.names], text).filter((h): h is TermHit => isTerm(h.term));
+    if (texts.size >= READ_MAX) texts.delete(texts.keys().next().value!);
+    texts.set(text, hits);
+  }
+  return hits;
 }
+
+/**
+ * The texts read so far, for a page that asks after the same few titles each time it is drawn: a text is looked through by
+ * some hundred patterns. Measured 2026-12-23: 5 to 18 ms of every play of a card. The oldest goes past `READ_MAX`.
+ */
+const read = new WeakMap<CompiledTerms, Map<string, readonly TermHit[]>>();
+const READ_MAX = 2000;
 
 /** The distinct terms `texts` use, in order of first use. */
 export function termsUsed(c: CompiledTerms, ...texts: readonly string[]): CompiledTerm[] {
