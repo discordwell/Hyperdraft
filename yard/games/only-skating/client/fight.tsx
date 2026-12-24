@@ -81,7 +81,7 @@ import { SignAnswers, goesOut } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, liveThings, wakes, wouldDo } from "./spot-board.tsx";
-import { PlaceSign, besideSign, costOf, saidOn, signFoot } from "./spot-sign.tsx";
+import { PlaceSign, besideSign, costOf, onSign, saidOn, signFoot } from "./spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
@@ -680,7 +680,7 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
 export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; readonly each?: ReadonlyMap<string, Would> }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const all = costsOf(turn, would, asked, { hp: o.run.hp, block: enc.block }, costOf(trick?.sign.marks ?? []));
+  const all = costsOf(turn, would, asked, { hp: o.run.hp, block: enc.block }, costOf((trick?.sign.marks ?? []).filter(onSign)));
   // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const costs = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const thing = trick === null ? null : (rowOf(trick.key)?.thing ?? null), them = enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp })), { lost, stops } = stopsOf(at.theirs ? null : turn, costs.blows);

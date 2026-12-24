@@ -399,7 +399,7 @@ describe("the run page's view of the act ahead", () => {
   });
 
   it("says of Lord Alabaster before his dome what he asks of a deck first", () => {
-    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind drops 25 on you unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
+    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind hits you for 25 unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
     for (const [key, asks] of Object.entries(first)) expect(spotSays(key, true)!.ahead.startsWith(`${asks} `), key).toBe(true);
     expect(tagsWith(renderState(client, ways, [1728, 934]), { "data-region": "at-the-dome" })[0]).toContain("data-tip-line=");
   });
