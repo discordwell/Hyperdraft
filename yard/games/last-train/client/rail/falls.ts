@@ -419,6 +419,9 @@ type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; f
 /** The page something lies on, as `goesBy` (land.ts) has it, and its right edge. */
 type Lies = { readonly rail: number; readonly height: number; readonly scale: number; readonly right: number };
 
+/** How far what she runs into goes before her cowcatcher until it bursts, `now` ms after she sets out for it. */
+const pushedBy = (u: Pick<Under, "room">, now: number): number => u.room * EASE.in(over(now, 0, RAMS_MS));
+
 const long = (art: PoseArt): number => Math.max(art.right - art.left, art.bottom - art.top);
 
 export class Falls {
@@ -494,6 +497,12 @@ export class Falls {
   /** Whether `who` goes by a way of his own and it is drawn here now. */
   has(who: FigureId): boolean {
     return this.under.some((u) => u.who === who);
+  }
+
+  /** How far her train has pushed `who` before it at `t`, px: what lands on it lands there. Null for one she doesn't run into. */
+  pushed(who: FigureId, t: number): number | null {
+    const u = this.under.find((x) => x.who === who && x.way.how === "run");
+    return u === undefined ? null : pushedBy(u, t - u.from);
   }
 
   /** Whether `who` falls from her train, with no car of his own under him. */
@@ -652,7 +661,7 @@ export class Falls {
       root.y = feet + g.rail - u.rail;
       const by = goesBy(Math.max(feet, g.rail), { rail: g.rail, height: g.view.height, scale: g.scale });
       const land = g.speed * by;
-      if (u.way.how === "run") u.ran = u.room * EASE.in(over(now, 0, RAMS_MS));
+      if (u.way.how === "run") u.ran = pushedBy(u, now);
       for (const p of u.way.parts) {
         const c = u.sprites.get(p.name)!;
         const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : gone * by * (u.quick ?? over(now, p.left[0], p.left[1] - p.left[0])));

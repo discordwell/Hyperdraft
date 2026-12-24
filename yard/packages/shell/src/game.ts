@@ -909,7 +909,7 @@ export type Beat =
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
-   * `on`: whose body it is seen to land on, its star there, where that is not whoever feels it: she runs into something.
+   * `on`: whose front it is seen to land on, its star there, where that is not whoever feels it: she runs into something.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
    * `light`: a scratch: whoever is struck stays in the drawing it is in, is knocked a little and does not flash, and the next cue comes sooner.

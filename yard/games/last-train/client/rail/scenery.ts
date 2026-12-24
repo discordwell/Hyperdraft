@@ -678,6 +678,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
     },
     carry(who) {
+      const pushed = falls.pushed(who, stage);
+      if (pushed !== null) return { ...STILL, dx: pushed, past: true };
       const f = scene?.figures.find((x) => x.id === who);
       return f === undefined ? null : carryOf(f);
     },
