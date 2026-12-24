@@ -3554,8 +3554,8 @@ export class Director {
       r.leaveAt = t0 + ms;
       return;
     }
-    if ((this.env.falls?.(who) ?? null) !== null && !stays && !boss) {
-      // It goes down as it does, and is gone when any other would be.
+    if ((this.env.falls?.(who) ?? null) !== null && !stays && (!boss || r.fellAt === null)) {
+      // It goes down as it does, and is gone when any other would be. A boss felled by a blow went down with that, and stands or lies as his own end leaves him.
       this.goDown(r, t);
       const down = (r.fellAt ?? t) + this.fallsIn(r), gone = Math.max(down + 120, (r.fellAt ?? t) + fallTimes(falls, boss, r.looks.goesAfter).gone);
       r.alpha.to(down, gone - down, 0, ease.in);

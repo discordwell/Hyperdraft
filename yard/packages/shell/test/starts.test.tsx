@@ -3,10 +3,12 @@
 // and the question a press asks first where it would give a saved run up.
 
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import { BoxContext } from "../src/app/box.ts";
-import { SURE_MS, givesUpQuestion, pressOn, underIt } from "../src/app/starts.ts";
+import { StartButton, useStarts } from "../src/app/Starts.tsx";
+import { REGULAR_UNDO, SURE_MS, givesUpQuestion, pressOn, underIt } from "../src/app/starts.ts";
 import type { Store } from "../src/app/store.ts";
 import { Title } from "../src/app/Title.tsx";
 import type { GameClient, GameShape, LessonBoard } from "../src/game.ts";
@@ -126,6 +128,34 @@ describe("a press that would give a saved run up", () => {
     const t = await title(storage);
     await t.press("new-regular");
     expect(t.screen()).toBe("game");
+  });
+});
+
+describe("a title that a game draws itself", () => {
+  /** Two buttons of its own, whose way out of the picture is over when `through` is called. */
+  function own(under?: false) {
+    const { store } = testStore({ storage: left(), game: taught }), out: (() => void)[] = [];
+    const Own = () => ((s) => createElement("div", null, createElement(StartButton, { way: s.regular }), createElement(StartButton, { way: s.hard })))(useStarts({ goes: (begin) => void out.push(begin), ...(under === undefined ? {} : { under }) }));
+    return { store, out, page: createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Own)) };
+  }
+
+  it("may have a way out of its own, once the question is answered: the run begins when that is over", async () => {
+    const t = own(), page = await mounted(t.page), screen = () => t.store.getSnapshot().shell.screen;
+    await page.point("data-control", "new-hard");
+    await page.click({ timeStamp: 1000 });
+    expect([t.out.length, screen()]).toEqual([0, "title"]);
+    await page.click({ timeStamp: 1000 + SURE_MS });
+    expect([t.out.length, screen()]).toEqual([1, "title"]);
+    await page.after(() => t.out[0]!());
+    expect([screen(), t.store.currentSession()?.runKept()?.difficulty]).toEqual(["game", "hard"]);
+  });
+
+  it("says how far UNDO goes under Regular, or, with no room there, as one points at it", () => {
+    const html = (under?: false) => /<button[^>]*new-regular"[^>]*>.*?<\/button>/s.exec(renderToStaticMarkup(own(under).page))![0], shown = (s: string) => s.replace(/<[^>]*>/gs, "");
+    expect(shown(html())).toContain(REGULAR_UNDO);
+    expect(html().split(REGULAR_UNDO), "said once").toHaveLength(2);
+    expect(shown(html(false))).not.toContain(REGULAR_UNDO);
+    expect(html(false)).toContain(`${REGULAR_UNDO}" data-control="new-regular"`);
   });
 });
 

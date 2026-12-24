@@ -281,9 +281,9 @@ export const BLOWS = {
     ends: "hands", at: 0.66, face: "cold",
     waits: { pose: { hips: { ahead: -0.03, down: 0.005, faces: 58 }, trunk: { bent: -9, turned: -10 }, head: { faces: 52, down: 4 }, front: foot(0), back: foot(0), hand: hand(-158, 0.56), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0, up: 0.004, tips: 6 }, grips: { hand: 0.2, other: 0 } }, open: 0, face: "cold" },
   },
-  /** The same hand held out, open, palm up, and what is wanted of whoever it is lies in it. */
+  /** The same hand held out, open, palm up, and what is wanted of whoever it is lies in it: it stays out as that goes over (`Beat.sends`), and a little further as it is there. */
   proffers: {
-    drawn: { hips: { ahead: -0.02, down: 0, faces: 60 }, trunk: { bent: -4, turned: -6 }, head: { faces: 36, down: 0 }, front: foot(0), back: foot(0), hand: hand(-70, 0.6), holds: 0, other: hand(-90, 0.9), rides: { ahead: -0.01, up: 0, tips: 3 } },
+    drawn: { hips: { ahead: 0, down: 0.005, faces: 46 }, trunk: { bent: 4, turned: 10 }, head: { faces: 32, down: 2 }, front: foot(0), back: foot(0), hand: hand(-36, 0.9), holds: 0, other: hand(-90, 0.9), rides: { ahead: -0.01, up: 0, tips: 3 } },
     lands: { hips: { ahead: 0.06, down: 0.01, faces: 34 }, trunk: { bent: 13, turned: 20 }, head: { faces: 26, down: 2 }, front: foot(0), back: foot(0), hand: hand(-14, 0.98), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0.02, up: 0, tips: -3 } },
     hangs: { trunk: { bent: -2 }, hand: { at: 4 } },
     ends: "hands", at: 0.5, face: "warm",

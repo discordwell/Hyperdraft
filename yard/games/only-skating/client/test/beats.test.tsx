@@ -24,7 +24,7 @@ import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
-import { liftsOf, volley } from "../blows.ts";
+import { HELD, liftsOf, volley } from "../blows.ts";
 import { BODIES, fallsFor, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, STRUCK, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
@@ -943,6 +943,16 @@ describe("the Last Park", () => {
     expect(at, "the velvet event").toBeDefined();
     expect(at!.beats).toEqual(expect.arrayContaining([{ beat: "pose", who: FIG.foe(v), pose: HANG_POSE, as: "hit" }, { beat: "hold", ms: HOLD.hang }]));
     expect(read(game, land.state).enc.enemies.find((e) => e.uid === v)!.hp).toBe(1);
+  });
+
+  // Regression (2026-12-24): held up by her collar at 1, she put her hand in her pocket and came over to shove Scuff as the others closed in.
+  it("leaves the boot to the next one after Velvet while she hangs at 1, and has what holds her reach out where only she is left", () => {
+    const boots = (s: GameState) => take(s, "endTurn:ride").laid.filter((c) => isMech(c, LINE, LINE_EV.rode) || isMech(c, LINE, LINE_EV.closedIn)).flatMap((c) => beatsOf([c], "attack"));
+    const up = park(5), hung = park(1), v = FIG.foe(foeUid(up, "velvet")), next = read(game, hung).enc.enemies.find((e) => e.enemy !== foe("velvet"))!;
+    expect(boots(up).map((b) => [b.who, b.with])).toEqual([[v, BOOT]]);
+    expect(boots(hung).map((b) => [b.who, b.with])).toEqual([[FIG.foe(next.uid), BOOT]]);
+    const alone = edit(game, hung, (es) => { es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("velvet")); });
+    expect(boots(alone)).toMatchObject([{ who: v, swing: "sweep", with: HELD, sends: "cord" }]);
   });
 
   it("stamps the gods' crack on Velvet hit at 1, holds for the Receiver, and takes her down into her shadow, never off the stage", () => {
