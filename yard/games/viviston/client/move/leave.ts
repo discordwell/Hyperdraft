@@ -76,7 +76,9 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
     if (k === 0 || from === "fight" || document.hidden) return;
     const { left, top, width } = lies(page), scale = width / page.offsetWidth;
     // The shell lets go of a button as the page turns: what was pressed on the title goes as it stood, and does not come up again on its way.
-    for (const el of page.querySelectorAll(".hf-start[data-down]")) el.setAttribute("data-taken", "");
+    // Pressed before the script was there it is known only on the page from then, which still lies over this one.
+    const kept = document.querySelector<HTMLElement>("[data-early] [data-kept-press]")?.dataset["control"];
+    for (const el of page.querySelectorAll<HTMLElement>(".hf-start")) if (el.matches("[data-down]") || (kept !== undefined && el.dataset["control"] === kept)) el.setAttribute("data-taken", "");
     armsGo(TURN.goes * k);
     queueMicrotask(() => {
       if (page.isConnected) return;

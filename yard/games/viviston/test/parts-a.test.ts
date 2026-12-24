@@ -293,12 +293,18 @@ describe("hug", () => {
     expect(end(end(one)).foes[0]?.pull).toBe(3);
     expect(end(press(board({ hand: ["hug"], foes: [{ hull: 20, pull: 2 }] }), "grab:a0:f1")).foes[0]?.pull).toBe(1);
   });
-  it("own: with no pull left it is caught without a hand, in front of nothing", () => {
-    const s = end(press(board({ hand: ["hug+own"], foes: [shoots(2, 5, 3)] }), "grab:a0:f1", "put:f1:2"));
-    const free = press(s, "drop:a0");
-    expect(free.foes[0]?.rib).toBe(null);
-    const later = end(end(end(free)));
-    expect(later.wounds.map((w) => w.n)).toEqual([0, 0, 0, 0, 0]);
+  it("own: with no pull left the ship breaks, however much hull it has, and its wreck is in that hand", () => {
+    const s = press(board({ hand: ["hug+own"], foes: [shoots(2, 5, 8), shoots(3, 5, 9)] }), "grab:a0:f1", "end");
+    expect(s.foes.map((f) => [f.id, f.hull, f.pull])).toEqual([["f1", 100, 3], ["f2", 100, 9]]);
+    const broke = end(s);
+    expect(broke.foes.map((f) => f.id)).toEqual(["f2"]);
+    expect(broke.things.find((x) => x.id === broke.arms.find((a) => a.id === "a0")?.on)?.kind).toBe("wreck");
+    // Alone, it was held caught for as long as she liked (asked for so, 2026-12-24).
+    expect(end(press(board({ hand: ["hug+own"], foes: [shoots(2, 5, 5)] }), "grab:a0:f1")).over).toBe("won");
+  });
+  it("own: Appeal, which has no hull, stays caught instead, and still lets out whoever is to come", () => {
+    const s = end(press(lay({ hand: ["hug+own:20", "palm"], foes: ["appeal", {}] }), "grab:a0:f1"));
+    expect([s.foes.map((f) => f.kind), s.foes[0]?.pull, (s.foes[0]?.kept ?? 0) > 100]).toEqual([["appeal", "post"], 0, true]);
   });
   it("metal: every shot of it is smaller by what was taken, this one and the next", () => {
     const one = end(press(board({ hand: ["hug+metal"], foes: [shoots(2, 9)] }), "grab:a0:f1"));
@@ -468,6 +474,7 @@ describe("a part that has grown both ways does what it does once, bent by both",
     expect([whip.foes[0]?.hull, whip.foes[0]?.pull]).toEqual([100 - 2 * Number(PARTS.whip.n.x) - 2, 4]);
     const hug = end(press(board({ hand: ["hug+both:3"], foes: [shoots(2, 9, 4)] }), "grab:a0:f1"));
     expect([hug.foes[0]?.pull, hug.wounds[2]?.n]).toEqual([1, 6]);
+    expect(end(hug).over).toBe("won");
   });
   it("Hold Still, Pouch, Hand-Me-Down", () => {
     const held = press(end(press(board({ hand: ["holdStill+both:3"], foes: [shoots(2, 5)] }), "grab:a0:f1"), 2), "drop:a0");

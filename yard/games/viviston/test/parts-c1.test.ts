@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { allowed, ask, type Board, board as lay, events, K, night, press as does, stowKey } from "./board.ts";
 import * as TAKEN from "../content/parts/taken.ts";
+import { resultOf } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State, ThingKind } from "../fight/types.ts";
 
@@ -614,6 +615,20 @@ describe("taken uncommons", () => {
     expect(inHand(s, "a0")).toMatchObject({ kind: "wreck", n: torn, of: "post" });
     expect(hulls(end(s))).toEqual([100 - torn]);
     expect(wound(end(s), 2)).toBe(3);
+  });
+  it("Shears: only a piece off a ship that nothing has hurt yet pays, however whole it looks", () => {
+    const pays = (s: State): number => resultOf(K, s).wrecks.length;
+    for (const way of ["", "+own", "+metal"]) {
+      const s = press(board({ hand: [`tinOpener${way}`, `tinOpener${way}`, "palm"], foes: [{ pull: 5 }, { hull: 50 }] }), "grab:a0:f1");
+      expect(pays(s), way).toBe(1);
+      expect(pays(press(s, "grab:a1:f1")), way).toBe(1);
+      expect(pays(press(s, "grab:a1:f2")), way).toBe(2);
+    }
+    // Hurt and mended is hurt.
+    const once = end(press(board({ hand: ["palm:1", "tinOpener"], foes: [{ pull: 5 }], turn: 1 }), "grab:a0:f1")), f = once.foes[0]!;
+    expect(f.hull).toBe(99);
+    const mended = { ...once, foes: [{ ...f, hull: f.max }], arms: [...once.arms, ...board({ hand: ["palm", "tinOpener"] }).arms.slice(1)] };
+    expect(pays(press(mended, "grab:a1:f1"))).toBe(0);
   });
   it("Tin Opener: broken by it, the foe leaves its one real wreck here, whoever held it", () => {
     const s = press(board({ hand: ["tinOpener", "greatArm"], foes: [{ hull: 5 }, {}] }), "grab:a1:f1", "grab:a0:f1");

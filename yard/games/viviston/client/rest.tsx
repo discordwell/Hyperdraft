@@ -30,6 +30,7 @@ import { goesOnWith } from "./needs.ts";
 import type { Props } from "./parts.tsx";
 import { isPhone } from "./parts.tsx";
 
+export { Wreck } from "./fight/wreck.tsx";
 export { Over } from "./her-page.tsx";
 export { comesNext, nearest, needsAt } from "../look/needs-behind.ts";
 
