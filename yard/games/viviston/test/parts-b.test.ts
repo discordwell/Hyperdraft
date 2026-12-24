@@ -2,6 +2,7 @@
 // through them, each to its end.
 
 import { describe, expect, it } from "vitest";
+import { mother } from "../content/parts/grown-common.ts";
 import * as GROWN from "../content/parts/grown.ts";
 import { keys } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
@@ -232,7 +233,7 @@ describe("Last Gasp", () => {
   });
   it("Deathbed Scene: every other hand at 1 counts as 10 as well, and lends a chain what stands on it", () => {
     expect(hull(night(board({ hand: ["lastGasp+own", "nip"], foes: [{}], on: { a0: "f1", a1: "f1" } })))).toBe(100 - 3 - 10);
-    expect(hull(night(board({ hand: ["mother:2", "lastGasp+own", "nip"], foes: [{}], on: { a0: "a2", a1: "f1", a2: "f1" } })))).toBe(100 - 3 - (10 + 2));
+    expect(hull(night(board({ hand: ["mother:2", "lastGasp+own", "nip"], foes: [{}], on: { a0: "a2", a1: "f1", a2: "f1" } })))).toBe(100 - 3 - (10 + mother.n["x"]! * 2));
     expect(hull(night(board({ hand: ["lastGasp+own", "nip"], foes: [{}], on: { a1: "f1" } })))).toBe(99);
   });
   it("Already Going beside a Deathbed Scene counts as 10, whichever of them came first", () => {

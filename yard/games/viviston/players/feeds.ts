@@ -22,7 +22,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   // Many hands, and letting go.
   bootScraper: ["coatHooks", "holdStill", "hug", "halfABridge"],
   coldHands: ["goodRiddance", "sorryGun", "ticklishBit", "whip"],
-  goodBoots: ["hatStand", "sling", "tinOpener", "pouch"],
+  goodBoots: ["ticklishBit", "sling", "itchyPalm", "goodRiddance"],
   looseOne: ["oneWithButtons", "pinkie", "milkTeeth", "goodSilver"],
   mother: ["hatStand", "goodBoots", "somebodysAnchor", "heaveHo"],
   politeCough: ["oneWithButtons", "goodSilver", "halfABridge", "pinkie"],
