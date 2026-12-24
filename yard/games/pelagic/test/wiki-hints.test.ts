@@ -185,12 +185,12 @@ const HELPED: Readonly<Record<string, Proof>> = {
   },
   "boss-1b": (hard) => {
     // Every strike of his own is met, and he is hurt: his pack goes at him alone.
-    const w = on({ ...hard, hunt: "boss-1b", floor: ["wreckfish^4", "rockfish^6", "sperm-whale"] });
+    const w = on({ ...hard, hunt: "boss-1b", floor: ["wreckfish^4", "rockfish^6", "grouper^6", "sperm-whale"] });
     expect(w.kin).toEqual(["kin-silky-1 2/2"]);
-    expect([bled(w, [["wreckfish", "g>h"], ["rockfish", "g>h2"], ["sperm-whale", "s"]]), w.dealt]).toEqual([0, 9 + 1 + 2]);
+    expect([bled(w, [["wreckfish", "g>h"], ["rockfish", "g>h2"], ["grouper", "g>h3"], ["sperm-whale", "s"]]), w.dealt]).toEqual([0, 9 + 1 + 2]);
     // Two of the pack by now, and each bites him.
     expect(w.kin).toHaveLength(2);
-    expect(hurts(w, [["wreckfish", "g>h"], ["rockfish", "g>h2"], ["sperm-whale", "s"]])).toBe(9 + 1 + 2 * 2);
+    expect(hurts(w, [["wreckfish", "g>h"], ["rockfish", "g>h2"], ["grouper", "g>h3"], ["sperm-whale", "s"]])).toBe(9 + 1 + 2 * 2);
     // Nobody guards and nobody strikes: the pack goes at Maren.
     const open = on({ ...hard, hunt: "boss-1b" });
     const his = sum(shown(open));
