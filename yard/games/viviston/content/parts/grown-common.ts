@@ -244,7 +244,7 @@ export const goodRiddance = part({
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: riddance(c, a, n) }) },
   on: { power: (c, a, n, g) => g + riddance(c, a, n) },
   own: {
-    name: "Kept Strength", grip: 2, text: "What it has gained when it grabs, it keeps after this turn, and tires from there.",
+    name: "Kept Strength", grip: 2, text: "When it grabs, it keeps the grip it has gained.",
     on: {
       grab: (c, a, n) => {
         c.grip(a, riddance(c, a, n));
@@ -388,7 +388,7 @@ export const mother = part({
   text: "Put it on a hand that holds something: that hand has {x:times} the grip of every hand in the chain as well, and this one tires instead.", gives: "hand",
   job: "a chain of hands grips as one",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g + n.x * hung(c, b) : g) },
-  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, a, n, g, b) => (b.id !== a.id ? g + n.x * hung(c, b) : g) } },
+  own: { name: "Long Artery", grip: 4, text: "Every other hand that is held by one gets the grip of its chain, too.", gives: "anywhere", on: { lend: (c, a, n, g, b) => (b.id !== a.id ? g + n.x * hung(c, b) : g) } },
   metal: {
     name: "Lasting Strength", grip: 4, text: "When it lets go, that hand keeps the grip it had, once a fight.",
     on: {
