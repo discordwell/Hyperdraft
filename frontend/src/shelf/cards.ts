@@ -23,7 +23,7 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Point at any sign to read what it means', at: '2026-12-24T00:23:53Z' } },
+    news: { said: 'A charm is no longer fed by mistake', at: '2026-12-24T02:07:44Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Press the two arrows to retreat', at: '2026-12-24T01:53:29Z' } },
