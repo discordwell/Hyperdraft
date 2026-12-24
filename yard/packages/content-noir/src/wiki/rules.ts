@@ -95,7 +95,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   62: "An enemy stops advancing a meter when it is defeated.",
   63: "Some intents add a Junk card to your discard pile or to the top of your draw pile.",
   154: "**Incoming** is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, in all, after your Block absorbs what it can as each hit lands.",
-  155: "An intent shows its action as a glyph and a number; an arrival shows who and how many. An action that would do nothing if you end your turn now, such as one whose enemy will not live to act, shows its glyph dashed with 0.",
+  155: "An intent shows its action as a glyph and a number; an arrival shows who and how many. One who does nothing if you end your turn now, whatever the reason, shows a pause.",
   176: "**Waves:** a case's enemies come in waves. The first is on the board from turn 1. Each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.",
   177: "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before, and first acts in that turn's enemy turn. A wave due on an earlier wave's turn comes the turn after.",
   178: "A wave due on \"turn N or N+1\" comes in on either at even odds, by a coin tossed as the intents of turn N−1 are shown.",
