@@ -29,6 +29,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
+| A page that threw says so and goes on in the run by one press | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |
 | Nine sounds and a track in a game with none of its own | `audio` | [sound.md](sound.md) |
 | A figure that makes a move of its own | `animate` and `plays` on the stage's cast | [moves.md](moves.md) |
