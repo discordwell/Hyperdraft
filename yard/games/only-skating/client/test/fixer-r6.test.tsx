@@ -30,7 +30,8 @@ import { afterLine, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
-import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
+import { beatenOf, wonOf } from "../diary.ts";
+import { bibleScene } from "../slice.tsx";
 import { bossFoe } from "../stop-figure.tsx";
 import { FightWon, lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
@@ -112,7 +113,7 @@ describe("who stands at the first parts (looker-rules 4)", () => {
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
     const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
     const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
-    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "min-width");
+    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "width");
     for (const p of people) expect(px(p, "top") + px(p, "height") <= over || px(p, "left") + px(p, "width") <= before, p).toBe(true);
   });
 });
@@ -276,7 +277,7 @@ describe("a boss beaten", () => {
 
   // 2026-12-23: Suet and Lord Alabaster come in behind their own people, and the page looked for a boss in the first room alone.
   it("is found whichever room it came in with", () => {
-    const beaten = (key: "a1-boss" | "a2-boss" | "a3-boss") => beatenOf({ before: { screen: { view: "encounter", case: { id: fight(key) } } }, after: { screen: { view: "reward" } } }, {});
+    const beaten = (key: "a1-boss" | "a2-boss" | "a3-boss") => beatenOf({ before: { screen: { view: "encounter", case: { id: fight(key) } } }, after: { screen: { view: "reward" } } }, { beaten: null });
     expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
   });
 

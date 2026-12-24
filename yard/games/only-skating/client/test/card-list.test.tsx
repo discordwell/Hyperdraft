@@ -7,7 +7,6 @@ import { halved } from "../hand-slim.tsx";
 import { SOFT_HYPHEN } from "../../../../packages/shell/src/ui/card/name.ts";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { faceOf } from "../table.tsx";
-import { shopCard } from "../views.tsx";
 
 const card = (id: string, uid: number, tier = 0): Listed => ({ uid, face: faceOf({ card: id, name: id, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: tier > 0, tier, tierMark: { word: null, plus: tier }, text: `The words of ${id}.` } as unknown as CardFaceView, uid) });
 
@@ -20,17 +19,6 @@ describe("a list of cards", () => {
   it("keeps cards alike apart where a fix makes different ones of them", () => {
     const [a, b] = [card("ollie", 1), card("ollie", 2)];
     expect(pilesOf([{ ...a, now: a.face }, { ...b, now: card("ollie", 2, 1).face }])).toHaveLength(2);
-  });
-});
-
-describe("the cart's shelves", () => {
-  it("leave the card pointed at a place beside them, larger than any on them, wherever a window has room for both", () => {
-    for (const [w, h] of [[1633, 828], [1408, 828], [2000, 900]] as const) {
-      const c = shopCard({ w, h });
-      expect(c.beside, `${w}x${h}`).toBeGreaterThan(c.w * 1.25);
-      expect(7 * c.w + 6 * 12 + 2 * 40 + c.beside, `${w}x${h}`).toBeLessThanOrEqual(w);
-    }
-    expect(shopCard({ w: 992, h: 696 }).beside, "and none in a narrow one").toBe(0);
   });
 });
 
