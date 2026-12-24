@@ -55,6 +55,9 @@ const whoseIs = (el: Element): string | null => {
   return null;
 };
 
+/** The stop of the run's map it is, or stands on. */
+const stopOf = (el: Element): string | null => el.closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null;
+
 /** What one reads on it as it stands there: the words that are drawn, each part's apart from the next one's. */
 function readOn(el: Element): string {
   const words: string[] = [], walk = (at: Element): void =>
@@ -148,6 +151,8 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
         const who = ownerOf(parts);
         if (main.to !== raw.to || (who !== null && raw.who !== null && who !== raw.who)) return false;
         if (main.el.contains(raw.el) || raw.el.contains(main.el)) return true;
+        // Two stops of one kind may stand close on a map, and each is a stop of its own.
+        if (stopOf(main.el) !== stopOf(raw.el)) return false;
         return raw.card === null && main.card === null && together(main.r, raw.r, near(raw)) && (area(raw.r) < area(main.r) / 2 || Math.abs(mid(main.r) - mid(raw.r)) < 0.15 * main.r.width);
       })
       .sort((a, b) => Math.abs(mid(a.main.r) - mid(raw.r)) - Math.abs(mid(b.main.r) - mid(raw.r)))[0];

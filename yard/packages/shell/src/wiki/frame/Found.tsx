@@ -36,7 +36,9 @@ export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySe
   const told = (to: string): boolean => !untold(w.at.get(to), at);
   // An answer about what is still ahead waits with it.
   const open = (to: string): boolean => shutBy(w.at.get(to)?.it, at, opened, to) === null;
-  const hits = found.hits.filter((h) => told(h.doc.to)).map((h) => (h.exact || open(h.doc.to) ? h : { ...h, sum: h.sum * AHEAD })).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
+  // A word that names a stop leads to the stop: where both answer the line, the stop does.
+  const both = new Set(found.hits.map((h) => h.doc.to)), twice = (to: string): boolean => both.has(w.stopTells.get(to) ?? "");
+  const hits = found.hits.filter((h) => told(h.doc.to) && !twice(h.doc.to)).map((h) => (h.exact || open(h.doc.to) ? h : { ...h, sum: h.sum * AHEAD })).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
   const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => open(a.ask.on)) });
   const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: shown.asks.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
   const rest = shown.groups.map((g): Part => ({
