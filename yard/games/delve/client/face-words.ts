@@ -31,7 +31,7 @@ export function wordsNow(c: Stands): FaceWords {
   // A card that digs instead of hitting says that alone, and the hit of a time that finds the seam empty after it. Regression (a stranger, 2026-12-23): a Pick laid on the ore still said "Hit 5".
   if (c.dug > 0 && data.digs !== undefined) {
     const dig = digFace(c.name, data, c.dug, c.tier, c.t, c.own);
-    return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hits(c.dealt, { first: "", rest: [] })}.`, ...dig.rest] };
+    return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hitsSay(c.dealt)}.`, ...dig.rest] };
   }
   const said = standing(data, c), { first } = said;
   // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Throw Ore with too little ore).
@@ -64,9 +64,13 @@ function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
 const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);
 /** Of some hits, those on the foe, or the piece of one, that takes the most of them. */
 const mostOf = (dealt: readonly Struck[]): readonly Struck[] => byStruck(dealt).reduce((a, b) => (sum(b) > sum(a) ? b : a), []);
-/** Hits by themselves, on the one that takes the most of them: "12", "5\u00d73", what they come to where they differ, and "0" for none. */
+/**
+ * Hits by themselves, each go's on the one that takes the most of that go: "12", "5\u00d73", what they come to where they differ, and "0"
+ * for none. Regression (a run by mouse, 2026-12-24): a Mattock said "Hit 50\u00d72" by Elbow Grease, whose three hits felled one
+ * foe with two and went on to the next.
+ */
 export function hitsSay(dealt: readonly Struck[]): string {
-  const most = mostOf(dealt), n = most[0]?.amount ?? 0;
+  const most = [...new Set(dealt.map((d) => d.fire))].flatMap((k) => mostOf(dealt.filter((d) => d.fire === k))), n = most[0]?.amount ?? 0;
   return most.length < 2 || most.some((d) => d.amount !== n) ? `${sum(most)}` : `${n}\u00d7${most.length}`;
 }
 

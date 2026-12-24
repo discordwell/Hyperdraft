@@ -2407,6 +2407,9 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: H
 /** Whether a hand card may be laid anywhere on this turn's course. */
 export const laysAnywhere = (turn: CourseTurn | null, uid: number): boolean => turn?.spots[uid]?.some((s) => "key" in s) === true;
 
+/** Whether a hand card is of use on this turn's course: some block takes it, or it works from the hand and is never laid (Elbow Grease). */
+export const playsNow = (turn: CourseTurn | null, uid: number, data: CourseCardData | null): boolean => data?.unlaid === true || laysAnywhere(turn, uid);
+
 /**
  * Why a hand card can be laid on no block this turn, in the course's words ("Rubble is never laid"), or null when some
  * block takes it. A press on such a card says this and picks nothing up (T7 r2 fixer, 2026-12-09, looker-first-timer F7:

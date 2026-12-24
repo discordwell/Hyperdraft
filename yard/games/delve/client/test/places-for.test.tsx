@@ -110,6 +110,39 @@ describe("One Last Job in the air", () => {
   });
 });
 
+describe("what a run by mouse found (2026-12-24)", () => {
+  // Regression: over the thing it was held on stood "\u00d75" alone, and its sum only over the others.
+  it("the thing the job is held over says its sum as the others do", () => {
+    const { s, hand: [job] } = turn([{ stands: "standing" }, { stands: "cairn" }, "pick"], ["lastjob"]);
+    for (const form of ["desk", "phone"] as const) expect(all(page(s, form, job!, 0), "data-gains"), form).toEqual([0, 1]);
+  });
+
+  // Regression: a Cairn with the job on it lost its own number, though it gave the most of all.
+  it("a Cairn with the job on it says what it gives", () => {
+    const { s, hand: [job] } = turn([{ stands: "cairn" }, "pick"], ["lastjob"]);
+    const o = engine.observe(go(s, KEY.lay(job!, 0))), [cairn] = o.turn!.lifts;
+    expect(cairn!.n).toBe(3);
+    for (const form of ["desk", "phone"] as const) expect(all(page(go(s, KEY.lay(job!, 0)), form, null), "data-gives"), form).toEqual([cairn!.by]);
+  });
+
+  // Regression: the Cairn before Both Hands said what all its goes gave it, and only the first came before its hit.
+  it("a card that has gone counts no level it is given after", () => {
+    const { s, hand: [both] } = turn([{ stands: "cairn" }, null, { stands: "cairn" }, "pick"], ["bothhands"]);
+    const { lifts, row, fires } = ((o) => ({ ...o.turn!, row: o.row }))(engine.observe(go(s, KEY.lay(both!, 1))));
+    const pick = row.find((l) => l.at === 3)!.uid;
+    expect([lifts.filter((l) => l.to === both).map((l) => l.n), lifts.filter((l) => l.to === pick).reduce((a, l) => a + l.n, 0)]).toEqual([[1], 4]);
+    expect(fires.find((f) => f.uid === both)!.tier).toBe(2);
+  });
+
+  // Regression: "Hit 50\u00d72" by Elbow Grease, whose three hits felled one foe with two and went on to the next.
+  it("Elbow Grease says all its hits, whoever they fall on", () => {
+    const f = foeFight([{ key: "tender2", hp: 8, full: 60 }, { key: "tender2", hp: 60, full: 60 }], [null, null, null, null, null, { kind: "pick", tier: 1 }, { kind: "grease", tier: 3 }], { len: LEN, meadow: true });
+    const [pick, grease] = [Number(f.uids[5]), Number(f.uids[6])], o = engine.observe(go({ inner: f.s, row: [] }, KEY.lay(pick, 5)));
+    expect(new Set(o.turn!.dealt[pick]!.map((d) => d.foe)).size).toBe(2);
+    expect([rowFace(o, pick)!.face.text, handChips(o.turn!.left, grease)[0]!.mark]).toEqual(["Hit 5\u00d73.", "5\u00d73"]);
+  });
+});
+
 describe("Both Hands in the air", () => {
   it("has a free block between two of the same card marked strongest and the two thinner, those that stand too", () => {
     for (const twin of ["pick", { stands: "cairn" }] as const) {
@@ -150,6 +183,20 @@ describe("Elbow Grease in the hand", () => {
         const html = page(s, form, null);
         expect([all(html, "data-lifted"), all(html, "data-will-fire")], form).toEqual([[digger], [1]]);
       }
+    }
+  });
+
+  // As asked, 2026-12-24: a card one cannot play now is pale in the hand, and this one never is, for it works from there.
+  it("is never pale in the hand, where a card is that no block takes now", () => {
+    const pales = (row: Row, form: "desk" | "phone") => {
+      const { s, hand: [job, grease, pick] } = turn(row, ["lastjob", "grease", "pick"]), html = page(s, form, null);
+      const parts = html.split('data-hand-card="').slice(1);
+      expect(parts).toHaveLength(3);
+      return parts.filter((x) => x.includes("data-pale")).map((x) => [job, grease, pick].indexOf(parseInt(x, 10)));
+    };
+    for (const form of ["desk", "phone"] as const) {
+      expect(pales([], form), `${form}: nothing stands`).toEqual([0]);
+      expect(pales([{ stands: "cairn" }], form), `${form}: a Cairn stands`).toEqual([]);
     }
   });
 
