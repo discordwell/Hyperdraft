@@ -72,7 +72,7 @@ import { CardArrow } from "./arrow.tsx";
 import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, endsThen, endShown, leftBy, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, endsThen, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
@@ -1781,15 +1781,18 @@ const asItComesBack = (f: BeastFace, then: TakenBack | undefined): BeastFace =>
 /**
  * Where what a figure loses and gains is born (the shell's effects): over its chest, and up from there. At its plate his
  * was born under the bonus at his feet (2026-12-22), and a thing's stood on the plate's edge, white on its paper (2026-12-23).
- * As tall as a plate, or the shell keeps a heavy blow's number small. A thing's stamps come down on its head, clear of them.
+ * As tall as a plate, or the shell keeps a heavy blow's number small. A thing's stamps come down on its head, clear of them,
+ * and smaller on a small one, whose next move stands right over it. Regression (filmed on a phone, 2026-12-23): Cornered
+ * stood on the signs over five heads for 0.4 s.
  */
 export function NumbersOf(props: { readonly figure: string; readonly box: Rect }) {
   const b = props.box, chest: CSSProperties = { position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: Math.min(64, b.h / 2), pointerEvents: "none" };
   if (props.figure === HERO) return <span data-numbers-of={HERO} data-lands-on={HERO} aria-hidden="true" style={chest} />;
+  const mark = Math.min(STAMPS, b.h * 0.15), stamp = stampOn(mark);
   return (
     <>
       <span data-lands-on={props.figure} aria-hidden="true" style={chest} />
-      <span data-numbers-of={props.figure} aria-hidden="true" style={{ ...chest, top: b.y + b.h * 0.12 + STAMPS / 2 + 6, height: STAMPS }} />
+      <span data-numbers-of={props.figure} aria-hidden="true" style={{ ...chest, top: b.y + Math.max(2, b.h * 0.12 - 29) + stamp.size + stamp.over, height: mark }} />
     </>
   );
 }

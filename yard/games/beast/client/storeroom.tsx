@@ -10,7 +10,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { LockerForm } from "./in-locker.ts";
-import { TAKE, inLocker } from "./in-locker.ts";
+import { TAKE_H, inLocker } from "./in-locker.ts";
 import { Lockers, lockersInside } from "./low-security.tsx";
 import { lineH } from "./phone/rect.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
@@ -32,9 +32,9 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const take = useTip(keepWords(t), { page: trophyPage(t.relic) });
   const read = useTip({ title: t.name, line: t.text }, { focusable: false });
   const button = { actionKey: t.k, tip: take, control: `take-${t.relic}`, moveOn: "relic" } as const;
-  const takes = <span className="display" style={{ display: "grid", placeItems: "center", height: TAKE[form].h, ...MAIN_FACE, boxSizing: "border-box", fontSize: form === "desk" ? 22 : 20 }}>TAKE</span>;
+  const takes = <span className="display" style={{ display: "grid", placeItems: "center", height: TAKE_H[form], ...MAIN_FACE, boxSizing: "border-box", fontSize: form === "desk" ? 22 : 20 }}>TAKE</span>;
   const name = (
-    <span className="display" data-trophy-name="" style={{ fontSize: at.name, letterSpacing: `${at.track}em`, lineHeight: `${lineH(at.name)}px`, ...(form === "phone" ? { flex: 1, textAlign: "left" } : {}) }}>
+    <span className="display" data-trophy-name="" style={{ fontSize: at.name, letterSpacing: `${at.track}em`, lineHeight: `${lineH(at.name)}px` }}>
       {t.name}
     </span>
   );
@@ -50,29 +50,31 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: GLASS, color: PALETTE.paper, textAlign: "center" };
+  const inside = (
+    <>
+      {picture}
+      <span data-its-tag="" style={tag}>
+        {name}
+        {words}
+        {form === "desk" ? (
+          takes
+        ) : (
+          <ActionButton {...button} style={BARE}>
+            {takes}
+          </ActionButton>
+        )}
+      </span>
+    </>
+  );
   if (form === "desk")
     return (
       <ActionButton {...button} style={{ ...BARE, ...box }} attrs={{ "data-offer": `relic/${t.relic}` }}>
-        {picture}
-        <span data-its-tag="" style={tag}>
-          {name}
-          {words}
-          {takes}
-        </span>
+        {inside}
       </ActionButton>
     );
   return (
     <div {...read} {...thingAttr(trophyPage(t.relic))} data-offer={`relic/${t.relic}`} style={box}>
-      {picture}
-      <span data-its-tag="" style={tag}>
-        <span style={{ flex: "none", height: at.head, display: "flex", alignItems: "center", gap: at.pad }}>
-          {name}
-          <ActionButton {...button} style={{ ...BARE, flex: "none", width: TAKE.phone.w, minHeight: TAKE.phone.h }}>
-            {takes}
-          </ActionButton>
-        </span>
-        {words}
-      </span>
+      {inside}
     </div>
   );
 }
