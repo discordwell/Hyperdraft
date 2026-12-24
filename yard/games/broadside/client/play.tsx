@@ -139,13 +139,21 @@ export function Game(props: ViewProps<Shape>) {
       doc.write(HTML);
       doc.close();
       win.host = { ...host, steel: steelUrl };
-      const script = doc.createElement("script");
-      script.src = pageUrl;
-      // Whoever pressed before its script was there is heard as well: that press does not come again.
-      script.addEventListener("load", () => {
-        if (early.current || navigator.userActivation?.hasBeenActive) pageNow()?.wakes();
-      });
-      doc.body.append(script);
+      const bring = (url: URL): void => {
+        const script = doc.createElement("script");
+        script.src = url.href;
+        // Whoever pressed before its script was there is heard as well: that press does not come again.
+        script.addEventListener("load", () => {
+          if (early.current || navigator.userActivation?.hasBeenActive) pageNow()?.wakes();
+        });
+        // The game's files may lie at another address than the page. Where that one does not give it, it comes from beside the page.
+        if (url.origin !== location.origin) {
+          script.crossOrigin = "anonymous";
+          script.addEventListener("error", () => bring(new URL(`./assets/${url.pathname.split("/").pop()}`, document.baseURI)));
+        }
+        doc.body.append(script);
+      };
+      bring(new URL(pageUrl, document.baseURI));
       setPage(win);
     });
     return () => {
