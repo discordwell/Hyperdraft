@@ -270,7 +270,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const out = beats.filter((b) => b.kind === 'ko').map((b) => was(b.on)?.name).filter(Boolean);
   const falls = out.length ? `${counted(out as string[]).replace(/, ([^,]*)$/, ' and $1')} ${out.length > 1 ? 'are' : 'is'} Knocked Out` : '', andFalls = falls && `, and ${falls}`;
   const lay = before.ask?.lay;
-  if (lay && step.targets.length && /^(part|pick)$/.test(step.kind)) {
+  if (lay && !lay.of && step.targets.length && /^(part|pick)$/.test(step.kind)) {
     if (lay.energy) return `attaches ${lay.energy} Energy to ${at}`;
     if (step.kind === 'part') return ''; // told with the last of them
     const put = { ...lay.put };
@@ -320,6 +320,17 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'end': return 'ends the turn';
     default: return step.label;
   }
+}
+
+/** An Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
+function moves(all: Move[], board: PokemonBoard): Move[] {
+  const own = new Set(all.flatMap((m) => (m.kind === 'energy' && !m.why_not ? [m.source] : []))), said = new Set<string>();
+  return all.concat(all.flatMap((m) => {
+    const card = m.kind === 'ability' && !m.why_not ? board.cards[m.source!.split(':')[0]]?.attaches : null, way = `${card} ${m.targets[0]}`;
+    if (!card || own.has(card) || said.has(way)) return []; // two that have it do the same
+    said.add(way);
+    return [{ ...m, source: card }];
+  }));
 }
 
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
@@ -395,12 +406,13 @@ export default defineGame<PokemonBoard>({
   // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it. And who is laid down as the match
   // begins comes out of the hand: a click lifts it and does not play it (the owner's rule for every card in a hand; critic-12, 2026-12-24).
   atOnce: (move, { ask, phase }, touch) => !touch && phase !== 'setup' && ask?.final?.includes(move.id.split('|')[1]) === false,
+  moves,
   lays,
   brings,
   between,
   pickWord,
   // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
-  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),
+  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';

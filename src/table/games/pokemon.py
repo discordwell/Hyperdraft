@@ -166,17 +166,63 @@ def gives(g: Game, me: int) -> dict[str, int]:
     return dict([next(iter(each.items()))]) if len(each) > 1 and g.alike(tuple(each)) else each
 
 
-def laid(a: C.Ask) -> Optional[dict[str, Any]]:
-    """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
-    ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
-    page may lay them all out and then answer."""
+def laid(g: Game, a: C.Ask) -> Optional[dict[str, Any]]:
+    """A question that comes again until several things are named, which a page may gather first and then answer in one go.
+
+    ``many`` are due. Damage counters of ``each`` and an ``energy`` are laid down, any number on one Pokémon; ``put`` is where the
+    counters of this attack lie. Else ``of`` lists what can be taken, by the option that stands for it: cards alike are one option,
+    and the next of them is asked for once the first is taken. At least ``least`` must be. ``harm`` is what an attack does to their
+    Active when so many are taken, ``hits`` what it does to each it can be aimed at. ``final``: nothing takes the whole of it back."""
     if a.kind == "counter":
         return {"many": a.data[0], "each": 10, "put": dict(Counter(a.data[1]))}
     if a.kind == "attach" and a.source == "Infernal Reign":
         return {"many": a.data[0], "energy": TYPES["R"]}
     if a.kind == "attach" and a.source == "Electric Generator":
         return {"many": min(a.data[1], len(a.data[0])), "energy": TYPES["L"]}
+    many = least = 0
+    if a.then is C._pick_more:
+        got, pool, low, high = a.data[:4]
+        if high < 2:
+            return None
+        many, least = high - len(got), max(0, low - len(got))
+        of = {o: [c for c in pool if g.cards[c].name == g.cards[o].name] for o in a.options}
+        if a.where != "hand":  # one's own hand is all there to be touched, a pile no more than can be taken
+            of = {o: alike[:many] for o, alike in of.items()}
+        return {"many": many, "least": least, "of": of, "got": len(got), "does": a.label, "final": ends_for_good(g, many)}
+    me, front = a.seat, g.seats[a.seat].active
+    if a.source == "Hail Blade":
+        of = {o: [e for e in next(m for m in g.seats[me].mons() if o in m.energy).energy if g.cards[e].type == "W"] for o in a.options}
+        many, target = sum(map(len, of.values())), g.seats[1 - me].active
+        return {"many": many, "least": 0, "of": of, "got": a.data[0], "final": True, "harm": [g.dealt(me, front, target, 60 * (a.data[0] + n)) for n in range(many + 1)]}
+    if a.source == "Moonlight Shuriken" and a.kind == "target":
+        many = 1 if a.data[0] else min(2, len(a.options))
+        return {"many": many, "least": many, "of": {o: [o] for o in a.options}, "got": int(a.data[0] is not None), "final": True,
+                "hits": {o: g.dealt(me, front, g.mon(o), 90) for o in a.options}}
     return None
+
+
+def ends_for_good(g: Game, many: int) -> bool:
+    """Whether naming ``many`` in a row shows something hidden or lets the other side move, so that it cannot be taken back."""
+    after, me = g.copied(), g.asked.seat
+    after.quiet = True
+    for _ in range(many):
+        C.make(after, ("pick", after.asked.options[0]))
+        if after.shown >> me & 1 or C.mover(after) != me:
+            return True
+        if after.asked is None:
+            break
+    return False
+
+
+def only_asks(g: Game, me: int, i: int) -> bool:
+    """Whether this attack begins with a question and nothing has happened before that is answered: taking it up is no blow yet."""
+    if g.asked is not None or g.mover != me or g.phase != "main" or C.why_attack(g, me, i) is not None:
+        return False
+    after = g.copied()
+    after.quiet = True
+    C.make(after, ("attack", str(i)))
+    return (not after.shown >> me & 1 and after.asked is not None and after.asked.seat == me and Pokemon.only(after) is None
+            and as_it_lies(after)[2:] == as_it_lies(g)[2:])
 
 
 def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
@@ -407,8 +453,14 @@ class Pokemon(TableGame):
             there = Counter(g.cards[c].name for c in a.look or (s.deck if a.where == "deck" else s.discard) if c not in picked)
             for o in a.options:
                 cards[o]["copies_here"] = there[g.cards[o].name]
+        lay = laid(g, a)
+        for each in lay.get("of", {}).values() if lay and a.where in ("deck", "discard", "hand") else ():
+            for c in each:
+                shown(c)
+                if a.where != "hand":
+                    cards[c]["copies_here"] = there[g.cards[c].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": lay,
                 "gives": gives(g, a.seat) if a.source == "Adrena-Brain" and a.where == "play" else None,
                 "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
 
@@ -438,6 +490,8 @@ class Pokemon(TableGame):
             known = {"name": a.name, "cost": [TYPES[c] for c in cost], "text": a.text, "printed": f"{a.damage or ''}{a.sign}",
                      "paid": g.can_pay(whose, m, a), "missing": [TYPES[c] for c in g.unpaid(whose, m, a)],
                      "damage": g.base(whose, m, a), "most": a.most(g, whose, m) if a.most is not None else None}
+            if front and whose == me and only_asks(g, me, i):
+                known["asks"] = True
             if front and target is not None:
                 n, most, at_front, counters = reach(g, whose, m, a)
                 all_of_it = (n + (counters if a.counters else 0)) * (2 if g.attacks_twice(whose, m) else 1)  # both blows, and what they leave together
@@ -478,6 +532,8 @@ class Pokemon(TableGame):
             "ability_silenced": card.ability is not None and ability is None}
         if whose == me and ability is not None and ability.name == "Adrena-Brain" and not cards[m.id]["ability_used"]:
             cards[m.id]["gives"] = gives(g, me)
+        if whose == me == g.mover and ability is not None and ability.takes is not None:
+            cards[m.id]["attaches"] = ability.takes(g, me)
         if m.id in down(g):
             cards[m.id]["fallen"] = True
         if cards[m.id]["ability_silenced"]:

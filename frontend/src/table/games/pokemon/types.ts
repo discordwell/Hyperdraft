@@ -11,6 +11,8 @@ export interface Strike {
   printed?: string;
   damage: number | string;
   paid?: boolean;
+  /** It begins with a question, and nothing has happened before that is answered. */
+  asks?: boolean;
   /** The kinds of Energy it still needs, one for each bead. */
   missing?: Type[];
   /** Why it cannot attack at all in this turn of its side's, or in its next one. */
@@ -69,6 +71,8 @@ export interface Card {
   ability_used?: boolean;
   /** Adrena-Brain, while it can still be used: from whom of yours it may take damage counters, and how many at most. */
   gives?: Record<string, number>;
+  /** The card of your hand that its Ability attaches: let go on a Pokémon, that card goes there by it. */
+  attaches?: string | null;
   /** Who takes its Ability away. */
   silenced_by?: string | null;
   ability_silenced?: boolean;
@@ -100,6 +104,25 @@ export interface Side {
   [key: string]: unknown;
 }
 
+export interface Lay {
+  many: number;
+  each?: number;
+  energy?: Type;
+  put?: Record<string, number>;
+  /** Several to be chosen, `least` of them or more: what can be, by the option that stands for it, in the order the rules take those alike. */
+  of?: Record<string, string[]>;
+  least?: number;
+  /** So many are chosen already: the rules take one answer after another. */
+  got?: number;
+  /** What that does with one, "Take {}". */
+  does?: string;
+  /** The damage their Active takes when so many are chosen; or each that is chosen. */
+  harm?: number[];
+  hits?: Record<string, number>;
+  /** Once made it cannot be taken back. */
+  final?: boolean;
+}
+
 export interface Question {
   words: string;
   where: 'play' | 'hand' | 'deck' | 'discard' | 'energy' | 'words';
@@ -111,7 +134,7 @@ export interface Question {
   may_stop: string | null;
   /** It comes again for each of `many` like things to lay down: damage counters of `each`, or Energy. `put`: where the counters
    * of this attack lie already. */
-  lay: { many: number; each?: number; energy?: Type; put?: Record<string, number> } | null;
+  lay: Lay | null;
   looked_at: string[];
   /** Adrena-Brain asks from whom: as `Card.gives`. */
   gives?: Record<string, number> | null;

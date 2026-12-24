@@ -63,6 +63,7 @@ class Ability:
     shared: bool = False  # once a turn for the seat, however many have it
     entry: Optional[Callable] = None  # (g, me, mon id): when it comes from the hand to evolve
     chance: bool = False
+    takes: Optional[Callable] = None  # (g, me) -> the card of the hand that it attaches
 
 
 @dataclass(frozen=True, eq=False)

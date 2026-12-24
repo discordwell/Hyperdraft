@@ -93,7 +93,7 @@ const counted = (ids: readonly string[]): ReadonlyMap<string, number> => {
   return many;
 };
 const NO_LAID: ReadonlyMap<string, number> = new Map();
-const NONE_LEFT = 'None left: take one back first';
+const NONE_LEFT = 'None left: take one back first', ENOUGH = 'Enough chosen: take one back first';
 
 /** Clicked before the last move had come back: a thing, or the button of a move. */
 interface Early { id: string; as: 'thing' | 'move'; touch: boolean; at: number }
@@ -125,6 +125,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [fewer, setFewer] = useState<ReadonlyMap<string, number>>(NO_LAID); // for `game.brings`
   const usedAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // what one click has used, and when
   const markedAt = useRef(0); // when it was, or what is held was taken up
+  const laidAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // the thing pressed last for a question that is laid out
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
@@ -280,7 +281,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // What is laid out counts against the step on the screen: while it is being made, each step has one less left to come.
   const stood = table.lookingBack ? undefined : table.step?.board;
   const due = (stood && game.lays?.(stood, NO_LAID)?.due) || 0;
-  const left = useMemo(() => (!due ? [] : !plan.made ? plan.on : plan.on.slice(plan.made.due - due)), [plan, due]);
+  const left = useMemo(() => (!due || (plan.made && due > plan.made.due) ? [] : !plan.made ? plan.on : plan.on.slice(plan.made.due - due)), [plan, due]); // more due than before: another question has come
   const laid = useMemo(() => (left.length ? counted(left) : NO_LAID), [left]);
   const laying = useMemo(() => {
     const now = due ? game.lays!(stood!, laid) : null;
@@ -291,11 +292,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useLayoutEffect(() => {
     if (settled) setPlan(NO_PLAN);
   }, [settled]);
-  const lay = useCallback((id: string | null, back = false) => {
+  const byMouse = useRef(false); // the last one was laid with it
+  const lay = useCallback((id: string | null, back = false, mouse = false) => {
     const s = live.current;
     if (!s.laying || s.laying.going || s.sent) return;
+    byMouse.current = mouse;
     if (s.laying.once && id !== null && s.left.includes(id)) back = true;
-    if (!back && id !== null && s.left.length >= s.due) note(NONE_LEFT, thing(id));
+    if (!back && id !== null && s.left.length >= s.due) note(s.laying.once ? ENOUGH : NONE_LEFT, thing(id));
     else setPlan(({ on, made }) => {
       if (!back) return id === null || on.length >= s.due ? { on, made } : { on: [...on, id], made };
       const at = id === null ? on.length - 1 : on.lastIndexOf(id);
@@ -303,13 +306,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
     });
   }, [note]);
   /** The answer that a thing is to a question that is laid out. */
-  const laysOn = useCallback((id: string | null): Move | undefined =>
-    (id === null || !live.current.laying ? undefined : live.current.moves.find((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === id)), []);
+  const laysOn = useCallback((id: string | null): Move | undefined => {
+    const { laying: now, moves: all } = live.current, answer = id === null || !now ? null : now.as?.get(id) ?? id;
+    return answer === null ? undefined : all.find((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === answer);
+  }, []);
   const makeLaid = useCallback(() => {
     const s = live.current;
     if (!s.laying?.ready || s.laying.going || s.sent || !s.table.yours) return;
-    const stop = s.left.length < s.due ? s.moves.find((m) => (s.laying!.stop ? m.id === s.laying!.stop : m.kind === 'stop') && can(m)) : undefined;
-    const ids = [...s.left.map((id) => laysOn(id)!.id), ...(stop ? [stop.id] : [])];
+    const stop = !s.laying.ids && s.left.length < s.due ? s.moves.find((m) => (s.laying!.stop ? m.id === s.laying!.stop : m.kind === 'stop') && can(m)) : undefined;
+    const ids = [...(s.laying.ids ?? s.left.map((id) => laysOn(id)!.id)), ...(stop ? [stop.id] : [])];
     if (!ids.length) return;
     setPlan({ on: s.left, made: s.laying });
     setPromised(null);
@@ -320,6 +325,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
     });
   }, [line, note, laysOn]);
+  const full = !!laying?.atOnce && !laying.going && left.length === due;
+  useEffect(() => {
+    if (full && byMouse.current) makeLaid();
+  }, [full, makeLaid]);
 
   // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
   const source = hold?.source ?? null;
@@ -659,7 +668,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (id !== null && id === usedAt.current.id && at - usedAt.current.at <= TWICE_MS) return; // the second of two quick ones
     if (gather(id)) return;
     if (laysOn(id)) {
-      if (at > askedAt.current) lay(id); // one on its way before the question was seen is no answer to it
+      const twice = !!s.laying?.once && id === laidAt.current.id && at - laidAt.current.at <= TWICE_MS; // a double click chooses it, and does not take it back
+      if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
+        laidAt.current = { id, at };
+        lay(id, false, !touch);
+      }
       return;
     }
     const twice = s.lone ?? s.again;
@@ -947,7 +960,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const early = s.table.page!.turn === 'you' && !s.table.lookingBack && (!s.table.yours || s.sent);
       if (was.slid && out && early && was.id !== null) note(NOT_YET, POINTER);
       // A card of the hand that is an answer is pulled as every card is: let go outside, it is pointed out as if it had been pressed.
-      const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && s.asked.spots.has(thing(was.id)) ? el(thing(was.id)) : null;
+      const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && (s.asked.spots.has(thing(was.id)) || laysOn(was.id)) ? el(thing(was.id)) : null;
       if (pulled) return tap(pulled, was.x, was.y, was.touch, was.at);
       if (was.slid && (out || (early && !was.touch))) return;
       tap(target, e.clientX, e.clientY, was.touch, was.at);
@@ -1062,7 +1075,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, raised, looking, readAt, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
-    standing: (id) => (sent ? null : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : null)) ?? (lit.has(id) ? 'use' : null),
+    standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
   }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);

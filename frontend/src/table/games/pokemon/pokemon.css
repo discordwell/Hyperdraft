@@ -130,6 +130,13 @@
 .pk-bead-thing .pk-bead { --size: calc(34 * var(--u)); box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(6 * var(--u)) var(--t-can); }
 .pk-bead-thing[data-aimed] .pk-bead, span.pk-bead-thing:hover .pk-bead { scale: 1.2; box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-aim); }
 .pk-bead-thing::after { display: none; }
+/* How much an attack does is asked: its Energy is what one touches, larger, and each has its own place. */
+.pk-beads[data-asked] { z-index: 7; flex-wrap: wrap; gap: calc(9 * var(--u)); bottom: calc(-16 * var(--u)); }
+.pk-beads[data-asked] > :not(:first-child) { margin-left: 0; }
+.pk-beads[data-asked] .pk-bead-thing { transition: translate .14s cubic-bezier(.3, 1.6, .5, 1); }
+.pk-beads[data-asked] .pk-bead-thing::before { content: ''; position: absolute; inset: calc(-8 * var(--u)) calc(-5 * var(--u)); }
+.pk-beads[data-asked] .pk-bead-thing[data-laid] { translate: 0 -30%; }
+.pk-bead-thing[data-laid] .pk-bead { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent); }
 .pk-bead-waits { width: calc(20 * var(--u)); height: calc(20 * var(--u)); border: calc(3 * var(--u)) dashed #fff; border-radius: 50%; background: rgb(27 43 69 / .35); box-shadow: 0 1px 4px rgb(10 20 40 / .4); animation: pk-pulse 1s ease-in-out infinite alternate; }
 .pk-active .pk-bead-waits { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
 [data-holding] .pk-bead-waits { border-color: var(--t-can); }
@@ -372,7 +379,7 @@
 .pk-spread[data-n=all] { --card: 118; }
 /* The pile is not the table: no card there is said to go, and the one you point out is taken by the button beside your words. */
 .pk-spread .t-fate { display: none; }
-.pk-spread[data-marked] .pk-spread-card:not([data-aimed], [data-picked], [data-chosen]) { opacity: .5; }
+.pk-spread[data-marked]:not([data-lays]) .pk-spread-card:not([data-aimed], [data-chosen]) { opacity: .5; }
 .pk[data-asked=deck] .pk-end .t-end, .pk[data-asked=discard] .pk-end .t-end { visibility: hidden; }
 .pk-spread[data-aside] { top: calc(60 * var(--u)); }
 .pk-spread-head { display: flex; align-items: center; gap: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)) calc(26 * var(--u)); }
@@ -393,8 +400,12 @@
 .pk-spread-card:is([data-aimed], [data-chosen]) { scale: 1.09; z-index: 3; }
 .pk-spread-card:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { opacity: .42; filter: saturate(.4); }
-:is(.pk-hand, .pk-spread) [data-picked] { opacity: .55; }
-:is(.pk-hand, .pk-spread) [data-picked]::after { content: '✓'; position: absolute; display: grid; place-items: center; inset: 0; opacity: 1; box-shadow: none; color: #fff; font: 900 calc(90 * var(--u))/1 var(--t-font); -webkit-text-stroke: .16em var(--t-good); paint-order: stroke fill; }
+/* One of several that is chosen stands up and bears its mark, from the first on. */
+.pk-hand [data-picked]:not([data-raised]) { translate: 0 -16%; }
+.pk .pk-hand [data-picked]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--t-accent); opacity: 1; }
+.pk .t-chosen { font-size: calc(30 * var(--u)); }
+.pk :is(.pk-active, .pk-benched) .t-chosen { top: 12%; right: 0; }
+.pk .pk-bead-thing > .t-chosen { right: -34%; top: -46%; font-size: calc(17 * var(--u)); }
 .pk[data-asked=hand] .t-hand-card[data-can=spot]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--t-can); opacity: 1; }
 
 /* ---- what arrives (Lands.tsx) */

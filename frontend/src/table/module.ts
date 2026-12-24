@@ -115,6 +115,12 @@ export interface Laying {
   once?: boolean;
   /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
   stop?: string;
+  /** Several alike, of which the server asks for one at a time: each thing that can be laid, and the answer that stands for it. */
+  as?: ReadonlyMap<string, string>;
+  /** All that the big button makes, where those are not the answers as they were pressed (the next of several alike is asked for once the first is made). */
+  ids?: readonly string[];
+  /** Laid with a mouse, the last that is due makes them all: Undo takes them back. */
+  atOnce?: boolean;
 }
 
 export interface GameModule<B extends Board = Board> {
