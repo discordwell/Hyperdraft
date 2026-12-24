@@ -46,11 +46,11 @@ ${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; mar
 ${WAYS} [data-lit] { ${PLATE}; box-shadow: none; }
 ${WAYS} [data-control="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
 ${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
-${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
-@media (hover: hover) { ${WAYS} button:hover:not([data-asks])::after { ${STROKE} } }
+${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asking])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
+@media (hover: hover) { ${WAYS} button:hover:not([data-asking])::after { ${STROKE} } }
 ${TITLE} [data-kept-press] { translate: 0 2px; }
-${WAYS} [data-asks] { padding-inline: 36px; background: var(--game-spray); box-shadow: none; color: var(--on-paper); font-size: ${gothic(33)}; white-space: normal; }
-${WAYS} [data-asks] > small { position: absolute; left: 0; top: calc(100% + 8px); width: max-content; max-width: 520px; color: var(--game-bone); letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
+${WAYS} [data-asking] { background: var(--game-spray); box-shadow: none; color: var(--on-paper); }
+${WAYS} [data-start-line] { position: absolute; left: 0; top: calc(100% + 8px); width: max-content; max-width: 520px; color: var(--game-bone); letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
 ${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
 ${QUIET} { --stroke: -12px; --stroke-sides: -8px; display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
@@ -69,8 +69,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${WAYS}:has([data-control="continue"]) button { font-size: calc(5.8cqi / 1.25); }
 [data-form="phone"] ${WAYS} [data-control="continue"] { flex: 0 0 31%; margin: 0; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
-[data-form="phone"] ${WAYS} [data-asks] { padding-inline: 4px; font-size: ${gothic(22)} !important; }
-[data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
+[data-form="phone"] ${WAYS} [data-start-line] { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
 [data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
