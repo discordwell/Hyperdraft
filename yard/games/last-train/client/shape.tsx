@@ -493,7 +493,7 @@ export const ART = {
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
   /** The Company Town once its front house has gone: the same machine in the same place, with the two it has left. */
   townLeft: "enemy/company_town_two",
-  /** Old Bessemer once he has burst: the same machine in the same place, his pot cracked and its hoop gone. */
+  /** Old Bessemer once he has burst: the same machine in the same place, his pot cracked and one of its hoops gone. */
   cracked: "enemy/bessemer_two",
 } as const;
 
