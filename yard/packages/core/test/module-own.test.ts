@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CardUid, Effect, EnemyUid, EncSim, Game, GameState, Mechanic, Op, RelicDef } from "../src/index.ts";
-import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, continueRetired, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
+import { addEnemy, answersToTry, arrivalOrigin, beginModuleChoice, beginPick, cardId, caseId, changeEnergy, cloneState, continueRetired, createCard, createLog, doneChoosing, drive, emitMech, encSim, endTurn, fireHook, handChoiceOptions, legalActions, listOpen, observe, playCard, relicId, runEffect, seed, newRun, startEncounter, applyStatus, chooseCard, step, takesBack, toHandOrDiscard, addBlock, faceOf, partsInHand } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const face = (cost: number, effect: Effect, ...keywords: CardFace["keywords"][number][]): CardFace => ({ cost, effect, keywords });
@@ -184,7 +184,7 @@ describe("cards of the hand", () => {
     const took: CardUid[] = [];
     const { es, game } = open([card("a", face(1, [])), card("b", face(1, []))], { handChoice: { take: (_es, _s, _ev, uid) => void took.push(uid), words: () => ({ pick: "", done: "" }), pick: () => null } });
     beginModuleChoice(es, { id: "own", ev: "burn" }, 1, true);
-    expect(handChoiceOptions(es.enc).map((x) => x.t)).toEqual(["chooseCard", "chooseCard"]);
+    expect(handChoiceOptions(es).map((x) => x.t)).toEqual(["chooseCard", "chooseCard"]);
     // Regression (ask mothlight, 2026-12-22): the text page said "up to 1", and three people looked for a way to take none.
     const o = observe(game, es.state);
     expect(o.screen.view === "encounter" && o.screen.pending).toMatchObject({ must: true });
@@ -209,6 +209,131 @@ describe("cards of the hand", () => {
     if (o.screen.view !== "encounter") throw new Error("no fight");
     const seen = o.screen.hand.find((c) => c.card === "letter")!;
     expect([seen.cost, o.legal.some((l) => l.action.t === "play" && l.action.card === seen.uid)]).toEqual([null, false]);
+  });
+});
+
+describe("a game that asks for no list", () => {
+  it("asks for cards of the hand as it always did: the same answers, the same observation, and no page before a play", () => {
+    const { es, game, play } = open([card("a", face(1, [{ op: "exhaustFromHand", n: 2 }])), card("b", face(1, [])), card("c", face(1, []))], {});
+    play("a");
+    const [b, c] = es.enc.piles.hand.map((h) => h.uid);
+    const answers = [{ t: "chooseCard", card: b }, { t: "chooseCard", card: c }, { t: "doneChoosing" }];
+    expect([handChoiceOptions(es), answersToTry(es)]).toEqual([answers, answers]);
+    const o = observe(game, es.state);
+    expect(o.screen.view === "encounter" && o.screen.pending).toEqual({ choice: "exhaustFromHand", remaining: 2 });
+    expect([es.enc.player.energy, es.enc.piles.resolving === null]).toEqual([8, false]);
+    chooseCard(es, b!);
+    doneChoosing(es);
+    expect([es.enc.pending, es.enc.piles.exhausted]).toEqual([null, [b]]);
+  });
+});
+
+describe("cards of a list", () => {
+  /** A card that sells the draw pile for 2 energy a card, and one that lays out two cards of its own. */
+  const shop = (more: Partial<NonNullable<Mechanic["picks"]>> = {}): Partial<Mechanic> => ({
+    ownOp: { text: () => "pick", apply: (at, _s, ev, n) => (beginPick(at, { id: "own", ev }, n), true) },
+    picks: {
+      first: (es, _s, uid) => (es.run.deck[uid]!.card === cardId("sell") ? { ev: "sell", n: 2 } : es.run.deck[uid]!.card === cardId("lay") ? { ev: "lay", n: 1 } : null),
+      lays: (es, _s, ev) => (ev === "lay" ? ["sell", "coin"].map((k) => createCard(es.run, cardId(k), 0, "encounter", "start")) : []),
+      list: (es, _s, { ev, n, taken, laid }) =>
+        ev === "lay" ? laid.map((uid) => ({ card: uid, why: taken < n ? null : "one is all" })) : [...es.enc.piles.unseen].sort((a, b) => a - b).map((uid) => ({ card: uid, why: es.enc.player.energy < n ? "too dear" : null })),
+      take: (es, _s, { ev, n }, uid) => {
+        if (ev === "sell") changeEnergy(es, -n);
+        toHandOrDiscard(es, uid);
+      },
+      words: ({ n }) => ({ title: "Pick a card", cost: `${n} each`, pick: "take", back: "go back", done: "done" }),
+      pick: () => null,
+      ...more,
+    },
+  });
+  const CARDS = [card("sell", face(1, [own("sell", 2)])), card("lay", face(1, [own("lay")])), card("coin", face(0, []))];
+  const pendingOf = (game: Game, es: EncSim) => {
+    const { screen } = observe(game, es.state);
+    const open = screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending : undefined;
+    if (open?.list === undefined) throw new Error("no list is open");
+    return { ...open.list, own: open.own, remaining: open.remaining };
+  };
+  const inHand = (es: EncSim): readonly string[] => es.enc.piles.hand.map((h) => es.run.deck[h.uid]!.card);
+
+  it("opens before anything of the play is paid, and leaves the fight as it was where nothing is taken", () => {
+    const { es, play, game } = open(CARDS, shop());
+    const before = JSON.stringify(es.state);
+    play("sell");
+    expect([es.enc.player.energy, inHand(es), es.enc.piles.resolving]).toEqual([9, ["sell", "lay", "coin"], null]);
+    expect(pendingOf(game, es)).toMatchObject({ unplayed: true, taken: 0, n: 2, title: "Pick a card", cost: "2 each", own: { ev: "sell", pick: "take", done: "go back" }, by: { card: "sell" } });
+    expect([handChoiceOptions(es).at(-1), answersToTry(es).some((a) => a.t === "doneChoosing")]).toEqual([{ t: "doneChoosing" }, false]);
+    doneChoosing(es);
+    expect(JSON.stringify(es.state)).toBe(before);
+  });
+
+  it("plays the card with the first one taken, and stays open while another can be", () => {
+    const { es, play, game } = open(CARDS, shop());
+    const pile = [...es.enc.piles.unseen].sort((a, b) => a - b);
+    play("sell");
+    chooseCard(es, pile[1]!);
+    // 1 for the card, 2 for what it took.
+    expect([es.enc.player.energy, es.enc.piles.hand.at(-1)!.uid, es.enc.piles.unseen.includes(pile[1]!)]).toEqual([6, pile[1], false]);
+    const open_ = pendingOf(game, es);
+    expect([open_.unplayed, open_.own!.done, open_.taken, open_.cards.map((x) => x.card.uid)]).toEqual([undefined, "done", 1, pile.filter((uid) => uid !== pile[1])]);
+    doneChoosing(es);
+    expect([es.enc.pending, es.enc.piles.resolving, es.enc.piles.discard.map((uid) => es.run.deck[uid]!.card)]).toEqual([null, null, ["sell"]]);
+  });
+
+  it("lets an effect that played the card go on after it, whether he takes or leaves", () => {
+    for (const takes of [true, false]) {
+      const { picks, ownOp } = shop();
+      const { es } = open(CARDS, { picks: picks!, ownOp: { ...ownOp!, apply: (at, s, ev, n, ctx) => (ev === "plays" ? (playCard(at, at.enc.piles.hand[0]!.uid, null), true) : ownOp!.apply(at, s, ev, n, ctx)) } });
+      runEffect(es, [own("plays"), { op: "block", amount: 4 }], { source: { src: "case" }, target: null, subject: null, paired: false }, null);
+      expect([listOpen(es.enc) !== null, es.enc.player.block]).toEqual([true, 0]);
+      if (takes) chooseCard(es, es.enc.piles.unseen[0]!);
+      doneChoosing(es);
+      expect([es.enc.pending, es.stack.length, es.enc.player.block, inHand(es).includes("sell")]).toEqual([null, 0, 4, !takes]);
+    }
+  });
+
+  it("closes by itself once nothing more can be paid for", () => {
+    const { es, play } = open(CARDS, shop());
+    es.enc.player.energy = 4;
+    play("sell");
+    chooseCard(es, es.enc.piles.unseen[0]!);
+    expect([es.enc.player.energy, es.enc.pending, es.enc.piles.resolving]).toEqual([1, null, null]);
+  });
+
+  it("opens no page where nothing on it could be taken: the card is played, and its word does nothing", () => {
+    const { es, play } = open(CARDS, shop());
+    es.enc.player.energy = 1;
+    play("sell");
+    expect([es.enc.pending, es.enc.player.energy, inHand(es), es.enc.piles.discard.map((uid) => es.run.deck[uid]!.card)]).toEqual([null, 0, ["lay", "coin"], ["sell"]]);
+  });
+
+  it("shows cards laid out for it as nobody's, and keeps only the one taken", () => {
+    const { es, play, game } = open(CARDS, shop());
+    const owned = Object.keys(es.run.deck).length;
+    play("lay");
+    const laid = pendingOf(game, es).cards.map((x) => x.card.uid as CardUid);
+    expect([laid.length, observe(game, es.state).run.deck.length]).toEqual([2, owned]);
+    doneChoosing(es);
+    expect(Object.keys(es.run.deck).length).toBe(owned);
+    play("lay");
+    const [, coin] = pendingOf(game, es).cards.map((x) => x.card.uid as CardUid);
+    chooseCard(es, coin!);
+    expect([es.enc.pending, inHand(es).at(-1), Object.keys(es.run.deck).length]).toEqual([null, "coin", owned + 1]);
+  });
+
+  it("lets undo take back a card he named himself, and not a list that told him something new", () => {
+    for (const news of [false, true]) {
+      const lays = shop().picks!.lays!;
+      const { es, game } = open(CARDS, shop(news ? { lays: (at, s, ev, n) => (emitMech(at, "own", "laid", 1, undefined, { news: true }), lays(at, s, ev, n)) } : {}));
+      const uid = es.enc.piles.hand.find((h) => es.run.deck[h.uid]!.card === cardId("sell"))!.uid;
+      const opens = legalActions(game, es.state).find((l) => l.action.t === "play" && l.action.card === uid)!;
+      const first = step(game, es.state, opens.action);
+      if (!first.ok) throw new Error("the card cannot be played");
+      expect(takesBack(game, es.state, opens.action, first.events)).toBe(!news);
+      const take = legalActions(game, first.state).find((l) => l.action.t === "chooseCard")!;
+      const then = step(game, first.state, take.action);
+      if (!then.ok) throw new Error("the card cannot be taken");
+      expect(takesBack(game, first.state, take.action, then.events)).toBe(true);
+    }
   });
 });
 

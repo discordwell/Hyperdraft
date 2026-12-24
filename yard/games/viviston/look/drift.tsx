@@ -6,6 +6,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Can, Observation } from '../rules/observe.ts';
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { calm, her, under } from '../client/her-layer.tsx';
+import { sceneryGoes } from '../client/move/leave.ts';
 import { highOf } from '../client/hold-hand.ts';
 import { Mark } from '../client/marks.tsx';
 import type { PageOf, Props } from '../client/parts.tsx';
@@ -102,7 +103,9 @@ export function Dust({ obs }: { readonly obs: Observation }) {
     if (!here) return;
     // On the next page they are where they were on this one.
     const of = (name: string): HTMLImageElement => { const im = Object.assign(new Image(), { className: 'lk-dust', src: url(name), draggable: false }); im.style.animationDelay = `${-performance.now()}ms`; return im; }, back = of('drift-back'), front = of('drift-front');
-    front.dataset['front'] = ''; under().hold.prepend(back); under().front.prepend(front); return () => { back.remove(); front.remove(); };
+    const { hold, front: before } = under();
+    front.dataset['front'] = ''; hold.prepend(back); before.prepend(front);
+    return () => { back.remove(); front.remove(); sceneryGoes([[back, hold], [front, before]], () => document.querySelector('.lk-dust:not([data-leaves] *)') !== null); };
   }, [here]);
   return null;
 }

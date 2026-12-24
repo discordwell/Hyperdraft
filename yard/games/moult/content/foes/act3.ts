@@ -16,7 +16,9 @@ const LICKS = [move("licks", "Licks", "reach", strikes(9, 3)), move("swells", "S
 const guarded = (m: ActionDef): ActionDef => move(`${m.id}_g`, `${m.name}, and the guards`, m.how ?? "reach", ...m.effect, guards(31));
 const TONGUE = move("lunge", "Comes out at you", "reach", strikes(13, 3));
 
-/** The Dowager at her three sizes: health, stick, Shell, skirts, lunge, and what she leaves standing. */
+/** The Dowager at her three sizes: health, stick, Shell, skirts, lunge, and what she leaves standing.
+ *  2026-12-24: a finished deck lost next to no health here, because every size fell Cracked before its first blow. So the last one is held until
+ *  it has struck once, and breaking the second means having Shell for that. */
 const SIZES = [[200, 14, 23, 8, 12, 39], [280, 24, 39, 11, 19, 62], [380, 36, 46, 16, 27, 0]] as const;
 
 /** The shell Loy fell out of comes down on her; he does not strike. */
@@ -138,7 +140,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("stick", "Stick", "club", strikes(stick, 2)), move("draws_up", "Draws itself up", null, plates(shell)), move("skirts", "Skirts", "club", strikes(skirts, 4))],
     put: [move("steps_out", "Steps out", null, does("eats"))],
     lunge: move("lunge", "Stick", "club", strikes(lunge, 3)),
-    rules: [{ is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }],
+    rules: [...(i < 2 ? [] : [{ is: "strikesFirst" as const, name: TURN, deed: "it has struck you once", till: ["stick", "lunge"] }]), { is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }],
   })),
   ...SIZES.slice(0, 2).map(([, , , , , hp], i) => beast(`dowager_empty_${i + 1}`, "The empty one", {
     acts, hp, role: "elite" as const, moves: [move("stands", "Stands there", null, does("still"))], rules: [{ is: "empty" as const }, ...thing("dowager_empty_1", "dowager_empty_2")],
@@ -313,8 +315,9 @@ export const fights3: CaseDef[] = [
   late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),
   // She may not touch the one, and has to be quick with the other: the Courser is not to be killed before it has run.
   late(or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"), SOON, { comes: ["courser@runs"], after: 1, strikes: true }),
-  // The shot wants all her Shell kept for it, and the Courser runs at her before that, whatever is done to it.
-  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["courser@runs"], after: 1, strikes: true }),
+  // The shot wants all her Shell kept for it, and thick Shell brings the Petitioner on to her arm. The Courser ran in here a turn earlier until
+  // 2026-12-24 and ended 82 of 108 fights of 54 decks, all their health on: twice what the other rooms did. The Petitioner ends 36.
+  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["petitioner"] }),
   fight(3, "a3_stall", "Barber-Surgeon and two Gentlemen", "normal", "barber_surgeon", "seam_louse", "seam_louse"),
   // Both want her thick, and thick Shell or a moult brings the Petitioner on to her arm.
   late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),

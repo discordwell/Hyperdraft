@@ -52,6 +52,7 @@ import { SHELF } from "../shelves.ts";
 import { faceOf, liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgePrices, forgeRaises, forgeTiles, forgeWords, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
+import { controlAt, withNone } from "./control-of.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -253,7 +254,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const store = storeOf(s);
       const page = renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))));
       for (const f of offers) {
-        const from = page.indexOf(`data-action-key="${html(f.key)}"`);
+        const from = controlAt(page, f.key);
         expect(from, `${box.form}: ${f.hub.name} has a tile`).toBeGreaterThan(-1);
         const tile = page.slice(page.lastIndexOf("<", from), page.indexOf("</button>", from));
         expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`aria-label="${html(title(f))}. `)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
@@ -279,7 +280,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     const page = pageOf(storeOf(s));
     for (const f of offers) {
       const up = nextFace(f.card!, f.card!.uid as unknown as number, o.inner)!;
-      const from = page.indexOf(`data-action-key="${html(f.key)}"`);
+      const from = controlAt(page, f.key);
       const tile = page.slice(from, page.indexOf("</button>", from));
       const words = offerWords(f);
       expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], String(tierPinned(up.face.pinned)), words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Raise ${f.card!.name} to level ${f.to}`]);
@@ -340,7 +341,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const s = withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 3, deck } } } as unknown as DelveState, ore);
       const tile = forgeTiles(engine.observe(s), engine.observe(s).legal).map((t) => ("open" in t ? t.open : t.short)).find((t) => (t.card?.uid as unknown as number) === uid)!;
       const page = pageOf(storeOf(s));
-      const from = page.search(new RegExp(`data-(?:raise-short="${uid}"|action-key="[^"]*raise:${uid}")`));
+      const from = page.search(new RegExp(`data-(?:raise-short="${uid}"|(?:action-key|goods)="[^"]*raise:${uid}")`));
       return { ore: tile.ore, line: offerWords(tile).line, prices: [...page.slice(from, page.indexOf("data-tile-name", page.indexOf("data-tile-name", from) + 1)).matchAll(/data-tile-ore="([^"]*)" style="([^"]*)"/g)].map((m) => [m[1], m[2]!.includes("opacity")]) };
     };
     // Bluesilver for another card, so the list lies there while this one's ore is short.
@@ -392,7 +393,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const row = () => {
         const page = pageOf(store, box);
         const forge = page.slice(page.indexOf('data-region="forge"'));
-        const places = [...forge.matchAll(/data-(?:action-key="[^"]*raise:|raise-short="|raised=")(\d+)"/g)].map((m) => {
+        const places = [...forge.matchAll(/data-(?:(?:action-key|goods)="[^"]*raise:|raise-short="|raised=")(\d+)"/g)].map((m) => {
           const c = deck().find((x) => String(x.uid) === m[1])!;
           return m[0].startsWith("data-raised") ? `raised ${m[1]}` : `${c.card}@${c.tier}`;
         });
@@ -488,7 +489,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const open = tiles.flatMap((t) => ("open" in t ? [t.open.key as string] : []));
       expect(open.sort(), JSON.stringify(ore)).toEqual(forgeOffers(o, o.legal).map((f) => f.key as string).sort());
       const page = pageOf(storeOf(s));
-      for (const k of open) expect(page, k).toContain(`data-action-key="${html(k)}"`);
+      expect(withNone(page, open)).toEqual([]);
     }
   });
 
@@ -569,6 +570,21 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
         const read = [textOf(p), ...[...p.matchAll(/(?:data-tip-line|data-tip|aria-label)="([^"]*)"/g)].map((x) => x[1]!)].join("\n").replace(/Keld(?:'|&#x27;)s [A-Z]/g, "");
         expect(read.match(/.*\b(?:Keld|Tansy|Marl|[Ss]he|[Hh]er|[Hh]e|[Hh]is)\b.*/g), `${box.form}, page ${i}`).toBeNull();
       }
+    }
+  });
+
+  // Regression (a run filmed 2026-12-24): from the night's press until the next stop nobody stood on her ledge, in the
+  // morning too, and on a phone the rock itself was gone.
+  it.each(["desk", "phone"] as const)("has Wren on her ledge before a night and in the morning after it (%s)", (form) => {
+    const size = form === "desk" ? BOX.size : { w: 844, h: 390 }, fit = boxFor(size, form);
+    if (!fit.ok) throw new Error(`no ${form} box`);
+    for (const on of ["sleep", "sit", "burn"] as const) {
+      const store = bunk(), nights = nightsAt(store.obs())!;
+      const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: fit.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: fit.box }))));
+      expect(tagsWithAttr(page(), "data-wren"), `${on}, before`).toHaveLength(1);
+      press(store, on === "sleep" ? nights.sleep : nights.cards[on][0]!.key);
+      expect(store.getSnapshot().model.passes).toBe(on);
+      expect(tagsWithAttr(page(), "data-wren"), `${on}, morning`).toHaveLength(1);
     }
   });
 
@@ -809,7 +825,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     const page = pageOf(store);
     expect(tagsWithAttr(page, "data-slept")[0]).toContain(`data-slept="${m.rested}"`);
     expect(m.rested).toBeGreaterThan(0);
-    for (const l of m.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    expect(withNone(page, m.legal.map((l) => l.key))).toEqual([]);
     const travels = m.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
     expect(travels.length).toBeGreaterThan(0);
     for (const t of travels) {
@@ -916,8 +932,8 @@ describe("a keepsake offered", () => {
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
-  // pool, and its stop opens the event's own page (views.tsx `EventPage`): the event's name, each choice with what it
-  // costs and what it gives, and once one is taken, what it did and Go on.
+  // pool, and its stop opens the event's own page (places.tsx): the event's name, each choice with what it costs and what it gives, and once one is taken,
+  // what it did and Go on.
   it("an event's page names it and every choice with its price, and once one is taken says what it did", () => {
     const s = frame(FRAME.bench);
     const ev = engine.observe(s).event;
@@ -925,17 +941,24 @@ describe("a keepsake offered", () => {
     expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
     const page = pageOf(storeOf(s));
     expect(page).toContain(html(ev.name));
+    // Its words are said as it is pointed at, and to who hears the page; on it stand its signs.
     for (const c of ev.choices) {
-      expect(page, c.label).toContain(html(c.label));
-      if (!c.walk) expect(textOf(page), c.label).toContain(html(choiceLine(c)));
+      const line = html(`${choiceLine(c)}${c.short === null ? "" : ` ${c.short}`}`);
+      expect(page, c.label).toContain(`data-tip="${html(c.label)}"`);
+      expect(page, c.label).toContain(`data-tip-line="${line}"`);
+      expect(page, c.label).toContain(`aria-label="${html(c.label)}. ${line}"`);
+      expect(textOf(page), c.label).not.toContain(html(choiceLine(c)));
     }
+    const signs = (attr: string) => [...page.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].flatMap((m) => m[1]!.split(" ")).filter((x) => x !== "").length;
+    expect(signs("data-takes")).toBe(ev.choices.flatMap((c) => c.pays).length);
+    expect(signs("data-gives")).toBe(ev.choices.flatMap((c) => c.ways.flatMap((w) => w.gets)).length);
     const after = frame(FRAME.cache);
     const done = engine.observe(after).event;
     if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     const said = pageOf(storeOf(after));
     if (done.said === null) expect(said).toContain("data-gave=");
     else expect(textOf(said)).toContain(html(done.said));
-    expect(drawn(said)).toContain("Go on");
+    expect(said).toMatch(/<button[^>]*data-move-on="leave"[^>]*aria-label="Go on"|<button[^>]*aria-label="Go on"[^>]*data-move-on="leave"/);
   });
 
   // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the

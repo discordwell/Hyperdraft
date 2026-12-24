@@ -78,7 +78,7 @@ function Landed({ i, racks, style, comes }: { readonly i: number; readonly racks
       { transform: `translate(0, ${-at.height * 0.5}px) scale(1)`, opacity: 1, offset: 0.72, easing: "cubic-bezier(.5, 0, .9, .6)" },
       { transform: "none", offset: 0.93 }, { transform: `translate(0, ${-at.height * 0.03}px)`, offset: 0.965 }, { transform: "none" },
     ], { duration: TOLD.falls * k, fill: "backwards" });
-    sound.rack({ after: TOLD.falls * k * 0.93, gain: -2 - (i % 3), rate: 1 + 0.05 * (i % 3) });
+    sound.rack({ after: TOLD.falls * k * 0.93, gain: -5 - (i % 3), rate: 1 + 0.05 * (i % 3) });
   }, []);
   return <img ref={el} src={painted(`box/${paintNumber(boxPaint(i, racks))}`) ?? undefined} alt="" style={{ position: "absolute", ...style }} />;
 }

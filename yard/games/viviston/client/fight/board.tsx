@@ -26,6 +26,7 @@ import type { Ev, Fight } from "./seam.ts";
 import { handsOn } from "./seam.ts";
 import type { Goes, Living, Shown } from "./stage.ts";
 import { torn } from "./shows.ts";
+import { awaitsShips } from "../settled.ts";
 import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -40,6 +41,7 @@ export type { Goes, Living };
 let laid: Mounted | null = null;
 /** The board that is on the page now. */
 export const stageNow = (): Mounted["stage"] | null => laid?.stage ?? null;
+awaitsShips(() => stageNow()?.awaits === true);
 /** Puts the board away that lies there. Comes when nothing of it is seen any more. */
 export const putAway = async (): Promise<void> => void (await laid?.stage.putAway());
 

@@ -1,9 +1,10 @@
 // The missile that hangs before her or lies in a hand of hers: one of those the Lurker has in its tube, cut short from the same picture (asked for so, 2026-12-23).
+import type { Painting } from './softly.ts';
 import { picture } from './art.ts';
 
 /** In dots of its picture: its nose, so much of its body, and its engine. */
 const PARTS = [[0, 80], [80, 146], [935, 71]] as const, LONG = 297, HIGH = 101;
-let art: readonly [HTMLImageElement, HTMLImageElement] | null = null, asked = false;
+let art: readonly [Painting, Painting] | null = null, asked = false;
 
 /** Its middle here, its nose down, so long. `burns`: how much its engine burns, 0 to 1. False: its picture is not there yet. */
 export function flying(g: CanvasRenderingContext2D, long: number, burns: number, now: number): boolean {
@@ -16,8 +17,8 @@ export function flying(g: CanvasRenderingContext2D, long: number, burns: number,
 }
 
 /** Pictures that are fetched as they are first asked for; null: it is not there yet. */
-const fetched = new Map<string, HTMLImageElement | null>();
-function soon(name: string): HTMLImageElement | null { if (!fetched.has(name)) { fetched.set(name, null); void picture(name).then((im) => { fetched.set(name, im); }).catch(() => { fetched.delete(name); }); } return fetched.get(name) ?? null; }
+const fetched = new Map<string, Painting | null>();
+function soon(name: string): Painting | null { if (!fetched.has(name)) { fetched.set(name, null); void picture(name).then((im) => { fetched.set(name, im); }).catch(() => { fetched.delete(name); }); } return fetched.get(name) ?? null; }
 /** How high a planter is against how long it is said to be, and where its middle is in that. */
 const POT = { high: 1.02, middle: 0.55 } as const;
 /**

@@ -1,6 +1,7 @@
 // She has died: what she still carried drifts out between her ribs, one container after another, and on into the black (asked for so, 2026-12-23).
 // Where she has arrived they come out the same way and are set down level, one beside and over another.
 // It is told by the time since the page stood, so it can be drawn at any moment of it; where nothing moves it is drawn as it is in the end.
+import type { Painting } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { her } from '../client/her-layer.tsx';
 import { boxPaint, paintNumber } from '../client/racks.ts';
@@ -29,7 +30,7 @@ export type Told = { readonly boxes: number; readonly racks: number; readonly en
 /** `out`: so many of them have left her. */
 export function adrift(host: HTMLElement, { calm, pace, out }: { readonly calm: boolean; readonly pace: number; out(many: number): void }): { tell(told: Told): void; dispose(): void } {
   const [canvas, g] = layer(host);
-  let told: Told | null = null, crates: readonly Crate[] | null = null, ribs: HTMLImageElement | null = null, frame = 0, size = '', from: number | null = null, gone = -1, drawn = '', over = false;
+  let told: Told | null = null, crates: readonly Crate[] | null = null, ribs: Painting | null = null, frame = 0, size = '', from: number | null = null, gone = -1, drawn = '', over = false;
   void Promise.all([picture(F.picture), ...[0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`))]).then(([own, ...boxes]) => { if (over) return; ribs = own!; crates = boxes.map(crateOf); });
 
   function boxes(t: number, sec: number, on: Laid, { boxes: many, racks, ends, lands }: Told): void {

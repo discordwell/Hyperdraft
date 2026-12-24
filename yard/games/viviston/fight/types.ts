@@ -535,9 +535,9 @@ export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Number
 export type Seat<N> = {
   /** The bays its words speak of now, whether anything stands there or not. */
   bays(c: C, a: Hand, n: N): readonly number[];
-  /** What it gives there, in two or three words: "Pull {was} to {is}". With `lasts`, `{comes}` is how many new hands the next turn has. */
+  /** What it gives there, in two or three words: "Pull {was} to {is}". With `lasts`, `{free}` is how many places are free for new hands as the next turn begins. */
   readonly text: string;
-  /** For what works only while the ship stays caught: said in place of `text` where it would not be any more as the turn ends. */
+  /** For what is of use only if it is still so after the turn: said in place of `text` where `n` would say null by then. */
   readonly lasts?: string;
   /** Its numbers if `id` stands where it stands now; null: it gives nothing there. */
   n(c: C, a: Hand, n: N, id: string): Numbers | null;

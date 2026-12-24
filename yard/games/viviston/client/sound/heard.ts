@@ -6,12 +6,12 @@ import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
 import { sailing } from "../../look/city/burns.ts";
-import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
+import { EARLY, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { NEW_LOOK } from "../weapons.ts";
 import type { Sound } from "./sounds.ts";
-import { CUT } from "./page.ts";
+import { AT } from "./numbers.ts";
 import { needs } from "./sounds.ts";
 import { varied } from "./varied.ts";
 
@@ -20,8 +20,8 @@ type Ask = SoundAsk & { readonly sound: Sound };
 const LIGHT = 520, MOST = 6;
 /** And so long after the last light is dark she still holds her breath. ms as drawn */
 const HELD = 260;
-/** How long the page stays after she has sailed: until the lights have been seen to go, ms as drawn. */
-export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(ARRIVED, before === null || last === null ? 0 : sailing(before.lights, last.lights, days).stays);
+/** How long the page stays after she has sailed, until the lights have been seen to go; less than nothing: she need not lie still first. ms as drawn */
+export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(-Math.min(EARLY, sails(days)), before === null || last === null ? -EARLY : sailing(before.lights, last.lights, days).stays);
 /** A slow machine may have her arrive so much later than was reckoned. ms */
 const LATE = 1500;
 /** The last journey: from where it began and to where, and how long it is until she is there. What awaits her is heard then and not as she leaves. */
@@ -49,7 +49,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "days": {
       if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
       // After a journey each is heard as it is seen to go out (`look/city/burns.ts`): somebody sings, and is cut off as it is dark.
-      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * CUT) * quick() }));
+      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * AT.cut) * quick() }));
       return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     }
     case "relit": return before === null || last === null || there === 0 ? [] : sailing(before.lights, last.lights, last.day - before.day).lit.slice(0, MOST).map((at): Ask => ({ sound: "lights.on", after: at * quick() }));
@@ -60,7 +60,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
       if (e.n < 0) return [{ sound: NEW_LOOK ? "box.leaves" : "leaves", gain: -2 }];
       // Each is heard as it is set down (`move/arrive.tsx`), no two quite alike.
       const n = Math.min(MOST, e.n), strips: readonly Ask[] = NEW_LOOK && at === "wrecks" ? [{ sound: "strips.look" }] : [];
-      return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: NEW_LOOK ? "box.stands" : "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
+      return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: NEW_LOOK ? "box.stands" : "rack", gain: (NEW_LOOK ? -5 : -2) - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
     }
     case "part": return e.what === "home" || e.what === "out" ? [{ sound: "home", dip: 6 }] : NEW_LOOK ? /* that it is set into her strip is heard with the picture of that (`joins` in look/her.ts) */ [{ sound: "grow", dip: 3, gain: -4, after: lands("part") + 380 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];

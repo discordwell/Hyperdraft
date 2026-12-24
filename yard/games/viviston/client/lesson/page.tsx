@@ -7,7 +7,7 @@ import { StoreContext, useSnap, useStore } from "../../../../packages/shell/src/
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { sendOf } from "../../../../packages/shell/src/app/store.ts";
-import { fightBrings } from "../../look/needs-behind.ts";
+import { fightBrings } from "../../look/needs.ts";
 import { ahead } from "../../ship-painted/ahead.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { Model, Shape } from "../engine.ts";

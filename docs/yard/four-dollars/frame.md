@@ -107,7 +107,7 @@ is counted in leaves: one a day, torn off each morning, and after a loss the las
 - Then **his block of cards** and what he kept. A press opens them as today.
 - Bottom right **AGAIN, FROM THE TOP** (the owner's words, 2026-12-08), yellow, as hard and by the same witness; under it the other of REGULAR and HARD, and TITLE, small. Whoever else may tell the next is a face beside them, their way of telling it under the pointer.
 
-**After a win on Regular** (`run/Over.tsx`): the place he won, Augie large in it with his flask up, Dot beside him and whoever walked down the hill. His deck is the pictures of its cards. REGULAR is lit; in the row HARD stand the dark outlines of the eight who tell it another way after a win there.
+**After a win on Regular** (`run/Over.tsx`): the place he won, Augie large in it with his flask up, Dot beside him and whoever walked down the hill. His deck is the pictures of its cards. Until he has won on Hard, HARD is the lit row, with the dark outlines of the eight in it and under them *Win, and these eight each tell it another way.* From then on REGULAR is lit, and HARD has the outlines alone.
 
 **After a win on Hard** (`run/Bench.tsx`): Room 9 with everybody in it. Augie nearest, HARD his row; Strand calls the next witness; the three who may tell it stand there, each with a paper that says what is different their way. The paper is the button.
 

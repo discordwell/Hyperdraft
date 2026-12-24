@@ -35,11 +35,12 @@ export function straysOf({ own, draws }: Pick<EntriesFrom, "own" | "draws">, e: 
     }
   };
   const pics = [...picsOf(e)].filter((p) => !(/^[a-z]:/.test(p) ? there.has(p) : drawn(p)));
-  const fights = new Set(e.fights.map((f) => f.id));
+  const fights = new Set(e.fights.map((f) => f.id)), signs = new Set([...e.signs, ...e.words].map((s) => s.sign));
   return [
     ...pics.map((to) => `a picture is asked for that is not there: ${to}`),
     ...Object.entries(said).flatMap(([where, all]) => all.filter((to) => !there.has(to)).map((to) => `${where} speaks of ${to}, which is not there`)),
     ...Object.entries({ where: own.where, toldIn: own.toldIn }).flatMap(([where, of]) => Object.keys(of ?? {}).filter((id) => !fights.has(id)).map((id) => `${where} speaks of the fight ${id}, which is not there`)),
+    ...Object.keys(own.signLooks ?? {}).filter((sign) => !signs.has(sign)).map((sign) => `signLooks speaks of the sign ${sign}, which is not there`),
   ];
 }
 

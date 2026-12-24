@@ -10,6 +10,7 @@
 //   3. how long it is on the board, `long` in its row.
 
 import type { Art } from './hull.ts';
+import type { Painting } from './softly.ts';
 import { clamp } from './art.ts';
 import { fall, up } from './moves.ts';
 
@@ -95,7 +96,7 @@ export function unlit(g: G, art: Art, { dark, at: [x, y], lights }: Stone, j: nu
   const was = g.globalAlpha; g.globalAlpha = was * Math.min(1, how); g.drawImage(im, left, top, right - left, foot - top, x + left, y + top, right - left, foot - top); g.globalAlpha = was;
 }
 /** One of its pieces, so far from where it hangs. */
-function piece(g: G, im: HTMLImageElement, { cut: [x, y, w, h], into }: Piece, [dx, dy]: P): void {
+function piece(g: G, im: Painting, { cut: [x, y, w, h], into }: Piece, [dx, dy]: P): void {
   const draws = (): void => g.drawImage(im, x, y, w, h, x + dx, y + dy, w, h);
   if (into === undefined || y + h - 4 + dy <= Math.min(...into.map(([, b]) => b))) {
     // Before the stone it is told from that by the shade it throws: they are of one tone.

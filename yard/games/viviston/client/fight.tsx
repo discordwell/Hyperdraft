@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Since } from "../rules/fight-door.ts";
@@ -12,7 +13,7 @@ import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
 import { useSetDown } from "../look/brings.ts";
-import { brings, hasCome } from "../look/needs-behind.ts";
+import { brings, hasCome } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { drowns } from "./fight/entry.ts";
 import { Onward, STANDS } from "./fight/onward.ts";
@@ -54,27 +55,28 @@ const LONGEST = 8000;
 function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
   useEffect(() => {
     let frame = 0, there = false;
-    const t0 = performance.now();
+    // The page waits for it as for a picture: nothing else has the line or the machine meanwhile.
+    const t0 = performance.now(), whole = wanted ? askFor("the fight") : () => undefined;
     void (of === null ? Promise.resolve() : brings(of)).then(() => { there = true; });
     const look = (): void => {
-      // Her arms carry numbers: these are not seen before them.
-      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) lift(true);
+      // Her arms carry numbers: these are not seen before them. Nor is any of it seen without the ships (asked for so, 2026-12-24: no fight without its ships).
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null && document.querySelector(".hff-look[data-ships]") !== null) || performance.now() - t0 > LONGEST) { lift(true); whole(); }
       else frame = requestAnimationFrame(look);
     };
     look();
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); whole(); };
   }, []);
   useLayoutEffect(() => { if (!wanted || up) return; document.body.dataset["dark"] = ""; return () => { delete document.body.dataset["dark"]; }; }, [up]);
   return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;
 }
-/** So long after the dark begins to go she is seen well enough, ms. */
-const SEEN = 260;
+/** So long after the dark begins to go she is seen well enough, and the ships far off with her, ms. */
+const SEEN = 140;
 /** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
-function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
+function useDoors(fight: Fight | null, up: boolean, lowers: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
   const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);
   const [[begins, ends]] = useState(() => [fight !== null && untouched(fight) && !stands(), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
-  // Nothing is carried through a door that falls: while an arm still sets her last container down they wait.
-  useEffect(() => { if (!up || shut || busy) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, busy]);
+  // Nothing is carried through a door that falls: until her last container stands they wait. A leaf leans over slowly before it falls, and the hand is out from under it by then.
+  useEffect(() => { if (!up || shut || lowers) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, lowers]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
   if (open || rose) return { open, swings: open };
@@ -108,7 +110,7 @@ export function FightPage(props: Props) {
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
-  const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
+  const [lifted, lift] = useLifted(), { gone: down } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, down.length > 0, live?.now.won ?? null);
   useOnward(model.local.played?.step ?? null, over === null ? fight : null, !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.

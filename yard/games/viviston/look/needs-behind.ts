@@ -6,12 +6,10 @@ import { aboutOf } from './about.ts';
 import { NAMES, url } from './art.ts';
 import { CALLS } from './calls/index.ts';
 import { shows } from './drift.tsx';
-import { fetched, isHere } from './fetched.ts';
 import { piecesOf } from './field.tsx';
 import { EMPTY, holds, PLAIN } from './holds.ts';
 import { homeAt } from './home.ts';
-import { theArms, theShips } from './late.ts';
-import { at, type Drawn, fighting, FIRST_CHART, herself, type Need, needsFirst, ofKind, one, some } from './needs.ts';
+import { at, FIRST_CHART, herself, type Need, needsFirst, ofKind, one, some } from './needs.ts';
 import { partIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import { handNames } from './plain-hands.ts';
@@ -52,12 +50,6 @@ export function needsAt(obs: Observation): readonly Need[] {
     default: return of([]);
   }
 }
-/** The same for a fight that no run stands in: the tutorial's. */
-export const fightBrings = (fight: Drawn): Promise<unknown> => Promise.allSettled([theArms(), theShips(), ...fighting(fight).map((src) => fetched(src))]);
-/** Whether this fight can be drawn at once: all that is seen of it is here. */
-export const hasCome = (fight: Drawn): boolean => fighting(fight).every((src) => isHere(src) !== null);
-/** Settles when everything this page needs can be drawn. What does not come keeps nobody waiting. */
-export const brings = (obs: Observation): Promise<unknown> => Promise.allSettled(needsAt(obs).map((need) => (typeof need === 'string' ? fetched(need) : need)));
 
 /** What waits at a stop of the chart, as far as the page tells of it. */
 function waits(obs: Observation, stop: Observation['chart']['stops'][number]): readonly string[] {

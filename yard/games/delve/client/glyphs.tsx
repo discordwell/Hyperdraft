@@ -191,6 +191,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   wakes: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 3) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.6) + line("M1.8 2.4L22.2 21.6", 2.8), title: "Wakes him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
   // A card half sunk in a stone.
+  // The Risen Stone broken apart, its two halves leaning from each other on the ground (2026-12-24, as asked: "the sign itself becomes the Risen Stone in two halves on the ground").
+  halves: { svg: `<g transform="translate(0.6 0) rotate(-10 5.4 22.8)">${solid("M5.4 22.8V7.2H4.2V1.8H12.6L10.6 6.4L13.6 10.8L10.4 15.6L12.4 22.8Z")}</g><g transform="translate(-0.6 0) rotate(10 18.8 22.8)">${solid("M18.8 22.8V7.2H20V1.8H12.6L10.6 6.4L13.6 10.8L10.4 15.6L12.4 22.8Z")}</g>`, title: "Breaks apart" },
   stuck: { svg: solid("M7.8 1.2H18V10.8H7.8Z") + solid("M1.8 22.8L3.6 13.2H6.6L9 15.6L13.2 13.2L18 14.4L21 12.6L22.2 22.8Z"), title: "Sticks" },
   "foe-pick": { svg: line("M6 21.6L15.6 8.4", 3.2) + `<path d="M3.6 6C10.2 1.8 18 3.6 21.6 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt"/>`, title: "His pick" },
 
@@ -277,14 +279,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   relic: { svg: miniature(bundle()), title: "Keepsake" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
-  // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, a hint, the house, the kit, a peek ----
+  // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, the house, the kit, a peek ----
   // The depth: the run's layer cut open, turf over violet soil over blue stone (`RUN.open`), with Wren's mustard pennant
   // at the band she has dug to.
   depth: { svg: block(9, 1.8, 12.6, 5.4, INK.turf) + block(9, 7.2, 12.6, 6.6, RUN.open[0]) + block(9, 13.8, 12.6, 8.4, RUN.open[1]) + inked("M1.2 14.4H5.4L8.4 17.4L5.4 20.4H1.2Z", INK.work), title: "Depth" },
   // The run's counts: a slate with a gate of tally marks cut in it.
   stats: { svg: block(1.8, 3.6, 20.4, 16.8, INK.slate) + line("M5.4 7.2V16.8M8.4 7.2V16.8M11.4 7.2V16.8M14.4 7.2V16.8M3.6 15L16.2 9", 1.8, INK.paper) + line("M18.6 7.2V16.8", 1.8, INK.paper), title: "This run" },
-  // A hint: a slip of paper cut square with its tail, three words' worth of cubes on it.
-  hint: { svg: inked("M1.8 2.4H22.2V15.6H12.6L7.2 21V15.6H1.8Z", INK.paper) + flat(5.4, 7.8, 3, 3, INK.text) + flat(10.5, 7.8, 3, 3, INK.text) + flat(15.6, 7.8, 3, 3, INK.text), title: "Hint" },
   // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
   // behind it, its door shut and its two windows lit.
   house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },

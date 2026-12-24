@@ -9,8 +9,8 @@ export class Bringing {
   private readonly all = new Map<string, One>();
   /** `tears`: seconds until the hull does. */
   breaks(id: string, from: Spot, now: number, { tears, hauls, comes = () => 0 }: { readonly tears: number; readonly hauls: number; readonly comes?: (since: number) => number }, by: { readonly id: string; readonly at: Spot } | null, hands: ReadonlyMap<string, Spot>): void { this.all.set(id, { from, comes: (at) => comes(Math.min(at - now, tears)), grip: by === null ? null : { x: by.at.x - from.x, y: by.at.y - from.y }, since: now + tears, takes: hauls, by: by?.id ?? null, hands, told: false }); }
-  /** From here it is brought somewhere else, `after` so many seconds; one that still hangs in its ship goes there from the start. */
-  turns(id: string, by: string, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since) return; this.all.set(id, { from, comes: () => 0, grip: null, since: now + after, takes: HAULS, by, hands: new Map(), told: false }); }
+  /** From here it is brought somewhere else, `after` so many seconds; one that still hangs in its ship, or has only just set out, goes there from the start. `by`: its hand, that stays where it is on it. */
+  turns(id: string, by: { readonly id: string; readonly at: Spot }, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since + 0.06 * one.takes) return; this.all.set(id, { from, comes: () => 0, grip: { x: by.at.x - from.x, y: by.at.y - from.y }, since: now + after, takes: HAULS, by: by.id, hands: new Map(), told: false }); }
   drops(id: string): void { this.all.delete(id); }
   /** Whether this hand is on a hull that comes down whole in the hands on it, and has not torn yet. */
   hauls(hand: string, now: number): boolean { return [...this.all.values()].some((one) => now < one.since && one.comes(one.since) > 0 && (one.by === hand || one.hands.has(hand))); }
@@ -39,5 +39,7 @@ export class Bringing {
     }
     return { opens, nears, lands };
   }
+  /** The one that lands last, and in how many seconds. Null: none is brought anywhere. */
+  last(now: number): { readonly id: string; readonly in: number } | null { let it: { readonly id: string; readonly in: number } | null = null; for (const [id, one] of this.all) { const left = one.since + one.takes - now; if (one.by !== null && (it === null || left > it.in)) it = { id, in: left }; } return it; }
   clear(): void { this.all.clear(); }
 }

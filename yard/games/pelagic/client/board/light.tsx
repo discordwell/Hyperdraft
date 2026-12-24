@@ -4,11 +4,12 @@
 // would be with it there (turn.tsx `ahead`); a change is a change of the draft, free, and UNDO takes it back.
 
 import type { CSSProperties, PointerEvent as ReactPointer, ReactNode, RefObject } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { ActionKey, Send, Touched } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
+import { untilTakenAway } from "../../../../packages/shell/src/ui/taken-away.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -26,10 +27,31 @@ import type { LaneWay } from "./stand.ts";
 export type LightAt = { readonly t: "lies"; readonly grab: (e: ReactPointer<HTMLElement>) => void } | { readonly t: "comes"; readonly key: ActionKey };
 /** A Dazzle as it is seen on a strike and in her hand: one round thing, there to be taken hold of. */
 const BEAD: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none", borderRadius: 99, color: "var(--ink)", background: "var(--game-glow)" };
-/** It on a strike's number, `size` the letter of that: over the near end of it. */
+/** Where one lay that is gone with this change: the one that comes with it, on another strike, comes from there. */
+let left: DOMRect | null = null;
+/** Whether her hand has one now, and puts it where it is let go. */
+let inHand = false;
+/**
+ * It on a strike's number, `size` the letter of that: over the near end of it. One she has not put anywhere lies where it
+ * saves the most, and goes to another strike as a guard is put before its own: it is seen to go there.
+ */
 export function Bead(props: { readonly size: number }) {
+  const at = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = at.current, from = left;
+    if (el === null) return;
+    const pace = Number(getComputedStyle(el).getPropertyValue("--pace") || 1);
+    if (from !== null && !inHand && pace > 0) {
+      const to = el.getBoundingClientRect(), k = to.width / (el.offsetWidth || 1) || 1;
+      el.animate?.([{ translate: `${(from.x - to.x) / k}px ${(from.y - to.y) / k}px` }, { translate: "0 0" }], { duration: 420 * pace, easing: "cubic-bezier(.3, 0, .2, 1)" });
+    }
+    return () => {
+      left = el.getBoundingClientRect();
+      queueMicrotask(() => (left = null));
+    };
+  }, []);
   const wide = Math.round(props.size * 1.62);
-  return <span data-bead="" style={{ ...BEAD, width: wide, height: wide, margin: `0 1px 0 ${-Math.round(props.size * 0.86)}px`, boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
+  return <span ref={at} data-bead="" style={{ ...BEAD, width: wide, height: wide, margin: `0 1px 0 ${-Math.round(props.size * 0.86)}px`, boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
 }
 /** While she holds it over no strike it is in her hand, and on the strike it left is a shade of it. */
 const LEFT = `[data-light-left] [data-bead] { opacity: .3; }`;
@@ -56,7 +78,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
     const touch = e.pointerType !== "mouse";
     const it: Touched = { kind: "control", id: CONTROL.light(from) };
     const start = { x: e.clientX, y: e.clientY };
-    const left = e.currentTarget;
+    const lay = e.currentTarget;
     let moved = false;
     let over: ActionKey | null = null;
     const carry = (ev: PointerEvent): void => {
@@ -70,7 +92,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
         .sort((a, b) => a.d - b.d)[0];
       over = near === undefined ? null : lightKey({ lights }, near.ref, from);
       live.hold(over === null ? null : { t: "key", key: over });
-      left.toggleAttribute("data-light-left", over === null);
+      lay.toggleAttribute("data-light-left", over === null);
     };
     const move = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId || (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < MOVED)) return;
@@ -78,19 +100,17 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
         tips.lifted(e.pointerId);
         sayTouch("lift", it);
       }
-      moved = true;
+      moved = inHand = true;
       carry(ev);
     };
     const stop = (): void => {
       drop.current = null;
+      kept();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", lost, true);
-      window.removeEventListener("blur", lost);
-      window.removeEventListener("keydown", escape, true);
       if (moved) live.hold(null);
       if (orb.current !== null) orb.current.style.opacity = "0";
-      left.removeAttribute("data-light-left");
+      lay.removeAttribute("data-light-left");
     };
     const up = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId) return;
@@ -102,22 +122,17 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
       stop();
       if (key !== null) latest.current.send({ kind: "act", key });
       else if (moved) sayTouch("back", it);
+      inHand = false;
     };
     const lost = (): void => {
       stop();
+      inHand = false;
       if (moved) sayTouch("back", it);
     };
-    const escape = (ev: KeyboardEvent): void => {
-      if (ev.key !== "Escape") return;
-      ev.stopPropagation();
-      lost();
-    };
     drop.current = stop;
+    const kept = untilTakenAway({ pointerId: e.pointerId, held: () => moved, lost });
     window.addEventListener("pointermove", move, true);
     window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", lost, true);
-    window.addEventListener("blur", lost);
-    window.addEventListener("keydown", escape, true);
   };
 
   const { turn, planning, u } = sea;

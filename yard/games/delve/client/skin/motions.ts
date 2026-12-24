@@ -24,6 +24,8 @@ export type Motion<B = Body> = {
   readonly round?: true;
   /** What it strikes with is down so far (0 to 1) from one landing to the next, where the blow has a way to go from there. */
   readonly down?: number;
+  /** She is there after so much of its way in, where what she does before it lands is done there too. None: as it lands. */
+  readonly there?: number;
 };
 
 const HALF = .5;
@@ -63,6 +65,9 @@ const level = (angle: number, low = 0): Partial<Body> => {
   const a = angle*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
   return { hx: 11*c, hz: 10*s, hy: 17-low*(.5+.5*c), ta: 88+low*.8, tz: angle, haft: 1, hs: -4 };
 };
+
+/** When her two pats are on the stone, as shares of the way in: she stays on the second a moment, and the light in it is up. */
+export const PATS = [.44, .84] as const;
 
 export const MOTIONS = {
   /** A point struck down: raised over the shoulder in both hands, down into it, pulled free. */
@@ -269,6 +274,41 @@ export const MOTIONS = {
     [.62, { hx: -8, hy: 27, ta: -86, lean: -12, twist: -26, gx: 1 }],
     [.8, { hx: -4, hy: 22, ta: -50, lean: 0, twist: -8, y: -1 }],
     [1, { yaw: 30, twist: 0, look: 40, lean: 0, nod: 0, x: 0, y: 0, hx: 9, hy: 13, hz: -5, ta: 0, gx: -6, gy: 12, gz: -2, fx: 0, bx: 0 }],
+  ] },
+  /** A pick in each fist (2026-12-24, as asked: "two picks at once"): both of them up over her head, a hop, and both down together. */
+  both: { keys: [
+    [0, { yaw: 56, look: 66, lean: 4, x: -1, y: -1, hx: 6, hy: 16, hz: -7, ta: 10, gx: 5, gy: 16, gz: 6, ga: 10, haft: 0, fx: 0, bx: 0 }],
+    [.2, { yaw: 72, look: 72, lean: -14, x: -3, y: -3, hx: -3, hy: 27, hz: -8, ta: -62, gx: -3, gy: 27, gz: 7, ga: -62, fx: 5, fy: 1, bx: -5 }, out],
+    [.34, { lean: -24, nod: -8, x: -5, y: -1, hx: -5, hy: 31, ta: -112, gx: -5, gy: 31, ga: -112, fx: 6, fy: 3 }],
+    [.42, { lean: 2, x: 0, y: 5, hx: 4, hy: 32, ta: -46, gx: 4, gy: 32, ga: -46, fy: 7, by: 5, bt: 40 }, out],
+    [.5, { yaw: 82, look: 80, lean: 34, nod: 8, x: 4, y: -6, hx: 13, hy: 15, ta: 92, gx: 13, gy: 15, ga: 92, fx: 10, fy: 0, bx: -9, by: 0, bt: 46 }, fall],
+    [.58, { lean: 40, y: -7, hx: 14, hy: 13, ta: 100, gx: 14, gy: 13, ga: 100 }, out],
+    [.76, { lean: 26, y: -5, x: 3, hx: 11, hy: 16, ta: 74, gx: 11, gy: 16, ga: 74 }],
+    [1, { yaw: 46, look: 54, lean: 3, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -5, ta: 14, gx: -3, gy: 13, gz: 2, ga: 14, fx: 1, bx: -1, bt: 0 }],
+  ] },
+  /** Her bare hand on its shoulder: "two pats on the stone" (2026-12-24, as asked). She is by it before the first. */
+  pat: { keys: [
+    [0, { yaw: 60, look: 64, lean: 4, y: -1, hx: 5, hy: 14, hz: -7, gx: -4, gy: 13, gz: 2 }],
+    [.14, { look: 70, lean: -6, y: 1, hx: 13, hy: 33, hz: -6, fx: 6, ft: 10, bx: -4, bt: 26 }, out],
+    [PATS[0]/2, { lean: 24, nod: 6, y: -3, hx: 23, hy: 17, ft: 0 }, fall],
+    [.27, { hx: 23, hy: 17.5 }],
+    [.35, { lean: -4, nod: -6, y: 1, hx: 14, hy: 33, ft: 10, bt: 32 }, out],
+    [PATS[1]/2, { yaw: 66, look: 66, lean: 28, nod: 8, x: 2, y: -4, hx: 24, hy: 16, fx: 8, ft: 0, bx: -6, bt: 30 }, fall],
+    [.5, { hx: 24.5, hy: 15.5 }],
+    [.68, { look: 48, lean: 24, nod: 2, hx: 23.5, hy: 17 }],
+    [.86, { yaw: 40, look: 50, lean: -6, nod: -4, x: -1, y: 0, hx: 12, hy: 20, fx: 3, bx: -4, bt: 0 }, out],
+    [1, { yaw: 40, look: 46, lean: 0, nod: 0, x: 0, y: 0, hx: 9, hy: 13, hz: -5, gx: -5, gy: 12, gz: -2, fx: 1, bx: -1, bt: 0 }],
+  ], there: .36 },
+  /** Her tool arm up and bent, "the grease rubbed in" at the elbow (2026-12-24, as asked), and her fist up over it. */
+  rub: { keys: [
+    [0, { yaw: 0, look: 14, lean: 4, nod: 8, y: -1, hx: 11, hy: 18, hz: -6, ta: 20, gx: 1, gy: 12, gz: -9, haft: 0 }],
+    [.12, { yaw: -26, look: 16, nod: 12, hx: 15, hy: 26, hz: -4, ta: 24, gx: 7, gy: 14.5, gz: -9, fx: 2, bx: -2 }, out],
+    [.24, { gx: 13.5, gy: 18.5, gz: -8 }],
+    [.36, { gx: 7, gy: 14.5, gz: -9 }],
+    [.5, { yaw: -28, gx: 14, gy: 18.5, gz: -8, lean: 7, nod: 16, y: -2 }, fall],
+    [.66, { yaw: 14, look: 44, hx: 15, hy: 32, hz: -5, ta: 6, gx: 0, gy: 14, gz: -6, lean: -7, nod: -6, y: 1 }, out],
+    [.8, { hy: 32.5, lean: -8 }],
+    [1, { yaw: 24, look: 36, lean: 0, nod: 0, y: 0, hx: 9.5, hy: 13, hz: -6, ta: 0, gx: -6, gy: 12, gz: -1, fx: 0, bx: 0 }],
   ] },
 } as const satisfies Record<string, Motion>;
 

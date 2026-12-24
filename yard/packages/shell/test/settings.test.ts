@@ -27,7 +27,7 @@ function page(table: GameAudio<TinyShape> | null) {
 describe("the settings as data", () => {
   it("gives what there is to set and what each choice does, and sets it", () => {
     const p = page(audio());
-    expect(p.now().rows.map((r) => r.id)).toEqual(["sound", "music", "effects", "speed", "motion", "labels", "record"]);
+    expect(p.now().rows.map((r) => r.id)).toEqual(["sound", "music", "effects", "speed", "motion", "labels", "text", "record"]);
     for (const r of p.now().rows) {
       expect(r.options.map((o) => o.v), r.id).toContain(r.value);
       for (const o of r.options) expect(o.line, `${r.id} ${o.v}`).toMatch(/\.$/);
@@ -41,7 +41,7 @@ describe("the settings as data", () => {
 
   it("gives a game with no sound no row of it, and a way to the title only off the title", () => {
     const p = page(null);
-    expect(p.now().rows.map((r) => r.id)).toEqual(["speed", "motion", "labels", "record"]);
+    expect(p.now().rows.map((r) => r.id)).toEqual(["speed", "motion", "labels", "text", "record"]);
     expect(p.now().ways.map((w) => w.id)).not.toContain("to-title");
     p.store.newRun("regular");
     const out = p.now().ways.find((w) => w.id === "to-title")!;

@@ -51,7 +51,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   hug: "Squeezes pull, not hull",
   hush: { as: "You win with all caught {turns:word} turns", own: "A ship caught {turns:word} turns is out" },
   idleHands: { as: "Empty, it stays, +{more} grip a turn", metal: "Stows, and gains {more} grip by it" },
-  inTow: { as: "By your tail no hand takes a place", metal: "Near your tail no hand takes a place" },
+  inTow: "Tail bay covered: no places taken",
   itStuck: "Holds at the end: stays for good",
   itchyPalm: { as: "+{more} grip each time it lets go", own: "+{stows} grip each time a hand stows" },
   jackInTheBox: { as: "Comes when a container breaks", metal: "Comes when a ship breaks, too" },

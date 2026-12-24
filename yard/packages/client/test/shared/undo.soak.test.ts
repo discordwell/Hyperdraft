@@ -5,11 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
+import { reveals } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { rand, randomPolicy } from "@yard/sim";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { reveals } from "../../src/shared/session/undo.ts";
 import { eventsOf } from "../../src/shared/preview/preview.ts";
 
 describe("undo", () => {

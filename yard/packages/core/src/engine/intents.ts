@@ -141,10 +141,14 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   return coming || onBoard.length === 0 || onBoard.some((e) => e.intent?.action === from || e.cursor.first?.includes(from) === true || ahead(e.cursor));
 }
 
+/** The move the actor takes up for `turn`: what its pattern picks, its cursor moved on, as the steps filled and the room (`FoeRules.move`) make it. */
+export function moveFor(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  const own = effectiveAction(es, actor, nextAction(es, actor, pattern, cursor, turn));
+  return actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own;
+}
+
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
-  const picked = nextAction(es, actor, pattern, cursor, turn);
-  const own = effectiveAction(es, actor, picked);
-  const intent: ShownIntent = { action: actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own, hesitate: false };
+  const intent: ShownIntent = { action: moveFor(es, actor, pattern, cursor, turn), hesitate: false };
   es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: intent.action, hesitate: false });
   return intent;
 }
@@ -157,7 +161,7 @@ export function nextOf(es: EncSim, e: EnemyState): ActionId | null {
   const actor: IntentActor = { actor: "enemy", uid: e.uid };
   const { pattern } = enemyDef(es.game.content, e.enemy);
   if (e.cursor.first === undefined && e.cursor.taken >= pattern.opener.length && pattern.then.kind !== "cycle") return null;
-  return mechFoeMove(es, e.uid, effectiveAction(es, actor, nextAction(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1)));
+  return moveFor(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1);
 }
 
 /**

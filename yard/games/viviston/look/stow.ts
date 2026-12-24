@@ -1,10 +1,11 @@
 // The containers in her open hold, each a thing of its own, the lower ones first. Behind them is the sky, and nothing is drawn there. Her ribs, her strip and the rim are her own picture, drawn over this.
+import type { Painting } from './softly.ts';
 import { gold } from '../client/fight/gold.ts';
 import type { Place } from './bays.ts';
 import type { Colour } from './hide.ts';
 
 /** A container that stands there. `gold`: how far it has turned to gold; `lit`: how brightly it is lit. */
-export type Stowed = { readonly at: Place; readonly picture: HTMLImageElement | HTMLCanvasElement; /** its paint, #rrggbb */ readonly paint: string; readonly lit: number; readonly gold?: number; /** how much of the shade of a bay lies on it, when it is on its way */ readonly shade?: number };
+export type Stowed = { readonly at: Place; readonly picture: Painting; /** its paint, #rrggbb */ readonly paint: string; readonly lit: number; readonly gold?: number; /** how much of the shade of a bay lies on it, when it is on its way */ readonly shade?: number };
 /** Hide in the light, as it is, and in the shade. */
 export type Hide = readonly [string, string, string];
 export const hideOf = (tone: Colour): Hide => [1.12, 0.84, 0.48].map((how) => `rgb(${tone.map((c) => Math.min(255, Math.round(255 * c * how))).join()})`) as unknown as Hide;

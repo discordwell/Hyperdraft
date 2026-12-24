@@ -15,6 +15,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape, MotionSetting, Speed } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { type TextSize, textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
@@ -160,6 +161,16 @@ describe("a lost run's ending", () => {
       const store = fell(saved(LOST), settings);
       expect(tapeNow(modelOf(store))).toBe("first");
       expect(pageOf(store)).toContain('data-tape="halted"');
+    });
+
+  // Regression (2026-12-24): at the largest text the last lines of his report lay under the ways on, at every size of page.
+  for (const [name, box, rows] of [["desk", DESK, 4], ["phone", PHONE, 2]] as const)
+    it(`gives its lines the room they take as large as the player has them: ${name}`, () => {
+      const store = fell(saved(LOST), { speed: "instant" }), picture = (text: TextSize) => {
+        store.setSettings({ text });
+        return Number(/data-region="scene-picture" style="[^"]*height:([\d.]+)px/.exec(pageOf(store, box))![1]);
+      };
+      for (const text of ["large", "largest"] as const) expect(picture("normal") - picture(text), text).toBeGreaterThanOrEqual(rows * 1.3 * (textPx(20, text) - 20) - 1);
     });
 
   // Regression (2026-12-23): a run opens in one of three rooms, and every tape halted in the one a player's first run opens

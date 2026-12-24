@@ -202,6 +202,8 @@ describe("the cue table", () => {
     for (const id of ["foe:e1", "big:e3"]) played.add(touchSound("over", { kind: "thing", id }) ?? "ui.full");
     // Nobody asks for the night's (client/audio.ts `far`).
     for (const act of [1, 2, 3]) for (let n = 0; n < 4; n++) played.add(farSound("run", { act, boss: false }, n)!);
+    // A card's own, by the act she does for it (client/blow-sounds.ts).
+    for (const s of ["pat.stone", "grease.rubs"] as const) played.add(s);
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
@@ -265,6 +267,7 @@ describe("the mechanic's own sounds", () => {
   const NEIGHBOURS: Readonly<Record<string, readonly DelveSound[]>> = {
     "the hand": ["row.lay", "row.lift", "card.draw"],
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
+    "a card of its own": ["pat.stone", "grease.rubs", "fire.wood", "fire.stone", "fire.metal", "swing.pick", "course.toppled", "course.broke", "course.dug", "course.mended", "course.walled", "row.lay", "hit.foe", "guard.up"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
     "a fight won": ["gold.lands", "ore.lands", "course.dug", "slab.stands", "course.broke", "card.take", "walk.step"],
     "Wren near death": ["hero.breath.in", "hero.breath.out", "hero.lamp"],

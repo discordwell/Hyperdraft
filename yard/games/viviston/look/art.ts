@@ -1,14 +1,19 @@
 // The pictures of the new look, each fetched once. The small ones are files as well: written into the script as text, 71 of them were a fifth of what comes before the title answers (measured 2026-12-24).
-import { fetched } from './fetched.ts';
+import { type Painting, painting } from './softly.ts';
 
 const ART = import.meta.glob<string>('./art/*.webp', { query: '?url&no-inline', import: 'default', eager: true });
 /** What there is, by name. */
 export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));
 export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined;
+const NAMED = new Map(Object.entries(ART).map(([at, src]) => [src, at.slice('./art/'.length, -'.webp'.length)]));
+/** The name of the picture at this address. */
+export const nameOf = (src: string): string | null => NAMED.get(src) ?? null;
 export const url = (name: string): string => { const at = ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
-export const picture = (name: string): Promise<HTMLImageElement> => fetched(url(name));
+export type { Painting };
+/** It as soon as it can be shown: on a page that went up before it was here its small copy, into which it is painted then (`softly.ts`). */
+export const picture = (name: string): Promise<Painting> => painting(url(name));
 /** Before all others that are on their way with it. */
-export const pictureFirst = (name: string): Promise<HTMLImageElement> => fetched(url(name), true);
+export const pictureFirst = (name: string): Promise<Painting> => painting(url(name), 'first');
 export function layer(host: HTMLElement, first = false): readonly [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas'); c.className = 'hff-look'; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; if (first) host.prepend(c); else host.append(c); return [c, c.getContext('2d')!];
 }

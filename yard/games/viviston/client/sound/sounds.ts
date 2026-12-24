@@ -7,24 +7,15 @@ import { RATE } from "../../../../packages/shell/src/audio/level.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import type { AudioWorld } from "../../../../packages/shell/src/audio/player.ts";
 import { NEW_LOOK } from "../weapons.ts";
-import { stops } from "./band.ts";
-import { HOLD } from "./bays.ts";
-import { BITES } from "./bites.ts";
-import { BOSSES, isOwn, ownOf } from "./bosses.ts";
-import { DEEDS } from "./deeds.ts";
-import type { Drawn } from "./flesh.ts";
-import { FLESH } from "./flesh.ts";
-import { Bench, away, body, seedOf } from "./kit.ts";
-import { OFTEN } from "./often.ts";
-import { PAGE } from "./page.ts";
-import { PLACES } from "./places.ts";
-import { press } from "./press.ts";
-import { SIGNALS } from "./signals.ts";
-import { STRIKES, TAKING } from "./strikes.ts";
-import { THEM } from "./them.ts";
+import { isOwn, ownOf } from "./bosses.ts";
+import { late } from "./late.ts";
+import type { Told } from "./numbers.ts";
+import { SOUNDS } from "./numbers.ts";
 
-const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...BITES, ...BOSSES, ...HOLD, ...OFTEN, ...PLACES, ...DEEDS, ...SIGNALS } as const satisfies Record<string, Drawn>;
-export type Sound = keyof typeof DRAWN;
+const { BITES, HOLD, PLACES, DEEDS, SIGNALS } = SOUNDS;
+type Of<T> = T extends unknown ? keyof T : never;
+export type Sound = Of<(typeof SOUNDS)[keyof typeof SOUNDS]>;
+const TOLD = Object.assign({}, ...Object.values(SOUNDS)) as Readonly<Record<Sound, Told>>;
 
 /** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one; and what is not drawn before it is asked for. What comes later is drawn later. */
 export const NEAR = { start: 0, journey: 1, court: 2, bitaxi: 3, absolute: 4, asked: 5 } as const;
@@ -49,33 +40,10 @@ const turnOf = (id: Sound): number => (FIRST.includes(id) ? FIRST.indexOf(id) : 
 /** In the order they are drawn. */
 export const inTurn = <S extends Sound>(ids: readonly S[]): S[] => [...ids].sort((a, b) => nearOf(a) - nearOf(b) || turnOf(a) - turnOf(b));
 
-const TAKE = 7919;
 export const SAID: Readonly<Record<Sound, AudioSound>> = Object.fromEntries(
-  inTurn(Object.keys(DRAWN) as Sound[]).map((id): [Sound, AudioSound] => {
-    const d: Drawn = DRAWN[id];
-    return [id, {
-      bus: d.bus, variants: d.takes, ms: d.ms, level: d.level,
-      draw: (ctx, take) => {
-        const b = new Bench(ctx, seedOf(id) + take * TAKE);
-        d.draw(b, take, body(b, away(ctx, d.ms, 0.72)));
-        const use = () => b.wants.forEach((w) => w.use(w.made));
-        if (b.wants.length === 0) return;
-        if (!stops(ctx)) {
-          void press(ctx, b.wants, true);
-          return use();
-        }
-        void ctx.suspend(0).then(async () => {
-          try {
-            await press(ctx, b.wants, false);
-            use();
-          } catch (e) {
-            console.error(`a sound: ${id}: ${String(e)}`);
-          } finally {
-            void ctx.resume();
-          }
-        });
-      },
-    }];
+  inTurn(Object.keys(TOLD) as Sound[]).map((id): [Sound, AudioSound] => {
+    const [bus, variants, ms, level] = TOLD[id];
+    return [id, { bus, variants, ms, level, draw: async (ctx: BaseAudioContext, take: number): Promise<void> => (await late()).draws(id, ctx, take) }];
   }),
 ) as Record<Sound, AudioSound>;
 

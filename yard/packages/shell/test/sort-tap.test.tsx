@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
-import { SortPanel } from "../src/ui/Sort.tsx";
+import { boxFor } from "../src/layout/screens.ts";
+import { SortPanel, sortLayout } from "../src/ui/Sort.tsx";
 import type { SortCardView } from "../src/ui/sort.ts";
 import { SORT } from "../src/ui/sort.ts";
 import { boxAt, testStore } from "./helpers.ts";
@@ -44,5 +45,22 @@ describe("a look sorted by taps", () => {
     await l.tap(3, 0);
     await l.tap(3, 0);
     expect([l.order(), l.marks()]).toEqual(["scryPlace:3,7", 0]);
+  });
+});
+
+describe("a look of many cards", () => {
+  // Regression (2026-12-24): from nine on, in the least window, the row was laid wider than its panel, and with a dozen its first card and its last stood off the page.
+  it.each([[1024, 768, "desk"], [1440, 900, "desk"], [844, 390, "phone"]] as const)("stands in its panel and on the page at %i by %i, with a gap between any two", (w, h, form) => {
+    const at = boxFor({ w, h }, form);
+    if (!at.ok) throw new Error(`no box at ${w} by ${h}`);
+    const { box } = at;
+    for (let n = 1; n <= 24; n++) {
+      const l = sortLayout(box, n), each = Math.max(l.card.w, l.switchW), row = n * each + (n - 1) * l.gap;
+      expect(row, `${n} cards in their panel`).toBeLessThanOrEqual(l.width - 14);
+      expect(l.left, `${n} cards on the page`).toBeGreaterThanOrEqual(0);
+      expect(l.left + l.width).toBeLessThanOrEqual(box.size.w);
+      expect(l.gap).toBeGreaterThan(0);
+      expect(each, `${n} cards`).toBeGreaterThan(12);
+    }
   });
 });

@@ -9,7 +9,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Nearness } from "./berths.ts";
 import { under } from "./her-layer.tsx";
 import { opening } from "./move/pace.ts";
-import { CITY, type Sheet, burning, comes, dark, has, lamp, sheetOf, unlit } from "../look/city/draw.ts";
+import { CITY, type Sheet, burning, comes, dark, has, lamp, sharper, sheetOf, unlit } from "../look/city/draw.ts";
 import { staysOf } from "../look/city/order.ts";
 
 /** A few drawings a frame: none is long, and all are done in a third of a second. */
@@ -23,11 +23,11 @@ function inTurn(jobs: (() => void)[], each: number): () => void {
 type Quarter = { readonly "data-lit": boolean; readonly "data-goes"?: boolean; readonly "data-comes"?: boolean; readonly "data-out"?: boolean; readonly style?: CSSProperties | undefined };
 /** The city, `s` pixels for each unit of it on a page that is shown `shown` times as large, and what each of its `of` quarters does: `quarter` is asked with how many burn longer than it in this run (`drawn`), so of n lights those below n are lit. */
 export function Quarters({ s, shown = 1, near, of, drawn, quarter, style }: { readonly drawn: number; readonly s: number; readonly shown?: number; readonly near: Nearness; readonly of: number; readonly quarter: (nth: number) => Quarter; readonly style?: CSSProperties }): ReactNode {
-  const host = useRef<HTMLDivElement>(null), stays = staysOf(drawn, of), [here, setHere] = useState(() => has(near));
+  const host = useRef<HTMLDivElement>(null), stays = staysOf(drawn, of), /** Not here, here, and here more sharply. */ [here, setHere] = useState(() => (has(near) ? 1 : 0));
   const sheets = useMemo((): readonly Sheet[] => [{ x: 0, y: 0, w: 1000, h: 1000 * CITY }, ...Array.from({ length: of }, (_, q) => sheetOf(near, q))], [of, near]);
-  useEffect(() => { let gone = false; setHere(has(near)); if (!has(near)) void comes(near).then(() => { if (!gone) setHere(true); }); return () => { gone = true; }; }, [near]);
+  useEffect(() => { let gone = false; const is = (n: number): void => { if (!gone) setHere(n); }, stands = (): void => { is(1); void sharper(near)?.then(() => is(2)); }; if (has(near)) stands(); else { is(0); void comes(near).then(stands); } return () => { gone = true; }; }, [near]);
   useLayoutEffect(() => {
-    if (host.current === null || !here || !has(near)) return;
+    if (host.current === null || here === 0 || !has(near)) return;
     const fine = Math.min(2, devicePixelRatio) * shown * s, [base, ...quarters] = [...host.current.children] as HTMLCanvasElement[];
     const on = (el: HTMLCanvasElement, at: Sheet): CanvasRenderingContext2D => { el.width = Math.ceil(at.w * fine); el.height = Math.ceil(at.h * fine); const c = el.getContext("2d")!; c.setTransform(fine, 0, 0, fine, -at.x * fine, -at.y * fine); return c; };
     // Where a light has gone out it can still be seen that there was one.

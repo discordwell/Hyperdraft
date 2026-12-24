@@ -65,6 +65,8 @@ export function badImport(file: string, spec: string): string | null {
   const to = relative(YARD, resolve(YARD, file, "..", spec));
   if (WIKI_TERMS.includes(to)) return null;
   if (file.startsWith("packages/shell/bin/") && WIKI_AT_BUILD.includes(to)) return null;
+  // The frame's test asks the page a run is planned on which colours it has: no source of the shell may.
+  if (file.startsWith("packages/shell/test/") && to === "packages/wiki/src/plan/look.ts") return null;
   // The template's own tests read it, as a test may read the game it is a fixture of; the bench fixture is a game's
   // client (games/bench), on the template and the scaffold's pack.
   if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;

@@ -3,6 +3,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { turns } from "../client/move/pace.ts";
+import { fading } from "../client/move/travels.ts";
 import { CHART_CSS } from "../client/chart-css.ts";
 import { CSS } from "../client/css.ts";
 import { DOCK_CSS } from "../client/dock-css.ts";
@@ -187,4 +188,10 @@ test("no picture of the page that goes, and of her on it, is laid over the page 
 test("she who lies on the title is she who sets out", () => {
   expect(startBody().deck).toEqual(start.deck);
   for (const [way, { parts }] of Object.entries(STARTS)) expect(startBody(parts).deck).toEqual(run.observe(run.newRun({ seed: 3, difficulty: "hard", start: way })).deck);
+});
+
+// 2026-12-24: the sky of the page she left drifts for ever, and a browser throws when that is asked to finish: her way stopped in the middle, with the page still shifted.
+test("what she leaves behind is ended only where it has an end", () => {
+  const lasts = (endTime: number): Animation => ({ effect: { getComputedTiming: () => ({ endTime }) } }) as unknown as Animation, drifts = lasts(Infinity), fades = lasts(300);
+  expect(fading({ getAnimations: () => [drifts, fades] })).toEqual([fades]);
 });

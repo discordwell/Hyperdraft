@@ -43,8 +43,8 @@ const PAINTS: Readonly<Record<Way, (r: Raster) => void>> = {
     for (const y of [1, h - 4]) r.box(-1, y, 0, w + 2, 3, 2, I.iron, "steel", -2);
     // He looks over it, his hands on its edge.
     const m = new Model();
-    m.sized(1.5, () => kingsHead(m));
-    m.place(r, 2, h - 2, deep + 1);
+    m.sized(.96, () => kingsHead(m));
+    m.place(r, 9, h - 3, deep - 3);
     for (const x of [1, w - 9]) r.box(x, h, deep - 5, 6, 4, 5, I.slate, "rock", 1, x);
   },
   tutorial: (r) => {

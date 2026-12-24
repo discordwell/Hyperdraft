@@ -25,6 +25,8 @@ export const roadStyle = `${noStyle}
 .road-stop[data-open]:hover,.road-stop[data-open]:focus-visible{transform:translate(-50%,-50%) scale(1.12);outline:none}
 .road-ring{position:absolute;inset:-9px;border-radius:50%;border:2px solid ${CHART.warm};box-shadow:0 0 18px ${warm(0.5)},inset 0 0 14px ${warm(0.28)}}
 .road-stop[data-open]:focus-visible .road-ring{border-width:4px}
+.road-ring[data-relief]{opacity:0}
+.road-stop[data-open]:focus-visible .road-ring[data-relief]{opacity:1}
 .road-lamp{position:absolute;width:92px;height:92px;left:50%;top:50%;margin:-46px;border-radius:50%;background:radial-gradient(circle,${warm(0.42)},${warm(0.12)} 42%,transparent 70%);pointer-events:none}
 .road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;padding:2px 12px;background:radial-gradient(closest-side,${night(0.85)} 40%,transparent);text-shadow:${shadowText}}
 .road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
@@ -46,7 +48,7 @@ export const roadStyle = `${noStyle}
 .pick-list{scrollbar-width:thin;scrollbar-color:#9fb2d066 transparent;-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
 @media (prefers-reduced-motion: no-preference){
 .road-arrives{position:absolute;box-sizing:border-box;border:3px solid var(--warm);border-radius:50%;opacity:0;pointer-events:none}
-.road-moving .road-ring{animation:road-ring 2.6s ease-in-out infinite}
+.road-moving .road-ring:not([data-relief]){animation:road-ring 2.6s ease-in-out infinite}
 .road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}
 .road-moving .road-bob{animation:road-bob 4.4s ease-in-out infinite}
 }

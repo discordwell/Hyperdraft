@@ -12,7 +12,7 @@
 
 import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
-import type { CaseData } from "../mechanics/types.ts";
+import type { CaseData, GateData, GateWay } from "../mechanics/types.ts";
 
 /** How much harder each thing pushes the bars, by act (mechanics/cage/port.ts `pushOn`). */
 export const HARD_PUSH = [0, 1, 1] as const;
@@ -50,9 +50,21 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
 }
 
 /**
+ * What each hit of the Doorman's second form grows by on Hard, in the ways he comes that have a number of their own; his
+ * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
+ * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
+ * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's is 3. At 8
+ * he ended four more of the same twenty decks. At the fire (2026-12-24) it is the same: he hits once in two turns, small
+ * while only small cards have burned, and a strong deck shuts him in after one hit or two.
+ */
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6, fire: 6 };
+/** The same for the front gate's own data. */
+export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
+
+/**
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
- * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
+ * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. SCP-076-2 is counted in
  * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from
  * the Vents, who took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three times, and
  * has 240 with core's tenth.

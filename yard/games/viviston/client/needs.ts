@@ -1,55 +1,73 @@
-// When what a page needs is asked for, and how long the page before it stays for that: until all of it is here, and then everything stands there together (asked for so, 2026-12-24). What that is, is said by `look/needs.ts` and `look/needs-behind.ts`.
-import type { GameClient } from "../../../packages/shell/src/game.ts";
+// What a page needs, as the shell asks for it (`GameClient.needs`): the page before stays until all of it is here, and then everything stands there together (asked for so, 2026-12-24). Which pictures those are is said by `look/needs.ts` and
+// `look/needs-behind.ts`. Here is what only this game does with them: when the time is up a small copy stands for each that is wanting, and on the title what comes next is asked for before anybody presses.
+import { LONGEST_MS } from "../../../packages/shell/src/app/whole.ts";
 import { pageName } from "../../../packages/shell/src/game.ts";
-import { fetched, isHere } from "../look/fetched.ts";
-import { FIRST_CHART, type Need, needsFirst } from "../look/needs.ts";
+import { hasSmall, smallComes } from "../../../packages/shell/src/art/small.ts";
+import { url } from "../look/art.ts";
+import { fetched, keepsClear } from "../look/fetched.ts";
+import { FIRST_CHART, inOrder, type Need, needsFirst } from "../look/needs.ts";
+import { handNames } from "../look/plain-hands.ts";
+import { seen, soften } from "../look/softly.ts";
 import { wanted } from "../look/wanted.ts";
 import type { Observation } from "../rules/observe.ts";
-import { rest, restComes } from "./behind.ts";
-import type { Shape } from "./engine.ts";
+import { fights, fightsCome, rest, restComes } from "./behind.ts";
 import { routeOf } from "./route.ts";
+import { lettersCome, lettersWanted } from "./theme.ts";
 
 /** The pages that the first script draws, by the shell's names. */
 const FIRST: ReadonlySet<string> = new Set(["title", "newRun", "run"]);
+/** The script that this page is drawn with, as long as it is not here. */
+const script = (page: string): (() => Promise<unknown>) | null => (FIRST.has(page) ? null : page === "fight" ? (fights() === null ? fightsCome : null) : rest() === null ? restComes : null);
 
 /** The one list: for a page, by the shell's name of it, the most important first. `obs` null: of a run that is yet to begin. */
 export function needsOf(page: string, obs: Observation | null): readonly Need[] {
-  const from = rest(), pictures = !wanted || page === "title" || page === "newRun" ? [] : obs === null ? FIRST_CHART : (from?.needsAt ?? needsFirst)(obs);
-  return FIRST.has(page) || from !== null ? pictures : [restComes(), ...pictures];
+  if (page === "title" || page === "newRun") return [];
+  const its = script(page), pictures = !wanted ? [] : obs === null ? FIRST_CHART : (rest()?.needsAt ?? needsFirst)(obs);
+  // Before the last of an act a scene may lie over the fight, and that is one of the other pages.
+  const meets = page === "fight" && obs !== null && "at" in obs.page && obs.page.at === "fight" && obs.page.rank === "boss" && rest() === null;
+  return [...(its === null ? [] : [its()]), ...(meets ? [restComes()] : []), ...lettersWanted(), ...pictures];
 }
-/** The run that Continue goes on with, as the title has it. Its page is asked for as the title stands there, before the large pictures of the title itself (asked for so, 2026-12-24). */
-let kept: Observation | null = null;
+/** What stands on the second sheet of small copies: that is asked for before any large picture, as the first is with the page. */
+const FIGHTS = handNames().map(url);
+/** All of these, sharp. */
+const large = (all: readonly Need[]): Promise<unknown> => Promise.allSettled(all.map((n) => (typeof n === "string" ? fetched(n, "now") : n)));
+/** The least that this can be shown by: the small copy of each, and what has none itself. All ships of a fight, her cargo and her hands are in the time of two or three large pictures. */
+const small = (all: readonly Need[]): Promise<unknown> => Promise.allSettled(all.map((n) => (typeof n !== "string" ? n : hasSmall(n) ? smallComes(n) : fetched(n, "now"))));
+
+// Until it is known where the page goes on, nothing large of the title has the line: a button that was pressed before the script was here may have a page behind it that is waited for already (asked for so, 2026-12-24).
+let clear = (): void => undefined;
+if (typeof document !== "undefined" && document.querySelector(".hf-start") !== null) { keepsClear(new Promise<void>((done) => { clear = done; setTimeout(done, 2 * LONGEST_MS); })); }
+/** Whether one was, whose page has not been asked for yet. It is done as the title first stands there, and nothing on the button says so any more then. */
+let early = typeof document !== "undefined" && document.querySelector(".hf-start[data-kept-press]") !== null;
+
+/** The run that Continue goes on with, as the title has it. The script and the small copies for its page are asked for as the title stands there, then the page's own pictures, and behind them the large ones of the title itself (asked for so, 2026-12-24). */
+let kept: Observation | null = null, told = false;
 export const goesOnWith = (): Observation | null => kept;
 export function willGoOn(obs: Observation | null): void {
-  if (kept === obs) return; kept = obs;
-  if (obs !== null) { const page = pageName(routeOf(obs)); void asks(needsOf(page, obs)); if (rest() === null) void restComes().then(() => asks(needsOf(page, obs))); }
+  if (told && kept === obs) return; told = true; kept = obs; if (obs === null) { if (!early) { void small(FIGHTS); void lettersCome(); clear(); } return; }
+  const page = pageName(routeOf(obs)), all = (): readonly Need[] => needsOf(page, obs);
+  void Promise.all([small(all()), script(page)?.()]).then(() => small(all())).then(() => large(all())).then(clear);
 }
-const asks = (all: readonly Need[]): Promise<unknown> => Promise.allSettled(all.map((n) => (typeof n === "string" ? fetched(n, true) : n)));
 
-// How long the page before stays is the shell's own to say as soon as it takes the list itself: then `needsOf` is what is left of all this.
-/** So long for pictures, ms, once the script that draws the page is here (asked for so, 2026-12-24). */
-const LONGEST = 5000;
-const settled = new WeakSet<Promise<unknown>>();
-const isMet = (need: Need): boolean => (typeof need === "string" ? isHere(need) !== null : settled.has(need));
-/** Null: all of it is here. Else settles when it is, or when it was waited for long enough. */
-function comes(first: () => readonly Need[], script: boolean, longest = LONGEST): Promise<unknown> | null {
-  const all = first(); for (const n of all) if (typeof n !== "string") n.then(() => settled.add(n), () => settled.add(n));
-  if (all.every(isMet)) return null;
-  const now = asks(all), late = new Promise((done) => setTimeout(done, longest));
-  // Behind the second script there may be more that it needs.
-  return script ? Promise.race([now, late]) : restComes().then(() => Promise.race([Promise.all([now, asks(first())]), new Promise((done) => setTimeout(done, LONGEST))]));
+const settled = new WeakSet<Promise<unknown>>(), after = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+const isMet = (need: Need): boolean => (typeof need === "string" ? seen(need) !== null : settled.has(need));
+/** Settles when all of these are here, or at `until`: then a small copy stands for each that is wanting. Null: none is wanting. */
+function sharpOrSoft(all: readonly Need[], until: number): Promise<unknown> | null {
+  for (const n of all) if (typeof n !== "string") n.then(() => settled.add(n), () => settled.add(n));
+  const wanting = all.filter((n) => !isMet(n)); if (wanting.length === 0) { clear(); return null; }
+  // The script and the small copies have the line before any large picture: without them nothing of the page is seen (measured 2026-12-24: beside 900 KB of pictures the script of a fight came after ten seconds instead of two).
+  const least = small(wanting), sharp = least.then(() => large(wanting));
+  return Promise.race([sharp, Promise.all([least, after(Math.max(0, until - performance.now()))]), after(LONGEST_MS)]).then(() => { void small(FIGHTS); soften(inOrder(wanting.filter((n) => typeof n === "string"))); clear(); });
 }
-/** The page that was waited for: it comes now, with what there is. */
-let waited: { readonly page: string; readonly at: number } | null = null;
-const hasWaited = (page: string): void => { waited = { page, at: performance.now() }; };
-/** She puts her cranes away between the two at the most, ms. */
-const SOON = 3000;
-/** For the page that a press on the title brings: she stands there as she did for so long, and the button is lit. Of a run that is yet to begin what every first chart shows; what else is on that is waited for when it is known. */
-export function awaits(obs: Observation | null): Promise<unknown> | null { const page = pageName(routeOf(obs)), it = comes(() => needsOf(page, obs), FIRST.has(page), obs === null ? LONGEST / 2 : LONGEST); return it === null ? null : it.then(() => { if (obs !== null) hasWaited(page); }); }
+/** The same for a page: what it needs besides may be known only when its script is here (`its`), and without that it does not come at all (`behind` in `index.tsx`). */
+function comes(all: () => readonly Need[], its: (() => Promise<unknown>) | null, until: number): Promise<unknown> | null {
+  const now = sharpOrSoft(all(), until); return its === null ? now : Promise.all([now, its().then(() => sharpOrSoft(all(), until))]);
+}
+/** Until when what a press brings is waited for: five seconds from that press (asked for so, 2026-12-24). One that was made before the script was here is done as that begins, and has had its time by then: its page comes with the small copies. */
+const fromNow = (): number => { const past = early; early = false; return past ? 0 : performance.now() + LONGEST_MS; };
+let until: number | null = null;
+/** For the page that a press on the title brings: she stands there as she did for so long, and the button is lit. The page has what is left of its time then. A run that is yet to begin has half of it, for what every first chart shows; then that chart is there with her, and what else is on it stands there softly. `early`: she does not stand there yet, and the shell waits for the pictures; only the script of the page, without which there is nothing to show, is waited for on the title, and the button is lit (asked for so, 2026-12-24). */
+export function awaits(obs: Observation | null, early = false): Promise<unknown> | null { const page = pageName(routeOf(obs)); if (early) return script(page)?.() ?? null; until = fromNow(); return comes(() => needsOf(page, obs), script(page), obs === null ? until - LONGEST_MS / 2 : until); }
 /** For the tutorial, whose board is under no run. */
-export const lessonComes = (): Promise<unknown> | null => comes(() => rest()?.lessonNeeds() ?? [restComes()], rest() !== null);
-export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
-  const it = waited?.page === page && performance.now() - waited.at < SOON ? null : comes(() => needsOf(page, obs), FIRST.has(page));
-  if (it === null) { waited = null; return null; }
-  return it.then(() => hasWaited(page));
-};
+export const lessonComes = (): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [])], script("fight"), fromNow()); };
+export const needs = (page: string, obs: Observation | null): Promise<unknown> | null => { const by = until ?? fromNow(); until = null; return comes(() => needsOf(page, obs), script(page), by); };

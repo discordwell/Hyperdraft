@@ -1,15 +1,15 @@
-// The Thing in the White Room (2026-12-22): it wants one more day, so its big push has to be met by tomorrow's bars.
+// D-9341 (2026-12-22): he wants one more day, so his big push has to be met by tomorrow's bars.
 
 import type { Foe } from "./foe.ts";
 import { waitsADay } from "./tomorrow.ts";
 
 export const white: Foe = {
-  says: () => "When it breaks, it waits and runs in with your next turn's first card.",
+  says: () => "When he breaks, he waits and runs in with your next turn's first card.",
   more: [
-    "Until then it stays out of the cage, and it still makes its moves.",
-    "No Fright adds to its push until it's in the cage: what goes past breaking before that is gone.",
-    "It runs in as that first card is done, whatever the card is. If you play no card that turn, it goes on waiting.",
-    "If it gets out of the cage, it waits again the next time it breaks.",
+    "Until then he stays out of the cage, and he still makes his moves.",
+    "No Fright adds to his push until he's in the cage: what goes past breaking before that is gone.",
+    "He runs in as that first card is done, whatever the card is. If you play no card that turn, he goes on waiting.",
+    "If he gets out of the cage, he waits again the next time he breaks.",
   ],
   ...waitsADay(() => true),
 };

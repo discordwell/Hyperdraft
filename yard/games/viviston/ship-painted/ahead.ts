@@ -27,13 +27,14 @@ export type Kept = {
 };
 type Place<T> = { readonly canvas: HTMLCanvasElement; readonly it: T; out: boolean };
 
-const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T, words: Parameters<typeof begin>[1]): { open(): void; have(): Place<T>; take(host: HTMLElement, name: string): T } => {
+const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T, words: Parameters<typeof begin>[1]): { open(): void; made(): boolean; have(): Place<T>; take(host: HTMLElement, name: string): T } => {
   let kept: Place<T> | null = null, spare: HTMLCanvasElement | null = null;
   const fresh = (): Place<T> => { const canvas = spare ?? document.createElement("canvas"); spare = null; return { canvas, it: make(canvas), out: false }; };
   const have = (): Place<T> => (kept === null || kept.it.lost() ? (kept = fresh()) : kept);
   return {
     /** Has the graphics card take hold of a canvas for it and begin what it is drawn with, and no more: that by itself takes long. */
     open() { if (kept !== null || spare !== null) return; const canvas = document.createElement("canvas"), gl = canvas.getContext("webgl2", CONTEXT); if (gl !== null) { begin(gl, words); spare = canvas; } },
+    made: () => kept !== null && !kept.it.lost(),
     have,
     take(host, name) {
       const spare = have().out, mine = spare ? fresh() : have(); mine.out = true; mine.canvas.className = name; host.append(mine.canvas);
@@ -44,6 +45,8 @@ const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasE
 const arms = keeper(createArms, WORDS), covers = keeper(createCovers, SHIELD_WORDS), hulls = keeper(createHulls, []);
 /** The one drawing of her arms, on its canvas at the end of `host`, over what `her` is drawn on: they take their first colour from her. Its `dispose` gives it back. Throws where there is no WebGL 2. */
 export const takeArms = (host: HTMLElement, name: string, her: () => HTMLCanvasElement | null): Arms => { const it = arms.take(host, name); it.over(her); return it; };
+/** Whether they are made already: else the page stands still while the card takes hold of a canvas for them. */
+export const coversOpen = (): boolean => covers.made();
 /** The one drawing of the shields alone. Throws where there is no WebGL 2. */
 export const takeCovers = (host: HTMLElement, name: string): Covers => covers.take(host, name);
 export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(host, name);

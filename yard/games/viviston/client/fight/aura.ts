@@ -2,6 +2,7 @@
 import type { People } from "../peoples.ts";
 import type { Blow, Field, Shield } from "../../ship-painted/shield.ts";
 import { fieldOfPicture, meets } from "../../ship-painted/shield.ts";
+import { comesStill } from "../settled.ts";
 import type { Spot } from "./arms-types.ts";
 
 /** She is long: what counts as one in her shield is this share of half the window. */
@@ -14,7 +15,7 @@ export class Aura {
   constructor(canvas: () => HTMLCanvasElement | null) { this.canvas = canvas; }
   /** Looks whether she is still what was taken: `key` says what she has on her. Two seconds after she last changed her outline is taken again. */
   look(key: string, bow: Spot, stern: Spot, now: number): void {
-    if (key !== this.key) { this.key = key; this.asked = this.taken === null ? now - 1.6 : now; } if (this.asked < 0 && this.taken !== null) return; if (now - this.asked < 2 || this.canvas() === null || /* to read it the page waits for the card: not while the fight still comes out of the dark (`Dark` in client/fight.tsx) */ document.body.dataset["dark"] !== undefined) return; this.asked = now;
+    if (key !== this.key) { this.key = key; this.asked = this.taken === null ? now - 1.6 : now; } if (this.asked < 0 && this.taken !== null) return; if (now - this.asked < 2 || this.canvas() === null || /* to read it the page waits for the card: not while the fight still comes out of the dark, nor while its ships come */ comesStill()) return; this.asked = now;
     // What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame.
     setTimeout(() => requestAnimationFrame(() => {
       const c = this.canvas(); if (c === null || c.width < 2) return; const box = c.getBoundingClientRect(), field = fieldOfPicture(c, UNIT); if (field.box[0] >= field.box[2]) return;

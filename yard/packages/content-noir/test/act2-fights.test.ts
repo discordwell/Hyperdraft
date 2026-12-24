@@ -105,6 +105,17 @@ describe("Soldier Dace", () => {
     expect(hpOf(play(noir, play(noir, told, 1, 1), 2, 1), "soldier_dace")).toBe(68);
   });
 
+  // Regression (2026-12-24): Sucker Punch+ said 3 damage 3 times over him, and landed 4, 1 and 1.
+  it("a card that hits him again and again says each hit as he feels it, and as it lands on anybody else", () => {
+    const t = edit(start(noir, { case: "soldier_dace", deck: ["sucker_punch", ...JABS] }), (x) => { (x.run.deck[cardUid(1)] as { tier: number }).tier = 1; });
+    const says = (x: GameState, foe: number) => { const c = view(x).hand.find((h) => h.uid === cardUid(1))!; return c.against?.find((a) => a.target === foe)?.text ?? c.text; };
+    const takes = (x: GameState, foe: string, n: number) => hpOf(x, foe) - hpOf(play(noir, x, 1, n), foe);
+    expect([says(t, 1), takes(t, "soldier_dace", 1)]).toEqual(["Apply 1 Exposed and deal damage, 3 times: 4, 1 and 1.", 6]);
+    expect([says(t, 2), takes(t, "sweets_malloy", 2)]).toEqual(["Apply 1 Exposed and deal 4 damage, 3 times.", 12]);
+    const hit = play(noir, t, 2, 1);
+    expect([says(hit, 1), takes(hit, "soldier_dace", 1)]).toEqual(["Apply 1 Exposed and deal 1 damage, 3 times.", 3]);
+  });
+
   it("closes the case when he goes down, whatever anybody has found out", () => {
     const t = play(noir, weak(s, "soldier_dace"), 1, 1);
     expect(t.run.lastEncounter?.result).toBe("victory");
@@ -202,6 +213,18 @@ describe("The Breakwater Light", () => {
     expect(view(t).incoming.total).toBe(BOTTLE + BOTTLE);
   });
 
+  // Regression (2026-12-24): the next man, on whom the light then comes to rest, still showed his swing, and made none.
+  it("shows the man it will be on stopped, where a Habit of yours fells the one it is on as the turn ends", () => {
+    const first = deck("jab", ["last_man_standing"]);
+    const three = end(noir, end(noir, play(noir, first, uidOf(first, "last_man_standing"))));
+    expect(lit(three)).toEqual([2]);
+    // The Habit deals your Block to all of them.
+    const BLOCK = 5;
+    const t = edit(weak(well(three), "breakwater_torpedo"), (x) => void (enc(x).player.block = BLOCK));
+    expect(view(t).enemies.map((e) => e.intent?.hesitate)).toEqual([false, true, true, false]);
+    expect(t.run.hp - end(noir, t).run.hp).toBe(BOTTLE + BOTTLE - BLOCK);
+  });
+
   it("is never on you again with Captain Nye down, and rests where it is", () => {
     const nye = end(noir, end(noir, two));
     const down = hitOne(weak(well(nye), "captain_nye"), 3);
@@ -227,6 +250,14 @@ describe("The Wire Chief", () => {
     // Nothing was said last turn, so a lens is new again.
     expect(shown(two).every((h) => h.counts.join() === "lens" && h.dead.length === 0)).toBe(true);
     expect(caseShape(pitch(two, "snoop"))[0]).toBe(`2/${caseShape(s)[0]!.split("/")[1]}`);
+  });
+
+  // Regression (a player, 2026-12-24): what The Old One-Two spends in the middle of a turn went unheard.
+  it("hears a card spent in the middle of the turn too", () => {
+    const t = edit(start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("the_old_one_two") }), (x) => void (x.run.hp = 999));
+    const [card, beside] = view(t).hand;
+    const s = act(noir, play(noir, t, card!.uid, enc(t).enemies[0]!.uid), { t: "chooseCard", card: beside!.uid }).state;
+    expect(view(pitch(s)).hand.every((h) => h.struck?.join() === "boot")).toBe(true);
   });
 });
 
@@ -272,6 +303,22 @@ describe("Crates Off the Molly B.", () => {
     expect([names.length, under(t)]).toEqual([2, undefined]);
   });
 
+  // Regression (a player, 2026-12-24): the sign over an Exposed man said 12, and he lost 18.
+  it.each([["as he stands", 0, 0], ["Exposed", 2, 0], ["behind Block", 0, 5], ["Exposed behind Block", 1, 7]] as const)("says over a man what he will lose: %s", (_, exposed, block) => {
+    const s = edit(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), (x) => { const he = enc(x).enemies[0]!; (he.statuses as { exposed: number }).exposed = exposed; he.block = block; });
+    const he = view(s).enemies[0]!;
+    const lost = he.hp - view(pitch(s)).enemies[0]!.hp;
+    expect(he.traits!.find((t) => t.id === "under_the_hook")!.n).toBe(lost);
+    expect(signNow(s).sign.n).toBe(lost);
+  });
+
+  it("says over you what comes at you, before your Block", () => {
+    let s = start(noir, { case: "crates_off_the_molly_b", deck: JABS });
+    for (let i = 0; i < 6 && under(s) !== undefined; i++) s = pitch(well(s));
+    const n = (exposed: number) => signNow(edit(s, (x) => void ((x.screen as { enc: { player: { statuses: { exposed: number } } } }).enc.player.statuses.exposed = exposed))).sign.n;
+    expect([n(0), n(1)]).toEqual([12, 18]);
+  });
+
   // Regression (a player, 2026-12-23): "The hook is over you" stood by a pitch that closed the case, and the crate fell on a Torpedo.
   it("says in the plan whom this pitch's crate comes down on, a step it fills counted", () => {
     const s = nearly(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), 0);
@@ -283,7 +330,7 @@ describe("Crates Off the Molly B.", () => {
 });
 
 /** The rule's sign and its words now: struck out where it has nothing to say this turn. */
-const signNow = (s: GameState) => (view(s).mech!["case"] as { says: { short: string; sign: { off?: true } } }).says;
+const signNow = (s: GameState) => (view(s).mech!["case"] as { says: { short: string; sign: { off?: true; n?: number | string } } }).says;
 
 // Regression (a player, 2026-12-23): what a room's rule does stood by END TURN on turns it did nothing.
 describe("a rule's sign is struck out while it does nothing", () => {
@@ -330,8 +377,12 @@ describe("Knock Three Times", () => {
   // A Stool Pigeon filled 6 and had the door open on turn 1 (played 2026-12-23).
   it("takes a card that fills as the turn's one knock, however much it fills", () => {
     const s = start(noir, { case: "knock_three_times", deck: Array<string>(14).fill("stool_pigeon") });
+    // Regression (2026-12-24): the card said 6 all the same, and 6 again with the knock made.
+    const says = (x: GameState): string => view(x).hand.find((c) => c.card === "stool_pigeon")!.text;
+    expect(says(s)).toContain("Fill 1.");
     const one = play(noir, s, uidOf(s, "stool_pigeon"));
     expect(filled(one)).toBe(1);
+    expect(says(one)).toContain("Fill 0.");
     expect(filled(play(noir, one, uidOf(one, "stool_pigeon")))).toBe(1);
     expect(filled(pitch(one, "stool_pigeon"))).toBe(1);
     const next = pitch(one);

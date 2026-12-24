@@ -7,6 +7,7 @@
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
 import { heardNow } from '../touches.ts';
+import { marksCloth } from './cloth-of.ts';
 import { GONG, LEAVES, STRIKES_AT } from './below/names.ts';
 import { PAID_GOES, wayOf } from './goes.ts';
 import { POOL } from '../../mechanics/line/cards.ts';
@@ -90,11 +91,17 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   return { ...leaving(body.strikes?.[GONG] === undefined ? his : calls(his)), trails: false };
 };
 
+/** The body with what of it is dyed marked on it. */
+function clothed(id: BodyId, figure: Figure): Figure {
+  const { cloth } = BODIES[id] as Body;
+  if (cloth !== undefined) marksCloth(figure.scene, cloth.mesh, cloth.outline);
+  return figure;
+}
 /** What is on its way now, by its address. */
 const under = new Map<string, Promise<Filed>>();
 /** Reads a body's file, once for whoever asks while it comes. */
-function bring(url: string): Promise<Filed> {
-  const it = under.get(url) ?? import('../../../../packages/shell/src/cinema/figure/index.ts').then(async kit => ({ figure: await kit.readFigure(url), kit })).finally(() => under.delete(url));
+function bring(id: BodyId, url: string): Promise<Filed> {
+  const it = under.get(url) ?? import('../../../../packages/shell/src/cinema/figure/index.ts').then(async kit => ({ figure: clothed(id, await kit.readFigure(url)), kit })).finally(() => under.delete(url));
   under.set(url, it);
   return it;
 }
@@ -102,13 +109,13 @@ const wholeOf = (id: BodyId): string => (small() ? SMALL : FILES)[`./figures/${i
 /** Fetches a body's file and what reads it. Whoever stands in the first copy by then stays in it to the end of his fight. */
 export async function fetchBody(id: BodyId): Promise<void> {
   if (here.has(id) && !rough.has(id)) return;
-  here.set(id, await bring(wholeOf(id)));
+  here.set(id, await bring(id, wholeOf(id)));
   rough.delete(id);
 }
 /** The same with its first copy, where nothing of it is here. */
 export async function fetchFirstCopy(id: BodyId): Promise<void> {
   if (here.has(id)) return;
-  const filed = await bring(FIRST[`./figures/${id}.glb`]!);
+  const filed = await bring(id, FIRST[`./figures/${id}.glb`]!);
   if (here.has(id)) return;
   here.set(id, filed);
   rough.add(id);

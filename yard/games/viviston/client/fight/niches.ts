@@ -3,6 +3,7 @@
 // and that third of the wall breaks off when its ship is broken.
 // It never moves: a ship hangs before the niche it came out of. The stage says when, and draws the head of it as a ship.
 
+import type { Painting } from "../../look/softly.ts";
 import { picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
 import { lateSlot } from "./late.ts";
@@ -62,7 +63,7 @@ const DOORWAY: Opening = { x: DOOR.x, w: 2 * DOOR.half, top: DOOR.top, floor: DO
 const HEADS_ = slabs([-HEAD.w, 0], WALL.h, HEADS), WALLS_ = THIRDS.map((it) => slabs(it, WALL.h, WALLS));
 
 export class Niches {
-  private readonly art = new Map<string, HTMLImageElement>();
+  private readonly art = new Map<string, Painting>();
   private readonly at: Niche[] = [];
   private readonly sheet = document.createElement("canvas");
   /** When it broke. */ private ended: number | null = null;
@@ -94,7 +95,7 @@ export class Niches {
     }, still = { x: 0, y: 0, turn: 0, far: 0 }, fades = (q: number): number => 1 - ease((q - 1.2) / (SEEN - 1.2));
     const third = (i: number, seen: number): void => {
       const [from, to] = THIRDS[i]!, { is, since, last } = this.at[i]!, n = NICHES[i]!;
-      const paints = (im: HTMLImageElement): void => { const fine = im.naturalWidth / WALL.w; s.drawImage(im, (from - 20) * fine, 0, (to - from + 40) * fine, im.naturalHeight, from - 20, 0, to - from + 40, WALL.h); }, breaks = (): void => paints(torn);
+      const paints = (im: Painting): void => { const fine = im.width / WALL.w; s.drawImage(im, (from - 20) * fine, 0, (to - from + 40) * fine, im.height, from - 20, 0, to - from + 40, WALL.h); }, breaks = (): void => paints(torn);
       s.globalAlpha = seen; if (falls && last) breaks(); else { paints(stone); this.edges(s, i, now, breaks); if (last) for (const { line } of WALLS_[i]!) tears(s, line, cracks, breaks); }
       // Behind who waits there it is light; behind who has come out it is as dark as the sky.
       this.opening(s, n); s.clip(); const lit = is === "waits" ? rises.niches[i]! : is === "broken" ? 0 : 1 - ease((now - since) / DIMS), light = s.createRadialGradient(n.x - 30, n.top + 60, 10, n.x, n.top + 110, 210);
@@ -104,7 +105,7 @@ export class Niches {
       const im = this.art.get("appeal"); if (im === undefined) return; const breaks = (): void => { s.drawImage(this.art.get("appeal-broken") ?? im, -HEAD.w, 0, HEAD.w, HEAD.h); };
       s.globalAlpha = seen; if (falls) breaks(); else { s.drawImage(im, -HEAD.w, 0, HEAD.w, HEAD.h); for (const { line } of HEADS_) tears(s, line, cracks, breaks); }
       s.translate(-HEAD.w, 0); s.save(); this.opening(s, DOORWAY); s.clip(); const wide = ease(t / END.opens), lit = t < END.dark ? 1 : 0; s.fillStyle = DARK; s.fillRect(0, 0, HEAD.w, HEAD.h); s.fillStyle = `rgba(196,201,214,${0.8 * lit})`; s.fillRect(0, 0, HEAD.w, HEAD.h);
-      for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * (im.naturalWidth / HEAD.w), 0, DOOR.half * (im.naturalWidth / HEAD.w), im.naturalHeight, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
+      for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * (im.width / HEAD.w), 0, DOOR.half * (im.width / HEAD.w), im.height, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
     }, unlit = (/** A third with its torn sides; below 0 the head. */ i: number): void => { if (t < END.dark) return; const [from, to] = i < 0 ? [-HEAD.w - 60, 0] : [i === 0 ? 0 : THIRDS[i]![0] - 20, THIRDS[i]![1] + 20]; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.3; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
     const joint = (seen: number): void => {
       const { top: y, low, back: [x, deep] } = JOINT, shade = s.createLinearGradient(0, 0, x, 0); shade.addColorStop(0, "#666970"); shade.addColorStop(1, "#262833"); s.globalAlpha = seen;

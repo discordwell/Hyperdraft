@@ -85,6 +85,9 @@ export function beforeGate(n: number, d: GateDeck, at: LastFight = "queue"): Gam
     map.at = s.id;
     map.taken.push(s.id);
     if (g.content.map!.kinds[s.kind]?.dealt === "entered" && s.case === null) map.dealt = { ...map.dealt, [s.id]: dealOnEntry(g, run, map, s)! };
+    // It is behind him: a run whose first won fight this were would find its first lockers (LOW SECURITY) after the boss's.
+    const room = s.case ?? map.dealt?.[s.id];
+    if (room != null && g.content.cases[room] !== undefined) run.closed.push(room);
     for (const o of map.stops) if (o.row === s.row && o.id !== s.id) map.passed.push(o.id);
   }
   // Every Hard room the run was not in, in this act and those before it, was walked past, and what stood in it waits at the gate.
@@ -100,6 +103,9 @@ export const GATE_STARTS: Readonly<Record<string, (n: number) => GameState>> = O
 
 /** The start a run came from, by its name, or null for every other run. */
 export const gateStartOf = (o: { readonly run: { readonly flags: readonly string[] } } | null): string | null => STARTS.find((s) => o?.run.flags.includes(markOf(s.deck, s.at)) === true)?.name ?? null;
+
+/** Whom such a start stands him before, by its name. */
+export const gateBefore = (name: string): string => LAST_FIGHTS[STARTS.find((s) => s.name === name)!.at].before;
 
 export const gateStart = startOf;
 

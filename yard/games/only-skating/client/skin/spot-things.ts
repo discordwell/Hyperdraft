@@ -96,6 +96,8 @@ export const THINGS = {
   pot: F("M2.500 9h19v2.400h-19ZM3.700 12.500h16.600a8.300 7.400 0 0 1-16.600 0Z") + P("M7.500 19.400L6 22.400M16.500 19.400l1.500 3", 2.100) + P("M8 6.600q-1.500-1.400 0-2.800t0-2.600M12.300 6.600q-1.500-1.400 0-2.800t0-2.600M16.600 6.600q-1.500-1.400 0-2.800t0-2.600", 1.600),
   /** The Prizefighter's, up. */
   fists: T(fist, 6.500, 8.400, -10, 1.100) + T(`<g transform="scale(-1 1)">${fist}</g>`, 17.500, 8.400, 10, 1.100),
+  /** The Two Brothers' plank over its drum, one end down, and the two on it. */
+  plank: P("M2.6 17.400L21.400 10.600", 2.400) + F("M8.600 15.900a3.900 3.900 0 0 1 6.800 0L16 22H8Z") + F("M1.900 14.900V9.700a2.500 2.500 0 0 1 5 0v3.400ZM17.100 9.400V5.900a2.500 2.500 0 0 1 5 0v1.700Z") + D(4.400, 4.800, 2) + D(19.600, 1.900, 1.700),
   // ---- Act 3 ----
   /** A glass come down over a card of hers. */
   case: P("M4.800 17V9.700a7.200 7.200 0 0 1 14.400 0V17", 2) + D(12, 1.800, 1.500) + F("M9.300 7h5.400v8H9.300Z") + F("M2.500 18.400h19v3.400h-19Z"),
@@ -120,7 +122,8 @@ export const THINGS = {
   /** The pale shapes on the wall where the furniture hung. */
   shapes: `<g stroke-dasharray="2.600 2.900">${P("M3 7h8.500v13H3Z", 2)}${P("M15 7h6v6.500h-6Z", 2)}</g>` + D(7.250, 3.200, 1.300) + D(18, 3.200, 1.300),
   curtain: F("M1.500 2.500h21v3h-21Z") + F("M2.500 6.500h8.700c0 6-2.700 10.500-6.700 15H2.500ZM21.500 6.500h-8.700c0 6 2.700 10.500 6.700 15h2Z"),
-  bag: F("M3.200 9.500h17.600l1.400 12H1.800ZM10.300 12.700v3h3.400v-3Z") + P("M8 9.500V7.200a4 4 0 0 1 8 0v2.300", 2.300),
+  /** Somebody's rucksack, come all this way. */
+  bag: F("M7 6.5Q7 5 8.5 5H15.5Q17 5 17 6.5L19.5 8.5V21Q19.5 23 17.5 23H6.5Q4.5 23 4.5 21V8.5ZM7.2 9.5V11.6H16.8V9.5ZM8 14.5V20H16V14.5ZM.8 12.5H3.2V21H.8ZM20.8 12.5H23.2V21H20.8Z") + P("M9 5.5V3.4a1.8 1.8 0 0 1 1.8-1.8h2.4a1.8 1.8 0 0 1 1.8 1.8V5.5", 2.2),
   /** The wall of names, a number after each. */
   wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
   /** A great stone fist, on its way down: Grip is the one that points up, and has its number in the same fight. */

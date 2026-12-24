@@ -6,6 +6,7 @@ import type { MouseEvent } from "react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
+import { RIGHT_CLICK } from "../src/ui/Tip.tsx";
 import { wordOnPage } from "../src/ui/Words.tsx";
 import { Card } from "../src/ui/card/Card.tsx";
 import { tiny } from "./fixture/game.tsx";
@@ -21,7 +22,7 @@ describe("a part of a card with words of its own", () => {
     for (const part of parts) expect(part).toContain('data-tip-acts="true"');
   });
 
-  it("holds nothing at a right click inside a card, and its own words on the page", () => {
+  it("holds nothing at a right click inside a card, and its own words on the page, and is marked so", () => {
     let held = 0;
     const tip = wordOnPage({ onPointerDown: () => {}, onPointerUp: () => {}, onContextMenu: (_: MouseEvent<HTMLElement>) => void held++ });
     const at = (inCard: boolean) => ({ currentTarget: { parentElement: { closest: () => (inCard ? {} : null) } } }) as unknown as MouseEvent<HTMLElement>;
@@ -29,5 +30,11 @@ describe("a part of a card with words of its own", () => {
     expect(held).toBe(0);
     tip.onContextMenu(at(false));
     expect(held).toBe(1);
+    const marked = (inCard: boolean): string | undefined => {
+      const attrs = new Map<string, string>();
+      tip.ref({ parentElement: { closest: () => (inCard ? {} : null) }, setAttribute: (k: string, v: string) => attrs.set(k, v) } as unknown as HTMLElement);
+      return attrs.get(RIGHT_CLICK);
+    };
+    expect([marked(true), marked(false)]).toEqual(["outer", "own"]);
   });
 });

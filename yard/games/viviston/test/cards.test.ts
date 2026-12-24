@@ -71,7 +71,7 @@ test("a part that is about some hands only says at an offer which of hers they a
   expect(with_("palm", "hug", "palm")).toBe(" +0 with your hands."); expect(with_("palm", "pinkie", "inTow", "pinkie")).toBe(" Yours: Slender Hand \u00d72, In Tow.");
   expect(yours("everybodyPull", null, null)).toBe(""); expect(yours("everybodyPull", "metal", [])).toBe(""); expect(yours("palm", null, [])).toBe("");
   // They are all whose own words say that a hand which holds takes no place, but the Finger, that no deck has.
-  const says = Object.values(PARTS).filter((p) => p.id !== "finger" && p.id !== "everybodyPull" && /\btakes? no place/i.test(textOf(p, null))).map((p) => p.id);
+  const says = Object.values(PARTS).filter((p) => p.id !== "finger" && p.id !== "everybodyPull" && /\btakes? no place|\bNo hand\b.*\btakes a place/i.test(textOf(p, null))).map((p) => p.id);
   expect([...(PARTS["everybodyPull"]?.about ?? [])].sort()).toEqual(says.sort());
 });
 

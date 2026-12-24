@@ -16,7 +16,7 @@ const ROW_LONG = 4.7, ROW_WIDE = 1213, RIM = 394.4;
 const ranked = (name: string, w: number, x: readonly P[]): Ship => court(name, [w, 505], {
   over: `${name}-over`, dark: `${name}-dark`, at: [0, 380], body: [0, 356, w, 149], door: [w / 2 - 8, 468, 16, 19], by: 'blow', lights: x.map(([a, wide]): Rect => [a - 3, 380, wide + 6, 19]),
   pieces: x.map(([a, wide], i): Piece => ({ cut: [a - 2, 0, wide + 4, 365.6], goes: [[0, 138]], puts: [i], into: [[a - 6, RIM], [a + wide + 1, RIM]] })),
-}, (ROW_LONG * w) / ROW_WIDE, { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], x: w / 2 }, { way: SEALS });
+}, (ROW_LONG * w) / ROW_WIDE, { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], /* in the hand it is as long as it was in its row, and was a quarter shorter (asked for so, 2026-12-24) */ kept: 1.36, x: w / 2 }, { way: SEALS });
 
 /** The ten hollows of the Auditor: from where to where its far edge goes, and its near one. The cubes over them hang the higher the later they fall, and of each a stud is still seen when it is down. */
 const FAR_EDGE = 416.2, NEAR_EDGE = 443.5, STUD = 50, HOLLOWS = [[61.9, 131, 47.5, 119.5], [153.4, 221, 141.8, 213.1], [243.4, 312.5, 234.7, 306.7], [334.1, 402.5, 327.6, 399.6], [424.1, 492.5, 421.2, 492.5], [514.1, 583.2, 514.1, 586.1], [604.1, 673.2, 607, 679], [694.8, 763.2, 699.8, 771.8], [785.5, 853.9, 792.7, 864.7], [876.2, 944.6, 886.3, 958.3]] as const;

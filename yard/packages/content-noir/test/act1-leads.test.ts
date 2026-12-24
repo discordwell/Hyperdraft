@@ -210,7 +210,11 @@ describe("No Name on the Tag (story A1-5)", () => {
       s = end(game, s, view(s).hand.filter((c) => c.symbols.includes(open)).slice(0, 2).map((c) => c.uid as number));
     }
     expect([won(s), s.run.flags.includes(JOE_NAMED)]).toEqual([true, true]);
-    const beaten = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
+    let beaten = begin(C.CLEAN_HANDS, 3, Array<string>(10).fill(hit("lens")), { hp: 999 });
+    for (let i = 0; i < 200 && beaten.screen.screen === "encounter"; i++) {
+      const blow = legalActions(game, beaten).find((x) => x.action.t === "play");
+      beaten = blow === undefined ? pass(beaten) : go(beaten, blow.action);
+    }
     expect([won(beaten), beaten.run.flags.includes(JOE_NAMED)]).toEqual([true, false]);
   });
 });

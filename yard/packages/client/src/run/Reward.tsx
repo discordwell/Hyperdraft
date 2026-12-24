@@ -483,7 +483,7 @@ export function Reward(props: { readonly frame: Frame }) {
   );
   return (
     <RunScreen region="reward" room={room}>
-      <div className={filed ? "reward-grid open-file" : "reward-grid"} data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+      <div className={filed ? "reward-grid open-file" : "reward-grid"} data-glide="" data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
         {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>

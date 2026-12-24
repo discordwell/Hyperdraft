@@ -38,7 +38,7 @@ export type ActThreeStep = {
 
 export const ACT_THREE_STEPS: readonly ActThreeStep[] = [
   { piece: "a3_fence", name: "Close the gap", does: "Shut everything that came over the fence in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "card" } },
-  { piece: "a3_radio", name: "Tell the town it's a storage company having a busy night", does: "Find the crawler hiding in the radio room and shut it in before the guard.", judge: { judge: "first", thing: "crawler" }, pays: { kind: "tip" } },
+  { piece: "a3_radio", name: "Tell the town it's a storage company having a busy night", does: "Find the Mole Rat hiding in the radio room and shut him in before Hammer Down.", judge: { judge: "first", thing: "crawler" }, pays: { kind: "tip" } },
   { piece: "a3_floodlights", name: "Leave one light on for them", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
   { piece: "a3_kennels", name: "Read the kennel chart", does: "Count every dog back in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
   { piece: "a3_storm_drains", name: "Feel down the drain", does: "Shut everything that comes up the drain in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },

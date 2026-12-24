@@ -14,6 +14,7 @@ import type { CardUid } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { pressEndTurn } from "./endturn.ts";
+import { nowKey } from "./places.ts";
 import { answerKey, arrangerOf, discard, pick, restore, shift, typedNumber } from "./scry.ts";
 import { playControl } from "./targeting.ts";
 import { cannotPlay } from "./why.ts";
@@ -74,6 +75,8 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
   const hand = enc.hand;
   const digit = k === "0" ? 10 : /^[1-9]$/.test(k) ? Number(k) : null;
   if (snap.aiming !== null) {
+    // Given to one of the men it stops (a phone's press): the man himself is pressed.
+    if (snap.aimStops) return false;
     // Targets as the plates number them, left to right (SPEC §6.2). Left and Right move the aim, Enter plays on it.
     // Regression (2026-12-03, VERIFY-client defect 9): only number keys worked while aiming.
     const order = (snap.view?.encounter?.enemies ?? enc.enemies).map((e) => e.uid);
@@ -98,6 +101,24 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
     return false;
   }
   if (enc.pending !== null) {
+    // A card that may go on the case at once is raised by its number and put there by S; a step gives a symbol by its place from the left.
+    if (enc.pending.cards !== undefined) {
+      const asked = enc.pending.cards.map((c) => c.card);
+      if (digit !== null) {
+        const uid = hand[digit - 1]?.uid;
+        if (uid !== undefined && asked.includes(uid)) store.select(uid);
+        return true;
+      }
+      if (k === "s" || k === "S") {
+        store.press(nowKey(snap.selected ?? asked[0]!, null));
+        return true;
+      }
+    }
+    if (enc.pending.tears !== undefined && digit !== null) {
+      const from = enc.pending.tears.from[digit - 1];
+      if (from !== undefined) store.press(`chooseStep:${from.step}`);
+      return true;
+    }
     if (digit !== null) {
       const card = hand[digit - 1];
       const key = card === undefined ? null : keyOf(obs, "chooseCard", (a) => a.card === card.uid);

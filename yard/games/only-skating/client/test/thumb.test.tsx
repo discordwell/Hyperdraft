@@ -14,7 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { overIt } from "../closer.tsx";
-import { OverStage, stamped } from "../fight.tsx";
+import { Fight as DeskFight, OverStage, stamped } from "../fight.tsx";
 import client from "../index.tsx";
 import { lesson, position, steps } from "../lesson.ts";
 import { NOTHING } from "../line.tsx";
@@ -89,6 +89,27 @@ it("a press on LAND lands through any explanation that is open; one on what spen
   expect(lands.length).toBeGreaterThan(0);
   for (const x of lands) expect(x["data-tip-through"], x["data-land"]).toBe("");
   for (const x of controls.filter((x) => x["data-action-key"] === "end")) expect(x["data-tip-through"]).toBeUndefined();
+});
+
+// Regression (2026-12-24, played by mouse): her gifts and parts at the kerb's end said the name of the foe beside them, and on a
+// phone a tap on their count was a press on him. His part of the page is a press for LAND and reaches down to its strip.
+it("her gifts and parts on the kerb lie over a foe's part of the page, in both forms", () => {
+  const desk = boxFor({ w: 1728, h: 934 }, "desk");
+  if (!desk.ok) throw new Error("1728x934 draws no box");
+  const state = position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 });
+  for (const [form, at, Page] of [["phone", box, PhoneFight], ["desk", desk.box, DeskFight]] as const) {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture(state as Shape["state"]);
+    store.settleNow();
+    const fight = createElement(Page as ComponentType<ViewProps<Shape>>, { box: at, model: store.getSnapshot().model, send: () => undefined });
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at }, fight)));
+    const tags = [...html.matchAll(/<[a-z]+ [^>]*>/g)].map(([tag]) => tag), kerb = tags.findIndex((x) => x.includes('data-region="kerb"'));
+    const his = tags.filter((x) => x.includes('land-at')), hers = tags.slice(kerb).filter((x) => x.includes('data-goes="all-out"')).slice(0, 1);
+    expect(his.length, form).toBeGreaterThan(0);
+    for (const x of his) expect(x, form).not.toContain("z-index");
+    expect(hers, form).toHaveLength(1);
+    expect(hers[0], form).toContain("z-index:var(--z-live)");
+  }
 });
 
 it("what a tap brought up lies over all of what was tapped, as far as the page has room", () => {

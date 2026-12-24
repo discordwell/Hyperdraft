@@ -13,9 +13,9 @@ import type { Props } from '../client/parts.tsx';
 import { Go, Page, barOf, isPhone } from '../client/parts.tsx';
 import { lastBoss } from '../client/say.ts';
 import { CHART, SEAM } from '../client/words.ts';
-import { picture } from './art.ts';
+import { picture, url } from './art.ts';
 import { fitted } from './calls/call.ts';
-import { type Painted, painted, paintings } from './corrigan.ts';
+import { type Painted, painted, paintings, sharper } from './corrigan.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import { aheadOf, FLIES, paintNight, PLAIN, plainIn, SHADOWED, type View } from './seam-sky.ts';
@@ -46,7 +46,7 @@ const SUN = [-0.66, -0.75] as const;
 /** The plain of the ring, drifting off to the left as she flies on, with the city at its end. */
 function Plain({ box, city }: { readonly box: DesignBox; readonly city: Lit }) {
   const at = plainIn(viewOf(box)), [x, foot] = PLAIN.city, [src, setSrc] = useState<string | null>(null);
-  useEffect(() => { let gone = false; void picture(PLAIN.src).then((im) => { if (!gone) setSrc(im.src); }); return () => { gone = true; }; }, []);
+  useEffect(() => { let gone = false; void picture(PLAIN.src).then(() => { if (!gone) setSrc(url(PLAIN.src)); }); return () => { gone = true; }; }, []);
   return (
     <div className="lk-plain" data-there={src !== null} style={{ left: at.x, top: at.y, width: PLAIN.w, height: PLAIN.h, scale: `${at.k}` }}><div>
       {src !== null && <img src={src} alt="" />}
@@ -57,7 +57,7 @@ function Plain({ box, city }: { readonly box: DesignBox; readonly city: Lit }) {
 /** What rises after the second act is drawn as the page lies in this window, and nothing of it is outside of that. */
 function Night({ box }: { readonly box: DesignBox }) {
   const ref = useRef<HTMLCanvasElement>(null), { scale: k } = box, view = viewOf(box), { x, w } = view, y = view.y - 40, h = view.h + 40;
-  useLayoutEffect(() => { const c = ref.current; if (c === null) return; const dots = k * Math.min(2, devicePixelRatio, 2600 / innerWidth); c.width = Math.round(w * dots); c.height = Math.round(h * dots); let gone = false; const paint = (by: Painted | null): void => paintNight(c, x, y, dots, by); paint(painted()); if (painted() === null) void paintings().then((by) => { if (!gone) paint(by); }); return () => { gone = true; }; }, [k, w, h, x, y]);
+  useLayoutEffect(() => { const c = ref.current; if (c === null) return; const dots = k * Math.min(2, devicePixelRatio, 2600 / innerWidth); c.width = Math.round(w * dots); c.height = Math.round(h * dots); let gone = false; const paint = (by: Painted | null): void => paintNight(c, x, y, dots, by); const on = (by: Painted): void => { if (gone) return; paint(by); void sharper(by)?.then(() => on(by)); }, by = painted(); if (by !== null) on(by); else { paint(null); void paintings().then(on); } return () => { gone = true; }; }, [k, w, h, x, y]);
   return <canvas ref={ref} style={{ left: x, top: y, width: w, height: h }} />;
 }
 /** A piece of it, dead: no light of its own, and that of the sun on what is turned to the upper left, sharp along the edge there. */

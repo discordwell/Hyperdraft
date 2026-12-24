@@ -205,7 +205,7 @@ describe("his first blow", () => {
     const poses = (laid: readonly Told[]) => laid.flatMap((x) => beatsIn(x, "pose")).map((b) => b.pose);
     const next = f.step("endTurn:");
     expect(poses(next)).not.toContain("laysHand");
-    expect(beatsIn(next.find(strikes)!, "sound").map((b) => b.sound)).toEqual(["thing.lunge"]);
+    expect(beatsIn(next.find(strikes)!, "sound").map((b) => b.sound)).toEqual(["lamps.contact", "thing.lunge"]);
     const off = new Fight("grey").step("endTurn:", "off");
     expect(poses(off)).not.toContain("laysHand");
     expect(off.find(strikes)?.told?.lays).toBeUndefined();

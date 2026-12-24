@@ -76,6 +76,10 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
         case "setPaired": makes.add("paired"); break;
         case "exhaustFromHand": makes.add("exhausted"); break;
         case "spendLimit": if (op.delta > 0) makes.add("pitch"); break;
+        case "changePlaces": makes.add("pitch").add("energy"); reads.add("energy"); break;
+        case "spendBeside": makes.add("pitch"); break;
+        case "takeSymbols": reads.add("fill"); break;
+        case "putSymbolsBack": makes.add("fill"); break;
         case "giveBoth": makes.add("pitch"); break;
         case "spread": makes.add("status"); reads.add("status"); break;
         case "twice": makes.add("cards-played"); break;

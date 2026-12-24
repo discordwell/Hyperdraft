@@ -14,11 +14,13 @@ import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
 import { wanted } from "../look/wanted.ts";
 import { opening } from "./move/pace.ts";
+import { Travels } from "./move/travels.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
+import { idle } from "./settled.ts";
 import { cardFree } from "../ship/card.ts";
 import { answered, nextFrame } from "../ship/waits.ts";
-import type { Her as Living, Mark, Part, Told, View } from "./ship.ts";
+import type { Her as Living, Mark, Part, Seat, Told, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
 const LAYERS = ["water", "sheet", "hold", "her", "front"] as const;
@@ -106,8 +108,6 @@ const waiting: (() => void)[] = [];
 /** Does this once she stands, or where she never will, when the page has nothing else to do. */
 export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
 function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
-/** A moment in which the page has nothing else to do. */
-export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
 /** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
 const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, async () => (await import("../ship-painted/ahead.ts")).armsOpen(), cardFree, () => void theShip()], cardFree);
 
@@ -142,14 +142,20 @@ function show(parts: Part[]): void {
     void answered(() => undefined, AGAIN, 0).then(() => { if (!growing && told === "") show(later); });
   });
 }
+/** From page to page she goes herself (asked for so, 2026-12-24). */
+const travels = new Travels(under, (drawn) => { void ship?.tell({ drawn }); picture(); });
+/** Until she is there her picture lies where she would be drawn, on her way too. For who had pressed before that it stood at her next place at once, then went back, and then she set out (measured 2026-12-24). */
+function picture(): void { const at = travels.drawn; if (pictured() && at !== null) pictureLies(at.at, at.long); }
 const look = (view: View): void => {
   const key = JSON.stringify([view, innerWidth, innerHeight]);
   if (key === seen) return;
   seen = key;
-  void theShip()?.tell({ view });
+  const drawn = travels.stands(view.is === "whole" ? view : null);
+  void theShip()?.tell({ view, drawn });
 };
 /** Puts her at a place of the page, whole. */
-export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
+export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", ...seatOf(box, stand) }); }
+const seatOf = (box: DesignBox, stand: Stand): Seat => ({ at: inWindow(box, stand), long: stand.w * box.scale });
 export const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
 /** A part's place in the window, on a page that she is on. */
 export const placeOf = (part: string): ReturnType<Living["place"]> => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
@@ -184,7 +190,10 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
   const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
-  const [top, bottom] = view.band ?? [];
+  const [top, bottom] = view.band ?? [], first = useRef(true);
+  // The page has come: she sets out for her place on it. Who is dead drifts there by herself, and who was not seen simply stands there.
+  // As soon as what she leaves has been put back (`leave.ts`) it is told to stay till then, though of her there may be only her picture yet: a picture later it had begun to go, and came back (2026-12-24).
+  useLayoutEffect(() => { if (away) return void travels.stands(null); const to = seatOf(box, view); travels.turns(to, !dead); queueMicrotask(() => travels.stands(to)); }, []);
   useLayoutEffect(() => {
     const el = under().her;
     el.style.visibility = away ? "hidden" : "visible";
@@ -204,11 +213,13 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
       show(parts.map((p) => ({ ...p, ...(p.id === lit || costs.has(p.id) ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     };
     if (ship === null) return arrival.want([() => standAt(box, view), put]);
+    // As a page comes she is told at once: between two pictures she would lie there as on the last page, under the words of this one.
+    if (first.current) { let gone = false; queueMicrotask(() => { if (gone) return; first.current = false; put(); }); return () => { gone = true; }; }
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
-  // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page.
-  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || !opens) pictureGoes(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
+  // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page, but while she waits there to set out from the last one.
+  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || (!opens && !travels.goes)) pictureGoes(); else if (travels.goes) picture(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
   // Who is dead lies as the fight left her: with her back shut.
   useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings: opening() > 0 && swings, hold: racks }); }, [opens, dead, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);

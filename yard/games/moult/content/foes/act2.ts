@@ -14,6 +14,8 @@ const SUITS = [
   ["queue_3", "Third in the Queue", 35, 3, "Stick", "club"], ["queue_4", "Last in the Queue", 18, 2, "Fists", "fist"],
 ] as const;
 const suits = SUITS.map(([id]) => id);
+/** What a Blackbeetle kicks her for once it has no head. */
+const KICK = 17;
 
 export const beasts2: EnemyDef[] = [
   // ---- ordinary ----
@@ -57,9 +59,9 @@ export const beasts2: EnemyDef[] = [
   beast("blackbeetle", "Blackbeetle", {
     acts, hp: 70,
     moves: [move("bite", "Bite", "bite", strikes(13)), move("bites", "Bite", "bite", strikes(13)), move("feelers", "Cleans its feelers", "bite", does("feelers"), aside(5))],
-    put: [move("kicks", "Kicks", "club", strikes(17)), move("blunders", "Walks into another", null, does("blunders", 14))],
+    put: [move("kicks", "Kicks", "club", strikes(KICK)), move("blunders", "Walks into another", null, does("blunders", 14))],
     lunge: move("lunge", "Rushes", "bite", strikes(18)),
-    rules: [{ is: "walks", turns: 2 }], blind: ["blunders", "kicks"],
+    rules: [{ is: "walks", turns: 2, kick: KICK }], blind: ["blunders", "kicks"],
   }),
   beast("chucker_out", "Chucker-out", {
     acts, hp: 90,

@@ -19,13 +19,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { actionId, enemyId, parseSpendPayload, step } from "@yard/core";
+import { actionId, enemyId, observe, parseSpendPayload, spendAction, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { intentChips } from "../../src/encounter/chips.ts";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
@@ -336,6 +337,22 @@ function cageBehindTheDefeat(): GameState {
   });
 }
 
+/** A boss or a hard case with every step done but his own: this much health, and so many symbols on him. */
+function takesAny(id: string, man: string, his: string, hp: number, laid: number): GameState {
+  const s = edit(start(noir, { case: id, deck: ["jab", "duck", "snoop", "case_file", "sweet_talk", "jab", "duck", "jab", "duck", "jab"], hp: 70 }), (c) => {
+    const e = c.screen.screen === "encounter" ? c.screen.enc : null;
+    if (e === null) throw new Error("not an encounter");
+    for (const st of e.progress.beats.flatMap((b) => b.steps)) if (st.key !== his) Object.assign(st, { filled: true, placed: 3 });
+    const he = e.enemies.find((x) => x.enemy === man)!;
+    he.hp = hp;
+    e.enemies = [he];
+  });
+  // A turn goes by, and with it his step has opened.
+  const r = step(noir, s, spendAction([]));
+  if (!r.ok) throw new Error("refused");
+  return edit(r.state, (c) => { if (c.screen.screen === "encounter") c.screen.enc.progress.beats.flatMap((b) => b.steps).find((x) => x.key === his)!.placed = laid; });
+}
+
 describe("the screen tells the truth (audit 5.6 item 7)", () => {
   for (const ref of REFERENCES) {
     it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the heart tag's HP, and the symbols drawn held and lost are the ones held and lost`, async () => {
@@ -345,6 +362,58 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
 
   it("the Ledger Cage behind the Ragman's Defeat: the same, where a spend holds symbols for the chute", async () => {
     await holdsAtEverySpend("the cage behind the Defeat", wayOut, cageBehindTheDefeat());
+  });
+
+  // docs/yard/four-dollars/fights.md, rule 4: what a spend leaves to go is what it leaves, and it closes the case where it says 0.
+  it("Captain Royce with every other step full: the same, and the number over him is what each spend leaves to go", async () => {
+    const state = takesAny("captain_royce", "captain_royce", "defeat_captain_royce", 48, 6);
+    await holdsAtEverySpend("any symbol on Royce", noir, state);
+    const store = shown(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const left = (markup: string, attr: string): number | null => { const m = new RegExp(`${attr}="(\\d+)"`).exec(markup); return m === null ? null : Number(m[1]); };
+    const said: (number | null)[] = [];
+    for (const l of endTurns(store.getSnapshot().obs!)) {
+      if (l.action.t !== "endTurn") continue;
+      const { spend, optionalFirst } = parseSpendPayload(l.action.payload)!;
+      store.setStaging(spend, optionalFirst);
+      const markup = render(store, frameAt(1440, 900));
+      expect(left(markup, "data-laid-sign")).toBe(2);
+      const r = step(noir, state, l.action);
+      if (!r.ok) throw new Error("refused");
+      const after = r.state.screen.screen === "encounter" ? observe(noir, r.state).screen : null;
+      const toGo = after?.view === "encounter" ? after.enemies.find((e) => e.enemy === "captain_royce")!.lays!.toGo : 0;
+      expect(left(markup, "data-laid-sign-then") ?? 2, l.key).toBe(toGo);
+      said.push(toGo);
+    }
+    expect([...new Set(said)].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("Victor with every other step full: UNDO brings back his health, what lies on him and the case closed on him, and a reload shows each as it was", () => {
+    const kept = memoryStore();
+    const at = takesAny("three_minutes_with_victor", "victor", "beat_victor", 48, 6);
+    const state: GameState = { ...at, run: { ...at.run, difficulty: "regular" } };
+    const session = new Session(noir, state, { mode: "run", store: kept, profile: NEW_CLIENT_PROFILE });
+    const reloads = () => { const l = readSave(kept, noir); expect(l.kind === "ok" ? observe(noir, l.envelope.state) : l.kind).toEqual(session.obs()); };
+    const press = (key: string) => { const was = session.obs(); expect(session.act(key).ok, key).toBe(true); reloads(); return was; };
+    const goesBackTo = (was: Observation) => { expect(session.undo()).toBeTruthy(); expect(session.obs()).toEqual(was); reloads(); };
+    goesBackTo(press(session.obs().legal.find((l) => l.action.t === "play" && l.action.target !== null)!.key));
+    const closes = endTurns(session.obs()).find((l) => { const r = step(noir, state, l.action); return r.ok && r.state.screen.screen !== "encounter"; })!;
+    const stood = press(closes.key);
+    expect(session.obs().screen.view).not.toBe("encounter");
+    goesBackTo(stood);
+  });
+
+  // Regression (found on the page, 2026-12-24): the slot of what would stop him stood beside the pause of one whom the card just put on the case makes Hesitate.
+  it("whoever will Hesitate for the step your pitch fills has no slot for a card that stops him: Matron Pruce and her charts", () => {
+    const first = step(noir, start(noir, { case: "the_quiet_house", deck: Array<string>(12).fill("case_file"), hp: 70 }), spendAction([]));
+    if (!first.ok) throw new Error("refused");
+    const s = edit(first.state, (c) => { if (c.screen.screen === "encounter") for (const st of c.screen.enc.progress.beats.flatMap((b) => b.steps)) if (st.key === "the_charts") st.placed = (st.def.goals.find((g) => g.goal === "symbols") as { count: number }).count - 1; });
+    const { screen } = observe(noir, s);
+    if (screen.view !== "encounter") throw new Error("not in the fight");
+    const store = shown(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const slot = `data-answer-of="${screen.enemies.find((e) => e.answer?.symbol === "key")!.uid}"`;
+    expect(render(store, frameAt(1440, 900))).toContain(slot);
+    store.setStaging([screen.hand[0]!.uid], false);
+    expect(render(store, frameAt(1440, 900))).not.toContain(slot);
   });
 
   it("draws held and lost symbols somewhere among those states' spends", () => {
