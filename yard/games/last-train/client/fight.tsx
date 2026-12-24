@@ -114,12 +114,12 @@ import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX, asTextTo, fitPx, grown } from "./text.ts";
 import { pullsByKey, takesNone } from "./touch.ts";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, PAN_LINE, PAN_TIPS, SIGHT_LESSON, SIGHT_LINE, burnsLine, fellsLine, givesLine, highballLine, throwsLine, wideLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, PAN_LINE, PAN_TIPS, SIGHT_LESSON, SIGHT_LINE, burnsLine, fellsLine, firstLine, givesLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, isHouse, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, StaysFor, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
 import { comingExtra } from "./coming.tsx";
-import { PAN_LUMP, aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, fellsOf, flatcarCards, foeNow, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, houseCalls, laidAs, intentOf, isDark, isUp, laysOf, layoutInputOf, layoutOfModel, movesOf, placesOf, playsOf, presentedHand, stageAim, takenBy, waysOf, barMarkOf, madeFace, waitsForHerTurn } from "./table.tsx";
+import { PAN_LUMP, aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, fellsOf, firstOf, flatcarCards, foeNow, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, houseCalls, laidAs, intentOf, isDark, isUp, laysOf, layoutInputOf, layoutOfModel, movesOf, placesOf, playsOf, presentedHand, stageAim, takenBy, waysOf, barMarkOf, madeFace, waitsForHerTurn } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -809,8 +809,8 @@ function notchesOf(fight: FightObs | null, then: LeverThen | null, foes: readonl
   const fells = fellsOf(then?.end ?? null, foes);
   return {
     end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, shuts: false, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells, then?.end?.won).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
-    highball: pull("highball", "Highball", highballLine(makes.passes, fight?.train.drag ?? 0), "H"),
-    wide: pull("wide", "Wide open", wideLine(makes), "O"),
+    highball: pull("highball", "Highball", highballLine(makes.passes, fight?.train.drag ?? 0, firstOf(then?.pulls.highball?.would ?? null, foes)), "H"),
+    wide: pull("wide", "Wide open", `${firstLine(firstOf(then?.pulls.wide?.would ?? null, foes))}${wideLine(makes)}`, "O"),
   };
 }
 

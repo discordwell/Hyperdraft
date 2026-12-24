@@ -12,9 +12,11 @@
 //   laid. A Cinder counts nothing: it burns as her turn ends, and is never kept.
 // - At half its health it puts the light out. The hit that would take it past half takes it to half and no further
 //   (`toHalf`), and from there on the turn is a dark one, whatever still hits it: the rest of that card or pass, the lever's,
-//   a burn-up, a Cinder. It makes the move it shows all the same, and then its order begins again from the first, in the dark
-//   (`putsOut`). It does so once in a fight, for nothing heals it: over half its health its cord is still to pull. So no train
-//   takes all of it under one full moon.
+//   a burn-up, a Cinder. It makes the move it shows all the same, and then its night begins again (`putsOut`), which gives her
+//   one turn in the dark whichever way she took it there. Put out in her turn, or as that ends, the next one is dark and half
+//   moon the one after. Put out by the pass a turn opens with, before she has done anything in it, that turn is the dark one
+//   (`alreadyDark`). It does so once in a fight, for nothing heals it: over half its health its cord is still to pull. So no
+//   train takes all of it under one full moon.
 
 import type { FoeData, TrainCtx } from "../../types.ts";
 import { holdsNow } from "../holds.ts";
@@ -34,6 +36,12 @@ export function lightOn(ctx: TrainCtx, foe: number, own: FoeData | null): number
   return shown === null ? 1 : moon!.counts[shown % moon!.counts.length]!;
 }
 
+/** The light of the fight as it stands: what a hit on the foe with the moon behind it counts; null where none stands there. */
+export function moonNow(ctx: TrainCtx): number | null {
+  const by = ctx.port.foes().map((f) => ({ uid: f.uid, own: ctx.foe(f.key) })).find((f) => f.own?.moon !== undefined);
+  return by === undefined ? null : lightOn(ctx, by.uid, by.own);
+}
+
 /** The most a hit can take of a foe with the moon behind it, down to half its health; undefined of any other, and of one that is there or under it. */
 export function toHalf(ctx: TrainCtx, foe: number, own: FoeData | null): number | undefined {
   const it = own?.moon === undefined ? undefined : ctx.port.foes().find((f) => f.uid === foe);
@@ -46,6 +54,16 @@ export function putsOut(ctx: TrainCtx, foe: number): void {
   ctx.s.turn.used[OUT(foe)] = 1;
   ctx.port.emit("lampOut", 0, { foe });
   ctx.port.goesOnFrom(foe, 0);
+}
+
+/**
+ * Her turn has opened, and what she does in it is still to come: a light put out by then makes this turn the dark one, and the
+ * half moon follows. Regression (a stranger's look, 2026-12-24): END TURN and the Highball both promised to take him to half,
+ * and the pass after END TURN cost her two dark turns, the second with ten cards in hand and nothing to do, where the
+ * Highball cost one.
+ */
+export function alreadyDark(ctx: TrainCtx): void {
+  for (const { uid } of ctx.port.foes()) if (isOut(ctx.s, uid)) ctx.port.goesOnFrom(uid, 1);
 }
 
 /** Whether what she does not use this turn is hers in the next: while a foe with the moon behind it stands. */
@@ -81,7 +99,7 @@ const NEXT: Readonly<Record<number, string>> = {
 };
 const WENT_OUT = "He put the moon out: nothing more can hurt him this turn.";
 /** What he does at half his health, as his sign, his bar and his wiki page say it. */
-export const AT_HALF = "At half his health he puts the moon out. Nothing more can hurt him that turn, and the next turn is a dark one.";
+export const AT_HALF = "At half his health he puts the moon out. Nothing more can hurt him, and your next turn is a dark one.";
 
 export const MOON_TRAITS: Readonly<Record<Extract<FoeTrait, "moon">, FoeTraitRow>> = {
   moon: {

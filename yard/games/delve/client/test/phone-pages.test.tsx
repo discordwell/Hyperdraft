@@ -22,7 +22,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
-import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -56,7 +56,7 @@ import { phoneRoom } from "../frame/room.ts";
 import { SMALL, smallTall } from "../phone/small.tsx";
 import { BLOCK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesOf, stallOf } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
@@ -370,8 +370,7 @@ describe("the run's pages on a phone", () => {
   it("stands the trader's cards at the layout's place and size, the take-out tile beside them", () => {
     for (const s of PHONES) {
       const { markup } = onPhone(frame("trader"), s);
-      const fence = fenceOf(frame("trader"));
-      const l = phoneTraderLayout(phoneRoom(s), { first: 4, own: 2, keepsakes: fence.relics.length, line: "", leftover: 0 });
+      const o = engine.observe(frame("trader")), l = phoneTraderLayout(phoneRoom(s), { ...shelvesOf(stallOf(o, o.legal)!), line: "", leftover: 0 });
       // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
       expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
       expect(tagsWith(markup, { "data-drop": DROP.takeOut }).length, at(s)).toBe(1);
@@ -765,7 +764,7 @@ describe("what the second touch player left open (delve-merge)", () => {
 
   it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
     const button = {};
-    const chooses = (pointerType: string, onWord: boolean): boolean => {
+    const chooses = (pointerType: string | undefined, onWord: boolean): boolean => {
       let goes = true;
       const e = { currentTarget: { closest: () => button }, target: { closest: () => (onWord ? {} : null) }, nativeEvent: { pointerType }, preventDefault: () => {}, stopPropagation: () => void (goes = false) };
       readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." }).onClickCapture(e as unknown as Parameters<ReturnType<typeof readsFirst>["onClickCapture"]>[0]);
@@ -774,6 +773,18 @@ describe("what the second touch player left open (delve-merge)", () => {
     expect([chooses("touch", true), chooses("touch", false), chooses("mouse", true)]).toEqual([false, true, true]);
     expect(tips.get()?.words.title).toBe("Buy a Cairn");
     tips.clear();
+    // Regression (2026-12-24): a click the page makes for a tap says nothing of what pressed it, and bought.
+    const was = inputKind();
+    try {
+      setInputKind("touch");
+      expect([chooses(undefined, true), chooses(undefined, false), chooses("mouse", true)], "by finger last").toEqual([false, true, true]);
+      expect(tips.get()?.words.title).toBe("Buy a Cairn");
+      setInputKind("mouse");
+      expect(chooses(undefined, true), "by mouse last").toBe(true);
+    } finally {
+      setInputKind(was);
+      tips.clear();
+    }
   });
 
   it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {

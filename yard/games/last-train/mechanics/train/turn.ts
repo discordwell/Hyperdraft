@@ -14,7 +14,8 @@
 //    card couples before them. A card that couples now does not activate: the pass is about to come to it.
 // 2. Each card drawn is heard, then the turn's start is.
 // 3. The train makes its pass, or as many as hold or were promised, unless that was promised away, and the foes are settled.
-//    Then what the Town threw comes down, and the bottles a foe hands out come to the hand.
+//    A moon put out by then is this turn's dark one. Then what the Town threw comes down, and the bottles a foe hands out
+//    come to the hand.
 
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
@@ -22,6 +23,7 @@ import { couple, settleIn, stand } from "./couple.ts";
 import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
 import { betsOpen } from "./foe-words/bets.ts";
 import { handsOut, isBottle } from "./foe-words/bottles.ts";
+import { alreadyDark } from "./foe-words/moon.ts";
 import { comesDown, settleFoes } from "./foes.ts";
 import type { Spoken } from "./hear.ts";
 import { happens } from "./hear.ts";
@@ -219,6 +221,7 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   if (noPass) port.emit("still", 0);
   for (let left = noPass ? 0 : passesNow(ctx, passes); left > 0 && !port.over(); left--) runTrain(ctx, "run");
   settleFoes(ctx);
+  alreadyDark(ctx);
   comesDown(ctx);
   handsOut(ctx);
 }

@@ -22,7 +22,7 @@ import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import type { Coming } from "./arrival.ts";
 import { SETTLES_MS, comingIn } from "./arrival.ts";
 import { BOARDS, DROPS_BACK_MS } from "./blow.ts";
-import { BOSSES } from "./said.ts";
+import { BOSSES, HARD } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isDark, isUp, layoutInputOf, weightOf } from "./table.tsx";
 import { LEVER, MOON, RAIL, bareTrain, goesUnder, inMoon, leverPlace, runsBeside, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
@@ -39,7 +39,7 @@ import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, overCards, shedLay } from "./near.ts";
 import { GOES, staysFor } from "./going.ts";
-import { offerUnder } from "./offer.ts";
+import { offerClear, offerLay, offerUnder } from "./offer.ts";
 import { outOver } from "./outs.tsx";
 import { workOver } from "./shed.tsx";
 import { wonLayout } from "./ends.ts";
@@ -312,8 +312,22 @@ export function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | n
   return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
-/** Where who fell last lies, over the lever: from the page's right side and from the lever's top, how wide at most and how tall it would stand at most; in px of the page as drawn, 934 and 390 high. */
-const LIES_AT = { desk: { of: 934, right: 183, over: 44, wide: 320, tall: 240 }, phone: { of: 390, right: 104, over: 5, wide: 156, tall: 66 } } as const;
+/** Where who fell last lies, over the lever: from the page's right side and from the lever's top, how wide beside three fittings and how tall it would stand at most; in px of the page as drawn, 934 and 390 high. `side`: the least to the page's side, px. */
+const LIES_AT = { desk: { of: 934, right: 183, over: 44, wide: 320, tall: 240 }, phone: { of: 390, right: 104, over: 5, wide: 156, tall: 66 }, side: 8 } as const;
+
+/**
+ * How wide who fell last may lie. A hard fight pays fittings first, whose row leaves `least`; any other pays tickets, and
+ * he has all the ground from the last of those to the page's side. Regression (a stranger's film, 2026-12-24): the Gun Van
+ * and the Mail Engine went to half their size as they turned over, by the room there is beside fittings.
+ */
+function lyingRoom(m: Model, box: DesignBox, least: number): number {
+  const at = m.land?.obs.inner.screen;
+  if (at?.view === "encounter" && HARD.has(at.case.id as string)) return least;
+  const paid = [m.shown, m.obs, m.before].map((o) => o?.inner.screen).find((s) => s?.view === "reward");
+  const tickets = paid?.view === "reward" && paid.choice.choice === "card" ? paid.choice.options.length : 3;
+  const last = offerLay(box, 0, { tickets }).tickets.at(-1);
+  return last === undefined ? least : Math.max(least, box.size.w - LIES_AT.side - last.x - last.w - offerClear(box));
+}
 
 /**
  * Who fell last, lying beside what the fight paid: its struck painting turned over on the free ground over the lever, no
@@ -331,11 +345,11 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const lies = LIES_AT[phone ? "phone" : "desk"];
   const s = box.size.h / lies.of;
   const { hub, k } = phone ? phoneLeverPlace(box.size) : leverPlace(box.size);
-  const height = Math.min(foe.height, lies.tall * s, (lies.wide * s) / ((to - from) * tall));
+  const height = Math.min(foe.height, lies.tall * s, lyingRoom(m, box, lies.wide * s) / ((to - from) * tall));
   const wide = (to - from) * tall * height;
   const faces = facesOf(foe, hero);
   // Where its painting's middle comes to be: the ground only ever brings it farther back.
-  const x = Math.min(Math.max(box.size.w - lies.right * s, foe.feet.x), box.size.w - 8 - wide / 2) - ((faces === "left" ? 1 : -1) * ((from + to) / 2) * tall * height);
+  const x = Math.min(Math.max(box.size.w - lies.right * s, foe.feet.x), box.size.w - LIES_AT.side - wide / 2) - ((faces === "left" ? 1 : -1) * ((from + to) / 2) * tall * height);
   return {
     id: FIG.foe(foe.uid),
     art: foe.art,

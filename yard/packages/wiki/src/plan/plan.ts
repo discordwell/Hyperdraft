@@ -7,8 +7,9 @@
 // game's own rules. Either way every number in it is read from the table the game deals by, never typed again here, and
 // the game's test holds its odds against ten thousand dealt runs (held.ts `held`).
 //
-// What it leaves out, always: which things go well together, ranks, advice. A surprise (what an event does, the last
-// boss) goes under `hidden`, which the page opens only on a press.
+// What it leaves out: which things go well together, ranks, advice. Only the decks a game's own hints tell of (`aims`) say
+// what to go for, in the hints' words, and they stand first on the page (2026-12-24: it opened on a card nobody had
+// picked). A surprise (what an event does, the last boss) goes under `hidden`, which the page opens only on a press.
 
 import { laidAt, standsAt } from "./odds.ts";
 
@@ -256,9 +257,14 @@ export type Kind = {
   readonly steps?: readonly string[];
 };
 
+/** A deck to go for, as the game's hints tell it (../hints.ts `Way`), and the things it is built on, in their order. */
+export type Aim = { readonly name: string; readonly lines: readonly string[]; readonly things: readonly string[] };
+
 export type RunPlan = {
   readonly game: string;
   readonly title: string;
+  /** Absent, or none: the game's hints tell of no deck, and the page starts on the map. */
+  readonly aims?: readonly Aim[];
   /** What the game calls a foe's health (`Foe.health`); absent, "health". */
   readonly health?: string;
   /** What it calls a card made better, as a card "comes" so (`Offer.improved`): "refitted"; absent, "upgraded". */
@@ -324,6 +330,7 @@ export function planFaults(plan: RunPlan): string[] {
     if (!share(k.chance)) out.push(`${id} keeps a place with the chance ${k.chance}: a chance is from 0 to 1`);
     for (const p of k.pools) if (plan.pools[p] === undefined) out.push(`${id} keeps a place for ${p}, which is no pool of the plan`);
   }
+  for (const a of plan.aims ?? []) for (const t of a.things) if (!things.has(t)) out.push(`the deck "${a.name}" is built on ${t}, which is no thing of the plan`);
   const offer = (at: string, o: Offer): void => {
     if (o.keeps !== undefined && plan.keeps?.[o.keeps] === undefined) out.push(`an offer of ${at} keeps a place by ${o.keeps}, which the plan does not have`);
     if (o.draws.length === 0) out.push(`an offer of ${at} draws nothing`);

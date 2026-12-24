@@ -31,6 +31,7 @@ import { MOST_FED } from "./skin/cast.ts";
 import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
+import { useSignPx } from "./sign-px.ts";
 import { GrowingFigure, grewWords, useGrowing } from "./waits.tsx";
 import { PRESS, enamel } from "./enamel.ts";
 
@@ -160,7 +161,7 @@ export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readon
  * the health he had, as he takes in a dig.
  */
 function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | null; readonly own: number; readonly form: "desk" | "phone"; readonly shade: boolean; readonly was: number | null }) {
-  const { who, next, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), { px } = TALL[form];
+  const { who, next, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), px = useSignPx()(TALL[form].px);
   const art = look.figureArt(who.kind), w = Math.round(h * figureAspect(art));
   return (
     <span data-fed={who.hp} data-fed-teeth={teeth} data-fed-shade={shade ? "" : undefined} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", transformOrigin: "50% 80%", ...(was === null ? {} : { "--was": fedOn(was, own, form).h / h, animation: "delve-dig-grows calc(var(--t-slow) * 1.4) ease-out" }) } as CSSProperties}>
@@ -189,7 +190,7 @@ function Grows(props: { readonly sign: "health" | "hit"; readonly now: number | 
 
 /** The control, on all of `r` in the room's floor: `k` its key while it is open. */
 export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly form: "desk" | "phone"; readonly r: Rect }) {
-  const { face: f, form, r } = props, phone = form === "phone", open = f.left > 0, px = phone ? 19 : 34;
+  const sign = useSignPx(), { face: f, form, r } = props, phone = form === "phone", open = f.left > 0, px = phone ? 19 : 34;
   const words = digOnWords(f), tip = useTip({ title: "Dig on", line: words });
   const ink = metalInk(f.metal), fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const { n: dug, before, heard } = useDug(f), { more } = before === null || heard ? f : before;
@@ -209,7 +210,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       >
         {open && (
           <span style={{ ...at(hole), display: "flex", flexDirection: phone ? "column-reverse" : "row", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 20, whiteSpace: "nowrap" }}>
-            <span {...PRESS} className="display" style={{ paddingInline: phone ? 7 : 10, paddingTop: phone ? 3 : 5, fontSize: phone ? 13 : 20, lineHeight: 1.1 }}>Dig on</span>
+            <span {...PRESS} className="display" style={{ paddingInline: phone ? 7 : 10, paddingTop: phone ? 3 : 5, fontSize: sign(phone ? 13 : 20), lineHeight: 1.1 }}>Dig on</span>
             <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, fontSize: px, lineHeight: 1 }}>
               {`+${f.ore}`}
               <Glyph name="ore" size={px + 4} />

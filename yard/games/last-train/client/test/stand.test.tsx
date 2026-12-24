@@ -125,6 +125,24 @@ describe("the handcar of a man on the line", () => {
     expect(stood().step(place)).toEqual({ x: 704, y: 520, dip: 0, alpha: 1 });
   });
 
+  // Regression (a stranger's look, 2026-12-24): its deck lay where its wheels belong, and every man on the line stood 11 px
+  // over it all fight, with his shadow in the gap.
+  it("stands on the rail with its wheels, under his boots, wherever his place says only the row of the ground", () => {
+    const ground = { ...place, row: 520, y: 509 };
+    const parts = { plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE };
+    const lift = new Ride(new Travel()).foe("e1", place.art, place.h, 0.3)!.dy;
+    const cars = new Handcars(parts);
+    const g = { moving: true, dt: MS, clock: MS, way: 6, speed: 0.4, pace: 1, scale: 1, rail: 330, page: "fight", view: { left: 0, right: 1728, height: 934 }, standing: [ground] } as unknown as Going;
+    cars.under(g, ground, { x: 700, y: 520 + lift, ...boots });
+    const car = cars.root.children[0]!;
+    // He dips and sways a px or two on it.
+    expect(Math.abs(520 + lift - car.y)).toBeLessThan(2.5);
+    const rim = car.children[1]!;
+    expect(car.y + rim.y + rim.height / 2).toBeCloseTo(trackUnder({ standing: [ground], rail: 330 }), 0);
+    // A machine beside him runs on the same rail.
+    expect(trackUnder({ standing: [{ ...ground, art: "enemy/turntable" }], rail: 330 })).toBe(trackUnder({ standing: [ground], rail: 330 }));
+  });
+
   it("stays on its rail as he leaps, going down 6 px and up again, and goes down again as he is back", () => {
     const { step } = stood();
     const off = step({ x: 640, y: 440 })!;
@@ -161,7 +179,7 @@ describe("the handcar of a man on the line", () => {
   it("runs on a rail that stays on the ground, whatever lifts him off it", () => {
     const stands = { ...place, art: "enemy/devil_aboard", row: 520 };
     const on = trackUnder({ standing: [stands], rail: 330 });
-    expect(on).toBeGreaterThan(520);
+    expect(on).toBe(520);
     expect(trackUnder({ standing: [{ ...stands, y: 470 }], rail: 330 })).toBe(on);
     // On his way up to her train he has no place on the ground any more, and no rail is laid under him.
     const { row: _, ...leaps } = { ...stands, y: 380 };

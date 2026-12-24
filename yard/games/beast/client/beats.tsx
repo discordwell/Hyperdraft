@@ -52,7 +52,7 @@ import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, E
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, POUNCE, POUNCES, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -295,7 +295,7 @@ function weightOf(who: FigureId, at: At): Weight {
 const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
 
 /** Who hits him from its place: what is in a wall, a voice, a stare, and who fills the room. Who has arms brings them to him, its doorway or its pole with it: they reached the air in front of it after he was hit (2026-12-23). */
-const STAYS: ReadonlySet<string> = new Set<string>([thingId("eyes"), actOneThingId("tapper"), ...(["scp_035", "scp_3125", "spider"] as const).map(actThreeThingId)]);
+const STAYS: ReadonlySet<string> = new Set<string>([thingId("eyes"), actOneThingId("tapper"), ...(["scp_035", "scp_3125"] as const).map(actThreeThingId)]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
 function swingOf(uid: number, at: At): Swing {
@@ -357,7 +357,11 @@ function landsAs(cue: EventCue, at: At): LandsSound | null {
 const PECKS = 170;
 function pecksOn(cue: EventCue, at: At): { readonly next?: number } {
   const uid = actsIn(cue, at);
-  return uid !== null && at.level !== "off" && halvedAt(uid, at) >= 2 ? { next: PECKS } : {};
+  if (uid === null || at.level === "off") return {};
+  // A spider lands on him close behind the one before it, and the last one's blow has its whole time.
+  const loose = pack(cue.within.slice(0, cue.within.findIndex((b) => b.block === "enemyAct")), at);
+  if (loose.length > 1 && loose.some((x) => x.uid === uid)) return loose.at(-1)!.uid === uid ? {} : { next: POUNCE.next };
+  return halvedAt(uid, at) >= 2 ? { next: PECKS } : {};
 }
 
 /** Who acts in an `enemyAct` block: the k-th thing of the row as the turn stands (the core runs one a row, left to right). */
@@ -1217,11 +1221,46 @@ function leaptHome(cue: EventCue, at: At): readonly Beat[] {
   return uid === null || more || lastBlow(cue) || !hunts(uid, at) ? [] : [{ beat: "sound", sound: "hunts.lands", after: LEAPT_HOME }];
 }
 
+/**
+ * The spiders of SCP-3125's room that hit him in this enemies' turn, left to right, each with its blow and how often that
+ * lands (twice where it breaks his Block, `BREAKS`); none in any other room, and with motion off.
+ */
+function pack(within: readonly Block<BeastEvent>[], at: At): readonly { readonly uid: number; readonly amount: number; readonly hits: number }[] {
+  if (at.level === "off") return [];
+  return (within.at(-1)?.children ?? []).flatMap((act) => {
+    if (!isBlock(act) || act.block !== "enemyAct") return [];
+    const uid = actorOf(act, within, at);
+    const blow = flat(act).find((e) => e.e === "hit" && e.attack && e.target.unit === "player");
+    return uid !== null && blow?.e === "hit" && standing(uid, at)?.def?.id === BOSSES_LATER.enemies.spider ? [{ uid, amount: blow.amount, hits: heldOf(blow) > 0 ? 2 : 1 }] : [];
+  });
+}
+
+/**
+ * The spiders come for him together (2026-12-24, asked for so: "a bit easy because they all politely waited their turn /
+ * they should all attack at once"): all that are loose crouch and jump in the first one's act, and land on him one close
+ * behind the other (skin/foe-acts.ts `POUNCES`). The last named strikes first (stage/beats.ts `Strikes`), so they are named
+ * from the right.
+ */
+function pounces(uid: number, loose: ReturnType<typeof pack>, at: At): readonly Beat[] {
+  if (loose[0]?.uid !== uid) return [];
+  return [
+    { beat: "turn", who: thingFigure(uid) },
+    ...loose.toReversed().flatMap((x): readonly Beat[] => [
+      { beat: "pose", who: thingFigure(x.uid), pose: POUNCES, at: [HERO], as: "attack" },
+      // `there`: its leap is its whole way, and no step out is waited for. The turn goes on once the last of them has let go.
+      { beat: "attack", who: thingFigure(x.uid), at: [HERO], hits: x.hits, swing: "blow", weight: weightOf(thingFigure(x.uid), at), raises: POUNCE.flies, there: true, ...(x === loose.at(-1) ? {} : { overlaps: true as const }) },
+    ]),
+    ...loose.slice(0, TOGETHER.heard).map((x, k): Beat => ({ beat: "sound", ...setsOut(comesAs(x.uid, at), blowForce(x.amount)), instead: true, ...(k === 0 ? {} : { gain: -TOGETHER.softer, after: k * POUNCE.apart }) })),
+  ];
+}
+
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
 function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
   if (uid === null) return [];
   const who = thingFigure(uid);
+  const loose = pack(within, at);
+  if (loose.some((x) => x.uid === uid)) return pounces(uid, loose, at);
   const evs = flat(act);
   const blows = evs.filter((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   // Of several, one that breaks his Block lands twice (`BREAKS`), so the last of them is still the thing's own.

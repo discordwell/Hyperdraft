@@ -63,7 +63,7 @@ export function CanvasStage(props: StageProps) {
       const b = l.bleed ?? { left: 0, right: 0 };
       a.layout(b.left + l.scene.rect.w + b.right, l.scene.rect.h, sized.current.resolution, l.scene, b);
       unsubscribe = p.replay.subscribe((d) => a.onCue(d));
-      l.onApi({ ready: () => a.ready(), probe: () => a.probe(), draw: () => a.draw1() });
+      l.onApi({ ready: () => a.ready(), stands: () => a.stands(), probe: () => a.probe(), draw: () => a.draw1() });
       void a.ready().then(() => {
         if (!cancelled) setDrawn(true);
       });

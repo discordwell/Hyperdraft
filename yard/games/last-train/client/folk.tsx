@@ -3,7 +3,7 @@
 // (art.tsx). Everybody faces left, as the painted figures do.
 //
 // Each is read by its outline at a phone's size: Mabel a ball on four sticks with a suitcase, the Lookout all neck, Nell a loaf with
-// an oil can as long as herself.
+// a greaser's brush as long as herself.
 
 import type { Drawn } from "../../../packages/shell/src/game.ts";
 import { DRAW, PAINT } from "./skin.tsx";
@@ -87,9 +87,9 @@ const FOLK = {
   nell: {
     w: 268, h: 112,
     body: () => legs([98, 214], [114, 230], 78, 110, 14, DRAW.patch) + tail(240, 46, 14, 14, DRAW.patch) + shape("M82 36Q160 22 236 38Q254 52 246 80Q160 96 86 82Q70 56 82 36Z", DRAW.patch) + shade("M246 80Q160 96 86 82Q80 72 78 62Q166 82 250 62Q250 72 246 80Z", 0.28) + stroke("M100 34Q160 24 226 36", 5, DRAW.soot) + shape("M170 46q24 -4 30 12q-14 12 -30 6q-8 -8 0 -18Z", DRAW.hide, 2) +
-      // the oil can in her teeth, its spout as long as she is
-      limb("M34 78L2 24", 4, DRAW.steel) +
-      at(76, 46, 1.08, head({ ink: DRAW.patch, horns: limb("M2 -26q-2 -8 -8 -10M20 -24q6 -6 4 -12", 5, DRAW.hide), over: shape("M-16 -20Q-12 -40 12 -38Q32 -36 32 -20Q8 -28 -16 -20Z", PAINT.azure, 2.5) + stroke("M-22 -16q14 -8 32 -6", 5) + stroke("M-30 0l12 3", 4, DRAW.soot) })) + shape("M28 74h30v20q-15 8 -30 0Z", DRAW.steel, 2.5) + stroke("M58 80q10 0 8 10q-4 6 -8 4", 3),
+      at(76, 46, 1.08, head({ ink: DRAW.patch, horns: limb("M2 -26q-2 -8 -8 -10M20 -24q6 -6 4 -12", 5, DRAW.hide), over: shape("M-16 -20Q-12 -40 12 -38Q32 -36 32 -20Q8 -28 -16 -20Z", PAINT.azure, 2.5) + stroke("M-22 -16q14 -8 32 -6", 5) + stroke("M-30 0l12 3", 4, DRAW.soot) })) +
+      // the greaser's brush in her teeth
+      limb("M30 65H74", 5, DRAW.steel) + shape("M22 57h10v16h-10Z", DRAW.steel, 2) + shape("M6 55h16v20h-16Z", DRAW.white, 2.5) + shape("M2 58q2 -6 9 -5v24q-1 9 -4 9q-3 0 -3 -8q-3 -8 -2 -20Z", DRAW.soot, 2),
   },
   lookout: {
     w: 148, h: 250,

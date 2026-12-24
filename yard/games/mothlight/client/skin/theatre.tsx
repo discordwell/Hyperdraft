@@ -19,6 +19,7 @@ import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
+import { makeGoesOn } from "./goes-on.ts";
 import { holds } from "./held.ts";
 import { comingAfter } from "./heirs.ts";
 import { makeWares } from "./wares.ts";
@@ -231,9 +232,6 @@ function makeTold() {
 
 const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
-/** Pip begins to stir as its picture on the title is half gone, and moves in full a moment later; `ms` since Pip took its place. */
-const stirsAt = (ms: number): number => { const k = Math.min(1, Math.max(0, (ms - 200) / 1300)); return k * k * (3 - 2 * k); };
-
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
 /** Flat as he is, he never turns quite edge on: he was gone for some frames of it (filmed 2026-12-23). */
@@ -339,7 +337,7 @@ export function Crossing(props: StageProps) {
       shake = surface!.animate(Array.from({ length: n + 1 }, (_, i): Keyframe => { const j = quake.jolt(at + (ms * i) / n); return { transform: j === null ? "none" : `translate(${j.x * h}px, ${j.y * h}px) scale(${1 + 2 * j.grown})` }; }), { duration: ms, delay: at - driver.time.now() });
     }
     /** What blows have set going, all of it at once. */
-    const stills = () => { quake.still(); shake?.cancel(); sway.still(); numbers.clear(); signs.clear(); };
+    const stills = () => { quake.still(); shake?.cancel(); sway.still(); signs.clear(); };
     let show: ReturnType<typeof makeShow>;
     const gaveUp = () => { fail(true); stageGaveUp(); standsHome(false); };
     /** The night it was made for. */
@@ -432,16 +430,14 @@ export function Crossing(props: StageProps) {
     }
 
     const wares = makeWares();
-    /** From when on Pip goes on from the picture of it on the title, and how far its own time is off the sea's then, in s. */
-    const goesOn = { from: tookUp(), at: -Infinity, by: 0 };
+    const goesOn = makeGoesOn(tookUp());
     /** Where the lantern was last drawn, in the stage's own px. */
     let lampAt: { readonly x: number; readonly y: number } | null = null;
     function draw() {
       end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
       const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
-      const { w, h } = now.scene.rect, unit = 5 / h, up = tookUp();
-      if (up !== null && up !== goesOn.from) Object.assign(goesOn, { from: up, at: stamp, by: up.ms / 1000 - time });
+      const { w, h } = now.scene.rect, unit = 5 / h, hovers = idle ? goesOn.at(time, tookUp()) : null;
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       show.size(now.scale, now.form ?? "desk", pace.share());
@@ -466,7 +462,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const down = rig.kind === "down", way = reduced ? null : rises.at(stamp, rig.who, rig.art);
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0, ...(own && idle ? { own: { time: time + goesOn.by, stirs: stirsAt(stamp - goesOn.at) } } : {}),
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0, ...(own && hovers !== null ? { own: hovers } : {}),
           x: (pose.x - w / 2 + (way?.aside ?? 0) * size + off.x) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise + off.up * size) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * off.wide * (own ? at.face : 1), sy: pose.sy * off.tall * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 + (way?.turn ?? 0) - rig.side * off.lean } : { sx: 1, sy: 1, turn: -rig.side * off.lean }),
@@ -560,7 +556,7 @@ export function Crossing(props: StageProps) {
       coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`).concat(String(now.scene.scenery?.[WARES] ?? "").split(" ").filter((id) => id !== "").map((id) => `relic/${id}`)) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
-      if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
+      if (held) { director.snap(); fray.clear(); stills(); numbers.clear(); rises.done(); }
       if (rests() && facts !== undefined) facts = { ...facts, moving: false };
       else draw();
       if (came !== null) standsHome(true);
@@ -591,6 +587,20 @@ export function Crossing(props: StageProps) {
       // Over where it will stand: the Block of one just coming in was said at the edge of the page, and stayed there (from film, 2026-12-24).
       if (box != null) numbers.say(kind, n, who === HERO, { ...box, x: box.x + (slot === undefined ? 0 : slot.final() - slot.at(facts.t)) }, barOf(who), now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
     };
+    /** All the numbers of a beat. */
+    function counts(b: StageCue["beats"][number]) {
+      if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);
+      if (b.beat !== "own") return;
+      const struck = struckOf(b.move), bled = /^(bleeds|burns):(\d+)$/.exec(b.move);
+      if (struck !== null) {
+        says("held", b.who, struck.held);
+        if (struck.held <= 0 && struck.through <= 0) says("none", b.who, 0);
+        // What gets through a shield is seen after what the shield took.
+        says("hit", b.who, struck.through, struck.held > 0 ? TORN_MS : 0);
+      }
+      if (bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
+      if (b.move === say.misses) says("missed", b.who, 0);
+    }
     /** Signs on their way, by whose and which, and when each lands. */
     const underWay = new Map<string, number>();
     /** What lasts, and what adds to a blow, on the plates over the sea. */
@@ -618,19 +628,23 @@ export function Crossing(props: StageProps) {
       sway.goes(who, t, strikes(aims.heft, lands.length > 0 ? lands : [dur], holdOf(aims.heft), Math.max(0.1, far), between === 0 ? Math.min(0.12, 0.05 * far) : (0.75 * between) / rig.height, aims.flies * (replay.progress()?.factor ?? 1)), true);
     }
     const unsubscribe = replay.subscribe((cue: StageCue) => {
-      const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
-      if (cue.snap) { stills(); rises.done(); }
+      const { t, dur } = driver.time.of(cue), off = levelOf(latest.current.motion()) === "off", still = cue.snap || off;
+      if (cue.snap) {
+        // One played on before the last card was seen out sees no more of its blows, and still what they took: with cards let go
+        // 0.4 s apart the 5 of each Moth Dance was never said (from film, 2026-12-24).
+        const hurried = !off && (replay.progress()?.factor ?? 0) > 0;
+        stills();
+        if (hurried) cue.beats.forEach(counts); else numbers.clear();
+        rises.done();
+      }
       if (!still) for (const b of cue.beats) {
         marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
         if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
         if (b.beat === "pose" && b.who === HERO && dur > 0 && /^again:[^:]+:[1-9]/.test(b.pose)) sway.goes(HERO, t, sends(dur), false);
-        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
+        const struck = b.beat === "own" ? struckOf(b.move) : null;
+        counts(b);
         if (b.beat === "own" && struck !== null) {
-          says("held", b.who, struck.held);
-          if (struck.held <= 0 && struck.through <= 0) says("none", b.who, 0);
-          // What gets through a shield is seen after what the shield took.
-          says("hit", b.who, struck.through, struck.held > 0 ? TORN_MS : 0);
           const after = b.who === HERO && struck.held > 0 ? TORN_MS : 0;
           if (b.who === HERO) silk.struck(t, struck.held, struck.through);
           const hold = holdOf(struck.heft);
@@ -639,11 +653,8 @@ export function Crossing(props: StageProps) {
           const weight = director.rigs.get(b.who)?.weight ?? "medium", falls = cue.beats.some((x) => x.beat === "own" && x.who === b.who && x.move === say.fells);
           if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
-        if (b.beat === "own" && bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
-        if (b.beat === "own" && b.move === say.misses) says("missed", b.who, 0);
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
         if (b.beat === "own" && b.move === say.awaits) rises.awaits(t);
-        if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);
       }
       // One after another, where several come.
       if (!still) cue.beats.filter((b) => b.beat === "own" && b.move === say.rises).forEach((b, i) => { if (b.beat === "own") rises.rises(b.who, t + i * COMES.after); });
