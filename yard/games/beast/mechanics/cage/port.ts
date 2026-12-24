@@ -12,13 +12,13 @@ import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, Enc
 import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
-import { CAGE } from "../types.ts";
+import { CAGE, key } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
-import { cageTuning } from "./tuning.ts";
+import { cageTuning, corneredBy } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
@@ -96,8 +96,15 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   const d = thingDataOf(es.game, e.enemy);
   const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
   const counts = (d?.counts ?? 0) * turns + keys;
-  return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
+  return comesTo(es, e, turns, counts) || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }
+
+/**
+ * How much harder a hit of `hit` lands, in a turn to come, for a thing that got out of the cage: sized from that hit, as that
+ * turn's start will size it (rules.ts `turnStartRules`), where its stacks now are sized from the move it shows. Regression
+ * (the Mac's word probes, 2026-12-24): a moth that a burst let out while it circled said 11, and hit for 15.
+ */
+const gotOut = (es: EncSim, e: EnemyState, hit: number): number => corneredBy(hit, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.cornered[key(e.uid)] ?? 0, cageTuning(es.game));
 
 /** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
 export function blowLost(es: EncSim, uid: EnemyUid): number {
@@ -112,7 +119,8 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
   const cursor = structuredClone(e.cursor);
   let id: ActionId | null = null;
   for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid: e.uid }, pattern, cursor, es.enc.turn + t);
-  return blowOf(es, e, pattern.actions.find((a) => a.id === id), more, turns);
+  const move = pattern.actions.find((a) => a.id === id);
+  return blowOf(es, e, move, more + gotOut(es, e, largestHit(move).hit) - stacksOf(e, CORNERED), turns);
 }
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
@@ -367,6 +375,16 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
   const cardName = (uid: number): string => cardSaid(es, uid as CardUid);
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
+  const cage = (): CageState | undefined => es.enc.mech?.[CAGE] as unknown as CageState | undefined;
+  /** The one place his extra cards are counted (`CageState.drawn`): what `come` brings to his hand. Returns how many came. */
+  const extra = (come: () => void): number => {
+    const before = es.enc.piles.hand.length;
+    come();
+    const got = es.enc.piles.hand.length - before;
+    const s = cage();
+    if (s !== undefined) s.drawn += got;
+    return got;
+  };
   const lose = (uid: number, n: number, from: EffectSource | undefined): number => {
     const e = find(uid);
     if (e === undefined || n <= 0) return 0;
@@ -405,12 +423,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
-    draw: (n) => {
-      const got = n > 0 && !drawsNothing(es.game) ? drawBelowPutBack(es, n) : 0;
-      const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
-      if (s !== undefined) s.drawn += got;
-      return got;
-    },
+    draw: (n) => extra(() => void (n > 0 && !drawsNothing(es.game) && drawBelowPutBack(es, n))),
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
@@ -479,11 +492,18 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
     deck: () => [...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.discard].flatMap((uid) => cardInfo(es, uid) ?? []),
-    take: (uid) => toExhausted(es, uid as CardUid),
+    take: (uid) => {
+      toExhausted(es, uid as CardUid);
+      const s = cage();
+      if (s !== undefined) (s.tookNow ??= []).push(uid);
+    },
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
-      for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
+      // One it took this turn has come this turn once already.
+      const back = (uid: number): boolean => cage()?.tookNow?.includes(uid) === true;
+      const into = (uid: number): void => toHandOrDiscard(es, uid as CardUid);
+      for (const uid of cards) if (back(uid)) into(uid); else extra(() => into(uid));
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {
@@ -494,6 +514,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       });
     },
     handToBox: (box) => handToBox(es, box),
-    fromBox: (uids) => outOfBox(es, uids),
+    fromBox: (uids, kept) => {
+      const own = uids.length - kept;
+      extra(() => outOfBox(es, uids.slice(0, own)));
+      outOfBox(es, uids.slice(own));
+    },
   };
 }
