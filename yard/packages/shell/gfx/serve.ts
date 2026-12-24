@@ -40,8 +40,8 @@ const TYPES: Readonly<Record<string, string>> = {
  */
 export const keeps = (rel: string): string => (rel.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache");
 
-/** Serves the build in `dir` on `port` under SUBPATH. */
-export function serve(port: number, dir: string): Promise<{ readonly url: string; close(): void }> {
+/** Serves the build in `dir` on `port` under SUBPATH. `takes`: who is given each run's record as the page sends it, and answers with the site's status. */
+export function serve(port: number, dir: string, takes?: (body: string) => Promise<number>): Promise<{ readonly url: string; close(): void }> {
   const root = resolve(dir);
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
@@ -50,10 +50,11 @@ export function serve(port: number, dir: string): Promise<{ readonly url: string
       res.writeHead(204).end();
       return;
     }
-    // A run's record (BRIEF 5.13): taken and dropped, as a static host with the run log handler would take it.
+    // A run's record (BRIEF 5.13): taken as a static host with the run log handler would take it, and dropped where nobody asks for it.
     if (req.method === "POST" && url.pathname.endsWith("/runlog")) {
-      req.resume();
-      req.on("end", () => res.writeHead(204).end());
+      const sent: Buffer[] = [];
+      req.on("data", (d: Buffer) => sent.push(d));
+      req.on("end", () => void (takes === undefined ? Promise.resolve(204) : takes(Buffer.concat(sent).toString())).then((status) => res.writeHead(status).end(), () => res.writeHead(500).end()));
       return;
     }
     if (!url.pathname.startsWith(SUBPATH)) {

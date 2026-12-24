@@ -950,6 +950,7 @@ export type Beat =
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
+   * `on`: whose front it is seen to land on, its star there, where that is not whoever feels it: she runs into something.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
    * `light`: a scratch: whoever is struck stays in the drawing it is in, is knocked a little and does not flash, and the next cue comes sooner.
@@ -965,7 +966,7 @@ export type Beat =
    * Whoever struck it does not go home: on legs of his own he comes up and stands over them where they lie. `striker`: who
    * that was, said by the replay (stage/timeline.ts), and by the game for a blow no attack brings.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number; readonly home?: number; readonly ends?: true; readonly striker?: FigureId }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly on?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number; readonly home?: number; readonly ends?: true; readonly striker?: FigureId }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**
@@ -1672,6 +1673,8 @@ export type IntentChip = {
   /** The engine's number for it (a hit's damage), or null for a chip with none. */
   readonly n: number | null;
   readonly times: number;
+  /** What the number counts up to ("8/16"). The chip is lit once it is reached. */
+  readonly of?: number;
   /** What it adds to something of its own: the number has a plus. */
   readonly plus?: true;
   readonly tip: string;
@@ -1754,6 +1757,11 @@ export type PlateModel = {
   readonly soon?: { readonly hp: number; readonly loses: number };
   /** The health in each part its bar is cut into, counted from none (delve's Lake Serpent and its coils). Absent: one bar, uncut. */
   readonly part?: number;
+  /**
+   * A place on its bar where something happens once its health is down to it (the Company Town's half): a line across the
+   * bar there, and the game's own sign (`drawn`) standing on the line. Absent: none.
+   */
+  readonly notch?: { readonly hp: number; readonly drawn: ReactNode };
 };
 
 // ---------------------------------------------------------------------------

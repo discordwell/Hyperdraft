@@ -75,7 +75,7 @@ export function Plate(props: {
       {p.mark}
     </span>
   );
-  const bar = (height: number, low?: boolean): ReactNode => (p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={height} {...(low === undefined ? {} : { low })} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} />;
+  const bar = (height: number, low?: boolean): ReactNode => (p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={height} {...(low === undefined ? {} : { low })} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} {...(p.notch === undefined ? {} : { notch: p.notch })} />;
   const hpRow = (
     <>
       {mark}

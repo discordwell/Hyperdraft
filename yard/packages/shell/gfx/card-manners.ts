@@ -691,13 +691,23 @@ async function listRead(page: Page, list: Listed, o: MannersOpts, say: (m: Manne
   }
   if (worst > 0) say({ kind: "covered", where, what: `${by} lies over ${many(worst, "other card")}`, much: 20 * worst });
   await shoot(page, o, where, null);
-  if (b !== null && second.action !== null && (await does(page, second)) === "upgrade" && (pair < 2 || !marked)) say({ kind: "unmarked", where, what: pair < 2 ? "today's card and tomorrow's do not stand side by side" : "nothing marks what changes", much: 1 });
+  const key = b === null ? null : await actionOf(page, second);
+  if (key !== null && (await does(page, second, key)) === "upgrade" && (pair < 2 || !marked)) say({ kind: "unmarked", where, what: pair < 2 ? "today's card and tomorrow's do not stand side by side" : "nothing marks what changes", much: 1 });
 }
 
-/** What a press on a card of a list comes to: it makes that card better, takes it out, or neither. The page is another one after it. */
-async function does(page: Page, f: Face): Promise<"upgrade" | "remove" | null> {
+/** The action a card of a list is there for: its own, or, where a press only picks it, that of the button beside the list. */
+async function actionOf(page: Page, f: Face): Promise<string | null> {
+  if (f.action !== null) return f.action;
+  const pick = page.locator(`[data-control="pick-out:${f.uid}"]`).filter({ visible: true }).first();
+  if ((await pick.count()) === 0) return null;
+  await pick.click({ timeout: 2500 }).catch(() => undefined);
+  return page.evaluate(() => document.querySelector("[data-list-act] [data-action-key], [data-control=take-out][data-action-key]")?.getAttribute("data-action-key") ?? null);
+}
+
+/** What the action a card of a list is there for comes to: it makes that card better, takes it out, or neither. The page is another one after it. */
+async function does(page: Page, f: Face, key: string): Promise<"upgrade" | "remove" | null> {
   const was = (await page.evaluate(deckNow))[f.uid];
-  const done = await page.evaluate(async (key) => (await (window as unknown as Win).__yard.act(key)).ok, f.action!);
+  const done = await page.evaluate(async (key) => (await (window as unknown as Win).__yard.act(key)).ok, key);
   if (was === undefined || !done) return null;
   const now = (await page.evaluate(deckNow))[f.uid];
   return now === undefined ? "remove" : now > was ? "upgrade" : null;
