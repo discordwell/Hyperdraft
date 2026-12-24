@@ -157,7 +157,19 @@ const greaseOf = (fired: Mech, at: At): string | null => {
 const firstGrease = (fires: ReturnType<typeof firesOf>, at: At): number => fires.findIndex((f) => greaseOf(f.fired, at) !== null);
 
 /** Whether a card's fire only sets it going: what it does comes after this Work (the op's `after`). */
-const setsOf = (fired: Mech, card: string): boolean => fired.ev === "fired" && (cardData(game, card)?.ops ?? []).some((op) => "after" in op && op.after === true);
+const setsOf = (fired: Mech, card: string): boolean => fired.ev === "fired" && (cardData(game, card)?.ops ?? []).some((op) => op.op === "roll" || ("after" in op && op.after === true));
+/** Whether a card's fire is nothing to be seen: it rolls once the row is through, and has stood there since an earlier Work (Runaway Cart: she set it down anew each turn). */
+export const waitsOn = (fired: Mech, list: Log<DelveEvent>, at: At): boolean => {
+  const card = fired.ev === "fired" ? cardOf(fired.about?.card, at) : null;
+  return card !== null && (cardData(game, card)?.ops ?? []).some((op) => op.op === "roll") && firesOf(list).every((f) => f.fired.about?.card !== fired.about?.card || !f.does.some((e) => isCourse(e, "built")));
+};
+/** Where a card that rolls goes as it does (Runaway Cart), and what stands on its way. */
+function rollsOf(fired: Mech, does: readonly DelveEvent[], at: At): NonNullable<Plan["rolls"]> | null {
+  const e = does.find((x) => isCourse(x, "rolled") || isCourse(x, "rolledOff")), from = fired.about?.block;
+  if (e === undefined || e.e !== "mech" || from === undefined) return null;
+  const to = e.ev === "rolled" ? (e.about?.block ?? null) : null, blocks = courseOf(at.before ?? at.obs)?.blocks ?? [];
+  return { to, over: blocks.flatMap((b) => ((card) => (b.at <= from || (to !== null && b.at >= to) || card === null ? [] : [{ card, spot: b.at }]))(cardOf(b.stands?.uid, at))) };
+}
 
 /** The pose beat of a `fired` or an `acted` event of the Work whose events are `list`, or null where nobody knows its card. */
 export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | null {
@@ -168,7 +180,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const { does } = fires[i]!;
   const job = jobOf(fired, card, list, at), by = greaseOf(fired, at), rubs = by !== null && firstGrease(fires, at) === i ? LEAD.rubs : 0;
   const spot = job?.spot ?? spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does), sets = setsOf(fired, card);
-  const move = moveOf(card, digs > 0, sets);
+  const move = moveOf(card, digs > 0, sets), rolls = rollsOf(fired, does, at);
   let on = onOf(does);
   if (on.length === 0 && move.stand === "foe") {
     const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
@@ -186,7 +198,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const answered = last >= 0 && sent === null && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
     spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
-    ...(job === null ? {} : { thing: job.thing }), ...(move.pieces.some((p) => p.of === "burns") ? { burns: true as const } : {}), ...(by === null ? {} : { by: { card: by, ms: Math.round(paceOf(fires.length) * rubs) } }),
+    ...(job === null ? {} : { thing: job.thing }), ...(move.pieces.some((p) => p.of === "burns") ? { burns: true as const } : {}), ...(rolls === null ? {} : { rolls }), ...(by === null ? {} : { by: { card: by, ms: Math.round(paceOf(fires.length) * rubs) } }),
     metal: metalOf(at),
     lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (rubs + (job !== null ? LEAD.pats : nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 && rubs === 0 ? LEAD.chained : LEAD.far) : LEAD.block)))),
     then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null, ...(firstGrease(fires, at) === i + 1 ? { rubs: true as const } : {}) },

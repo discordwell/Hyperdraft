@@ -49,7 +49,7 @@ export type Piece =
   /** Sound, or breath: arcs that open from her mouth. */
   | { readonly of: "call"; readonly ink?: string }
   /** What she pushes rolls on along the row. */
-  | { readonly of: "roll"; readonly item: Item };
+  | { readonly of: "roll"; readonly item: Item; /** From her boot, over whatever stands in its way, and off the end into them all. */ readonly over?: true };
 
 export type Move = {
   readonly motion: MotionName;
@@ -195,7 +195,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_lastjob: ["pat", "block", null, null, { of: "job" }],
   delve_putback: ["thumb", "face", in_("lump"), null, { of: "hole" }, sparks],
   delve_bridge: ["match", "block", in_("match"), null, { of: "burns" }],
-  delve_runaway: ["topple", "block", null, null, { of: "roll", item: in_("cart", 1.35) }, dust],
+  delve_runaway: ["kick", "block", null, null, { of: "roll", item: in_("cart", 1.35), over: true }, dust],
   delve_bone: ["throw", "here", in_("bread", 1.1), null, { of: "throw", item: in_("bread", 1.1), spin: 2 }],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
@@ -230,11 +230,12 @@ const digging = (row: Row): Row => [row[0] === "bore" ? "bore" : "dig", "face", 
 /** Reach past the hand of what she holds, in cells at size 1; every other thing's is a tool's. */
 const LENGTH: Readonly<Partial<Record<Held, number>>> = { shield: 4, crest: 4, stone: 4, spike: 7, hurdle: 3, blade: 14, spade: 16, bar: 12, drill: 21, auger: 17, iron: 12, chisel: 10, lump: 3, match: 11 };
 /** How far before her each motion does its work on a block: at arm's length of what it builds. */
-const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, chin: 14, match: 21, topple: 18, look: 16, pat: 17, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
+const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, chin: 14, match: 21, kick: 15, topple: 18, look: 16, pat: 17, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
 
 /** A card whose work comes once the whole row has fired (plan.ts `sets`): what she does as it fires. Its row in ACTS is that work. */
 export const SETS: Readonly<Record<string, Row>> = {
   delve_burst: ["tap", "face", in_("hammer", 1), in_("wedge", 1.3), sparks],
+  delve_runaway: ["plant", "block", in_("cart", 1.35), null, { of: "prop", item: in_("cart", 1.35) }, dust],
 };
 
 const made = new Map<string, Move>();

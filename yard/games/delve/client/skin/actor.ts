@@ -348,6 +348,7 @@ export class Actor {
       // Where the replay is late (the foe bit back between two blows), she waits with it raised.
       next = landed === 0 ? 0 : t < b ? clamp((t-a)/(b-a)) : .56;
     } else at = .5+.5*clamp((t-final)/(r.left === "home" ? Math.max(TAIL, r.ways.at(-1)!.t1-final) : TAIL));
+    if (t >= first && (MOTIONS[r.move.motion] as Motion).once === true) return { name: r.name, began: r.began, at: .5+.5*clamp((t-first)/(TAIL*1.6)), to: r.to, blows: { landed, of, next: 0 } };
     return { name: r.name, began: r.began, at, to: r.to, blows: { landed, of, next } };
   }
 

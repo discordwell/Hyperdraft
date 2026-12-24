@@ -37,7 +37,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { CLOSES_UP, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { CART_ROLLS, CLOSES_UP, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -46,7 +46,7 @@ import { HOUSE_COMES, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES } from "./
 import { giltAt } from "./skin/gilded.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
-import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
+import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy, waitsOn } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
 import { swingBeats } from "./dig-times.ts";
 import { THROUGH } from "./skin/struck.ts";
@@ -121,6 +121,8 @@ const HOLD = {
   runsOut: 540,
   fallsAgain: 440,
   closesUp: 300,
+  /** Her cart has left the block it stood on. */
+  cart: 200,
   /** The Badger digs himself in; and is up, before the next card (2026-12-24). */
   beds: 820,
   wakes: 300,
@@ -1002,6 +1004,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       // With motion off nothing waits for a wind-up (the maintainer's ruling on ask T7-off-pace, LN39 (1)): read where
       // the shell's cue table gives the level, and before it does the hold stands as it was.
       const off = "level" in at && at.level === "off";
+      if (blow === null && waitsOn(e, placeOf(cue).list, at)) return [];
       // The card's own act (BRIEF 5.99, 2026-12-22): she goes where it acts and does what it says, and its blow lands, or its
       // work is done, as the hold ends (plays.ts).
       const act = off ? null : playOf(e, placeOf(cue).list, at), lands: readonly Beat[] = !off && runAt(cue)?.last === true ? [{ beat: "own", move: ROW_LANDS, who: HERO, ms: 0 }] : [];
@@ -1035,6 +1038,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       if (nth < 0) return [{ beat: "hit", who: HERO, amount: 0, blocked: false, by: null, light: true }];
       return [nth === 0 ? { beat: "own", move: FALLS_IN, who: foeFigure(foe), ms: FALLS_FOR } : { beat: "own", move: FALLS_AGAIN, who: foeFigure(foe), ms: HOLD.fallsAgain }];
     }
+    case "rolled":
+      return "level" in at && at.level === "off" || e.about?.block === undefined ? [] : [{ beat: "own", move: CART_ROLLS, who: HERO, n: e.about.block, ms: HOLD.cart }];
     case "gone":
       return "level" in at && at.level === "off" ? [] : [{ beat: "own", move: CLOSES_UP, who: HERO, ms: HOLD.closesUp }];
     case "wallHits": {

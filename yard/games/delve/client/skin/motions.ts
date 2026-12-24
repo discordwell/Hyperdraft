@@ -28,6 +28,8 @@ export type Motion<B = Body> = {
   readonly there?: number;
   /** She stands so in her place once her row is done, as she does at this share of it, until her next turn or a blow that gets to her. None: as she always stands. */
   readonly stays?: number;
+  /** What she sends off goes from one to the next of them by itself: she makes it once, and looks after it. */
+  readonly once?: true;
 };
 
 const HALF = .5;
@@ -68,6 +70,8 @@ const level = (angle: number, low = 0): Partial<Body> => {
   return { hx: 11*c, hz: 10*s, hy: 17-low*(.5+.5*c), ta: 88+low*.8, tz: angle, haft: 1, hs: -4 };
 };
 
+/** When her boot is on what she kicks off, as a share of the way in: it is at the first of them as the blow lands. */
+export const KICKED = .72;
 /** When her two pats are on the stone, as shares of the way in: she stays on the second a moment, and the light in it is up. */
 export const PATS = [.44, .84] as const;
 
@@ -339,6 +343,15 @@ export const MOTIONS = {
     [.9, { yaw: 30, look: 46, lean: 2, nod: 2, x: 0, y: 0, hx: 18, hy: 20, hz: -7, ta: 0, gx: -6, gy: 12, gz: -1, fx: 1, bx: -1, bt: 0 }],
     [1, { x: 0 }],
   ], stays: 1 },
+  /** Back on one leg with her arms out, the sole of her boot against it and a shove; and a hand to her brow to see how far it gets (Runaway Cart, 2026-12-24). */
+  kick: { keys: [
+    [0, { yaw: 60, look: 66, lean: 4, y: 0, hx: 9, hy: 16, hz: -6, gx: -4, gy: 14, gz: 2 }],
+    [.2, { yaw: 66, lean: -18, x: -2, y: -1, hx: 2, hy: 20, hz: -10, gx: -8, gy: 20, gz: 6, fx: -3, fy: 12, ft: -18, bx: -2 }, out],
+    [KICKED/2, { yaw: 74, look: 74, lean: -30, nod: 14, x: 3, y: -2, hx: -5, hy: 22, hz: -10, gx: -12, gy: 21, gz: 6, fx: 15, fy: 8, ft: -30, bx: -4, bt: 8 }, fall],
+    [.5, { lean: -32, fx: 16, fy: 9 }],
+    [.7, { lean: 10, nod: 0, x: 2, y: 0, fx: 8, fy: 0, ft: 0, hx: 9, hy: 30, hz: -6, gx: -5, gy: 13, gz: -1 }, out],
+    [1, { yaw: 50, look: 84, lean: 13, hx: 9, hy: 31, bx: -5, bt: 0 }],
+  ], once: true },
   /** Her tool arm up and bent, "the grease rubbed in" at the elbow (2026-12-24, as asked), and her fist up over it. */
   rub: { keys: [
     [0, { yaw: 0, look: 14, lean: 4, nod: 8, y: -1, hx: 11, hy: 18, hz: -6, ta: 20, gx: 1, gy: 12, gz: -9, haft: 0 }],

@@ -180,6 +180,8 @@ export const ROW_LANDS = "row-lands";
  * down once more. And the course closes up over it, as her next turn starts: that beat's `who` is Wren, whose course it is.
  */
 export const RUNS_OUT = "runs-out", FALLS_IN = "falls-in", FALLS_AGAIN = "falls-again", CLOSES_UP = "closes-up";
+/** A cart of hers is off her boot, on to the block `n` (Runaway Cart, 2026-12-24): the course shows it there from then on. Its beat's `who` is Wren, whose it is. */
+export const CART_ROLLS = "cart-rolls";
 /** How long (ms) he is on his way down, from when he drops to when he lands. */
 export const FALLS_FOR = 170;
 /** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */

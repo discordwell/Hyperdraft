@@ -31,7 +31,7 @@ import { FALL as KING_GOLD_FALL } from "./skin/king-gold.ts";
 import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
-import { PATS } from "./skin/motions.ts";
+import { KICKED, PATS } from "./skin/motions.ts";
 import { LEANS } from "./skin/pieces.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
 
@@ -390,6 +390,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (plan?.thing !== undefined) out.push(...PATS.map((share, n) => ask("pat.stone", { after: Math.round(plan.lead * share), rate: 1 + 0.07 * n })));
     // Her match struck, and the block as it takes (Burn That Bridge).
     if (plan?.burns === true) out.push(ask("swing.light", { after: Math.round(plan.lead * 0.5), rate: 1.7, gain: -3 }), ask("night.burn", { after: plan.lead, rate: 0.9, gain: -1 }));
+    // Her boot on the cart, and its wheels.
+    if (plan?.rolls !== undefined) out.push(ask("fire.wood", { after: Math.round(plan.lead * KICKED), rate: 0.7, gain: 2 }), ask("move.roll", { after: Math.round(plan.lead * KICKED), rate: 1.25, gain: -2 }));
     if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
     if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
@@ -405,7 +407,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const e = h.event;
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
-  const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
+  // A fire nothing is seen of (a cart that stands there, until it rolls) is not heard either.
+  const said = e === null || (e.e === "mech" && e.ev === "fired" && beats.length === 0) || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
   if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped + rubs > 0 ? { ...a, after: h.after + stamped + rubs } : a)));
   return out;
 }

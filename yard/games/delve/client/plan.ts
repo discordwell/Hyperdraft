@@ -35,6 +35,8 @@ export type Plan = {
   readonly thing?: string;
   /** It burns the block it lies on out of the course (Burn That Bridge): the block takes from her as its work is done. */
   readonly burns?: true;
+  /** It rolls on along the course (Runaway Cart): to which block, or off the end (null), and what it takes in its stride on the way: the things that stand there, each on its block. */
+  readonly rolls?: { readonly to: number | null; readonly over: readonly { readonly card: string; readonly spot: number }[] };
   /** The card in the hand by which it does this, having dug (Elbow Grease), and how much of `lead` that takes her first: 0 from the second time in a Work on. */
   readonly by?: { readonly card: string; readonly ms: number };
   /** The card that acts next in this Work, or null after the last. */
