@@ -19,6 +19,7 @@ import { isRefused, parseAct } from "../../mechanics/how.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { FallPayload, Order } from "../../mechanics/types.ts";
 import { FALL, payloadText } from "../../mechanics/types.ts";
+import { asEarlier } from "../earlier.ts";
 import { engine } from "../engine.tsx";
 import type { ClientKey, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { KEY, draftOf, readKey } from "../shape.tsx";
@@ -69,9 +70,12 @@ function packAction(inner: GameState, key: string): Action | null {
   return legalActions(played(inner), inner).find((l) => l.key === (key as PackKey))?.action ?? null;
 }
 function packed(inner: GameState, key: string): GameState | null {
-  const action = packAction(inner, key);
-  const r = action === null ? null : packStep(played(inner), inner, action, { events: false });
-  return r?.ok === true ? r.state : null;
+  for (const k of [key, asEarlier(key)]) {
+    const action = k === null ? null : packAction(inner, k);
+    const r = action === null ? null : packStep(played(inner), inner, action, { events: false });
+    if (r?.ok === true) return r.state;
+  }
+  return null;
 }
 
 const followers = (inner: GameState): readonly number[] => (inner.screen.screen === "encounter" ? (fallOf(quiet(inner))?.followers ?? []) : []).map((f) => f.id);

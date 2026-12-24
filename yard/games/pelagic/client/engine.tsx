@@ -33,6 +33,7 @@ import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
+import { asEarlier } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
@@ -219,7 +220,8 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
     }
     if (key.startsWith(END) || s.spending) return { ok: false, reason: REFUSED };
   } else if (k !== null) return { ok: false, reason: REFUSED };
-  const l = legalAction(played(s.inner), s.inner, key);
+  const g = played(s.inner), earlier = asEarlier(key);
+  const l = legalAction(g, s.inner, key) ?? (earlier === null ? null : legalAction(g, s.inner, earlier));
   return l === null ? { ok: false, reason: REFUSED } : packStep(s, l.action, key);
 }
 

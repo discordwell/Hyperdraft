@@ -93,12 +93,16 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
 export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
-/** `place`: the follower whose place it takes on a full floor, where it must name one. */
-export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number };
+/**
+ * `place`: the follower whose place it takes on a full floor, where it must name one. `least`: whoever makes room for one
+ * that comes by itself goes, as every play had it before she was asked (2026-12-24): only a play kept from then says so
+ * (client/earlier.ts), and nothing lists it.
+ */
+export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number; readonly least?: true };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
-  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[]; readonly places?: readonly number[] }
+  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[]; readonly places?: readonly number[]; readonly least?: true }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
 // ---- events, their causes and the ledger -------------------------------------------------------------------------------
