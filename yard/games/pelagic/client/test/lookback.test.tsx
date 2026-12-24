@@ -111,7 +111,7 @@ describe("a lost fight looked back at", () => {
   });
 
   it("says so where the fight cannot be won from its start either", async () => {
-    const base = made("a1-shark", 1), t = await told(kept(base, lineOf(base).flatMap((x) => x.keys), [{ name: "The Pack Squid", cost: 31 }]));
+    const base = made("a2-oarfish", 1), t = await told(kept(base, lineOf(base).flatMap((x) => x.keys), [{ name: "The Pack Squid", cost: 31 }]));
     expect(t.end).toBe("nothing");
     expect(t.lines.slice(0, 2)).toEqual([expect.stringMatching(/^The game could not win it from the start either: /), "On the way here The Pack Squid cost you the most: 31 health."]);
   });

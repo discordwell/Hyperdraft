@@ -673,6 +673,21 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   return walked(entries);
 }
 
+/**
+ * A step's log with the next move of the foe in the moon in it where the pass her turn opens with fells him: the light goes on
+ * to it before that pass hits him under it. What is told of a step has no move of one who isn't there to show it as the step
+ * is over. Regression (a stranger's look, 2026-12-24): the pass that felled him after a dark turn landed for three seconds in
+ * the dark, beside a sign that said ×0.
+ */
+function withHisLight(entries: readonly LogEntry[], log: readonly LogEntry[], before: Observation): readonly LogEntry[] {
+  const foe = before.screen.view === "encounter" ? moonBy(before.screen.enemies)?.foe : undefined;
+  if (foe === undefined || !walk(entries, (e) => e.e === "defeated" && (e.enemy as number) === foe)) return entries;
+  const next: GameEvent[] = [];
+  walk(log, (e) => { if (e.e === "intent" && (e.actor as number | null) === foe) next.push(e); return false; });
+  const walked = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x): LogEntry[] => ("block" in x ? [{ ...x, children: walked(x.children) }] : x.e === "turnStarted" ? [...next.slice(-1), x] : [x]));
+  return walked(entries);
+}
+
 /** Her leaving for the stop of the chart this step takes her to (shape.tsx `LeavesEvent`); none where it takes her nowhere on this act's chart. */
 function leaves(before: Observation, after: Observation): readonly LeavesEvent[] {
   const to = after.run.map?.at ?? null;
@@ -1035,7 +1050,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown", "burst", "bets", "beside", "moon"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBottlesTaken(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[]))), before.inner), after.inner), before.inner))] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBottlesTaken(withBoxcars(withLastWords(linesStanding(soaks(carBlocks(withHisLight(playerEvents(blocksOf(log), before.inner, after.inner), blocksOf(log), before.inner) as readonly EventBlock[]))), before.inner), after.inner), before.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").

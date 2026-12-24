@@ -179,9 +179,11 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
  *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn, and
  *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). A hit that would take it past half its health
- *   takes it to half: it puts the light out, and its order begins again (`lampOut`). On a page, `now`: what a hit
+ *   takes it to half: it puts the light out for one turn of hers, and its order begins again (`lampOut`). On a page, `now`: what a hit
  *   counts at the moment, `then`: what it counts next turn, and `cord`: it is still to put the light out, or did so this
  *   turn (foe-words/moon.ts; the Devil in the moon).
+ * - `quick`: as she Highballs it makes its move, before the train goes round again, and none as the foes' turn comes
+ *   (foe-words/round.ts).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -210,9 +212,13 @@ export type FoeData = {
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
   readonly beside?: { readonly n: number; readonly back?: true };
   readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number; readonly then?: number; readonly cord?: "held" | "pulled" };
+  readonly quick?: true;
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
+
+/** A foe's data as its enemy carries it: Regular's, with `hard`, what it has of its own on Hard alone (data.ts `foeDataOf` gives a fight its difficulty's). */
+export type FoeDataOfBoth = FoeData & { readonly hard?: Partial<Omit<FoeData, "at">> };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
 export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: true };
@@ -237,7 +243,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `town`: the Company Town's move: fewer than `townModels` of its models standing, and health enough left, it builds the
  *   next out of its own; and whether it built or not it shells Daisy and the rearmost car for n each.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused).
- * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, if you Highball this turn. `kick`: kicks
+ * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, if you Highball or go Wide open this turn. `kick`: kicks
  *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
  *   hit on Daisy, and so it does with no carriage left; standing on none, it climbs onto the back one.
  * - `bill`: one hit of n for each loaded carriage. `pack`: one hit of n for each of its kind standing, itself among them.
@@ -662,6 +668,7 @@ export type RoadRun = {
  *   `lampOut` (foe): a foe with the moon behind it puts the light out at half its health, told after the hit that took it there.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
+ * - `quick` (foe): she Highballs, and this foe makes its move first (`FoeData.quick`), told before it.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
  * - `handsOut` (card, foe): a foe puts a bottle in your hand. `encore` (card, foe; n how many times it does its act now):
  *   you drank one. `swigs` (foe; n of them): it drinks the ones you left, its Strength told next.
@@ -672,7 +679,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -764,6 +771,8 @@ export type FoeView = {
   readonly flagged: boolean;
   /** It leaves once no other foe stands (`FoeData.flees`). */
   readonly flees?: true;
+  /** It has no move to make as this turn ends: it has made it already, or has just come in. */
+  readonly moved?: true;
 };
 
 /** A card in the hand as the train sees it. */
@@ -872,6 +881,8 @@ export type TrainPort = {
   /** The move a foe shows, by its id, null where it shows none or loses it; and what it shows on its next turns (core `showsNext`). */
   readonly move: (foe: number) => string | null;
   readonly showsNext: (foe: number, moves: readonly string[], turns: number) => void;
+  /** A foe makes the move it shows now, in her turn, and none as the foes' turn comes (core `movesNow`). */
+  readonly movesNow: (foe: number) => void;
   /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */
   readonly addFoe: (key: string, hp: number) => number;
   /** A foe is back at the health it came with; what it gained. */

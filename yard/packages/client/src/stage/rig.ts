@@ -49,7 +49,7 @@ function footfall(t: number, w: Rig["walk"]): number {
 
 /**
  * The things content stands in the picture as bystanders (the words art's people.ts `things`; Her Mark 4b, W13): the
- * strikers' coffee urn on the scabs' wagon, and Act 3's black candle and Hale's draped portrait. They neither breathe
+ * strikers' can of coffee on the scabs' wagon, and Act 3's black candle and Hale's draped portrait. They neither breathe
  * nor sway.
  */
 export const STILL: ReadonlySet<string> = new Set(["coffee_wagon", "black_candle", "hale_crepe"]);

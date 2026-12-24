@@ -142,7 +142,7 @@ export const EAT_GONE = "If no food is left when a foe goes to Eat, it eats noth
 const rule = (id: string, text: string): MechRule => ({ id: `${FALL}.${id}`, text });
 
 /** Each deed by its name in the story. What it asks is said where the engine tells it (say.ts `deedSaid`). */
-export const DEED_NAME: Readonly<Record<FightDeed, string>> = { together: "Bring everyone through", untouched: "Don't get touched", crowd: "Win in a crowd" };
+export const DEED_NAME: Readonly<Record<FightDeed, string>> = { together: "Bring everyone through", untouched: "Don't get touched" };
 export const deedAsks = (g: Game, deed: FightDeed): string => `${DEED_NAME[deed]}: as you win, ${deedSaid(g, deed)}.`;
 
 /** What each kind of stop on the way down holds. Its word's page, the page of the run and the rules all read it here. */
@@ -226,7 +226,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order you sent them, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "When every place on your floor is taken, a follower from your hand, or a ghost from your ink, takes the place of one of yours: you say whose. It does what it does as it joins, and then that one sinks. One that joins by itself takes the place of a ghost or a fry that has not grown, or else of your smallest, and that may be itself."),
+    rule("full-floor", "When every place on your floor is taken, a follower from your hand, or a ghost from your ink, takes the place of one of yours: you say whose. It does what it does as it joins, and then that one sinks. One that joins by itself takes the place of a ghost or a fry that has not grown, or else of your smallest, and that may be itself. A fry that comes as a 1/1 takes no card's place: it sinks itself."),
     // Mana.
     rule("source", `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn. A source gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts.`),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),

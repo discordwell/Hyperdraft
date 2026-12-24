@@ -7,7 +7,7 @@
 
 import type { ComponentType, CSSProperties } from "react";
 import type { Later } from "../app/later.ts";
-import { useLater } from "../app/later.ts";
+import { soon, useLater } from "../app/later.ts";
 import type { StageProps, Theatre } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { StageBox } from "../stage/Stage.tsx";
@@ -51,7 +51,7 @@ export function laterStills<M>(part: Later<M>, pick: (module: M) => Stills): Sti
         stop();
         stop = pick(here).ask(key, told);
       });
-      void part.want();
+      soon(part);
       return () => stop();
     },
   };

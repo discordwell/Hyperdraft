@@ -53,8 +53,9 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   // The weight goes off his mallet.
   "enemy/medicine_show": [0.6, 0.27],
   "enemy/rail_gang": [0.353, 0.282],
-  // The end of the plank its man swings round.
+  // The end of the plank its man swings round, and the hole in the sack its crane lets go of.
   "enemy/turntable": [0.434, 0.286],
+  "enemy/mail_van": [0.7, 0.34],
   // The end of the slag its picture shows out of the lip.
   "enemy/slag_ladle": [0.73, 0.3],
   // Before the first of the parcels its picture shows out of the gun.

@@ -58,8 +58,10 @@ export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = 
   const body = bodyRect(u);
   // Once she takes none, only what is let go on herself is told so: the water over her is water.
   if (takesNone) return [{ drop: DROP.maren, rect: { x: body.x + 24, y: body.y + 24, w: body.w - 48, h: body.h - 48 } }];
-  const arms = armsRect(u, takes);
-  const [l, r, foot] = [Math.min(arms.x, body.x), Math.max(arms.x + arms.w, body.x + body.w), body.y + body.h];
+  const [arms, first] = [armsRect(u, takes), slotsAt(takes, u)[0]!];
+  // From her body and the first card she holds up, and not from the tips of her arms: they reach over the floor's nearest places, and a card meant for one
+  // of those, held by its left edge, has its middle there (a stranger, 2026-12-24: "fourth time something goes into the ink").
+  const [l, r, foot] = [Math.min(first.x - first.w / 2, u.maren.x - 84), Math.max(arms.x + arms.w, body.x + body.w), body.y + body.h];
   const her = { drop: DROP.maren, rect: { x: l, y: arms.y, w: r - l, h: foot - arms.y } };
   if (!wild) return [her];
   return [her, ...orbsAt(takes, u).map((o) => ({ drop: DROP.pearl(o.c), rect: orbRect(o) }))];

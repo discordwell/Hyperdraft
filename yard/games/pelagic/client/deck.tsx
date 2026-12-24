@@ -52,6 +52,7 @@ export const DECK_WORDS = {
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
+  come: (names: readonly string[]) => `${listed(names)} will be beside you against Carmine.`,
   /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. And one kind of those who may, `n` of them going down. */
   insteadOf: ["instead of one", "you began with?"],
   /** The rest of those who may stay home, where a low window has no room for them all. */
@@ -166,14 +167,16 @@ const NOTE_WORDS = 18;
 /** How high the bank it lies on is with one line on it, and how much each more adds on a desk. */
 export const NOTE_HIGH = { desk: 60, phone: 72 } as const;
 const NOTE_MORE = 42;
+/** A line of words alone is no higher than its letters: two of them lie under the cards a won hunt offers, not over what those say. */
+const NOTE_LINE = 24;
 
-/** What the note says now: who stays home for a card, who came back, and who grew; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx). */
-export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[] } | null {
+/** What the note says now: who stays home for a card, who came back, who grew and who joined for the last fight; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx). */
+export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[]; readonly come: readonly string[] } | null {
   const o = pageObs(m);
   if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
   const mine = (uids: readonly number[] = []): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
-  const went = { out: mine(o.deck.sent), back: mine(m.local.went?.back), grew: mine(m.local.went?.grew) };
-  return went.out.length + went.back.length + went.grew.length === 0 ? null : went;
+  const went = { out: mine(o.deck.sent), back: mine(m.local.went?.back), grew: mine(m.local.went?.grew), come: m.local.went?.come ?? [] };
+  return went.out.length + went.back.length + went.grew.length + went.come.length === 0 ? null : went;
 }
 
 /**
@@ -184,21 +187,21 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
   const o = pageObs(props.m);
   const went = wentOf(props.m);
   if (o === null || went === null) return null;
-  const { out, back, grew } = went;
+  const { out, back, grew, come } = went;
   const phone = props.box.form === "phone";
   const map = o.screen.view === "board";
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
-  const lines = back.length > 0 ? 1 + grew.length + out.length : grew.length + out.length;
+  const lines = Math.min(1, back.length) + Math.min(1, come.length) + grew.length;
   // LEAVE stands under it.
   const under = phone && !map ? PHONE.tap + PHONE.gap : 0;
-  const high = phone ? NOTE_HIGH.phone + under - (map ? 0 : 14) : (NOTE_HIGH.desk + NOTE_MORE * (lines - 1));
+  const high = phone ? NOTE_HIGH.phone + under - (map ? 0 : 14) : NOTE_HIGH.desk + (out.length > 0 ? NOTE_MORE * (out.length - 1) + (NOTE_LINE + 4) * lines : NOTE_LINE * Math.max(0, lines - 2));
   const wide = !phone ? 520 : map ? props.box.size.w + 80 : 480;
-  const place: CSSProperties = phone ? { right: map ? -80 : -40, padding: `${map ? 16 : 10}px ${(map ? 80 : 40) + PHONE.edge}px 0 70px`, justifyContent: "flex-end" } : map ? { left: 0, padding: `10px 90px 0 ${byHerCards("board").left + 14}px` } : { left: byHerCards(o.screen.view).left - 26, padding: "10px 90px 0 70px" };
+  const place: CSSProperties = phone ? { right: map ? -80 : -40, padding: `${map ? 16 : 10}px ${(map ? 80 : 40) + PHONE.edge}px 0 70px`, justifyContent: "flex-end" } : map ? { left: 0, padding: `10px 90px 0 ${byHerCards("board").left + 14}px` } : { left: byHerCards(o.screen.view).left - 26, padding: `${lines > 1 && out.length === 0 ? 6 : 10}px 90px 0 70px` };
   const word: CSSProperties = { fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: phone ? "normal" : "nowrap" };
   const uids = (cards: readonly CardView[]): string => cards.map((c) => c.uid).join(" ");
   return (
-    <div key={`${uids(out)}:${uids(back)}:${uids(grew)}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : 4, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
+    <div key={`${uids(out)}:${uids(back)}:${uids(grew)}:${come.join()}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : out.length > 0 ? 4 : 1, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
       <style>{"@keyframes pg-bank{from{transform:translateY(110%)}}@keyframes pg-swim{from{translate:-110% 0;opacity:0}}"}</style>
       <Bank o={o} w={wide} h={high} open={map} />
       {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map(called), props.m.local.went!.act, props.m.local.went!.least)}</span>}
@@ -206,6 +209,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
         const body = faceOf(c, c.uid).head?.body;
         return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(called(c), bodyWord(body))}</span>;
       })}
+      {come.length > 0 && <span style={word}>{DECK_WORDS.come(come)}</span>}
       {out.map((c) => (
         <OneOut key={c.uid} c={c} phone={phone} after={after} />
       ))}

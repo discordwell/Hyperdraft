@@ -77,8 +77,9 @@ describe("the Sawyers drop your back carriage into the canyon, if you Highball",
     expect(told(endTurn(s, ":hb", game), "cut")).toEqual([["cut", 2, 0]]);
   });
 
-  it("Wide open is a Highball too, and a train that ends its turn without one loses nothing", () => {
+  it("Wide open is a Highball too, and says so, and a train that ends its turn without one loses nothing", () => {
     const { game, s } = against(foes, { hand: [], cars: ["brace", "brace"], energy: 9 });
+    expect(intent(game, s)).toMatch(/Highball.*Wide open/);
     expect(endsAsSaid(game, s, ":wo").said.acts[0]!.takes).toBe(2);
     const slow = endsAsSaid(game, s);
     expect([bracketed(game, s), slow.said.acts[0]!.takes, train(game, slow.state).cars]).toEqual([[], null, [1, 2]]);

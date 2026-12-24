@@ -2,7 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { Part } from "../src/ui/press-fill.ts";
-import { FILLS, FILLS_AFTER_MS, fillPress, shareHere, wayThere } from "../src/ui/press-fill.ts";
+import { FILLS, FILLS_AFTER_MS, FIRST, fillPress, shareHere, wayThere } from "../src/ui/press-fill.ts";
+
+/** How far a control is bright with so much here: a first piece is so before anything is. */
+const at = (share: number): number => Math.round((FIRST + (1 - FIRST) * share) * 100) / 100;
 
 /** A control, how far it is bright, 0 to 1, or null where nothing of it fills. */
 function control() {
@@ -36,14 +39,14 @@ describe("the control he pressed", () => {
     expect([it.bright(), it.marks.size]).toEqual([null, 0]);
     pass(2000);
     // What was here as he pressed is no part of what he waits for.
-    expect([it.bright(), [...it.marks]]).toEqual([0, [FILLS]]);
+    expect([it.bright(), [...it.marks]]).toEqual([at(0), [FILLS]]);
     done = 0.6;
     pass(2000);
-    expect(it.bright()).toBe(0.5);
+    expect(it.bright()).toBe(at(0.5));
     // It never goes back.
     done = 0.4;
     pass(2000);
-    expect(it.bright()).toBe(0.5);
+    expect(it.bright()).toBe(at(0.5));
     done = 1;
     pass(3000);
     expect(it.bright()).toBe(1);
@@ -64,7 +67,7 @@ describe("the control he pressed", () => {
     pass(100);
     on = is.it;
     pass(100);
-    expect([was.bright(), was.marks.size, is.bright(), is.marks.size]).toEqual([null, 0, 0, 1]);
+    expect([was.bright(), was.marks.size, is.bright(), is.marks.size]).toEqual([null, 0, at(0), 1]);
     ends();
     pass(32);
     expect([is.marks.size, waits()]).toEqual([0, 0]);
@@ -122,6 +125,18 @@ describe("the way from his press to the page it leads to", () => {
     expect(done()).toBe(0.95);
     way.lacks(0);
     expect(done()).toBe(1);
+  });
+
+  it("tells what gives the share when the script stands, whose own files are here then", () => {
+    let own = 0.5;
+    const way = wayThere(() => 0), done = () => Math.round(way.done() * 100) / 100;
+    // Half of it is the script's own, the other half a file the page needs besides, a quarter of which is here.
+    way.files((stands) => (stands ? 1 : own) * 0.5 + 0.25 * 0.5);
+    expect(done()).toBe(0.26);
+    way.lacks(2);
+    expect(done()).toBe(0.54);
+    own = 1;
+    expect(done()).toBe(0.54);
   });
 
   it("goes on by time where the page waits for one thing alone", () => {

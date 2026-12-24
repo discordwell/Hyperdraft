@@ -23,6 +23,7 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 import type { TermId } from "./reads.ts";
+import { signs } from "./signs.ts";
 
 const { herd: HERD } = ACT3_FOES.night_herd.data;
 /** What the Bailiff's bag takes. */
@@ -227,11 +228,11 @@ const FOES: OwnEntries["foes"] = {
     looks: "three riders skeleton smoke fog horses",
   },
   trestle_foreman: {
-    rule: "He hits you every turn, and while both his Sawyers stand each Highball costs you your back carriage.",
+    rule: "He hits you every turn, and while both his Sawyers stand each Highball or Wide open costs you your back carriage.",
     looks: "two man saw apron moustache paper hat old man carpenter",
   },
   sawyer: {
-    rule: "Every second turn it cuts off your back carriage, but only if you Highball that turn. The two take turns.",
+    rule: "Every second turn it cuts off your back carriage, but only if you Highball or go Wide open that turn. The two take turns.",
     looks: "beaver wood teeth",
   },
   hangmans_widow: {
@@ -255,7 +256,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
   },
   devil_moon: {
-    rule: "The moon behind him goes dark, half and full, a turn each. In the dark nothing can hurt him. At full moon he takes double damage, and hits you hardest. At half his health he puts the moon out, and the next turn is a dark one too. The energy and the cards you don't use stay yours for the next turn, but he hits harder for each card you keep.",
+    rule: "The moon behind him goes dark, half and full, a turn each. In the dark nothing can hurt him. At full moon he takes double damage, and hits you hardest. At half his health he puts the moon out, and your next turn is a dark one. The energy and the cards you don't use stay yours for the next turn, but he hits harder for each card you keep.",
     looks: "devil satan moon night cord shadow eyes boss final act 3",
   },
 };
@@ -395,10 +396,10 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
 const SIGN_LOOKS: OwnEntries["signLooks"] = {
   // Over a foe.
   hit: "a sword pointing up",
-  "car-hit": "a sword over a skateboard",
+  "car-hit": "sword over skateboard, cart, wheels",
   guard: "a plain shield",
   drag: "a wheel under a bucket",
-  board: "a boot on a skateboard",
+  board: "boot on skateboard, cart, wheels",
   hook: "a fish hook",
   pull: "a lamp post on wheels",
   light: "a flame on a line",
@@ -490,6 +491,9 @@ const HOW: OwnEntries["how"] = {
 };
 
 const LOOKS: OwnEntries["looks"] = {
+  // What a stranger took these signs for, besides what is drawn (`SIGN_LOOKS`).
+  "t:drag": "a ball and chain, a whistle",
+  "t:alight": "a campfire",
   "c:fire_drill": "shower water lever",
   "c:kerosene": "square tin jerrycan fuel can",
   "c:burnt_ends": "candle twisted two cows tails",
@@ -534,7 +538,7 @@ const LOOKS: OwnEntries["looks"] = {
   "r:bigger_whistle": "whistle pipes organ",
   "r:ash_pan": "grill brazier tray",
   "r:calf_bell": "small bell pink bow rattle",
-  "r:steam_dome": "dome lid steam valve",
+  "r:steam_dome": "lid bell dish cover dome steam valve",
   "r:time_clock": "cuckoo clock cow",
   "r:clinkers_cap": "jester hat cap striped",
   "r:shock_absorber": "spring stool cushion",
@@ -679,6 +683,7 @@ export const entries: OwnEntries = {
   moved: { "u:train.car-hit": "t:carriage" },
   without: { "c:boxcar": "an empty boxcar is no card of a deck: it stands on the train at the start of some fights" },
   looks: LOOKS,
+  signs,
   signLooks: SIGN_LOOKS,
   foes: FOES,
   unhidden,

@@ -21,7 +21,7 @@ export type Stride = {
 /** How the stage carries it: how long a stride is at the most, ms, and how far each jolts the ground, in px. */
 export type Gait = { readonly stride: number; readonly jolt: number };
 /** `turns`: how much further his side is to the one who plays as he goes than as he stands, a share of that. */
-export type Goes = Gait & { readonly turns: number; at(steps: number, of: number): Stride };
+export type Goes = Gait & { readonly turns: number; /** `first`: which foot goes first, 1 or, for the next of a kind, the other. */ at(steps: number, of: number, first?: 1 | -1): Stride };
 
 const PI = Math.PI;
 /** In at the first stride and out at the last. */
@@ -32,8 +32,8 @@ function goes(gait: Gait, k: { readonly lean: number; readonly rock: number; rea
   return {
     ...gait,
     turns: k.turns ?? 0.75,
-    at(steps, of) {
-      const u = steps - Math.floor(steps), side = Math.floor(steps) % 2 === 0 ? 1 : -1, on = Math.max(0, under(steps, of));
+    at(steps, of, first = 1) {
+      const u = steps - Math.floor(steps), side = Math.floor(steps) % 2 === 0 ? first : -first, on = Math.max(0, under(steps, of));
       const swings = Math.cos(PI * u) * side * on, lands = steps < 1 ? 0 : Math.max(0, 1 - u * 3.2) * on;
       return { up: 0, gives: lands * k.gives, on, lean: k.lean * on, rock: -Math.sin(PI * u) * side * k.rock * on, twist: -swings * k.twist, legs: [-swings * k.swing, swings * k.swing], lifts: k.slides ? [0, 0] : side === 1 ? [Math.sin(PI * u) * on, 0] : [0, Math.sin(PI * u) * on] };
     },
