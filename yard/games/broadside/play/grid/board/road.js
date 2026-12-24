@@ -46,7 +46,7 @@ export function makeRoad(table, toy, words) {
   /** What each captain has cost her when they met last, in any run on this machine: { id: { cost, beaten } }. */
   const MET = `${KEY}.met`; let costs = null
   const met = () => { if (!costs) try { costs = JSON.parse(localStorage.getItem(MET)) ?? {} } catch { costs = {} } return { ...costs, ...Object.fromEntries((s?.log ?? []).filter((q) => q.id && q.kind !== 'fight').map((q) => [q.id, { cost: Math.max(0, q.before - q.left), beaten: !q.left }])) } }
-  const meets = () => { costs = met(); try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
+  const trial = !!host?.trial?.() /* one boss opened by itself: what this browser remembers of the player's own runs stays as it is */, meets = () => { costs = met(); if (!trial) try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
 
   // ------------------------------------------------ words
   /** The words of a card. parts: of whoever has it, for with some a ship goes further. */
@@ -88,7 +88,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ the chart
   /** Where each captain was struck when he broke up, by his stop: so he lies there, also when the page is opened again. The rules do not know it, so it is kept beside the run and not in it, on this machine and of the last run only. (The lead, 2026-12-23: "the wreck on the map broken as it broke in the fight".) */
   const STRUCK = `${KEY}.struck`; let struck = {}; try { struck = JSON.parse(localStorage.getItem(STRUCK)) ?? {} } catch {}
-  const lain = ({ act, at }, end) => { const run = `${s.seed}.`; struck = { ...Object.fromEntries(Object.entries(struck).filter(([k]) => k.startsWith(run))), [`${run}${act}.${at}`]: end }; try { localStorage.setItem(STRUCK, JSON.stringify(struck)) } catch {} }
+  const lain = ({ act, at }, end) => { const run = `${s.seed}.`; struck = { ...Object.fromEntries(Object.entries(struck).filter(([k]) => k.startsWith(run))), [`${run}${act}.${at}`]: end }; if (!trial) try { localStorage.setItem(STRUCK, JSON.stringify(struck)) } catch {} }
   let W = null, of = null // the space of the map, while it has the stage, and whose it is
   const rows = () => R.rows(s), abreast = () => s.chart.rows[0].length, lanes = () => [...Array(abreast()).keys()]
   /** The part of the page the chart has: left, top, right, bottom. */
