@@ -215,7 +215,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
     return (
       <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
         {props.raised !== undefined ? (
-          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} about="50% 0%" moveOn="relic" style={look}>
+          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} moveOn="relic" style={look}>
             {hangs}
           </Raise>
         ) : (

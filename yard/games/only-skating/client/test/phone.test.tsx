@@ -452,13 +452,13 @@ describe("the act's page on a phone", () => {
   });
 
   // Regression (2026-12-23, a test player's F9): the map opened on day 3 with one of day 4's ways cut off above its box, which
-  // says that it goes on below and to the right and never above. The box is a phone's, 844 by 390.
+  // says that it goes on below and to the right and never above. The box is lower than any phone's, so that there are places it cannot hold.
   it("opens with none of the ways on cut off above it, from every stop of an act", () => {
     let places = 0, short = 0;
     for (let n = 1; n <= 12; n++) {
       const map = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!;
       const facts = { stops: map.stops, kinds: {}, paths: map.stops.flatMap((s) => s.to.map((to) => [s.id, to])) } as unknown as MapFacts;
-      const room = { w: 820, h: 270 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
+      const room = { w: 820, h: 200 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
       for (const s of map.stops.filter((x) => x.to.length > 0)) {
         const y = zineScroll({ ...facts, at: s.id }, s.to, size, room).y;
         const ways = facts.stops.filter((x) => (s.to as readonly string[]).includes(x.id)).map((x) => ({ y: g.at(x.id).y, half: g.sizeOf(x, true) / 2 }));
