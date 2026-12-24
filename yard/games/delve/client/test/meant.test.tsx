@@ -19,7 +19,7 @@ const opening = (["regular", "hard"] as const).flatMap((difficulty) =>
 );
 
 describe("the wiki's signs", () => {
-  it("has some for every foe that shows a move that does something, and none for one that hides it", () => {
+  it("has some for every foe that shows a move that does something, or that it waits, and none for one that hides it", () => {
     const shows = opening.filter((x) => x.e.intent !== null && x.e.intentHidden !== true && x.e.intent.parts.length > 0);
     expect(shows.length).toBeGreaterThan(50);
     expect(shows.filter((x) => x.signs.length === 0).map((x) => x.where)).toEqual([]);

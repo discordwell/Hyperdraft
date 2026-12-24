@@ -30,8 +30,13 @@ export function turnOf(name: string | undefined, all: readonly Meant[]): Turn {
   return { ...(name === undefined ? {} : { name }), signs: all.map(signOf), ...(takes > 0 ? { takes } : {}), ...(other > 0 ? { takesOther: other } : {}) };
 }
 
-/** The game with health enough for any fight. */
-export const toughened = (game: Game): Game => ({ ...game, content: { ...game.content, economy: { ...game.content.economy, maxHp: TOUGH } } });
+const tough = new WeakMap<Game, Game>();
+/** The game with health enough for any fight, the same one each time it is asked for: a run weighs the whole content of a game it has not seen. */
+export function toughened(game: Game): Game {
+  const had = tough.get(game) ?? { ...game, content: { ...game.content, economy: { ...game.content.economy, maxHp: TOUGH } } };
+  tough.set(game, had);
+  return had;
+}
 
 /** The name of the move a foe is about to make, where its page shows none: a move that does nothing has no sign, and still is one. */
 function idleName(game: Game, s: GameState, uid: number): string | undefined {
@@ -51,14 +56,16 @@ export function playFight(game: Game, caseId: string, difficulty: Difficulty, re
     if (s.screen.screen !== "encounter") break;
     const shown = read.unhidden(s);
     const o = observe(g, shown);
-    if (o.screen.view !== "encounter") break;
+    // A fight that ends of itself as this turn does: nobody in it acts any more.
+    if (o.screen.view !== "encounter" || o.screen.enemies.some((e) => e.intent?.nothing === "closes")) break;
     for (const e of o.screen.enemies) {
-      if (e.justIn === true) continue;
+      // One that comes in later is told from the turn it first moves in; one that stands there from the first sits that turn out.
+      if (e.justIn === true && t > 1) continue;
       const uid = e.uid as unknown as number;
       const was = met.get(uid) ?? { foe: e.enemy as string, from: t, turns: [] };
       met.set(uid, was);
       while (was.turns.length < t - was.from) was.turns.push({ signs: [] });
-      was.turns.push(turnOf(e.intent?.name ?? idleName(g, shown, uid), read.signs(shown, uid) ?? []));
+      was.turns.push(turnOf(e.justIn === true ? undefined : (e.intent?.name ?? idleName(g, shown, uid)), read.signs(shown, uid) ?? []));
     }
     const end = legalActions(g, s).find((a) => a.action.t === "endTurn");
     if (end === undefined) break;
@@ -77,10 +84,11 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  */
 export function aloneIn(game: Game, foe: string, act: number): { readonly game: Game; readonly caseId: string } {
   const c = game.content;
-  const all = Object.values(c.cases);
+  // A room whose steps ask for somebody by the name he is shown under would look for him in vain.
+  const all = Object.values(c.cases).filter((x) => x.enemies.length > 0 && x.enemies.every((e) => e.cast === null));
   // A room with data of its own has it for its own foes.
   const at = all.find((x) => x.act === act && x.tier === "normal" && x.mech === undefined) ?? all.find((x) => x.act === act && x.tier === "normal") ?? all.find((x) => x.act === act) ?? all[0]!;
-  const slot = { ...at.enemies[0]!, enemy: foe } as (typeof at.enemies)[number] & { skip?: number };
+  const slot = { ...at.enemies[0]!, enemy: foe, cast: null } as (typeof at.enemies)[number] & { skip?: number };
   delete slot.skip;
   return { game: { ...game, content: { ...c, cases: { ...c.cases, [at.id]: { ...at, enemies: [slot], waves: [] } } } }, caseId: at.id };
 }
@@ -90,11 +98,32 @@ export const SEEDS: readonly number[] = [7, 1013, 40009];
 /** More of them, for its first two turns alone: a fight that opens in one of two ways would pass for a sure one on few. */
 const OPENINGS: readonly number[] = [...SEEDS, 3, 11, 29, 101, 977];
 
-/** How many of a foe's turns, from its first, are the same however the luck falls. */
-export function sureTurns(all: readonly (readonly Turn[])[]): number {
-  const most = Math.min(...all.map((x) => x.length));
-  for (let t = 0; t < most; t++) if (!all.every((x) => same(x[t], all[0]![t]))) return t;
-  return most;
+/** One turn out of the same turn on several runs of luck, a number that luck moves told as "9 to 13"; null where more than numbers differ. */
+export function oneTurn(all: readonly Turn[]): Turn | null {
+  const [a, ...more] = all as readonly [Turn, ...Turn[]];
+  if (more.every((x) => same(x, a))) return a;
+  if (more.some((x) => x.name !== a.name || x.signs.length !== a.signs.length)) return null;
+  const signs = a.signs.map((s, i): TurnSign | null => {
+    const its = all.map((x) => x.signs[i]!), blank = (x: TurnSign): unknown => ({ ...x, n: null, say: x.n === undefined ? x.say : x.say.replace(x.n, "#") });
+    if (its.every((x) => same(x, s))) return s;
+    if (!its.every((x) => same(blank(x), blank(s)))) return null;
+    const ns = its.map((x) => Number(x.n)), n = `${Math.min(...ns)} to ${Math.max(...ns)}`;
+    return ns.some(Number.isNaN) ? null : { ...s, n, say: s.say.replace(s.n!, n) };
+  });
+  if (signs.some((s) => s === null)) return null;
+  const most = (of: "takes" | "takesOther"): number => Math.max(...all.map((x) => x[of] ?? 0));
+  return { ...(a.name === undefined ? {} : { name: a.name }), signs: signs as TurnSign[], ...(most("takes") > 0 ? { takes: most("takes") } : {}), ...(most("takesOther") > 0 ? { takesOther: most("takesOther") } : {}) };
+}
+
+/** A foe's turns, from its first, that come however the luck falls: for one that picks its moves only those that are the same to the letter. */
+export function sureTurns(def: EnemyDef, all: readonly (readonly Turn[])[]): Turn[] {
+  const most = Math.min(...all.map((x) => x.length)), out: Turn[] = [];
+  for (let t = 0; t < most; t++) {
+    const its = all.map((x) => x[t]!), one = def.pattern.then.kind === "pick" && !its.every((x) => same(x, its[0])) ? null : oneTurn(its);
+    if (one === null) break;
+    out.push(one);
+  }
+  return out;
 }
 
 /**
@@ -103,14 +132,15 @@ export function sureTurns(all: readonly (readonly Turn[])[]): number {
  */
 function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: number): NonNullable<Course["then"]> {
   const { then, actions } = def.pattern;
-  const moves: Turn[] = [];
+  const seen: Turn[] = [];
   const had = new Map<string | undefined, number>();
   for (let t = sure; t < Math.max(...all.map((x) => x.length)); t++) for (const run of all) {
     const now = run[t];
-    if (now === undefined || now.signs.length === 0 || (had.get(now.name) ?? t) < t || moves.some((m) => same(m, now))) continue;
+    if (now === undefined || now.signs.length === 0 || (had.get(now.name) ?? t) < t || seen.some((m) => same(m, now))) continue;
     had.set(now.name, t);
-    moves.push(now);
+    seen.push(now);
   }
+  const moves = [...new Set(seen.map((m) => m.name))].flatMap((name) => ((its): Turn[] => ((one) => (one === null ? its : [one]))(oneTurn(its)))(seen.filter((m) => m.name === name)));
   if (then.kind !== "pick") return { line: sure === 0 ? "It is luck which of these it begins with." : "After that it is luck which of these comes.", moves };
   const share = pickOdds(then.options).later;
   const chance = (name: string | undefined): number => then.options.reduce((n, o, i) => (actions.find((a) => a.id === o.action)?.name === name ? n + share[i]! : n), 0);
@@ -121,9 +151,8 @@ function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: numbe
 }
 
 function courseOf(def: EnemyDef, all: readonly (readonly Turn[])[]): Course {
-  const turns = all[0]!;
-  const sure = sureTurns(all);
-  return sure === turns.length ? { turns } : { turns: turns.slice(0, sure), then: picksFrom(def, all, sure) };
+  const turns = sureTurns(def, all);
+  return turns.length === Math.min(...all.map((x) => x.length)) ? { turns } : { turns, then: picksFrom(def, all, turns.length) };
 }
 
 /** A fight's rows on both difficulties, played on these runs of luck. */
@@ -131,20 +160,20 @@ export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly
   const on = (d: Difficulty, some: readonly number[]): Played[][] => some.map((seed) => playFight(game, caseId, d, read, seed));
   const first = on("regular", seeds.slice(0, 2));
   // Two runs of luck that come out the same: nothing in this fight is left to chance.
-  const more = first.length === 2 && same(first[0], first[1]) ? 1 : seeds.length;
-  const [regular, hard] = [more === 1 ? first : [...first, ...on("regular", seeds.slice(2))], on("hard", seeds.slice(0, more))];
-  const nth = new Map<string, number>();
-  return regular[0]!.map((r): FightRow => {
-    const k = nth.get(r.foe) ?? 0;
-    nth.set(r.foe, k + 1);
-    const def = game.content.enemies[r.foe as keyof typeof game.content.enemies]!;
-    const course = (runs: readonly Played[][]): Course | null => {
-      const its = runs.flatMap((run) => run.filter((x) => x.foe === r.foe)[k] ?? []);
-      return its.length === 0 ? null : courseOf(def, its.map((x) => x.turns));
-    };
-    const [easy, h] = [course(regular)!, course(hard)];
+  const some = first.length === 2 && same(first[0], first[1]) ? seeds.slice(0, 1) : [...new Set([...seeds, ...(seeds.length < SEEDS.length ? [] : OPENINGS)])];
+  const [regular, hard] = [some.length === 1 ? first : [...first, ...on("regular", some.slice(2))], on("hard", some)];
+  const course = (runs: readonly Played[][], foe: string, k: number): Course | null => {
+    const its = runs.flatMap((run) => run.filter((x) => x.foe === foe)[k] ?? []);
+    return its.length === 0 ? null : courseOf(game.content.enemies[foe as keyof typeof game.content.enemies]!, its.map((x) => x.turns));
+  };
+  /** Each foe of a run with which of its kind it is. */
+  const numbered = (run: readonly Played[]): readonly (readonly [Played, number])[] => run.map((r, i) => [r, run.slice(0, i).filter((x) => x.foe === r.foe).length]);
+  const rows = numbered(regular[0]!).map(([r, k]): FightRow => {
+    const [easy, h] = [course(regular, r.foe, k)!, course(hard, r.foe, k)];
     return { foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), regular: easy, ...(h === null || same(h, easy) ? {} : { hard: h }) };
   });
+  const more = numbered(hard[0]!).filter(([r, k]) => course(regular, r.foe, k) === null).map(([r, k]): FightRow => ({ foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), when: "Only on Hard", regular: course(hard, r.foe, k)! }));
+  return [...rows, ...more];
 }
 
 /**

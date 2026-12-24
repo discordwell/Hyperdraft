@@ -62,7 +62,7 @@ export const events: readonly EventEntry[] = [
 const WORD = { fight: T.fight, hard: T.hardFight, cove: T.cove, shop: T.shop, wreck: T.wreck, dark: T.dark } as const;
 const stop = (id: string, name: string, word: string): StopEntry => {
   const { short, glyph } = terms.terms.find((t) => t.id === word)!;
-  return { id, name, line: short, word, pic: `glyph:${glyph ?? id}` };
+  return { id, name, line: short, word, pic: `glyph:${glyph ?? "fights"}` };
 };
 export const stops: readonly StopEntry[] = [
   ...Object.entries(WORD).map(([kind, word]) => stop(kind, road.kinds[kind]!.word, word)),

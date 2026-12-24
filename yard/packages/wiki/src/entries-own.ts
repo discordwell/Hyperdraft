@@ -75,6 +75,8 @@ export type OwnEntries = {
   readonly where?: Readonly<Record<string, string>>;
   /** A fight that is told as an event, by its id, and that event's id: a room where nobody trades blows. It gets no turns. */
   readonly toldIn?: Readonly<Record<string, string>>;
+  /** What brings a foe into a fight it does not open, where the pack's own waves say too little of it (`FightRow.when`). */
+  readonly when?: (fight: string, foe: string) => string | undefined;
   /** What else is true of a fight, by its id. Absent: what the wiki has for its page (`WikiOwn.caseParts`). */
   readonly fightLines?: (fight: string) => readonly string[];
 

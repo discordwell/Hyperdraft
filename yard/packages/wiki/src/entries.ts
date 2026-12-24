@@ -118,6 +118,12 @@ export type CardEntry = Entry & {
   readonly seen?: readonly number[];
   /** The rules of it to the letter, where its text leaves something open. */
   readonly exact?: readonly Marked[];
+  /** What else its face shows, each with what it is called: a creature's attack and health, a cat's number. */
+  readonly stats?: readonly { readonly label: string; readonly value: string | number }[];
+  /** Its own picture, for a game whose page draws no card. */
+  readonly art?: Pic;
+  /** The line on its face that says nothing of play. */
+  readonly flavor?: string;
 };
 
 /** Cards that are about one thing: a build, a colour, a file of the game's. */
@@ -141,7 +147,7 @@ export type TurnSign = {
 export type Turn = {
   readonly name?: string;
   readonly signs: readonly TurnSign[];
-  /** What the player loses if they stop none of it. */
+  /** What the player loses if they stop none of it; the most, where luck moves the number ("9 to 13"). */
   readonly takes?: number;
   /** What the other thing they guard loses (`Say.other`). */
   readonly takesOther?: number;
@@ -161,6 +167,8 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
+  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing", "Only on Hard". Its turns are then told from its first. */
+  readonly when?: string;
   /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
   readonly health?: { readonly regular: string; readonly hard?: string };
   readonly regular: Course;
@@ -204,7 +212,7 @@ export type FoeEntry = Entry & {
   readonly later?: readonly Marked[];
   /** What the game's own book tells of it, a paragraph each: a bestiary's leaf, a file's page. It is read for its own sake. */
   readonly told?: readonly Marked[];
-  /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`, but for one that never shows a sign. */
+  /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
   readonly fights: readonly string[];
   readonly alone?: Omit<FightRow, "foe" | "health">;
   readonly words?: readonly string[];
@@ -453,11 +461,12 @@ export function entryFaults(e: Entries): string[] {
     words(where, c.words);
     rows(where, c.goes);
     if (c.group !== undefined && !groups.has(c.group)) out.push(`${where}: no group has the id ${c.group}`);
+    for (const s of c.stats ?? []) if (s.label.trim() === "" || `${s.value}`.trim() === "") out.push(`${where}: a number on its face has no name, or a name has none`);
   }
   for (const r of e.relics) { texts(`r:${r.id}`, r.text, ...(r.exact ?? [])); words(`r:${r.id}`, r.words); rows(`r:${r.id}`, r.goes); }
   const fights = new Map(e.fights.map((f) => [f.id, f]));
   for (const f of e.fights) {
-    if (f.rows.length === 0) out.push(`fight ${f.id}: nobody stands in it`);
+    if (f.rows.length === 0 && (f.lines ?? []).length === 0) out.push(`fight ${f.id}: nobody stands in it, and nothing says what happens there`);
     leads(`fight ${f.id}`, [...[f.rows, ...(f.or ?? [])].flat().map((r) => `e:${r.foe}`), ...(f.event === undefined ? [] : [`v:${f.event}`])]);
     texts(`fight ${f.id}`, ...(f.lines ?? []));
   }
@@ -466,7 +475,7 @@ export function entryFaults(e: Entries): string[] {
     texts(where, ...(f.exact ?? []), ...(f.later ?? []), ...(f.told ?? []));
     words(where, f.words);
     if (f.rule.trim() === "") out.push(`${where}: no sentence says what makes it another foe than the rest`);
-    if (f.fights.length === 0 && f.alone === undefined && f.exact === undefined) out.push(`${where}: nothing says what it does`);
+    if (f.fights.length === 0 && f.alone === undefined) out.push(`${where}: nothing says what it does turn by turn`);
     for (const id of f.fights) if (!(fights.get(id)?.rows.some((r) => r.foe === f.id) ?? false)) out.push(`${where}: does not stand in the fight ${id}`);
     for (const a of f.aims ?? []) if (e.aims[a] === undefined) out.push(`${where}: nothing says what it means to have an eye on ${a}`);
   }
