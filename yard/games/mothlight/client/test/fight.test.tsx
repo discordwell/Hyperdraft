@@ -139,7 +139,7 @@ it("a card can be taken back after a foe has turned its move for it", () => {
   if (!r.ok) throw new Error(r.reason);
   const now = client.engine.observe(r.state).screen;
   expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
-  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+  expect(client.engine.undoable(attack.action, r.log, state)).toBe(true);
 });
 
 it("tells of a card held over a foe exactly what playing it does, in every fight", () => {

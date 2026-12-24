@@ -33,14 +33,14 @@ export function turnOf(name: string | undefined, all: readonly Meant[]): Turn {
 /** The game with health enough for any fight. */
 export const toughened = (game: Game): Game => ({ ...game, content: { ...game.content, economy: { ...game.content.economy, maxHp: TOUGH } } });
 
-/** A fight played for `TURNS` turns: each foe in the order they stand, those who come later after them. */
-export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number): Played[] {
+/** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them. */
+export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS): Played[] {
   const g = toughened(game);
   const c = g.content.cases[caseId as keyof typeof g.content.cases]!;
   const card = g.content.starterDeck[0]!;
   let s = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: TOUGH, act: c.act }, seed);
   const met = new Map<number, { foe: string; from: number; turns: Turn[] }>();
-  for (let t = 1; t <= TURNS; t++) {
+  for (let t = 1; t <= turns; t++) {
     if (s.screen.screen !== "encounter") break;
     const shown = read.unhidden(s);
     const o = observe(g, shown);
@@ -71,7 +71,8 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 export function aloneIn(game: Game, foe: string, act: number): { readonly game: Game; readonly caseId: string } {
   const c = game.content;
   const all = Object.values(c.cases);
-  const at = all.find((x) => x.act === act && x.tier === "normal") ?? all.find((x) => x.act === act) ?? all[0]!;
+  // A room with data of its own has it for its own foes.
+  const at = all.find((x) => x.act === act && x.tier === "normal" && x.mech === undefined) ?? all.find((x) => x.act === act && x.tier === "normal") ?? all.find((x) => x.act === act) ?? all[0]!;
   const slot = { ...at.enemies[0]!, enemy: foe } as (typeof at.enemies)[number] & { skip?: number };
   delete slot.skip;
   return { game: { ...game, content: { ...c, cases: { ...c.cases, [at.id]: { ...at, enemies: [slot], waves: [] } } } }, caseId: at.id };
@@ -79,6 +80,8 @@ export function aloneIn(game: Game, foe: string, act: number): { readonly game: 
 
 /** The runs of luck a fight is played on: a turn that is the same on all of them is sure. */
 export const SEEDS: readonly number[] = [7, 1013, 40009];
+/** More of them, for its first two turns alone: a fight that opens in one of two ways would pass for a sure one on few. */
+const OPENINGS: readonly number[] = [...SEEDS, 3, 11, 29, 101, 977];
 
 /** How many of a foe's turns, from its first, are the same however the luck falls. */
 export function sureTurns(all: readonly (readonly Turn[])[]): number {
@@ -87,11 +90,21 @@ export function sureTurns(all: readonly (readonly Turn[])[]): number {
   return most;
 }
 
-/** What a foe picks from once its sure turns are over: each move as it is first shown there, with its share where the pack weighs them. */
-function picksFrom(def: EnemyDef, later: readonly Turn[]): NonNullable<Course["then"]> {
+/**
+ * What a foe picks from once its sure turns are over: each move as it is first shown there, with its share where the pack
+ * weighs them. A move that luck gives another number is there with each.
+ */
+function picksFrom(def: EnemyDef, all: readonly (readonly Turn[])[], sure: number): NonNullable<Course["then"]> {
   const { then, actions } = def.pattern;
-  const moves = [...new Map([...later].reverse().filter((t) => t.signs.length > 0).map((t) => [t.name, t] as const)).values()].reverse();
-  if (then.kind !== "pick") return { line: "What comes after that goes by how the fight goes: one of these.", moves };
+  const moves: Turn[] = [];
+  const had = new Map<string | undefined, number>();
+  for (let t = sure; t < Math.max(...all.map((x) => x.length)); t++) for (const run of all) {
+    const now = run[t];
+    if (now === undefined || now.signs.length === 0 || (had.get(now.name) ?? t) < t || moves.some((m) => same(m, now))) continue;
+    had.set(now.name, t);
+    moves.push(now);
+  }
+  if (then.kind !== "pick") return { line: sure === 0 ? "It is luck which of these it begins with." : "After that it is luck which of these comes.", moves };
   const share = pickOdds(then.options).later;
   const chance = (name: string | undefined): number => then.options.reduce((n, o, i) => (actions.find((a) => a.id === o.action)?.name === name ? n + share[i]! : n), 0);
   return {
@@ -103,10 +116,10 @@ function picksFrom(def: EnemyDef, later: readonly Turn[]): NonNullable<Course["t
 function courseOf(def: EnemyDef, all: readonly (readonly Turn[])[]): Course {
   const turns = all[0]!;
   const sure = sureTurns(all);
-  return sure === turns.length ? { turns } : { turns: turns.slice(0, sure), then: picksFrom(def, all.flatMap((x) => x.slice(sure))) };
+  return sure === turns.length ? { turns } : { turns: turns.slice(0, sure), then: picksFrom(def, all, sure) };
 }
 
-/** A fight's rows on both difficulties. */
+/** A fight's rows on both difficulties, played on these runs of luck. */
 export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly number[] = SEEDS): FightRow[] {
   const on = (d: Difficulty, some: readonly number[]): Played[][] => some.map((seed) => playFight(game, caseId, d, read, seed));
   const first = on("regular", seeds.slice(0, 2));
@@ -125,4 +138,29 @@ export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly
     const [easy, h] = [course(regular)!, course(hard)];
     return { foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), regular: easy, ...(h === null || same(h, easy) ? {} : { hard: h }) };
   });
+}
+
+/**
+ * A fight as the wiki tells it. One that opens in one of a few ways, each of them sure from there on, is told whole for
+ * each, first the way in which most of its foes begin where their own order does.
+ */
+export function fightRows(game: Game, caseId: string, read: Reader): { readonly rows: readonly FightRow[]; readonly or?: readonly (readonly FightRow[])[] } {
+  const opens = new Map<string, { readonly opening: readonly Played[]; readonly seeds: number[] }>();
+  for (const seed of OPENINGS) {
+    const opening = playFight(game, caseId, "regular", read, seed, 2);
+    const key = JSON.stringify(opening);
+    const had = opens.get(key) ?? { opening, seeds: [] };
+    opens.set(key, had);
+    had.seeds.push(seed);
+  }
+  const ways = [...opens.values()];
+  const sure = ({ seeds: [one, two] }: (typeof ways)[number]): boolean => two === undefined || same(playFight(game, caseId, "regular", read, one!), playFight(game, caseId, "regular", read, two));
+  if (ways.length < 2 || ways.length > 3 || !ways.every(sure)) return { rows: rowsOf(game, caseId, read, [...new Set([...ways.map((w) => w.seeds[0]!), ...SEEDS])].slice(0, Math.max(ways.length, SEEDS.length))) };
+  const usual = ({ opening }: (typeof ways)[number]): number => opening.filter((p) => {
+    const { pattern } = game.content.enemies[p.foe as keyof typeof game.content.enemies]!;
+    const first = pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
+    return pattern.actions.find((a) => a.id === first)?.name === p.turns[0]?.name;
+  }).length;
+  const [rows, ...or] = ways.map((w) => ({ w, n: usual(w) })).sort((a, b) => b.n - a.n).map(({ w }) => rowsOf(game, caseId, read, w.seeds.slice(0, 2)));
+  return { rows: rows!, or };
 }

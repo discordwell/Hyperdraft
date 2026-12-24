@@ -160,9 +160,17 @@ export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take a press by then. */
-export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean): Promise<T> {
-  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
+/**
+ * Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take
+ * a press by then. Those with a tag that begins with `first` come before the others. `never` says of a fight without it
+ * that no other will have it either, and ends the search: a game may script a hundred, each drawn in seconds on a slow machine.
+ */
+export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean, first?: string): Promise<T> {
+  const saves = await page.evaluate((first) => {
+    const fights = (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t)));
+    const wanted = (f: (typeof fights)[number]) => first !== undefined && f.tags.some((t) => t.startsWith(first));
+    return [...fights.filter(wanted), ...fights.filter((f) => !wanted(f))].map((f) => f.save);
+  }, first);
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
@@ -184,6 +192,14 @@ export async function fightWhere<T>(page: Page, found: () => T | null, never?: (
 export const handOfTabs = (): boolean => {
   const cards = [...document.querySelectorAll('[data-card-zone="hand"]')];
   return cards.length > 0 && cards.every((c) => c.querySelector('[data-words="rules"]') === null);
+};
+
+/** The tag of a frame that shows a hand card picked up, with the card's uid behind it. */
+export const AIMED = "aim:";
+/** Whether a press on a card of this hand plays it at once, and picks none of them up (`fightWhere`'s `never`): a card answers a press, not to a question, and none has an aim control. */
+export const handOfPresses = (): boolean => {
+  const held = [...document.querySelectorAll('[data-card-zone="hand"]')].map((c) => c.closest("button"));
+  return held.some((b) => b !== null && !b.disabled && b.dataset["control"] !== "answer") && !held.some((b) => b?.dataset["control"] === "aim");
 };
 
 /**
