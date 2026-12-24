@@ -78,7 +78,7 @@ export function titleSheet(phone: boolean): string {
   ${phone ? "" : `${page}>.foot>.told>*{margin-right:24px!important}`}
   ${page}>.foot>.rest{display:flex;align-items:center;gap:${phone ? 8 : 12}px${phone ? `;position:absolute;right:calc(${PHONE.edge}px - 100cqw);bottom:max(${PHONE.edge}px,calc(var(--told) + 2px))` : ""}}
   ${page} [data-region=record-notice]{font-size:${phone ? 12 : 16}px;line-height:1.25}
-  ${page} [data-region=past]{display:flex;flex-direction:${phone ? "row" : "column"};align-items:${phone ? "center" : "flex-start"};gap:${phone ? 8 : 4}px}
+  ${page} [data-region=past]{display:flex;flex-direction:${phone ? "row" : "column"};align-items:${phone ? "center" : "flex-start"};gap:${phone ? 8 : 4}px${phone ? "" : ";width:370px"}}
   ${less}{min-width:0!important;min-height:${phone ? PHONE.tap : 40}px;box-sizing:border-box;font-size:${phone ? 13 : 17}px!important;letter-spacing:.06em!important;padding-left:${phone ? 8 : 16}px!important;padding-right:${phone ? 8 : 16}px!important}
   ${phone ? `/* The lowest phones have no room for the sentence: the name and the three stand alone. */
   @container delve-title (max-height:339px){${page}[data-over=hook]>*{--high:0px} ${page} [data-words=story]{display:none}}` : ""}
