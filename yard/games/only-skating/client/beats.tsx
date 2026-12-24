@@ -1110,7 +1110,10 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);
       // Coin a foe's act takes goes over to the foe who took it: a loot's on the blow that takes it (`lootOf`), any
       // other (a fee, the strongbox) where it is taken.
-      if (e.delta >= 0 || hitAfter(cue)) return [];
+      if (e.delta >= 0) return [];
+      // Nothing is played for it, and it is counted off her purse as he strikes: an event with no beat of its own falls
+      // on the last one's start, and that was his wind-up.
+      if (hitAfter(cue)) return [{ beat: "hold", ms: 0 }];
       const took = list[i + 1];
       const paid = took !== undefined && !isBlock(took) && isMech(took, LINE, FOE_EV.paid) ? took : null;
       const by = actorAt(cue, at) ?? (paid === null ? null : newcomer(paid, at));
