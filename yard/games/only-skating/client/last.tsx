@@ -21,15 +21,15 @@ const OFF = { down: 420, up: -200 } as const;
 
 /** One of them in the last picture: the feet, in px of the page, and the height. */
 type Stood = { readonly feet: Point; readonly height: number };
-/** The last picture of a run lost: her place, and whoever struck her where he stands now, or nobody. */
-export type LastPicture = { readonly her: Stood; readonly him: (Stood & { readonly who: FigureId }) | null };
+/** The last picture of a run lost: she where the blow threw her, `thrown` of her heights from where she stood, and whoever struck her where he stands now, or nobody. */
+export type LastPicture = { readonly her: Stood & { readonly thrown: number }; readonly him: (Stood & { readonly who: FigureId }) | null };
 /** An oval of light: its middle and how far it reaches. */
 type Pool = { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
 
 /** It gets dark over this long from when she lies, ms at Normal, to so much of black. */
 const DARKENS = { ms: 300, to: 0.9 } as const;
-/** The light on each: its middle from the feet, how far it reaches, in the heights of whoever it is on, and how much wider it is as it begins to close in. She lies on her back behind where she stood, thrown there. */
-const LIGHT = { her: { x: -0.7, y: -0.14, rx: 1, ry: 0.5 }, him: { x: 0, y: -0.5, rx: 0.62, ry: 0.72 }, from: 2.4 } as const;
+/** The light on each: its middle from the feet, how far it reaches, in the heights of whoever it is on, and how much wider it is as it begins to close in. She lies on her back behind her feet. */
+const LIGHT = { her: { x: -0.55, y: -0.14, rx: 1, ry: 0.5 }, him: { x: 0, y: -0.5, rx: 0.62, ry: 0.72 }, from: 2.4 } as const;
 /** A light is whole so far out, a share of its reach, and gone at so much more than all of it. */
 const EDGE = { whole: 0.7, gone: 1.35 } as const;
 
@@ -50,11 +50,11 @@ export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number):
   }, light.dark);
 }
 
-/** Both as the stage has them now: he stands off his place by `strays`, and the picture has gone as far as `gone` says. */
-export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, gone: Travelled | null): LastPicture {
+/** Both as the stage has them now: he stands off his place by `strays` and she lies off hers by `thrown`, and the picture has gone as far as `gone` says. */
+export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null): LastPicture {
   const drawn = (f: Stood, off = 0): Stood => (gone === null ? { feet: { x: f.feet.x + off, y: f.feet.y }, height: f.height } : { feet: { x: gone.from.x + (f.feet.x + off - gone.from.x - gone.x) * gone.nearer, y: gone.from.y + (f.feet.y - gone.from.y) * gone.nearer }, height: f.height * gone.nearer });
   const him = l.foes.find((f) => FIG.foe(f.uid) === by);
-  return { her: drawn(l.hero), him: him === undefined ? null : { who: FIG.foe(him.uid), ...drawn(him, strays) } };
+  return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), ...drawn(him, strays) } };
 }
 
 /** The last picture there was, for the page that comes of it (`leftStanding`). */
@@ -84,7 +84,7 @@ function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" 
   const { ends, layout } = props, store = useStore(), canvas = useRef<HTMLCanvasElement>(null);
   // Once the replay is over it is as dark as it gets, until the page has turned.
   const t = useSince(ends) ?? Number.POSITIVE_INFINITY;
-  const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.drawnAt?.(ends.by)?.strays ?? 0), store.stageApi?.travelled?.() ?? null);
+  const picture = lastPicture(layout, ends.by, ends.by === null ? 0 : (store.stageApi?.drawnAt?.(ends.by)?.strays ?? 0), store.stageApi?.drawnAt?.(FIG.hero)?.thrown ?? 0, store.stageApi?.travelled?.() ?? null);
   const light = lightOf(picture, t - ends.lies);
   useLayoutEffect(() => {
     left = picture;

@@ -1267,6 +1267,12 @@ export class Director {
     return r === undefined || this.ground === null ? 0 : r.slot.at(t) + r.side * r.lunge.at(t) - r.slot.final();
   }
 
+  /** How far a blow has it thrown off where its feet stood, px to the right: where it lies by, when that blow ended it. */
+  thrown(who: FigureId, t: number): number {
+    const r = this.rigs.get(who);
+    return r === undefined ? 0 : -r.side * r.knock.at(t);
+  }
+
   /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */
   sampleOf(r: Rig, t: number, o: SampleOpts): Sample {
     return this.ridden(r, t, o, 0);

@@ -45,10 +45,10 @@ const BRASS = "var(--game-brass, var(--hot))";
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
-/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `apart`: over her, where whoever felled her stands across the place. */
-const WORDS: Readonly<Record<Ending | "apart", { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
+/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: over her, where she lies by one who stayed across the place. */
+const WORDS: Readonly<Record<Ending | "beside", { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
   lost: { from: 0.6, to: 0.975, title: [168, 74] },
-  apart: { from: 0.025, to: 0.5, title: [150, 62] },
+  beside: { from: 0.025, to: 0.5, title: [150, 62] },
   won: { from: 0.54, to: 0.975, title: [190, 84] },
   deals: { from: 0.335, to: 0.978, title: [104, 38] },
 };
@@ -72,8 +72,8 @@ export function EndingPage(props: ViewProps<Shape>) {
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} />
-      <Words as={at.apart ? "apart" : as} box={box}>
-        {as === "lost" ? <Lost as={at.apart ? "apart" : "lost"} o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
+      <Words as={at.beside ? "beside" : as} box={box}>
+        {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
     </div>
@@ -104,10 +104,10 @@ const STEPS = 12;
 
 /** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer. */
 function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
-  const { hero, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
+  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
   const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, comes = last !== null && pace > 0;
-  const on = ({ feet, height }: Laid["hero"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
-  const her = on(hero), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
+  const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
+  const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
   // Half a page more on every side: nearer or further, all of the page lies in it.
   useLayoutEffect(() => {
     paintDark(canvas.current, lightOf({ her, him: his }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
@@ -116,7 +116,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
   let way = "";
   if (comes) {
     // The part of the fight's picture that filled the page before.
-    const nearer = last.her.height / hero.height, was = { x: hero.feet.x - last.her.feet.x / nearer, y: hero.feet.y - last.her.feet.y / nearer, w: w / nearer };
+    const nearer = last.her.height / at.height, was = { x: at.feet.x - last.her.feet.x / nearer, y: at.feet.y - last.her.feet.y / nearer, w: w / nearer };
     way = Array.from({ length: STEPS + 1 }, (_, i) => {
       const goes = ease.inOut(i / STEPS), go = (a: number, b: number): number => a + (b - a) * goes, now = w / go(was.w, part.w);
       return `${(i * 100) / STEPS}% { transform: translate(${(part.x - go(was.x, part.x)) * now}px, ${(part.y - go(was.y, part.y)) * now}px) scale(${now / k}); }`;
@@ -139,15 +139,15 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
   const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "apart" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? 6 : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? 6 : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
     </div>
   );
 }
 
-function Title(props: { readonly as: keyof typeof WORDS; readonly children: ReactNode }) {
+function Title(props: { readonly as: keyof typeof WORDS; /** Its own size, where the words are many. */ readonly px?: number; readonly children: ReactNode }) {
   const px = WORDS[props.as].title[useForm() === "phone" ? 1 : 0];
-  return <h1 className="display" style={{ margin: 0, fontSize: px, lineHeight: 0.86, textWrap: "balance" }}>{props.children}</h1>;
+  return <h1 className="display" style={{ margin: 0, fontSize: props.px ?? px, lineHeight: 0.86, textWrap: "balance" }}>{props.children}</h1>;
 }
 
 /** The line the story keeps for a run lost in this act (bible/story.ts `loss/act-<n>`): the dark gods say it. */
@@ -158,7 +158,7 @@ export function lossLine(act: number): { readonly by: string; readonly text: str
 }
 
 /** What is said of a lost run: what the run itself proves of how it would have held, and where it proves nothing how close a boss was. */
-function Lost(props: { readonly as: "lost" | "apart"; readonly o: SkateObs; readonly left: Left | null; readonly hindsight: string | null }) {
+function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; readonly left: Left | null; readonly hindsight: string | null }) {
   const said = lossLine(props.o.run.act);
   return (
     <>
@@ -249,16 +249,19 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   return (
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
-      <div className="row" style={{ alignItems: "baseline", gap: phone ? "0 14px" : "0 34px", flexWrap: "wrap", fontSize: phone ? 15 : 24, paddingRight: phone ? 210 : 0 }}>
-        <Title as="deals">{board === null ? "You won" : `You won on ${board.name}`}</Title>
+      <div className="row" style={{ alignItems: "baseline", gap: phone ? "0 14px" : "0 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
+        <Title as="deals" {...(phone && board !== null ? { px: 28 } : {})}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>
       <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, flexWrap: "nowrap", alignItems: "center", flex: "none", height: tall }}>
         <div className="wheels-cart" style={{ position: "relative", flex: "none", height: tall, width: Math.round(tall * 1.28) }}>
           <WheelsStands page="won" tall={her} mood={mood} style={{ position: "absolute", left: 0, bottom: Math.round(tall * 0.04) }} />
         </div>
-        <p data-region="wheels-says" style={{ ...P, flex: "1 1 0", minWidth: 0, fontSize: phone ? 17 : 30, lineHeight: phone ? 1.1 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
-        <span style={{ flex: "none" }}><DealWall met={says.meant} /></span>
+        {/* A phone has the wall of boards under her words, not beside them. */}
+        <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: phone ? "column" : "row", alignItems: phone ? "flex-start" : "center", gap: phone ? 2 : 24 }}>
+          <p data-region="wheels-says" style={{ ...P, flex: phone ? "none" : "1 1 0", minWidth: 0, fontSize: phone ? 16 : 30, lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
+          <span style={{ flex: "none" }}><DealWall met={says.meant} /></span>
+        </div>
       </div>
       <Meant.Provider value={says.meant}>
         <DealOffer send={send} none={false} first={says.meant} style={{ gap: phone ? 14 : 36, justifyContent: "space-between" }} />

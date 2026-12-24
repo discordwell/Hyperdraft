@@ -55,15 +55,27 @@ describe("a lost run's last page", () => {
     expect(o.screen.view).toBe("over");
     expect(stood.foes.map((f) => f.uid)).toContain(stood.by);
     for (const size of sizes) {
-      const box = boxOf(size), { hero, him, part, l } = laidEnd(m, "lost", box), k = size.w / part.w, scene = client.views.stage(m, box, "ending")!;
+      const box = boxOf(size), { her, him, part, l } = laidEnd(m, "lost", box), { w, h } = box.size, k = w / part.w, scene = client.views.stage(m, box, "ending")!;
       expect(scene.figures.map((f) => f.id)).toEqual([FIG.hero, FIG.foe(stood.by!)]);
       expect(scene.shot!.who).toEqual(scene.figures.map((f) => f.id));
       const across = (x: number): number => (x - part.x) * k, down = (y: number): number => (y - l.stage.y - part.y) * k;
-      const kerb = size.h - kerbH(box);
+      const kerb = h - kerbH(box);
       expect(down(him!.feet.y)).toBeLessThan(kerb);
       expect(down(him!.feet.y - him!.height)).toBeGreaterThanOrEqual(0);
-      expect(across(hero.feet.x - hero.height * 0.6)).toBeGreaterThanOrEqual(0);
-      expect(across(him!.feet.x + him!.height * 0.35)).toBeLessThan(size.w * 0.62);
+      expect(across(her.feet.x - her.height * 1.1)).toBeGreaterThanOrEqual(0);
+      expect(across(him!.feet.x + him!.height * 0.35)).toBeLessThan(w * 0.62);
+    }
+  });
+
+  it("has her at the foot of one who has no legs to come to her on: he stays where he stood, and stands on no part of her", () => {
+    const m = lost("regular").getSnapshot().model;
+    for (const enemy of ["town_clock", "pay_wagon"]) for (const size of sizes) {
+      const foe = { ...m.stood!.foes[0]!, enemy }, { her, him, part, l, beside } = laidEnd({ ...m, stood: { place: "gate-clock", foes: [foe], by: foe.uid } }, "lost", boxOf(size));
+      expect(him!.feet).toEqual(l.foes[0]!.feet);
+      expect(beside).toBe(true);
+      expect(her.feet.x).toBeLessThan(him!.feet.x - 0.28 * him!.height);
+      expect(her.feet.x - 1.1 * her.height).toBeGreaterThanOrEqual(part.x);
+      expect(him!.feet.x + 0.28 * him!.height).toBeLessThanOrEqual(part.x + part.w);
     }
   });
 

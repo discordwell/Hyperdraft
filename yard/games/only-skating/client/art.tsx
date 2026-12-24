@@ -165,7 +165,7 @@ export const darkKey = (plate: string): string => plate;
 
 /** The bosses, by their figures' art keys. */
 /** Who was there before her and comes in from nowhere: a tower. */
-export const BUILT: ReadonlySet<string> = new Set([ART.foe("town_clock")]);
+const BUILT: ReadonlySet<string> = new Set([ART.foe("town_clock")]);
 const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).flatMap((c) => (c.tier === "boss" ? c.enemies.map((e) => ART.foe(typeof e === "string" ? e : (e as { readonly enemy: string }).enemy)) : [])));
 
 export const stage: StageTable = {

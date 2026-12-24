@@ -360,8 +360,8 @@ export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) =>
 /** Figure ids: one per figure, stable while it stands (LN331). A Bailiff who comes in mid-fight has the uid the pack gives him. */
 export const FIG = {
   hero: "hero" as FigureId,
-  /** She on the last page of a won run (stood.ts), who comes in there anew. */
-  won: "won" as FigureId,
+  /** She on a run's last page (stood.ts), where she comes in there anew. */
+  last: "last" as FigureId,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
 /** What the foe on the stage under this name is, in the fight as a cue finds it. */
