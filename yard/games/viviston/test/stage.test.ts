@@ -1476,6 +1476,16 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
   for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
 }, 240_000);
 
+// Two hands under an Override made a Scavenger strike four times: four marks lay on one ship, the last of them under the head of a phone, and its card said the same sentence four times (2026-12-24).
+test("all that a caught ship is made to fire at one other is one number there and one sentence, their sum", async () => {
+  const s = board({ hand: ["captainsChair:12", "palm:3"], foes: [{ kind: "picket", hull: 90, pull: 9, acts: [] }, { kind: "bailiff", hull: 60, acts: [] }], on: { a0: "f1", a1: "f1" }, turn: 3 }), stage = up();
+  s.foes[0]!.acts = [{ t: "shot", n: 3, rib: 2 }, { t: "shot", n: 4, rib: 3 }];
+  await lies(stage, s);
+  expect((step(K, s, "end").events as unknown as readonly Ev[]).filter((e) => e.t === "gun").map((e) => [e.to, e.n])).toEqual([["f2", 3], ["f2", 4], ["f2", 3], ["f2", 4]]);
+  expect(written.filter((q) => ["3", "4", "14"].includes(q.s) && Math.hypot(q.x + q.w / 2 - (stage as unknown as { p(id: string): Spot }).p("f2").x, q.y + q.h / 2 - (stage as unknown as { p(id: string): Spot }).p("f2").y) < 200).map((q) => q.s)).toEqual(["14"]);
+  const card = rules.tell(s as unknown as Fight, "f1")?.now ?? ""; expect(card.match(/Strikes [^.]*\./g)).toEqual([`Strikes ${rules.who("bailiff")} for 14.`]);
+  stage.dispose();
+});
 test("a shot that a hand makes a caught ship fire at another has its line's number there, and the card says it", async () => {
   // A player (2026-12-22): the Captain's Chair took 10 from a ship, and only its sum had it.
   const at = (hand: string, hulls: readonly [number, number]) => board({ hand: [`${hand}:14`, "palm"], foes: [{ kind: "picket", hull: hulls[0], pull: 9, acts: [] }, { kind: "bailiff", hull: hulls[1], acts: [] }], on: { a0: "f1" }, turn: 3 });

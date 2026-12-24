@@ -8,6 +8,12 @@ import { caughtIn, foeOf, goesIn, handOf, isWound, thingOf } from "./seam.ts";
 
 const sum = (events: readonly Ev[]): number => events.reduce((n, e) => n + (e.n ?? 0), 0);
 const said = (lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
+/** What her hands make ships fire at ships: all that goes from one to another is one blow, their sum, as it is on her own side. With two hands under an Override four marks lay on one ship, the last of them under the head of a phone (2026-12-24). */
+export const turnedOn = (events: readonly Ev[]): readonly { readonly from: string; readonly to: string; readonly n: number }[] => {
+  const all = new Map<string, { from: string; to: string; n: number }>();
+  for (const e of events) if (e.t === "gun" && e.id != null && e.to != null) { const key = `${e.id} ${e.to}`, had = all.get(key); all.set(key, { from: e.id, to: e.to, n: (had?.n ?? 0) + (e.n ?? 0) }); }
+  return [...all.values()];
+};
 /** What the rules say when a foe's act is done. An act that is not here is one of the foe's own, and says its name: a caught Cutter that still scraped seemed to cut as well (2026-12-22). */
 const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
   shot: (e, f) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t),
@@ -61,7 +67,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "batter", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
     if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
-    for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${e.n ?? 0}.`); }
+    for (const { to, n } of turnedOn(of("gun", (q) => q.id === foe.id))) { const at = foeOf(f, to); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${n}.`); }
     // What a ship takes when another breaks is no act of its own: a wreck that is not there yet.
     if (of("seize", (e) => e.by === foe.id && thingOf(f, e.id) === undefined).length > 0) acts.push("Takes the wreck.");
     // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (2026-12-22).
