@@ -227,11 +227,6 @@ export function phoneNightRooms(size: Size): NightRooms {
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
   return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
 }
-/** The same as the whole page has them (bunk.tsx `NightsOpen`). */
-export function phoneBunk(size: Size): NightRooms {
-  const rooms = phoneNightRooms(phoneRoom(size, PAST));
-  return { ...rooms, x: rooms.x + PAST };
-}
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
 const PICKED_ARROW = 56;
@@ -713,9 +708,6 @@ function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
   return shelfRow(need, most, GAP);
 }
 
-/** How wide the arrow under a list is on a phone (the shell's `ScrollMore`), in px. */
-const MORE_W = 64;
-
 /**
  * The trader on a phone: the cart's shelf across the room, one row, the cards that are traded for, the two for gold under
  * their caption and the keepsakes, each with its price on the shelf's board (ADDENDUM-12; LN538, LN541). In the column
@@ -725,12 +717,10 @@ const MORE_W = 64;
  * wider than the room scrolls across (`shelfScrolls`), what is traded for first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
  * only those the room shows unscrolled.
  */
-export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly more: Rect; readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
+export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
-  // The arrow of the list of her cards stands beside Leave, so the list has the column's whole height (two cards at 667 by 331, seen whole).
-  const foot = ways.parts.find((p) => p.name === "leave")!.r, more: Rect = { ...foot, x: foot.x + foot.w - MORE_W, w: MORE_W };
-  const parts: Part[] = ways.parts.map((p) => (p.name === "leave" ? { ...p, r: { ...foot, w: foot.w - MORE_W - GAP } } : p));
+  const parts: Part[] = [...ways.parts];
   const pack = over(col, ways);
   parts.push(part("pack", "area", pack));
   const all = content(size, true);
@@ -768,7 +758,7 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   if (need.line !== "") parts.push(part("line", "words", { ...(traded < WHY_W ? { x: all.x, w: c.x + c.w - all.x } : { x: x0, w: traded }), y: top, h: WARE_CAP }, { layer: 1, px: 12 }));
   const up = (y: number): number => Math.round((size.h - y) / cell);
   const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(3), hem: up(top + WARE_CAP - 2), ground: 2 };
-  return { size, parts, more, face, keepsake, wares, caption: cap, span, shelfScrolls, cart };
+  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, cart };
 }
 
 /** The gap between a phone's strips (listed.tsx `Strip`), in px. */
@@ -813,8 +803,8 @@ const NIGHT_BACK_W = 96;
 // ---- the title --------------------------------------------------------------------------------------------------------
 
 /**
- * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): the game's name stands in one line of the
- * narrowest phone's column at 32, and its story's width.
+ * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): "The King Below" in Georgia's black
+ * stands in one line of the narrowest phone's column at 32 (the wireframes measured 40 in two), and its story's width.
  */
 export const TITLE_PX = 32;
 export const TITLE_STORY_W = 300;

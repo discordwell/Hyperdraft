@@ -27,10 +27,10 @@ import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { hasOwnCar } from "./art.tsx";
 import { TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
-import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
-import { markOf } from "./held.ts";
+import { trainLayout } from "./layout.tsx";
+import { foeDrop, stageDrop } from "./held.ts";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
+import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
@@ -168,11 +168,6 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & Partial
 
 // ---- drops --------------------------------------------------------------------------------------------------------
 
-/** Where a card with no target is dropped: the stage over the band and under the bar. */
-export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage">): Rect {
-  return { x: l.stage.x, y: l.bar.h, w: l.stage.w, h: l.bandTop - l.bar.h };
-}
-
 /** The stage's aim (`data-aim="stage"`): a box of the stage at its left over the band, its middle on no flatcar's drop. */
 export const STAGE_AIM = { w: 96, h: 48 } as const;
 
@@ -180,35 +175,9 @@ export const STAGE_AIM = { w: 96, h: 48 } as const;
  * Where a drag aims to play a card with no target (the gesture table's `to`): the stage at its left, over the band. The
  * whole stage takes such a card, a foe's place included, but its middle often holds a flatcar, where a drop lays it.
  */
-export function stageAim(l: Pick<TrainLayout, "bandTop" | "stage">): Rect {
-  return { x: l.stage.x, y: l.bandTop - STAGE_AIM.h, w: STAGE_AIM.w, h: STAGE_AIM.h };
-}
-
-/**
- * Where a card is dropped on a foe, never over a flatcar's drop or another foe's, so every drop's middle lies in its
- * own box alone and a drag to it lands there: a foe aboard takes its car's column, from its intent down to the car's
- * roof it stands on (its car's own lay starts there, layout.tsx); a foe on the ground its figure and its plate, from under
- * the rail down to its plate, foes standing close splitting the room between them at the middle of their feet.
- * Regression (early slice, verifier r2 finding 3): a foe alongside took only its plate's width, so a press on the
- * Heeler's body, wider than its plate, after picking a card up did nothing.
- */
-export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes">, f: FoeSpot): Rect {
-  if (f.place.at === "aboard") {
-    const car = l.cars[f.place.flatcar - 1];
-    const trainTop = car?.drop.y ?? f.feet.y;
-    const y = Math.min(f.intent.y - INTENT.h, trainTop - 24);
-    return { x: car?.drop.x ?? f.plate.x, y, w: car?.drop.w ?? f.plate.w, h: trainTop - 1 - y };
-  }
-  // From under the flatcars' drop, whatever its intent (an intent under the row of plates, layout.tsx, stands over the
-  // figure): a foe on the ground stands clear of the train (layout.tsx `feetAlongside`), so no flatcar's deck is under it.
-  // Regressions: T7 r1 p1, first-timer 2, a Heeler's head stood over flatcar 1's wheels and a drop on it was laid on the
-  // flatcar; T7 r2, looker-screen 1, its drop then reached up over the flatcars' deck, and a press there played at it.
-  const y = l.rail + DROP_UNDER + 1;
-  const along = l.foes.filter((x) => x.place.at !== "aboard").sort((a, b) => a.feet.x - b.feet.x);
-  const i = along.indexOf(f);
-  const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
-  const right = i === along.length - 1 ? Math.max(f.box.x + f.box.w, f.plate.x + f.plate.w) : (f.feet.x + along[i + 1]!.feet.x) / 2;
-  return { x: left, y, w: Math.max(8, right - left), h: f.plate.y + f.plate.h - y };
+export function stageAim(l: Parameters<typeof stageDrop>[0]): Rect {
+  const ground = stageDrop(l);
+  return { x: ground.x, y: ground.y + ground.h - STAGE_AIM.h, w: STAGE_AIM.w, h: STAGE_AIM.h };
 }
 
 /**
@@ -219,7 +188,7 @@ const SLIP = { desk: 10, phone: 16 } as const;
 
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
-  return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: isPhoneLayout(l) ? phoneFoeDrop(l, f) : foeDrop(l, f) }))];
+  return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: foeDrop(l, f) }))];
 }
 
 /**
@@ -231,28 +200,23 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
  * the hand with no word why.
  */
 export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf> }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
+  const near = isPhoneLayout(l) ? SLIP.phone : SLIP.desk;
   return dropsOf(l).flatMap((d): readonly Place[] => {
     const car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
     if (car !== undefined) {
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, near: isPhoneLayout(l) ? SLIP.phone : SLIP.desk, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
     const under = foe.place.at === "aboard" ? foe.place.flatcar : null;
     const deck = held.lays.some((x) => x.flatcar === under) ? undefined : l.cars.find((c) => c.flatcar === under)?.drop;
-    const own = within(d.rect, markOf(l, d)!);
-    return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? own : around(own, deck) }];
+    return [{ name: d.name, says: foeName(foe.uid), ...(deck === undefined ? { rect: d.rect } : { rect: around(d.rect, deck), near }) }];
   });
 }
 
-/** What two boxes share. */
-function within(a: Rect, b: Rect): Rect {
-  const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)];
-  return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
-}
 /** The box round two. */
 function around(a: Rect, b: Rect): Rect {
   const x = Math.min(a.x, b.x);
@@ -557,9 +521,10 @@ export function asItLands(parts: readonly PartView[], act: FoeWork | null): read
   if (act === null || act.hits.length !== hits) return parts;
   let i = 0;
   return parts.map((p) => {
-    if (p.part !== "hit" || p.text !== undefined) return p;
+    if (p.part !== "hit") return p;
     i += p.hits;
-    return { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+    // One whose number its own words count is passed over, not left out.
+    return p.text !== undefined ? p : { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
   });
 }
 

@@ -9,8 +9,9 @@
 // pointer is, and it takes hold of nothing.
 
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { ActionKey, CardFace } from "../src/game.ts";
+import type { ActionKey, CardFace, Rect } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import { arrowOf, besideArrow } from "../src/ui/AimLayer.tsx";
 import { FINGER_UP, drags } from "../src/ui/drag.ts";
@@ -96,8 +97,11 @@ it("is aimed by a finger that stands under what it is for, or on it", async () =
   const card = await takenUp({ by: "touch" });
   const under = await card.to(140, 440);
   expect(under).toMatchObject({ head: { x: 140, y: 440 - FINGER_UP }, over: "left", holds: true });
-  // On its upper part the head is over the foe already, and the finger is what is on it.
-  expect(await card.to(140, 230)).toMatchObject({ head: { x: 140, y: 230 - FINGER_UP }, over: "left", holds: true });
+  // On its upper part the point stays on the foe, under the finger's own.
+  const on = await card.to(140, 230);
+  expect(on).toMatchObject({ over: "left", holds: true });
+  expect(on.head!.y).toBeGreaterThanOrEqual(FOES[0]!.rect.y);
+  expect(on.head!.y).toBeLessThanOrEqual(230);
   expect(await card.to(340, 440)).toMatchObject({ over: null, holds: false });
   await card.letGo(340, 440);
 });
@@ -144,4 +148,45 @@ it("keeps what is said of the blow beside its point, clear of its line and head 
             if (pointsOf(arrowOf(from, { x, y }, small).edge).some((p) => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1)) bad.push(`${size.w} wide, from ${from.x} to ${x},${y}${small ? ", small" : ""}`);
           }
   expect({ bad: bad.length, some: bad.slice(0, 12) }).toEqual({ bad: 0, some: [] });
+});
+
+// Regression (a player's look by finger, 2026-12-24): under a finger the point stands near the upper edge of a foe, and the
+// number over it stood on the signs over his head, which say what he will do.
+it("keeps what is said of the blow inside the foe's mark and off the signs over it, beside the point, and lets it leap nowhere", () => {
+  const wide = 844, bad: string[] = [];
+  for (const size of [{ w: 52, h: 29 }, { w: 99, h: 29 }])
+    for (const mark of [{ x: 9, y: 83, w: 146, h: 109 }, { x: 351, y: 201, w: 163, h: 107 }, { x: 514, y: 201, w: 162, h: 107 }, { x: 660, y: 201, w: 180, h: 107 }])
+      for (const from of [80, 230, 520])
+        for (let x = mark.x + 4; x < mark.x + mark.w; x += 12)
+          for (let y = mark.y + mark.h, was: { readonly x: number; readonly y: number } | null = null; y >= mark.y; y--) {
+            const at = besideArrow({ x, y }, size, wide, { mark, from }), say = `${size.w} wide, from ${from} to ${x},${y} of ${mark.x}`;
+            if (at.y - size.h / 2 < mark.y) bad.push(`over the mark: ${say}`);
+            if (at.x - size.w / 2 < 0 || at.x + size.w / 2 > wide) bad.push(`off the page: ${say}`);
+            if (Math.abs(at.x - x) < size.w / 2 && Math.abs(at.y - y) < size.h / 2) bad.push(`on the point: ${say}`);
+            if (was !== null && Math.hypot(at.x - was.x, at.y - was.y) > 6) bad.push(`a leap: ${say}`);
+            was = at;
+          }
+  expect({ bad: bad.length, some: bad.slice(0, 12) }).toEqual({ bad: 0, some: [] });
+});
+
+// Regression (a player's look, 2026-12-24): "Click where it goes." stood on the health of the foe behind the card.
+it("says what to do next with a card that is up beside the places of the table, and over them only for a game that lets it", () => {
+  const hint = (foes: readonly { readonly name: string; readonly rect: Rect }[], hintClear = true) => {
+    const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims: true, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
+    const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: 2, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })), hintClear } as never)));
+    const style = /data-where-it-goes="" data-words="prompt" style="([^"]*)"/.exec(page)?.[1];
+    const of = (k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(style!)![1]);
+    return style === undefined ? null : { x: of("left"), y: of("top"), w: of("width"), h: of("height") };
+  };
+  const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const free = hint(FOES)!;
+  // A foe's plate where the words would stand, under one half of them, then under all of them.
+  const plate = (x: number, w: number): Rect => ({ x, y: free.y - 100, w, h: 110 });
+  const beside = { name: "beside", rect: plate(free.x - 60, 120) };
+  const moved = hint([beside])!;
+  expect(moved.x).toBeGreaterThan(free.x);
+  expect(meets(moved, beside.rect)).toBe(false);
+  const behind = [{ name: "behind", rect: plate(0, 700) }];
+  expect(hint(behind)).toBeNull();
+  expect(meets(hint(behind, false)!, behind[0]!.rect)).toBe(true);
 });

@@ -14,6 +14,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { standsOf } from "../../content/keys.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
+import { RAMS_MS } from "../blow.ts";
 import { DRAW, INK } from "../skin.tsx";
 import { goesBy } from "./land.ts";
 import type { Point } from "./marks.ts";
@@ -252,8 +253,6 @@ const FOLDS: Way = {
   ],
   jolts: [330],
 };
-/** When the train is into the house, from the cue that sets it going (beats.tsx), ms. */
-export const RAMS_MS = 150;
 /** The house run into: the cowcatcher goes in where it stands, and its boards and its horn fly over the engine. */
 const RUN_INTO: Way = {
   art: FOLDS.art,

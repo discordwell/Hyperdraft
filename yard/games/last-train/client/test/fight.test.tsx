@@ -46,9 +46,11 @@ import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, Trai
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 import { TicketFace } from "../ticket.tsx";
-import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
+import { boxOf } from "./page-at.tsx";
+import { stageDrop } from "../held.ts";
+import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf } from "../table.tsx";
 import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { trainLayout } from "../layout.tsx";
+import { meets, trainLayout } from "../layout.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 
@@ -494,10 +496,12 @@ describe("a picked card's foe (verifier r2 finding 3)", () => {
       const along = [...l.foes].sort((a, b) => a.feet.x - b.feet.x);
       for (const [i, f] of along.entries()) {
         const y = f.box.y + f.box.h / 2;
-        // The body from its own edge (the first's left, the last's right) to the middle between two foes' feet.
-        const from = i === 0 ? f.box.x + 2 : (along[i - 1]!.feet.x + f.feet.x) / 2 + 2;
-        const to = i === along.length - 1 ? f.box.x + f.box.w - 2 : (f.feet.x + along[i + 1]!.feet.x) / 2 - 2;
-        for (const x of [from, (from + to) / 2, to]) expect(dropUnder(drops, x, y, 0), `${name}: ${f.id} at ${Math.round(x)},${Math.round(y)}`).toBe(DROP.foe(f.uid));
+        const next = along[i + 1];
+        // The body from edge to edge: his own, or the one's beside him where they stand that close.
+        const his = (x: number): readonly string[] => along.filter((g) => x >= g.box.x && x <= g.box.x + g.box.w).map((g) => DROP.foe(g.uid));
+        for (let x = f.box.x + 2; x < f.box.x + f.box.w; x += 8) expect(his(x), `${name}: ${f.id} at ${Math.round(x)},${Math.round(y)}`).toContain(dropUnder(drops, x, y, 0));
+        if (next !== undefined) expect(dropUnder(drops, f.box.x + 2, y, 0), name).toBe(DROP.foe(f.uid));
+        else expect(dropUnder(drops, f.box.x + f.box.w - 2, y, 0), name).toBe(DROP.foe(f.uid));
       }
     }
   });
@@ -698,11 +702,24 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
     expect(anchorsTip(here[0]!)).toBe(true);
   });
 
-  // LN4015: "a second act on the target": the picked card says so, and nothing says it at rest.
-  it("says what to do next on a picked card, and nothing at rest", () => {
-    const line = (pick?: number) => elements(drawn(storeOf(firstTurn, pick ?? null), boxes[0]!.box)).filter((e) => "data-where-it-goes" in e.attrs).length;
-    expect(line()).toBe(0);
-    for (const uid of hand0(first)) if (playsOf((storeOf(firstTurn).getSnapshot().model as Model).legal, uid).length > 0) expect(line(uid), `card ${uid}`).toBe(1);
+  // LN4015: "a second act on the target": the picked card says so, and nothing says it at rest. Regression (a player's look,
+  // 2026-12-24): it was said over the health of the foe behind the card.
+  it("says what to do next on a picked card, over no foe and no carriage, and nothing at rest", () => {
+    let said = 0;
+    for (const { name, box } of boxes) {
+      const lines = (pick?: number): readonly El[] => elements(drawn(storeOf(firstTurn, pick ?? null), box)).filter((e) => "data-where-it-goes" in e.attrs);
+      expect(lines().length, name).toBe(0);
+      const model = storeOf(firstTurn).getSnapshot().model as Model, l = layoutOfModel(model, box, aspectOf)!;
+      const places = placesOf(l, { name: "", lays: [] }, new Map(), () => "");
+      for (const uid of hand0(first)) {
+        if (playsOf(model.legal, uid).length === 0) continue;
+        const now = lines(uid);
+        expect(now.length, `${name}: card ${uid}`).toBeLessThanOrEqual(1);
+        said += now.length;
+        for (const line of now) expect(places.filter((p) => meets(p.rect, placed(line))).map((p) => p.name), `${name}: card ${uid}`).toEqual([]);
+      }
+    }
+    expect(said).toBeGreaterThan(0);
   });
 });
 
@@ -821,6 +838,9 @@ describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
     const loads = els.filter((e) => "data-car-load" in e.attrs).map((e) => e.attrs["data-car-load"]);
     expect(hasOwnCar("cinder")).toBe(false);
     expect(loads).toEqual(["1"]);
+    // Regression (a player's look, 2026-12-24): pointed at, a boxcar's crate said nothing; its wheels did.
+    const [crate, said] = [`[data-car-load="1"]`, `[data-carriage-said="1"]`].map((q) => boxOf(`"${select(els, q)[0]!.attrs["style"]}`));
+    expect([said!.x <= crate!.x, said!.y <= crate!.y, said!.x + said!.w >= crate!.x + crate!.w, said!.y + said!.h >= crate!.y + crate!.h]).toEqual([true, true, true, true]);
   });
 });
 

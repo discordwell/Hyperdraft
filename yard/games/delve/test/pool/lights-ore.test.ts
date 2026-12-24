@@ -227,12 +227,11 @@ describe("Tailings Heap: after this Work, a wall of M for each ore dug this figh
   });
 });
 
-describe("Hard Hat: hits from foes in the dark deal 3 less, in every act, and any other hit 1 less", () => {
+describe("Hard Hat: hits from foes in the dark deal 3 less and meet Guard, in every act, and any other hit 1 less", () => {
   const relics = ["delve_hardhat"];
-  // Until 2026-12-24 a hit from the meadow's dark went past Guard, and the hat alone let her meet it.
-  it("in the meadow, Guard meets the hit of a foe in the dark, hat or none", () => {
+  it("in the meadow, Guard meets the hit of a foe in the dark", () => {
     const lost = (held: readonly string[]) => HP - fight(["brace"], { foes: [{}, { hit: 6 }], relics: held }).work("0@0").hp;
-    expect([lost([]), lost(relics)]).toEqual([0, 0]);
+    expect([lost([]), lost(relics)]).toEqual([6, 0]);
   });
   // Regression (from play, 2026-12-22): the Foreman, Act 2's hard fight, offered it, and it worked on the meadow alone.
   it("in each place a hit from the dark deals 3 less than with no hat, and a lit foe's 1 less", () => {

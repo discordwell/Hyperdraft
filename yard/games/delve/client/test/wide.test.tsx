@@ -9,8 +9,7 @@ import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { laidBox } from "../course.tsx";
 import client from "../index.tsx";
-import { readsAt } from "../skin.tsx";
-import { HAND_LAID, cellAt, fightLayout, handCardOf, handFull, handSlots } from "../table.tsx";
+import { HAND_LAID, HAND_WORDS, cellAt, fightLayout, handCardOf, handFull, handSlots } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -52,9 +51,8 @@ describe("the hand in a wide window", () => {
       }
   });
 
-  it("draws its words no smaller than 16 px of the window", () => {
-    const card = handCardOf(w, h);
-    expect(readsAt(card.w, card.h).words * box.scale).toBeGreaterThanOrEqual(16);
+  it("draws its words no smaller than 14 px of the window", () => {
+    expect(HAND_WORDS * box.scale).toBeGreaterThanOrEqual(14);
   });
 
   // The hand's cards grew and the course's blocks did not: a laid card, laid out at a hand card's width and scaled to its

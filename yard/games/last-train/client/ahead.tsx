@@ -24,10 +24,11 @@ import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import { addsTo } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
-import type { FightObs, Lay, LtObs, Model, Pull, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Badge } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { often } from "./words.tsx";
@@ -40,14 +41,30 @@ export type End = { readonly lever: Lever; readonly lay?: Lay; readonly lift?: n
 /** A card held where it would be laid, or where it would be played: the action a release there makes; or a card laid already, held over the hand (laid.tsx). */
 export type Held = { readonly lay: Lay } | { readonly play: ActionKey } | { readonly lift: number };
 
-type Reader = (e: End) => TurnAhead | null;
-/** The notches there is no longer the energy for once a card is played or laid. */
-type Shuts = (key: ActionKey) => readonly Pull[];
-const READERS = new WeakMap<FightObs, { readonly read: Reader; readonly had: Map<string, TurnAhead | null>; readonly shuts: Shuts; readonly shut: Map<ActionKey, readonly Pull[]> }>();
+/** The lever as a card held would leave it: what END TURN does then, and each pull's price and what it would do, were there the energy for it; a pull is null where the card ends the fight. */
+export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readonly<Record<Pull, Pick<PullPrice, "energy" | "cinders" | "would"> | null>> };
+
+/** What the page may ask of the engine beside the fight as it stands: another end of the turn, the lever as a card held would leave it, and the notches there is no longer the energy for once a card is played or laid. */
+type Readers = { readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]> }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
-export function keepAhead(fight: FightObs, read: Reader, shuts: Shuts): void {
-  READERS.set(fight, { read, had: new Map(), shuts, shut: new Map() });
+export function keepAhead(fight: FightObs, readers: Readers): void {
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map() });
+}
+
+/**
+ * What the lever's notches say: of the turn as it stands, or, while a card is held where it can go, as it would be let go
+ * there, as the plates say it (`shownAhead`). Regression (a player's look, 2026-12-24): with a Headbutt over a carriage the
+ * plate counted it and HIGHBALL did not, so "this card, then the lever, wins" was seen only once the card was gone.
+ */
+export function leverWith(fight: FightObs, held: Held | null): LeverThen {
+  const r = READERS.get(fight);
+  if (held === null || r === undefined) return fight;
+  const key = JSON.stringify(held);
+  let then = r.levers.get(key);
+  if (then === undefined) r.levers.set(key, (then = r.lever(held)));
+  return then ?? fight;
 }
 
 /**
@@ -188,17 +205,10 @@ export type Given = { readonly glyph: string; readonly n: number; readonly sure:
 /** What a pull may give, in the order a notch has room for it: what a card in the hand says of itself too, damage and Block first. */
 const GIVES = [["hit", "damage"], ["guard", "block"], ["draw", "draw"], ["energy", "energy"], ["heat", "heat"]] as const;
 
-/** How much more the turn comes to by the time the foes act, pulled there, than only ended. Not sure where either is not. */
-function more(end: TurnAhead, pulled: TurnAhead | null, of: keyof TurnAhead["byFoes"]): Omit<Given, "glyph"> {
-  const now = end.byFoes[of];
-  const then = pulled?.byFoes[of];
-  if (then === undefined) return { n: 0, sure: true };
-  return now.sure ? { n: then.n - now.n, sure: then.sure } : { n: 0, sure: false };
-}
-
-/** What a pull adds to the turn only ended, two things at the most; one that adds nothing says 0 damage. */
+/** What a pull adds to the turn only ended (forecast.ts `addsTo`), two things at the most; one that adds nothing says 0 damage. */
 export function givesOver(end: TurnAhead, pulled: TurnAhead | null): readonly Given[] {
-  const all = GIVES.map(([glyph, of]) => ({ glyph, ...more(end, pulled, of) }));
+  const adds = pulled === null ? null : addsTo(end, pulled);
+  const all = GIVES.map(([glyph, of]) => ({ glyph, ...(adds?.[of] ?? { n: 0, sure: true }) }));
   const some = all.filter((g) => g.n !== 0 || !g.sure).slice(0, 2);
   return some.length > 0 ? some : all.slice(0, 1);
 }
@@ -590,10 +600,10 @@ export function PlainFire(props: { readonly car: Rect }) {
 
 // ---- small marks on the board -----------------------------------------------------------------------------------------
 
-/** Where the number a held card would do stands on a foe (`NowHit`) with no arrow's point on him, as wide as it is written. Pure. */
-export function nowHitRect(over: Rect, now: { readonly took: number; readonly sure: boolean } | undefined, falls: boolean): Rect {
+/** Where the number a held card would do stands on a foe (`NowHit`) with no arrow's point on him, as wide as it is written. `u`: how large, of its size on the desk. Pure. */
+export function nowHitRect(over: Rect, now: { readonly took: number; readonly sure: boolean } | undefined, falls: boolean, u = 1): Rect {
   const written = now === undefined ? 2 : now.sure ? String(now.took).length : now.took === 0 ? 1 : String(now.took).length + 1;
-  const w = 51 + 14 * written + (falls ? 31 : 0), h = 36;
+  const w = (51 + 14 * written + (falls ? 31 : 0)) * u, h = 36 * u;
   return { x: over.x + over.w / 2 - w / 2, y: over.y + over.h * NOW_AT - h / 2, w, h };
 }
 /** How far down a foe's box the middle of that number stands. */
@@ -602,14 +612,15 @@ const NOW_AT = 0.42;
 /**
  * What a card held over a foe takes off each foe it hits, over the foe: the number a release there does, and the skull
  * where the foe falls this turn then. On the foe the arrow is over it goes with the arrow's point and stands beside it, never under
- * it (the owner, 2026-12-24). Regression (played, 2026-12-22): it stood over the skull stamped on the foe.
+ * it, and off his signs over the box he is marked by (the owner, 2026-12-24: "It stays off what one is reading"). Regressions: it stood over the skull stamped on the foe (played, 2026-12-22); as large on a
+ * phone as on the desk, it hid a whole foe there and what he meant to do (a player's look by finger, 2026-12-24).
  */
-export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect; readonly aimed: boolean; readonly wide: number }) {
+export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect; readonly mark: Rect; readonly aimed: boolean; readonly wide: number; readonly u: number }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const { w, h } = nowHitRect(props.over, { took: props.n, sure: props.sure }, props.falls);
-  useBesideArrow(ref, props.aimed, { size: { w, h }, wide: props.wide });
+  const { w, h } = nowHitRect(props.over, { took: props.n, sure: props.sure }, props.falls, props.u);
+  useBesideArrow(ref, props.aimed, { size: { w, h }, wide: props.wide, mark: props.mark });
   return (
-    <span ref={ref} data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+    <span ref={ref} data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: `translate(-50%, -50%) scale(${props.u})`, display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
       <span>{countWords(props.n, props.sure)}</span>
       {props.falls && <Glyph name={FALLS} size={26} style={{ color: "var(--game-ring)" }} />}

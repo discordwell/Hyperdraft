@@ -22,7 +22,7 @@ import { finger, mouse } from "./hand.ts";
 const { values: o } = parseArgs({
   options: {
     url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-lesson" }, saved: { type: "boolean", default: false },
-    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, skip: { type: "string" }, leave: { type: "string" }, again: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "6" },
+    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, skip: { type: "string" }, leave: { type: "string" }, again: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "14" },
   },
 });
 mkdirSync(o.out, { recursive: true });

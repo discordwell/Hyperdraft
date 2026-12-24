@@ -7,6 +7,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
+import { HOUSE_MS, TOWN_DROPS_MS } from "../blow.ts";
 import { DRAW } from "../skin.tsx";
 import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
@@ -22,11 +23,6 @@ export type HouseUp = { readonly who: FigureId; readonly x: number; readonly y: 
 const ART = "enemy/company_house";
 /** Whether a figure is the house. */
 export const isHouse = (art: string): boolean => art === ART;
-
-/** How long the Town gathers itself before the house goes, how long that flies, and how long it falls, ms (beats.tsx holds the page for them). */
-export const HOUSE_MS = { heaves: 600, flies: 650, falls: 230, lands: 600 } as const;
-/** When the Town is back on its wheels, from the start of its heave. */
-export const TOWN_DROPS_MS = 1340;
 
 /** The Town's own heave: how far it is turned, degrees, nose up; and how high it stands, by its height. */
 const HEAVE: { readonly turn: Track; readonly high: Track } = {

@@ -25,8 +25,6 @@ import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
-import { PLUS_CSS } from "./card.tsx";
-import { TYPE_CSS } from "./typefaces.ts";
 import { Descent, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
@@ -56,6 +54,7 @@ const id = env["VITE_YARD_GAME"] ?? "delve";
  */
 /** What the meadow's dark does to a foe in it, by the tuning's `fellDark` (rule light.fell): said after "your light". */
 const MEADOW_DARK: Readonly<Record<typeof COURSE_TUNING.fellDark, string>> = {
+  strike: ": a foe in the dark there hides its next move, and its hits get past your Guard, though not your walls",
   unread: ": a foe in the dark there hides its next move",
   none: "",
 };
@@ -94,7 +93,7 @@ export const words: GameWords = {
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
-    // (rule light.fell), as the tuning's `fellDark` has it.
+    // (rule light.fell, course/index.ts `beforeBlock`), as the tuning's `fellDark` has it.
     lit: `In your light. You can see what a lit foe will do, and the dark doesn't help it. On the meadow, where the first act's fights are, only the front foe stands in your light${MEADOW_DARK[COURSE_TUNING.fellDark]}, and a night thing still in the dark when a light you set reaches it loses its next move.`,
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
@@ -124,8 +123,8 @@ if (typeof document !== "undefined") {
   if (typeof window !== "undefined") watchNo();
 }
 
-/** The skin with the game's own rules: the letters', the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
-const dressed = { ...voxel, sheet: TYPE_CSS + PLUS_CSS + blockCss() + lanternCss() };
+/** The skin with the game's own rules: the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
+const dressed = { ...voxel, sheet: blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,

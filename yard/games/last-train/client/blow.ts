@@ -78,6 +78,13 @@ export const LAYS_MS = 110;
 /** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
 export const DROPS_MS = 190;
 
+/** When the train is into the house, from the cue that sets it going (beats.tsx), ms. */
+export const RAMS_MS = 150;
+/** How long the Town gathers itself before the house goes, how long that flies, and how long it falls, ms (beats.tsx holds the page for them). */
+export const HOUSE_MS = { heaves: 600, flies: 650, falls: 230, lands: 600 } as const;
+/** When the Town is back on its wheels, from the start of its heave. */
+export const TOWN_DROPS_MS = 1340;
+
 /**
  * A foe comes aboard: he strikes, goes back along the train over what lies between, and is down on his carriage `after` his
  * blow; or, with no blow, `leaps` there from the ground. What comes next (his Strength) is seen once he stands there: after a

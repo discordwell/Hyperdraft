@@ -42,10 +42,9 @@ describe("looker-rules F5: the narration says what the rule does", () => {
     expect(courseEvents(work(at, "").events)).toContain("flat:1");
   });
 
-  it("F5 (3): the meadow's dark line says what the dark hides, and nothing of Guard, which meets every hit", () => {
+  it("F5 (3): the meadow's dark line says the hits from the dark pass Guard", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", [...BRACES])));
-    expect(text).toMatch(/The foes behind the front are in the dark\. [^\n]*You can't see what they will do\./);
-    expect(text).not.toMatch(/in the dark[^\n]*Guard/);
+    expect(text).toMatch(/The foes behind the front are in the dark\. [^\n]*their hits get past your Guard, though walls still stop them/);
   });
 
   it("F5 (4): the noise's bill promises no intent that the place's dark may hide", () => {
