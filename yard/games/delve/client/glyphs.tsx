@@ -204,7 +204,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
   // What a card digs, in its words' own word ("Digs 2", 2026-12-23): the vein with a pick in it.
   digs: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })) + keyed("M20.4 21.6L8.4 6.6", INK.bark, 2.4) + keyed("M3.6 12L8.4 6.6L15 3.6", INK.paper, 2.4), title: "Digs" },
-  noise: { svg: flat(3, 17.4, 3.6, 3.6, INK.rose) + line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2", 2.2, INK.rose), title: "Noise" },
+  // Rose, and in a sign's own ink on the foes' rose (signs.tsx `SignTag`), where it was seen by nobody.
+  noise: { svg: `<g style="color:var(--noise-ink, ${INK.rose})">${solid("M3 17.4H6.6V21H3Z")}${line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2")}</g>`, title: "Noise" },
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.
