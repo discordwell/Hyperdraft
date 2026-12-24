@@ -26,13 +26,14 @@ export function undoLine(depth: number, why: "yet" | "kept", last: string | null
 /** The arrow over the word. */
 const LOOK: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: "2px 4px", lineHeight: 1 };
 
-/** `named`: its tooltip names the step it takes back (`undoLine`), in a game whose every step has a name to read. */
-export function UndoButton(props: { readonly style?: CSSProperties; readonly named?: boolean }) {
+/** `named`: its tooltip names the step it takes back (`undoLine`), in a game whose every step has a name to read; a game's own words for a step already taken are made of that name. */
+export function UndoButton(props: { readonly style?: CSSProperties; readonly named?: boolean | ((step: string) => string) }) {
   const store = useStore();
   const snap = useSnap();
   const n = snap.shell.undoDepth;
   const phone = useForm() === "phone";
-  const tip = useTip({ title: "Undo", line: undoLine(n, store.nothingToUndo(), props.named === true ? store.undoName() : null), key: undoKey() });
+  const { named = false } = props, step = named === false ? null : store.undoName();
+  const tip = useTip({ title: "Undo", line: undoLine(n, store.nothingToUndo(), step !== null && typeof named === "function" ? named(step) : step), key: undoKey() });
   return (
     <button type="button" {...tip} data-control="undo" disabled={n === 0} aria-label="Undo" onClick={() => store.send({ kind: "undo" })} style={{ ...LOOK, fontSize: phone ? 12 : 13, ...props.style }}>
       <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>

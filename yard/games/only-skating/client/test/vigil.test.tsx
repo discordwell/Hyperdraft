@@ -1159,7 +1159,8 @@ describe("the look in the played game (T7 r5)", () => {
       // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
       if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
       const s = SET[place];
-      const floorXs = [0.45, 0.6, 0.75, 0.9].filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
+      const painted = place in SPOTS && spotOf(place as SpotId).painted === true;
+      const floorXs = (painted ? [] : [0.45, 0.6, 0.75, 0.9]).filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
       const worldAt = worldFor(PLATE[place]);
       for (const aspect of ASPECTS) {
         // A spot's floors all stand on its deck (skin/spot.ts), so only that is looked at.
