@@ -12,7 +12,7 @@ import { coatOf } from '../paint/coats';
 import { POSE } from '../paint/poses';
 import type { Actor, Cast } from './cast';
 import { eatsAt, zOf, HOMES } from './places';
-import { bows, goes, type Way } from './runs';
+import { bows, goes, rests, type Way } from './runs';
 
 const AT_ONCE = 3, WALKS_MS = 9000, STIRS_MS = 2400;
 const sleep = (ms: number) => new Promise<void>((then) => setTimeout(then, ms));
@@ -48,21 +48,21 @@ async function dines(a: Actor, at: Layout, deck: string, mine: Mine): Promise<vo
   await Promise.all((['walk1', 'walk2', spot.pose, 'leap'] as const).map((pose) => bake(catJob(a.k, pose, l.u * s), LATER)));
   if (!mine()) return;
   const size = u / l.u, floor: Way = up ? { x: 0, y: couch.y + 12 * at.k * s - l.y, size } : { x: 0, y: 0, size: 1 }, bowl: Way = { x: spot.x - l.x, y: spot.y - l.y, size: spot.u / l.u };
-  const ms = Math.abs(bowl.x) / ((a.who === 'you' ? 0.2 : 0.1) * at.k * s), z = [zOf(at, a.who, l.y + floor.y), zOf(at, a.who, spot.y)] as const, left = bowl.x < 0;
+  const ms = Math.abs(bowl.x) / ((a.who === 'you' ? 0.2 : 0.1) * at.k * s), z = Math.max(zOf(at, a.who, l.y + floor.y), zOf(at, a.who, spot.y)), left = bowl.x < 0;
   const hop = async (to: Way) => {
     a.shows({ pose: 'leap', flip: left });
-    return done(bows(a.el, to, { ms: 280, high: 26 * at.k * s, z: z[0] }));
+    return done(bows(a.el, to, { ms: 280, high: 26 * at.k * s, z }));
   };
   if (up && !(await hop(floor) && mine())) return;
   a.shows({ walks: true, flip: left });
-  if (!(await done(goes(a.el, bowl, ms, [z[0], z[1]]))) || !mine()) return;
+  if (!(await done(goes(a.el, bowl, ms, z))) || !mine()) return;
   a.shows({ pose: spot.pose, flip: spot.flip });
   await stirs(a);
   if (!mine()) return;
   a.shows({ walks: true, flip: !left });
-  if (!(await done(goes(a.el, floor, ms, [z[1], z[0]]))) || !mine()) return;
+  if (!(await done(goes(a.el, floor, ms, z))) || !mine()) return;
   if (up && !(await hop({ x: 0, y: 0, size: 1 }) && mine())) return;
-  a.el.getAnimations?.().forEach((run) => run.cancel());
+  rests(a.el);
 }
 
 /** Whoever has patches would have others while it washes. */

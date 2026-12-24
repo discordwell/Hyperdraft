@@ -26,7 +26,7 @@ import type { Act, Actor, Cast } from './cast';
 import { covers, leaves as leavesCover, uncovers } from './cover';
 import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './places';
 import { follows, isAwake, lives } from './life';
-import { bows, type Way } from './runs';
+import { bows, rests, type Way } from './runs';
 import './door.css';
 
 /** One deck goes and the next comes, all within a second; so long until the match may be there; and so long the house waits for one that does not come. */
@@ -178,7 +178,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     const run = comes && !came.current && bows(el.current, undefined, { from: away, ms: basket ? BOW_MS + 60 * Math.abs(away.x / at.W) : 300, delay: COMES_MS + nth * APART_MS, high: basket ? 120 * at.k * s : 0, z: basket ? 31 : zOf(at, who, l.y), hides: 'before' });
     const there = () => {
       came.current = true;
-      run && run.cancel();
+      if (run && el.current) rests(el.current);
       cast.add(one);
       shows(null);
       if (!run) return;
@@ -203,7 +203,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     looks(null);
     const shelf = at[who].head, to: Way = leaves && l.head ? { x: shelf.x - l.x, y: shelf.y - l.y, size: shelf.u / l.u } : away, up = leaves && l.head;
     if (up || basket) shows({ pose: 'leap', flip: to.x < 0 });
-    const run = bows(own, to, { ms: up ? 420 : basket ? 330 : 230, delay: up ? 190 : nth * (basket ? 26 : 14), high: up ? 40 * at.k * s : basket ? 90 * at.k * s : 0, z: up ? zOf(at, who, l.y) : basket ? 31 : undefined, hides: up ? undefined : 'after' });
+    const run = bows(own, to, { ms: up ? 420 : basket ? 330 : 230, delay: up ? 190 : nth * (basket ? 26 : 14), high: up ? 40 * at.k * s : basket ? 90 * at.k * s : 0, z: basket && !up ? 31 : zOf(at, who, l.y), hides: up ? undefined : 'after' });
     if (up) run?.finished.then(() => {
       shows({ pose: 'sit', flip: false });
       lands(own.querySelector('.cats-cat'), 0.4);
@@ -225,7 +225,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
   }, [says]);
   const [bx, by, bw, bh] = bodyOf(l.k, l.pose, u, l.flip);
   return (
-    <span ref={el} className="cats-at cats-lives" data-does={act?.does} data-head={l.head ? '' : undefined} style={{ left: l.x, top: l.y, zIndex: zOf(at, who, l.at === 'couch' || l.at === 'back' ? l.y - 20 * at.k * s : l.y) }}>
+    <span ref={el} className="cats-at cats-lives" data-does={act?.does} data-head={l.head ? '' : undefined} style={{ left: l.x, top: l.y, '--z': zOf(at, who, l.at === 'couch' || l.at === 'back' ? l.y - 20 * at.k * s : l.y) } as CSSProperties}>
       {act?.walks
         ? <span className="cats-walks" data-flip={flip ? '' : undefined}>{(['walk1', 'walk2'] as const).map((step) => <Cat key={step} k={l.k} pose={step} u={u} flip={flip} live={false} />)}</span>
         : <Cat k={l.k} pose={pose} u={u} flip={flip} face={act ? act.face : look} first={l.head && !comes} />}
@@ -273,7 +273,7 @@ function Basket({ deck, spot, at, chosen, leaves, cast }: { deck: string; spot: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaves]);
   return (
-    <span ref={el} className="cats-at cats-basketed" style={{ left: x, top: y, zIndex: 27 }}>
+    <span ref={el} className="cats-at cats-basketed" style={{ left: x, top: y }}>
       <span className="cats-at">
         <Drawing name="basket-back" u={u} />
         <Peek deck={deck} who="you" spot={{ x: 0, y: -60 * u, u: u * 1.55 }} in={spot} out={chosen || leaves} cast={cast} />

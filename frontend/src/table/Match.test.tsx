@@ -2484,7 +2484,7 @@ describe('a match in the page', () => {
     await sit();
     moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
-    expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText(/newest at the end.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, lost: 1 });
   });
 

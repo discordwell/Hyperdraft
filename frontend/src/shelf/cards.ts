@@ -23,7 +23,7 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Whoever can grow now shows it on the wall', at: '2026-12-24T19:52:06Z' } },
+    news: { said: 'Pull an attack onto whoever it hits, benched too', at: '2026-12-24T20:22:23Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Point at a deck to see the five cards that make it', at: '2026-12-24T17:37:16Z' } },
@@ -54,7 +54,7 @@ const GAMES: readonly CardGame[] = [
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'The wiki says why you cannot attack or play now', at: '2026-12-24T17:09:00Z' };
+const SHARED: News = { said: 'Each win leaves a sign of the game', at: '2026-12-24T20:04:15Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));

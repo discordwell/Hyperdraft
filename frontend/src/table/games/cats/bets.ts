@@ -18,6 +18,7 @@ export interface Bet {
   answered?: Answered;
 }
 export type Answered = Record<Who, { points: number; better: number }>;
+export const isLead = (bet: Bet): bet is Bet & { answered: Answered } => bet.answered !== undefined;
 /** By your cat. While you lead, by the place as well. */
 export type Bets = Record<string, Bet | Record<PlaceName, Bet>>;
 
@@ -100,12 +101,30 @@ export function ticketSays({ by: [least, usual, most], who, kind = 'points', pla
   return sure ? whole : `${whole} ${asks ? `${asks === 'you' ? 'You' : 'They'} still choose something then.` : 'It hangs on the cat that meets yours.'}`;
 }
 
-/** What a lead brings when they answer it well, in words: "You can count on 3 points. The best answer they are likely to have brings them 5 points." */
-export function answeredSays({ you, foe }: Answered): string {
-  const points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
-  const mine = you.points > 0 ? `You can count on ${points(you.points)}.` : you.points < 0 ? `It may well cost you ${points(you.points)}.` : you.better ? `You can count on your cats getting ${step(you.better)}.` : 'You cannot count on anything.';
+/** What a cat you lead may bring a house: from what you can count on up to your best end; and for their house up to what their likely best
+ * answer brings them, from their worst end. In points, or for the couch where that is more and no point is sure. Null: nothing changes. */
+export function leadBrings(bet: Bet & { answered: Answered }, who: Who): { by: Span; kind: keyof Change } | null {
+  const ends = [bet.won, bet.lost].flatMap((end) => (end ? [end[who]] : []));
+  const by = (kind: keyof Change): Span => {
+    const sure = bet.answered[who][kind], [least, most] = who === 'you' ? [sure, Math.max(sure, ...ends.map((e) => e[kind][2]))] : [Math.min(sure, ...ends.map((e) => e[kind][0])), sure];
+    return [least, least < 0 && most > 0 ? 0 : sure, most];
+  };
+  const far = ([least, , most]: Span) => Math.max(-least, most), points = by('points'), better = by('better');
+  const kind = bet.answered[who].points || far(points) > far(better) ? 'points' : 'better';
+  return far({ points, better }[kind]) ? { by: { points, better }[kind], kind } : null;
+}
+
+/** The same in words: "You can count on 3 points, at best you get 7. The best answer they are likely to have brings them 5 points, at worst they lose 2." */
+export function answeredSays(bet: Bet & { answered: Answered }): string {
+  const { you, foe } = bet.answered, points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
+  const mine = you.points > 0 ? `You can count on ${points(you.points)}` : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `You can count on your cats getting ${step(you.better)}` : 'You cannot count on anything';
   const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
-  return `${mine} The best answer they are likely to have ${theirs}.`;
+  /** The other end, where that is another number of points. */
+  const other = (who: Who, when: string, whose: string): string => {
+    const all = leadBrings(bet, who), sure = bet.answered[who].points, n = all?.kind === 'points' ? all.by[who === 'you' ? 2 : 0] : sure;
+    return n === sure ? '' : n ? `, ${when} ${whose} ${n > 0 ? 'get' : 'lose'} ${sure ? Math.abs(n) : points(n)}` : `, ${when} nothing`;
+  };
+  return `${mine}${other('you', 'at best', 'you')}. The best answer they are likely to have ${theirs}${other('foe', 'at worst', 'they')}.`;
 }
 
 /** What "7/10" says, in words. */

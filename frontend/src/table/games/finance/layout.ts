@@ -104,24 +104,27 @@ const past = (lay: Layout, box: Box, y: number): number => (lay.phone && box.x <
 
 type Stands = { id: string; card: Card | undefined; ghost?: boolean };
 /** Where everybody has his place while the turn lasts. */
-export interface Seats { half: Record<Who, Box>; spots: Map<string, Spot> }
+export interface Seats { half: Record<Who, Box>; spots: Map<string, Spot>; whose: Map<string, Who> }
 /** One who comes needs so much of a row, px at `u` 1, and takes so much where it is free. */
 const NEED = { phone: 84, desk: 152 }, TAKES = { phone: 109, desk: 292 };
 
 /** Whoever stands keeps his place while the turn lasts; who comes takes the free end of a row, the place of one who has gone, or on a phone a row behind.
  *  Everybody made room before, and a finger met another one than it went for (a critic, 2026-12-24). The rows are drawn up again as the turn goes over (`again`),
- *  in the order they stand in, and where there is no place left. */
+ *  in the order they stand in, and where there is no place left. Whoever is taken goes over at once: his place was among the others (2026-12-24: Undertow's
+ *  Unicorn stood in their row, half behind the Golden Calf, until the turn was over). */
 export function seated(lay: Layout, floors: Record<Who, readonly Stands[]>, before: Seats | null, again: boolean): Seats {
   const half = before && !again ? before.half : halves(lay, { foe: standing(floors.foe), you: standing(floors.you) }), out = new Map<string, Spot>();
+  const whose = new Map((['you', 'foe'] as const).flatMap((who) => floors[who].map(({ id }) => [id, who] as const)));
   for (const who of ['you', 'foe'] as const) {
-    const keep = before && !again && comeIn(lay, half[who], floors[who], before.spots, who === 'you');
+    const had = new Map([...before?.spots ?? []].filter(([id]) => before!.whose.get(id) === who));
+    const keep = before && !again && comeIn(lay, half[who], floors[who], had, who === 'you');
     if (keep) keep.forEach((spot, id) => out.set(id, spot));
     if (keep) continue;
-    const cards = new Map(inOrder(lay, floors[who], before?.spots).map(({ id, card }) => [id, card]));
+    const cards = new Map(inOrder(lay, floors[who], had).map(({ id, card }) => [id, card]));
     const rows = inRows(lay, [...cards.keys()].map((id) => [id]), half[who].h, lay.phone ? Math.min(cards.size, ABREAST.phone) : 0).reverse(), row = rows.flat(); // the row that is not full is the one behind
     spots(lay, half[who], rows.map((r) => r.map((id) => cards.get(id))), () => who === 'you', true).forEach((spot, i) => out.set(row[i], spot));
   }
-  return { half, spots: out };
+  return { half, spots: out, whose };
 }
 /** As they stand: the nearest row first, each from the left to the right, and whoever is new after them. */
 function inOrder(lay: Layout, floor: readonly Stands[], at?: ReadonlyMap<string, Spot>): Stands[] {
