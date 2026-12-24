@@ -289,7 +289,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   }
   store.subscribe(changed);
   store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
-  const atOnce = (change: () => void): void => {
+  return (change) => {
     cuts = true;
     try {
       change();
@@ -297,14 +297,4 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       cuts = false;
     }
   };
-  // Going back is no turn of the game's, from its first change on: a replay that still runs ends first, which tells of the
-  // page gone back to before it is drawn (Regression, 2026-12-24: UNDO just after the map had come turned it away as if he
-  // went on from it). The page gone back to comes by `backTurn` alone.
-  const undo = store.undo.bind(store);
-  store.undo = () => {
-    let went = false;
-    atOnce(() => (went = undo()));
-    return went;
-  };
-  return atOnce;
 }
