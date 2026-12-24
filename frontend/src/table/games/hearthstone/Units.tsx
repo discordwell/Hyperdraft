@@ -157,8 +157,8 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
     </span>
   );
   const grave = (
-    <span className="hs-gone" aria-label={`${name} graveyard: ${side.graveyard.length}`} data-say="Dead minions, played spells and melted stones lie here.">
-      <Pile of={`${who}.graveyard`} label={`${name} graveyard`} className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>
+    <span className="hs-gone">
+      <Pile of={`${who}.graveyard`} label={`${name} graveyard`} says="Dead minions, played spells and melted stones lie here." className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>
     </span>
   );
   return (

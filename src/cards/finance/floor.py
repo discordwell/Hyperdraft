@@ -700,12 +700,12 @@ def deck(name: str) -> list[Card]:
 assert all(sum(d.values()) == 30 for d in DECKS.values())
 
 DECK_LINE = {
-    "Bull Run": "Borrow everything today and win before the bill comes.",
-    "Bear Raid": "Lend them money, then call it in.",
-    "Old Money": "Owe nothing, draw more, and own the place in the end.",
-    "Vulture Fund": "Your dead pay, and somebody else covers their Debt.",
-    "Quick Money": "One fast attacker and a handful of tricks.",
-    "The Deep End": "Orders lie face down in the water until they come too close.",
+    "Bull Run": "Borrow on every Trader: each Debt gives you Cash and 1 Attack now. You pay for it every turn, so win fast.",
+    "Bear Raid": "Put Debt on their Traders, so that they pay for it every turn. Then destroy the Traders that have it.",
+    "Old Money": "Do not borrow. While you have no Debt your Traders grow, draw cards and bring you Capital.",
+    "Vulture Fund": "Let your small Traders die. Their deaths draw you cards, make others stronger and cost them Capital.",
+    "Quick Money": "Attack from your first turns. Cheap orders make a Trader hit harder, attack twice or get past theirs.",
+    "The Deep End": "Lay orders face down. They go off when the enemy attacks, borrows or plays a Trader.",
 }
 DECK_FACE = {"Bull Run": "charging-bull", "Bear Raid": "grizzly", "Old Money": "fat-cat", "Vulture Fund": "vulture",
              "Quick Money": "cheetah", "The Deep End": "loan-shark"}

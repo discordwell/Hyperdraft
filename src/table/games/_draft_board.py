@@ -105,7 +105,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
         out.update(power=v.p, toughness=v.t, base=[c.p, c.t] if c.creature else [v.p, v.t], sick=D.sick(g, o),
                    keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & MARKS) | _passing(g, o)))
     elif c.creature or "Vehicle" in c.subs:
-        out.update(power=c.p, toughness=c.t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
+        p, t = c.pt(g, o) if c.pt is not None and o.zone in ("hand", "stack") else (c.p, c.t)    # one that counts something: as it would come now
+        out.update(power=p, toughness=t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
                    held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
@@ -151,11 +152,26 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
             "most": len(waits.specs) if waits else 1}
 
 
-def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts: dict[str, Any]) -> Happening:
-    """One thing that happened inside a move (``core.tell``), as a step of its own."""
+def came_of(was: dict[str, Any], now: dict[str, Any], thrown: Any) -> str:
+    """What a spell or an ability did that the board does not show by itself, in the words Magic has for it."""
+    said = []
+    for side, they in (("you", "you"), ("foe", "they")):
+        before, after = was[side], now[side]
+        life, lost = after["life"] - before["life"], len(thrown[side])
+        drew = min(before["library"] - after["library"], after["hand_size"] - before["hand_size"] + lost)
+        made = Counter(now["cards"][i]["name"] for i in after["creatures"] + after["others"] if i not in was["cards"] and now["cards"][i].get("token"))
+        said += [f"{they} {'gain' if life > 0 else 'lose'} {abs(life)} life"] if life else []
+        said += [f"{they} draw {drew if drew > 1 else 'a card'}"] if drew > 0 else []
+        said += [f"{they} discard {listed(thrown[side])}"] if thrown[side] else []
+        said += [f"{they} make {listed(name if n == 1 else f'{name} ×{n}' for name, n in made.items())}"] if made else []
+    return ", ".join(said)
+
+
+def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts: dict[str, Any], was: dict[str, Any]) -> Happening:
+    """One thing that happened inside a move (``core.tell``), as a step of its own. ``was``: the board before it."""
     g, words, stands = game.g, Words(game.g, me), game
     active, name = "you" if g.active == me else "foe", facts.get("name") or words.name(source)
-    by, targets, beats = active, (), ()
+    by, targets, beats, now = active, (), (), None
     if "by" in facts:
         by = "you" if facts["by"] == me else "foe"
     if kind in ("cast", "act", "trigger"):
@@ -163,11 +179,10 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         targets = tuple(on_table(g, t) for t in at)
         label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind] + words.aimed(at)
     elif kind == "resolve":
-        label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name}{'' if facts['spell'] else "'s ability"} happens"
-        for s in (me, 1 - me):
-            thrown = [g.obj[i].card.name for who, i in facts["thrown"] if who == s]
-            if thrown:
-                label += f": {'you discard' if s == me else 'they discard'} {listed(thrown)}"
+        thrown = {side: [g.obj[i].card.name for who, i in facts["thrown"] if who == s] for side, s in (("you", me), ("foe", 1 - me))}
+        now = board(game, SEATS[me])
+        what, stays = came_of(was, now, thrown), facts["spell"] and g.obj[source].zone == "bf"
+        label = name + ("" if facts["spell"] else "'s ability") + (" comes into play" if stays else "" if what else " happens") + (f": {what}" if what else "")
         beats = ({"kind": "falls", "source": source, "targets": list(facts["at"])},) if facts["at"] else ()  # on what still stands
     elif kind == "turn":
         label = "Your turn" if g.active == me else "Their turn"
@@ -185,7 +200,7 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         beats = blows(facts["strikes"], g.blk, {SEATS[s]: g.life[s] for s in (me, 1 - me)}, dead)
     else:
         label = ""
-    return Happening(kind, label, board(stands, SEATS[me]), by, source, targets, beats)
+    return Happening(kind, label, now or board(stands, SEATS[me]), by, source, targets, beats)
 
 
 def buried(game: DraftGame) -> tuple[DraftGame, set[str]]:

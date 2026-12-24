@@ -72,7 +72,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
-  line: 'Build robots, gun by gun. What you weld on last is shot off first.',
+  line: 'Build robots out of parts and attack with them. Whoever brings the other workshop to 0 wins.',
   theme: {
     '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
     '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-turn': '#ffc928', '--t-turn-foe': '#e8431c', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
@@ -101,8 +101,8 @@ export default defineGame<Clankers>({
   wiki: true,
   calmDeck: true,
   intro: [
-    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
-    { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
+    { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
+    { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
   ],
   greets: true, // the goal stands on the crane's sign over the first question, and the rest is said by the big button when it matters
   lesson,

@@ -18,6 +18,8 @@ import lesson from './lesson.json';
 import { Mon, Scan, abilityAimed } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
+import { platesOf, withSigns } from './manual';
+import { cardSays, onIt } from './says';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
@@ -48,7 +50,8 @@ function Prizes({ who, side }: { who: Who; side: Side }) {
   const then = preview?.change(`${who}.prizes_left`);
   const goes = laying && who === 'you' ? worth(board, fallen(board, laid)) : then && typeof then.to === 'number' ? left - then.to : 0;
   return (
-    <div className="pk-prizes" data-who={who} ref={bind(`pk:prizes:${who}`)} aria-label={`${left} Prize cards left`} title="Prize cards: take your last one and you win">
+    <div className="pk-prizes" data-who={who} ref={bind(`pk:prizes:${who}`)} aria-label={`${who === 'you' ? 'Your' : 'Their'} Prize cards: ${left}`}
+      data-say={who === 'you' ? 'You take one for each Pokémon of theirs that is Knocked Out, two for a Pokémon ex. Take your last one and you win.' : 'They take one for each Pokémon of yours that is Knocked Out, two for a Pokémon ex. They take the last one and they win.'}>
       {Array.from({ length: PRIZES }, (_, i) => (
         <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined}>{i < left && <Back />}</span>
       ))}
@@ -66,6 +69,7 @@ function Bench({ who, side }: { who: Who; side: Side }) {
     const m = on[i];
     return (
       <span key={m?.id ?? `gap${i}`} className="pk-spot" data-n={i}>
+        {m && board.ask?.where === 'play' && <i className="pk-hp-place" data-asks="" aria-hidden />}{/* its Hit Points stand over its card, and what is read of it keeps off them */}
         {m ? <Mon id={m.id} ghost={m.ghost} /> : i < down ? <span className="pk-down"><Back /></span> : <i className="pk-chalk" />}
       </span>
     );
@@ -90,12 +94,16 @@ function Front({ who, side }: { who: Who; side: Side }) {
     : <div className="pk-front" data-who={who}>{inside}</div>;
 }
 
+/** The number at a discard pile is a sign of its own: the pile itself is told as the card on top. */
 function Piles({ who, side }: { who: Who; side: Side }) {
-  const whose = who === 'you' ? 'Your' : 'Their';
+  const whose = who === 'you' ? 'Your' : 'Their', n = side.discard.length, own = useRef<HTMLElement>(null);
   return (
     <div className="pk-piles" data-who={who}>
       <Pile of={`${who}.deck`} label={`${whose} deck`} className={side.deck <= LOW ? 'pk-low' : ''}><Back /></Pile>
-      <Pile of={`${who}.discard`} label={`${whose} discard pile`} />
+      <span ref={own} className="pk-discard" data-full={n ? '' : undefined}>
+        <Pile of={`${who}.discard`} label={`${whose} discard pile`} says="What is used, discarded or Knocked Out goes here." />
+        {n > 0 && <b className="t-pile-count" data-own-touch="" aria-label={`${whose} discard pile: ${n}`} data-say="What is used, discarded or Knocked Out goes here. Open the pile and you see every card." onClick={() => own.current?.querySelector('button')?.click()}>{n}</b>}
+      </span>
     </div>
   );
 }
@@ -105,7 +113,7 @@ function TheirHand({ side }: { side: Side }) {
   const n = side.hand_size;
   const hidden = Math.max(0, Math.min(12, n) - side.hand.length);
   return (
-    <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
+    <div className="pk-their-hand" data-their-hand="" ref={bind('pk:hand:foe')} aria-label={`Cards in their hand: ${n}`} data-say={side.hand.length ? 'Those that lie face up had to be shown.' : 'You do not see them.'}>
       {Array.from({ length: hidden }, (_, i) => <span key={i}><Back /></span>)}
       {side.hand.map((id) => <Thing key={id} id={id}>{card(id) ? <Scan card={card(id)!} width={80} /> : <Back />}</Thing>)}
       <b>{n}</b>
@@ -123,13 +131,13 @@ function Once({ side }: { side: Side }) {
   const inPlay = [side.active, ...side.bench].flatMap((id) => (id && board.cards[id]?.energy) || [])[0]?.type;
   const thrown = side.discard.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
   const energy: Type = inHand ?? inPlay ?? thrown ?? 'Colorless';
-  const all: [string, string, ReactNode, (m: Move) => boolean][] = [
-    ['energy_attached_this_turn', 'One Energy a turn, from your hand onto one of your Pokémon', <Bead key="e" type={energy} />, (m) => m.kind === 'energy'],
-    ['supporter_played_this_turn', 'One Supporter a turn', <PersonSign key="p" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Supporter'],
-    ['stadium_played_this_turn', 'One Stadium a turn', <FlagSign key="f" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Stadium'],
-    ['retreated_this_turn', 'Once a turn your Active Pokémon can go back to the Bench, for its Retreat Cost', <SwapSign key="s" />, (m) => m.kind === 'retreat'],
-  ];
   const front = side.active ? board.cards[side.active] : undefined;
+  const all: [string, string, string, ReactNode, (m: Move) => boolean][] = [
+    ['energy_attached_this_turn', 'Energy', 'One Energy a turn, from your hand onto one of your Pokémon', <Bead key="e" type={energy} />, (m) => m.kind === 'energy'],
+    ['supporter_played_this_turn', 'Supporter', 'One Supporter a turn', <PersonSign key="p" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Supporter'],
+    ['stadium_played_this_turn', 'Stadium', 'One Stadium a turn', <FlagSign key="f" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Stadium'],
+    ['retreated_this_turn', 'Retreat', `Once a turn your Active Pokémon can go back to the Bench${front ? `, for ${front.retreat ? `${front.retreat} Energy` : 'nothing'}` : ''}`, <SwapSign key="s" />, (m) => m.kind === 'retreat'],
+  ];
   const stays = !!front && (!!front.notes?.includes("Can't retreat") || !!front.conditions?.some((c) => /^(Asleep|Paralyzed)$/.test(c)));
   /** Why it cannot be done at all in this turn. */
   const no = (key: string): string | null => (key === 'supporter_played_this_turn' && board.turn === 1 ? 'No Supporter on the very first turn'
@@ -137,9 +145,10 @@ function Once({ side }: { side: Side }) {
       : key === 'retreated_this_turn' && stays ? `${front!.name} can't retreat this turn` : null);
   return (
     <div className="pk-once" aria-label="Once this turn">
-      {all.map(([key, words, sign, is]) => {
+      {all.map(([key, name, words, sign, is]) => {
         const used = !!side[key] || !!no(key), can = !used && kept.current.some((m) => m.why_not === null && is(m));
-        return <span key={key} data-used={used ? '' : undefined} data-can={can ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={`${words}. ${side[key] ? 'Done for this turn.' : no(key) ? `${no(key)}.` : can ? 'You still can.' : 'Not now.'}`}>{sign}</span>;
+        const bars = kept.current.find(is)?.why_not, not = bars ? `${bars}.` : name === 'Retreat' ? 'Not now.' : `You hold no ${name} card.`;
+        return <span key={key} aria-label={name} data-used={used ? '' : undefined} data-can={can ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} data-say={`${words}. ${side[key] ? 'Done for this turn.' : no(key) ? `${no(key)}.` : can ? 'You still can.' : not}`}>{sign}</span>;
       })}
     </div>
   );
@@ -205,6 +214,12 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
 /** "3 Water Energy", and not each by itself. */
 const counted = (names: readonly string[]): string => [...new Set(names)].map((name) => { const n = names.filter((one) => one === name).length; return n > 1 ? `${n} ${name}` : name; }).join(', ');
 
+/** An answer to a card's question, as the card says it. */
+const OWN: [RegExp, string][] = [
+  [/^Take back (.*)$/, 'takes back $1'], [/^Take (.*)$/, 'takes $1'], [/^Discard (.*)$/, 'discards $1'], [/^Attach (.*)$/, 'attaches $1'], [/^Move (.*)$/, 'moves $1'],
+  [/^Start with (.*)$/, 'starts with $1'], [/^Go (first|second)$/, 'goes $1'], [/^Hit (.*)$/, 'hits $1'],
+];
+
 function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined);
   const was = (id: string | null | undefined) => (id ? before.cards[id] ?? step.board.cards[id] : undefined);
@@ -239,10 +254,10 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}${nothing}`;
     case 'pick': case 'part': case 'promote': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
-      if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${counted(cards.names)}${cards.asked_by ? ` ${cards.kind === 'discard' ? 'for' : 'with'} ${cards.asked_by}` : ''}${nothing}`;
+      if (cards?.names?.length) return `${cards.kind === 'discard' ? 'discards' : 'takes'} ${counted(cards.names)}${cards.asked_by ? ` ${cards.kind === 'discard' ? 'for' : 'with'} ${cards.asked_by}` : ''}${nothing}`;
       if (moved) return `moves ${moved}${out.length ? ` and Knocks Out ${out.join(' and ')}` : ''}`;
       const paid = /^Discard (.*?) from .*: (\d+ more)$/.exec(step.label);
-      if (paid) return `throws away ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one
+      if (paid) return `discards ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one
       const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, ''), fresh = step.board.foe.bench.concat(step.board.you.bench).filter((id) => !before.cards[id]).map((id) => step.board.cards[id].name);
       if (/^Put .* on the Bench$/.test(did)) return `puts${did.slice(3)}`;
       if (step.kind === 'pick' && !at && fresh.length) return `puts ${counted(fresh)} on the Bench`; // several alike, taken at once
@@ -250,9 +265,11 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
       const given = /^(?:Attach )?(.* Energy) to (.*)$/.exec(did);
       if (given) return `attaches ${given[1]} to ${given[2]}`;
       if (did.startsWith('Shuffle back ')) return `shuffles${did.slice(7)}`;
-      if (/^Take from /.test(step.label) && at) return `moves damage from ${at}`; // how much comes with their next answer
+      if (/^Take from /.test(step.label)) return ''; // told with the next answer: how much, from whom to whom
       if (hits.length && step.label.startsWith('Puts ')) return `p${step.label.slice(1).split(':')[0]}${tail}`; // damage counters
       if (step.label.startsWith('Puts ')) return `p${step.label.slice(1)}`; // what the other side lays down before the first turn
+      const own = OWN.find(([is]) => is.test(did));
+      if (own) return `${did.replace(...own)}${tail}`;
       const send = /^Send in (.*?)( \(|$)/.exec(step.label);
       if (send) return `sends in ${send[1]}`;
       return `${(at ? `chooses ${at}` : `chooses: ${step.label}`)}${tail}`;
@@ -289,14 +306,11 @@ export default defineGame<PokemonBoard>({
   plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability', 'ex'],
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   wiki: true,
+  signs: withSigns,
+  uses: platesOf,
   emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
-  about: (card) => ({
-    line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
-    text: [
-      card.ability && `${card.ability.name}: ${card.ability.text}`, ...(card.attacks ?? []).filter((a) => a.text).map((a) => `${a.name}: ${a.text}`), card.kind === 'Pokémon' ? null : card.text,
-      (card.prizes ?? 1) > 1 && `When it is Knocked Out, the other side takes ${card.prizes} Prize cards.`,
-      [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),
-    ].filter(Boolean).join('\n'),
+  about: (card, _, board) => ({
+    ...cardSays(card), now: onIt(card, board) || undefined,
     announced: card.kind === 'Pokémon' || card.kind === 'Energy' ? null : undefined, // it goes onto the table, with its words
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
@@ -306,8 +320,8 @@ export default defineGame<PokemonBoard>({
   greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
-      title: 'Energy stays, and one more comes each turn',
-      text: 'Drag Energy onto a Pokémon. When an attack has all of its beads, pull it at theirs. That ends your turn.',
+      title: 'Give your Pokémon Energy',
+      text: 'Once a turn, drag an Energy card onto one of your Pokémon. It stays there. When an attack has all the Energy it needs, drag it onto their Pokémon. That ends your turn.',
       picture: (
         <Show cards={[['pokemon/sv1-244', 'left'], ['pokemon/sv8pt5-165', 'right']]}>
           <span className="pk-intro-beads"><Bead type="Lightning" /><Bead type="Lightning" /><Bead type="Colorless" /></span>
@@ -316,12 +330,13 @@ export default defineGame<PokemonBoard>({
     },
     {
       title: 'Take your six Prize cards',
-      text: 'Knock Out a Pokémon and take a Prize card; an ex gives two. Take your sixth and you win.',
+      text: 'For each of their Pokémon that you Knock Out you take a Prize card. A Pokémon ex gives you two. Take your sixth and you win.',
       picture: <Show place="Beach Court" cards={[['', 'p1'], ['', 'p2'], ['', 'p3'], ['', 'p4'], ['', 'p5'], ['', 'p6']]} />,
     },
   ],
   tell,
   beat,
+  saysGone: (step) => step.beats.some((b) => b.kind === 'ko'), // its line says who is Knocked Out
   // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
   reads: (step) => (step.kind === 'energy' ? null : true),
   // What their card or Ability asks them is one deed with it. Your blow has its time all the same.

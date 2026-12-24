@@ -10,6 +10,7 @@ import { loadGame } from '../../module';
 import { tellingOf } from '../../pace';
 import type { Move, Page, Step } from '../../types';
 import { SIGNS } from './art';
+import { TOLD, usesOf, withSigns } from './signs';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
 import { bedPieces } from './scene/stage';
@@ -292,6 +293,7 @@ it('what the plate under a mob says is the first of what is told of it, once', (
   for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
   expect(told({ side: undefined, lane: undefined }).line).not.toMatch(/Attack/); // in the hand its face says it
   expect(told({ name: 'Torch', kind: 'block', keywords: ['Glows'] }).line).toBe('Block');
+  expect(told({ side: 'foe', says: 'You draw a card.', across: 'They draw a card.' }).text).toBe('They draw a card.'); // one of theirs speaks to you who read it
 });
 
 it('no two signs look alike without their colour', () => {
@@ -303,6 +305,17 @@ it('no two signs look alike without their colour', () => {
   const all = Object.keys(SIGNS).filter((of) => of !== 'Oil'); // it is the drop
   const alike = all.flatMap((a, i) => all.slice(i + 1).filter((b) => apart(squares(a), squares(b)) < 0.25).map((b) => `${a} ${b}`));
   expect(alike).toEqual([]);
+});
+
+it('the wiki draws every sign of the table, and leaves the words of a sentence', () => {
+  const all = render(<>{Object.keys(TOLD).map((name) => <p key={name}>{withSigns(`{${name}}`)}</p>)}</>).container;
+  expect([...all.querySelectorAll('p')].filter((p) => !p.querySelector('.mc-told > *'))).toEqual([]);
+  expect(new Set([...all.querySelectorAll<SVGElement>('[data-sign]')].map((e) => e.dataset.sign))).toEqual(new Set(Object.keys(SIGNS)));
+  expect(render(<>{withSigns('Then {nap}it is tired, {gold}or not.')}</>).container.textContent).toBe('Then 2it is tired, 2or not.');
+  expect(render(<>{withSigns('1 wood, 2 iron')}</>).container.querySelectorAll('.mc-kind')).toHaveLength(2);
+  expect(withSigns('Mine it: 3 wood')).toBe('Mine it: 3 wood');
+  expect(render(<>{usesOf('Wolf Pack')}</>).container.querySelectorAll('[data-sign=Quick]')).toHaveLength(1);
+  expect(usesOf('Wall')).toBeUndefined();
 });
 
 it('the hour and the fog are a sign and a number each, and say what they count', async () => {

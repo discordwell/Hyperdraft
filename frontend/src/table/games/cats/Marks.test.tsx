@@ -2,7 +2,8 @@ import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { beatenBy } from './bets';
 import game from './index';
-import { comesTrue, marksIn, rowOf, rowsUnder, withSigns, type Fared } from './Marks';
+import { withSigns } from './AsOnTable';
+import { comesTrue, marksIn, rowOf, rowsUnder, type Fared } from './Marks';
 
 const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false };
 
@@ -45,6 +46,10 @@ it('the signs beside a fight are lit by what comes true in it, and tell nothing 
   expect([comesTrue(couch, met), comesTrue(couch, { ...met, place: 'bowl' })]).toEqual([true, false]);
   expect([comesTrue(near, met), comesTrue(near, { ...met, by: true })]).toEqual([false, true]); // he won by his number, or by being close
   expect(comesTrue(wins, { ...met, hushed: true })).toBe(false); // the Brigadier stops it
+  // Of a cat of theirs the couches are told the other way round: the one it lies on is theirs, the one it minds from anywhere is yours.
+  const at = (says: string, theirs: boolean, place: 'couch' | 'bowl') => comesTrue(says, { ...met, theirs, place });
+  expect([at('{sofa:theirs}On their couch', true, 'couch'), at('{sofa:theirs}On their couch', true, 'bowl'), at('{sofa}For each cat on your couch', true, 'bowl'), at('{sofa:none}your couch', true, 'bowl'), at('{sofa:to theirs}she sits', true, 'bowl')]).toEqual([true, false, true, true, true]);
+  expect([at('{sofa:theirs}For each cat on their couch', false, 'bowl'), at('{sofa:also}as well', false, 'bowl')]).toEqual([true, true]);
   expect(comesTrue('{torn}When she loses, {off:theirs}the cat that beat her runs off.', { ...met, won: false, hushed: true })).toBe(false);
 });
 

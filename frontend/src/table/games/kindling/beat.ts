@@ -1,6 +1,7 @@
 /** What each thing that happens inside a move changes on the board there and then (`Kindling.beats` on the server tells them). */
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
+import { inside } from './words';
 
 /** How hard a blow looks and sounds: as much as it does, and the one that ends the match as hard as any. */
 const weight = (n: number, step: Step<KinBoard>): number => (step.board.you.candles && step.board.foe.candles ? n : Math.max(n, 7));
@@ -67,7 +68,7 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
-  return b && { ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
@@ -130,7 +131,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
         if (step.kind === 'take') set.deciding = step.board.deciding; // what was asked is answered
       }
-      return { ...raw, kind: b.kind, set };
+      return { ...raw, kind: b.kind, came: came.length, set };
     }
     case 'lay': {
       if (!id || me.front === id || me.bench.includes(id)) return null; // it was told to come to the front already

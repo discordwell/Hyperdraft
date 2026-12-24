@@ -12,7 +12,7 @@ import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
 import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, useHandled, usePart, useStands } from './Machine';
-import { Crate, Digits, Live, Lock, Papers, Sign } from './signs';
+import { Crate, Digits, Live, Lock, Papers, Sign, says } from './signs';
 import { inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
@@ -263,8 +263,8 @@ export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 148;
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: Math.max(9.5, (phone ? 9.5 : 19) * s) }}>
-      <span ref={bind('zone:foe.hand')} aria-label={`Their hand: ${foe.hand_size}`} data-say={SAID.hand}><Papers n={foe.hand_size} /></span>
-      <span ref={bind('zone:foe.library')} aria-label={`Their deck: ${foe.library}`} data-say={SAID.deck.foe}><Crate n={foe.library} /></span>
+      <span ref={bind('zone:foe.hand')} {...says(`Their hand: ${foe.hand_size}`, SAID.hand)}><Papers n={foe.hand_size} /></span>
+      <span ref={bind('zone:foe.library')} {...says(`Their deck: ${foe.library}`, SAID.deck.foe)}><Crate n={foe.library} /></span>
       {board.active === 'foe' && board.phase !== 'mulligan' && <TheirDial n={paid} />}
     </div>
   );
@@ -289,7 +289,7 @@ function TheirDial({ n }: { n: number }) {
     return () => clearTimeout(timer);
   }, [shown, n]);
   return (
-    <span className="clk-their-dial" aria-label={`Their compute: ${n}`} data-say={SAID.compute.foe} data-spends={spent.length ? '' : undefined}>
+    <span className="clk-their-dial" {...says(`Their compute: ${n}`, SAID.compute.foe)} data-spends={spent.length ? '' : undefined}>
       <Sign kind="dial" n={shown} />
       {spent.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < spent.length - 1} small />)}
     </span>
