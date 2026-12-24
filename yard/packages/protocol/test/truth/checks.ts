@@ -105,6 +105,8 @@ function promises(sentence: string): Expect[] | "none" | null {
     const n = Math.max(Number(m[1]), Number(m[2]));
     return [{ kind: "places", n, limit: n }];
   }
+  // Where the rules or the room let the limit go no further, each says where it comes to.
+  if ((m = /^This turn, your energy \(\d+\) (?:becomes|stays) (\d+) and your spend limit \(\d+\) (?:becomes|stays) (\d+)\.$/.exec(sentence))) return [{ kind: "places", n: Number(m[1]), limit: Number(m[2]) }];
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
   if ((m = /^Gain (\d+)(?: more)? energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Heal (\d+)\.$/.exec(s))) return [{ kind: "heal", n: Number(m[1]) }];
@@ -373,8 +375,7 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
           const own = events.filter((t) => t.op?.op === "changePlaces").map((t) => t.e);
           const energy = own.flatMap((e) => (e.e === "energy" ? [e.after] : [])).at(-1) ?? seen.screen.energy;
           const limit = own.reduce((n, e) => n + (e.e === "spendLimit" ? e.delta : 0), seen.screen.spendLimit);
-          // The limit never goes under what the rules let it.
-          if (energy !== x.n || (limit !== x.limit && limit <= x.limit)) say(`energy ${energy} and a spend limit of ${limit}, shown ${x.n} and ${x.limit}`);
+          if (energy !== x.n || limit !== x.limit) say(`energy ${energy} and a spend limit of ${limit}, shown ${x.n} and ${x.limit}`);
         }
         break;
       }
@@ -528,8 +529,11 @@ export function checkEnemyTurn(on: Instrumented, state: GameState): { checked: b
   return { checked: true, bad };
 }
 
-/** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing. */
-export const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, / };
+/**
+ * What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing, and the Professor,
+ * behind his boys, takes half. An attack's words have his half in them (text/hand.ts); these three are no attacks.
+ */
+export const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, /, the_school_on_cable_street: /^(?:Mop the Floor|Everybody Gets Theirs|Firewater)\+ .* landed / };
 
 // ---------------------------------------------------------------------------
 // 3. The end of a turn with cards spent
