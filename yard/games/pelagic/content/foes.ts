@@ -231,6 +231,15 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(3), light(3)], [heavy(9), light(3)], [light(6), light(4)], [heavy(11, "through"), light(4), light(2)], [light(8), light(5), light(2)], [heavy(13, "through"), light(5), light(3)]],
     frenzy: [[heavy(12), light(7), light(3)]],
     turned: { turns: [[heavy(11, "through"), light(6), light(4)]], frenzy: true } },
+  // What to leave in her hand: he takes the dearest card she has not played, so she plays the dear one now, or keeps one dearer
+  // than the one she cannot do without, or inks what he would have. All he took comes back at half his health and costs
+  // nothing, so that is best done early in a turn of hers, with a trick or a Vent, and not as it ends. He stands alone, and
+  // his strikes are light ones in number: small guards stop them, and small guards are what a hand he robs still has.
+  "boss-1c": { name: "Bull Sea Lion", health: 64,
+    own: { word: "steals", at: 32, says: "Each turn he takes the most expensive card left in your hand." },
+    turns: [[grow(1)], [light(5), light(4)], [heavy(9), light(5)], [light(7), light(5), light(3)], [heavy(12), light(6), light(3)], [light(8), light(6), light(5)], [heavy(14), light(7), light(4)]],
+    frenzy: [[heavy(15), light(8), light(5)]],
+    turned: { turns: [[light(8), light(7), light(6)], [heavy(12), light(7), light(6)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,

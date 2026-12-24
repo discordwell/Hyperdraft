@@ -9,13 +9,15 @@ import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packag
 import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { foeOf, idOf } from "./data.ts";
+import { foeOf, idOf, wholeCost } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
-import { makeRoom, oneThing, tell } from "./queue.ts";
+import { costNow } from "./mana.ts";
+import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
+import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
+import { lies, moveCard } from "./verbs/card.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -640,7 +642,51 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       s.flags[PACK_NOW] = power;
     },
   },
+  steals: {
+    later: (own, at) => `At ${at(own.at)} health he drops them all, and they cost you nothing. Then he frenzies.`,
+    now: (at) => {
+      const turned = at.s.flags[TURNED];
+      return turned === undefined ? null : turned > at.es.enc.turn ? `He takes no more. Next turn he strikes ${nextStrikes(at)}.` : "He takes no more.";
+    },
+    figure: ({ s }) => s.loot?.length ?? 0,
+    begins: (at) => {
+      const { es, s, e } = at;
+      // What he dropped as this turn was ending comes now, when the hand has been counted: none of it is over the limit.
+      if (s.flags[TURNED] !== undefined) return givesBack(es, s);
+      const uid = takesNext(es, s);
+      if (uid === null) return;
+      moveCard(es, s, uid, "floor");
+      (s.loot ??= []).push(uid);
+      tell(es, s, FALL_EV.steals, s.loot.length, { who: { c: uid }, foe: { e: e.uid }, cause: ruleCause("own") });
+    },
+    hurt: ({ es, s, e, own }) => {
+      if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.drops, s.loot?.length ?? 0, { who: { e: e.uid }, cause: ruleCause("own") });
+      if (s.flags[ENDED] !== 1) givesBack(es, s);
+    },
+  },
 };
+/** The card he takes out of her hand: what costs most as it stands now, and of those alike the one held longest. Null for an empty hand. */
+export function takesNext(es: EncSim, s: FallState): number | null {
+  let most: { readonly uid: number; readonly cost: number } | null = null;
+  for (const { uid } of es.enc.piles.hand) {
+    const cost = wholeCost(costNow(es, s, uid));
+    if (most === null || cost > most.cost) most = { uid, cost };
+  }
+  return most?.uid ?? null;
+}
+/** All he took comes back to her hand, and costs nothing until it is cast. */
+function givesBack(es: EncSim, s: FallState): void {
+  for (const uid of s.loot?.splice(0) ?? []) {
+    if (lies(es, uid, s) !== "floor") continue;
+    moveCard(es, s, uid, "hand");
+    cheaper(es, s, uid, { n: ALL_OF_IT, until: null });
+    tell(es, s, FALL_EV.back, 1, { who: { c: uid }, cause: ruleCause("own") });
+  }
+}
+/** More than any card costs. */
+const ALL_OF_IT = 99;
 /**
  * It lets one go for each "each" of damage it has taken, while her floor has room: one that came out onto a full floor would
  * sink another of hers. The rest wait inside.

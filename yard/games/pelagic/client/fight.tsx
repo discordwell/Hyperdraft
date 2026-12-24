@@ -52,6 +52,7 @@ import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
 import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
+import { Loot, TakesIt, thiefOf } from "./loot.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
@@ -418,8 +419,9 @@ function Hunt(props: Props) {
   const ask = { x: askX, y: l.hand.y - 40 - (phone ? 0 : 30), w: phone ? 210 : Math.min(210, l.hand.x + l.hand.w - askX - tap - 12) };
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const terms = useTerms();
+  const takes = board.playing ? null : (thiefOf(board)?.takes ?? null);
   const cards: readonly OneCard[] = [
-    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
+    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
@@ -442,7 +444,7 @@ function Hunt(props: Props) {
     const h = cardOfHand(uid);
     return h === null ? null : faceInHand(h, uid, viewOf(uid));
   };
-  const exhausted = enc.exhausted.length;
+  const exhausted = enc.exhausted.length - fall.loot.length;
   // The kit's pieces that wait for a place: under MATH.
   const corner: CSSProperties = { position: "absolute", left: l.math.x, top: l.math.y + l.math.h + (phone ? -8 : 6), zIndex: 4, ...(phone ? OUTLINED : { ...CHIP, padding: "3px 7px" }) };
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
@@ -477,6 +479,7 @@ function Hunt(props: Props) {
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
+        <Loot board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />

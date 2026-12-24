@@ -52,6 +52,7 @@ function shortRule(own: Own): string {
     case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
     case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
+    case "steals": return own.turned ? "He takes no more" : own.says;
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
     default: return own.says;
   }

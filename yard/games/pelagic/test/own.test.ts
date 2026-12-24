@@ -7,7 +7,9 @@ import { game } from "../content/index.ts";
 import type { Turn } from "../content/foes.ts";
 import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { wholeCost } from "../mechanics/fall/data.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
+import { costNow } from "../mechanics/fall/mana.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
 import { endAhead, fallNarrate, fallView } from "../mechanics/fall/observe.ts";
@@ -818,6 +820,75 @@ describe("Gloves", () => {
     const dead = lines.findIndex((x) => x.includes("is defeated"));
     const bite = lines.filter((x) => x.includes("Gloves") && /Silky/.test(x));
     expect([dead >= 0, lines.slice(dead).filter((x) => x.includes("hits for")), bite.length]).toEqual([true, [], 1]);
+  });
+});
+
+describe("the Bull Sea Lion", () => {
+  /** The card he will take by the plan, by its name. */
+  const takes = (w: Water, text = ""): string | null => {
+    const v = endAhead(w.es, text)!.steals;
+    return v === null ? null : (fallView(w.es, w.s).hand.find((c) => c.card === v.card)?.name ?? "a card nobody has seen");
+  };
+  const has = (w: Water): readonly string[] => fallView(w.es, w.s).loot.map((x) => x.name);
+  const costs = (w: Water): readonly (readonly [string, number])[] => fallView(w.es, w.s).hand.map((c) => [c.name, wholeCost(costNow(w.es, w.s, c.card))]);
+  const half = (w: Water, over = 0): Water => {
+    (w.es.enc.enemies[0]! as { hp: number }).hp = Number(/^At (\d+) health/.exec(own(w).later!)![1]) + over;
+    return w;
+  };
+
+  it("takes the most expensive card she still holds as his turn begins, says which before, and has it with him", () => {
+    const w = new Water({ hunt: "boss-1c", hand: ["nip", "grouper", "sperm-whale", "source-glow"], health: 200 });
+    expect([takes(w), has(w)]).toEqual(["Sperm Whale", []]);
+    // Played, it is not there to be taken: the next one is.
+    w.cast("sperm-whale");
+    expect(takes(w)).toBe("Bosun");
+    const heard = saidAs(w, () => w.end());
+    expect([has(w), heard.filter((x) => /^Bull Sea Lion takes Bosun\b.* out of your hand\.$/.test(x)).length]).toEqual([["Bosun"], 1]);
+  });
+
+  it("of two that cost the same he takes the one she has held longest, a source last of all, and out of an empty hand nothing", () => {
+    const alike = new Water({ hunt: "boss-1c", hand: ["source-glow", "moray", "grouper", "moray"], health: 200 });
+    const [, first] = alike.es.enc.piles.hand.map((h) => h.uid as number);
+    const dear = (k: string): number => costs(alike).find(([name]) => name === k)![1];
+    expect([dear("Moray") >= dear("Bosun"), endAhead(alike.es, "")!.steals]).toEqual([true, { card: first }]);
+    expect(takes(new Water({ hunt: "boss-1c", hand: ["source-glow", "nip"], health: 200 }))).toBe("Nip");
+    expect(takes(new Water({ hunt: "boss-1c", hand: ["source-glow"], health: 200 }))).toMatch(/Glow|Source|Lantern/);
+    expect(takes(new Water({ hunt: "boss-1c", hand: [], health: 200 }))).toBe(null);
+  });
+
+  const eight = Array.from({ length: 8 }, () => "nip");
+  it("at his mark in her turn he drops them all at once: they are in her hand and cost nothing until they are cast, and he takes no more", () => {
+    const w = new Water({ hunt: "boss-1c", hand: ["sperm-whale", "grouper"], deck: [...eight, "eelpout"], health: 200 });
+    w.end().end();
+    expect([has(w), w.hand.filter((k) => k !== "nip")]).toEqual([["Sperm Whale", "Bosun"], []]);
+    half(w, 2).give("eelpout");
+    w.s.fall = 4;
+    const paid = w.cast("eelpout").paid;
+    expect([has(w), costs(w).filter(([k]) => k !== "Nip"), own(w).turned, takes(w)]).toEqual([[], [["Sperm Whale", 0], ["Bosun", 0]], w.es.enc.turn + 1, null]);
+    w.cast("sperm-whale");
+    expect([w.paid - paid, w.floor.length]).toEqual([0, 2]);
+    // It is worth no more to him to be hit again, and what she did not cast costs nothing in the next turn too.
+    w.end([]);
+    expect([own(w).now, costs(w).filter(([k]) => k !== "Nip")]).toEqual(["He takes no more.", [["Bosun", 0]]]);
+  });
+
+  it("what he drops as her turn ends is not over the limit of her hand, and none of it is spent", () => {
+    const w = new Water({ hunt: "boss-1c", hand: ["sperm-whale", "grouper"], deck: [...eight, ...eight], health: 200, floor: ["krill"] });
+    w.end().end();
+    while (w.hand.length < 8) w.give("nip");
+    half(w, 1);
+    w.end([["krill", "s"]]);
+    expect([w.spent, w.hand.filter((k) => ["grouper", "sperm-whale"].includes(k))]).toEqual([[], ["grouper", "sperm-whale"]]);
+  });
+
+  it("the orders that turn him say so before the turn ends, with how hard he strikes in the next", () => {
+    const w = half(new Water({ hunt: "boss-1c", floor: ["krill"], health: 200 }), 1);
+    const orders = `${w.follower("krill").id}:s`;
+    const said = endAhead(w.es, orders)!;
+    expect([said.steals, endAhead(w.es, "")!.own!.turned]).toEqual([null, null]);
+    w.take({ t: "endTurn", payload: orders });
+    const [first, second, third] = comes(w);
+    expect(said.own!.now).toBe(`He takes no more. Next turn he strikes for ${first}, ${second} and ${third}.`);
   });
 });
 
