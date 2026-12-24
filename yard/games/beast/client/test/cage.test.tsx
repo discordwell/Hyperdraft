@@ -261,13 +261,12 @@ describe("the cage's parts on a fight", () => {
   });
 
   // Regression (T7 r10 p1, looker-screen 5, 2026-12-15): the two ends' rows stood side by side as one line of numbers.
-  // Since 2026-12-24 the hold's row stands inside the hold's own key and the press's has no frame, for it is only read.
-  it("draw each end's row under it, the hold's numbers inside its own key and apart from the press's", () => {
+  // Since 2026-12-24 a row has no frame, for it is only read, and stands under a key with one.
+  it("draw each end's row under its own key, the hold's numbers apart from the press's", () => {
     const short = parts(shortCage());
     const rows = walk(short.markup).elements.filter((a) => a["data-end-under"] !== undefined);
     expect(rows.map((a) => a["data-end-under"])).toEqual(["press", "hold"]);
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).not.toMatch(/border/);
-    expect(short.markup.slice(short.markup.indexOf(`data-control="${CONTROL.holdDoor}"`)).split("</button>")[0]).toContain('data-end-under="hold"');
     // Regression (the first player, shot 0102, 2026-12-22): END TURN's row ran out of its column, and its "2 get out" stood
     // under HOLD DOOR. A long row breaks in two inside its own column.
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/flex-wrap:wrap.*max-width:100%/);

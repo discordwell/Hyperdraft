@@ -302,7 +302,6 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   const stands: CSSProperties = { position: "absolute", left: whole ? props.at.beside : props.at.x, top: props.at.y, transform: whole ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
     <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...(props.bed ? { ...SLIP, padding: phone ? "3px 2px 2px" : "5px 4px 3px" } : {}), ...stands, ...arrivedStyle(arrived || stood.current), fontSize: signFont(phone, props.bed) }}>
-      {props.bed && <Strip small={phone} />}
       {props.bed ? (
         <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: phone ? 3 : whole ? 3 : 7, padding: whole ? 0 : phone ? 1 : "2px 6px", ...inkOf(now) }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: signGap(phone) }}>
@@ -313,6 +312,7 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
       ) : (
         price
       )}
+      {props.bed && <Strip small={phone} />}
     </div>
   );
 }

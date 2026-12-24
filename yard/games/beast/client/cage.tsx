@@ -1190,8 +1190,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.hits.bars > 0 || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
 
 /**
- * What an end does, under its control: the hold's in the hold's own key, the press's under END TURN with no frame, for it
- * is read, so the two ends' rows read as two and never as one line.
+ * What an end does, under its own key and in that key's column, with no frame, for it is read.
  * Regression (T7 r10 p1, looker-screen 5, 2026-12-15): under HOLD DOOR and END TURN the rows stood side by side as
  * "✚−12 ✷4+? ▥1 ✷10+?", and which numbers were whose was not plain.
  *
