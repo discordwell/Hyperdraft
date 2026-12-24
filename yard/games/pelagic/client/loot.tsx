@@ -10,7 +10,8 @@ import type { Fate } from "./board/fate.ts";
 import type { Measure } from "./board/measure.ts";
 import { hunterSize } from "./board/stand.ts";
 import { printedFaceOf } from "./cards.tsx";
-import { ZONE } from "./shape.tsx";
+import type { Model } from "./shape.tsx";
+import { ZONE, mechOf, pageObs } from "./shape.tsx";
 
 type Thief = Extract<Fate, { readonly word: "steals" }>;
 /** What he has and takes, of a hunter that takes cards; null for any other. */
@@ -31,18 +32,25 @@ export function lootAt(b: Board, u: Measure, stage: Rect, n: number): readonly (
   });
 }
 
+/** What he has at the moment the page shows: while a turn plays, a card is with him from when it has come until it goes. */
+export function lootNow(m: Pick<Model, "obs" | "shown" | "view">): readonly LootView[] {
+  const known = new Map([pageObs(m), m.obs].flatMap((o) => (o === null ? [] : (mechOf(o)?.fall.loot ?? []))).map((x) => [x.card, x] as const));
+  const lie = m.view?.encounter?.exhausted;
+  return [...known.values()].filter((x) => lie === undefined || lie.some((uid) => (uid as number) === x.card));
+}
+
 /** The cards he has. By a plan that brings him to his mark they lean to her, lit: they are hers again. */
-export function Loot(props: { readonly board: Board; readonly u: Measure; readonly stage: Rect }) {
-  const { board, u, stage } = props;
+export function Loot(props: { readonly loot: readonly LootView[]; readonly board: Board; readonly u: Measure; readonly stage: Rect }) {
+  const { loot, board, u, stage } = props;
   const thief = thiefOf(board);
   if (thief === null) return null;
-  const at = lootAt(board, u, stage, Math.max(1, thief.loot.length));
+  const at = lootAt(board, u, stage, Math.max(1, loot.length));
   const [first, last] = [at[0]!, at.at(-1)!];
   return (
-    <div data-region="loot" data-drops={thief.drops ? "" : undefined} role="group" aria-label={thief.loot.length === 0 ? "He has none of your cards" : `He has ${thief.loot.map((x) => x.name).join(", ")}`}>
+    <div data-region="loot" data-drops={thief.drops ? "" : undefined} role="group" aria-label={loot.length === 0 ? "He has none of your cards" : `He has ${loot.map((x) => x.name).join(", ")}`}>
       {/* Where a card goes to that he takes, before he has any. */}
       <span data-zone={ZONE.loot} aria-hidden="true" style={{ position: "absolute", left: first.x, top: first.y, width: last.x + last.w - first.x, height: first.h, pointerEvents: "none" }} />
-      {thief.loot.map((x, i) => <Taken key={x.card} card={x} at={at[i]!} drops={thief.drops} />)}
+      {loot.map((x, i) => <Taken key={x.card} card={x} at={at[i]!} drops={thief.drops} />)}
     </div>
   );
 }

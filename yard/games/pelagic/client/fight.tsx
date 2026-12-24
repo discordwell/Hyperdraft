@@ -52,7 +52,7 @@ import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
 import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
-import { Loot, TakesIt, thiefOf } from "./loot.tsx";
+import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
@@ -479,7 +479,7 @@ function Hunt(props: Props) {
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
-        <Loot board={board} u={u} stage={l.stage} />
+        <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
