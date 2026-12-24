@@ -1,13 +1,14 @@
 // "Why did I lose?" on our own fights (packages/lookback; client/lookback/). A blunder is planted here as the test runs, on
-// the cards and hunters as they are: the strong player's line through a small fight, with one follower of one turn left
-// waiting where it had guarded, taken where that alone turns a fight won from every shuffle into one lost from every
-// shuffle. So a change of the game's numbers moves the plant, and the test holds.
+// the cards and hunters as they are: in the strong player's own line through a small fight one follower is left waiting
+// that had guarded, which kills her that turn, and which nothing small but another order to that follower would have
+// saved her from. So a change of the game's numbers moves the plant, and the test holds.
 
 import { describe, expect, it } from "vitest";
-import type { Rules, Turn } from "../../../../packages/lookback/src/fight.ts";
+import type { Rules } from "../../../../packages/lookback/src/fight.ts";
 import { keysOf, markOf, startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
+import { everyChange, lookAt, sizeOf } from "../../../../packages/lookback/src/changes.ts";
 import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
-import { ownTurn, playFrom } from "../../../../packages/lookback/src/play.ts";
+import { ownTurn } from "../../../../packages/lookback/src/play.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import type { FightKept } from "../../../../packages/shell/src/lookback/kept.ts";
 import { statesOf } from "../../../../packages/shell/src/lookback/kept.ts";
@@ -20,7 +21,6 @@ import { followerName } from "../../mechanics/fall/payload.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { fightStart } from "../../players/record.ts";
 import client from "../index.tsx";
-import type { LookShape } from "../lookback/turns.ts";
 import { END, rules } from "../lookback/turns.ts";
 import { words } from "../lookback/words.ts";
 import type { PgState, Shape } from "../shape.tsx";
@@ -66,13 +66,11 @@ function lineOf(from: PgState): readonly (Line & { readonly from: PgState })[] {
   return turns;
 }
 
-const wins = (t: Turn<LookShape>, keys: readonly ActionKey[]): number => [0, 1, 2, 3].filter((k) => playFrom(rules, startOf(t), keys, k).won).length;
-
-type Planted = { readonly fight: FightKept<Shape>; readonly turn: Turn<LookShape>; readonly guard: ActionKey; readonly name: string };
-/** A lost fight in which one follower waited that should have guarded. */
+type Planted = { readonly fight: FightKept<Shape>; readonly turn: number; readonly follower: number; readonly name: string };
+/** A fight lost by one follower that waited and should have guarded. */
 function planted(): Planted {
   for (const fight of ["a1-mackerel", "a1-tiger", "a1-gannets", "a1-barracudinas", "a1-first-fangs", "a1-first-threads"])
-    for (const hp of [8, 12, 16, 22, 30]) {
+    for (const hp of [8, 12, 16, 22]) {
       const base = made(fight, hp), good = lineOf(base);
       if (isLost(good.at(-1)!.end)) continue;
       for (const [i, t] of good.entries())
@@ -80,12 +78,11 @@ function planted(): Planted {
           const k = readKey(guard);
           if (k?.t !== "order" || k.order.kind !== "g") continue;
           const did = t.keys.slice(0, -1).filter((_, at) => at !== j), on = did.reduce(step, t.from), end = engine.observe(on).turn!.end.key;
-          const after = step(on, end), rest = isLost(after) ? [] : lineOf(after);
-          if (rest.length === 0 || !isLost(rest.at(-1)!.end)) continue;
-          const lost = kept(base, [...good.slice(0, i).flatMap((x) => x.keys), ...did, end, ...rest.flatMap((x) => x.keys)]), turn = turnsOf(rules, rules.page!.from(lost))![i]!;
-          if (wins(turn, []) < 4 || wins(turn, keysOf(turn)) > 0) continue;
-          const es = quiet(on.inner);
-          return { fight: lost, turn, guard, name: followerName(game, fallOf(es)!.followers.find((f) => f.id === k.follower)!) };
+          if (!isLost(step(on, end))) continue;
+          const lost = kept(base, [...good.slice(0, i).flatMap((x) => x.keys), ...did, end]), { n, parts } = turnsOf(rules, rules.page!.from(lost))!.at(-1)!;
+          const saves = parts.length > 1 ? [] : everyChange(rules, parts[0]!, 0).filter((c) => sizeOf(c) <= 2 && lookAt(rules, parts[0]!, c.keys, 2).lives === 2);
+          if (saves.length === 0 || saves.some((c) => c.now[0]?.key.startsWith(`order:${k.follower}:`) !== true)) continue;
+          return { fight: lost, turn: n, follower: k.follower, name: followerName(game, fallOf(quiet(on.inner))!.followers.find((f) => f.id === k.follower)!) };
         }
     }
   throw new Error("no fight here is lost by one follower that waits: the plant needs other fights");
@@ -95,13 +92,13 @@ describe("a lost fight looked back at", () => {
   it("names the turn and the follower of a planted blunder, and shows both ways on the page", async () => {
     const p = planted(), t = await told(p.fight);
     expect(t.end).toBe("found");
-    expect(t.lines[0]).toBe(`Turn ${p.turn.n}. You let ${p.name} wait.`);
-    expect(t.lines[1]).toMatch(/^(Had you sent|It would have been better to send) it to guard against /);
+    expect(t.lines[0]!.toLowerCase()).toMatch(new RegExp(`^turn ${p.turn}\\. you let (a |one )?${p.name.toLowerCase()} wait\\.$`));
+    expect(t.lines[1]).toMatch(/^Had you sent it to .*guard against .* instead, you would have lived through that turn\.$/);
     const { state, ways } = t.show!;
     const [his, other] = ways.map((w) => w.keys.reduce((s, key) => step(s, key as ActionKey), state as PgState));
-    expect(his!.inner.run.hp).toBe(turnsOf(rules, rules.page!.from(p.fight))!.find((x) => x.n === p.turn.n)!.after.inner.run.hp);
-    expect(other!.inner.run.hp).toBeGreaterThan(his!.inner.run.hp);
-    expect(ways[1]!.keys).toContain(p.guard);
+    expect(his!.inner.run.hp).toBe(0);
+    expect(other!.inner.run.hp).toBeGreaterThan(0);
+    expect(ways[1]!.keys.some((key) => key.startsWith(`order:${p.follower}:`))).toBe(true);
   });
 
   it("says so where the fight was lost when it began", async () => {
