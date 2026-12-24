@@ -66,7 +66,7 @@ describe("a card taken of those a fight gave", () => {
   });
 
   it("has the turn to the lockers heard as the page goes, not at the press", () => {
-    const at = (obs: BeastObs, shown: BeastObs) => ({ obs, shown }) as Model;
+    const at = (obs: BeastObs, shown: BeastObs) => ({ obs, shown, shell: {} }) as Model;
     const lockers = { screen: { view: "reward", choice: { choice: "relic" } } } as unknown as BeastObs;
     expect(audio.model!(at(was, was), at(lockers, was))).toBeNull();
     expect(audio.model!(at(lockers, was), at(lockers, lockers))).toEqual({ sound: "turn.swing" });

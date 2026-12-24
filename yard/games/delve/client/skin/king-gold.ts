@@ -7,8 +7,8 @@
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "../gold-moves.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
-import { at, both, burst, clamp, fall, goes, onWay, out, part, put, sprite, still, type Body, type Doing, type Hall, type Stands, type Way } from "./boss.ts";
-import { plain, tallOf } from "./cast.ts";
+import { at, both, burst, clamp, corner, fall, goes, laid, onWay, out, part, put, sprite, still, type Body, type Doing, type Hall, type Laid, type Stands, type Way } from "./boss.ts";
+import { modelOf, plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { COMES_OFF, GILT, LOOSE, fieldAt, loose, type Loose } from "./gilded.ts";
 import { King } from "./king.ts";
@@ -41,6 +41,16 @@ const pictures = cached(160, key => {
   const [what, degrees, lies, k] = key.split(":"), m = new Model();
   loose(m, LOOSE[Number(what)]!, Number(degrees), lies === "1");
   return sprite(m, Number(k));
+});
+/** Where each lies of what is left of his gold about him in the end, in cells right of the middle of his feet and toward us, the furthest from us first. */
+const HEAP: readonly (readonly [Loose, number, number])[] = [
+  ["plate", -30, -.6], ["tile", 6, -.5], ["plate", 22, -.7], ["ring", -8, -.3], ["dish", -25, .1], ["dish", 25, .1], ["tile", -14, .15], ["plate", 36, .25], ["plate", -36, .3], ["ring", 14, .3], ["breast", 24, .55], ["tile", -20, .55], ["coin", 39, .6], ["crown", -31, .75], ["plate", 11, .8], ["tile", 46, .8], ["coin", -45, .8], ["ring", -11, .9], ["coin", -18, 1], ["tile", 30, 1], ["coin", 4, 1],
+];
+/** As his fall leaves him, for the pictures of a run (cut.ts), `k` cells to one of his own: an old man in his shirt who sits among all of it, bareheaded. */
+export const undone = cached(4, key => {
+  const k = Number(key), art = "enemy/delve_kinggold", foot = corner(art, k);
+  const beside = ([what, x, near]: (typeof HEAP)[number]): Laid => { const m = new Model(); loose(m, what, 0, true); return { ...m.stand(false, k), u: Math.round(x*k), v: Math.round((1-near*6)*k) }; };
+  return laid([...HEAP.filter(([,, near]) => near < .5).map(beside), { ...modelOf(`${art}+gold0bare`, "idle", poseAt(SITS, 1, 0, STILL)).stand(false, k), u: foot.x, v: foot.up }, ...HEAP.filter(([,, near]) => near >= .5).map(beside)]).raster;
 });
 const show = (v: View, what: Loose, degrees: number, lies: boolean, k: number, x: number, y: number) =>
   put(v, pictures([LOOSE.indexOf(what), lies ? 0 : ((Math.round(degrees/15)*15)%360+360)%360, lies ? 1 : 0, k].join(":")), x, y);

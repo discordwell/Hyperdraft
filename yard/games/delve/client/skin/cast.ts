@@ -5,8 +5,9 @@ import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
 import { kingsHead } from "./kings-head.ts";
-import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
+import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { gilded } from "./gilded.ts";
+import { poseAt } from "./motions.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
 import { asleep, badger } from "./badger.ts";
@@ -75,7 +76,7 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "geode", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
@@ -863,9 +864,17 @@ export function modelOf(key: string, pose: string, blow?: Blow) {
   return m;
 }
 
+/** The Geode in a picture that does not move, each a moment of what it does on the stage (foes.ts): rocked back with its lid wide, on her with it shut, struck, and on its way home. */
+const STOPS: Readonly<Record<string, readonly [blow: BlowName, at: number]>> = { attack: ["snap", .34], contact: ["snap", .5], hit: ["rock", .14], recover: ["snap", .76] };
+/** A figure as its pictures have it, where the stage does not move it itself. */
+function pictured(key: string, pose: string) {
+  const stop = nameOf(key) === "geode" ? STOPS[pose] : undefined;
+  return modelOf(key, pose, stop === undefined ? undefined : poseAt(BLOW[stop[0]], stop[1], 0, STILL));
+}
+
 const projection = cached(64, name => {
   const [key, pose] = name.split(":");
-  return modelOf(key!, pose!).project(key === "hero");
+  return pictured(key!, pose!).project(key === "hero");
 });
 export const figure = (key: string, pose = "idle") => projection(`${key}:${pose}`);
 /** How many cells a figure stands: every pose of it, and all it does, is drawn at the size this gives. */
@@ -879,6 +888,6 @@ export function figureAspect(key: string) {
 // of whole cells, then sample the skin in that grid. Never stretch a pose.
 const fitted = cached(120, name => {
   const [key, pose, height] = name.split(":");
-  return modelOf(key!, pose!).project(key === "hero", Number(height)/tallOf(key!));
+  return pictured(key!, pose!).project(key === "hero", Number(height)/tallOf(key!));
 });
 export const onGrid = (key: string, pose: string, cells: number) => fitted(`${key}:${pose}:${cells}`);

@@ -25,7 +25,9 @@ import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
+import { FALL as ADDER_FALL } from "./skin/adder-falls.ts";
 import { DIGS as BADGER_DIGS, FALL as BADGER_FALL } from "./skin/badger-falls.ts";
+import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
@@ -160,8 +162,22 @@ const BADGER_FALLS: readonly Ask[] = [
   ...BADGER_DIGS.map((after, n) => ask("move.dig", { after, rate: 1.05 - 0.16 * n, gain: -5 - 3 * n })),
   ask("move.pebble", { after: BADGER_FALL.last + 90, rate: 0.8, gain: -2 }),
 ];
+/**
+ * The Adder's, as skin/adder-falls.ts draws it: the blow that ends it and its hiss as its head goes back, the head on the
+ * ground twice, its neck as it slides round before it, and one long breath out as it lies still.
+ */
+const ADDER_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { rate: 2, gain: 2 }),
+  ask("foe.fall", { after: ADDER_FALL.lands, rate: 0.8 }), ask("blow.deep", { after: ADDER_FALL.lands, rate: 0.75 }), ask("foe.fall", { after: ADDER_FALL.again, rate: 1, gain: -8 }),
+  ask("move.drag", { after: ADDER_FALL.again + 40, rate: 1.4, gain: -7 }), ask("wind.breath", { after: ADDER_FALL.slack + 60, rate: 1.2, gain: -8 }),
+];
+/** The Gas Toad's, as skin/toad-falls.ts draws it: the blow that ends it, all of its gas out of it in one long breath, its skin on the ground, and the last of its breath. */
+const TOAD_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { after: TOAD_FALL.full, rate: 0.5, gain: 4 }), ask("wind.breath", { after: TOAD_FALL.full + 420, rate: 0.7, gain: 1 }),
+  ask("foe.fall", { after: TOAD_FALL.flat - 60, rate: 1.4, gain: -5 }), ask("wind.breath", { after: TOAD_FALL.last[0], rate: 1.5, gain: -7 }),
+];
 /** The bosses whose fall is heard as their own, by their content ids. */
-const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_badger: BADGER_FALLS };
+const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS };
 
 /** Gold on gold as it flies up to him, each piece a little higher than the last. */
 const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));

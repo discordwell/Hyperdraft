@@ -243,4 +243,23 @@ describe("UNDO at a stop", () => {
         expect(stands(), at).toEqual({ stones: idle, live: difficulty === "regular", hidden: false });
       }
   });
+
+  // Regression (a look at the built copy, 2026-12-24): the way back said "Where you were" and nothing else, however far it
+  // went, for the shell looked for the page's name beside the chassis's observation, which this game's holds as `inner`.
+  it("names every page it leads to: a fight by its foe, a stop by what stands there", () => {
+    const said = new Set<string>();
+    for (const run of [1, 2]) {
+      let state = engine.newRun({ seed: run, difficulty: "regular", variant: null }, engine.profiles.fresh);
+      const stood: ReturnType<typeof stoodAt>[] = [];
+      let x = run;
+      for (let i = 0; i < 160 && state.inner.screen.screen !== "over"; i++) {
+        const o = engine.observe(state), legal = engine.legal(o);
+        stood.push(stoodAt(client, o));
+        state = state.inner.screen.screen === "encounter" ? won(state) : (engine.step(state, legal[(x = (x * 48271) % 2147483647) % legal.length]!.key) as { state: DelveState }).state;
+      }
+      expect(stood.filter((s) => s === null)).toEqual([]);
+      for (const line of linesOf(stood, stood.length - 1)) said.add(line.says);
+    }
+    for (const line of ["The Badger: from its start", "The reward: before you chose", "The rest: before you chose", "The shop: before you bought anything"]) expect([...said]).toContain(line);
+  });
 });

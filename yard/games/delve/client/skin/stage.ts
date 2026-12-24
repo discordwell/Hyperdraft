@@ -25,10 +25,12 @@ import { King } from "./king.ts";
 import { KingGold } from "./king-gold.ts";
 import { KingHouse } from "./king-house.ts";
 import { HOUSE_COMES } from "../house-moves.ts";
+import { Adder } from "./adder-falls.ts";
 import { Badger } from "./badger-falls.ts";
 import { Mason } from "./mason.ts";
 import { poseAt } from "./motions.ts";
 import { bossComes, endMusic } from "./quiet.ts";
+import { Toad } from "./toad-falls.ts";
 import { Tor } from "./tor.ts";
 import { Geode } from "./geode-room.ts";
 import { fallingAt, lastPieces, overAt, type Her, type Last } from "./last.ts";
@@ -46,7 +48,7 @@ import { Model, cached, type Raster } from "./voxels.ts";
 import { REST, wren, type Body, type Hands } from "./wren.ts";
 
 /** Each boss's own things (boss.ts). */
-const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), badger: () => new Badger(), maren: () => new Mason(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold(), geode: () => new Geode() };
+const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), adder: () => new Adder(), badger: () => new Badger(), maren: () => new Mason(), toad: () => new Toad(), geode: () => new Geode(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
