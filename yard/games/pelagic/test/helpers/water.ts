@@ -244,13 +244,16 @@ export class Water {
     this.take({ t: "mech", id: FALL, payload: `rise:f${this.follower(k).id}` });
     return this;
   }
-  /** Inks with cards of the hand; one of no colour is said with the colour picked: "nip:h". */
+  /** Inks with cards of the hand; one of no colour is said with the colour picked, "nip:h", and one whose ghost takes a place with whose, "krill@fry". */
   ink(...cards: readonly string[]): this {
+    const places: string[] = [];
     const parts = cards.map((c) => {
-      const [k = "", colour = ""] = c.split(":");
+      const [what = "", ...on] = c.split("@");
+      places.push(...on.map((k) => `f${this.follower(k).id}`));
+      const [k = "", colour = ""] = what.split(":");
       return `c${this.cardIn(this.es.enc.piles.hand, k)}${colour}`;
     });
-    this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}` });
+    this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}${places.length === 0 ? "" : `;in=${places.join(".")}`}` });
     return this;
   }
   /** Answers a look: this one is taken. */

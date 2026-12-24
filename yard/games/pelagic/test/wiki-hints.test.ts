@@ -749,10 +749,9 @@ const GONE_WRONG: Readonly<Record<Exclude<keyof typeof MISTAKES, "orders">, () =
   },
   floor: () => {
     const at: Given = { floor: ["krill", "wreckfish", "rockfish", "ghost", "grouper", "goatfish"], hand: ["sea-lily", "sixgill-shark"] };
-    const w = on(at).cast("sea-lily");
+    expect(() => on(at).cast("sea-lily")).toThrow(/refused/);
+    const w = on(at).cast("sea-lily", { on: "ghost" });
     expect([w.floor.length, w.floor.some((x) => x.startsWith("ghost"))]).toEqual([6, false]);
-    w.cast("sixgill-shark");
-    expect([w.floor.length, w.floor.some((x) => x.startsWith("krill"))]).toEqual([6, false]);
     const chosen = on({ ...at, floor: ["krill", "wreckfish", "rockfish", "sea-lily", "grouper", "goatfish"], hand: ["sixgill-shark"] }).cast("sixgill-shark", { on: "rockfish" });
     expect([chosen.floor.some((x) => x.startsWith("rockfish")), chosen.floor.some((x) => x.startsWith("krill"))]).toEqual([false, true]);
   },

@@ -488,8 +488,8 @@ describe("the Hairy Crab's Wavers", () => {
 describe("The One That Hasn't Eaten", () => {
   const said = (w: Water): number => Number(/\d+/.exec(own(w).says));
   it("gets the health it says for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
-    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "goatfish"], hand: ["krill", "krill", "krill", "krill"] });
-    for (let i = 0; i < 4; i++) w.cast("krill");
+    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "goatfish"], hand: ["krill", "krill", "krill"] });
+    w.cast("krill").cast("krill").cast("krill", { on: "krill" });
     w.es.enc.enemies[0]!.hp -= 20;
     expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
     const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["goatfish", "g>h2"]]));
