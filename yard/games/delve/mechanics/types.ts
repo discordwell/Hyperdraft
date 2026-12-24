@@ -297,6 +297,8 @@ export type PoolOp =
   | { readonly op: "rebuild"; readonly n: Whole }
   /** From left to right, each wall standing after the first gains the health of the wall before it as it stands then, and `size` (Wall on Wall). */
   | { readonly op: "stagger"; readonly size: Size }
+  /** 2026-12-24: until her next turn a hit on a wall gives it `n` times the health it would have taken from it, and takes none (Is That All?). Two add up. */
+  | { readonly op: "packWalls"; readonly n: Whole }
   // ---- lights (family `lights`, part P-lamplight: S35, S39's reveal) ----
   /** S35: the card there strikes every foe with each hit it makes (Cast the Light). */
   | { readonly op: "spread"; readonly at: Where }
@@ -327,6 +329,8 @@ export type PoolOp =
   | { readonly op: "digMore"; readonly d: number }
   /** 2026-12-24: read from the hand, where its card stays (`CourseCardData.unlaid`): a card that digs does its own ops too, `n` times, so its hit lands beside its ore (Elbow Grease). Copies add. */
   | { readonly op: "digHits"; readonly n: Whole }
+  /** 2026-12-24: the ore dug and shaken loose this fight, less what went up in a blast, lies in the seam again and is won no more (`CourseState.putBack`), and Wren gains Guard of `size` for each (Put It Back). */
+  | { readonly op: "putBack"; readonly size: Size }
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
   | { readonly op: "again"; readonly up?: Whole }
@@ -374,6 +378,8 @@ export type PoolOp =
   | { readonly op: "lastJob"; readonly n: Whole }
   /** 2026-12-24: where the cards just left and just right of it are one card, whatever their tiers, both fire `n` times more, once a Work (Both Hands). */
   | { readonly op: "pair"; readonly n: Whole }
+  /** 2026-12-24: until her next turn no hit reaches her, and each foe is hit for `size` the first time it is stopped so; once the Work is done, the block it lies on is gone for the fight (Burn That Bridge). */
+  | { readonly op: "burnBlock"; readonly size: Size }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
@@ -605,6 +611,8 @@ export type CourseState = {
   extra?: number;
   /** 2026-12-22 (Burst the Vein): the ore dug this fight that went up in its blast (ops/dig.ts `burnOre`): paid no more. Absent: none. */
   burnt?: number;
+  /** 2026-12-24 (Put It Back): the ore dug this fight that she put back in the seam (ops/dig.ts `putBack`): paid no more, unless it is dug again. Absent: none. */
+  putBack?: number;
   /**
    * 2026-12-22: the foes that have fallen this fight, what a light with `fallen` counts (Glowworm Jar). The Work adds each
    * as it falls, and the course sets it to the fight's own list where a foe falls outside one. Absent: none.
@@ -622,6 +630,8 @@ export type CourseState = {
   foes?: { [uid: string]: FoeState };
   /** 2026-12-22: the blocks a fallen Hall Miner gave back, which join the course as Wren's next turn starts (course/foes/holds.ts). Absent: none. */
   back?: number;
+  /** 2026-12-24 (Burn That Bridge): how many blocks have burnt this fight; her draw counts them still (course/foes/holds.ts `drawLength`). Absent: none. */
+  burntBlocks?: number;
   /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
   stones?: { [block: string]: number };
   /** The walls that are pieces of the King's house (course/foes/kinghouse.ts), by their uids: which piece each is, from 0. One that breaks or is thrown down is gone. Absent: none. */
@@ -860,12 +870,12 @@ export type FoesInWork = {
 export type StoodFoe = { readonly uid: number; readonly enemy: string; readonly hp: number };
 
 /** A foe's hit on the course, told after the hit: each wall it struck, nearest the foes first. */
-export type CourseDue = { readonly walls: readonly WallStruck[] };
+export type CourseDue = { readonly walls: readonly WallStruck[]; /** It fell into the gap of a burnt block, and struck nothing (Burn That Bridge). */ readonly fell?: true };
 
 /**
  * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
- * (`bites`, Shale Wall's), whether it sends the foe to the end of the line (`turns`, Swinging Gate's), and what it did at
- * no health ("broke": to the discard pile).
+ * (`bites`, Shale Wall's), whether it sends the foe to the end of the line (`turns`, Swinging Gate's), what it did at no
+ * health ("broke": to the discard pile), and what it gained in the place of losing what it took (Is That All?).
  */
 export type WallStruck = {
   readonly uid: number;
@@ -876,6 +886,7 @@ export type WallStruck = {
   readonly bites: { readonly status: StatusWord; readonly n: number } | null;
   readonly turns?: true;
   readonly fell: "flat" | "broke" | null;
+  readonly gains: number;
 };
 
 /**
@@ -961,6 +972,8 @@ export type HandCard = {
   readonly digs: number;
   /** It goes on a thing that stands and on no free block (`CourseCardData.on`). Absent: on free blocks. */
   readonly on?: "standing";
+  /** The block it lies on is gone for the fight after this turn (the op `burnBlock`). Absent: it is not. */
+  readonly burns?: true;
 };
 
 /** What the row's rules read (row.ts): the course's blocks and the hand. Built from the state by the course module. */
@@ -1203,6 +1216,7 @@ export const COURSE_EVENTS = {
   barred: "a door is braced: who the noise woke comes in a turn later (n: 1)",
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
+  putBack: "ore dug this fight lies in the seam again, and is paid no more (n: the ore; about: the card and its block)",
   thawed: "frozen blocks thawed (n: how many)",
   sanded: "blocks were sanded for next turn (n: how many)",
   gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",
@@ -1216,6 +1230,8 @@ export const COURSE_EVENTS = {
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
+  bridged: "a foe's hit fell into the gap of a burnt block, and struck neither Wren nor a wall (n: what it was for; about: the foe, the card that burnt the block, and the block)",
+  gone: "a burnt block is gone, and the course has closed up over it (n: 1; about: the card that burnt it, and the block it was)",
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",

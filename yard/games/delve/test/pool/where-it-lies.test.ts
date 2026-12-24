@@ -230,6 +230,29 @@ describe("Every Weak Spot", () => {
   });
 });
 
+describe("beside Is That All?, Put It Back and Burn That Bridge", () => {
+  const THREE: Fight = { on: "fx_three", standing: [["hurdle", 0, { health: 100 }]] };
+  const line = (s: GameState): number[] => read(s).enc.enemies.map((e) => e.uid as number);
+  it("right of a Hunker Down none of them does what it is for: the bridge stays, the ore stays hers, a wall loses what a hit takes", () => {
+    const bridge = press([["digin", 1], ["bridge", 2]], THREE), plain = press([["digin", 1], ["pick", 2]], THREE);
+    expect([bridge.guard, courseIn(bridge.next).len, bridge.lost, bridge.back]).toEqual([M(1), 8, plain.lost, plain.back]);
+    const all = press([["digin", 1], ["isthatall", 2]], THREE);
+    expect([all.then(0), all.guard]).toEqual([plain.then(0), M(1)]);
+    const ore = press([["digin", 1], ["putback", 2]], { ...THREE, before: (_, c) => void Object.assign(c, { dug: 2, seam: { ...c.seam, ore: 2 } }) });
+    expect([ore.guard, ore.events("putBack"), read(ore.next).enc.piles.exhausted]).toEqual([M(1), [], []]);
+  });
+  it("a Swinging Gate that a hit makes higher sends the foe back too, and a hit that falls into the gap sends nobody", () => {
+    const b = press([["isthatall", 1]], THREE), gap = press([["bridge", 1]], THREE);
+    expect(b.then(0)!).toBeGreaterThan(b.health(0)!);
+    expect([line(b.next)[0], b.events("sentBack")]).toEqual([line(b.worked)[2], [1, 1]]);
+    expect([line(gap.next), gap.events("sentBack")]).toEqual([line(gap.worked), []]);
+  });
+  it("right of a Drop Your Guard the Guard of a Put It Back hits the front foe", () => {
+    const b = press([["counterweight", 0], ["putback", 1]], { before: (_, c) => void Object.assign(c, { dug: 2, seam: { ...c.seam, ore: 2 } }) });
+    expect([b.guard, b.hurt[0]]).toEqual([0, 2 * M(1)]);
+  });
+});
+
 it("a fight saved with one of them standing goes on by the new rule", () => {
   // Counting Stones of before had counted three cards (`Built.n`), and that number gives nothing now.
   const b = press([["brace", 1], ["brace", 3]], { standing: [["counting", 0, { n: 3 }]] });

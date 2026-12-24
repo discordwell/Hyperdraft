@@ -28,17 +28,18 @@ import { isLight, isLit, isWall, lightsLit, lightsOf, onCourse } from "./ops/cou
 import { canDig, digsOf } from "./ops/dig.ts";
 import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
+import { gapsOf } from "./ops/marks.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
-import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
+import { blocksBack, closeGaps, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeNow, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperMore, temperStep, temperTiers } from "./standing.ts";
-import { strikeWall, strikeWalls, tellWalls } from "./struck.ts";
+import { strikeWall, strikeWalls, tellGap, tellWalls } from "./struck.ts";
 import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
@@ -188,11 +189,16 @@ function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly
  * Ask 1 (2.11): Guard takes the hit before the walls, unless `wallsFirst` is on, whoever strikes and wherever he stands
  * (2026-12-24, as asked: until then a hit out of the meadow's dark passed it, against what
  * the word Guard is explained with). A snap passes every wall (rule course.snaps). Of a blow with the word `behind` a part comes from
- * behind her (behind.ts): Guard meets that part first, since no wall does.
+ * behind her (behind.ts): Guard meets that part first, since no wall does. Before all of these, whatever hits her and
+ * wherever it comes from: a block she has burnt this turn (Burn That Bridge) stops it whole, and it is no hit any more.
  */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const c = st(s);
   delete c.due;
+  if (gapsOf(c).length > 0) {
+    c.due = { walls: [], fell: true };
+    return { pass: 0, block: false, amount: 0 };
+  }
   if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
   if (c.below === true) return { pass: hit.amount, block: false };
   const t = courseTuning(es.game);
@@ -226,10 +232,14 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
  */
 function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
   const c = st(s);
-  guardLeft(c, es.enc.player.block);
-  const struck = c.due?.walls ?? [];
+  const struck = c.due?.walls ?? [], fell = c.due?.fell === true;
   delete c.due;
+  if (fell) {
+    tellGap(es, c, hit);
+    return;
+  }
   tellWalls(es, c, struck);
+  guardLeft(c, es.enc.player.block);
   sendBack(es, c, hit, struck);
 }
 
@@ -297,7 +307,7 @@ function init(es: EncSim): Json {
  */
 function paid(c: CourseState, t: CourseTuning): number {
   const seam = t.seamPays === "by-ore" || (c.seam.ore === 0 && c.seam.start > 0) ? c.dug : 0;
-  return Math.max(0, seam + c.loose + (c.extra ?? 0) - (c.burnt ?? 0));
+  return Math.max(0, seam + c.loose + (c.extra ?? 0) - (c.burnt ?? 0) - (c.putBack ?? 0));
 }
 
 /**
@@ -413,6 +423,7 @@ function observe(es: EncSim, s: Json): Json {
     loose: c.loose,
     extra: c.extra ?? 0,
     burnt: c.burnt ?? 0,
+    ...(c.putBack === undefined ? {} : { putBack: c.putBack }),
     lost: c.lost ?? 0,
     wallsLost: c.wallsLost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
@@ -707,6 +718,7 @@ export const course: Mechanic = {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
+      for (const g of closeGaps(c)) emitAbout(es, "gone", 1, g);
       countFallen(es, c);
       layFelled(es, c);
       handTopple(es);

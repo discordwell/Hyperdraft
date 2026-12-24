@@ -2,14 +2,15 @@
 // it does back. A blow at Wren goes through them from the one nearest the foes (index.ts `beforeBlock`); one that comes
 // down on a wall's own block strikes that wall alone (course/foes, 2026-12-22).
 
-import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseState, CourseTuning, WallStruck } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { cardData, dataFn } from "./data.ts";
 import { getsUp } from "./deals.ts";
 import { onCourse } from "./ops/counts.ts";
-import { falls, hitBacks, unbattered } from "./ops/walls.ts";
+import { gapsOf, mark, rowMarks } from "./ops/marks.ts";
+import { falls, gained, hitBacks, unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout, hitOutside } from "./port.ts";
 import { sizeAt, standingTier } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
@@ -19,13 +20,15 @@ export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number,
   const t = courseTuning(es.game);
   const d = dataFn(es.game)(w.card);
   const took = Math.min(w.health, amount * times);
-  w.health -= took;
+  // Is That All? (2026-12-24): what the hit would take is what the wall gains, and none is taken.
+  const gains = took * (rowMarks(c).packs ?? 0);
+  w.health += gains > 0 ? gains : -took;
   // A3 r1 S16 `bites` (Shale Wall): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
   const bites = d.wall!.bites !== undefined && took > 0 ? { status: d.wall!.bites.status, n: sizeAt(t, d.wall!.bites.stacks, standingTier(w)) } : null;
   const fell = w.health > 0 ? null : wallLeaves(d, t) ? "broke" : "flat";
   if (fell !== null) w.flat = true;
   if (fell === "broke") c.built = c.built.filter((b) => b !== w);
-  return { uid: w.uid, at: w.at, took, times, by, bites, ...(d.wall!.turns === true && took > 0 ? { turns: true as const } : {}), fell };
+  return { uid: w.uid, at: w.at, took, times, by, bites, ...(d.wall!.turns === true && took > 0 ? { turns: true as const } : {}), fell, gains };
 }
 
 /**
@@ -62,12 +65,28 @@ export function tellWalls(es: EncSim, c: CourseState, struck: readonly WallStruc
   for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), struck.map((w) => w.at))) hitOutside(es, c, by, back);
 }
 
+/**
+ * A foe's hit has fallen into a gap (Burn That Bridge, 2026-12-24): told, and the foe is hit once for each bridge burnt, the
+ * first time a hit of its own falls there. A foe felled so does no more: core's attack stops at the hit under way.
+ */
+export function tellGap(es: EncSim, c: CourseState, hit: LandedOnYou): void {
+  const [first] = gapsOf(c);
+  if (first === undefined || hit.source.src !== "enemy") return;
+  const by = hit.source.enemy;
+  emitAbout(es, "bridged", hit.amount, { card: first.card, block: first.block, foe: by });
+  const due = gapsOf(c).filter((g) => !g.hit.includes(by));
+  mark(c, { gaps: gapsOf(c).map((g) => (g.hit.includes(by) ? g : { ...g, hit: [...g.hit, by] })) });
+  for (const g of due) if (es.enc.enemies.some((e) => e.uid === by)) hitOutside(es, c, by, { card: g.card, block: g.block, width: 1, laid: false, edge: false, amount: g.size });
+}
+
 function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   const about = { card: w.uid, block: w.at };
+  const wall = w.gains > 0 ? c.built.find((b) => b.uid === w.uid) : undefined;
   // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
   // beside "12 taken by your walls").
   // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
-  if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
+  if (wall !== undefined) gained(c, dataFn(es.game), coursePort(es), wall, w.gains);
+  else if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
   // Swinging Gate (2026-12-24): its other hits of this turn land all the same, and it acts no second time (core `enemyPhase`).

@@ -127,8 +127,9 @@ export function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): 
   if (turn === null || foesDid(m).some((s) => s.kind === "fills")) return { left, goes: 0, open };
   return { left, goes: Math.max(0, oreOut(turn) - (began - left)), open };
 }
-/** The ore the row as laid takes out of the seam, dug and knocked out. */
+/** The ore the row as laid takes out of the seam, dug and knocked out, less what it puts back there: under 0 where it puts back more. */
 export const oreOut = (turn: CourseTurn): number =>
+  -turn.putBack +
   Object.values(turn.dug).flat().reduce((a, n) => a + n, 0) + turn.after.signs.reduce((a, s) => a + (s.kind === "knocks" ? (s.n ?? 1) : 0), 0);
 /**
  * What The Geode grows by for the notches of its bar this turn takes it past: how much, and the share of its bar where the last

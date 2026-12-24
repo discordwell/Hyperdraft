@@ -23,7 +23,7 @@ export const STOP_HITTING_YOURSELF: DealFile = {
     // Cracks hurt a foe with no hit at all.
     ...(["wedgecairn", "featherplug", "wedge", "drill", "bar", "brittle", "split", "shatter", "runcrack", "holdsplit", "faultline", "scoring", "drillline", "freezethaw", "spalling", "shalewall", "flaws"] as const).map(kindId),
     // A foe that does not swing is a turn lost.
-    ...(["dazzle", "pail", "hurdle", "penin", "moonstone", "mallet", "cavein"] as const).map(kindId),
+    ...(["dazzle", "pail", "hurdle", "penin", "moonstone", "mallet", "cavein", "bridge"] as const).map(kindId),
     // Keepsakes that serve an edge, Cracks or Blinded, and one that pays for a foe felled on her own turn.
     ...(["apron", "stamp", "bellows", "heavyhammer", "wedgebag", "splitting", "frostwedge", "glowglass", "colours", "tooth"] as const).map(keepsakeId),
   ],

@@ -66,6 +66,8 @@ export const MASON_KINDS = {
   // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
   // and a Raise a Course or Wall on Wall before it, and it climbs.
   behindwall: { name: "Rob the Walls", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "robWalls", who: "front", size: s(1) }] } },
+  // 2026-12-24: it asks which blow to take on the walls.
+  isthatall: { name: "Is That All?", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "packWalls", n: [1, 1, 2, 3, 4] }] } },
   // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
   // right again): the order the walls stand in is the sum.
   staggered: { name: "Wall on Wall", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },

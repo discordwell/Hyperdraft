@@ -34,7 +34,7 @@ export type Gain = { readonly at: number; readonly width: number; readonly says:
 /** A place between two of the same card, and where each of the two lies. */
 export type Between = { readonly at: number; readonly width: number; readonly twins: readonly { readonly at: number; readonly width: number }[] };
 /**
- * `harm`: the blocks a blow comes down on. `leaves`: what is left of the ore with the card on the ore's block, where it digs there.
+ * `harm`: the blocks a blow comes down on. `leaves`: what is left of the ore with the card on the ore's block, where it digs there, or what lies in it again by a card that puts ore back.
  * `idle`: the blocks where it would change nothing, and why. `between`: where it would have the two cards beside it go again.
  */
 export type HeldPlaces = { readonly harm: ReadonlySet<number>; readonly gains: readonly Gain[]; readonly leaves: number | null; readonly idle: ReadonlyMap<number, TipWords>; readonly between: readonly Between[] };
@@ -93,7 +93,7 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
   const data = dataOf(o, uid), stands = data?.kind === "stands" || data?.kind === "spike";
   const idles = all.map(({ at, then }) => ({ at, idle: stands ? undefined : then.turn!.idle.find((x) => x.uid === uid) }));
   // Where it would change nothing on any block yet, that tells no block apart: what it is for may still be laid.
-  const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls");
+  const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls" || x.idle.why === "wants");
   const idle = new Map(turn.course.blocks.flatMap((b): readonly (readonly [number, TipWords])[] => {
     const over = idles.filter((x) => x.at <= b.at && b.at < x.at + width), first = over[0]?.idle;
     return !tells || first === undefined || over.some((x) => x.idle === undefined) ? [] : [[b.at, idleWords(first, data)]];
@@ -105,9 +105,11 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
     return levels === 0 ? [] : [{ at, width, says: `+${levels}` }];
   });
   const digs = turn.course.seam.all === true ? [] : all.filter(({ then }) => (then.turn!.dug[uid] ?? []).some((n) => n > 0));
+  // What it would put back there, where it is laid to put back the most.
+  const backs = all.flatMap(({ then }) => (data?.ops.some((op) => op.op === "putBack") === true && then.turn!.putBack > 0 ? [turn.course.seam.ore - oreOut(then.turn!)] : []));
   const liesNow = (then: DelveObs, x: number) => ((laid, on) => (laid !== undefined ? [{ at: laid.at, width: turn.widths[x] ?? 1 }] : on.length === 0 ? [] : [{ at: on[0]!.at, width: on.length }]))(then.row.find((l) => l.uid === x), turn.course.blocks.filter((b) => b.stands?.uid === x));
   const between = all.flatMap(({ at, then }): readonly Between[] => ((p) => (p === undefined ? [] : [{ at, width, twins: p.twins.flatMap((x) => liesNow(then, x)) }]))(then.turn!.pairs.find((x) => x.by === uid)));
-  return { harm, gains, idle, between, leaves: digs.length === 0 ? null : Math.max(0, turn.course.seam.ore - Math.max(...digs.map(({ then }) => oreOut(then.turn!)))) };
+  return { harm, gains, idle, between, leaves: backs.length > 0 ? Math.max(...backs) : digs.length === 0 ? null : Math.max(0, turn.course.seam.ore - Math.max(...digs.map(({ then }) => oreOut(then.turn!)))) };
 }
 
 /** The blocks of the card's own a blow comes down on with it laid at `at`, and whether one comes down on the card with no block of it told apart. */
@@ -195,6 +197,30 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
       </Fragment>
     );
   });
+}
+
+/**
+ * The blocks a laid card burns, dark at the card's edges, and by each thing that stands right of one the arrow of where it
+ * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked).
+ */
+export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { burns, course, phone } = props;
+  return (
+    <>
+      {burns.gaps.map((at) => <span key={`gap-${at}`} data-gap={at} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${phone ? 3 : 7}px ${INK.soot}`, pointerEvents: "none", zIndex: 1 }} />)}
+      {burns.moves.map(({ uid, at, to, width }) => {
+        const r = cellAt(course, at, width);
+        return (
+          <Fragment key={`moves-${uid}`}>
+            <span aria-hidden="true" style={{ ...place(cellAt(course, to, width)), borderRadius: 6, outline: "var(--stroke-hair) solid var(--focus)", outlineOffset: phone ? 1 : 3, pointerEvents: "none", zIndex: 3 }} />
+            <span data-moves={`${at}-${to}`} aria-hidden="true" className="display" style={{ position: "absolute", left: r.x, top: r.y + r.h / 2, translate: "-50% -50%", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: phone ? 20 : 28, height: phone ? 18 : 24, padding: "0 4px", ...enamel("moss"), fontSize: phone ? 14 : 18, pointerEvents: "none", zIndex: 4 }}>
+              {at - to > 1 ? `←${at - to}` : "←"}
+            </span>
+          </Fragment>
+        );
+      })}
+    </>
+  );
 }
 
 /** What the held card would leave of the ore, beside the ore's own number. */

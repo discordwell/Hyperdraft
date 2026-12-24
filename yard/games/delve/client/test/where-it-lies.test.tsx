@@ -87,6 +87,13 @@ describe("the cards that go by where they lie, before Work", () => {
     expect(idle(act(s, KEY.lay(down!, 1)), down!, "digin")).toMatch(/^Nothing is to its right/);
   });
 
+  it("right of a Hunker Down a card with nothing to find is not said to change nothing: it gives its Guard", () => {
+    for (const k of ["weakspot", "isthatall", "putback"] as const) {
+      const { s, uid: [down, card] } = fight(["digin", k]);
+      expect([k, idle(act(s, KEY.lay(card!, 1)), card!, k) !== null, turn(act(s, KEY.lay(down!, 0), KEY.lay(card!, 1))).idle]).toEqual([k, true, []]);
+    }
+  });
+
   it("right of a Drop Your Guard a card's Guard is the hit it will be, and the foe loses that", () => {
     const { s, uid: [drop, brace, down, pick] } = fight(["counterweight", "brace", "digin", "pick"]);
     const guard = Number(/\d+/.exec(face(act(s, KEY.lay(brace!, 1)), brace!).first!)![0]);
