@@ -76,7 +76,7 @@ import { CLAIMED_GREY, ClaimedBy, ClaimedCar, claimsOf, hatRect } from "./claime
 import { StruckSigns, TORN, movedOff, struckOf } from "./struck.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
-import { BAR_H, EDGE, INTENT, NUMBER, PLATE, RACK, UNDO, captionRoom, chipClears, crateRect, firstClear, handSpots, intentRect, leverPlace, leverRect, leverRows, meets, plateRow, undoPlace } from "./layout.tsx";
+import { BAR_H, EDGE, INTENT, NUMBER, PLATE, RACK, UNDO, captionRoom, chipClears, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRows, meets, plateRow, undoPlace } from "./layout.tsx";
 import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
@@ -97,7 +97,7 @@ import { CanCouple, HandRests, PlaysNow, firstWide } from "./ticket.tsx";
 import { Bodies } from "./numbers.tsx";
 import { AboutMark, PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
-import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
+import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDone, PhoneNotch, PhoneSheet, tabGhost } from "./phone/band.tsx";
 import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_GAP, PLATE_ROW, TAB_SIGN, wordsBy, TAB_REACH, phoneTaken } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
@@ -105,7 +105,7 @@ import { NameBoard } from "./board.tsx";
 import { BOSSES, openingOf } from "./said.ts";
 import { SaidOver, useOpeningOver } from "./said-over.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
-import { useSeats, useTabs } from "./seats.ts";
+import { useSeats } from "./seats.ts";
 import type { FightObs, FoePlace, FoeSpot, GlyphName, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
@@ -868,7 +868,7 @@ export function Fight(props: Props) {
   const trainIn = arrivedStyle(useArrived(FIG.engine));
   // The sight's line is told if it still stood as its turn was ended; taken away before by a play, it comes again.
   const turnNow = m.view?.inner.encounter?.turn ?? null;
-  const seats = useSeats(`${o?.inner.run.day} ${enc?.case.id} ${turnNow}`, held?.hand ?? []);
+  const handSeats = useSeats<HeldCard>();
   useEffect(() => {
     if (turnNow !== null && stood.current.some((turn) => turn < turnNow)) taught.tell("sight");
     stood.current = stood.current.filter((turn) => turn === turnNow);
@@ -1079,6 +1079,9 @@ export function Fight(props: Props) {
   /** Why the card held would do nothing played now; null where it does something, or can't be played. */
   const heldIdle = heldUid === null || heldUid === PAN_LUMP || playsOf(m.legal, heldUid).length === 0 ? null : idleOf(ahead, heldUid);
   const canCouple = new Set<number>();
+  const row = phone === null ? l.hand : phone.phone.tabs;
+  const playsNow = playsIn(ahead);
+  const seats = handSeats.at(`${o.inner.run.day} ${enc.case.id} ${turnNow}`, held.hand, row, phone === null ? null : (h) => ({ name: cardLabel(h), sign: firstWide(givesOf(h.text, playsNow.get(h.uid))[0], TAB_SIGN.least) }));
   const cards = seats.cards.map((h): HandCard => {
     const plays = choice === null ? playsOf(m.legal, h.uid) : [];
     const lays = choice === null ? laysOf(m.legal, h.uid) : [];
@@ -1106,13 +1109,7 @@ export function Fight(props: Props) {
   };
   const inHand = held.hand.find((h) => h.uid === heldUid);
   const places = placesOf(l, { name: inHand === undefined ? "the card" : cardLabel(inHand), lays: heldUid === null ? [] : laysOf(m.legal, heldUid), ground: heldUid !== null && playsOf(m.legal, heldUid).some((x) => x.target === null) }, new Map(cars.flatMap((f) => { const on = f.coupled ?? f.marked; return on === null ? [] : [[f.flatcar, on.name] as const]; })), nameOfFoe, fight?.took).map((p) => { const at = told(p.name); return at === null ? p : { ...p, told: at }; });
-  const row = phone === null ? l.hand : phone.phone.tabs;
-  const playsNow = playsIn(ahead);
-  const tabs = useTabs(phone === null ? null : row, seats, (i) => {
-    const h = seats.cards[i]!;
-    return { name: cardLabel(h), sign: firstWide(givesOf(h.text, playsNow.get(h.uid))[0], TAB_SIGN.least) };
-  });
-  const spots = tabs === null ? handSpots(seats.whose.length, row.w) : tabSpots(tabs.slots);
+  const { spots, tabs } = seats;
   const handFrom = row.x + Math.min(row.w, ...spots.map((s) => s.x));
   /** Where the hand's last place ends, for what stands between it and the lever. */
   const handTo = row.x + Math.max(0, ...spots.map((s) => s.x + s.w));

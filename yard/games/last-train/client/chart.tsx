@@ -562,8 +562,10 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   const count = pageObs(m)?.count;
   if (drink !== null) rows.push({ h: tall, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
   if (healed !== null) rows.push({ h: tall, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
-  if (lost && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
   if (m.picked !== undefined && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} {...(m.picked > 0 ? {} : { marks: givenMarks(fullWords(game, count, "you get")).marks })} phone={phone} /> });
+  // After the Pick-up, as he took it: the last count is what she has. Regression (a stranger's look, 2026-12-24): the two said
+  // "4 now" and then "5 now", and the train had 4.
+  if (lost && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: tall, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
