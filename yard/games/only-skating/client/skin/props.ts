@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { both, box, egg, loft, rod, cord, plate, ring, group, crack, type XY } from './materials.ts';
+import { both, box, egg, loft, rod, cord, plate, ring, group, type XY } from './materials.ts';
 import { P } from './palette.ts';
 
 export function wheel(p: Object3D, x: number, y: number, z: number, r: number, colour = P.wax) {
@@ -13,25 +13,23 @@ export function wheel(p: Object3D, x: number, y: number, z: number, r: number, c
   return g;
 }
 // Deck origin on grip tape. Both trucks pivot with the board.
-export function board(p: Object3D, dealer = false) {
+export function board(p: Object3D) {
   const g = group(p);
   g.name = 'board';
   const deck: XY[] = [[-36, 3.5], [-34, 4], [-26, 1], [-22, .25], [22, .25], [26, 1], [34, 4], [36, 3.5], [35, 2.16], [24, -1.99], [-24, -1.99], [-35, 2.16]];
-  plate(g, dealer ? P.iron : P.wood, deck, -7, 14, .37);
+  plate(g, P.wood, deck, -7, 14, .37);
   const top = deck.slice(0, 8);
   const grip: XY[] = [...top.map(([x, y]): XY => [x, y+.56]), ...top.slice().reverse()];
   plate(g, P.tyre, grip, -7.15, 14.3, .09);
-  if (!dealer) {
-    // Expose the underside ply where the rail has ground the varnish off.
-    for (const d of both) {
-      const z = 7.34*d;
-      const lip: XY[] = [[-35, 2.31], [-24, -1.68], [24, -1.68], [35, 2.31], [35, 1.74], [24, -2.22], [-24, -2.22], [-35, 1.74]];
-      plate(g, P.maple, lip, z, .072, .081);
-      rod(g, P.gum, [-24, -.59, z], [24, -.59, z], .18);
-      for (let i = 0; i<7; i++) {
-        const x = -17+i*5.67;
-        rod(g, P.linen, [x, -1.29, z], [x+1.21, -.28, z], .079);
-      }
+  // Expose the underside ply where the rail has ground the varnish off.
+  for (const d of both) {
+    const z = 7.34*d;
+    const lip: XY[] = [[-35, 2.31], [-24, -1.68], [24, -1.68], [35, 2.31], [35, 1.74], [24, -2.22], [-24, -2.22], [-35, 1.74]];
+    plate(g, P.maple, lip, z, .072, .081);
+    rod(g, P.gum, [-24, -.59, z], [24, -.59, z], .18);
+    for (let i = 0; i<7; i++) {
+      const x = -17+i*5.67;
+      rod(g, P.linen, [x, -1.29, z], [x+1.21, -.28, z], .079);
     }
   }
   for (const s of both) {
@@ -39,11 +37,10 @@ export function board(p: Object3D, dealer = false) {
     rod(g, P.pewter, [s*21, -2.45, 0], [s*22, -4.57, 0], 1.69, 1.16);
     rod(g, P.nickel, [s*22, -4.57, -7], [s*22, -4.57, 7], 1.07);
     for (const d of both) {
-      wheel(g, s*22, -4.57, d*6.43, 3.47, dealer ? P.silver : P.wax);
+      wheel(g, s*22, -4.57, d*6.43, 3.47, P.wax);
       rod(g, P.gum, [s*25, -1.21, d*7.31], [0, -1.21, d*7.31], .19);
     }
   }
-  if (dealer) crack(g, [[-34, 3.4, 7.6], [-20, -1, 7.6], [-12, 0, 7.6], [-5, -1.2, 7.6], [6, .32, 7.6], [16, -1, 7.6], [23, 0, 7.6], [34, 3.39, 7.6]], 1.16);
   return g;
 }
 export function cart(p: Object3D) {

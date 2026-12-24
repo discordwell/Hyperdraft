@@ -2,7 +2,8 @@ import * as T from 'three';
 import { cornerOf, holderOf, meshesOf, settle } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import type { Told } from '../../../../packages/shell/src/stage/director.ts';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
-import { whoseBody, type BodyId } from '../bodies.ts';
+import { HELD } from '../blows.ts';
+import { BODIES, whoseBody, type Body, type BodyId } from '../bodies.ts';
 import { makeCast, type Cast } from './cast.ts';
 import { embodied, stoodAlone } from './figures.ts';
 import { EYES, given } from './given.ts';
@@ -32,11 +33,13 @@ export type Sitter = {
 };
 
 /** What the pictures call some of them by, and whom the stage knows them as. */
-const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', bailiff: 'rails_bailiff' };
+const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', bailiff: 'rails_bailiff', villain: 'velvet' };
 /** Drawn copies of a bone a part has besides its own: the fingers go with the hand. */
 const partOf = (bone: string): string => /^(curl|thumb)/.test(bone) ? `fist${bone.endsWith('-1') ? '-1' : '1'}` : bone;
 /** Whether the joints of the one whose root this is are no picture's to put anywhere: he moves by himself. */
 export const byHimself = (root: T.Object3D): boolean => root.userData['moves'] === 'by himself';
+/** How far into his blow a picture has him: just before it lands, and one whose arm goes past before his face till then, as it lands. */
+const STRIKING = .92, LANDING: Readonly<Record<string, number>> = { oathless: 1 };
 /** Every so many corners of him are asked where they are. */
 const EVERY = 6;
 
@@ -46,7 +49,7 @@ export const cornersAt = (joint: T.Object3D): readonly T.Vector3[] | undefined =
 
 export function sitter(key: string, rank = 0, step: Step = 'asked', close = false, gods: readonly TrickMark[] = [], eyesClosed = false): Sitter {
   const name = ON_STAGE[key] ?? key, alone = stoodAlone(name);
-  if (alone) return byItself(key, highOf(name, rank), alone);
+  if (alone) return byItself(key, name, highOf(name, rank), alone);
   const drawn = makeCast(key, rank, step, close, gods, eyesClosed);
   const body = embodied(name, drawn.root);
   if (!body) return { root: drawn.root, pose: (...told) => drawn.pose(told[0], told[1], told[2], told[3], told[4]), settle() {}, only() {}, corners: () => [], on: part => group(drawn.root.getObjectByName(part)!) };
@@ -189,16 +192,19 @@ const PLAIN: Told = { struck: null, walked: null } as Told;
 const HIGH: Readonly<Partial<Record<BodyId, number>>> = { attendant: 1.37, oathless: 1.34, brute: .91, cook: .91 };
 /** The men of a file are not all of one height: `rank` says which of them he is. */
 const highOf = (key: string, rank: number): number => (HIGH[whoseBody(key)!.body] ?? 1)*(1-.03*Math.sin(rank*2.41));
+/** What a picture calls how one of them is there, and what he stands ready for then (blows.ts `waits`). */
+const WAITS: Readonly<Partial<Record<Move, string>>> = { sit: 'sit', hang: HELD };
 /** One of theirs, who moves by himself, his feet half a height under the middle he is placed by. */
-function byItself(key: string, high: number, cast: NonNullable<ReturnType<typeof stoodAlone>>): Sitter {
-  const root = new T.Group(), size = high*DRAWN_SHARE;
+function byItself(key: string, name: string, high: number, cast: NonNullable<ReturnType<typeof stoodAlone>>): Sitter {
+  const root = new T.Group(), size = high*DRAWN_SHARE, body: Body = BODIES[whoseBody(name)!.body], strikes = body.posed ? {} : body.strikes ?? {};
   root.name = key; root.userData['moves'] = 'by himself'; root.add(cast.root);
   cast.root.scale.setScalar(size);
   return {
     root,
     pose(move, time, attack = +(move === 'attack'), hit = +(move === 'hit')) {
-      cast.animate(time, 0, 0, null, PLAIN);
-      cast.animate(time+1, 0, move === 'recover' ? .3 : hit, null, { ...PLAIN, ...(attack > 0 ? { swing: { by: 'blow', with: null, at: .92*attack, left: 1 } } : {}), ...(move === 'march' ? { steps: { at: 1.4+time%1, of: 6, way: -1 } } : {}), ...(move === 'defeat' ? { felled: { ms: 4000, left: 1 } } : {}) } as unknown as Told);
+      const ready = WAITS[move], waits = ready !== undefined && ready in strikes ? { ready } : {};
+      cast.animate(time, 0, 0, null, { ...PLAIN, ...waits });
+      cast.animate(time+1, 0, move === 'recover' ? .3 : hit, null, { ...PLAIN, ...waits, ...(attack > 0 ? { swing: { by: 'blow', with: null, at: (LANDING[key] ?? STRIKING)*attack, left: 1 } } : {}), ...(move === 'march' || move === 'roll' ? { steps: { at: 1.4+time%1, of: 6, way: -1 } } : {}), ...(move === 'defeat' ? { felled: { ms: 4000, left: 1 } } : {}) } as unknown as Told);
       cast.root.position.y = -.5-(FEET_DROP-.53/DRAWN_SHARE)*size;
     },
     settle() { settle(root); },

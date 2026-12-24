@@ -38,15 +38,15 @@ export function faceOf(model: THREE.Object3D, { faces, tall }: Looks, turned: nu
   };
 }
 
-/** Opens a hand that is painted shut on what it holds, by its file's own `most`: `far` of the way, 0 to 1. */
-export function fingersOf(model: THREE.Object3D, curls: Readonly<Record<string, Curl>>): ((far: number) => void) | null {
+/** Has the hand of a side (1, -1) as far as its file's own `most`, 0 to 1 and a little over either: open, where it is painted shut on what it holds; or shut, where it is painted open. */
+export function fingersOf(model: THREE.Object3D, curls: Readonly<Record<string, Curl>>): ((side: 1 | -1, far: number) => void) | null {
   model.updateWorldMatrix(true, true);
   const all = Object.entries(curls).flatMap(([name, { about, most }]) => {
     const bone = model.getObjectByName(name);
-    return bone?.parent == null ? [] : [{ bone, most, turn: bone.quaternion.clone(), about: new THREE.Vector3(...about).applyQuaternion(standsOf(bone.parent, model).turn.invert()).normalize() }];
+    return bone?.parent == null ? [] : [{ bone, side: name.endsWith("-1") ? -1 : 1, most, turn: bone.quaternion.clone(), about: new THREE.Vector3(...about).applyQuaternion(standsOf(bone.parent, model).turn.invert()).normalize() }];
   });
-  return all.length === 0 ? null : (far) => {
-    for (const { bone, most, turn, about } of all) bone.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(about, most * far));
+  return all.length === 0 ? null : (of, far) => {
+    for (const { bone, side, most, turn, about } of all) if (side === of) bone.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(about, most * far));
   };
 }
 
