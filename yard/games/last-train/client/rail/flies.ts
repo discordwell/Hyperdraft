@@ -126,7 +126,7 @@ function butts(f: Flight, cut: FlyCut): { readonly face: 1 | -1; readonly lay: (
   const face = !sideways ? 1 : (painted === 180) === Math.cos(f.way) <= 0 ? 1 : -1;
   const front = rad(face === 1 ? painted : 180 - painted);
   const full = wrap(f.way - front);
-  const turn = (sideways ? clamp(full, TILT) : full) + 0.1 * f.own[0];
+  const turn = (sideways ? clamp(full, TILT) : full) + 0.17 * f.own[0];
   return {
     face,
     lay(t) {
@@ -137,7 +137,9 @@ function butts(f: Flight, cut: FlyCut): { readonly face: 1 | -1; readonly lay: (
       if (t < f.lands) {
         const u = near(f, t);
         const p = u ** 2;
-        return { x: mix(a.x, bx, p), y: mix(a.y, by, p), turn: turn * mix(0.55, 1, u), k: mix(FAR, 1, p) };
+        // One comes over high, the next one low.
+        const bow = 46 * f.own[2] * f.K * 4 * p * (1 - p);
+        return { x: mix(a.x, bx, p) - cy * bow, y: mix(a.y, by, p) + cx * bow, turn: turn * mix(0.55, 1, u), k: mix(FAR, 1, p) };
       }
       const h = pressed(f, t);
       const flat = sideways ? { wide: 1 - 0.17 * h, tall: 1 + 0.09 * h } : { wide: 1 + 0.12 * h, tall: 1 - 0.3 * h };
