@@ -205,13 +205,13 @@ export function Water(props: { readonly m: Model; readonly o: Observation | null
 export type Behind = { readonly art: string; readonly lit?: boolean };
 
 /** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
-type Met = MetLayout & { readonly art: string; readonly piece: string; /** Cards stand before it, and it steps back. */ readonly dim?: boolean; /** The way it answers. */ readonly took?: Answers | null; /** It answers first, and what stands before it is still to come. */ readonly waits?: boolean };
+type Met = MetLayout & { readonly art: string; readonly piece: string; /** Cards stand before it, and it steps back. */ readonly dim?: boolean; /** The way it answers. */ readonly took?: Answers | null; /** It answers first, and what stands before it is still to come. */ readonly waits?: boolean; /** What of its size it keeps while she stands farther off, for larger cards beside her. */ readonly far?: number };
 
 /** An Unknown's picture on its page, and over the slope while it answers the way that ended it (answer.tsx). */
 export function MetHere({ m, met, took }: { readonly m: Model; readonly met: Met; readonly took: Answers | null }) {
   const { w, h } = met.picture, dim = met.dim === true && met.waits !== true;
   return (
-    <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
+    <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden", transformOrigin: "0 50%", ...(met.far === undefined ? {} : { transform: `scale(${met.far})` }), transition: "transform 260ms cubic-bezier(.2,.9,.3,1)" }}>
       <Place art={met.art} w={w} h={h} level={levelOf(m.shell.settings.motion)} lit lost={took?.took.lost ?? lostNow(m)} deed={took?.took.way} pace={took?.pace ?? 1} />
       <Spots piece={met.piece} w={w} h={h} left={took?.took.left} />
       <i data-dim={dim ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: dim ? 0.42 : 0, transition: "opacity 260ms ease-out" }} />
@@ -612,11 +612,18 @@ const ON_WATER = ["0 0 3px", "0 0 6px", "0 1px 12px", "0 2px 20px"].map((x) => `
 const EDGE = 6;
 /** What the line that says what is asked takes under a title. */
 const ASKS = 30;
-/** The faces of `n` cards that stand where the ways stood, two in a row and as large as they fit there under the title. */
-function besideHer(words: Rect, n: number, l: StopLayout): Size {
-  const across = Math.min(2, n), down = Math.ceil(n / across);
-  const w = (words.w - 2 * EDGE - (across - 1) * l.gap) / across, h = (words.h - 2 * EDGE - l.head - ASKS - down * l.gap) / down;
-  return sized(Math.floor(Math.min(LARGE_H + 8, h, (w * CARD.h) / CARD.w)));
+/** What a phone's picture keeps of its size beside three cards: at its own the cards were 90 px wide, and their words cut. */
+const FAR = 0.72;
+/** What stands under a card on a phone (`OfferedCard`): the marks of what comes with it. */
+const MARKS = 25;
+/** The faces of `n` cards that stand where the ways stood, under the title, `under` px below each for its marks: in one row or in two, whichever has them larger. */
+function besideHer(words: Rect, n: number, l: StopLayout, under: number): Size {
+  const high = (across: number): number => {
+    const down = Math.ceil(n / across);
+    const w = Math.floor((words.w - 2 * EDGE - (across - 1) * l.gap) / across), h = (words.h - 2 * EDGE - l.head - ASKS - down * l.gap) / down - under;
+    return Math.min(h, (w * CARD.h) / CARD.w);
+  };
+  return sized(Math.floor(Math.min(LARGE_H + 8, Math.max(high(n), high(Math.ceil(n / 2))))));
 }
 
 /**
@@ -644,8 +651,9 @@ export function Unknown(props: Props) {
   const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={piece === null ? THING.term(TERM.unknown) : THING.rule(piece)} line={termShortOr(TERM.unknown) ?? ""} box={props.box} />;
   if (now?.step === "take" && piece !== null) {
     // The cards stand beside her, where the ways stood, and she is seen to do what brought them.
-    const at = metOf(props.box, piece, others.length > 0), met = { ...at, words: phone ? at.words : under(at.words, false) };
-    const size = besideHer(phone ? under(met.words) : met.words, now.cards.length, l);
+    const at = metOf(props.box, piece, others.length > 0);
+    const met = phone ? { ...at, far: FAR, words: { ...at.words, x: at.words.x - (1 - FAR) * at.picture.w, w: at.words.w + (1 - FAR) * at.picture.w, h: at.words.h - 24 } } : { ...at, words: under(at.words, false) };
+    const size = besideHer(phone ? under(met.words) : met.words, now.cards.length, l, phone ? MARKS : 0);
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={<div className="col" style={{ alignItems: "center", gap: 0, flex: "none", textShadow: ON_WATER }}>{title}<Asks {...STOP_WORDS.step["take"]!} /></div>} met={{ ...met, took }}>
         <Offered zone="unknown" size={size} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key }))} />
