@@ -279,11 +279,13 @@ export function badgeOf(data: FoeData | null | undefined, up = false): Badge | n
 /** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
 export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
 
-/** What a foe throws once it is down to half its health, where on its bar that is, and its words; null for one that throws nothing, or has. */
-export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null): { readonly hp: number; readonly glyph: string; readonly title: string; readonly line: string } | null {
+/** What a foe throws once it is down to half its health: where on its bar that is, its sign with the health it comes with (`n`), and its words. */
+export type Half = { readonly hp: number; readonly glyph: string; readonly n: number; readonly title: string; readonly line: string };
+/** The same of this foe; null for one that throws nothing, or has. */
+export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null): Half | null {
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
   // Each sentence on a line of its own.
-  return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };
+  return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, n: data.throws.hp, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };
 }
 
 /** A sentence's first word with its capital. */
@@ -476,12 +478,12 @@ export function becomes(turn: TurnAhead | null, uid: number, kind: string): Turn
 
 /**
  * Who falls by a turn's end, a sign each, in the order they stand: the skull for one that never acts, the skull behind an
- * arrow for one that acts first (ahead.tsx `strikesFirst`), and its own for one that falls and fights on.
+ * arrow for one that acts first and for the house she runs into (ahead.tsx `strikesFirst`), and its own for one that falls and fights on.
  */
 export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
   foes.flatMap(({ uid, kind }) => {
     const falls = turn?.foes[String(uid)]?.falls ?? null;
-    return falls === null || falls === "leaves" ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
+    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
   });
 
 /**
