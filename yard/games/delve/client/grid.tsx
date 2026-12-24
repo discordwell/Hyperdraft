@@ -28,7 +28,9 @@ import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEven
 import { mapWho } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
-import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { frameCell, usePixels } from "./card.tsx";
+import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
 import { WaitMark } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
 import { enamel } from "./enamel.ts";
@@ -189,10 +191,10 @@ function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly wor
 /** The size of a way on drawn off the map (`WaysOn`): a stop's largest on RunMap, open. */
 export const WAY = 60;
 
-/** One way on: its stop's glyph in the open stop's hot ink, its kind's word and what is there in its tooltip, and what it pays under it. */
+/** One way on: its stop's glyph in the open stop's doorway, its kind's word and what is there in its tooltip, and what it pays under it. */
 function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly k: ActionKey; readonly glyph: GlyphName; readonly who: StopWho | undefined }) {
   const s = props.stop;
-  const marked = payMarked(s);
+  const marked = payMarked(s), cell = frameCell(usePixels(), useForm() === "phone");
   const tip = useTip(wayWords(s, props.word, props.who?.name));
   return (
     <span className="col" style={{ alignItems: "center", gap: 6, width: WAY + 40 }}>
@@ -201,7 +203,7 @@ function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word:
         tip={tip}
         control={`way-${s.id}`}
         attrs={{ "data-way": s.id, "data-way-kind": s.kind, ...(marked ? { "data-pays-of": s.id } : {}) }}
-        style={{ width: WAY, height: WAY, minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--line)" }}
+        style={{ width: WAY, height: WAY, minWidth: 0, minHeight: 0, padding: 0, display: "grid", placeItems: "center", color: "var(--paper)", ...signLook("next", false, WAY, cell) }}
       >
         {props.who === undefined ? <Glyph name={props.glyph} size={Math.round(WAY * 0.54)} title={props.word} /> : <StopHead who={props.who} glyph={props.glyph} label={`${props.who.name}, ${props.word}`} size={WAY - 4} />}
       </ActionButton>
@@ -240,7 +242,7 @@ export function WaysOn(props: { readonly map: MapFacts; readonly place: Place; r
  * plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
  */
 export function ActMap(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
-  const { map, places, w, h } = props, { signs, rooms, size, beside } = places;
+  const { map, places, w, h } = props, { signs, rooms, size, beside } = places, cell = useHillCell(h, "desk");
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open);
   const drawn: MapDrawn = {
@@ -250,7 +252,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
     reach: reachOf(map, props.open, props.heads, places),
     look: (s, { planned }) => {
       const state = states.get(s.id)!, room = rooms.get(s.id)!;
-      return { ...signLook(state, planned), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
+      return { ...signLook(state, planned, size, cell), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
     },
   };
   return (

@@ -19,7 +19,7 @@ import { WaitMark } from "../waits.tsx";
 import { Arrives, StandsIn } from "../walk.tsx";
 import { mapGlyphs, stopPays, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
-import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
+import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "../hillmap.tsx";
 import type { RoomState } from "../skin/hillmap.ts";
 import { phoneMapGeometry } from "./pages.tsx";
 import { enamel } from "../enamel.ts";
@@ -47,7 +47,7 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined }) {
+function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined; readonly cell: number }) {
   const { s } = props;
   // The ore a plain fight ahead pays, in its metal's ink.
   const pay = s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
@@ -68,7 +68,7 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
     placeItems: "center",
     boxSizing: "border-box",
     color: open ? "var(--on-hot)" : "var(--paper)",
-    ...signLook(props.state, false),
+    ...signLook(props.state, false, props.size, props.cell),
   };
   const kind = mapGlyphs()[s.kind] ?? "fight";
   // Who waits in a hard room has no room beside its sign here, so the sign is his head; the boss stands in his hall, over his.
@@ -100,8 +100,8 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
  * The act's map across, over the rock its picture has cut open (hillmap.tsx), its signs where `places` lays them (page
  * coordinates). There is no key to the kinds: a tap on a sign, or a hold on one that a tap takes, says what it is.
  */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
-  const { map, places } = props, { signs, rooms, size, beside } = places;
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null; /** How high the room is that the act's rock fills. */ readonly high: number }) {
+  const { map, places } = props, { signs, rooms, size, beside } = places, cell = useHillCell(props.high, "phone");
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const who = mapWho(props.heads), states = roomStates(map, props.open), here = map.at === null ? undefined : rooms.get(map.at), reach = reachOf(map, props.open, props.heads, places);
   return (
@@ -109,7 +109,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
       {map.stops.map((s) => {
         const at = signs.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} />;
+        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} cell={cell} />;
       })}
       {here !== undefined && <HereSpot hero={props.hero} room={here} />}
       {here !== undefined && <StandsIn at={here} />}

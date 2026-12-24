@@ -66,7 +66,8 @@ import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
+import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx";
+import { Plank } from "./plank.tsx";
 import { rockOf, useDrawnAhead, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
@@ -616,7 +617,7 @@ function Run(props: Props) {
   return (
     <Page {...props} region="run" body={{ padding: 0 }} her={{ place: { act: o.inner.run.act, top: 85 } }}>
       {rock !== null && <HillPicture {...rock} walk={walk} />}
-      <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} />
+      {rock !== null && <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} rock={rock} />}
       {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, ...ON_SLAB }}>
         <Forge tiles={tiles} raised={props.model.raised} o={o} lay={runForge(props.box).lay} pane="left" short={forgeShort(o)} />
@@ -631,24 +632,30 @@ function Run(props: Props) {
   );
 }
 
+/** How high the plank with the place's name is. */
+const PLANK_H = 38;
+
 /**
- * The place's name on a slab over the map, what the digging is for its tooltip (T7 r9 p1 fixer, 2026-12-11,
+ * The place's name on a plank over the map (plank.tsx), what the digging is for its tooltip (T7 r9 p1 fixer, 2026-12-11,
  * looker-first-timer F7, put the line on the page it is done). G2 (2026-12-12, L60): the line stood at rest under the
  * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A night just
  * slept is said on the rest's own page (bunk.tsx). It stands over the middle of the map,
  * `x`, and in a window too narrow for that further left, so it ends where the map does, `to`, before the forge.
  */
-export function RunHead(props: { readonly o: Observation; readonly x: number; readonly to: number }) {
+export function RunHead(props: { readonly o: Observation; readonly x: number; readonly to: number; readonly rock: Rock }) {
+  const { rock } = props, cell = useHillCell(rock.room.h, "desk");
   const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { focusable: false });
   return (
     <div style={{ position: "absolute", top: PAD / 2, left: 0, width: props.to, display: "flex", pointerEvents: "none" }}>
       <span style={{ flex: `1 1 ${Math.max(0, 2 * props.x - props.to)}px` }} />
-      <div {...tip} data-run-line={RUN_LINE} className="row" style={{ flex: "none", alignItems: "center", gap: 10, whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px`, pointerEvents: "auto" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
-          {place}
-        </h2>
-        <DarkHere o={props.o} px={24} />
+      <div {...tip} data-run-line={RUN_LINE} style={{ flex: "none", pointerEvents: "auto" }}>
+        <Plank act={rock.act} high={PLANK_H} top={PAD / 2} ground={rock.places.top} cell={cell} style={{ gap: 10, padding: `0 ${RUN_SLAB * 1.5 + 2}px` }}>
+          <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
+            {place}
+          </h2>
+          <DarkHere o={props.o} px={24} />
+        </Plank>
       </div>
       <span style={{ flex: "1 1 0px" }} />
     </div>

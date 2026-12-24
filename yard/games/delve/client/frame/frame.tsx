@@ -16,7 +16,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { OPENS_ONLY, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { GOLD_LINE, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
-import { STILL_CSS, usePixels } from "../card.tsx";
+import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
 import { hurried } from "../hurry.ts";
@@ -39,8 +39,6 @@ import { useWon } from "../won.tsx";
 import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall, type Rock } from "./draw.ts";
 import { BELT, LIP, PILES_ON_BELT, STONE, WALL } from "./room.ts";
 
-/** A cell of the frame's own drawings, whole pixels of the screen. */
-const cellAt = (px: number, phone: boolean): number => Math.max(1, Math.round((phone ? 1.35 : 1.9) * px)) / px;
 /** A number on her belt. */
 const NUMBER: CSSProperties = { display: "inline-block", fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
 /** The size of her gold and of her deck's count, the two that are read and pressed most. */

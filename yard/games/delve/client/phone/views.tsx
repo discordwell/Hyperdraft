@@ -26,7 +26,8 @@ import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
-import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
+import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
+import { Plank } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
@@ -139,14 +140,18 @@ function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: De
 }
 const SLAB_STONE: CSSProperties = { borderRadius: "var(--radius-card)", boxShadow: "3px 3px 0 var(--game-ink-slate-light)" };
 
-/** The place's name on its slab over the map; what the digging is for, its words. */
-function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
-  const place = PLACE_NAMES[placeOfAct(props.o.inner.run.act)];
+/** How high the plank with the place's name is: a finger has all of its row. */
+const PLANK_H = 32;
+/** The place's name on its plank over the map; what the digging is for, its words. */
+function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect; readonly rock: Rock }) {
+  const { r, rock } = props, place = PLACE_NAMES[placeOfAct(rock.act)], cell = useHillCell(rock.room.h, "phone");
   const tip = useTip({ title: place, line: RUN_LINE }, { acts: false, focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
-      {place}
-      <DarkHere o={props.o.inner} px={20} />
+    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(r), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2 }}>
+      <Plank act={rock.act} high={PLANK_H} top={r.y + (r.h - PLANK_H) / 2} ground={rock.places.top} cell={cell} style={{ gap: 8, padding: "0 18px" }}>
+        {place}
+        <DarkHere o={props.o.inner} px={20} />
+      </Plank>
     </div>
   );
 }
@@ -183,8 +188,8 @@ export function PhoneRun(props: Props) {
   return (
     <PhonePage {...props} region="run" her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
       <HillPicture {...rock} walk={walk} />
-      <PlaceHead o={o} r={head} />
-      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
+      <PlaceHead o={o} r={head} rock={rock} />
+      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
