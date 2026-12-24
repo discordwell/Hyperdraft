@@ -62,6 +62,35 @@ describe.each(['draft', 'mtg'])('%s, a hand on a phone', (game) => {
   });
 });
 
+// Found on 2026-12-24 in a match played on a phone: the second way to cast a card ("Warp") took no press, neither by a finger nor by a mouse; a card had to be drawn on to it.
+describe.each(['draft', 'mtg'])('%s, a card with a second way to be cast', (game) => {
+  it.each(['mouse', 'touch'])('is cast that way by a press on it, with a %s', async (by) => {
+    const sent: string[] = [], had = fetch, cast: Move = { ...PASS, id: 'cast', kind: 'cast', label: 'Cast Nova Hellkite', source: 'kite' };
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/move$/.test(String(url))) sent.push(JSON.parse(String(init!.body)).move);
+      return had(url, init);
+    });
+    await sit(game, board({ stack: [], ask: null, active: 'you', you: side('p1', { creatures: ['seer'], hand: ['kite'], hand_size: 1 }), cards: { ...board().cards, kite: card('Nova Hellkite', { power: 4, toughness: 5 }) } }),
+      [cast, { ...cast, id: 'warp', label: 'Warp {2}{R}: it leaves when the turn ends', placement: 'use:warp' }]);
+    const press = (el: Element, x: number, y: number) => {
+      document.elementFromPoint = () => el;
+      const at = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: by, isPrimary: true };
+      fireEvent(el, new PointerEvent('pointerdown', at));
+      fireEvent(window, new PointerEvent('pointerup', at));
+    };
+    press(document.querySelector('.t-hand-card[data-thing=kite]')!, 300, 500);
+    const warp = () => document.querySelector<HTMLElement>('.mx-uses[data-open] .mx-use:not([data-off])');
+    await waitFor(() => expect(warp()?.textContent).toContain('Warp'), { timeout: 4000 });
+    press(warp()!, 500, 700);
+    if (by === 'touch') {
+      expect(sent).toEqual([]); // a finger's first press shows what it does
+      await new Promise((done) => { setTimeout(done, 400); });
+      press(warp()!, 500, 700);
+    }
+    await waitFor(() => expect(sent).toEqual(['warp']), { timeout: 4000 });
+  });
+});
+
 // The critic, 2026-12-23: Splinterfright counts the creatures in your graveyard. Held over the table it was a 0/0, and it arrived as a 1/1.
 describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => {
   it('stands there with the numbers it will have, and not with those it has in the hand', async () => {
@@ -138,6 +167,21 @@ describe.each(['draft', 'mtg'])('%s, when a part of what an attack costs has com
     await new Promise((done) => { setTimeout(done, 1500); });
     expect(text()).toBe('1913');
   });
+});
+
+// The critic, 24 December 2026: over the die stood "-1", which read "d1", where a blow that wins shows a skull.
+it('a spell that takes the last of a life shows the skull beside the die, and no number under nothing', async () => {
+  const cards = { ...board().cards, zap: card('Electrolyze', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) }, you = side('p1', { creatures: ['seer'], hand: ['zap'], hand_size: 1 });
+  ahead = board({ stack: [], you: { ...you, hand: [], hand_size: 0, graveyard: ['zap'] }, foe: side('p2', { life: -1 }), cards });
+  await sit('draft', board({ stack: [], ask: { kind: 'main', prompt: '', source: null, options: [], picked: [] }, you, foe: side('p2', { life: 1 }), cards }), [PASS, { ...PASS, id: 'zap', label: 'Cast Electrolyze on them', kind: 'cast', source: 'zap', targets: ['p2'] }]);
+  const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=zap]')!;
+  held.focus();
+  fireEvent.keyDown(held, { key: 'Enter' });
+  await waitFor(() => expect(document.querySelector('.mx-player[data-who=foe][data-can]')).not.toBeNull());
+  document.querySelector<HTMLElement>('.mx-player[data-who=foe]')!.focus();
+  const life = () => document.querySelector('.mx-player[data-who=foe] .mx-life')!;
+  await waitFor(() => expect(life().querySelector('em[data-dead] svg')).not.toBeNull(), { timeout: 8000 });
+  expect(life().textContent).toBe('1');
 });
 
 it('who falls beside the fight, of what it sets off, is seen in the row', async () => {

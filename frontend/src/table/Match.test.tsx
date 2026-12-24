@@ -1252,6 +1252,31 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  it('a button made anew under the press, with the same word, is pressed', async () => {
+    const { useState } = await import('react');
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Anew() {
+      const [n, setN] = useState(0);
+      return <><Small /><div onPointerDown={() => setN(n + 1)}><MoveButton key={n} move={move('roar', { kind: 'power' })}>Roar</MoveButton></div></>;
+    } });
+    await sit();
+    point('pointerdown', screen.getByText('Roar'), 5, 5, 'touch');
+    const roar = screen.getByText('Roar');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+  it('a click that lands beside the button that was pressed, since that was made anew, is a click on it', async () => {
+    await sit();
+    const end = screen.getByRole('button', { name: 'End turn' }), bar = document.querySelector('.t-controls')!;
+    under(end);
+    point('pointerdown', bar, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    expect(moves()).toEqual([]);
+    point('pointerdown', end, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['end']));
+  });
+
   // The draft on a phone, 24 December 2026: under the hand there is a free strip, and Mulldrifter, let go there to be put back, was cast.
   it.each([['on the table', 300, ['rock']], ['on the hand', 640, []], ['under the hand', 740, []]])('a card let go %s', async (_, y, made) => {
     first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
@@ -2047,6 +2072,51 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
     point('pointerup', window, 300, 100, 'touch');
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // A dragon lay in the fire and asked whom its Ember hits; the next card was lifted, and the dragon was in the hand again without a word (critic-14b, 2026-12-24).
+  it.each(['touch', 'mouse'])('while a card waits for its target no other is taken up, by a pull or by a tap, and it is said: %s', async (type) => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], {
+      moves: [...['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: 'kiln' })), move('rock', { source: 'rock', placement: 'field' })],
+    });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const imp = screen.getByLabelText('Imp'), rock = screen.getByLabelText('Rock'), kiln = document.querySelector('[data-place=kiln]')!, floor = document.querySelector('.t-board')!;
+    under(kiln);
+    point('pointerdown', screen.getByLabelText('Bolt'), 5, 400, type);
+    for (const y of [360, 300]) point('pointermove', window, 5, y, type);
+    point('pointerup', window, 5, 300, type);
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    under(rock);
+    point('pointerdown', rock, 60, 400, type);
+    under(floor);
+    for (const y of [360, 300, 200]) point('pointermove', window, 60, y, type);
+    expect(rock.dataset.held).toBeUndefined();
+    await screen.findByText('Choose what it goes for, or put it back');
+    point('pointerup', window, 60, 200, type);
+    under(rock);
+    point('pointerdown', rock, 60, 400, type);
+    point('pointerup', window, 60, 400, type);
+    expect([rock.dataset.held, imp.dataset.can]).toEqual([undefined, 'spot']);
+    fireEvent.click(screen.getByRole('button', { name: /Put back/ }));
+    await waitFor(() => expect(imp.dataset.can).not.toBe('spot'));
+    under(rock);
+    point('pointerdown', rock, 60, 400, type);
+    under(floor);
+    for (const y of [360, 300]) point('pointermove', window, 60, y, type);
+    expect(rock.dataset.held).toBe('drag');
+    point('pointercancel', window, 60, 300, type);
+  });
+
+  // The browser took the finger away while a card of the hand stood raised: its neighbours stayed pushed aside, one of them out of the window (critic-14b, 2026-12-24).
+  it('a finger that is taken away leaves no card of the hand raised', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt');
+    under(bolt);
+    point('pointerdown', bolt, 10, 400, 'touch');
+    expect(bolt.dataset.raised).toBe('');
+    point('pointercancel', window, 10, 380, 'touch');
+    expect(bolt.dataset.raised).toBeUndefined();
   });
 
   // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.

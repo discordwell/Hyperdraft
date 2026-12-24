@@ -402,6 +402,7 @@ def mobius_second(d: Duel, me: int, cid: str, one: Optional[str]) -> None:
 @step
 def mobius_strikes(d: Duel, me: int, cid: str, one: str, two: Optional[str]) -> None:
     picks = (one,) if two is None else (one, two)
+    d.say("aim", me, cid, *picks)
     Y.link(d, me, cid, "destroy_picks", picks, picks)
 
 

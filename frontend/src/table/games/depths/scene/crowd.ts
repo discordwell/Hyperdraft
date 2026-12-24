@@ -1,0 +1,82 @@
+/** What lies on what: a boat as it is drawn, tower and all, and its numbers. A place in the water is as good as little of either is covered there. */
+import { DEPTHS } from '../board-state';
+import { hullOf, outlineOf } from './hulls';
+import type { Berth, Metrics } from './layout';
+import { clamp } from './maths';
+
+/** From its middle. */
+export interface Box { x: number; y: number; w: number; h: number }
+/** What two have in common, the first of them moved by so much. */
+export const covers = (a: Box, b: Box, dx = 0, dy = 0): number => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x + dx - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y + dy - b.y));
+
+/** At Crush the hand reaches up to the boats, and so their numbers ride on their backs. */
+export const LOWEST = DEPTHS[DEPTHS.length - 1];
+/** How high the part of a boat is that can be taken hold of: its numbers hang at the foot of that. */
+export const tall = (b: Pick<Berth, 'high'>, m: Metrics): number => clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
+/** Where numbers `h` high lie when nothing is in their way, from the middle of their boat. */
+export const hangs = (b: Pick<Berth, 'who' | 'seen' | 'depth' | 'grip'>, tall: number, h: number): { x: number; y: number } => (
+  b.seen === 'hull' ? { x: (b.who === 'you' ? 0.04 : -0.04) * b.grip, y: (tall / 2 - h * 0.12) * (b.depth === LOWEST ? -1 : 1) } : { x: 0, y: 0 });
+
+type Lies = Pick<Berth, 'who' | 'card' | 'seen' | 'x' | 'y' | 'long' | 'high' | 'k' | 'depth' | 'grip'>;
+
+/** The boat as it is drawn, an eighth of its length at a time. */
+export function bodyOf({ who, card, seen, x, y, long }: Lies): Box[] {
+  const { top, foot } = outlineOf(seen === 'dark' ? null : hullOf(card)), w = long / top.length;
+  return top.map((up, i) => ({ x: x + (who === 'you' ? 1 : -1) * ((i + 0.5) * w - long / 2), y: y + ((up + foot[i]) / 2) * long, w, h: (foot[i] - up) * long }));
+}
+
+/** Its numbers, as large as they mostly are (`depths.css`): the page measures them once they stand there, and lays them out anew (`spread`). */
+export function numbersOf(b: Lies, m: Metrics, light: number): Box {
+  const small = b.k < 0.8, s = (m.phone ? 27 : 38) * (small ? 0.82 : 1), gap = m.phone ? 3 : 6, { card } = b, dark = b.who === 'foe' && !card.seen;
+  const flag = card.flagship ? (small ? 1.28 : 1.42) : 1, [torpedoes, sonar] = card.paid ?? [1, 0];
+  const has = b.seen === 'dark' ? [1.28, torpedoes || !sonar ? 1.76 : 0, sonar ? 0.94 : 0] : [1.04 * flag, card.kind === 'boat' ? 1.26 : 0, b.who === 'you' && b.depth > light ? 0.75 : 0, dark ? 1.28 : 0];
+  const wide = has.filter(Boolean), w = wide.reduce((sum, n) => sum + n * s, 0) + (wide.length - 1) * gap, h = s * Math.max(flag, dark ? 1.28 : 1), at = hangs(b, tall(b, m), h);
+  return { x: b.x + at.x, y: b.y + at.y, w, h };
+}
+
+export interface Lain { body: Box[]; /** All of it. */ hull: Box; numbers: Box }
+export const lain = (b: Lies, m: Metrics, light: number): Lain => {
+  const body = bodyOf(b), up = Math.min(...body.map((p) => p.y - p.h / 2)), down = Math.max(...body.map((p) => p.y + p.h / 2));
+  return { body, hull: { x: b.x, y: (up + down) / 2, w: b.long, h: down - up }, numbers: numbersOf(b, m, light) };
+};
+
+const HULLS = 0.5, UNDER = 1, NUMBERS = 2.5;
+const under = (body: readonly Box[], box: Box, dx = 0, dy = 0): number => body.reduce((sum, part) => sum + covers(part, box, dx, dy), 0);
+/** How much two lie on each other, in px², with the first moved by so much: hulls may cross a little, a number on another's hull costs more, and
+ * one on another number most. */
+export const crowds = (a: Lain, b: Lain, dx = 0, dy = 0): number => NUMBERS * covers(a.numbers, b.numbers, dx, dy)
+  + (covers(a.hull, b.numbers, dx, dy) && UNDER * under(a.body, b.numbers, dx, dy)) + (covers(a.numbers, b.hull, dx, dy) && UNDER * under(b.body, a.numbers, -dx, -dy))
+  + (covers(a.hull, b.hull, dx, dy) && HULLS * b.body.reduce((sum, part) => sum + (covers(a.hull, part, dx, dy) && under(a.body, part, dx, dy)), 0));
+
+/** How far above or below its flags the name of a depth stands, `x` from the edge: on no number, where there is a place beside them. */
+export function nameAt(y: number, x: number, m: Metrics, light: number, boats: Iterable<Lies>): number {
+  const w = m.phone ? 84 : 102, name: Box = { x: x + w / 2, y, w, h: 24 }, numbers = [...boats].map((b) => numbersOf(b, m, light)).map((o) => ({ ...o, x: Math.max(o.x, o.w / 2 + 4) }));
+  const lies = [0, 0.24, -0.24, 0.4, -0.4].map((by) => ({ by: by * m.pitch, on: numbers.reduce((n, o) => n + covers(name, o, 0, by * m.pitch), 0) }));
+  return lies.reduce((best, it) => (it.on < best.on ? it : best)).by;
+}
+
+/** Up or down by so many heights, aside by so many widths. */
+const SHIFTS = [0, -0.3, 0.3, -0.6, 0.6, -1.05, 1.05, -1.6, -2.1].flatMap((dy) => [0, -0.12, 0.12, -0.25, 0.25, -0.38, 0.38, -0.5, 0.5, -0.7, 0.7].map((dx): [number, number] => [dy, dx]));
+export interface Tags { b: Berth; at: { x: number; y: number }; w: number; h: number; tall: number; grip: number; /** Who is first to choose. */ rank: number }
+/** No boat's numbers lie on another's, nor on another boat. Each keeps its own by its boat, and gives way where something lies already: first
+ * those the moment is about. What comes out is by how much each has moved, and where it lies, from the middle of its boat. */
+export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[]): Map<string, Box & { dx: number; dy: number }> {
+  const out = new Map<string, Box & { dx: number; dy: number }>(), laid = [...taken], bodies = all.map(({ b, at }) => ({ id: b.id, parts: bodyOf({ ...b, x: at.x, y: at.y }) }));
+  for (const { b, at, w, h, tall: high, grip } of [...all].sort((x, y) => x.rank - y.rank)) {
+    const own = hangs({ ...b, grip }, high, h), wait = b.card.waits ? h * 0.3 : 0; // its sandglass stands out above
+    const box = (dx: number, dy: number): Box => ({ x: at.x + own.x + dx, y: at.y + own.y + dy - wait / 2, w: w + 6, h: h + wait });
+    const near = bodies.flatMap(({ id, parts }) => (id === b.id ? [] : parts.filter((p) => Math.abs(p.x - at.x) < w * 1.5 + p.w && Math.abs(p.y - at.y) < h * 3.2 + p.h)));
+    const side = clamp(at.x + own.x, w / 2 + 4, m.W - w / 2 - 4) - at.x - own.x;
+    let best = { dx: side, dy: 0, cost: Infinity };
+    for (const [dy, sx] of SHIFTS) {
+      const dx = side + sx * w, here = box(dx, dy * h);
+      if (Math.abs(here.x - m.W / 2) > m.W / 2 - w / 2 + 1) continue;
+      const cost = laid.reduce((n, o) => n + covers(here, o), 0) + near.reduce((n, o) => n + covers(here, o), 0) * 0.45 + (Math.abs(dy * h) + Math.abs(sx * w) * 0.6) * h * 0.22;
+      if (cost < best.cost) best = { dx, dy: dy * h, cost };
+    }
+    const here = box(best.dx, best.dy);
+    laid.push(here);
+    out.set(b.id, { ...here, x: here.x - at.x, y: here.y - at.y, dx: best.dx, dy: best.dy });
+  }
+  return out;
+}

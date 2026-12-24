@@ -14,6 +14,7 @@
   --kite: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --point: polygon(50% 0, 100% 27%, 100% 100%, 0 100%, 0 27%); --round: circle(50%);
   --blade: polygon(8% 10%, 60% 0, 97% 12%, 97% 27%, 78% 36%, 97% 45%, 97% 59%, 78% 68%, 97% 77%, 97% 90%, 60% 100%, 8% 90%);
   --kite-in: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --burst: polygon(50% 0%, 61% 15%, 79% 10%, 80% 28%, 98% 35%, 87% 50%, 98% 65%, 80% 72%, 79% 90%, 61% 85%, 50% 100%, 39% 85%, 21% 90%, 20% 72%, 2% 65%, 13% 50%, 2% 35%, 20% 28%, 21% 10%, 39% 15%);
   --shield: polygon(50% 0, 74% 8%, 98% 8%, 97% 50%, 84% 76%, 50% 100%, 16% 76%, 3% 50%, 2% 8%, 26% 8%);
 }
 .t-table[data-game=hearthstone] .t-strip { background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
@@ -57,6 +58,7 @@
 .hs-gem[data-gem=attack] .hs-numeral { top: 29%; height: 56%; }
 .hs-gem[data-gem=uses] { --cut: var(--blade); --fill: linear-gradient(120deg, #7d8898 12%, #4c5666 52%, #2e3542); }
 .hs-gem[data-gem=uses] .hs-numeral path { fill: #fdf3dc; stroke: none; }
+.hs-gem[data-gem=blow] { --cut: var(--burst); --fill: radial-gradient(circle at 42% 34%, #ff8a4a, #cf2414 56%, #8d0d12); }
 /* Not what is printed on the card: gold is good and red is dear, whatever the number is of, and the point at its corner says above or below. */
 .hs-gem[data-worth=good] { --fill: radial-gradient(circle at 45% 30%, #fff6c8, #ffc02e 60%, #e08a00); --worth: #ffd75e; }
 .hs-gem[data-worth=bad] { --fill: linear-gradient(155deg, #ffe3dc 8%, #ff9d8c 46%, #d23a2c 92%); --worth: #ff6a55; }
@@ -283,6 +285,18 @@
 .hs-stone:is([data-can=use], [data-can=spot], [data-aimed], [data-struck])::after { box-shadow: none; inset: -6% !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 7% 50%, 50% 93%, 93% 50%, 50% 7%, 7% 50%, 0 50%); background: var(--t-can); }
 .hs-stone:is([data-can=spot], [data-aimed], [data-struck])::after { background: var(--t-aim); }
 .hs-price { --g: 40cqw !important; right: -8cqw; bottom: -8cqw; }
+/* While one is to be chosen, a stone or a card wears what choosing it does, larger than a price is: it is what one compares. */
+.hs-price.hs-does { --g: 50cqw !important; right: -12cqw; bottom: -12cqw; }
+.hs-price.hs-does[data-gem=blow] { --g: 58cqw !important; right: -16cqw; bottom: -16cqw; }
+.hs-price.hs-does[data-gem=attack]:not(:last-child) { right: auto; left: -12cqw; }
+.hs-stone > .hs-tab.hs-does { position: absolute; left: 50%; bottom: -14cqw; z-index: 3; translate: -50% 0; padding: 3cqw 6cqw; border-radius: 4cqw; white-space: nowrap; }
+.hs-stone > .hs-tab.hs-does, .hs-stone > .hs-tab.hs-does .hs-effect { font-size: max(12px, 28cqw); }
+.hs-cost.hs-does[data-gem=blow] { --g: 42cqw; left: -9cqw; top: -10cqw; }
+.hs-held:not([data-lit]) .hs-does .hs-gem-body { filter: none; }
+/* What becomes of it, over it: it melts, it goes to the hand, or somebody steps out of it. */
+.hs-stone > .t-fate[data-kind=moves] { display: none; }
+.hs-becomes { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font-size: 52cqw; color: #fff; filter: drop-shadow(0 0 3px #1a0c08) drop-shadow(0 0 1px #1a0c08); animation: t-in .12s; }
+.hs-becomes[data-sign=melt] { color: #ffd27a; }
 .hs-lamp { position: absolute; left: -2cqw; top: -2cqw; z-index: 2; display: grid; place-items: center; width: 32cqw; height: 32cqw; border-radius: 50%; font-size: 23cqw; color: #4a2a00; background: #ffd873; box-shadow: 0 0 0 3cqw var(--came), 0 0 10cqw 3cqw rgb(255 216 115 / .9); }
 .hs-grille { position: absolute; inset: 0; clip-path: var(--kite); background: repeating-linear-gradient(0deg, transparent 0 17cqw, rgb(20 14 26 / .85) 17cqw 21cqw), repeating-linear-gradient(90deg, transparent 0 17cqw, rgb(20 14 26 / .85) 17cqw 21cqw); }
 .hs-grille[data-off] { opacity: 0; transition: opacity .5s .25s; }

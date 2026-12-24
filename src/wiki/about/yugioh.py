@@ -10,7 +10,7 @@ from src.engine import yugioh_core as Y
 from src.wiki.about import Row, in_general, listed
 
 _THEY = {"attack": "they attack", "summon": "they summon a monster", "end": "their turn ends", "stays": "they play a Continuous or an Equip card",
-         "chain": "a card is being played", "hit": "one of their cards is about to hit it"}
+         "chain": "a card is being played", "hit": "a card of theirs is about to hit {} itself"}
 _TYPHOON = "Mystical Space Typhoon"
 
 
@@ -27,7 +27,7 @@ def _waiting() -> list[Y.Card]:
 
 def _when(card: Y.Card) -> str:
     """When it can be used, and what becomes of it when Typhoon comes for it."""
-    said = f"When {listed([words for moment, words in _THEY.items() if moment in card.answers], 'or when').replace(', ', ', when ')}"
+    said = f"When {listed([words.format(card.name) for moment, words in _THEY.items() if moment in card.answers], 'or when').replace(', ', ', when ')}"
     said += ", and on your own turn." if card.kind == Y.SPELL or card.own_turn else ", and not on your own turn."
     if card.name == "Chain Strike":
         return said
@@ -156,6 +156,12 @@ def about() -> list[Row]:
         *_waits(), _typhoon(),
         ("#attack", "How do I beat a monster in defence?", "Attack it with more ATK than its DEF. They lose no life by it, unless your monster pierces. With less you lose the difference, and both monsters stay.",
          "how do i beat a monster in defense", "attack a monster in defence", "their monster lies on its side", "how do i get through their defence"),
+        ("#guess", "Does the computer guess at my face-down cards too?", "Yes, once a turn, when it can be at least half sure what a card waits for. With little life left it guesses only when it is all but certain. So use a trap early: each attack or summon it lets pass tells more about it.",
+         "does the computer guess my face down cards too", "can they guess my cards", "why did they destroy my face down card without a card", "how did they know my trap", "does the bot guess", "they guessed my trap"),
+        ("#chain", "Can I save my monster from a card that is aimed at it?", "No. Your face-down cards answer an attack, a summon, the end of a turn, or a card that is about to hit them themselves. None answers a card that is about to hit a monster, so Book of Moon does not save "
+         "yours from Ring of Destruction. Only Mystical Space Typhoon helps, and only against a card that stays: Snatch Steal or Nightmare Wheel.",
+         "can book of moon save my monster from ring of destruction", "save my monster from smashing ground", "protect my monster from a spell", "can i answer when they destroy my monster", "stop snatch steal", "save my guy from a trap",
+         "can i chain book of moon to save my monster", "why was i not asked when they destroyed my monster"),
         # ------------------------------------------------ Warriors
         ("Marauding Captain", "Two Marauding Captains, and I cannot attack anything. What now?", "Each keeps the other and all their other Warriors from being attacked, and while monsters stand there you cannot hit the player. Destroy one with a card, such as "
          "Smashing Ground, or turn one face-down with Book of Moon: then the other is open. A monster there that is no Warrior can be attacked.",
@@ -165,7 +171,7 @@ def about() -> list[Row]:
          "captain brought breaker but he has no +300", "captain brings captain", "second captain does nothing", "can the monster from captain attack", "marauding captain and stratos"),
         ("Command Knight", "Does Command Knight make herself stronger?", "Yes, all your Warriors, herself too: she is 1600. Two of them make it 800 more for each Warrior, and then neither can be attacked, because each is the other’s company. Alone on your side she can be attacked.",
          "two command knights", "command knight add up", "how do i attack command knight", "why cant i attack command knight", "command knight 1600"),
-        ("Goblin Attack Force", "When can Goblin Attack Force attack again?", "Not on your next turn, but on the one after: turn it back to attack then, and it can attack at once. Until then it lies in defence with 0 DEF. Almost anything destroys it, but you lose no life by that.",
+        ("Goblin Attack Force", "When can Goblin Attack Force attack again?", "Not on your next turn, but on the one after: turn it back to attack then, and it can attack at once. Until then it lies in defence with 0 DEF. Almost anything destroys it, but you lose no life by that, except to Airknight Parshath and Spear Dragon, which pierce.",
          "goblin attack force stuck in defence", "goblins wont get up", "goblin attack force 0 def", "is goblin attack force worth it"),
         ("Breaker the Magical Warrior", "Why has Breaker no 300 more?", "He gets it only when you summon him from your hand as your one monster of the turn. Brought by Marauding Captain, Monster Reborn or another card he is a plain 1600. He may use it up at once, in the same turn, to destroy a spell or a trap.",
          "breaker has only 1600", "breaker brought back", "breaker monster reborn", "should i use breaker at once", "breaker can not destroy a trap"),
@@ -188,8 +194,8 @@ def about() -> list[Row]:
          "reinforcement of the army who", "which warrior should i take", "rota best target"),
         ("The A. Forces", "How much do The A. Forces give?", "200 for each Warrior you have, to every Warrior: with three of them each has 600 more. It counts face-up Warriors only, and changes when one comes or goes. Two copies give twice as much. If the card is destroyed, all of it is gone.",
          "the a forces two copies", "a forces how much", "a forces stack", "why did all my warriors get weaker"),
-        ("Smashing Ground", "Can I choose what Smashing Ground destroys?", "No. It takes their face-up monster with the highest DEF, also one that stands in attack. Face-down monsters do not count. You choose only between two with the same DEF.",
-         "smashing ground hit the wrong monster", "smashing ground face down", "smashing ground which monster"),
+        ("Smashing Ground", "Can I choose what Smashing Ground destroys?", "No. It takes their face-up monster with the highest DEF, also one that stands in attack. Face-down monsters do not count. You choose only between two with the same DEF. If you mean another one, Exiled Force destroys any one you like.",
+         "smashing ground hit the wrong monster", "smashing ground face down", "smashing ground which monster", "smashing ground or exiled force on this one"),
         ("Nobleman of Crossout", "Why are all my copies gone from the deck?", "They played Nobleman of Crossout on a face-down one. A monster with a Flip effect is banished, and all copies of it in both decks as well. Copies in the hand stay.",
          "half my dekoichis are gone from the deck", "nobleman took cards from my deck", "my deck got smaller", "nobleman of crossout my copies", "all copies banished"),
         ("Nobleman of Crossout", "When should I play Nobleman of Crossout?", "On a face-down monster, before you attack: it is banished, and its Flip effect does not happen. It cannot touch one that is face-up. It takes your own copies too, if your deck has the same monster.",
@@ -234,10 +240,10 @@ def about() -> list[Row]:
         ("Metamorphosis", "Which monster can I use for Metamorphosis?", f"One of level 1 for Thousand-Eyes Restrict: a Sheep Token, {listed(ones)}. One of level 5 for Dark Balter the Terrible: Airknight Parshath. A monster you took from them counts as well.",
          "metamorphosis what level", "metamorphosis sheep", "why cant i play metamorphosis", "metamorphosis which monster", "metamorphosis on a stolen monster"),
         ("Thousand-Eyes Restrict", "Thousand-Eyes swallowed my monster. How do I get it back?", "Not at once. When Thousand-Eyes Restrict is destroyed or turned face-down, your monster goes to your graveyard. From there Monster Reborn, Premature Burial or Call of the Haunted bring it back.",
-         "thousand eyes ate my dragon how do i get him back", "my monster is stuck to theirs", "swallowed monster back", "what happens to the monster thousand eyes took"),
+         "thousand eyes ate my dragon how do i get him back", "my monster is stuck to theirs", "swallowed monster back", "what happens to the monster thousand eyes took", "it ate my monster can i get it back", "they swallowed my blue eyes", "my monster was swallowed"),
         ("Thousand-Eyes Restrict", "How do I get rid of Thousand-Eyes Restrict?", "With a card, for no other monster can attack while it is face-up: Smashing Ground, Ring of Destruction, or Snatch Steal, and it is yours. Book of Moon turns it face-down: it lets go, and has 0 DEF when you attack it. "
          "In battle the swallowed monster falls in its place.",
-         "thousand eyes restrict cannot attack", "beat thousand eyes", "why can nobody attack", "destroy thousand eyes"),
+         "thousand eyes restrict cannot attack", "beat thousand eyes", "why can nobody attack", "destroy thousand eyes", "thing with 0 atk ate my monster how to get rid of it", "the one that ate my monster how do i kill it", "how do i beat the thing that swallows monsters", "none of my monsters can attack because of thousand eyes"),
         ("Dark Balter the Terrible", "How do I get Dark Balter?", "By Metamorphosis on a monster of level 5: Airknight Parshath, or a level 5 one you took from them. He has no effect, only his 2000 ATK. Mostly Thousand-Eyes Restrict is the better use of the card.",
          "dark balter summon", "what is dark balter for"),
         ("Ojama Token", "How do I get rid of the Ojamas on my side?", "Give them up to Cannon Soldier or Enemy Controller. For a Tribute Summon they do not count. Or leave them there in defence: whoever attacks one hits nothing else, and it costs you 300 when it is destroyed.",

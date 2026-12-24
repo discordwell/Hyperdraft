@@ -1,14 +1,14 @@
 {
- "commit": "2809dc9fe66b5201450b4108310d8522cecb75a6",
+ "commit": "72ffd5600266d64e9e756354de8bcd16a4efd083",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-24T15:13:46Z",
+ "moved": "2026-12-24T18:04:04Z",
  "news": {
-  "said": "The King's house kicks",
-  "at": "2026-12-24T15:13:46Z"
+  "said": "A picked card follows your mouse",
+  "at": "2026-12-24T18:04:04Z"
  }
 }

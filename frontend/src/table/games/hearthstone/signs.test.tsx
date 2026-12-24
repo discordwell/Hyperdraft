@@ -53,7 +53,7 @@ describe('a sign', () => {
   it('stands in the wiki, whichever the table can draw', () => {
     const all = Object.entries(SIGNS).map(([name]) => drawn(withSigns(`{${name}}`)).innerHTML).join(''), ways = (sign: Sign) => PATHS[sign].split('|').filter(Boolean);
     expect((Object.keys(PATHS) as Sign[]).filter((sign) => !ways(sign).every((d) => all.includes(d)))).toEqual([]);
-    const gems: Record<GemKind, true> = { mana: true, attack: true, health: true, armor: true, uses: true };
+    const gems: Record<GemKind, true> = { mana: true, attack: true, health: true, armor: true, uses: true, blow: true };
     expect(Object.keys(gems).filter((kind) => !all.includes(`data-gem="${kind}"`))).toEqual([]);
     expect([...Object.keys(JEWELS), 'bell', 'dies'].filter((jewel) => !all.includes(`data-jewel="${jewel}"`))).toEqual([]);
     expect(drawn(withSigns('Costs {mana:3}mana, {up:+2/+2}more.')).textContent).toBe('Costs mana, +2/+2more.');
