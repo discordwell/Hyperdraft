@@ -17,10 +17,10 @@ const seeded = (s: GameState, to: Seed): GameState => ({ ...s, run: { ...s.run, 
 /** No number, so the first roll made of it throws a TypeError (core rng.ts `hash32`). */
 const NO_DICE = 0n as unknown as Seed;
 
-/** Whether the step rolled at all: nearly none at a stop does, and one that did not showed nothing new. */
-function rolled({ game, before, action }: Went): boolean {
+/** Whether `f` rolls, with `NO_DICE` for the run's number. */
+function rolls(f: () => unknown): boolean {
   try {
-    step(game, seeded(before, NO_DICE), action);
+    f();
     return false;
   } catch (e) {
     if (e instanceof TypeError) return true;
@@ -30,22 +30,26 @@ function rolled({ game, before, action }: Went): boolean {
 
 /** How many other runs are looked at: a thing that comes out one way five times in six comes out so in all of them once in three hundred steps. */
 const RUNS = 32;
+/** Of those that end as hers did, how many have their pages held against hers, where a page rolls something itself (the bench's level): two pages each, and 32 of them held a cold page up for 100 ms (2026-12-24). */
+const PAGES = 8;
 
-/** Whether she could not know what came: some run that looked the same to her before the step looks another way after it. */
-export function showsNew(went: Went): boolean {
-  if (!rolled(went)) return false;
-  const { game, before, action, after } = went;
-  const page = (s: GameState): string => JSON.stringify(went.page(s));
-  const was = page(before), now = page(after);
-  let alike = 0;
+/** Whether she could not know what came: some run that looked the same to her before the step looks another way after it. Nearly no step at a stop rolls, and one that did not showed nothing new. */
+export function showsNew({ game, before, action, after, page }: Went): boolean {
+  if (!rolls(() => step(game, seeded(before, NO_DICE), action))) return false;
+  const seen = (s: GameState): string => JSON.stringify(page(s)), bare = (s: GameState): string => JSON.stringify(seeded(s, after.run.seed));
+  const was = seen(before), now = seen(after), end = bare(after), says = rolls(() => page(seeded(after, NO_DICE)));
+  let told = 0, pages = 0;
   for (let k = 1; k <= RUNS; k++) {
-    const other = seeded(before, seed((before.run.seed + k * 0x9e3779b9) >>> 0));
-    if (page(other) !== was) continue;
-    alike++;
-    const r = step(game, other, action);
-    if (!r.ok || page(r.state) !== now) return true;
+    const other = seeded(before, seed((before.run.seed + k * 0x9e3779b9) >>> 0)), r = step(game, other, action);
+    if (r.ok && bare(r.state) === end && (!says || ++pages > PAGES)) {
+      told++;
+      continue;
+    }
+    if (seen(other) !== was) continue;
+    if (!r.ok || seen(r.state) !== now) return true;
+    told++;
   }
-  return alike === 0;
+  return told === 0;
 }
 
 /** How many blocks of the site she stands at say only between what and what their gold lies. The map lays that gold, and no roll of the run's. */
