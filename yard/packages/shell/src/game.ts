@@ -2731,7 +2731,7 @@ export type WikiFrame = {
   /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
   readonly bare?: readonly string[];
   /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
-  readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly nameLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
   /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
   readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };

@@ -1,6 +1,8 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
@@ -13,11 +15,13 @@ import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
-import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
-import { readOn, standsIn } from "../src/wiki/lit-read.ts";
+import type { LitThing } from "../src/wiki/lit.ts";
+import { cardsIn, moreLit, standsAt, standsIn, together } from "../src/wiki/lit.ts";
+import { readOn } from "../src/wiki/lit-read.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
+import { planSheet } from "../src/wiki/Planned.tsx";
 import { WikiFrameView } from "../src/wiki/frame/Frame.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import type { CardFace, WikiFrame } from "../src/game.ts";
@@ -251,11 +255,37 @@ describe("the page under the wiki", () => {
     expect(standsAt({ parts: [[el(0, 0, 9, 9, false)]] }, page, 800)).toBeNull();
   });
 
+  // Regression (2026-12-24, one game's lead): what came to the page after the wiki had opened over it stayed dark.
+  it("lights what comes to it, each thing by the number it had, and is the same where nothing came", () => {
+    const [plate, figure, card, sign] = [1, 2, 3, 4].map((n) => el(n, 0, 9, 9)) as [Element, Element, Element, Element];
+    const thing = (to: string, ...parts: readonly Element[]): LitThing => ({ to, kind: "thing", parts: parts.map((p) => [p]), title: "", says: "", wears: "" });
+    const was = [thing("e:wolf", plate), thing("c:brace", card)];
+    expect(moreLit(was, [thing("c:brace", card), thing("e:wolf", plate)])).toBe(was);
+    // The figure is here now, a sign beside it, and the card is gone from the page.
+    const now = [thing("e:wolf", figure, plate), thing("t:burn", sign)];
+    expect(moreLit(was, now)).toEqual([now[0], was[1], now[1]]);
+    // Two of a kind are two, and one that is drawn anew is another.
+    expect(moreLit([thing("e:wolf", plate)], [thing("e:wolf", figure), thing("e:wolf", plate)]).map((t) => t.parts[0]![0])).toEqual([plate, figure]);
+  });
+
   it("takes a figure and the plate at its feet for one, and two foes beside each other for two", () => {
     const edges = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h, width: w });
     expect(together(edges(0, 0, 200, 200), edges(20, 210, 160, 40), 24)).toBe(true);
     expect(together(edges(0, 0, 200, 200), edges(20, 260, 160, 40), 24)).toBe(false);
     expect(together(edges(0, 0, 200, 200), edges(210, 0, 200, 200), 24)).toBe(false);
+  });
+});
+
+describe("the page a run is planned on, inside the wiki", () => {
+  // Regression (2026-12-24, one game's lead): it took the wiki's ground alone, and pale letters stood on pale paper.
+  it("takes every colour of its letters and grounds from the wiki", () => {
+    const look = readFileSync(join(import.meta.dirname, "../../wiki/src/plan/look.ts"), "utf8");
+    const colours = [...new Set([.../:root \{([^}]*)\}/.exec(look)![1]!.matchAll(/--pl-(\w+): #/g)].map((m) => m[1]!))];
+    expect(colours).toContain("paper");
+    const given = [...planSheet((name) => `<${name}>`).matchAll(/--pl-(\w+): <([\w-]+)>;/g)].map((m) => [m[1]!, m[2]!] as const);
+    // The mark under a word has dark letters of its own on every ground.
+    expect(given.map(([of]) => of).sort()).toEqual(colours.filter((c) => c !== "mark").sort());
+    expect(Object.fromEntries(given)).toMatchObject({ paper: "leaf", ink: "ink" });
   });
 });
 

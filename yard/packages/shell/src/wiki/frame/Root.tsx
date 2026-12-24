@@ -195,7 +195,14 @@ export function WikiRoot(props: WikiRootProps) {
     const i = sought.current;
     sought.current = null;
     if (i !== null && table) pointAt(i);
-  }, [page, box.w, box.h, lit]);
+  }, [page, box.w, box.h]);
+  // The page under it may have changed: what is pointed at there stays, by its number, while that is the same thing still.
+  const things = useRef(lit.things);
+  useEffect(() => {
+    const was = things.current;
+    things.current = lit.things;
+    if (on >= 0 && was[on]?.to !== lit.things[on]?.to) clear();
+  }, [lit.things]);
   // Opened again, the wiki is as hard as the run is.
   useEffect(() => () => reading.set({ hard: null }), []);
 

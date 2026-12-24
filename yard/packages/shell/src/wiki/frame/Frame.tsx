@@ -24,7 +24,7 @@ import type { ExplainAt } from "../../ui/explain.ts";
 import { ExplainContext } from "../../ui/explain.ts";
 import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
-import { litNow } from "../Framed.tsx";
+import { litNow, onLit } from "../Framed.tsx";
 import { isLooking } from "../glance.ts";
 import { standsAt } from "../lit.ts";
 import { pagesNow, reachedNow, subscribePages } from "../pages.ts";
@@ -61,12 +61,18 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
 const TALL = 1.4;
 /** From this width on a card says its kind: on a phone's smallest its picture is a strip, and the kind's word lay over the name. */
 const KIND_FROM = 110;
+/**
+ * The least a card's name goes down to, px, by how wide the card stands: as its words, less on a small one, and on the
+ * smallest, which is a phone's, as on every small card there. Regression (2026-12-24, one game's lead): it was told nothing,
+ * and on the small cards of a desk the names went down to 9 px.
+ */
+const nameLeast = (w: number): number => (w >= 160 ? 15 : w >= 136 ? 13 : 11);
 
 /** The card of the game's pages: its own, where its dress has one. */
 const cardBy = ({ Card: Own = Card }: WikiFrame): ComponentType<CardLook> => (props) => {
   const faces = facesOf(useStore(), props.id), face = faces[Math.min(props.tier, faces.length - 1)];
   // Its words lead to their pages by the frame's own listener, and open no explanation of the page's.
-  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
+  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} nameLeast={nameLeast(props.w)} wordsFirst kindWord={props.w >= KIND_FROM} />;
 };
 
 /** A foe as it stands: on the floor of its box, and as large as the box lets it be. */
@@ -126,6 +132,7 @@ const WhyButton = () => <WhyLost onShow={() => wiki.close()} />;
  * 2026-12-24): a tap on a card of the list opened the card's explanation over the wiki, and never the card's page.
  */
 const IN_WIKI: ExplainAt = { depth: 0, held: false };
+
 const NAV: Nav = {
   open: (page) => wiki.open(page),
   back: () => wiki.back(),
@@ -149,8 +156,9 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const seen = (obs === null ? null : chassisOf(game, obs)) as Seen | null;
   const { view, turn, case: at } = seen?.screen ?? {};
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
-  // What was lit as it opened stands for as long as it is open; the entries may have come after it.
-  const things = useMemo(() => litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
+  // Read before anybody knew what has an entry, it may be, and more may come to the page while the wiki stands over it.
+  const read = useSyncExternalStore(onLit, litNow, litNow);
+  const things = useMemo(() => read.map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w, read]);
   const lit = useMemo(
     (): LitPage => ({
       things,
