@@ -119,7 +119,7 @@ const PLAIN: OwnEntries["plain"] = {
   stash: "A stop with nobody in it. You see three things, and you take one.",
   shop: "Wheels sells you cards and board parts here. She takes a card out of your deck too, if you pay her.",
   rest: "A stop with nobody in it. You heal, or you fix a card.",
-  coin: "The money of the game. You win it in fights and spend it in shops.",
+  coin: "The money of the game. What you don't spend, you keep for the next shop.",
   "draw-pile": `The cards you have still to draw. ${capital(numberWord(tuning.draw))} of them come to your hand every turn.`,
   "discard-pile": "Where a card goes when you have played it, or when your turn ends. They all come back when the draw pile is empty.",
   // Both come late in a run, so they say no more than that they are there (the lead, 2026-12-24).
