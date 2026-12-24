@@ -76,6 +76,8 @@ export const NEUTRAL_KINDS = {
   // Drop Your Guard spends it on a hit, so defence pays once, not twice. Break Guard answers a foe's Guard.
   digin: { name: "Hunker Down", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: { m: 0, plus: 0, d: 1 } }, { op: "doubleGuard" }] } },
   counterweight: { name: "Drop Your Guard", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "hitGuard", who: "front" }] } },
+  // 2026-12-24: it is read from the hand as a card digs (ops/dig.ts `hitsWithDig`).
+  grease: { name: "Elbow Grease", width: 1, type: "skill", rarity: "common", course: { kind: "move", unlaid: true, ops: [{ op: "digHits", n: [1, 1, 2, 3, 4] }] } },
   // 2026-12-24: it takes no block of its own, and frees the one it is laid on.
   lastjob: { name: "One Last Job", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", on: "standing", ops: [{ op: "lastJob", n: [3, 3, 4, 5, 7] }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
