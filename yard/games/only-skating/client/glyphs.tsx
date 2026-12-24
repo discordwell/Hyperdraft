@@ -279,6 +279,6 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
 /** The things of the places, each by the name its place gives it, and struck out for whoever the place's rule passes over. */
-const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: `Not him: ${name}` }]]; }));
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: "Not one of them" }]]; }));
 
 export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };
