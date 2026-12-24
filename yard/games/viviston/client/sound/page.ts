@@ -13,6 +13,8 @@ function open(b: Bench, from: number, until: number, loud: number, to: AudioNode
 
 /** The city's half of the song, a note to a day: whoever wastes six of them has heard it go out. */
 const OTHER = [69, 71, 69, 66, 64, 62] as const;
+/** So long after it begins to go a light is dark (`GONE` in look/city/burns.ts), and nobody hums any more. s */
+export const CUT = 0.56;
 
 export const PAGE = {
   /** Her hand closes on the title, and there is only water in it: skin, tendon, and it is shut. It is drawn before anybody presses, for it answers the first press there is. */
@@ -53,15 +55,15 @@ export const PAGE = {
   },
   /**
    * A light of the city goes out, and nothing in the game is quieter (asked for so, 2026-12-24): far off somebody hums one note of the tune over the radio, alone, and stops in the middle
-   * of it, at 1.215 s, as the light is seen to go. The radio stays open a moment longer, and nobody is there. No blow, no click, and she doesn't answer: there is nothing she could feel.
+   * of it as the light is dark (`CUT`). The radio stays open a moment longer, and nobody is there. No blow, no click, and she doesn't answer: there is nothing she could feel.
    */
   day: {
-    bus: "effects", takes: 6, ms: 1700, level: -29,
+    bus: "effects", takes: 6, ms: 1100, level: -29,
     draw: (b, take, out) => {
       const on = radio(b, out), one = b.gain(1, on);
-      gust(b, [[0, 0], [0.18, 0.05], [1.35, 0.05], [1.62, 0]], "bandpass", 1100, 0.7, on);
-      line(one.gain, [[0, 1], [1.19, 1], [1.23, 0]]);
-      some(b, 0.16, [[0, OTHER[take % 6]!, 3]], 0.9, { unit: 1, vowel: "oo", singers: 1, loose: 0, low: 0, breath: 0.35, wide: 0 }, one);
+      gust(b, [[0, 0], [0.06, 0.05], [0.84, 0.05], [1.04, 0]], "bandpass", 1100, 0.7, on);
+      line(one.gain, [[0, 1], [CUT - 0.03, 1], [CUT, 0]]);
+      some(b, 0.05, [[0, OTHER[take % 6]!, 3]], 0.9, { unit: 1, vowel: "oo", singers: 1, loose: 0, low: 0, breath: 0.35, wide: 0 }, one);
     },
   },
   /** One of them has power again: the radio opens and the note is there, and nobody cuts it off. A stand-in (2026-12-24). */

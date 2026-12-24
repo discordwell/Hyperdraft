@@ -11,12 +11,13 @@ import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { NEW_LOOK } from "../weapons.ts";
 import type { Sound } from "./sounds.ts";
+import { CUT } from "./page.ts";
 import { needs } from "./sounds.ts";
 import { varied } from "./varied.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
-/** Between two lights that go out together, and how many are heard one by one; and so long into its sound a voice is cut off. ms */
-const LIGHT = 450, MOST = 6, CUT = 1215;
+/** Between two lights that go out together, and how many are heard one by one. ms */
+const LIGHT = 520, MOST = 6;
 /** How long the page stays after she has sailed: until the lights have been seen to go, ms as drawn. */
 export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(ARRIVED, before === null || last === null ? 0 : sailing(before.lights, last.lights, days).stays);
 /** A slow machine may have her arrive so much later than was reckoned. ms */
@@ -44,7 +45,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "days": {
       if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
       // After a journey each is heard as it is seen to go out (`look/city/burns.ts`): somebody sings, and is cut off as it is dark.
-      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - CUT) * quick() }));
+      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * CUT) * quick() }));
       return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     }
     case "relit": return before === null || last === null || there === 0 ? [] : sailing(before.lights, last.lights, last.day - before.day).lit.slice(0, MOST).map((at): Ask => ({ sound: "lights.on", after: at * quick() }));

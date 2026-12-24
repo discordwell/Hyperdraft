@@ -18,7 +18,7 @@ import { torn } from "./shows.ts";
 import { great } from "./voice-great.ts";
 
 /** Between two lights that go out together. */
-const LIGHT = 450;
+const LIGHT = 520;
 /** So much lower and slower one hears a boss come. */
 const GREAT = 0.84;
 /** And between two hands that come out of her. */

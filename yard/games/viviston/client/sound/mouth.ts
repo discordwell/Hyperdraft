@@ -108,7 +108,7 @@ function creep(): void {
 const DRAWS = 9, WAITS = 6, EACH = 90;
 let drawing: ReturnType<typeof setInterval> | undefined, coming: { readonly from: number; readonly ms: number } | null = null, waiting = false;
 /** A light of the city goes out, and that is the quietest sound there is: all music draws back so far for as long as somebody still hums, over so many ms at first (asked for so, 2026-12-24). */
-const DARK = { dB: 15, ms: 1500, in: 350 } as const;
+const DARK = { dB: 15, ms: 900, in: 150 } as const;
 let darkens = { from: 0, until: 0 };
 const dimmed = (now: number): number => (now < darkens.until ? DARK.dB * Math.min(1, (now - darkens.from) / DARK.in) : 0);
 /** One goes out, or some of them, so many ms from now. */
