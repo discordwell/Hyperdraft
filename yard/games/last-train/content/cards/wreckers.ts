@@ -90,8 +90,9 @@ export const WRECKERS_CARDS = {
     ],
     own: { played: "Deal {hit} damage. Destroy your back carriage to deal {hit#2} more." },
   },
+  // Twice Cooked has its place in the offers since 24 December 2026.
   kindling: {
-    name: "Kindling", rarity: "uncommon", cost: [1, 1], paint: "lemon",
+    name: "Kindling", rarity: "special", cost: [1, 1], paint: "lemon",
     played: [
       [{ do: "hit", n: 8 }, { do: "heat", n: 5, per: "lostLately" }],
       [{ do: "hit", n: 11 }, { do: "heat", n: 7, per: "lostLately" }],

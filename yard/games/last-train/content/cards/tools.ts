@@ -198,8 +198,9 @@ export const TOOLS_CARDS = {
       [{ do: "on", hears: "turnStart", then: [{ do: "couple", from: "draw", n: 2 }] }],
     ],
   },
+  // All Change! has its place in the offers since 24 December 2026.
   loading_dock: {
-    name: "Loading Dock", rarity: "rare", cost: [1, 1], paint: "bone",
+    name: "Loading Dock", rarity: "special", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
