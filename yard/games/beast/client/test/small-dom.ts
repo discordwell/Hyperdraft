@@ -32,7 +32,7 @@ class Leaf {
 class El extends Leaf {
   readonly childNodes: Leaf[] = [];
   readonly attributes = new Map<string, string>();
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => void (this.style[name] = value) };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => void (this.style[name] = value), removeProperty: (name: string) => void delete this.style[name] };
   readonly nodeName: string;
   readonly tagName: string;
   readonly namespaceURI: string;

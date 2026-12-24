@@ -15,7 +15,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView, Game, Observation } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -58,7 +58,7 @@ import { OwnDoor } from "../own-door.tsx";
 import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesFrom, goesOn, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
+import { goesFrom, goesOn, openDoorBox, ringAround, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
 import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
 import { RowName } from "../plus.tsx";
@@ -198,6 +198,8 @@ export type PhoneFightBits = {
   /** It is over the room, where it would be played; and whether a card would be played on this thing from where it is. */
   readonly overRoom: boolean;
   readonly isOver: (uid: number) => boolean;
+  /** Each figure's own box, as it is drawn now (aim.ts `bodies`). */
+  readonly body: ReadonlyMap<FigureId, Rect>;
   readonly turnKey: string;
   readonly lineOf: (uid: number) => CageThing | null;
   /** A finger or the mouse is on this thing, or off it: the whole page then shows the picked card played on it. */
@@ -257,7 +259,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const uidOn = () => { const s = drags.get(); return s?.aims === true && s.over !== null ? goesFrom(latest.current.legal, s.uid, s.over, false) : null; };
   const goesOnto = useSyncExternalStore(drags.subscribe, uidOn, uidOn);
   const inRoom = useRef<Room>(null!);
-  inRoom.current = roomOf(l, l.hand.y, b.enemyOf, b.played);
+  inRoom.current = roomOf(l, l.hand.y, b.body);
   const act = (key: ActionKey) => send({ kind: "act", key });
   const picked = inHand(aim) ?? inHand(reading);
   const drop = () => {
@@ -303,6 +305,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
     const r = tab.getBoundingClientRect();
     return liftTab(uid, tab, { button: 0, isPrimary: true, pointerId, pointerType, target: null, clientX: Math.max(r.left, Math.min(r.right, clientX)), clientY: (r.top + r.bottom) / 2 });
   };
+  /**
+   * What a card aimed is over there, the bare stage only where that sends it on to its one thing: so where the arrow's head
+   * is over bare floor, the finger under it still tells. Regression (2026-12-24): with three things to go to, a
+   * finger on the upper corner of one was on nothing, for the head stood over that on the wall.
+   */
+  const onThing = (uid: number, on: string | null): string | null => (on === DROP.stage && goesFrom(latest.current.legal, uid, on, false) === null ? null : on);
   /** Starts a card's drag off its tab; false where it can't be played. */
   const liftTab = (uid: number, tab: HTMLElement, event: Parameters<typeof startDrag>[0]["event"]): boolean => {
     const plays = playsOf(latest.current.legal, uid);
@@ -317,7 +325,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       blocked: () => latest.current.shell.replayKind === "other",
       // The finger tells the place of a card that aims at nothing, not the card's own middle: the card stands so far over the
       // finger that one let go over the tabs would be over the room.
-      ...(aimed ? { aims: true, over: (x: number, y: number) => landsAt(inRoom.current, { x, y }) } : {}),
+      ...(aimed ? { aims: true, over: (x: number, y: number) => onThing(uid, landsAt(inRoom.current, { x, y })) } : {}),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -332,6 +340,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
     return true;
   };
   const thingCol = (uid: number | null) => (uid === null ? null : (l.phone.columns.find((c) => c.id === thingFigure(uid))?.r ?? null));
+  /** The ring round a thing: all that is drawn of it, and its column. */
+  const ringOf = (uid: number | null) => { const col = thingCol(uid); return col === null ? null : ringAround(b.body.get(thingFigure(uid!)) ?? col, col, 0); };
   const ends = b.shownTurn === null ? [] : endsNow(b.shownTurn, m.legal);
   // What the things' rules do as the turn ends, as it stands and with the card held played.
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
@@ -427,7 +437,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
       {/* Under every number of the page. */}
-      {aiming !== null && aimsFrom.current !== null && <CardArrow uid={aiming} card={aimsFrom.current} goes={(over) => thingCol(goesFrom(m.legal, aiming, over, false))} small />}
+      {aiming !== null && aimsFrom.current !== null && <CardArrow uid={aiming} card={aimsFrom.current} goes={(over) => ringOf(goesFrom(m.legal, aiming, over, false))} small />}
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} gate={chained !== null} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
@@ -458,7 +468,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const shown = enemyShown(e as never, m.view?.encounter ?? null);
         const caught = t.stand === "cage" && caughtByEvery(b.shownTurn, uid);
         const sign = signAfter(shown, b.aimedAt(uid)?.move, lostBy(x));
-        const ring = thingCol(uid);
+        const ring = ringOf(uid);
         const stood = l.stands.get(t.figure);
         return (
           <div key={uid}>

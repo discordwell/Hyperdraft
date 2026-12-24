@@ -116,8 +116,10 @@ async function table(w: number, h: number) {
   };
   const l = fightLayout(DRESS, store.getSnapshot().model as Model, at.box) as PhoneFightLayout;
   const over = (uid: number): At => { const r = l.phone.columns.find((c) => c.id === `e${uid}`)!.r; return { x: r.x + r.w / 2, y: r.y + r.h * 0.6 }; };
+  /** The upper corner of a thing's ring, where the arrow's head stands on the wall over it. */
+  const corner = (uid: number): At => { const r = l.phone.columns.find((c) => c.id === `e${uid}`)!.r; return { x: r.x + 4, y: r.y + 3 }; };
   return {
-    finger, played, over,
+    finger, played, over, corner,
     hand: piles.hand.map((c) => c.uid as unknown as number),
     foes: enemies.map((e) => e.uid as unknown as number),
     floor: { x: l.stage.x + l.stage.w * 0.42, y: l.stage.y + l.stage.h * 0.6 },
@@ -177,6 +179,14 @@ it("shuts the page a hold on the picked card opened, as it takes that card up", 
   expect([t.page(), drags.get()]).toEqual([1, null]);
   await t.finger.to(t.over(first));
   expect([t.page(), drags.get()?.uid, t.arrow()]).toEqual([0, scare, 1]);
+  await t.finger.up();
+  expect(t.played).toEqual([`play:${scare}:e${first}`]);
+}, 60_000);
+
+it("is on a thing whose upper corner the finger is on, though the arrow's head stands over that on the wall", async () => {
+  const t = await table(844, 390), [scare] = t.hand as [number], [first] = t.foes as [number];
+  await t.finger.down(scare, 0);
+  await t.finger.to(t.corner(first));
   await t.finger.up();
   expect(t.played).toEqual([`play:${scare}:e${first}`]);
 }, 60_000);
