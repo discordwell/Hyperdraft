@@ -1,1 +1,7 @@
 on machine 0 (0 is this one), where the line is shortest
+type check: exit 0
+ Test Files  235 passed (235)
+      Tests  2235 passed (2235)
+   Duration  319.12s (transform 49.25s, setup 53.66s, collect 110.43s, tests 780.26s, environment 117.09s, prepare 38.91s)
+tests: exit 0
+whole output: /tmp/client-tests-HuXsSs

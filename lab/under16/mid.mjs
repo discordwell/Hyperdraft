@@ -13,7 +13,7 @@ if (what === 'make') {
     let n = 0, p;
     for (;;) {
       p = await (await fetch(`${base}/api/table/${id}?since=999999`)).json();
-      if (p.over || n >= Number(moves) && p.turn === 'you' && p.ask === 'main') break;
+      if (p.over || n >= Number(moves) && p.turn === 'you' && p.ask === 'main' && (n > 60 || process.env.ANY || p.moves.some((m) => m.why_not && /^(send|attack|fire|strike|run|no)$/.test(m.kind)))) break;
       if (p.turn !== 'you') { await wait(120); continue; }
       const able = p.moves.filter((m) => !m.why_not && !/^(mana|stop|hold|swap|toss)$/.test(m.kind)), does = able.filter((m) => !/end|pass|done|combat/.test(m.kind)), from = does.length && rnd() < 0.8 ? does : able.length ? able : p.moves.filter((m) => !m.why_not);
       await post(`/api/table/${id}/move`, { move: from[Math.floor(rnd() * from.length)].id, at: p.last }); n++;

@@ -1,0 +1,8 @@
+On cards/main or landing within the hour (read the entries of 16:58 to 17:25 at the end of `reports/polish/asks.md`): **`going`** (a door's `Picture` is told that a match has been asked for: curtains, gates, engines); **`DeckStands`** and **`Deck.makes`** (what stands large on the door for the chosen deck, and the five cards that make it, fanned out when one points at it; Pokemon has both: ygo-17 and clankers-17 take them); **`GameModule.opening`** (so many ms of the game's own before the first hand leaves its deck; a press ends it; Minecraft); the `credit` stands at the foot of the door. Whoever needs one of them a little different changes it there and says so in asks.md.
+`land` looks for one thing more (`kinds`): in a module that the site compiles, a name that is given another kind of thing than it was born with (`got = ()`, then `got += (x,)`; `for c in letters`, then `c = CARDS[n]`). As plain Python nothing happens, on the site it throws: build 75 stayed down for it. Say what it is (`got: tuple = ()`) or take another name.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'b3f58c98940a43fb', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1327
+put up 17:37
+waits for: The wiki lists your robots, theirs and the yard

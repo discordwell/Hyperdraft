@@ -3,3 +3,13 @@ changed on the server: src/ai/core/needs.py src/ai/draft/drafter.py src/ai/draft
 older than its board: cats, clankers, depths, draft, finance, kindling, minecraft, mtg, pokemon, scp, yugioh
 3 names gone from all of src/cards
 matches: cats desk pokemon phone mtg desk yugioh phone depths desk scp phone clankers desk finance phone minecraft desk kindling phone draft desk hearthstone phone
+type check: exit 0
+      Tests  2235 passed (2235)
+FAILED tests/table/test_wikis.py::test_the_chapter_of_signs_is_a_list_of_signs
+5253 tests dealt:
+1 failed, 2626 passed in 323.79s (0:05:23)
+2625 passed, 1 skipped in 133.56s (0:02:13)
+FAILED tests/table/test_wikis.py::test_the_chapter_of_signs_is_a_list_of_signs
+1 failed, 1323 passed, 67 skipped in 231.56s (0:03:51)
+matches: 12 of 12, threw: 0, broke: 0
+17:34

@@ -1,0 +1,35 @@
+on machine 4
+far: three heavy things run on machine 4, yours waits for a place
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+mtg compiled
+pokemon compiled
+scp compiled
+yugioh compiled
+64 modules compiled
+yugioh plays: 0, on Hard 0
+kindling plays: 1, on Hard 1
+finance plays: 0, on Hard for a while
+hearthstone plays: 1, on Hard for a while
+clankers plays: 0, on Hard 0
+depths plays: 1, on Hard 1
+draft plays: 1, on Hard for a while
+minecraft plays: 1, on Hard for a while
+pokemon plays: 0, on Hard 0
+scp plays: 0, on Hard for a while
+mtg plays: 1, on Hard for a while
+12 of 12 games written
+12 of 12 games are the same match in both forms
+E       AssertionError: assert {'sign': '{cl...'Haunts', ...} == {'sign': '{cl...'Haunts', ...}
+E         
+E         Omitting 5 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'looks': 'the three scratches in a white circle, three stripes, the scratches'}
+E         Use -v to get more diff
+FAILED tests/table/test_wikis.py::test_the_chapter_of_signs_is_a_list_of_signs
+1 failed, 1323 passed, 67 skipped in 231.56s (0:03:51)

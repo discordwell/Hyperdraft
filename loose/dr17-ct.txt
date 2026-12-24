@@ -1,7 +1,7 @@
 on machine 0 (0 is this one), where the line is shortest
 type check: exit 0
- Test Files  137 passed (137)
-      Tests  1415 passed (1415)
-   Duration  215.72s (transform 30.24s, setup 19.69s, collect 61.31s, tests 623.68s, environment 46.43s, prepare 14.70s)
+ Test Files  141 passed (141)
+      Tests  1459 passed (1459)
+   Duration  280.50s (transform 42.20s, setup 35.92s, collect 99.66s, tests 758.96s, environment 77.05s, prepare 25.51s)
 tests: exit 0
-whole output: /tmp/client-tests-FtbeAr
+whole output: /tmp/client-tests-Qt0XOa
