@@ -27,6 +27,7 @@ import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard, OpenDays, daysOf, useCardWords } from "../LeadCard.tsx";
@@ -199,19 +200,19 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
  * the Dance" over a row of days was read as one of them. A run is dealt them, so two runs of an act differ here
  * first. Each goes once it stands on the map itself: the midpoint's lead as a pin, the boss on his day (DayPlace).
  */
-function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; readonly phone: boolean }) {
+function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; /** How far the strip's end is from the screen's. */ readonly from: number; readonly phone: boolean }) {
   if (props.ahead === undefined) return null;
   const { boss, midpoint } = props.ahead.people;
   const day = props.ahead.day;
   return (
     <>
-      {midpoint !== null && midpoint.day > day && <AheadFace p={midpoint} act={props.act} what="midpoint" stripW={props.stripW} phone={props.phone} />}
-      {boss.day > day && <AheadFace p={boss} beside={midpoint !== null && midpoint.day > day ? midpoint : undefined} act={props.act} what="boss" stripW={props.stripW} phone={props.phone} />}
+      {midpoint !== null && midpoint.day > day && <AheadFace p={midpoint} act={props.act} what="midpoint" stripW={props.stripW} from={props.from} phone={props.phone} />}
+      {boss.day > day && <AheadFace p={boss} beside={midpoint !== null && midpoint.day > day ? midpoint : undefined} act={props.act} what="boss" stripW={props.stripW} from={props.from} phone={props.phone} />}
     </>
   );
 }
 
-function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at its left on the strip: its name keeps clear of it. */ readonly beside?: AheadPerson | undefined; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly phone: boolean }) {
+function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at its left on the strip: its name keeps clear of it. */ readonly beside?: AheadPerson | undefined; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly from: number; readonly phone: boolean }) {
   const { p, phone } = props;
   const boss = props.what === "boss";
   const name = p.who?.name ?? p.title;
@@ -221,7 +222,7 @@ function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at it
   // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
   const cell = props.stripW / DAYS_PER_ACT;
   const rightOf = (d: number, s: number) => props.stripW - cell * (d - 0.5) - s / 2;
-  const right = 16 + (boss ? 0 : rightOf(p.day, size));
+  const right = props.from + (boss ? 0 : rightOf(p.day, size));
   const room = props.beside === undefined ? undefined : rightOf(props.beside.day, sizeOf(false)) - size - 16;
   return (
     <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 56 : 60 }}>
@@ -360,8 +361,11 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   const stripW = Math.min(360, screenW * 0.3);
   // The days off left stand beside it on any day with something to choose.
   const offs = way === null && board.noDaysOff !== true;
-  const daysW = 28 + stripW + (offs ? 88 : 0);
-  const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
+  const daysW = 12 + stripW + (offs ? 88 : 0);
+  // They end where UNDO's place begins; a map looked at over a page has none.
+  const daysRight = over === undefined ? screenW - undoPlace(props.frame).x + 12 : 16;
+  const daysTo = screenW - daysRight;
+  const days = [{ x: daysTo - daysW, y: screenH - 58, w: daysW + daysRight, h: 58 }, { x: daysTo - 134, y: screenH - 100, w: 150, h: 42 }];
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
     [...fixed, ...newsBox, ...days, ...things, ...drawn.faces],
@@ -471,10 +475,10 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
           ))}
         </div>
       )}
-      <DayStrip day={obs.run.day} off={board.offDutyUsable} glow={first} {...(board.ahead === undefined ? {} : { ahead: board.ahead })} style={{ right: 16, bottom: 16, width: stripW }} />
-      <AheadFaces ahead={board.ahead} act={act} stripW={stripW} phone={phone} />
+      <DayStrip day={obs.run.day} off={board.offDutyUsable} glow={first} {...(board.ahead === undefined ? {} : { ahead: board.ahead })} style={{ right: daysRight, bottom: 16, width: stripW }} />
+      <AheadFaces ahead={board.ahead} act={act} stripW={stripW} from={daysRight} phone={phone} />
       {offs && (
-        <div data-region="off-duty" className="day-line-map days-off" style={{ right: 28 + stripW, bottom: 18 }}>
+        <div data-region="off-duty" className="day-line-map days-off" style={{ right: daysRight + 12 + stripW, bottom: 18 }}>
           <DaysOff board={board} size={phone ? 22 : 26} ground="dark" />
         </div>
       )}
