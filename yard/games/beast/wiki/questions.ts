@@ -28,6 +28,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { THINGS } from "../content/things.ts";
 import { unitOf } from "../content/units.ts";
 import { EACH } from "../mechanics/cage/foes/captain.ts";
+import { BREATH_FROM } from "../mechanics/cage/foes/scp_939.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { DREAD_TROPHY } from "../mechanics/cage/ops/dread.ts";
@@ -1210,6 +1211,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "e:beast_scp_939": [
+    {
+      id: "blind-breath",
+      q: "Why does SCP-939 bite me when I play nothing Loud?",
+      a: `From turn ${BREATH_FROM}, SCP-939 hears you breathe. It bites once in turn ${BREATH_FROM}, twice in turn ${BREATH_FROM + 1}, and once more in each turn after that.`,
+      also: ["Why did 939 bite me after a quiet turn?", "How long can I stay quiet before SCP-939 finds me?", "How many turns do I have in front of SCP-939?"],
+    },
     {
       id: "blind-hushed",
       q: "If something takes my noise away, does SCP-939 still bite?",

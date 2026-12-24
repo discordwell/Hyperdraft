@@ -208,6 +208,16 @@ describe("the sign over a thing", () => {
       [{ glyph: "mend", n: 8, times: 1, tip: "1:1: it takes 8 Fright off itself." }],
     ]);
   });
+
+  // As asked (2026-12-24): "From turn 7 it hears you breathe: one bite more each turn", and he sees it before he plays a card.
+  it("counts SCP-939's bites for his breath from turn 7 before he plays a card, and says which they are", () => {
+    const over = (f: FoeFight) => intentOf(enemiesOf(f)[0]!)!.chips.map(({ n, times, per, tip }) => [n, times, per, tip.slice(tip.indexOf(": ") + 2)]);
+    let f = foeFight(["scp_939"], ["hello"], { hp: 500 });
+    for (let turn = 1; turn < 7; turn++) f = press(f).after;
+    const each = "it hits you for 10 for each Loud card you play this turn, and";
+    expect(over(f)).toEqual([[10, 1, "loud", `${each} once for your breath, 10 so far.`]]);
+    expect(over(press(f).after)).toEqual([[10, 2, "loud", `${each} twice for your breath, 20 so far.`]]);
+  });
 });
 
 // Regression (the Mac's word probes, 2026-12-24): the sign counted things where the door counts heads, so it stood on a dare that was then won.
