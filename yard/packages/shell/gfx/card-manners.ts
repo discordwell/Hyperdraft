@@ -35,7 +35,8 @@ export type MannersOpts = {
   /** Given a picture of each hand and list. */
   readonly pictures?: (p: Picture) => void;
 };
-export type MannersRead = { readonly hands: readonly number[]; readonly lists: readonly string[]; readonly found: readonly Manner[] };
+/** `unread`: what could not be looked at on this page, and why, so that its silence is not taken for a good sign. */
+export type MannersRead = { readonly hands: readonly number[]; readonly lists: readonly string[]; readonly found: readonly Manner[]; readonly unread: readonly string[] };
 
 /** The least letters a list's words, and a raised card's, stand in, in the window's px. */
 export const LEAST_PX = 15;
@@ -338,6 +339,9 @@ function raisedFor(now: CardsNow, uid: string, rest: Face | undefined): Face | n
   return beside.find((f) => f.peek) ?? null;
 }
 
+/** How the page tells which card of its hand is up: it names it, the card itself is larger than it lay, or neither, and the one under the pointer is taken for it. */
+type Tells = "name" | "size" | "pointer";
+
 /** A point of a card's place that is its own, under the middle of what is in sight of it. */
 function pointOf(row: ReturnType<typeof rowOf>, i: number, w: CardsNow["window"]): { readonly x: number; readonly y: number } {
   const f = row[i]!, at = f.place ?? f;
@@ -347,7 +351,7 @@ function pointOf(row: ReturnType<typeof rowOf>, i: number, w: CardsNow["window"]
 const away = async (page: Page, w: CardsNow["window"] | null): Promise<void> => page.mouse.move((w?.w ?? 800) / 2, 4);
 
 /** One hand, read at rest, beside a raised card, along it and while three are drawn. `elsewhere`: a page without a hand. */
-async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: number, o: MannersOpts, say: (m: Manner) => void): Promise<boolean> {
+async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: number, o: MannersOpts, say: (m: Manner) => void, cannot: (what: string) => void): Promise<boolean> {
   const where = `${n} cards`;
   const lay = async (k: number): Promise<boolean> => {
     const save = withHand(fight.save, k);
@@ -383,6 +387,7 @@ async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: numb
   await shoot(page, o, `${where}`, row);
 
   // One raised: whole, larger, and over nobody.
+  let tells: Tells = "pointer";
   for (const i of [...new Set([0, Math.floor(n / 2), row.length - 2, row.length - 1])].filter((i) => i >= 0 && i < row.length)) {
     const p = pointOf(row, i, rest.window), uid = row[i]!.uid;
     if (o.touch === true) {
@@ -402,6 +407,7 @@ async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: numb
       say({ kind: "flat", where, what: `${said}: nothing of it comes up`, much: 1 });
       continue;
     }
+    tells = now.of !== null ? "name" : up.uid === uid && (up.zone === "hand" || up.place !== null) ? "size" : tells;
     if (area(up) < 1.2 * area(row[i]!) && o.touch !== true) say({ kind: "flat", where, what: `${said} is no larger: ${px(up.w)} wide, and ${px(row[i]!.w)} in the row`, much: 1 });
     if (up.shown.w < up.w - 3 || up.shown.h < up.h - 3) say({ kind: "cut", where, what: `${said} is cut by the window: ${px(up.shown.w)} by ${px(up.shown.h)} of ${px(up.w)} by ${px(up.h)}`, much: 60 });
     if (up.out !== null || up.dots !== null) say({ kind: "cut", where, what: `${said}: its words end at "${up.out ?? up.dots}"`, much: 90 });
@@ -418,45 +424,65 @@ async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: numb
   }
   if (o.touch === true) return true;
 
-  await along(page, row, rest, where, say);
+  await along(page, row, rest, tells, where, say);
 
   // Three drawn while the pointer rests: the same fight with one card more each time, which the page takes as it takes a card drawn.
   await away(page, rest.window);
   await atRest(page);
-  const i = Math.floor(n / 2), p = pointOf(row, i, rest.window), uid = row[i]!.uid;
+  const i = Math.floor(n / 2), p = pointOf(row, i, rest.window), { uid, name } = row[i]!;
+  const upNow = async (): Promise<{ readonly now: CardsNow; readonly up: Face | null }> => {
+    await page.waitForTimeout(260);
+    const now = await atRest(page);
+    return { now, up: raisedFor(now, uid, row[i]) };
+  };
   await page.mouse.move(p.x - 3, p.y);
   await page.mouse.move(p.x, p.y);
-  await page.waitForTimeout(260);
-  const first = raisedFor(await atRest(page), uid, row[i]);
+  if ((await upNow()).up === null) return true;
+  // The same hand opened once more: a game that begins its page anew at every save has let go of the card by that alone.
+  await lay(n);
+  if ((await upNow()).up === null) {
+    cannot("a card drawn under the pointer: this hand begins anew at every save");
+    return true;
+  }
   let [far, by] = [0, 0], lost: string | null = null;
   for (const more of [1, 2, 3]) {
     if (!(await lay(n + more))) break;
-    // A hand of a game's own may begin anew where a save is opened: it knows the pointer again as that stirs.
-    await page.mouse.move(p.x + (more % 2), p.y);
-    await page.waitForTimeout(260);
-    const now = await atRest(page), up = raisedFor(now, uid, row[i]), at = rowOf(now).find((f) => f.uid === uid);
-    if (first !== null && up === null && lost === null) lost = now.of === null || now.of === uid ? "is no longer up" : `is no longer up, but ${now.faces.find((f) => f.uid === now.of)?.name ?? "another"} is`;
-    const moved = at === undefined ? 0 : Math.abs((at.place ?? at).x - (row[i]!.place ?? row[i]!).x);
-    if (moved > far) [far, by] = [moved, more];
+    // As it rests, and as a hand on the mouse stirs.
+    for (const stirs of [false, true]) {
+      if (stirs) await page.mouse.move(p.x + 2 * (more % 2), p.y);
+      const { now, up } = await upNow(), at = rowOf(now).find((f) => f.uid === uid);
+      if (up === null && lost === null) lost = `${stirs ? "2 px on is no longer up" : "is no longer up"}${now.of === null || now.of === uid ? "" : `, but ${now.faces.find((f) => f.uid === now.of)?.name ?? "another"} is`}`;
+      const moved = at === undefined ? 0 : Math.abs((at.place ?? at).x - (row[i]!.place ?? row[i]!).x);
+      if (moved > far) [far, by] = [moved, more];
+    }
   }
-  if (lost !== null) say({ kind: "jumps", where, what: `three drawn: ${row[i]!.name}, pointed at, ${lost}`, much: 500 });
-  else if (far > 0.5 * row[i]!.sight) say({ kind: "jumps", where, what: `three drawn: ${row[i]!.name}, pointed at, went ${px(far)} as ${by === 1 ? "one" : by === 2 ? "the second" : "the third"} came`, much: far });
+  if (lost !== null) say({ kind: "jumps", where, what: `three drawn: ${name}, pointed at, ${lost}`, much: 500 });
+  else if (far > 0.5 * row[i]!.sight) say({ kind: "jumps", where, what: `three drawn: ${name}, pointed at, went ${px(far)} as ${by === 1 ? "one" : by === 2 ? "the second" : "the third"} came`, much: far });
   return true;
 }
 
 /** Along the hand with the pointer, there and back: each card is read once, in its order, with nothing between. */
-async function along(page: Page, row: ReturnType<typeof rowOf>, rest: CardsNow, where: string, say: (m: Manner) => void): Promise<void> {
+async function along(page: Page, row: ReturnType<typeof rowOf>, rest: CardsNow, tells: Tells, where: string, say: (m: Manner) => void): Promise<void> {
   // A hand in two rows is walked in its first.
   const line = row.filter((f) => Math.abs(f.y - row[0]!.y) <= 0.6 * row[0]!.h), places = line.map((f) => f.place ?? f);
   const y = pointOf(row, 0, rest.window).y, from = places[0]!.x + 3, to = right(places.at(-1)!) - 3, step = (to - from) / Math.max(1, Math.round((to - from) / 14));
   await away(page, rest.window);
   await atRest(page);
-  await page.evaluate(() => {
+  await page.evaluate(({ tells, lay }) => {
     const w = window as unknown as { __read: (string | null)[]; __reading: number };
+    const faceOf = (uid: string): HTMLElement | null => {
+      const at = document.querySelector<HTMLElement>(`[data-card-zone="hand"][data-card-uid="${uid}"], [data-hand-card] [data-card-uid="${uid}"]`);
+      return at?.querySelector<HTMLElement>("[data-card]") ?? at;
+    };
     const now = (): string | null => {
       const e = document.querySelector<HTMLElement>("[data-raised], [data-peek]");
       const of = e?.dataset["raised"] || e?.dataset["peekOf"];
       if (of) return of;
+      if (tells === "size") {
+        // Of one that grows and one that goes back it is the larger.
+        const grown = lay.map((f) => ((r) => ({ uid: f.uid, by: r === undefined ? 0 : Math.max(r.width / f.w - 1.06, (f.y - 10 - r.y) / f.h) }))(faceOf(f.uid)?.getBoundingClientRect())).sort((a, b) => b.by - a.by)[0];
+        return grown === undefined || grown.by <= 0 ? null : grown.uid;
+      }
       const c = document.querySelector<HTMLElement>('[data-hand-card]:hover, [data-card-zone="hand"][data-card-uid]:hover');
       return c?.dataset["handCard"] ?? c?.dataset["cardUid"] ?? null;
     };
@@ -467,7 +493,7 @@ async function along(page: Page, row: ReturnType<typeof rowOf>, rest: CardsNow, 
       w.__reading = requestAnimationFrame(look);
     };
     look();
-  });
+  }, { tells, lay: row.map(({ uid, y, w, h }) => ({ uid, y, w, h })) });
   const go = async (a: number, by: number, slow: boolean): Promise<readonly (string | null)[]> => {
     await page.evaluate(() => void ((window as unknown as { __read: unknown[] }).__read.length = 0));
     for (let k = 0; k <= Math.round((to - from) / step); k++) {
@@ -728,11 +754,11 @@ async function shoot(page: Page, o: MannersOpts, name: string, row: readonly Box
 /** All of it on one page: what each hand and list does wrong, and which were read. */
 export async function mannersOf(page: Page, o: MannersOpts = {}): Promise<MannersRead> {
   const frames = o.frames ?? ((await page.evaluate(() => (window as unknown as Win).__yard.frames())) as readonly Frame[]);
-  const found: Manner[] = [], hands: number[] = [];
+  const found: Manner[] = [], hands: number[] = [], unread = new Set<string>();
   const say = (m: Manner): void => void found.push(m);
   const fight = fullestFight(frames), elsewhere = frames.find((f) => f.save !== null && f.tags.some((t) => /^page:(?!fight|title|ending|over)/.test(t)) && AT_REST(f.tags)) ?? null;
-  if (fight !== null) for (const n of o.counts ?? [5, 8, 10, 12]) if (await handOf(page, fight, elsewhere, n, o, say)) hands.push(n);
-  return { hands, lists: await lists(page, frames, o, say), found };
+  if (fight !== null) for (const n of o.counts ?? [5, 8, 10, 12]) if (await handOf(page, fight, elsewhere, n, o, say, (what) => unread.add(what))) hands.push(n);
+  return { hands, lists: await lists(page, frames, o, say), found, unread: [...unread] };
 }
 
 /** What was found, one line a kind, the worst place of each first: `at` is said behind each place (a window's size). */

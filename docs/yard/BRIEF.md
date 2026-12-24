@@ -5595,3 +5595,31 @@ On three pairs of short game ideas, written by us for the owner to choose from:
 - It was the telling and not the ideas. Two readers who were asked "what do I do in a turn?"
   could not say it for five of the six texts. Told again in this way, both could for all
   six. A judge of ideas is asked that question first.
+
+### 5.135 One villain, there from the start (2026-12-24)
+
+> I actually think the boss story connection has been strong for pretty much all the games. Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for one major villain. The secondary ones can kind of tie in and for each area we can reference the boss of that area but I think it's fine. For Cowtrain we don't care about the company town until we get to Act Two. It just doesn't exist before Act Two. It doesn't exist after Act Two And I don't think that we need a whole story about how the company town is doing bad things.
+>
+> Last Train, you fight the devil. Pelagic, you see the squid at the beginning, Carmine, who's like, "I'm going to eat the whole whale." [Harrow] is kind of its own thing but you start trying to find Dot and in the end she's going to be sacrificed. You have to save her. [...] only skating. [...] it's really about redeeming [Velvet]. so there's a sort of motivating final boss [...] who stole the Great skatepark, and then there's a story element where it's basically about showing that you're too cool for chaos.
+>
+> Delve Mothlight are much more basic. Something has caused you a problem and you have to go deal with it. Everybody Back In is kind of the same; the doorman let everyone out and you want them all in. [...] Holdfast is kind of the same Something has happened. You have to fight your way to the big bad and resolve it. The basic story is okay but I think that in this case the actual final boss doesn't really matter. The story emphasis is on getting to Viviston and the light timer plays into it.
+
+- A game has one villain. The villain is there from the first minute and is the last fight
+  of every run. What is drawn for a run in the last act is HOW the villain fights: three
+  ways, told on the map from the first step of that act.
+- The bosses of the other acts vary (5.133) and exist in their own act only. Nobody names
+  one before or after it, and nobody explains what it did wrong.
+- HOLD FAST is the exception: its story is getting there while lights still burn, so its
+  last ship may be another one each run.
+
+HOLD FAST, the lights of Viviston:
+
+> By the way it would actually be cool to, instead of having the sort of row of lights, have it be the actual picture, have a number, and then show them going out one by one. Every day it becomes a slightly different picture for the lights.
+
+What makes a small boss, from two games about raccoons who rob a store at night:
+
+> The mini bosses: you're kind of struggling because it's hard to find what a good mini boss for a raccoon robbing a convenient 24-hour store would be. which is why I love the 12-foot skeleton. That's actually just funny.
+
+- Do not invent one. Ask what really stands in such a place and is already strange, funny
+  or frightening there.
+- What somebody in the story wants must be something one does in the game, or it goes out.
