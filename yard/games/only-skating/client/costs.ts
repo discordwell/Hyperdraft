@@ -5,6 +5,12 @@
 // Over a foe stands what comes of him if she lands, and beside it what riding makes of that, where it is another number
 // (`restOf`): from the two both ends add up. While an end is pointed at each says that end's number, and what the other end
 // alone would take lies pale. Nothing over a foe goes for being pointed at, or its words would go with it.
+//
+// Where every ride makes his blow another (`LineTurn.wholeOnLand`: Lord Alabaster at the Deep Pool) the number over him is
+// the ride's on every turn, since that end is always there, and says how much Block the way down asks for. LAND then has a
+// landing's blow beside its price, with the place's: all it costs her. Regression (2026-12-24, somebody new, four fights):
+// it was the ride's while she had no line, a landing's with one, and the ride's again with a landing that ends no turn; and
+// two of them looked for a hole in 57 Block behind LAND's 4, which was the place's and stood in the page's far corner.
 
 import type { Bill, BillPart, PartWhy } from "./bill.ts";
 import { GIVES, billNumbers, comesTo, heldByBlock } from "./bill.ts";
@@ -21,7 +27,7 @@ import { endThen, endWith, landsWith, signsBy, sureOf } from "./would.ts";
 /** A number of the bill as it is drawn: `n` null, a move of theirs that is hidden. `pale`: nothing of it is lost by this end. `would`: the card looked at makes it so. */
 export type Seen = { readonly n: N | null; readonly pale: boolean; readonly would: boolean };
 /** What one of them does to her: if she lands, and by riding where that is another number. 0: that end lets him do nothing to her. `was`: what he does without the card held for him, where that is another number. */
-export type Over = Seen & { readonly ride?: Seen; readonly was?: N; /** What her Block has him do. `pale`: not by the end she points at. */ readonly sign?: Omit<Seen, "n"> & { readonly is: SpotSign } };
+export type Over = Seen & { readonly ride?: Seen; /** It is the ride's own, and a landing's is on LAND. */ readonly ifRides?: true; readonly was?: N; /** What her Block has him do. `pale`: not by the end she points at. */ readonly sign?: Omit<Seen, "n"> & { readonly is: SpotSign } };
 export type SeenPart = Seen & { readonly key: string; readonly part: BillPart; /** By its sign: the number the whole fight is about as this end leaves it, where that is not what it costs her. */ readonly stays?: string };
 /** An end's price; `would`: the card looked at makes it so. */
 export type Priced = { readonly comes: Comes; readonly would: boolean };
@@ -39,7 +45,7 @@ export type Costs = {
 };
 
 /** The order parts are read in: as they come. */
-const ORDER: readonly PartWhy[] = ["bares", "block", "place", "strikes", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "mends", "energy"];
+const ORDER: readonly PartWhy[] = ["hits", "bares", "block", "place", "strikes", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "mends", "energy"];
 const inOrder = (a: SeenPart, b: SeenPart): number => ORDER.indexOf(a.part.why) - ORDER.indexOf(b.part.why);
 
 const NO_BILL: Bill = { blows: [], parts: [] };
@@ -77,11 +83,11 @@ const blowsBy = (w: Way, uid: number): Blows => ({ n: w.bill.blows.has(uid) ? w.
  * the ride's where no landing leaves him his turn to have (he falls by it, or she has nothing to land), and where he hits
  * her after a landing on one of them and not after one on another: LAND on each says that.
  */
-function restOf(ride: Way | undefined, lands: readonly Way[]): ReadonlyMap<number, Blows & { readonly ride?: Blows }> {
+function restOf(ride: Way | undefined, lands: readonly Way[], own: ReadonlySet<number>): ReadonlyMap<number, Blows & { readonly ride?: Blows }> {
   const much = (x: Blows): number => (typeof x.n === "number" ? x.n : Infinity);
   return new Map([...new Set([...(ride === undefined ? [] : [ride]), ...lands].flatMap((w) => [...w.bill.blows.keys()]))].map((uid) => {
     const rides = ride === undefined ? undefined : blowsBy(ride, uid), there = lands.filter((w) => w.theirs && (w.bill.blows.has(uid) || !w.out(uid))).map((w) => blowsBy(w, uid));
-    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n || (x.n === 0 && there.some((y) => y.n !== 0))))) return [uid, rides];
+    if (rides !== undefined && (own.has(uid) || there.length === 0 || there.some((x) => x.n === rides.n || (x.n === 0 && there.some((y) => y.n !== 0))))) return [uid, rides];
     const most = there.reduce<Blows>((a, b) => (much(b) > much(a) ? b : a), there[0] ?? { n: 0, held: false });
     return [uid, rides === undefined ? most : { ...most, ride: rides }];
   }));
@@ -103,17 +109,19 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
     if (then !== null) bills.set(f, { key: f, end: null, signs: then.signs, ...willBe(then, billOf({ bill: NO_BILL, after: null }, then, has)) });
   }
   const isLand = (key: string): boolean => readEnd(key)?.t === "land" || key === END.thing;
+  const whole = turn?.wholeOnLand, own = new Map((whole ?? []).map((x) => [x.uid, x.name]));
   const ride = bills.get(END.ride), lands = [...bills.values()].filter((x) => isLand(x.key)), at = (asked === null ? undefined : bills.get(asked)) ?? ride;
   const pointed = at !== undefined && at.key === asked, landing = pointed && at !== ride;
 
   // What stands over them now, to say what of it the card looked at makes so.
-  const open = turn?.ends ?? [], rest = restOf(ride, lands), was = would === null ? rest : restOf(open.filter((e) => e.key === END.ride).map((e) => asIs(e))[0], open.filter((e) => isLand(e.key)).map((e) => asIs(e)));
+  const open = turn?.ends ?? [], ownUids = new Set(own.keys());
+  const rest = restOf(ride, lands, ownUids), was = would === null ? rest : restOf(open.filter((e) => e.key === END.ride).map((e) => asIs(e))[0], open.filter((e) => isLand(e.key)).map((e) => asIs(e)), ownUids);
   const overOf = (uid: number, r: Blows & { readonly ride?: Blows }): Over => {
     const before = was.get(uid), seen = (x: Blows, old: Blows | undefined): Seen => ({ n: x.n, pale: x.held && x.n !== 0, would: would !== null && x.n !== old?.n });
-    const by = pointed ? at.bill.blows.get(uid) : undefined;
+    const ifRides = own.has(uid) && ride !== undefined, by = pointed && !(ifRides && landing) ? at.bill.blows.get(uid) : undefined;
     const his: Seen = by !== undefined ? { ...by, pale: at!.bill.held } : pointed ? { ...seen(r, before), pale: true } : seen(r, before);
     // With RIDE ON pointed at his number is the ride's own, and there is nothing to say beside it.
-    if (r.ride === undefined || (pointed && !landing && by !== undefined)) return his;
+    if (r.ride === undefined || (pointed && !landing && by !== undefined)) return ifRides ? { ...his, ifRides } : his;
     const rides = seen(r.ride, before?.ride ?? before);
     return { ...his, ride: landing ? { ...rides, pale: true } : rides };
   };
@@ -129,9 +137,10 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   const taken = lands.map((x) => [...x.bill.parts.values()].find((p) => p.part.why === "place")), first = taken[0];
   const same = first !== undefined && taken.every((p) => p !== undefined && p.n === first.n);
   const none = taken.every((p) => p === undefined);
-  const place: Seen | null = same ? { n: first.n, would: first.would, pale: pointed && !landing } : says !== null && none ? { n: says, would: false, pale: lands.length > 0 || (pointed && !landing) } : null;
+  const place: Seen | null = whole !== undefined ? null : same ? { n: first.n, would: first.would, pale: pointed && !landing } : says !== null && none ? { n: says, would: false, pale: lands.length > 0 || (pointed && !landing) } : null;
 
-  const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...x.bill.parts.values()].filter((p) => !(same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
+  const hitsOf = (b: Billed): readonly Omit<SeenPart, "pale">[] => [...own].flatMap(([uid, name]) => ((x) => (x === undefined || x.n === 0 ? [] : [{ ...x, key: `hits:${uid}`, part: { why: "hits" as const, n: typeof x.n === "number" ? x.n : 0, name } }]))(b.blows.get(uid)));
+  const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...hitsOf(x.bill), ...x.bill.parts.values()].filter((p) => !(place !== null && same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
   // The tail has the ride's own parts and no landing's: a strip has its own (2026-12-24: with LAND pointed at, a blessing's price for landing stood on RIDE ON).
   // LAND has the hour the Town Clock's hand drops to in a sign of its own; here it is the hour it stays at, half of which she loses on Regular.
@@ -164,9 +173,9 @@ export function blowsOn(costs: Costs, turn: LineTurn | null, each: ReadonlyMap<s
   return out;
 }
 
-/** The parts as a landing's strip has room for them beside its price: what is most of it first. */
+/** The parts as a landing's strip has room for them beside its price: what is most of it first, and none of it (pale) last. */
 export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
-  const weighs = (p: SeenPart): number => (typeof p.n === "number" ? p.n : 0);
+  const weighs = (p: SeenPart): number => (p.pale ? -1 : typeof p.n === "number" ? p.n : 0);
   return [...parts].sort((a, b) => (weighs(a) === weighs(b) ? 0 : weighs(b) - weighs(a)));
 };
 

@@ -340,7 +340,13 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + (mech?.line.energyOver ?? 0);
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
-  return { ends, sticker: ride, noRide: ride === null ? noRideOf(g, state, obs) : null };
+  const place = rowOf(mech?.line.spot.trick?.key ?? "");
+  return {
+    ends,
+    sticker: ride,
+    noRide: ride === null ? noRideOf(g, state, obs) : null,
+    ...(place?.wholeOnLand === true ? { wholeOnLand: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) })) } : {}),
+  };
 }
 
 /** The fight's turn of a state: null off a fight's player turn and while a choice is pending. Reads the state; writes nothing. */

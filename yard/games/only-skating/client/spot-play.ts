@@ -11,11 +11,17 @@ export type Where = Share & { readonly high?: number };
 export type Played = { readonly at: number; readonly where?: Where } | { readonly seconds: number; readonly from: number; readonly to: number; readonly where?: Where };
 
 const now = new Map<string, Played>();
+const hear = new Set<() => void>();
 
 /** Draws the thing `at` of the way through its move, 0 as it rests, 1 done. `where`: the point of the stage it is done at (a man's feet), as shares. */
 export function play(name: string, at: number, where?: Where): void {
   now.set(name, where === undefined ? { at } : { at, where });
+  for (const f of hear) f();
 }
+
+/** For what the page writes of a thing: how far along the stage was told to have it (`farOf`), so that both turn at one moment. */
+export const onPlay = (f: () => void): (() => void) => (hear.add(f), () => void hear.delete(f));
+export const farOf = (name: string): number | null => ((x) => (x !== undefined && "at" in x ? x.at : null))(now.get(name));
 
 /** Plays the thing's move by the stage's clock till it is `to` of the way through: from its beginning, or down from where it stands past that. A stage that stands still (motion off) shows it there. */
 export function run(name: string, seconds: number, where?: Where, to = 1): void {
@@ -31,6 +37,7 @@ export const asked: ReadonlyMap<string, Played> = now;
 export function rest(): void {
   now.clear();
   chalked.struck = null;
+  for (const f of hear) f();
 }
 
 /**
