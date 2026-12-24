@@ -34,6 +34,9 @@ def test_the_file_for_every_games_wiki_leads_where_it_says(game):
     said = get_wiki(game, get_loader()).hints
     assert len(entries.STEPS[game]) == len(said.play)  # a line that is added needs its heading (src/wiki/steps.json)
     assert [s for part in made["how"].values() for s in part if not s["head"]] == []
+    tabs = [s["pic"] for s in made["sections"].values()]
+    assert len(set(tabs)) == len(tabs) == 5  # how, cards, decks, words, hints: each has its own picture on the shelf
+    assert 2 <= len({kind for c in made["cards"] for kind in c["does"]}) <= 10  # they stand as buttons in one row
 
 
 def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():

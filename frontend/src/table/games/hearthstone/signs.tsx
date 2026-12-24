@@ -49,6 +49,7 @@ const count = (w: string) => COUNT[w.toLowerCase()] ?? w;
 const READS: [RegExp, (m: RegExpExecArray) => Effect][] = [
   [/Deal (\d+) damage to (?:all|every)/, (m) => ({ sign: 'all', n: m[1] })],
   [/[Dd]eal (\d+) damage/, (m) => ({ sign: 'spark', n: m[1] })],
+  [/deal (\d+) more damage/, (m) => ({ sign: 'spark', n: `+${m[1]}` })],
   [/[Dd]eal (?:damage equal|as much damage)/, () => ({ sign: 'spark' })],
   [/[Dd]estroy all the others/, () => ({ sign: 'splinters' })],
   [/[Dd]estroy (?!all the others)/, () => ({ sign: 'skull' })],
