@@ -296,6 +296,43 @@ describe("UNDO between two cases", () => {
     expect(store.getSnapshot().wayOpen).toBe(false);
   });
 
+  // Regression (the lead, 2026-12-24): the newest line named the day of the last step, not the one that step had begun, so
+  // the morning after a shop was the shop's day, and an act's first morning the last act's twelfth.
+  it("names the day he stands on in its newest line: after a shop, and on an act's first morning", () => {
+    const lines = (store: Store) => {
+      store.openWay(true);
+      const said = store.way()!.lines.map((l) => `${l.day ?? ""} ${l.says}${l.where === "here" ? " <" : ""}`.trim());
+      store.openWay(false);
+      return said;
+    };
+    const back = (store: Store) => {
+      store.openWay(true);
+      store.goTo(store.way()!.lines.at(-1)!.at);
+      store.openWay(false);
+    };
+    const shop = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(1, 6), actLog: { followed: 3, lastOffDuty: 0 } }, screen: { screen: "board" } });
+    shop.store.askDayOff("fence");
+    shop.clock.advance(1000);
+    expect(shop.store.takeDayOff(shop.store.currentSession()!.lookDayOff("fence")!.legal.find((l) => l.action.t === "buyCard")!.key)).toBeNull();
+    expect(lines(shop.store)).toEqual(["6 Now <", "Morning"]);
+    shop.press("leaveFence");
+    shop.clock.advance(1000);
+    expect(shop.now().obs!.run.day).toBe(7);
+    expect(lines(shop.store)).toEqual(["7 Now <", "6 Morning"]);
+    back(shop.store);
+    expect(lines(shop.store)).toEqual(["7 Where you were", "6 Morning <"]);
+
+    const boss = at(won(1, 12, "the_ledger_cage"));
+    while (boss.store.getSnapshot().obs!.run.act === 1) {
+      boss.clock.advance(1000);
+      expect(boss.store.press(boss.store.getSnapshot().obs!.legal.find((l) => ["takeRelic", "takeCard", "skipCard", "takeThing"].includes(l.action.t))!.key)).toBeNull();
+    }
+    expect(boss.now().obs!.run).toMatchObject({ act: 2, day: 1 });
+    expect(lines(boss.store)).toEqual(["1 Now <", "12 Reward"]);
+    back(boss.store);
+    expect(lines(boss.store)).toEqual(["1 Where you were", "12 Reward <"]);
+  });
+
   // Regression (seen, 2026-12-24): the hand, the piles, END TURN and UNDO stayed off the table until his next move.
   it("lays the fight's table again when he goes back into it from its end, won or lost", { timeout: 60_000 }, () => {
     const ends = new Set<string>();

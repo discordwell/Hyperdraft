@@ -56,6 +56,20 @@ describe("a key over a page", () => {
     expect(store.getSnapshot().drawer).toBe("deck");
   });
 
+  // Regression (somebody who plays him, 2026-12-24): with the deck open Z did nothing.
+  it("shuts what lies open by Z, and takes the step back by the next", async () => {
+    await FIGHT.load();
+    const { store } = s1();
+    const { legal } = store.getSnapshot().obs!;
+    expect(store.press(legal.find((l) => l.action.t === "endTurn")!.key)).toBeNull();
+    const { turn } = enc(store);
+    store.openDrawer("deck");
+    press(store, "z");
+    expect([store.getSnapshot().drawer, enc(store).turn]).toEqual([null, turn]);
+    press(store, "z");
+    expect(enc(store).turn).toBe(turn - 1);
+  });
+
   it("puts a lead's card on the map back first, and then the map", async () => {
     const { store } = testStore();
     const at = [...frameSessions((o) => o.screen.view === "reward" && o.run.day > 1)].find(({ session }) => (session.city(false)?.obs.screen as { leads?: readonly unknown[] }).leads?.length)!;
