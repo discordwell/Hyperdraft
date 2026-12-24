@@ -9,6 +9,7 @@
   "{cup rain empty}": ["This light is still missing. Feed it to the creature, and it can become the shadow.", "the empty cup", "the empty glass", "a grey cup"],
   "{cup any empty}": ["A light of any colour will do here.", "the glass with a star", "the cup with a white star"],
   "{heart 3}": ["Its health. When none is left, it falls.", "the red heart with a number", "the heart"],
+  "{heart 7 3}": ["Its health now, and what this blow would leave it.", "the heart with a small number", "two numbers on a heart"],
   "{heart 3 ×}": ["This blow would make it fall.", "the heart with a cross", "the black x on a heart", "the torn paper"],
   "{burst 3}": ["The damage it takes.", "the white star with a number", "the spiky star with a number"],
   "{paw 3}": ["The damage its attack does now.", "the paw with a number", "the paw", "the number on the paw", "the paw number", "the animal foot"],
