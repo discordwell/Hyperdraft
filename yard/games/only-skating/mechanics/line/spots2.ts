@@ -365,6 +365,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     says: (h) => `Every eighth card you play hits each of them for ${gravy(h)} and you for ${GRAVY.her}.`,
     rule: (h) => `Each eighth card you play here, counted over the turns, boils the pot over at once: ${gravy(h)} to each of them, and ${GRAVY.her} to you, which Block stops.`,
     more: "It counts on from one turn to the next. Block stops what hits you.",
+    passes: "The pot doesn't hit him.",
     name: "Over it boils",
     thing: "lid",
     sign: (h, at) => figure(`${at?.now.n ?? 0}/${LID}`, [strikes(gravy(h)), costs(GRAVY.her)], { awake: at?.now.n === LID - 1 }),
