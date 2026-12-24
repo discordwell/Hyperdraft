@@ -248,7 +248,7 @@ function GiftOver(props: Props) {
   return (
     <>
       <GiftScene {...props} gift={gift} picture={picturesOf(props.model).at(-1)!} />
-      <BarOver model={props.model} send={props.send} train />
+      <BarOver model={props.model} train />
     </>
   );
 }

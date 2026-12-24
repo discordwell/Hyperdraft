@@ -101,7 +101,8 @@ export function gaveBy(was: Observation, now: Observation): Gave {
   return {
     cards: b.filter((c) => !had.has(Number(c.uid))).map((c) => ({ uid: Number(c.uid), card: String(c.card) })),
     lost: [...had.keys()].filter((u) => !has.has(u)),
-    better: [...had].filter(([u, c]) => (has.get(u)?.tier ?? c.tier) > c.tier).map(([u]) => u),
+    // An upgrade in a fight is the fight's (Twice Cooked), and its own events tell it.
+    better: was.screen.view === "encounter" ? [] : [...had].filter(([u, c]) => (has.get(u)?.tier ?? c.tier) > c.tier).map(([u]) => u),
     fittings: now.run.relics.map((r) => r.relic as string).filter((r) => !worn.has(r)),
     gold: now.run.gold - was.run.gold,
   };

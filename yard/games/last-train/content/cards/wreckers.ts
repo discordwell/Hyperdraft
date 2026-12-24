@@ -90,8 +90,9 @@ export const WRECKERS_CARDS = {
     ],
     own: { played: "Deal {hit} damage. Destroy your back carriage to deal {hit#2} more." },
   },
+  // Twice Cooked has its place in the offers since 24 December 2026.
   kindling: {
-    name: "Kindling", rarity: "uncommon", cost: [1, 1], paint: "lemon",
+    name: "Kindling", rarity: "special", cost: [1, 1], paint: "lemon",
     played: [
       [{ do: "hit", n: 8 }, { do: "heat", n: 5, per: "lostLately" }],
       [{ do: "hit", n: 11 }, { do: "heat", n: 7, per: "lostLately" }],
@@ -104,6 +105,18 @@ export const WRECKERS_CARDS = {
       played: "Deal {hit} damage. Each carriage destroyed since last turn generates {heat} Heat.",
       coupled: "Deal {hit} damage. Each carriage destroyed generates {heat} Heat.",
     },
+  },
+  twice_cooked: {
+    name: "Twice Cooked", rarity: "uncommon", cost: [1, 1], paint: "ash",
+    played: [
+      [{ do: "tune", who: { last: 1 } }, { do: "light", who: { last: 1 } }],
+      [{ do: "tune", who: { last: 2 } }, { do: "light", who: { last: 2 } }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "lost", by: "fire", who: "others", then: [{ do: "tune", who: "heard" }, { do: "return", who: "heard", to: "hand", free: "couple" }] }],
+      [{ do: "on", hears: "lost", by: "fire", who: "others", then: [{ do: "tune", who: "heard" }, { do: "return", who: "heard", to: "hand", free: "both" }] }],
+    ],
+    own: { played: ["Upgrade your back carriage for this fight and set it alight.", "Upgrade your two back carriages for this fight and set them alight."] },
   },
   spare_parts: {
     name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",

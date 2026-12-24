@@ -4,8 +4,10 @@
 //
 // `PlaceMark`, lit: where it may be let go. Lemon corners round each place, a whole frame round the one it is over, and
 // light on the ground of one that matters more than another just now (worth.ts). They all stand for as long as it is held
-// (the owner, 2026-12-24); over one, the others are drawn with a thin line and little light, as lemon as before. Over the
-// open ground its corners stand heavier: a frame as large as the scene would run through the hand.
+// (the owner, 2026-12-24); over one, the others are drawn with a thin line and little light, as lemon as before. On a desk
+// the open ground's corners stand heavier with the card over it: a frame as large as the scene would run through the hand.
+// A phone's ground ends over its row of names, so it is framed whole as any other place. Regression (a stranger's look by
+// finger, 2026-12-24): its corners were half a pixel heavier where the card would be played than where it would go home.
 //
 // `AboutMark`, marked: what the card's line is about, the carriage it would destroy, the foe it would hit, the empty place
 // it would load (mechanics/train/marks.ts). A thin ring, bone, closed and round-ended: nothing lit is bone or round, and
@@ -34,7 +36,7 @@ export function PlaceMark(props: { readonly rect: Rect; readonly lit: Lit; reado
   const line = LINE[props.form];
   const [lit, quiet] = [props.lit === "lit", props.lit === "quiet"];
   const wide = quiet ? line.quiet : lit || more ? line.lit : line.rests;
-  const d = lit && !ground ? whole(rect, line.round) : corners(rect, ground ? line.ground : line.arm, line.round);
+  const d = lit && !(ground && props.form === "desk") ? whole(rect, line.round) : corners(rect, ground ? line.ground : line.arm, line.round);
   const eases = { transition: "stroke-width var(--t-fast) ease-out, opacity var(--t-fast) ease-out" };
   return (
     <svg data-place-mark={lit ? "lit" : more ? "more" : ""} data-quiet={quiet ? "" : undefined} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>

@@ -138,7 +138,7 @@ export function TakenOut(props: Props) {
     <>
       <Bench model={m} box={props.box} what="shop" zone={ZONE.remove} title={takesHead(left)} things={outLaid(o, (uid) => keys.get(uid) ?? null, null)} lever leaves={leaves} back={null} />
       {lever}
-      <TrainBar model={m} send={props.send} />
+      <TrainBar model={m} />
     </>
   );
 }

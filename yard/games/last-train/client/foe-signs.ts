@@ -37,6 +37,7 @@ export const SIGN_SAYS = {
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
   "bet-block": { title: "Bets on your Block", line: "Have as much Block as she bets when your turn ends, and she loses that much health and doesn't hit you. Have less, and she hits you for what she bet." },
+  bottle: { title: "Drinks what you leave", line: "Each bottle you drink makes him do this turn's act once more. Each one you leave he drinks himself: the number beside it is the Strength he gets, for the rest of the fight." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 
@@ -67,6 +68,8 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   kick: { glyph: "kick", number: false },
   call: { glyph: "arrive", number: false },
   bet: { glyph: "bet", number: true },
+  cure: { glyph: "guard", number: true },
+  drinks: { glyph: "bottle", number: true },
 };
 
 /** A word's sign, whatever carriage it names after its colon ("board:rear"); null for a word that is no foe's. */
@@ -111,18 +114,19 @@ const MOONS: readonly { readonly glyph: MoonGlyph; readonly title: string }[] = 
 ];
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "beside" | MoonGlyph; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
+  flees: { glyph: "flee", title: "Won't fight alone" },
   twice: { glyph: "twice", title: "Two moves a turn" },
   mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },
   then: { glyph: "then", title: "Fights on" },
-  // On its bar at half, not among its badges (table.tsx `halfOf`).
+  // On its bar at half, not among its badges (table.tsx `barMarkOf`).
   throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },

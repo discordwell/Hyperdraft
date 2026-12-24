@@ -252,8 +252,8 @@ describe("the turn the page shows", () => {
       const of = (attr: string): string[] => els.flatMap((e) => e.attrs[attr] ?? []);
       // Regression (a player's look, 2026-12-24): the house stood there without its number, and the pointer on the lever
       // had no way to know what the turn would bring.
-      expect(of("data-half-n")).toEqual([String(throws!.hp)]);
-      return { at: of("data-hp-notch"), house: of("data-half-mark"), comes: els.flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [e.attrs["aria-label"]])) };
+      expect(of("data-bar-mark-n")).toEqual([String(throws!.hp)]);
+      return { at: of("data-hp-notch"), house: of("data-bar-mark"), comes: els.flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [e.attrs["aria-label"]])) };
     };
     const half = String(Math.floor(maxHp / 2));
     expect(marked(laid)).toEqual({ at: [half], house: [""], comes: [] });

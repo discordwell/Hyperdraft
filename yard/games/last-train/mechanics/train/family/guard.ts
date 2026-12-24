@@ -5,13 +5,15 @@ import { SCALE_COUNTS, at, carsNamed, flatActs } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { amount, cowsOf, shareOf } from "../acts.ts";
 import { counted, shareForEach, shareSaid, withCows } from "../face.ts";
+import { doesAgain } from "../foes.ts";
+import { hire } from "../hire.ts";
 import type { Family, Part, Saying } from "../rows.ts";
 import { giveBlock } from "../run.ts";
 import { sideOf } from "../side.ts";
 import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach, times } from "../say.ts";
 import { foesOf, targetOf } from "../strike.ts";
 import { tallyRow } from "../table.ts";
-import { FLAGGED, MEANS, PRICE, RATTLED, STRENGTH } from "../worth.ts";
+import { FLAGGED, MEANS, PRICE, RATTLED, STRENGTH, TURNS } from "../worth.ts";
 import { coupledFlatcars } from "../who.ts";
 
 /** What an act does to a foe, where it is said after one that has named it: "Deal 3 damage and Rattle the foe for 1 turn." */
@@ -76,8 +78,8 @@ const oftenIn = (a: { readonly first?: number; readonly inFight?: true }): strin
 const turnsOf = (a: { readonly till?: Till }): number => (a.till === "fight" ? 3 : 1);
 
 export const GUARD: Family<
-  "block" | "flag" | "rattle" | "strength" | "throwOff",
-  "block" | "blockLeft" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
+  "block" | "flag" | "rattle" | "strength" | "throwOff" | "again" | "hire",
+  "block" | "blockLeft" | "blow" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
   "stopped" | "foeHits" | "struck" | "boarded" | "felled",
   "noSmoke" | "moreBlock" | "keepBlock" | "blockToHeat" | "noHits" | "softer" | "takesAll" | "holds" | "carHolds" | "decoy" | "saves" | "safe" | "seeTwo"
 > = {
@@ -115,6 +117,15 @@ export const GUARD: Family<
       worth: (a) => -a.n * STRENGTH * howMany(a.to),
     },
     throwOff: { does: throwOff, says: throwOffSays, worth: () => 1 },
+    again: {
+      does: (ctx, a, d) => {
+        for (const foe of foesOf(ctx, d, undefined)) doesAgain(ctx, foe, a.n);
+      },
+      says: (a) => alone(`what a foe does this turn, it does again ${a.n === 1 ? "next turn" : `for the next ${numberWord(a.n)} turns`}`),
+      // Its next turn is known, and it is the one she chose: most of what a Rattle takes off it.
+      worth: (a) => a.n * RATTLED,
+    },
+    hire: { does: (ctx, _a, d) => hire(ctx, d), says: () => clause("it joins your train if it was about to hit, and deals that blow every pass"), worth: () => 0.5 * MEANS.blow * (TURNS / 2) },
   },
   tallies: {
     block: { reads: (ctx) => ctx.port.block(), each: "Block you have", many: "Block you have", whole: "your Block", asks: (least) => `if you have ${least} Block or more`, mean: MEANS.block, grows: SCALE_COUNTS.block },
@@ -127,6 +138,13 @@ export const GUARD: Family<
       mean: 2,
       found: 0.4,
       grows: SCALE_COUNTS.block,
+    },
+    blow: {
+      reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.hired?.[String(d.at.card)]?.blow ?? 0)),
+      each: null,
+      whole: "the blow this foe had for you",
+      asks: () => "if it was a foe",
+      mean: MEANS.blow,
     },
     named: {
       reads: (ctx) => carsNamed(ctx.port).length,

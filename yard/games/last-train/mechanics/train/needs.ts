@@ -105,7 +105,7 @@ const sureOf = (acts: readonly Act[]): number =>
       case "energy":
         return n + leastOf(a) / FOR_ONE[a.do];
       case "next":
-        return a.what === "noPass" ? n : n + leastOf(a) / FOR_ONE[a.what];
+        return a.what === "noPass" || a.what === "noHand" || a.what === "passes" ? n : n + leastOf(a) / FOR_ONE[a.what];
       case "spend":
       case "burn":
       case "if":
