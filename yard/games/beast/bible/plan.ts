@@ -224,7 +224,8 @@ export const plan: Plan = {
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
     // 2026-12-24: and the bosses an act has besides its first: SCP-939 and SCP-2006 in Act 1, SCP-1471 and SCP-3199 in Act 2, the front gate's two other ways in Act 3.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12,
+    // 2026-12-24: and the three no map deals, where the wiki's examples are played.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 2 + 2 + 2 + 12 + 3,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

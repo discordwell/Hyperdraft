@@ -15,6 +15,8 @@ import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
 import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
+import type { Foe } from "../content/act1/index.ts";
+import { foeId } from "../content/act1/index.ts";
 import { ACT_ENEMIES, pieceCaseId } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
 import { LOCKER_DRAWS, LOCKER_SURE, LOCKER_TEN, TROPHIES } from "../content/relics.ts";
@@ -92,13 +94,13 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
   grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
 };
-/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys; but The Drains, recast as a first fight (2026-12-22). */
-const SIM_FIGHTS: Readonly<Record<FightKey, readonly ThingKey[]>> = {
-  moths: ["moth", "moth", "moth"],
-  guards: ["guard", "guard"],
+/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys; four of them with numbers of the wiki in the place of its people (2026-12-24). */
+const SIM_FIGHTS: Readonly<Record<FightKey, readonly Foe[]>> = {
+  moths: ["shoes", "moth", "shoes"],
+  guards: ["hut", "guard"],
   drain: ["hands", "hands", "moth"],
-  chairs: ["chair", "chair", "guard"],
-  drains: ["chair", "guard"],
+  chairs: ["bear", "guard", "bear"],
+  drains: ["lizard", "guard"],
   eyes: ["eyes", "moth"],
   monitor: ["monitor", "guard"],
   boss: ["grey"],
@@ -159,7 +161,7 @@ describe("the probe pack", () => {
   it("each of the eight fights holds the simulation's things, at its tier, and is won by clearing its room", () => {
     for (const f of FIGHT_KEYS) {
       const c = game.content.cases[fightId(f)];
-      expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
+      expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(foeId), FIGHT_TIERS[f], []]);
     }
     // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
     const opens = ["catcher", "drains", "wheels", "gorillas"].map((key) => pieceCaseId({ key }));

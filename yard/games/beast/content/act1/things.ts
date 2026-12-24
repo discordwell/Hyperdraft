@@ -65,16 +65,16 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // Two quick wheels and then the big one: 8, 10, 8, 10 a turn alone.
   third_chair: { name: "Fox Breacher", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Elbow, Elbow", "club", 4, 2), move("Swing the Ram", "club", 10)], winds: ["Take a Run-up", "Straight at You"], long: true },
   // Three little kicks, then a stamp: 6 a turn. What it asks is in mechanics/cage/foes/shoes.ts (2026-12-22).
-  shoes: { name: "SCP-966", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Scratch", "club", 2, 3), move("Bite", "club", 6)], winds: ["Breathe on Your Neck", "Both Hands"], waits: true },
+  shoes: { name: "SCP-966", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Scratch", "club", 2, 3), move("Bite", "club", 6)], winds: ["Breathe on Your Neck", "Both Hands"], waits: true, long: true },
   // A tap, two taps, a knock. Alone in its room. More nerve than a shout gets through in two turns, for a turn without a
-  // sound brings it in by itself (mechanics/cage/foes/tapper.ts).
-  tapper: { name: "SCP-650", role: "regular", nerve: 36, push: 10, cls: "euclid", moves: [move("Lean Over You", "reach", 3), move("Turn Up Twice", "reach", 3, 2), move("An Inch from Your Nose", "reach", 8)] },
+  // sound brings it in by itself (mechanics/cage/foes/tapper.ts). Beside another it stands a turn, and then hits for the first two.
+  tapper: { name: "SCP-650", role: "regular", nerve: 36, push: 10, cls: "euclid", moves: [move("Lean Over You", "reach", 3), move("Turn Up Twice", "reach", 3, 2), move("An Inch from Your Nose", "reach", 8)], winds: ["Stand Quite Still", "Right Behind You"] },
   // A grip, then two touches of gold: 5, 6, and more for each wish he spends (mechanics/cage/foes/gold.ts, 2026-12-22).
-  gold: { name: "SCP-738", role: "regular", nerve: 16, push: 5, cls: "keter", moves: [move("Small Print", "reach", 5), move("Sign Here, and Here", "reach", 3, 2)] },
+  gold: { name: "SCP-738", role: "regular", nerve: 16, push: 5, cls: "keter", moves: [move("Small Print", "reach", 5), move("Sign Here, and Here", "reach", 3, 2)], winds: ["Fill In the Form", "Read You the Small Print"] },
   // One of two: a step out, a reach from both doorways, a lean through. Two of them a room hit 12, 12 and 18: a little
   // less than the 14, 16 and 22 of before their question (mechanics/cage/foes/twin.ts; 2026-12-22). A plain fight's since
   // A4 r3, as the Barricade's three guards were (42 of nerve, 18 to 27 a turn).
-  twin: { name: "SCP-303", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)], winds: ["Look Round the Door", "Out of Both Doorways"] },
+  twin: { name: "SCP-303", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)], winds: ["Look Round the Door", "Out of Both Doorways"], long: true },
   // Long arms, then grey fingers: 6, 9. Alone in its room.
   old_wing: { name: "SCP-4975", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Peck, Peck, Peck", "reach", 3, 3)], winds: ["Click, Click", "The Clicking Stops"], long: true },
   // SCP-173 (LN703, LN716): the snap, then a scrape closer. 14, 6, from turn two; the last card of a turn aimed at it keeps
@@ -91,7 +91,7 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
     moves: [move("Wave Hello", "fist", 3, 2), move("Big Hug", "fist", 8)],
   },
   // A bear SCP-1048 built: a small soft thing, a squeeze, then a hug. 3, 5.
-  bear: { name: "Little Bear", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Squeeze", "fist", 3), move("Hug", "fist", 5)] },
+  bear: { name: "Little Bear", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Squeeze", "fist", 3), move("Hug", "fist", 5)], winds: ["Wave at You", "Hug Your Leg"], long: true },
   // SCP-939, the act's second boss (2026-12-24): as big as the Grey Man, and it bites once for each Loud card he plays in the
   // turn (mechanics/cage/foes/scp_939.ts), so what is written here is one bite.
   scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
@@ -112,11 +112,11 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // whole rooms on Hard beside the rooms that stood here: they cost 3 to 5 health there, the two gorillas none. Most of that is
   // what a door held costs, so nerve and push are the numbers that count.
   // SCP-4743: 3, 4. Four at once cost 11 health where three cost 3, so three is the most.
-  balloons: { name: "SCP-4743", role: "regular", nerve: 7, push: 1, cls: "euclid", moves: [move("Static Shock", "reach", 3), move("Rub Your Hair", "reach", 2, 2)], winds: ["Drift Behind You", "Big Static Shock"] },
+  balloons: { name: "SCP-4743", role: "regular", nerve: 7, push: 1, cls: "euclid", moves: [move("Static Shock", "reach", 3), move("Rub Your Hair", "reach", 2, 2)], winds: ["Drift Behind You", "Big Static Shock"], long: true },
   // SCP-3168: 4, 6. The push is small beside the bars it eats.
   hut: { name: "SCP-3168", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Kick", "club", 4), move("Slam the Door", "club", 3, 2)], winds: ["Scratch at the Floor", "Kick and Slam"] },
   // SCP-3092: 4, 7, and it goes in by itself for the first of them that gets through.
-  gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 4), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"] },
+  gorilla: { name: "SCP-3092", role: "regular", nerve: 14, push: 4, cls: "euclid", moves: [move("Slingshot", "gun", 4), move("Bucket on the Door", "club", 7)], winds: ["Set a Trap", "Glitter Bomb"], long: true },
   // SCP-6409 and one of its pins: 5, 8, and 2 a turn each.
   king: { name: "SCP-6409", role: "regular", nerve: 12, push: 4, cls: "euclid", moves: [move("Roll at You", "club", 5), move("Come Round Again", "club", 8)], winds: ["Roll Right Back", "Strike"], long: true },
   pin: { name: "Bowling Pin", role: "regular", nerve: 4, push: 1, cls: "euclid", moves: [move("Hop on Your Foot", "club", 2)], winds: ["Rattle", "Clatter"], long: true },

@@ -5,7 +5,7 @@
 const of = (act: string, keys: readonly string[]): readonly string[] => keys.map((k) => `beast_${act}${k}`);
 
 export const UNDEALT: readonly string[] = [
-  "beast_squonk",
+  ...of("", ["chair", "third_chair", "captain"]),
   ...of("a2_", ["clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white"]),
   ...of("a3_", ["kennel_dog", "crawler", "big_moth", "storm_arm", "gate_guard"]),
 ];

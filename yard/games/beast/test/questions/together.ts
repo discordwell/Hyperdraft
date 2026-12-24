@@ -11,7 +11,7 @@ import type { Check, DeckEntry, ExampleSetup, GameState, MechCheck } from "../..
 import { buildExampleState, createLog, encSim, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { CORNERED, STARSTRUCK, fightId, trophyId } from "../../content/keys.ts";
 import { THINGS } from "../../content/things.ts";
 import { CAGE_POOL } from "../../mechanics/cage/tuning.ts";

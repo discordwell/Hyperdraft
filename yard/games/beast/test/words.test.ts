@@ -626,8 +626,8 @@ describe("the cage's words at the chassis's every face", () => {
 
 // ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
 
-/** A fight of the pack with a deck of these kinds in this order: three D-Class, or the room named. */
-function fightOn(deck: readonly KindKey[], room = fightId("moths")): GameState {
+/** A fight of the pack with a deck of these kinds in this order: one D-Class, and the house after him, or the room named. */
+function fightOn(deck: readonly KindKey[], room = pieceCaseId({ key: "catcher" })): GameState {
   return encounterState(pack, { caseId: room, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 }
 

@@ -7,7 +7,7 @@ import type { Action, ActNo, Check, DeckEntry, Difficulty, EncSim, ExampleSetup,
 import { NEW_PROFILE, bossCase, bossesOf, cloneState, createLog, dealTable, legalActions, makeMap, newRun, observe, profileAfterRun, relicPool, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { loadClientPart } from "../../../../packages/shell/node/load.ts";
 import { expect } from "vitest";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { ACT_TWO_THINGS } from "../../content/act2/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
@@ -247,7 +247,7 @@ export const PROOFS: Proofs = {
   },
   "undo-grey": {
     says: "fact",
-    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on a clerk that hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
+    shows: "On the page's own session, after a Duck: an Encore, which draws a card; a Slam the Door that lets the next one of the room in; a Surprise! on SCP-7566, which hides; a Slam the Door that ends the fight; and a second card against the Grey Man, for which one of three left goes. On Hard not one can be taken back, nor the Duck before it. On Regular each can, and the Duck. A Slam that lets nobody in and ends nothing can be taken back on both.",
     run: async () => {
       const page = await pageOf();
       const caged = (key: string): GameState =>
@@ -258,7 +258,7 @@ export const PROOFS: Proofs = {
       const news: readonly (readonly [GameState, KindKey, number?])[] = [
         [room("moths", ["duck", "encore"]), "encore"],
         [caged("catcher"), "slam"],
-        [room("a2_filing", ["duck", "surprise"]), "surprise", 0],
+        [room("a3_radio", ["duck", "surprise"]), "surprise", 1],
         [caged("tenant"), "slam"],
         [room("boss", ["duck", "take_cover"]), "take_cover"],
       ];

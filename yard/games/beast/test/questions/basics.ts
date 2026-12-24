@@ -7,7 +7,7 @@
 import { expect } from "vitest";
 import type { DeckEntry, Difficulty, EnemyDef, ExampleSetup, GameState } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cloneState, enemyMaxHp, initialRun, legalActions, makeMap, newRun, observe, ownStatus, relicPool, relicText, removalPrice, seed } from "../../../../packages/core/src/index.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { BAG, fightId, trophyId } from "../../content/keys.ts";
 import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
@@ -228,7 +228,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: LAB([card("Hello", "hello"), card("Surprise", "surprise"), card("Bars", "put_up_bars"), ...many(12, "Quiet", "wait_for_it")]),
-        script: [play("Hello"), play("Surprise", "S1"), play("Bars"), now(...thing(0, { inCage: true }), hp(70), intent("S2", "Hose Down 3")), end(), now(hp(70 - 9), board("S2", "S3", "S4"), intent("S2", "Scrub, Scrub 2x2")), end(), now(hp(61 - 12))],
+        script: [play("Hello"), play("Surprise", "S1"), play("Bars"), now(...thing(0, { inCage: true }), hp(70), intent("S2", "Stare 3")), end(), now(hp(70 - 9), board("S2", "S3", "S4"), intent("S2", "Land on Your Foot 2x2")), end(), now(hp(61 - 12))],
       },
       {
         setup: LAB([card("Hello", "hello"), card("Surprise", "surprise"), card("Viral", "go_viral"), card("Bars", "put_up_bars"), ...many(6, "Quiet", "wait_for_it")]),
@@ -402,12 +402,12 @@ export const PROOFS: Proofs = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. A Foxhound shows its teeth once, as it comes in, and never does that move again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, a Fire Eater, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. A corgi jumps up once, as it comes in, and never does that move again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, SCP-8647, whose rule has it open a cell once, and SCP-914, which copies you once you aim at it on 1:1.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, many(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
-        setup: fight(roomId("a3_kennels"), { Dog: 1, D: 2 }, many(30, "Quiet", "wait_for_it")),
-        script: [now(intent("Dog", "Show Its Teeth 5")), end(), now(intent("Dog", "Snap 6x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 6x2"))],
+        setup: fight(roomId("a3_extra_dog"), { Black: 1, Dog: 2 }, many(30, "Quiet", "wait_for_it")),
+        script: [now(intent("Dog", "Jump Up 5")), end(), now(intent("Dog", "Wag, Wag 6x2")), end(), now(intent("Dog", "Sit on You 11")), end(), now(intent("Dog", "Wag, Wag 6x2"))],
       },
     ],
     run: () => {
@@ -415,8 +415,10 @@ export const PROOFS: Proofs = {
       // What a room has a thing open with (core `EnemySlot.opensWith`): the turn it winds up and the blow after it.
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
-      const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => !NOT_YET.includes(e.id) && e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Fire Eater", "SCP-914", "SCP-3199", "SCP-023", "SCP-682", "Spider Entity"]);
+      // Some have a longer one that no room asks of them now: it is a wind-up all the same (content/things.ts `windUpIds`, `waitIds`).
+      const winds = (e: EnemyDef) => e.pattern.actions.flatMap((a) => (/_(long|wind|blow|wait)$/.test(a.id) ? [a.id] : []));
+      const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...winds(e), ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
+      expect(THINGS.filter((e) => !NOT_YET.includes(e.id) && e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "SCP-914", "SCP-3199", "SCP-8647", "SCP-023", "SCP-682", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
