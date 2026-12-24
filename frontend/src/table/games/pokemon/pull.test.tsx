@@ -185,6 +185,18 @@ describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon'
   });
 });
 
+// The first press on Miraidon took it up, its red bar came to stand under the pointer, and the second press of the same double click used Tandem Unit (the match player, 2026-12-24).
+it('an Ability that comes up under the pointer is not used by the second press of a double click', async () => {
+  const { board, moves } = recorded.fight, id = board.you.active as keyof typeof board.cards, use = moves.find((m) => m.source === `${id}:ability`)!;
+  const { mine } = await sit('fight', { board: { cards: { ...board.cards, [id]: { ...board.cards[id], ability_finds: true } } } });
+  press(mine.querySelector('.pk-scan')!, 'mouse');
+  press(mine.querySelector('.pk-power')!, 'mouse');
+  await later(400);
+  expect(sent).toEqual([]);
+  press(mine.querySelector('.pk-power')!, 'mouse');
+  await waitFor(() => expect(sent).toEqual([use.id]));
+});
+
 // Every card taken or thrown away wanted two clicks, some 25 in a match, though Undo went on working (critic, 2026-12-24).
 describe('a card of the hand that is asked for', () => {
   const ask = { words: 'Concealed Cards: discard an Energy', where: 'hand', options: recorded.fight.board.you.hand, picked: [], source: 'Concealed Cards', option_words: null, may_stop: null, lay: null, looked_at: [], final: [] as string[] };
@@ -294,6 +306,19 @@ describe('every question that takes cards has one shape', () => {
     await waitFor(() => expect(big().textContent).toBe('Bench 1'));
     fireEvent.click(big());
     await waitFor(() => expect(sent).toEqual(['pick|1']));
+  });
+
+  // Secret Box with eleven cards and a search of the whole deck lay over both Actives (2026-12-24): the tray has one height, and more cards are more columns.
+  it.each([[1, 1, 1], [11, 1, 11], [32, 2, 16]])('%i cards lie in %i row(s) of %i, all of them at once', async (n, rows, cols) => {
+    const many = Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, { ...cards.c28, name: `Kind ${i}` }]));
+    await sit('fight', {
+      board: { ...board, cards: { ...cards, ...many }, ask: { ...ask, words: 'Secret Box: take a card', where: 'deck', options: Object.keys(many), source: 'Secret Box', may_stop: null, lay: null } },
+      moves: Object.keys(many).map((id) => ({ ...end, id: `pick|${id}`, kind: 'pick', source: id, label: `Take ${id}`, targets: [] })),
+    });
+    const tray = document.querySelector<HTMLElement>('.pk-spread')!;
+    expect(names()).toHaveLength(n);
+    expect([tray.dataset.rows, tray.style.getPropertyValue('--cols')]).toEqual([String(rows), String(cols)]);
+    expect(css).toMatch(/^\.pk-spread \{[^}]* height: calc\(/m);
   });
 
   it.each(['mouse', 'touch'])('with a %s, Energy goes from the tray on to a Pokémon, pulled or pressed, and is made by the button', async (by) => {

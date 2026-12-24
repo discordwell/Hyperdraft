@@ -23,7 +23,7 @@ UNSAID = frozenset({
     "cost_on", "cost_alone", "cost_by", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
     "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most", "workshop_below",
-    "for_all"})
+    "for_all", "new_robots_attack_at_once_by"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
@@ -31,6 +31,7 @@ PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sur
 AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+         "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
          "stands": "As the attack stands, {what}."}
 #: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
 FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
@@ -102,18 +103,22 @@ class Clankers(TableGame):
                 told["water"] = c.on["water"]
             return told
 
+        def costs(c: C.Card, i: int, yard: bool = False) -> dict[str, Any]:
+            """What a card costs seat ``i`` now, and of a part on each robot it can go on: the least of it stands on the card, for
+            that is what is paid there. Beside a Salvager-7 parts in the yard said 1 and cost nothing (2026-12-24)."""
+            on = [(C.price(s, i, c, r, yard=yard), r) for _, r in C.weld_targets(s, i, c)] if c.kind in C.PARTS else []
+            n, r = min(on, key=lambda x: x[0], default=(C.price(s, i, c, yard=yard), None))
+            told: dict[str, Any] = {"cost_on": {r.id: n for n, r in on}} if c.kind in C.PARTS else {}
+            if c.drone and not yard:  # with no robot to climb on it is built alone
+                told["cost_alone"] = C.price(s, i, c, alone=True)
+                n = min(n, told["cost_alone"]) if on else told["cost_alone"]
+            if by := C.price_by(s, i, c, r, yard):
+                told["cost_by"] = [[card.name, side_of[1 - i if "their_prices" in card.on else i], n] for card, n in by]
+            return told | {"cost": n}
+
         def in_hand(x: str, i: int) -> str:
             c = s.names[x]
-            told = printed(c, i) | {"cost": C.price(s, i, c)}
-            if by := C.price_by(s, i, c):
-                told["cost_by"] = [[card.name, side_of[1 - i if "their_prices" in card.on else i], n] for card, n in by]
-            if c.kind in (C.CHASSIS, *C.PARTS):
-                told |= {"power": c.power, "body": c.body}
-            if c.kind in C.PARTS:  # what it costs on each robot it can go on
-                if c.drone:
-                    told["cost_alone"] = C.price(s, i, c, alone=True)
-                told["cost_on"] = {r.id: C.price(s, i, c, r) for _, r in C.weld_targets(s, i, c)}
-            cards[x] = told
+            cards[x] = printed(c, i) | costs(c, i) | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {})
             return x
 
         def acts(c: C.Card, r: Optional[C.Robot], p: Optional[C.Piece], i: int) -> list[dict[str, Any]]:
@@ -172,6 +177,7 @@ class Clankers(TableGame):
                 "hand": [in_hand(c, i) for c in x.hand if own or c in x.known], "hand_size": len(x.hand),
                 "library": len(x.lib), "robots": [robot(r, i, n) for r, n in zip(x.floor, C.powers(s, i))],
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
+                "new_robots_attack_at_once_by": woke.name if i != s.active and (woke := C.wakes_new(s, i)) else None,
                 "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None,
                 "workshop_if_they_all_strike_back":
                     C.turn_ended(C.their_answer(s), to_the_end=True).seats[i].life if s.active == i and s.phase == "main" else None}
@@ -180,7 +186,7 @@ class Clankers(TableGame):
         # The tutorial asks: which of these robots carry a part, and how many could stand in the way of an attack.
         you |= {"armed": [r.id for r in s.seats[me].floor if r.parts], "guards": sum(C.why_no_block(r) is None for r in s.seats[me].floor)}
         for p in s.yard:
-            cards[part(p)]["cost_on"] = {r.id: C.price(s, s.active, p.card, r, yard=True) for _, r in C.weld_targets(s, s.active, p.card)}
+            cards[part(p)] |= costs(p.card, me, yard=True)
         if s.paid and s.paid[0] in cards:
             cards[s.paid[0]]["paid"] = s.paid[1]
         q = s.asks[0] if s.asks and s.phase != "over" else None
@@ -346,6 +352,11 @@ def _left(n: Any, stands: str = "is at") -> str:
     return f"comes down, to {-n} below 0" if n else "comes down"
 
 
+def _or_less(n: Any) -> str:
+    """The same while they can still build, weld and run programs before it comes to that (a critic, 2026-12-24)."""
+    return _left(n, "is down to") + (" or less" if not isinstance(n, int) or n > 0 else "")
+
+
 def _told(board: dict[str, Any]) -> str:
     cards, val, short = board["cards"], telling.value, telling.short
 
@@ -425,16 +436,18 @@ def _told(board: dict[str, Any]) -> str:
                                                    for x in ids(s["machines"])))
         if ids(s["programs_run"]):
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
-        back = s["workshop_if_they_all_strike_back"]
-        if isinstance(back, int) and back < s["workshop"]:
-            said = AHEAD["back"].format(left=_left(back, "is down to"))
+        back, wakes = s["workshop_if_they_all_strike_back"], (foe if s is you else you).get("new_robots_attack_at_once_by")
+        if isinstance(back, int) and back > 0 and isinstance(wakes, str):
+            out.append("  " + across(AHEAD["dash"].format(card=wakes)) if s is foe else "  " + AHEAD["dash"].format(card=wakes))
+        elif isinstance(back, int) and back < s["workshop"]:
+            said = AHEAD["back"].format(left=_or_less(back))
             out.append("  " + (said if s is you else said.replace("of them", "of yours").replace("your ", "their ")))
         if s is you:
             out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))
         elif ids(s["hand"]):
             out.append("  seen in their hand: " + "; ".join(held(x) for x in ids(s["hand"])))
     out.append(f"The yard (either side may weld from it on its own turn, {board['yard_price']} compute each): "
-               + ("; ".join(layer(x) for x in ids(board["yard"])) or "empty"))
+               + ("; ".join(layer(x) + (f", costs you {val(c['cost'])}" if (c := known(x)) and c["cost"] != board["yard_price"] else "") for x in ids(board["yard"])) or "empty"))
     fight = board["attack"]
     if isinstance(fight, dict) and not fight.get("unsure"):
         out.append("The attack as it stands:")
@@ -449,7 +462,7 @@ def _told(board: dict[str, Any]) -> str:
             out.append(f"  {name(lane['attacker'])}{hitting(lane['attacker_hits_for'])}, {against}: {'; '.join(ends)}")
         after, ended = fight["workshop_after"], fight["workshop_at_the_end_of_the_turn"]
         out.append(f"  the workshop attacked {_left(after)} after it" + (
-            f", and {_left(ended)} when the turn ends, by what the attacking side has standing now" if ended != after else ""))
+            f", and {_or_less(ended)} when the turn ends, by what the attacking side has standing now" if ended != after else ""))
     q = board["question"]
     if isinstance(q, dict) and not q.get("unsure"):
         out.append(f"{val(q['by'])} asks {'you' if q['side'] == 'you' else 'them'}: {val(q['words'])}")

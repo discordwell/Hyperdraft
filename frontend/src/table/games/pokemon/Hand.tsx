@@ -1,6 +1,7 @@
 /** Your cards: alike ones lie on each other, and they are kept in order (Pokémon, then what is played, then Energy). */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
+import { useAside } from '../../kit/Hand';
 import { makesWay } from '../../kit/read';
 import type { Card, PokemonBoard } from './types';
 import { handCame } from './arrive';
@@ -31,11 +32,14 @@ export function PokemonHand() {
     return () => watch.disconnect();
   }, []);
 
+  const away = inTray(board);
+  useAside(box, away);
+
   const boards = useRef({ was: board, now: board });
   if (boards.current.now !== board) boards.current = { was: boards.current.now, now: board };
   const own = new Set(handCame(boards.current.was, board, last).filter((c) => c.from !== 'deck').map((c) => c.id)); // `Lands.tsx` brings them
   const all = zone('you.hand'), { ask } = board;
-  const asked = ask?.where === 'hand' && inTray(board) && !lookingBack ? ask.options.map((id) => card(id)?.name) : null;
+  const asked = ask?.where === 'hand' && away && !lookingBack ? ask.options.map((id) => card(id)?.name) : null;
   const shown = asked ? all.filter((s) => !asked.includes(card(s.id)?.name)) : all; // those lie in the tray
   const heaps = useMemo(() => {
     const by = new Map<string, Heap>();

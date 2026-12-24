@@ -10,6 +10,7 @@ import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from 
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
+import { arrived } from './leaves';
 import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
@@ -1007,6 +1008,7 @@ export function World({ board }: BoardProps<McBoard>) {
   }, []);
   const begins = useRef(false);
   const covered = useCovered();
+  useEffect(() => { if (!covered) arrived(); }, [covered]); // from the door (`leaves`)
   useEffect(() => {
     if (!stage || !ready || covered || !begins.current) return;
     begins.current = false;

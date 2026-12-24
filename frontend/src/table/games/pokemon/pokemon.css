@@ -358,7 +358,7 @@
 
 /* The tray lies where the hand lies, below the feet of all who stand there, and is as tall for one card as for thirty: whoever looks for a card sees
  * the fight it is for. The hand has gone to its left and can be read there. */
-.pk-spread { --card: 121; --least: 0px; --step: calc((var(--card) + 10) * var(--u)); --apart: calc(16 * var(--u)); position: absolute; left: 50%; bottom: calc(8 * var(--u)); z-index: 25; translate: -50% 0; width: max-content; min-width: calc(560 * var(--u)); max-width: calc(1072 * var(--u)); height: calc(244 * var(--u)); display: flex; flex-direction: column; animation: pk-spread .24s cubic-bezier(.2, .9, .3, 1) backwards; } /* what it lies on: read.css */
+.pk-spread { --gap: 10; --most: 121; --card: min(var(--most), (1032 - var(--gap) * (var(--cols) - 1)) / var(--cols)); position: absolute; left: 50%; bottom: calc(8 * var(--u)); z-index: 25; translate: -50% 0; width: max-content; min-width: calc(560 * var(--u)); max-width: calc(1072 * var(--u)); height: calc(244 * var(--u)); display: flex; flex-direction: column; animation: pk-spread .24s cubic-bezier(.2, .9, .3, 1) backwards; } /* what it lies on: read.css */
 .pk-spread[data-goes] { animation: none; pointer-events: none; }
 .pk-spread[data-goes] * { pointer-events: none; }
 .pk-spread-head { display: flex; align-items: center; gap: calc(12 * var(--u)); height: calc(46 * var(--u)); padding: 0 calc(12 * var(--u)) 0 calc(14 * var(--u)); }
@@ -369,18 +369,19 @@
 .pk-spread-head .t-button { flex: none; white-space: nowrap; min-height: calc(38 * var(--u)); padding: 0 calc(18 * var(--u)); font-size: calc(16 * var(--u)); }
 .pk-spread-head .t-button.t-main { background: #ffcb1f; color: #1b2b45; } /* as in the words over the table */
 .pk-spread-head .t-button:not(.t-main) { background: var(--key); color: var(--key-ink); box-shadow: var(--key-edge); }
-.pk-spread-cards { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--places); align-content: center; justify-content: safe center; padding: 0 calc(14 * var(--u)); }
-.pk-spread-card { width: calc(var(--card) * var(--u)); touch-action: pan-x; border-radius: calc(7 * var(--u)); translate: var(--away) 0; transition: translate .13s ease-out, scale .12s; }
-.pk-spread-card[data-up] { transition: none; } /* at once, or the mouse is on one that is on its way */
+.pk-spread-cards { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), max-content); gap: calc(var(--gap) * var(--u)); align-content: center; justify-content: safe center; padding: 0 calc(12 * var(--u)); }
+.pk-spread[data-rows='2'] { --gap: 4; --most: 61; } .pk-spread[data-rows='2'] .pk-heap { font-size: calc(14 * var(--u)); padding: 0 calc(5 * var(--u)); }
+.pk-spread:is([data-n=few], [data-n=some]) .pk-spread-card[data-other] { margin-left: calc(14 * var(--u)); } /* between the kinds */
+.pk-spread-card { width: calc(var(--card) * var(--u)); touch-action: pan-x; border-radius: calc(7 * var(--u)); transition: translate .13s ease-out, scale .12s; }
+.pk-spread-card[data-read] { scale: 1.05; z-index: 3; } .pk-spread[data-rows='2'] .pk-spread-card[data-read] { scale: 1.2; }
 .pk-spread-card[data-can=spot]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
 .pk-spread-card:is([data-aimed], [data-chosen]) { scale: 1.05; z-index: 3; }
 .pk-spread-card:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
-.pk-spread[data-lays] .pk-spread-card[data-chosen] { z-index: auto; scale: none; translate: var(--away) -9%; } /* one of several: the next one is still to be touched */
-.pk-spread-card[data-no] { filter: saturate(.4) brightness(.6); } /* what lies under it does not show through */
+.pk-spread-card[data-no] { filter: saturate(.4) brightness(.6); }
 .pk-spread[data-gives] .pk-spread-card { touch-action: none; }
 .pk-spread[data-gives] .pk-spread-card[data-can=use]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
 .pk-spread-card[data-gone] { opacity: .16; pointer-events: none; } /* it lies on a Pokémon now */
-@media (pointer: coarse) { .pk-spread { --least: 42px; } .pk-spread-cards { overflow: auto hidden; } }
+@media (min-width: 701px) and (pointer: coarse) { .pk-spread, .pk-spread[data-rows] { --gap: 10; --most: 121; --card: 121; } .pk-spread-cards { grid-template-columns: none; grid-auto-flow: column; overflow: auto hidden; } } /* what a finger is to meet is never smaller: the row moves sideways */
 /* More lies beyond the edge: the cards fade out over it, and a sign says which way they slide. */
 .pk-spread[data-more] .pk-spread-cards { mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
 .pk-spread-more { position: absolute; right: 6px; top: 58%; z-index: 4; display: grid; place-items: center; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--edge), 0 3px 8px rgb(20 35 60 / .5); pointer-events: none; animation: pk-more 1.1s ease-in-out infinite alternate; }
@@ -639,17 +640,18 @@
   .pk-laid .pk-bead + b { font-size: calc(19 * var(--p)); }
   .pk-less { right: -7%; bottom: -10%; }
   /* Under the two who fight, to the foot: two low rows, which move sideways when there are more than eight. It lies over your Bench, so there "See the table" stays. */
-  .pk-spread { --card: 112; bottom: 6px; min-width: 0; max-width: none; width: calc(100vw - 12px); height: auto; max-height: calc(333 * var(--p)); --rim-phone: 0px; } .t-table .pk-spread.t-large.t-large.t-large { padding-block: 2px 4px; }
-  .pk-spread-head { flex-wrap: wrap; height: auto; gap: 6px 10px; padding: 8px 10px 4px 14px; }
+  .pk-spread { --card: 103; bottom: 6px; min-width: 0; max-width: none; width: calc(100vw - 12px); height: auto; max-height: calc(333 * var(--p)); --rim-phone: 0px; } .t-table .pk-spread.t-large.t-large.t-large { padding-block: 2px 4px; }
+  .pk-spread-head { flex-wrap: wrap; height: auto; gap: 6px 10px; padding: 7px 10px 4px 14px; }
   .pk-spread-head > span:not(.pk-spread-by) { flex: 1 0 calc(100% - 64px); display: grid; gap: 0; white-space: normal; }
   .pk-spread-by { align-self: center; width: 36px; margin: -2px 0 -2px -4px; }
   .pk-spread-head small { order: -1; font-size: 13px; line-height: 1.1; }
-  .pk-spread-head strong { order: 0; font-size: 18px; line-height: 1.1; }
+  .pk-spread-head strong { order: 0; font-size: 17px; line-height: 1.05; }
   /* The answer's place, at the right, is free before there is one: nothing beside it moves, and no card slides away under the thumb. */
   .pk-spread-head .t-button { flex: 0 0 calc((100% - 20px) / 3); min-width: 0; min-height: 40px; padding: 0 6px; font-size: 14px; line-height: 1.1; white-space: normal; }
   .pk-spread-head .t-main { margin-left: auto; }
   .pk-spread[data-marked] .pk-spread-head .t-button:not(.t-main) { background: rgb(255 255 255 / .18); color: #fff; box-shadow: none; }
-  .pk-spread-cards { grid-template: auto auto / none; grid-auto-flow: column; grid-auto-columns: max-content; gap: 7px; padding: 6px 8px 8px; overflow: auto hidden; }
+  .pk-spread-cards { grid-template: auto auto / none; grid-auto-flow: column; grid-auto-columns: max-content; gap: 7px; padding: 5px 8px 7px; overflow: auto hidden; }
+  .pk-spread[data-n] .pk-spread-card { margin: 0; }
   .pk-spread:is([data-n=few], [data-gives]) .pk-spread-cards { grid-template-rows: auto; }
   .pk-spread[data-n=few] { --card: 134; }
   .pk-spread[data-n=some]:not([data-gives]) .pk-spread-cards { grid-template: auto auto / repeat(4, max-content); grid-auto-flow: row; }
