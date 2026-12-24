@@ -100,7 +100,7 @@ export function lineClock(): LineClock {
         left = { at: last, time };
       } else {
         if (playing !== null) { playing = null; left = { at: last, time }; }
-        const lean = calm ? 0 : -over(0.1, 0.8, leans), was = left;
+        const lean = calm ? 0 : 0 - over(0.1, 0.8, leans), was = left;
         path = calm || held ? () => lean : (sooner) => { const home = was.at * (1 - over(0, HOME, time - sooner / 1000 - was.time)); return min(home, lean < 0 ? lean : home); };
       }
       last = path(0);

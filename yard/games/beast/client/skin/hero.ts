@@ -229,7 +229,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     look(kit.sight(), time);
     watches(kit.gaze?.() ?? 0, kit.away?.() ?? 0);
     if (no > 0) refuses(no);
-    for (const key of ['x', 'y'] as const) says.hands.position[key] = max(says.hands.position[key], f, no);
+    for (const key of ['x', 'y'] as const) says.hands.position[key] = max(says.hands.position[key], no);
+    says.fear.position.x = f * (1 - no);
     says.face.position.y = mix(says.face.position.y, -1, max(f, no));
     says.face.position.z = eyes.scale.y;
   };
@@ -336,7 +337,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   }
 
   // ---- a stance on his joints -------------------------------------------------------------------------------------------
-  const joints: readonly THREE.Group[] = [body, suit, head, jaw, grin, lips, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm]), says.stands, says.face, says.hands];
+  const joints: readonly THREE.Group[] = [body, suit, head, jaw, grin, lips, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm]), says.stands, says.face, says.hands, says.fear];
   type Still = { readonly p: THREE.Vector3; readonly q: THREE.Quaternion; readonly s: THREE.Vector3 }[];
   const still = (): Still => joints.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }));
   const last = still(), from = still(), idle = still();
@@ -387,6 +388,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     says.stands.position.set(0, s.crouch, s.wide);
     says.face.position.set(s.curl, s.jaw, s.eyes);
     says.hands.position.set(1, 1, 0);
+    says.fear.position.set(0, 0, 0);
     at.squash = .13 * s.crouch;
     at.up += s.up;
     at.roll = s.roll;
@@ -407,7 +409,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     if (man === null) return;
     const near = face > 0 ? 1 : 0, name = has.name !== undefined && !HEAD_WORN.has(has.name) && has.much > 0 ? has.name : null;
     const both = name !== null && (has.grip === 'both' || PAIRED.has(name)), one = has.grip === 'far' ? 1 - near : near;
-    man.stands({ body, suit, head, arms, legs, marks: says, spot: at, plays, face, holds: [both || one === 0 ? name : null, both || one === 1 ? name : null], grips: has.much }, built, { time, act, through: plays?.at ?? 0, ...shell, calm: false });
+    man.stands({ body, suit, head, arms, legs, marks: says, spot: at, plays, face, holds: [both || one === 0 ? name : null, both || one === 1 ? name : null], grips: has.much, time }, built, { time, act, through: plays?.at ?? 0, ...shell, calm: false });
     // What he holds is held from here on where his own palms are.
     suit.updateWorldMatrix(true, false);
     for (const k of [0, 1] as const) suit.worldToLocal(man.palm(k, palms[k]!));

@@ -11,7 +11,7 @@ import { LANDS, type MotionName } from "../motions.ts";
 import type { Measure, Pose, Side } from "./pose.ts";
 
 /** What of the act a mend may ask: how far through it he is, which way he faces, and where the drawn one has each hand, from the ground under him and as he is turned in the room. */
-export type Moment = { readonly at: number; readonly face: 1 | -1; readonly drawn: readonly [THREE.Vector3, THREE.Vector3] };
+export type Moment = { readonly at: number; readonly face: 1 | -1; /** The stage's clock, seconds. */ readonly time: number; readonly drawn: readonly [THREE.Vector3, THREE.Vector3] };
 export type Mend = (pose: Pose, m: Measure, now: Moment) => void;
 
 const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0);
@@ -47,7 +47,7 @@ function toRoom(pose: Pose, m: Measure, i: Side, w: number, { drawn }: Moment, a
 
 /** He loses: he sits down on the floor, his arms over his knees, as if nothing had happened. By `LANDS` he is on it, and by `SITS` he has made himself comfortable. */
 const SITS = 0.42;
-function sits(pose: Pose, m: Measure, { at }: Moment): void {
+function sits(pose: Pose, m: Measure, { at, time }: Moment): void {
   const tall = m.tall, u = min(1, at / LANDS), down = u * u * (3 - 2 * u), eased = smooth((at - LANDS * 0.55) / (SITS - LANDS * 0.55)), yaw = 0.62;
   const plop = at > LANDS && at < LANDS * 1.6 ? sin(((at - LANDS) / (LANDS * 0.6)) * PI) : 0;
   Object.assign(pose.spot, { up: 0, roll: 0, pitch: 0 });
@@ -55,9 +55,9 @@ function sits(pose: Pose, m: Measure, { at }: Moment): void {
   const lean = (bow: number, aside: number): THREE.Quaternion => new Q().setFromEuler(new THREE.Euler(bow, 0, aside));
   pose.hips.turn.copy(stand).slerp(sat, down).multiply(lean(mix(0, -0.2, down), 0));
   // As he goes down he bends forward, and sits back out of it.
-  const bow = mix(0.5 * sin(down * PI), 0.17, eased) + 0.05 * plop;
+  const bow = mix(0.5 * sin(down * PI), 0.17, eased) + 0.05 * plop + 0.012 * eased * sin(time * 1.6);
   pose.chest.copy(stand).slerp(sat, 0.85 * down).multiply(lean(bow, -0.03 * eased));
-  pose.head.copy(stand).slerp(sat, 0.32 * down).multiply(lean(mix(0.35 * sin(down * PI), 0.02, eased) - 0.05 * plop, 0.07 * eased));
+  pose.head.copy(stand).slerp(sat, 0.32 * down).multiply(lean(mix(0.35 * sin(down * PI), 0.02, eased) - 0.05 * plop, (0.07 + 0.02 * sin(time * 0.9)) * eased));
   pose.hips.at.set(-0.1 * tall * down, mix(m.hips.y, 0.062 * tall, down) - 0.008 * tall * plop, -0.05 * tall * down);
   for (const i of [0, 1] as const) {
     const s = side(i), foot = pose.feet[i], out = s === 1 ? 0.3 : 0.25;

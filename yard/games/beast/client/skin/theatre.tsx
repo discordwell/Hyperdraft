@@ -19,7 +19,7 @@ import { eachFly } from "./flies.ts";
 import { afraid } from "./fear.ts";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
-import { REARS, REARS_MS, type Won } from "./acts.ts";
+import { REARS, REARS_MS, SITS, type Won } from "./acts.ts";
 import { Field } from "./field.tsx";
 import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
@@ -112,11 +112,11 @@ const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, front:
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won; /** The act of the run: where the line in him rests goes by it (skin/body/line.ts). */ readonly act?: InAct; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won | typeof SITS; /** The act of the run: where the line in him rests goes by it (skin/body/line.ts). */ readonly act?: InAct; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** What he does on it for having won (`CagedScene.won`). */
-let won: Won | null = null;
+let won: Won | typeof SITS | null = null;
 /** Whether his eyes are on what stands still for it (`CagedScene.gaze`). */
 let gaze = false;
 /** The act of the run, and whether calm pictures are asked for. */

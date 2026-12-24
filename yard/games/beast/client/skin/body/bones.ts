@@ -15,14 +15,15 @@ import { elbows } from "../../../../../packages/shell/src/cinema/figure/elbows.t
 import type { Stands } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
 import { part, since, smooth } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
 import { cornerOf, holderOf, meshesOf, settle } from "../../../../../packages/shell/src/cinema/figure/read.ts";
+import NEEDS from "../figures/needs.json" with { type: "json" };
 import { sideOf, type Measure, type Pose, type Side } from "./pose.ts";
 
 const { abs, max, min, sqrt, PI } = Math;
 const V = THREE.Vector3, Q = THREE.Quaternion;
 const BOTH: readonly Side[] = [0, 1], END = ["-1", "1"] as const;
 
-/** The bones a body cannot do without. */
-export const BONES = ["body", "crown", ...["sleeve", "fore", "fist", "leg", "shin", "shoe"].flatMap((name) => END.map((side) => name + side))] as const;
+/** The bones a body cannot do without: a build of the game stops at a file that lacks one (the shell's node/figures.ts). */
+export const BONES: readonly string[] = NEEDS.joints;
 
 /** How far a limb gives in its length for what it is to reach. */
 const GIVES = { arm: 1.08, leg: 1.03 } as const;

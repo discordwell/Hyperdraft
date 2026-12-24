@@ -73,9 +73,11 @@ export function makeCut(): Cuts {
     way.normalize().negate();
     lit.value = now.shows * LITS;
     pale.value = now.pale;
-    dark.value.set(...color.set(now.shade?.[0] ?? 0).toArray(), now.shade === null ? 0 : 1);
+    color.set(now.shade?.[0] ?? 0);
+    dark.value.set(color.r, color.g, color.b, now.shade === null ? 0 : 1);
     // What is white under his chin is a shoe.
-    bright.value.set(...color.set(now.shade?.[1] ?? 0).toArray(), now.nose.y - 0.09 * tall);
+    color.set(now.shade?.[1] ?? 0);
+    bright.value.set(color.r, color.g, color.b, now.nose.y - 0.09 * tall);
     reaches.value = FINGER * 2.6 * tall;
     for (const [it, y] of [[uniforms, now.floor], [marker, now.belt]] as const) it.base.value.copy(at).setY(y).addScaledVector(way, BEFORE * tall);
     uniforms.rises.value = now.top + OVER * tall - now.floor;

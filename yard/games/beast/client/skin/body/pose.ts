@@ -47,8 +47,10 @@ export type Marks = {
   readonly face: THREE.Group;
   /** How far each hand is where the drawn one has it, of 1, while he only stands there; and how far the first lies flat on the lens. */
   readonly hands: THREE.Group;
+  /** How afraid he is while he only stands there, 0 to 1. */
+  readonly fear: THREE.Group;
 };
-export const marks = (): Marks => ({ stands: new THREE.Group(), face: new THREE.Group(), hands: new THREE.Group() });
+export const marks = (): Marks => ({ stands: new THREE.Group(), face: new THREE.Group(), hands: new THREE.Group(), fear: new THREE.Group() });
 
 /** The drawn one, as he is posed now. */
 export type Drawn = {
@@ -68,6 +70,8 @@ export type Drawn = {
   readonly grips: number;
   /** Which way he faces in his act: 1 to the right. */
   readonly face: 1 | -1;
+  /** The stage's clock, seconds: he breathes by it where he only sits. */
+  readonly time: number;
 };
 
 /** What the unit of the drawn one is worth in his heights, and how far across he is built. */
@@ -137,6 +141,9 @@ const AT_REST = [
   { at: [0.085, -0.375, 0.06], along: [0.1, -0.98, 0.16], palm: [-0.8, -0.1, -0.55], own: 0.7, shut: [0.25, 0.4, 0.45, 0.5, 0.55] },
 ] as const;
 
+/** The same as he is afraid (hero.ts `cowers`): a fist at his mouth, and that arm held to him by the other. The drawn one's arms are too short to be crossed, and what they do has a man's elbows at his ears. */
+const AFRAID = [[0.085, 0.035, 0.115], [-0.13, -0.2, 0.125]] as const;
+
 /** What is no thing in his hand but his own hand as the drawn one makes it: the man's own fingers do it, the thumb's first; which way they and his palm look (across to his own side, up, to us). */
 type Sign = { readonly shut: Hand["shut"]; readonly along: readonly [number, number, number]; readonly palm: readonly [number, number, number] };
 export const SIGNS: Readonly<Partial<Record<PropName, Sign>>> = {
@@ -158,7 +165,7 @@ const mix = (from: number, to: number, w: number): number => from + (to - from) 
 
 /** Works out how a man of `m` stands who does what the drawn one does, into `out`. */
 export function posed(him: Drawn, { unit, across }: Built, m: Measure, out: Pose): Pose {
-  const { body, suit, head, arms, legs, marks: { stands, face, hands: ruled } } = him;
+  const { body, suit, head, arms, legs, marks: { stands, face, hands: ruled, fear } } = him, afraid = fear.position.x;
   const tall = m.tall, rest = stands.position.x, crouch = stands.position.y, wide = stands.position.z, low = max(0, crouch), toes = max(0, -crouch);
 
   // ---- all of him, and his trunk: turned to us as he stands, to the foes as he acts
@@ -206,18 +213,18 @@ export function posed(him: Drawn, { unit, across }: Built, m: Measure, out: Pose
     a.multiplyScalar(of);
     // As he only stands there his hands are a man's own.
     const his = max(1 - rest, i === 0 ? ruled.position.x : ruled.position.y);
-    b.set(own.at[0], own.at[1], own.at[2]).multiplyScalar(tall);
+    b.fromArray(own.at).lerp(c.fromArray(AFRAID[i]), afraid).multiplyScalar(tall);
     b.y += 0.006 * tall * sin(face.position.y * 9 + i);
     way.copy(b).lerp(a, his);
     hand.at.copy(way);
     // Not before his arm is down again: a hand told to point down on a forearm that points up turns over in one picture.
-    hand.own = own.own * smooth((0.45 - his) / 0.45);
+    hand.own = own.own * smooth((0.45 - his) / 0.45) * (1 - afraid);
     hand.along.fromArray(own.along).normalize();
     hand.palm.fromArray(own.palm).normalize();
     hand.bent = 0;
     hand.large = 1;
     const curl = face.position.x, open = max(0, min(1.35, curl * 0.95));
-    for (let k = 0; k < 5; k++) hand.shut[k] = mix(own.shut[k]!, open * (k === 0 ? 0.7 : 1), his);
+    for (let k = 0; k < 5; k++) hand.shut[k] = mix(mix(own.shut[k]!, 0.9, afraid), open * (k === 0 ? 0.7 : 1), his);
     hand.bent = his * max(-1.2, min(0.5, 0.3 * curl));
     // A hand the picture itself turns on its arm (staged.ts `palms`) is bent so.
     const turned = euler.setFromQuaternion(palm.quaternion, "XYZ").x;
@@ -232,7 +239,7 @@ export function posed(him: Drawn, { unit, across }: Built, m: Measure, out: Pose
   out.eyes = face.position.z;
   // What a motion made for the short one does badly on a tall one is put right here, by its name, while his hands are still reckoned from his hips, in his chest's own ways.
   const mend = him.plays === null ? undefined : MENDS[him.plays.motion];
-  if (mend !== undefined) mend(out, m, { at: him.plays!.at, face: him.face, drawn: [inRoom(him, 0, unit), inRoom(him, 1, unit)] });
+  if (mend !== undefined) mend(out, m, { at: him.plays!.at, face: him.face, time: him.time, drawn: [inRoom(him, 0, unit), inRoom(him, 1, unit)] });
   for (const i of BOTH) flat(out, m, i, ruled.position.z);
   for (const i of BOTH) {
     const { at, along, palm } = out.hands[i];

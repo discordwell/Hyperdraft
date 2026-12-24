@@ -39,7 +39,7 @@ export type Man = {
 /** The drawn one's feet are half his height under his middle. */
 export const GROUND = -0.5;
 /** How tall he is, in the heights the drawn one has; and how far each file has to be turned to stand with its front to us, degrees. */
-export const HIM = { tall: 1.1, front: { host: 0, beast: 0 } } as const;
+export const HIM = { tall: 1.06, front: { host: 0, beast: 0 } } as const;
 
 export type Files = { readonly host: Figure; readonly beast: Figure };
 /** `after`: his picture stood there before, so he begins as that has him and goes on from it. */

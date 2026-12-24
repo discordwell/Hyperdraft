@@ -20,7 +20,7 @@ import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { MTF_FIGURES } from './mtf.ts';
 import { makeGiant } from './scp_2317.ts';
-import { WON, type Won } from './acts.ts';
+import { FALLS, SITS, WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
@@ -129,7 +129,7 @@ export type Figure = {
   /** Whether the Beast is afraid from here on (hero.ts `rest`): told by the fight's stage alone (theatre.tsx), so no picture of him is. */
   readonly fears?: (is: boolean) => void;
   /** What the Beast does for having won, for as long as the picture he won in stands behind a page (acts.ts `WON`), or null: told by the fight's stage alone. */
-  readonly wins?: (so: Won | null) => void;
+  readonly wins?: (so: Won | typeof SITS | null) => void;
   /** Whether he keeps his eyes on what stands still for it, to his right (2026-12-23; SCP-173): told by the fight's stage alone. */
   readonly watches?: (is: boolean) => void;
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
@@ -174,6 +174,9 @@ function foePlays(name: string): boolean | "goes" {
   const act = foeActOf(name);
   return act === null ? false : act.aim === "none" ? true : "goes";
 }
+
+/** The act that a picture which stands has him at the end of. */
+const stays = (so: Won | typeof SITS): string => (so === SITS ? FALLS : WON[so]);
 
 /** Whether the last of him that was built was his picture: whoever comes after it begins as it stands. */
 let stoodStill = false;
@@ -222,7 +225,7 @@ export function makeCast(key: string, close = false): Figure {
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null, man: Man | null = null;
-  let ended: Act | null = null, won: Won | null = null;
+  let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
   // An arm that keeps its place in the room however its body turns, and how far off what it holds is, in its own heights.
   let still: THREE.Group | null = null, reach = heldAt(key) ?? 0, reached = reach;
@@ -738,7 +741,7 @@ export function makeCast(key: string, close = false): Figure {
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
       if (act !== null) ended = act;
-      else if (won !== null) act = { ...(ended?.name === WON[won] ? ended : { name: WON[won], began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
+      else if (won !== null && (won !== SITS || man !== null)) act = { ...(ended?.name === stays(won) ? ended : { name: stays(won), began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
       man?.pales(mood.pale);
       return hero.act(time, act, room, { leans: hero.plays(act) ? 0 : attack, hit });
     }

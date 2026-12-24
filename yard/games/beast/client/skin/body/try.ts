@@ -96,7 +96,7 @@ function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scen
   for (const n of NAMES) choice.append(new Option(`${n}  (${actOf(n).replace("beast_", "")})`, n));
   choice.value = so.motion;
   choice.style.width = "270px";
-  let began = performance.now(), hitAt = Number.NEGATIVE_INFINITY;
+  let afraid = false, sits = false, began = performance.now(), hitAt = Number.NEGATIVE_INFINITY;
   const goes = (by: number): void => { so.motion = NAMES[(NAMES.indexOf(so.motion) + by + NAMES.length) % NAMES.length]!; choice.value = so.motion; began = performance.now(); keeps(); };
   choice.onchange = () => { so.motion = choice.value as MotionName; began = performance.now(); keeps(); };
   row("Motion (left and right arrow)", choice);
@@ -106,7 +106,7 @@ function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scen
   row("The run's act", ...([1, 2, 3] as const).map((n) => press(String(n), () => { so.act = n; })));
   row("The line: all beast, at rest, all host", slide(-1, 1, so.line ?? 0, (v) => { so.line = v; }), press("By what he does", () => { so.line = null; }));
   row("Turned", slide(-180, 180, so.yaw, (v) => { so.yaw = v; }), press("To us", () => { so.yaw = 0; }));
-  row("And", press("Hit him", () => { hitAt = performance.now(); }), press("Calm pictures", () => { so.calm = !so.calm; }));
+  row("And", press("Hit him", () => { hitAt = performance.now(); }), press("Calm pictures", () => { so.calm = !so.calm; }), press("Afraid", () => { afraid = !afraid; him.fears?.(afraid); }), press("Back in his cell", () => { sits = !sits; so.at = -2; him.wins?.(sits ? "sits" : null); }));
   desk.append(says);
   addEventListener("keydown", (e) => { if (e.key === "ArrowRight") goes(1); if (e.key === "ArrowLeft") goes(-1); });
   keeps();
