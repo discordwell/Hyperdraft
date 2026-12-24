@@ -6,6 +6,7 @@
 
 import type { GameShape, ObsOf, StateOf } from "../../shell/src/engine.ts";
 import type { Fought } from "../../shell/src/lookback/kept.ts";
+import type { CardView } from "../../core/src/index.ts";
 import { cardLabel, observe } from "../../core/src/index.ts";
 import type { Change, Said } from "./changes.ts";
 import type { Rules } from "./fight.ts";
@@ -20,10 +21,12 @@ export type Did = { readonly do: string; readonly did: string; readonly done: st
 
 /**
  * A game's own words for a step its engine's names do not turn into, by its key and what stood there; null for any other.
+ * `card`: a card's name, for a page that writes it otherwise than core's `cardLabel`.
  * `together`: what is said of several steps at once, of which `each` is told, where some of them are said as one ("sent three ghosts to guard").
  */
 export type Words<G extends GameShape = GameShape> = {
   readonly step?: (key: string, on: ObsOf<G>) => Did | null;
+  readonly card?: (card: CardView) => string;
   readonly together?: (steps: readonly { readonly key: string; readonly on: ObsOf<G> }[], each: readonly Did[]) => readonly Did[];
 };
 
@@ -115,7 +118,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
   /** A card as the page names it, by its number in the deck. */
   const card = (s: StateOf<G>, uid: number): string => {
     const c = observe(r.game, packOf(r, s)).run.deck.find((x) => (x.uid as number) === uid);
-    return c === undefined ? "a card" : cardLabel(c);
+    return c === undefined ? "a card" : (words.card ?? cardLabel)(c);
   };
   const played = (n: number): string => `The game played on from there ${times(n)}, with the cards to come shuffled anew each time`;
   const all = (steps: readonly Said<G>[], form: "do" | "did" | "done"): string => eachOnce(told(steps).map((x) => x[form]), (x, n) => (n === 1 ? x : `${x} ${times(n)}`));

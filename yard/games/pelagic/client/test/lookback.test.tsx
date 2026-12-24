@@ -8,6 +8,7 @@ import type { Rules } from "../../../../packages/lookback/src/fight.ts";
 import { keysOf, markOf, startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import { everyChange, lookAt, sizeOf } from "../../../../packages/lookback/src/changes.ts";
 import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
+import { lines } from "../../../../packages/lookback/src/words.ts";
 import { ownTurn } from "../../../../packages/lookback/src/play.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import type { FightKept } from "../../../../packages/shell/src/lookback/kept.ts";
@@ -19,6 +20,7 @@ import { game } from "../../content/index.ts";
 import { STARTER } from "../../content/keys.ts";
 import { followerName } from "../../mechanics/fall/payload.ts";
 import { fallOf } from "../../mechanics/state.ts";
+import type { Deck } from "../../players/decks.ts";
 import { fightStart } from "../../players/record.ts";
 import client from "../index.tsx";
 import { END, rules } from "../lookback/turns.ts";
@@ -42,7 +44,7 @@ async function told(kept: FightKept<Shape>): Promise<Told> {
 }
 
 const DECK = { cards: STARTER.filter((k) => !k.startsWith("source-")), keepsakes: [], act: 1 } as const;
-const made = (fight: string, hp: number): PgState => engine.pack!.enter!(fightStart(game, { fight, deck: DECK, seed: 1, hp, difficulty: "regular" }));
+const made = (fight: string, hp: number, deck: Deck = DECK): PgState => engine.pack!.enter!(fightStart(game, { fight, deck, seed: 1, hp, difficulty: "regular" }));
 const step = (s: PgState, key: ActionKey): PgState => {
   const x = engine.step(s, key);
   if (!x.ok) throw new Error(`${key}: ${x.reason}`);
@@ -113,6 +115,18 @@ describe("a lost fight looked back at", () => {
     expect(t.end).toBe("nothing");
     expect(t.lines.slice(0, 2)).toEqual([expect.stringMatching(/^This fight was lost when it began\./), "On the way here The Pack Squid cost you the most: 31 health."]);
   });
+});
+
+// Regression (a run looked back on in a browser, 2026-12-24): "You kept Whisk (practised) in your hand. Had you played Whisk+".
+it("a practised card has the one name in both lines, the name the page writes", () => {
+  const base = made("a1-shark", 60, { ...DECK, cards: DECK.cards.map((k) => `${k}+`) });
+  // Two turns played, and the third only ended.
+  const one = turnOf(base), two = turnOf(one.end), fight = kept(base, [...one.keys, ...two.keys, engine.observe(two.end).turn!.end.key]);
+  const part = turnsOf(rules, rules.page!.from(fight))!.at(-1)!.parts[0]!;
+  const left = everyChange(rules, part, 0).filter((c) => c.kind === "more" && c.about.length === 1), says = left.map((c) => lines(rules, words).ways(3, c, part.taken.at(-1)!.on, null).map((w) => w.says));
+  const practised = says.filter(([, other]) => other!.includes("+"));
+  expect(practised.length).toBeGreaterThan(0);
+  for (const [his] of practised) expect(his).toMatch(/^Turn 3\. You kept [^()]+\+ in your hand\.$/);
 });
 
 /** A run of ours on its session, lost in its first fight by one who sets a follower to something now and then and thinks better of it. */
