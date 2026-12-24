@@ -203,10 +203,9 @@ const PAST = { far: 0.9, ms: 620, down: 420 } as const;
 /**
  * Where it stops there: `past` of its height beyond where he ends as he lies, or nearer where the picture ends, with `room` of
  * it free to either side at the least, and no nearer to where its blow ended than `on` of his height, so it always goes on
- * past him. One whose body does not say how it lies takes `lies` of its own height to either side, or `feet` of it before
- * its feet where it is turned over whole.
+ * past him. One whose body does not say how it lies takes `lies` of its own height to either side.
  */
-const STOPS = { past: 0.8, room: 0.5, on: 0.35, lies: 0.5, feet: 0.15 } as const;
+const STOPS = { past: 0.8, room: 0.5, on: 0.35, lies: 0.5 } as const;
 /**
  * The picture that travels with whoever ends a fight (game.ts `StageScene.travels`): it is in its place, and down at its foot,
  * `nears` after it sets out, sooner than they are in theirs, so that they are never past its edge. `inside`: how far within its edge they come to rest, and `beyond`
@@ -1679,7 +1678,11 @@ export class Director {
           if (b.pose.startsWith("attack")) this.rigs.get(b.who)!.swung = null;
           this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as, b.stays);
           this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows, undefined, b.stays);
-          if (b.lies === true) this.rigs.get(b.who)!.down.to(t + (b.after ?? 0), b.ms ?? dur, 1, ease.inOut);
+          if (b.lies === true) {
+            const r = this.rigs.get(b.who)!;
+            r.down.to(t + (b.after ?? 0), b.ms ?? dur, 1, ease.inOut);
+            r.lowUntil = Number.POSITIVE_INFINITY;
+          }
         };
         if (this.rigs.has(b.who)) play();
         else this.early.set(b.who, play);
@@ -2699,10 +2702,7 @@ export class Director {
   private lyingAt(r: Rig, far?: number): readonly [from: number, to: number] {
     const own = this.env.lain?.(r.who) ?? null, k = r.took;
     const x = r.slot.final() - r.side * (far ?? (r.down.final() > 0 || k === null ? r.knock.final() : this.throwsTo(r, r.knock.at(k.t + k.hs), k.force ?? 0)));
-    if (own !== null) return [x + own[0], x + own[1]];
-    // One turned over whole lies all behind its feet; one drawn lying, or with an end of its own, about its place.
-    const whole = !this.has(r, "defeat") && (this.env.plays?.(r.who, "defeat") ?? false) === false, [ahead, behind] = whole ? [STOPS.feet * r.height, this.tail(r)] : [STOPS.lies * r.height, STOPS.lies * r.height];
-    return r.side === 1 ? [x - behind, x + ahead] : [x - ahead, x + behind];
+    return own === null ? [x - STOPS.lies * r.height, x + STOPS.lies * r.height] : [x + own[0], x + own[1]];
   }
 
   /**
