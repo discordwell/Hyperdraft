@@ -6,13 +6,13 @@ Written on 24 December 2026, when seven of the ten were made in one night. What 
 
 ## The ten, and what is weak in each
 
-Costs are hull of 12 on forty real decks of that act on Hard, about 0.5 either way in acts 1 and 2 and 0.7 in act 3. "Easy" and "hard" are finished decks of one plan, eight to twelve matches each: read the order and not the size. The three of act 2 were counted together on 24 December at 06:37, by the rules of 2852d8a7e0. The others were counted before a plain Torpedo turned once and a lone Gun brought 5 (letter 53): count one anew before you change him.
+Costs are hull of 12 on forty real decks of that act on Hard, about 0.5 either way in acts 1 and 2 and 0.7 in act 3. "Easy" and "hard" are finished decks of one plan, eight to twelve matches each: read the order and not the size. The three of act 2 were counted together on 24 December at 06:37, by the rules of 2852d8a7e0. The others were counted before a plain Torpedo turned once and a lone Gun brought 5 (letter 53): count one anew before you change him. The Rake was, on sixty decks, when his arms began to take hull; The Carrier cost 1.9 beside him.
 
 | Act | Id | What is his alone | Costs | Easy for, hard for | Weak |
 |---|---|---|---|---|---|
 | 1 | `carrier` | no rule; two Shield Ships before him, Fighters out | 2.5 | flights, escorts; torpedoes, guns | A deck of torpedoes meets a wall (8.5) and a deck of flights nothing (0.5) |
 | 1 | `coldstart` | he sleeps in armor, a bay more wakes every turn | 2.3 | torpedoes, the ram; flights, guns | He lies still for six turns, so torpedoes cost 1.0. His hull hardly matters, his armor and where he lies do |
-| 1 | `rake` | an arm on each side crushes small ships, and breaks off at 8 in one turn | 2.1 | torpedoes; flights, escorts | Torpedoes lose nothing to him. An arm over her great ship does nothing, and somebody will ask why. It falls when the turn has been shown and not at the blow |
+| 1 | `rake` | an arm on each side crushes small ships and takes 2 hull of hers, and breaks off at 8 in one turn | 3.3 | torpedoes; flights, escorts (before the arms took hull) | Still nothing lost in 19 of 60. An arm falls when the turn has been shown and not at the blow. On the desk his far arm lies partly under the upper bar in turn one |
 | 2 | `salvo` | no rule; all of it in one turn from one side | 2.8 | flights; the ram, guns | Of his turns of 8 or more, two had only Fighters+ as an answer |
 | 2 | `onecable` | whoever swings drags the other, the cable cuts what is small, and from turn six he draws it in | 3.8 | not counted by plan | No deck of one plan was ever set against him. His ram is what costs most, and his sentence does not speak of it |
 | 2 | `halves` | at half his hull he breaks in two | 3.6 | torpedoes, flights; one great blow (the ram 10.9) | His back hardly ever rams a player who looks (0.1 hull a match). See below |
@@ -21,9 +21,15 @@ Costs are hull of 12 on forty real decks of that act on Hard, about 0.5 either w
 | 3 | `shuts` | ice between the two, the Ram on turn five | 6.3 | flights; strong ships, the ram | Little makes him too heavy: with a whole bow and the ship of `other` he cost 8.4 and beat her in 12 of 40 |
 | 3 | `fall` | he does not move, and everything falls toward him | 6.2 | torpedoes; flights, the ram | Nearly all his hull goes to torpedoes (16.7 of 24). On the phone's map of act 3 his far end is cut off straight |
 
+The strongest test player, with the same ships against each end of an act (17 in act 1, 14 in act 2), lost 2.4 to The Carrier, 2.1 to Cold Start and 0.5 to The Rake as he was, and 4.6 to The Halves, 3.1 to One Cable and 2.6 to The Salvo. The count here gave the old Rake 2.3, and nobody has found out why the two differ so much.
+
+**Why The Rake cost nothing:** he stayed three to six spaces off, an arm over her great ship did nothing, and she shot him down from there. The 2 hull alone did not mend it (2.5, and nothing lost in 28 of 60), because he hardly came near her. He also had to begin two spaces nearer (3.3, and 19). If he turns out too heavy, turn `RULE.takes` in `rake.mjs` first.
+
+**What The Halves cost:** on 64 decks 3.3, nothing in 18 and two ships lost. 0.9 of it falls before he breaks, in turn six or seven, and 2.5 after. The back tells a lane 1.7 times a match, runs 1.2 times and meets her 0.3 times.
+
 In act 1 both new ones are kind to torpedoes and only The Carrier is not. The next one there should ask something of them.
 
-**If nobody is ever rammed by the back of The Halves:** he tells its lane two turns before, runs, and tells the next lane only in the turn after, so he runs every other turn at most (1.3 times a match). First tell the next lane in the turn in which he runs: the second run comes sooner, and each is still told two turns before. Only if that is not enough, one turn of notice (`in: 2` in `aims`). Never both at once.
+**If nobody is ever rammed by the back of The Halves:** he tells its lane two turns before, runs, and tells the next lane only in the turn after, so he runs every other turn at most. First tell the next lane in the turn in which he runs: the second run comes sooner, and each is still told two turns before. Only if that is not enough, one turn of notice (`in: 2` in `aims`). Never both at once.
 
 ## Which place does what
 
