@@ -180,7 +180,7 @@ export class Session<G extends GameShape> {
   /** Whether UNDO could take this action back, were it taken now (`Engine.undoable`): read on a copy, nothing is taken. */
   takesBack(key: string): boolean {
     const r = this.engine.step(this.state, key as ActionKey);
-    return r.ok && this.engine.undoable(r.action, r.log);
+    return r.ok && this.engine.undoable(r.action, r.log, this.state);
   }
 
   /** One press, one action (§3.2 rule 2): the key is read again against the state by the engine. */
