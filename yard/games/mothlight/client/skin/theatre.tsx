@@ -400,14 +400,15 @@ export function Crossing(props: StageProps) {
     const inWindow = (feet: { readonly x: number; readonly y: number }, height: number): Stands => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: r.left + feet.x * k, y: r.top + feet.y * k, high: height * k }; };
     const inScene = ({ x, y, high }: Stands) => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: (x - r.left) / k, y: (y - r.top) / k, height: high / k }; };
     /** Where he is in the place he stays in, in the stage's own px. */
-    const seated = (place: Place, does: Does) => {
-      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = show.seat(place, (w * unit) / 2, does), height = size / (UNIT * unit);
+    const seated = (place: Place, does: Does, bed: boolean) => {
+      // With no bed paid for he sleeps where he sat.
+      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = show.seat(place, (w * unit) / 2, does === "sleeps" && !bed ? "sits" : does), height = size / (UNIT * unit);
       return { feet: { x: w / 2 + x / unit, y: h / 2 - y / unit + height * MIDDLE }, height };
     };
     seaSays((asleep) => {
       const t = driver.time.now(), there = stay.at(t), { x, feet, height } = home.at(t);
       if (there === null) return inWindow({ x, y: feet }, height);
-      const seat = seated(there.place, asleep ? "sleeps" : there.doing.works > 0.5 ? "works" : "sits");
+      const seat = seated(there.place, asleep ? "sleeps" : there.doing.works > 0.5 ? "works" : "sits", there.doing.bed === true);
       return inWindow(seat.feet, seat.height);
     });
     marksSaid(() => {
@@ -492,7 +493,7 @@ export function Crossing(props: StageProps) {
       const playing = replay.progress() !== null;
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
       // Gone on with from the title, a fight has another water, and the title's was gone in one frame (filmed 2026-12-23).
-      const said = saidNow(), stands = now.scene.figures.find((f) => f.id === HERO), hero = stands === undefined || said === null ? stands : { ...stands, ...seated(said.place, said.does) }, flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
+      const said = saidNow(), stands = now.scene.figures.find((f) => f.id === HERO), hero = stands === undefined || said === null ? stands : { ...stands, ...seated(said.place, said.does, said.warmed) }, flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
       if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!, flies !== null); }
       page = mood.page;
       const ends = page === PAGE.open ? mood.home : undefined;

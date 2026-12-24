@@ -41,7 +41,7 @@ export function makeStay() {
     leave(t: number, pace: number) { if (pace === 0) out(); else if (place !== null) comes.send(t, 0, MS.goes * pace); },
     at(t: number): { readonly place: Place; readonly doing: Doing } | null {
       if (place !== null && comes.to === 0 && comes.still(t)) out();
-      return place === null ? null : { place, doing: { comes: comes.at(t), sleeps: Math.max(sleeps.at(t), slept(t)), warm: warm.at(t), works: works.at(t), deed: deed === null ? null : { done: deed.done, ms: (t - deed.at) / deed.pace } } };
+      return place === null ? null : { place, doing: { comes: comes.at(t), sleeps: Math.max(sleeps.at(t), slept(t)), warm: warm.at(t), works: works.at(t), bed: warmed, deed: deed === null ? null : { done: deed.done, ms: (t - deed.at) / deed.pace } } };
     },
     moving: (t: number): boolean => place !== null && (nights(t) || (deed !== null && t - deed.at < (deed.done.ends + AFTER) * deed.pace) || all.some((d) => !d.still(t)) || (place.startsWith("shop") && stallMoves())),
   };

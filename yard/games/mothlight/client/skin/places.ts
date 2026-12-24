@@ -17,8 +17,8 @@ import { makeShop } from "./scenes/shop.ts";
 /** `home`: the last page of a run won stands there (scenes/end.ts). `dark:` and the name of a choice: what stands in the dark water (scenes/darks.ts). */
 export type Place = "belly" | "cove-1" | "cove-2" | "cove-3" | "shop-1" | "shop-2" | "shop-3" | "home" | `dark:${string}`;
 
-/** What goes on in a page's place, each 0 to 1: it opens as Pip comes in; he sleeps in its bed; that bed is kept warm; he works at its bench. */
-export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number; /** The answer just given there, and how long ago, in ms at the plain speed. */ readonly deed?: { readonly done: Done; readonly ms: number } | null };
+/** What goes on in a page's place, each 0 to 1: it opens as Pip comes in; he sleeps; its bed is kept warm; he works at its bench. `bed`: he has paid for it, and sleeps there and not where he sits. */
+export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number; readonly bed?: boolean; /** The answer just given there, and how long ago, in ms at the plain speed. */ readonly deed?: { readonly done: Done; readonly ms: number } | null };
 export const DOING: Doing = { comes: 1, sleeps: 0, warm: 0, works: 0 };
 /** The points of a place an answer's drawing flies to and from (road/spots.ts has what each is), and Pip's middle and his lantern's flame: all over its water. */
 export type Marks = Readonly<Record<"pip" | "lamp" | "gives" | "from", THREE.Vector3>> & { readonly burns?: THREE.Vector3; readonly flame?: THREE.Vector3; readonly takes?: Readonly<Record<string, THREE.Vector3>> };
