@@ -29,7 +29,7 @@ export function HerPage({ box, model: { obs } }: Props) {
       <Hands things={has === null || !there(has.pictures) ? [] : [has]} arms={1} box={box} root={root} />
       <main className="hf-main">
         <div className="hf-hold">
-          <Title at={listed.title} title={HER.title} under={HER.deck(obs.deck.length, obs.out.length)} />
+          <Title at={listed.title} title={HER.title} under={HER.deck(obs.deck.length, obs.out.length)} high={listed.asked} />
           <Rows at={listed} items={all} phone={phone} root={root} there={there} near={near} {...(people.length > 0 ? { more: `${people.length} aboard` } : {})} press={(x, seat, inside) => <span key={x.id} {...seat} data-solid="" data-control={x.is} tabIndex={0} onPointerEnter={() => points(x.id)} onFocus={() => points(x.id)}>{inside}</span>} />
           <Place at={listed.place} all={one === null ? [] : waysIn(one)} phone={phone}><p>{HINT[phone ? 'phone' : 'desk']}</p></Place>
         </div>

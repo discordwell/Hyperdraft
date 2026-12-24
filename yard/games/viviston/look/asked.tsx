@@ -57,7 +57,7 @@ const bothIn = (one: Item): readonly Column[] => {
 
 /** All that can be chosen, to be read at once, and what is pointed at at the foot in one place, in the one hand that she raises. It is pulled to where it goes; to her heart it is only chosen, and nothing is paid by that. `waits`: what has no rack yet. */
 function Asks({ props, at, all, waits = null, goal, does, title, under, back, shows }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly waits?: Item | null; readonly goal: Goal; /** What a press does with one of them. */ readonly does: keyof Pick<typeof PICKS, 'better' | 'home' | 'send' | 'use' | 'loose'>; readonly title: string; readonly under: ReactNode; readonly back: boolean; /** What stands at the foot of the one that is pointed at. */ readonly shows: (one: Item) => readonly Column[] }) {
-  const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), items = all.map((a) => a.one), listed = useListed(box, [{ items }], barOf(box)), { stand, raised, place, title: top } = listed, goes = PULLS[phone ? 'phone' : 'desk'][goal];
+  const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), items = all.map((a) => a.one), listed = useListed(box, [{ items }], barOf(box)), { stand, raised, place, title: top, asked } = listed, goes = PULLS[phone ? 'phone' : 'desk'][goal];
   const pulled = usePull(props, root, Object.fromEntries(all.map(({ one, tells }) => [one.id, { open: true, way: () => ({ x: goes.x * box.scale, y: goes.y * box.scale }), tells }])), { takes: () => (goal === 'heart' ? 480 : 620) }), { held } = pulled, /* It stays until another is pointed at: its words can be read, and pointed at themselves. */ [last, sees] = useState<string | null>(null), near = pulled.near ?? (items.some((one) => one.id === last) ? last : null);
   useEffect(() => { if (pulled.near !== null) sees(pulled.near); }, [pulled.near]);
   const there = useThere([...items, ...(waits === null ? [] : [waits])].flatMap((one) => inHand(one).pictures)), up = items.find((one) => one.id === near) ?? waits, has = up === null ? null : raises(up, raised);
@@ -69,7 +69,7 @@ function Asks({ props, at, all, waits = null, goal, does, title, under, back, sh
       <Hands things={has === null || !there(has.pictures) ? [] : [{ ...has, thing: { ...has.thing, x: has.thing.x + by.x, y: has.thing.y + by.y } }]} arms={1} box={box} root={root} />
       {goal === 'heart' && <Heart on={pulled.near !== null} box={box} />}
       <div className="hf-hold">
-        <Title at={top} title={title} under={under} />
+        <Title at={top} title={title} under={under} high={asked} />
         <Rows at={listed} items={items} phone={phone} root={root} there={there} near={near} gone={held?.id ?? null} does={PICKS[does]} onClickCapture={pulled.catches} press={(one, seat, inside) => {
           const { k, control, tells, alike } = all.find((a) => a.one === one)!;
           return <span key={one.id} {...seat} data-solid="" data-deed={one.id} {...(held?.id === one.id ? { 'data-is': held.is } : {})} onPointerDown={pulled.grips(one.id)} onDragStart={(e) => e.preventDefault()}><Choice k={k} className="hf-part" control={control} send={send} style={{ height: '100%' }} {...(alike === undefined ? {} : { alike })} {...(one.is === 'part' ? { card: one.card } : {})} {...(tells.will == null ? {} : { will: tells.will })}>{inside}</Choice></span>;
