@@ -76,7 +76,7 @@
 .t-lesson > p { grid-column: 2; align-self: start; padding: 11px 34px 13px; border-radius: 0 0 var(--t-radius) var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 5px 16px rgb(0 0 0 / .28); font: 700 23px/1.15 var(--t-display); text-align: center; text-wrap: balance; transform-origin: 50% 0; animation: t-lesson-said .38s cubic-bezier(.2, .9, .3, 1.15); }
 .t-lesson > p:empty { visibility: hidden; }
 .t-lesson[data-ticked] > p { filter: brightness(.86); transition: filter .3s; }
-.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; } .t-lesson > .t-button:not(.t-main) { background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
+.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
 .t-lesson-steps { display: flex; gap: 8px; }
 .t-lesson-steps i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--t-ink) 28%, transparent); transition: background .3s, scale .3s; }
 .t-lesson-steps i[data-is=done] { background: var(--t-ink); }

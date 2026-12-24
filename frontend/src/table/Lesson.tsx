@@ -41,13 +41,11 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
 const fits = (p: HTMLParagraphElement | null) => { if (p && p.scrollHeight > p.clientHeight) p.dataset.long = ''; };
 
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
-export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, children }: {
+export function Slip({ done, of, say, ticked, onOver, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
   done: number | null; of: number; say: string;
   /** What it says has been done. */
-  ticked: boolean; word?: string;
-  /** The button is the answer to the sentence, and not the way out of it. */
-  main?: boolean; onOver: () => void; children?: ReactNode;
+  ticked: boolean; onOver: () => void; children?: ReactNode;
 }) {
   const heard = useRef({ done, off: () => {} });
   useEffect(() => {
@@ -65,7 +63,7 @@ export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, child
         </span>
       )}
       <p key={say} ref={fits} aria-live="polite">{say}</p>
-      <button type="button" className={`t-button${main ? ' t-main' : ''}`} onClick={onOver}>{word}</button>
+      <button type="button" className="t-button" onClick={onOver}>Skip</button>
       {children}
     </aside>
   );
