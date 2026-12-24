@@ -132,6 +132,12 @@ MANUAL = (
         ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it."),
         ("Can healing give more health than before?", "No. A minion heals up to its own health, a hero up to {LIFE}."),
         ("Two minions die at once, and both do something then. Which is first?", "Those of the player whose turn it is, from left to right."),
+        ("How do I attack?", "Drag a minion onto one of theirs, or onto their hero. Each can attack once a turn, from the turn after it came. If a minion of theirs has Taunt, "
+         "attack that one first.",
+         "drag my minion to attack", "hit their hero"),
+        ("How do I block?", "You do nothing for it: in their turn they choose what each minion attacks. But a minion of yours with Taunt must be attacked first, before your "
+         "hero and the others.",
+         "protect my hero", "defend my hero", "guard my hero from attacks"),
     ), "test_fighting_as_the_wiki_tells_it"),
     ("abilities", "Words on minions", (
         "Taunt, Rush, Charge, Shield, Lifesteal, Poison, Stealth, Windfury and Freeze mean the same on every card. Each is explained "

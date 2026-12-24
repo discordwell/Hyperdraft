@@ -59,6 +59,11 @@ MANUAL = (
          "why do they get to start this round", "how do i go first again", "who begins the round", "why is it their turn again", "why do they lead twice"),
         ("How many rounds are there?", "There are {ROUNDS}. After the last one, the house with more points wins.",
          "how many rounds", "how long is a match", "when is the match over"),
+        ("Can my cats attack?", "No, and nobody is hurt here. Play a cat for a place, and they answer with one. The bigger number wins, and the winner takes both cats home.",
+         "why cant my cat fight", "can cats hurt each other"),
+        ("How do I block?", "There is nothing to block: nobody attacks your house. To keep a place from them, win the round that is played for it. You need not win it if two "
+         "more cats at their bowl make them sick.",
+         "protect my cats", "defend my house"),
     ), "test_a_round_as_the_wiki_tells_it"),
     ("places", "The three places", (
         "The couch gives no points. Each cat on it makes your cats {COUCH} better in every trick, when they lead and when they answer.",

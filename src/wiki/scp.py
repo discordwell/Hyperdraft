@@ -52,6 +52,8 @@ MANUAL = (
          "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out"),
         ("What happens after the last round?", "When round {ROUNDS} is over and the guards have not won, the thieves win.",
          "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit"),
+        ("How does a turn go?", "Draw a card, and then spend your actions: {GUARDS_ACT} as the guards, {THIEVES_ACT} as the thieves. The guards lay cards in cells, put doors "
+         "before them, and heat a monster until they can lock it up. The thieves break in. Both can play a card, draw one, or gain {GAIN} money."),
     ), "test_how_a_match_is_won"),
     ("site", "The site", (
         "There are {CELLS} cells and an office. Before each of them is room for {DOORS} doors.",
@@ -135,6 +137,11 @@ MANUAL = (
          "door stayed open", "why did the door not close", "they walked through my door", "close a door", "how do i close a door"),
         ("What does it cost to close a door?", "The price at the door, once. After that it stays closed.",
          "how much does it cost to close a door", "price of a door"),
+        ("How do I attack?", "As the thieves you break in: drag a match onto a cell with a card in it, or onto the office. That is one action. The guards never attack.",
+         "how do i break in", "how do i steal", "start a break in", "get into a cell"),
+        ("How do I block?", "As the guards you stop thieves with doors. Drag a door before a cell. When they stand before it, you may pay its price, and it closes. The thieves"
+         " are never attacked.",
+         "how do i stop the thieves", "protect my cells", "defend a cell", "keep thieves out"),
     ), "test_a_break_in"),
     ("behind", "Behind the curtain", (
         "A monster is stolen: it leaves the cell, and the thieves have its points.",

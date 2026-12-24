@@ -171,6 +171,8 @@ MANUAL = (
          "can i get my life back", "gain capital", "how do i heal"),
         ("Is it bad to go second?", "No. Whoever goes second begins with {MORE} cards more.",
          "is it bad to go second", "is it better to go first"),
+        ("How do I win?", "Bring their Capital from {CAPITAL} to {ZERO}. Attack with your Traders: what nobody blocks comes off it. Their own Debts cost them Capital too, "
+         "and yours cost you."),
     ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says at that moment.",

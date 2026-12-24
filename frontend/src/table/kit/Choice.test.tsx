@@ -73,3 +73,17 @@ it('a finger that touches one looks at it first, unless the game says that all o
   fireEvent.click(goose, { detail: 1, clientX: 90 });
   expect(make).toHaveBeenCalledWith(moves[1]);
 });
+
+// "Choose two" of five cards: a click on one, a click on another, "End turn", and nothing had been taken. What the second click does came up only after the first (2026-12-24).
+it('says under every card from the first look on what is done with it, and lights it on the one that was clicked', () => {
+  const take = ['pig', 'goose'].map((source) => ({ ...moves[0], id: source, source, label: `Take ${cards[source as 'pig'].name}` }));
+  const said = () => [...document.querySelectorAll('.t-again')].map((el) => `${el.textContent}${el.hasAttribute('data-yet') ? '?' : ''}`);
+  shows([step('play', 'tip')], [], { aimed: take[0] }, undefined, take);
+  expect(said()).toEqual(['Take?', 'Take?']);
+  fireEvent.pointerDown(screen.getByText('Piggy Bank'), { pointerType: 'mouse' });
+  fireEvent.click(screen.getByText('Piggy Bank'), { detail: 1, clientX: 90 });
+  expect(said()).toEqual(['Take', 'Take?']);
+  cleanup();
+  shows([step('play', 'tip')]); // where the label does not name the card, nothing is made up
+  expect(said()).toEqual([]);
+});
