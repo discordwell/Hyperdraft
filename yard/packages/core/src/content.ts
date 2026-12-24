@@ -193,6 +193,8 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
+  readonly apart?: string;
 };
 
 /**
@@ -325,8 +327,12 @@ export type EnemyDef = {
    * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
    */
   readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number }; readonly beside?: readonly ActionId[] };
-  /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
-  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
+  /**
+   * He keeps `enemy` in front of him: a hit of yours on him lands on that one, while he has no `unless` on him (a trait
+   * says so). With `flinch`, each hit that lands there puts so many `unless` on him, so the next one is his. What a habit
+   * or a relic does of its own accord nobody can hide from: it lands on him, and he does not flinch at it.
+   */
+  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId; readonly flinch?: number };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -644,6 +650,9 @@ export type RivalDef = {
 export type CastRef =
   | { readonly cast: "fixed"; readonly name: string }
   | { readonly cast: "fromClosed"; readonly choices: readonly { readonly case: CaseId; readonly name: string }[]; readonly fallback: string };
+
+/** The name content gives him, where no roll decides it. */
+export const fixedCast = (cast: CastRef | null | undefined): string | null => (cast?.cast === "fixed" ? cast.name : null);
 
 export type EnemySlot = {
   readonly enemy: EnemyId;
@@ -1183,6 +1192,8 @@ export type Economy = {
    * (`RunState.leftBehind`). Absent: it is drawn as any other.
    */
   readonly leftLast?: true;
+  /** The same for a rare card offered and left (a game whose `RunState.leftBehind` keeps cards). Absent: it is drawn as any other. */
+  readonly raresLeftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**

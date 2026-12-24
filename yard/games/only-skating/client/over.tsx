@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -16,13 +18,15 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { sceneMiddle } from "./art.tsx";
+import { art, sceneMiddle } from "./art.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
+import { usePageCame } from "./pointed.ts";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
+import { TakeBack } from "./take-back.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import { OnTail, Tail } from "./way-on.tsx";
 
@@ -60,6 +64,18 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
   const { seam, scenes } = roadPictures(m);
   return [...seam, ...scenes, ...(ends.length > 0 ? ends : endingPictures(o))];
 }
+
+/**
+ * The files of the painting on the panel that comes, by its name (laid.tsx `over`, "over:scene:2"), for the shell's
+ * `GameClient.needs`: it is on the page before its words. It is the only picture there: who speaks is a name on a slip.
+ */
+export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
+  const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
+  return key == null ? [] : filesOf(art, key);
+}
+
+/** Whether one of them lies over the page now: the page under it is out of reach. */
+export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => m.scene < overPictures(m).length;
 
 type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
 
@@ -144,6 +160,7 @@ export function SceneOver(props: Props) {
   const picture = pictures[n], ending = m.ending ?? null, burns = markBurns(ending, useSeenEndings(ending)), store = useStore();
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
+  usePageCame(n);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const front = burns && picture.picture === scenePictureKey("a4-down", 2) ? { front: <Mark moves={level !== "off" && !store.clock.frozen()} /> } : {};
@@ -161,6 +178,7 @@ export function SceneOver(props: Props) {
             <OnTail word="Continue" />
           </TipButton>
         </Tail>
+        <TakeBack />
       </StoryPage>
     </div>
   );
@@ -175,6 +193,7 @@ export function RestedOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0, { box } = props, { iron, stone } = kerbOf(box), k = unitOf(box), phone = box.form === "phone";
   const tip = useTip({ title: "Go on", line: `You rested and healed ${heal}. Go on to what comes next.` });
   const go = (): void => props.send({ kind: "local", msg: { t: "restSeen" } });
+  usePageCame();
   return (
     <div onClick={go} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", background: "var(--back)", color: "var(--on-back)", ...unit(k) }}>
       <div data-region="rested" className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: iron + stone, display: "flex", alignItems: "center", justifyContent: "center", gap: u(phone ? 10 : 20), fontSize: u(phone ? 80 : 170), lineHeight: 1 }}>
@@ -187,6 +206,7 @@ export function RestedOver(props: Props) {
           <OnTail word="Go on" />
         </UiButton>
       </Tail>
+      <TakeBack />
     </div>
   );
 }

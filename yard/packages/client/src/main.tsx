@@ -7,7 +7,9 @@ import { createRoot } from "react-dom/client";
 import { nextRun } from "../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
-import { Door, storedFacts } from "./run/Door.tsx";
+import { fillPress, shareHere } from "../../shell/src/ui/press-fill.ts";
+import type { Filling, Part } from "../../shell/src/ui/press-fill.ts";
+import { Door, keptSettings, storedFacts } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
 import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
@@ -15,6 +17,7 @@ import { watchFaces, watchPictures } from "./shared/assets/retry.ts";
 import { SAVE_KEY } from "./shared/session/keys.ts";
 import { installSkin, setSpotAct } from "./shared/theme/css.ts";
 import { skin } from "./shared/theme/skin.ts";
+import { setText, textSizeOf } from "./shared/theme/text.ts";
 import { installTouchPage } from "./shared/theme/touch.ts";
 
 installSkin(skin);
@@ -38,6 +41,8 @@ function browserStorage(): Storage | null {
   }
 }
 
+setText(textSizeOf(keptSettings(browserStorage()).text));
+
 /** The save as the browser keeps it, or null where the browser keeps nothing. */
 function saved(): string | null {
   try {
@@ -55,9 +60,20 @@ function saved(): string | null {
 const left = nextRun(browserStore(namespaceOf("noir"), true), namespaceOf("noir"), Date.now()) !== null || new URLSearchParams(location.search).has("start");
 let pressed: Press | null = null;
 let game = false;
+/** The game's scripts, each with what it weighs, and when they were asked for. */
+const parts = new Map([...document.querySelectorAll<HTMLMetaElement>("meta[name=game]")].map((it): [string, Part] => [it.content, { kb: Number(it.dataset["kb"] ?? 0), at: null }]));
+let asked: number | null = null;
+/** What they are thought to take before the first of them is here: a poor line, 130 KB a second. */
+const TAKES_MS = [...parts.values()].reduce((sum, { kb }) => sum + kb, 0) / 0.13;
+/** The choice he pressed fills from left to right as the game comes, as on every title of ours (the shell's press-fill.ts). */
+let filling: Filling | null = null;
+const press = (what: Press): void => {
+  pressed = what;
+  filling ??= fillPress(() => document.querySelector<HTMLElement>("[data-control][data-coming]"), () => (asked === null ? 0 : shareHere([...parts.values()], asked, performance.now(), TAKES_MS)));
+};
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
-  if (!game && !left) root.render(<Door facts={storedFacts(browserStorage(), new URLSearchParams(location.search))} press={(what) => (pressed = what)} />);
+  if (!game && !left) root.render(<Door facts={storedFacts(browserStorage(), new URLSearchParams(location.search))} press={press} />);
 });
 
 /** Fetches the files the page's head names so into the browser's own copies before anything asks for them, all at once; done when they are there, or lost, or at once in a browser that would never say. */
@@ -65,7 +81,12 @@ const fetched = (attrs: { readonly rel: string; readonly as?: string }, name: st
   Promise.all([...document.querySelectorAll<HTMLMetaElement>(`meta[name=${name}]`)].map(({ content: href }) => {
     const link = document.createElement("link");
     if (!link.relList.supports(attrs.rel)) return;
-    return new Promise<void>((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: () => done(), onerror: () => done() })));
+    const part = parts.get(href);
+    const here = (done: () => void) => () => {
+      if (part !== undefined) part.at = performance.now();
+      done();
+    };
+    return new Promise<void>((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: here(done), onerror: here(done) })));
   }));
 /** The title's picture, here or lost. */
 const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new Image(), { onload: () => done(), onerror: () => done(), src: TITLE_STILL }); });
@@ -76,8 +97,10 @@ const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new 
  */
 const ahead = async (): Promise<void> => {
   if (!left) await pictured();
+  asked = performance.now();
   await fetched({ rel: "modulepreload" }, "game");
-  if (saved() === null) void fetched({ rel: "preload", as: "image" }, "place");
+  // The tutorial's place: whoever has pressed a run by now goes to another.
+  if (saved() === null && pressed !== "regular" && pressed !== "hard") void fetched({ rel: "preload", as: "image" }, "place");
 };
 
 /** How long before a game that did not come is asked for again (ms). */
@@ -86,7 +109,7 @@ const come = async (): Promise<void> => {
   await ahead();
   for (;;) {
     const it = await import("./game.tsx").catch(() => null);
-    if (it !== null) return it.start(root, import.meta.url, () => { game = true; return pressed; });
+    if (it !== null) return it.start(root, import.meta.url, () => { game = true; filling?.ends(); return pressed; });
     await new Promise((r) => setTimeout(r, AGAIN_MS));
   }
 };

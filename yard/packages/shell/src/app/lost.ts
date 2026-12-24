@@ -26,8 +26,8 @@ const answers = (): Promise<boolean> =>
   );
 
 /** The words, in place of the line that moves: on the waiting page or at the title's foot. */
-function say(root: HTMLElement): void {
-  const line = root.querySelector("[data-loading]");
+function say(page: ParentNode): void {
+  const line = page.querySelector("[data-loading]");
   if (line === null) return;
   const words = document.createElement("span");
   words.setAttribute("data-lost", "");
@@ -43,7 +43,7 @@ function say(root: HTMLElement): void {
 }
 
 /** Watches the page's script from its start until it has run. */
-export function watchScript(script: HTMLScriptElement, root: HTMLElement): void {
+export function watchScript(script: HTMLScriptElement, page: ParentNode): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
   let silent = 0;
@@ -55,7 +55,7 @@ export function watchScript(script: HTMLScriptElement, root: HTMLElement): void 
     files.disconnect();
   };
   // The title is drawn anew at another size, and the words with it.
-  const put = () => say(root);
+  const put = () => say(page);
   const tell = () => {
     put();
     addEventListener("resize", put);

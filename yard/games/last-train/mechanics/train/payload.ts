@@ -22,10 +22,11 @@ import { defOf } from "../../../../packages/core/src/index.ts";
 import type { HandCard, Lay, Lever, TrainCtx, TrainState, Whistle } from "../types.ts";
 import { LEVERS, TRAIN, at } from "../types.ts";
 import { cindersThrown } from "../ash/tuning.ts";
+import { besideNow } from "./foe-words/beside.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Namer } from "./lays.ts";
 import { laysCost, openFlatcars, placeProblem } from "./lays.ts";
-import { dataOfCard } from "./side.ts";
+import { sideOf } from "./side.ts";
 import { whistle } from "./whistle.ts";
 
 /** Each notch of the lever as a payload ends. */
@@ -127,11 +128,11 @@ const takes = (ctx: TrainCtx, payload: string): boolean => whistleProblem(ctx, p
 /** The coupled cards. */
 const coupledCards = (ctx: TrainCtx): number[] => Object.values(ctx.s.cars).filter((uid) => typeof uid === "number");
 
-/** Whether a notch of the lever alone does anything of its own: a highball runs a car or clears Drag; Wide open sets a car alight. */
+/** Whether a notch of the lever alone does anything of its own: a highball runs a car, clears Drag or brings up a place beside a foe's train; Wide open sets a car alight. */
 function leverWorks(ctx: TrainCtx, lever: Lever): boolean {
   const cars = [...coupledCards(ctx), ...ctx.s.laid.map((l) => l.card)];
   if (lever === "end") return true;
-  if (lever === "highball") return ctx.s.drag > 0 || cars.length > 0;
+  if (lever === "highball") return ctx.s.drag > 0 || cars.length > 0 || besideNow(ctx) !== null;
   return !holdsNow(ctx, "noWideOpen") && cars.some((uid) => ctx.s.alight[String(uid)] === undefined);
 }
 
@@ -228,13 +229,14 @@ export function whistleGrow(ctx: TrainCtx, payload: string): string[] {
  */
 export type WhistlePrice = { readonly energy: number; readonly cinders: number | null };
 
-/** The cars a highball after these lays runs: every coupled car and each laid one that is no dead carriage, none a foe stands on and none told to sit the next pass out. */
+/** The cars a highball after these lays runs: every coupled car and each laid one that does anything there (a dead carriage does among Dead Ringers), none a foe stands on and none told to sit the next pass out. */
 function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
   const laid = new Map([...ctx.s.laid, ...lays].map((l) => [l.flatcar, l.card]));
+  const then: TrainCtx = { ...ctx, s: { ...ctx.s, cars: { ...ctx.s.cars, ...Object.fromEntries([...laid].map(([f, card]) => [at(f), card])) } } };
   let n = 0;
   for (let f = 1; f <= Math.max(ctx.s.flatcars, ...Object.keys(ctx.s.cars).map(Number)); f++) {
     const uid = laid.get(f) ?? ctx.s.cars[at(f)];
-    if (uid === undefined || dataOfCard(ctx, uid) === null || ctx.s.resting.includes(uid)) continue;
+    if (uid === undefined || sideOf(then, uid) === null || ctx.s.resting.includes(uid)) continue;
     const boarder = ctx.s.boarders[at(f)];
     if (boarder !== undefined && ctx.port.foes().some((x) => x.uid === boarder) && !holdsNow(ctx, "worksBoarded")) continue;
     n++;

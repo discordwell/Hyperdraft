@@ -2,6 +2,8 @@
 // districts and pins, a district's stations, the close scene, the opening and the pencil notes. Written
 // only in the skin's custom properties, as the run screens' are (run/style.ts installs it with them).
 
+import { asText } from "../../shared/theme/text.ts";
+
 export const HUB_CSS = `
 .hub { position: absolute; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; }
 .hub > [data-region="run-bar"] { z-index: 5; }
@@ -162,7 +164,7 @@ export const HUB_CSS = `
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; flex-direction: column; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
 .pin-marks { display: flex; gap: 2px; align-items: center; }
 /* The kind of lead, under its tag's symbols: the tag is as wide as the longer of the two. */
-.pin-job { margin-top: 1px; color: var(--mark); font-family: var(--font-display); font-size: 14.5px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+.pin-job { margin-top: 1px; color: var(--mark); font-family: var(--font-display); font-size: ${asText(14.5)}; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* A pin's tag takes the press as its pin does, and each of its marks says itself under the pointer or a held finger (LN496). */
 .pin-tag .by-day { margin: 1px; }
 /* A lead's last day: its leaf lit (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
@@ -180,9 +182,9 @@ export const HUB_CSS = `
 .days-off .fact[data-loses-one] { background: var(--paper); padding: 1px 6px; }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
 .ahead-name { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
-[data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }
+[data-form="phone"] .ahead-name { font-size: ${asText(11)}; padding: 2px 5px; }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
-.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 14.5px; }
+.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: ${asText(14.5)}; }
 /* A phone's tap pad in the strip (CityMap.tsx DayStrip) is no day. */
 .day-strip > [data-tap-pad] { height: auto; border: 0; }
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
@@ -223,13 +225,14 @@ export const HUB_CSS = `
 .on-offer-slip[data-brief="true"] b { font-size: var(--fs-sm); }
 [data-form="phone"] .on-offer .price { padding: 0 4px; font-size: var(--fs-sm); }
 [data-form="phone"] .on-offer-it { gap: 1px; }
+[data-form="phone"] .on-offer::before { bottom: -20px; }
 /* A card without its words says its kind by the colour of its name. */
 .on-offer-cards[data-wordless="true"] .enc-type-tag { display: none; }
-[data-form="phone"] .on-offer-slip { grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; padding: 5px 8px; font-size: 12px; line-height: 1.2; }
+[data-form="phone"] .on-offer-slip { grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; padding: 5px 8px; font-size: ${asText(12)}; line-height: 1.2; }
 [data-form="phone"] .on-offer-mark { width: 36px; height: 36px; }
 [data-form="phone"] .on-offer-slip[data-brief="true"] { grid-template-columns: minmax(0, 1fr); padding: 3px; }
 [data-form="phone"] .on-offer-slip[data-brief="true"] .on-offer-mark { width: 24px; height: 24px; }
-[data-form="phone"] .on-offer-slip[data-brief="true"] b { font-size: 11px; }
+[data-form="phone"] .on-offer-slip[data-brief="true"] b { font-size: ${asText(11)}; }
 [data-form="phone"] .on-offer-clip { left: -15px; top: 16px; width: 9px; }
 .map-sheet :is(.map-district, .building .sign, .d-name) { cursor: default; }
 .here { position: absolute; width: 54px; height: 54px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--mark); background: var(--paper); box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 40%, transparent), 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
@@ -335,6 +338,11 @@ export const HUB_CSS = `
 .go-on { position: absolute; right: 18px; top: calc(50% - 22px); width: 44px; height: 44px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
 @keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
+.comes-on { position: absolute; right: 18px; top: calc(50% - 4px); width: 44px; height: 8px; overflow: hidden; background: color-mix(in srgb, var(--spot) 16%, transparent); pointer-events: none; animation: yard-comes-on 200ms 300ms both; }
+.comes-on i { display: block; width: 40%; height: 100%; background: color-mix(in srgb, var(--spot) 60%, transparent); animation: yard-comes 1.3s ease-in-out infinite alternate; }
+@keyframes yard-comes-on { from { opacity: 0; } }
+@keyframes yard-comes { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .comes-on i { animation-duration: 6s; } }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 /* On a phone two who speak stand side by side, so the picture keeps the height. */
 [data-form="phone"] .prologue .panel-lines { flex-direction: row; gap: 20px; padding: 0 36px; max-width: none; }
@@ -344,7 +352,7 @@ export const HUB_CSS = `
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
-[data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: 30px; line-height: 1.35; }
+[data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: ${asText(30)}; line-height: 1.35; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
@@ -370,7 +378,8 @@ export const HUB_CSS = `
 /* The case file's Scenes: each seen cutscene's first picture, small, pressed to play it again. */
 .scene-thumb { position: relative; width: 96px; height: 54px; padding: 0; border: var(--stroke) solid var(--paper); overflow: hidden; background: var(--ink); }
 .scene-thumb:hover, .scene-thumb:focus-visible { border-color: var(--spot); }
-[data-form="phone"] .scene-thumb { width: 78px; height: 44px; }
+[data-form="phone"] .scene-thumb { flex: 0 1 78px; min-width: 56px; height: 44px; }
+[data-form="phone"] [data-region="scenes"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
@@ -425,7 +434,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller .caller-way.given:disabled [data-side="pays"] { color: var(--mark); text-decoration: none; }
 /* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
 .caller-face img { object-position: 50% 100% !important; }
-.door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
+/* Over the places on the room's picture beside it: on a phone Study's ran into it. */
+.door-tag { --cut: var(--paper); position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
 .door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .door-thing { position: relative; display: block; height: 100%; aspect-ratio: 1.05; flex: none; }
 .door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
@@ -484,6 +494,6 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .night { animation: night calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
 @keyframes night { from, 55% { filter: none; } to { filter: brightness(0.6) saturate(0.85); } }
 .night-heal { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; }
-.heal-large { flex: 0 1 640px !important; padding: 12px 22px; background: var(--ink); color: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: 34px; }
+.heal-large { flex: 0 1 640px !important; padding: 12px 22px; background: var(--ink); color: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: ${asText(34)}; }
 .rest-scene .line { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; display: flex; gap: 18px; align-items: center; }
 `;

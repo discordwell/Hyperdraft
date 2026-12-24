@@ -91,15 +91,58 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
   }
 }
 
+/** Until when nothing is fetched that a page only would like to have (`soon`): never, but where main.tsx says so. */
+let held: Promise<unknown> = Promise.resolve();
+export const holdUntil = (when: Promise<unknown>): void => void (held = when);
+
 /**
- * All that comes behind the title, once its turn has come (`clear`: the pages before it have what they are drawn with, or he
- * waits for it): the stage, and then the other parts, each once the page he is on has all of its own. Resolves when a file
- * of a later minute may be asked for. Regression (measured on the owner's line, 2026-12-24): in a game with no stage the
- * wiki did not wait for its turn, and its three files, 100 KB, came before the story's second picture.
+ * Fetches a part that something on the page would like to have, and stands without until it is here: in its turn, after the
+ * pictures of the title and of the story he is about to see, and after all the page itself is drawn with. Regression (the
+ * owner's line, 2026-12-24): the cards of a first fight, drawn under the story, had their pictures made by the fight's stage;
+ * they called for it as the story opened, and the story's first picture shared the line with 470 KB and came 2.3 s later.
  */
-export async function behindTitle(stage: Later<unknown> | null, others: readonly Later<unknown>[], clear: Promise<void>, still: () => Promise<void> = quiet): Promise<void> {
-  await clear;
-  if (stage !== null) await stage.want();
-  await behind(others, () => still().then(() => ahead.between()));
+export const soon = (part: Later<unknown>): void => void held.then(() => behind([part]));
+
+/** ms after which a title he is still on has the wiki fetched too: he may well open it next. */
+export const TITLE_STOOD = 2000;
+
+/** What comes behind the title, and how far he is. */
+export type Behind = {
+  readonly stage: Later<unknown> | null;
+  /** The rest of the game's own script, or null. */
+  readonly rest: Later<unknown> | null;
+  readonly wiki: readonly Later<unknown>[];
+  /** Asks for what the wiki reads; `soon`: and for what a game draws it with, since he may well open it next. */
+  readonly pages: (soon: boolean) => void;
+  /** The pages before the run have what they are drawn with, or he waits for the run itself. */
+  readonly clear: Promise<void>;
+  /** He is on the run's own first page. */
+  readonly begun: Promise<void>;
+  /** Whether he is on the title still, or on the page of a new run, and not in the story. */
+  readonly onTitle: () => boolean;
+  /** Once the page he is on has all of its own. */
+  readonly still: () => Promise<void>;
+};
+
+/**
+ * All that comes behind the title, each when its turn has come: the stage, which the first fight waits for, then the rest of
+ * the game's script, and the wiki once the first page of the run has all it is drawn with. Only on a title he stands on for a
+ * while does it come before that.
+ *
+ * Regressions, both measured on the owner's line (2026-12-24): in a game with no stage the wiki did not wait for its turn, and
+ * its three files, 100 KB, came before the story's second picture; and at the story's last page they came, 130 KB, before the
+ * pictures of the first fight.
+ */
+export async function fetchBehind({ stage, rest, wiki, pages, clear, begun, onTitle, still }: Behind): Promise<void> {
+  const between = (): Promise<void> => still().then(() => ahead.between());
+  const near = async (): Promise<void> => {
+    await clear;
+    if (stage !== null) await stage.want();
+    await behind(rest === null ? [] : [rest], between);
+  };
+  const plays = begun.then(() => false), stood = Promise.all([near(), new Promise((ok) => setTimeout(ok, TITLE_STOOD))]);
+  const soon = await Promise.race([plays, stood.then(() => onTitle() || plays)]);
+  await behind(wiki, between);
   await still();
+  pages(soon);
 }

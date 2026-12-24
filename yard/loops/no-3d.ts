@@ -3,7 +3,7 @@
 // what it offers, go on and end) needs none of the picture, so there the page is given a WebGL that takes every call and
 // draws nothing. The page's own code runs as it is.
 
-import type { Browser } from "./whole.ts";
+import type { Browser, Page } from "./whole.ts";
 
 /**
  * Whether this browser draws WebGL on the processor, or not at all. One that names a renderer in software does. A card's
@@ -104,4 +104,35 @@ export function no3d(): void {
     made.set(this, gl);
     return gl;
   } as typeof HTMLCanvasElement.prototype.getContext;
+}
+
+type Asked = { __draws?: boolean };
+
+/**
+ * For a page whose 3D is made in earnest on a machine that draws it by the processor: nothing is drawn but while a picture of
+ * the page is taken (`pictureOf`). What is made for it, and whatever throws there, is as it is with a card. Put in like `no3d`.
+ */
+export function drawsWhenAsked(): void {
+  const w = globalThis as Asked;
+  for (const proto of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype] as unknown as Record<string, unknown>[])
+    for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"]) {
+      const real = proto[name] as ((...a: unknown[]) => void) | undefined;
+      if (real === undefined) continue;
+      proto[name] = function (this: unknown, ...a: unknown[]): void {
+        if (w.__draws === true) real.apply(this, a);
+      };
+    }
+}
+
+/** A picture of the page with its 3D, whether or not that is drawn all the time. */
+export async function pictureOf(page: Page, path: string): Promise<void> {
+  const draws = (on: boolean) => page.evaluate((v) => void ((globalThis as Asked).__draws = v), on);
+  await draws(true);
+  try {
+    // The frame it is asked in was begun without it.
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await page.screenshot({ path, timeout: 90_000 });
+  } finally {
+    await draws(false);
+  }
 }

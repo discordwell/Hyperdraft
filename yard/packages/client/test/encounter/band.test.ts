@@ -13,8 +13,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EventBlock, GameEvent, LogEntry, StepKey } from "@yard/core";
-import { flagId, parseSpendPayload, step } from "@yard/core";
+import { flagId, observe, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { encounterState, rand, randomEncounterSetup } from "@yard/sim";
 import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
@@ -177,7 +178,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
       { sym: "flee", faces: ["debtor"] },
       { sym: "swap", faces: ["ragman"] },
     ]);
-    expect(b.beats[0]!.tiles[0]!.tip).toEqual({ page: "t:step", title: read.name, line: `It takes 3 symbols: lips or book. ${read.onFill}`, math: null });
+    expect(b.beats[0]!.tiles[0]!.tip).toEqual({ page: `v:${e.case.id}?way=${read.key}`, title: read.name, line: `It takes 3 symbols: lips or book. ${read.onFill}`, math: null });
   });
 
   // The words build's cold look (2026-12-09): the tray draws which steps are open together and which wait, so a tile's
@@ -189,10 +190,10 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const b = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     const [who, floor] = b.beats[0]!.tiles;
-    expect(who!.tip).toEqual({ page: "t:step", title: "Ask who sent them", line: "It takes 1 symbol: boot or lips.", math: null });
+    expect(who!.tip).toEqual({ page: `v:somebodys_been_in_her_room?way=${o.screen.beats[0]!.steps[0]!.key}`, title: "Ask who sent them", line: "It takes 1 symbol: boot or lips.", math: null });
     expect(floor!.tip.line).toBe("It takes 2 symbols: lens or book.");
-    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ page: "t:step", title: "Down the stairs", line: "It takes 3 symbols: boot or key.", math: null });
-    expect(b.tip).toEqual({ page: "t:case", title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
+    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ page: `v:somebodys_been_in_her_room?way=${o.screen.beats[1]!.steps[0]!.key}`, title: "Down the stairs", line: "It takes 3 symbols: boot or key.", math: null });
+    expect(b.tip).toEqual({ page: "v:somebodys_been_in_her_room", title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
     // The elite's Defeat names the one to beat as the board shows him.
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
@@ -316,7 +317,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     const band = bandOf({ ...e, optional: { ...e.optional!, rewardParts: parts } }, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     expect(band.optional?.reward).toEqual([
       { sym: "coin", n: "+10" },
-      { sym: "gift", n: null },
+      { sym: "pickOne", n: null },
       { sym: "heal", n: "+3" },
       { sym: "clue", n: null },
     ]);
@@ -346,11 +347,34 @@ describe("a pass by fighting that sets a flag", () => {
   it("stands barred beside the steps while somebody is still to come, and only in a case that beating them closes", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
-    const next = { ...e, fightThrough: null, ifCleared: { ...passed, then: "next" as const, text: "2 Yard Bulls come in" } };
-    const fist = bandOf(next, { ...inputs, fights: true }).fist;
+    const { fightWaits: _, ...rest } = { ...e, fightThrough: null, ifCleared: { ...passed, then: "next" as const, text: "2 Yard Bulls come in" } };
+    const fist = bandOf({ ...rest, fightWaits: "comes" }, inputs).fist;
     expect([fist?.waits, fist?.standing, fist?.tip.line]).toEqual([true, 0, "Somebody is still to come. Once they're all in, you can close the case by beating everybody."]);
-    expect(bandOf(next, { ...inputs, fights: false }).fist).toBeNull();
-    expect(bandOf({ ...next, ifCleared: { ...next.ifCleared, then: "again" } }, { ...inputs, fights: true }).fist).toBeNull();
+    expect(bandOf(rest, inputs).fist).toBeNull();
+  });
+
+  // Regression (a stranger's first hour, 2026-12-24): the struck fist went without a word in the third round of Down in the
+  // Third, the one round in which beating him closes the case.
+  it("never goes from an ordinary case that can be won by fighting: struck, or lit where beating those who stand closes it", { timeout: 60_000 }, () => {
+    const lit: Record<string, number[]> = {};
+    for (const c of Object.values(noir.content.cases)) {
+      if (c.tier !== "normal" || c.shut === true || (c.enemies.length === 0 && c.waves.length === 0)) continue;
+      let state = encounterState(noir, { ...randomEncounterSetup(noir, rand(3)), caseId: c.id, difficulty: "hard", act: c.act ?? 1, hp: 70 }, 3);
+      for (let turn = 1; turn <= 5; turn++) {
+        state = { ...state, run: { ...state.run, hp: state.run.maxHp } };
+        const o = observe(noir, state);
+        if (o.screen.view !== "encounter") break;
+        const { fist } = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
+        expect(fist, `${c.id}, turn ${turn}`).not.toBeNull();
+        if (!fist!.waits) (lit[c.id] ??= []).push(turn);
+        const end = o.legal.find((l) => l.action.t === "endTurn");
+        const next = end === undefined ? null : step(noir, state, end.action);
+        if (next === null || !next.ok) break;
+        state = next.state;
+      }
+    }
+    expect(lit["down_in_the_third"]).toContain(3);
+    expect(lit["down_in_the_third"]).not.toContain(2);
   });
 
   it("shows on the fist: its clue and its tooltip, in place of \"Nothing extra for it\"", () => {
