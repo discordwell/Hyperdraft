@@ -150,7 +150,7 @@ export const hints: Hints = {
     queue_2: "Kill the two behind it first, and then this one.",
     queue_3: "Kill the last one first and this one second. If you want to moult, do it before you have hurt the smallest one standing, because a moult puts that one in a bigger suit with full health.",
     queue_4: "Start with this one. When the last in the Queue dies, nobody moves up, but the one in front of it hits once more that turn.",
-    death_watch: `Count your cards. Have ${rule("death_watch", "knocks").falls} Shell on when you play the one that brings the ceiling down the first time, and ${rule("death_watch", "knocks").more} more each time after. Then it hurts only the Death-watch.`,
+    death_watch: `Count your cards, and a moult as one of them. Have ${rule("death_watch", "knocks").falls} Shell on when you play the one that brings the ceiling down the first time, and ${rule("death_watch", "knocks").more} more each time after. Then it hurts only the Death-watch.`,
     number_nine: "While its door is shut, play as few cards as you can. Or moult, because then it comes out at you and you can hit it that turn.",
     robber: `Make the last card you play each turn a cheap one, a ${card("cut")} for instance. When it has several, keep your strongest turn for taking ${rule("robber", "robs").drops} health off it, and you get them all back.`,
     upholsterer: "She tells you this turn how much Shell she wants on you at the end of the next. Moult on a turn when she wants little, and put the rest of your Shell on for a turn when she wants much.",

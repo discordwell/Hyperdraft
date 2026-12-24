@@ -301,20 +301,13 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down on all, you too: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
-    card(a, r) {
-      const { es, mine } = a;
-      mine.n += mine.in ? 2 : 1;
-      if (mine.n < r.at) return;
-      const n = r.falls + r.more * mine.more;
-      Object.assign(mine, { n: 0, more: mine.more + 1 });
-      say(a, "ceiling", n, "The ceiling comes down.");
-      dealHit(es, SELF.source, null, PLAYER, n, false);
-      for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
-    },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card or moult brings the ceiling down on all, you too: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
+    card: knocked,
+    // Her shell hits the floor. By hand and by `knows` this was the cheapest hard fight of the act, over on the turn of her first moult (2026-12-24).
+    moulted: knocked,
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
     // One who stood behind a cast of 40 took the 29 all the same, and had 14 health left (a hand, 2026-12-23).
-    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `In ${counted(cardsTo(mine, r), "card")}: ${r.falls + r.more * mine.more}${s.stand === null ? "" : ", past your old shell"}.${mine.in ? " Each counts for two now." : ""}` }],
+    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `${cardsTo(mine, r) === 1 ? "The next one" : `In ${counted(cardsTo(mine, r), "card")}`}: ${r.falls + r.more * mine.more}${s.stand === null ? "" : ", past your old shell"}.${mine.in ? " Each counts for two now." : ""}` }],
   },
   // n: cards it has counted.
   door: {
@@ -424,6 +417,17 @@ export const HASP: Table<HaspRule> = {
 };
 
 const ordinal = (n: number): string => (["sixth", "seventh", "eighth", "ninth", "tenth"][n - 6] ?? `${n}th`);
+/** One more knock, or two while it listens: with the last of them the ceiling comes down. */
+function knocked(a: At, r: { readonly at: number; readonly falls: number; readonly more: number }): void {
+  const { es, mine } = a;
+  mine.n += mine.in ? 2 : 1;
+  if (mine.n < r.at) return;
+  const n = r.falls + r.more * mine.more;
+  Object.assign(mine, { n: 0, more: mine.more + 1 });
+  say(a, "ceiling", n, "The ceiling comes down.");
+  dealHit(es, SELF.source, null, PLAYER, n, false);
+  for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
+}
 /** The cards she has still to play before the ceiling comes down. */
 const cardsTo = (mine: At["mine"], r: { readonly at: number }): number => Math.ceil((r.at - mine.n) / (mine.in ? 2 : 1));
 
