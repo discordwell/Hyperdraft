@@ -4,6 +4,7 @@
 import { part } from "../../fight/types.ts";
 import type { C, Card, Hand, Hit, SeenFoe, SeenThing } from "../../fight/types.ts";
 import type { Json, Way } from "../../rules/types.ts";
+import { meets, passes } from "./blows.ts";
 
 /**
  * Whether a hand has these words, its own or learned. A part whose two ways change the same moment asks this in its one hook,
@@ -255,12 +256,11 @@ export const politeCough = part({
 /** The first `times` blows of the turn at this go back where they came from. */
 const mirrors = (c: C, a: Hand, times: number, h: Hit): void => {
   const x = c.thing(h.id) ?? c.foe(h.id);
-  if (!x || a.grip <= 0 || h.by[0] !== "f") return;
+  if (!x || a.grip <= 0 || h.by[0] !== "f" || passes(c, h)) return;
   const had = x.memo["mirror"] === c.s.turn ? Number(x.memo["mirrored"] ?? 1) : 0;
-  if (had >= times) return;
+  if (had >= times || !meets(h, "sundayBest")) return;
   c.memo(x, "mirror", c.s.turn);
   c.memo(x, "mirrored", had + 1);
-  h.loss = h.through = 0;
   const f = c.foe(h.by);
   if (f) c.hurt(f, h.n, a);
 };
