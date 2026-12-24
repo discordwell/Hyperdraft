@@ -9,15 +9,14 @@ import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packag
 import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { foeOf, idOf, wholeCost } from "./data.ts";
+import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
-import { costNow } from "./mana.ts";
 import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
-import { lies, moveCard } from "./verbs/card.ts";
+import { dearestNow, lies, moveCard } from "./verbs/card.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -653,7 +652,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       const { es, s, e } = at;
       // What he dropped as this turn was ending comes now, when the hand has been counted: none of it is over the limit.
       if (s.flags[TURNED] !== undefined) return givesBack(es, s);
-      const uid = takesNext(es, s);
+      const uid = dearestNow(es, s);
       if (uid === null) return;
       moveCard(es, s, uid, "floor");
       (s.loot ??= []).push(uid);
@@ -667,15 +666,6 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
 };
-/** The card he takes out of her hand: what costs most as it stands now, and of those alike the one held longest. Null for an empty hand. */
-export function takesNext(es: EncSim, s: FallState): number | null {
-  let most: { readonly uid: number; readonly cost: number } | null = null;
-  for (const { uid } of es.enc.piles.hand) {
-    const cost = wholeCost(costNow(es, s, uid));
-    if (most === null || cost > most.cost) most = { uid, cost };
-  }
-  return most?.uid ?? null;
-}
 /** All he took comes back to her hand, and costs nothing until it is cast. */
 function givesBack(es: EncSim, s: FallState): void {
   for (const uid of s.loot?.splice(0) ?? []) {
