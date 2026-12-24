@@ -57,7 +57,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", ...PILE_NAMES, piles: "Your piles" },
+    drawers: { deck: "Deck", map: "The map", ...PILE_NAMES, piles: "Your piles" },
     // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
     terms,
     keywords: {},

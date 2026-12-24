@@ -1,7 +1,7 @@
 // Where a road page stands: the whole window, painted by one picture, with a layer over it that keeps the size it was
 // drawn at (898 high, as wide as the window's shape asks) and scales as one. The string of lights hangs over its top.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEventHandler, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
@@ -170,6 +170,6 @@ export function Mark(props: { readonly svg: string; readonly size: number; reado
 }
 
 /** A quiet control of a road page: back, close, on. */
-export function Quiet(props: { readonly name: string; readonly control: string; readonly onClick: () => void; readonly moveOn?: string; readonly style?: CSSProperties }) {
+export function Quiet(props: { readonly name: string; readonly control: string; readonly onClick: MouseEventHandler; readonly moveOn?: string; readonly style?: CSSProperties }) {
   return <button type="button" className="road-quiet" data-control={props.control} data-move-on={props.moveOn} onClick={props.onClick} style={props.style}>{props.name}</button>;
 }

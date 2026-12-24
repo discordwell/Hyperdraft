@@ -12,9 +12,9 @@ import { say, struckOf } from "./skin/light.ts";
 import { HEAVY } from "./skin/heft.ts";
 import { HERO } from "./table.tsx";
 
-const NONE: Local = { stood: null, burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null, acted: NONE_ACTED };
+const NONE: Local = { stood: null, burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null, acted: NONE_ACTED };
 
-export const cancel = (l: Local): Local | null => (l.chart ? { ...l, chart: false } : l.aim === null ? null : { ...l, aim: null });
+export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /** Gold won and health given back by the step that ended a fight; kept through the choices that follow it. */
 function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
@@ -70,7 +70,7 @@ export function gustBy(beats: Delivered<GameEvent>["beats"], was: Gust | null): 
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, stood: i.local.stood, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, waits: i.local.waits, got: i.local.got, deed: i.local.deed, landed: i.local.landed, comes: i.local.comes, flares: i.local.flares, gust: i.local.gust, acted: i.local.acted, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, stood: i.local.stood, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, waits: i.local.waits, got: i.local.got, deed: i.local.deed, landed: i.local.landed, comes: i.local.comes, flares: i.local.flares, gust: i.local.gust, acted: i.local.acted, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -81,8 +81,6 @@ export const slice: Slice<Shape> = {
         return { ...local, rest: { heal: msg.heal } };
       case "swept":
         return { ...local, lit: null };
-      case "chart":
-        return { ...local, chart: msg.open };
       case "scene":
         return { ...local, scene: local.scene + 1 };
       case "landed":

@@ -418,7 +418,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     const last = el.dataset["region"] === "ending", over = corner();
     if (takes > 0 && moves(over)) over.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (left !== null) el.dataset["follows"] = "";
-    if (left?.bare === true) for (const x of document.querySelectorAll(OVERS)) x.setAttribute("data-comes", "");
+    if (left?.bare === true) for (const x of document.querySelectorAll(`${OVERS}, [data-region="corner"]`)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
       const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
