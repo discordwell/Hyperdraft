@@ -131,7 +131,7 @@ export const hints: Hints = {
     delve_thaw: "Every block that hits it is frozen next turn, so hit it from few blocks. Walls, Guard and Cracks freeze nothing.",
     delve_ringstone: "The stone you hit goes to the back. Use hits on every foe, which move none, or cards that hit the last foe: that one stays where it is.",
     delve_tor: "Set a wall before your first hit, or it snaps back at each one. When it is about to Batter, lay Guard: that blow breaks walls twice as fast.",
-    delve_adder: "Lay a weak card under the tail and your hardest under the neck, and leave no block empty: each piece that falls is one bite less.",
+    delve_adder: "Its neck, over your last block, bites past your walls. Lay your hardest cards there, or have Guard for that bite. Leave no block empty: each piece that falls is one bite less.",
     // foes/badger.ts: he strikes before he digs in; a hit wakes him, or noise once it adds up to the mark, and he comes up past her walls that same turn.
     delve_badger: "He strikes before he digs in, so have a wall at each notch too. Asleep he strikes nobody, and any hit, or 3 noise in all, brings him up past your walls that same turn. That blow is weaker the longer he has slept, but he heals each turn: with Guard and heavy hits in hand wake him now, without them let him sleep a turn.",
     // ---- Act 2
@@ -143,7 +143,7 @@ export const hints: Hints = {
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
-    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes as much of its health as an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
+    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes more of its health than an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
     delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
     // ---- Acts 2 and 3
@@ -160,7 +160,7 @@ export const hints: Hints = {
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
-    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over and loses its next turn.",
+    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks.",
     delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole.",
   },
 

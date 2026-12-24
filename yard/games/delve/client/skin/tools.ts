@@ -27,14 +27,14 @@ export function tool(m: Model, kind: Tool, iron: string = I.iron) {
     b(iron, -1,16,0, 4,4,2, "steel");
     b(I.rime, 0,20,0, 2,4,2, "steel");
   } else if (kind === "royal") {
-    // The King's staff, as tall as he is: a shod foot, and a lamp of the hall in a crown of its own.
-    b(I.oak, 0,-11,0, 2,33,2, "grain");
-    b(iron, -1,-12,-1, 4,3,4, "steel");
-    for (const y of [2,16]) b(iron, -.5,y,-.5, 3,2,3, "steel");
-    b(I.flame, -1,22,-1, 4,6,4, "glass");
-    b(iron, -2,20,-2, 6,3,6, "steel");
-    for (const [x,z] of [[-2,-2],[2.5,-2],[-2,2.5],[2.5,2.5]] as const) b(iron, x,23,z, 1.5,6,1.5, "steel");
-    b(I.rootsMetal, 0,28,0, 2,3,2, "glass");
+    // The King's staff, over his head as it stands: a shod foot, and a lamp of the hall in a crown of its own.
+    b(I.oak, 0,-19,0, 2.4,52,2.4, "grain");
+    b(iron, -1,-20,-1, 4.4,3,4.4, "steel");
+    for (const y of [8,28]) b(iron, -.5,y,-.5, 3.4,2,3.4, "steel");
+    b(I.flame, -1,34,-1, 4.4,6,4.4, "glass");
+    b(iron, -2,32,-2, 6.4,3,6.4, "steel");
+    for (const [x,z] of [[-2,-2],[2.9,-2],[-2,2.9],[2.9,2.9]] as const) b(iron, x,35,z, 1.5,6,1.5, "steel");
+    b(I.rootsMetal, .2,40,.2, 2,3,2, "glass");
   } else if (kind === "cudgel") {
     // Thin where it is held and thick at its end, with two iron rings round that and a knot in the wood.
     b(I.wood, 0,-5,0, 3,8,3, "grain");

@@ -8,7 +8,6 @@ import { DRAW } from "./skin.tsx";
 import { game } from "../content/index.ts";
 import { cardArt } from "./card-art/index.ts";
 import { button, heart } from "./relic-art/found.ts";
-import { relicArt } from "./relic-art/index.ts";
 
 const { ink, ground, hero, enemy, paper, boss, light, wall, line } = DRAW;
 const svg = (box: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
@@ -57,13 +56,11 @@ function coast(key: string) {
 }
 
 const cards: Readonly<Record<string, CardDef | undefined>> = game.content.cards;
-const names: Readonly<Record<string, { readonly name: string } | undefined>> = game.content.relics;
 
-/** A picture drawn from its key alone: a card (card-art/), a relic (relic-art/), what a fight pays, a place. */
+/** A picture drawn from its key alone: a card (card-art/), what a fight pays, a place. */
 function drawing(key: string): string {
   const [kind, id = ""] = key.split("/"), card = kind === "card" ? cards[id] : undefined;
   if (card !== undefined) return cardArt(card);
-  if (kind === "relic") return relicArt(id, names[id]?.name);
   if (key === "found/button") return button();
   if (key === "found/heart") return heart();
   return coast(key);
@@ -75,9 +72,12 @@ const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pic
 /** The cards that are painted, by the art key of each: pictures/card/<key>.webp. Such a file is all it takes, here and in the wiki; a card without one is drawn (card-art/). */
 const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/card/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`card/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
+/** The lanterns and the finds, each its body on the sea seen alone (skin/portraits.ts): pictures/find/<id>.webp. */
+const FOUND = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/find/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`relic/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
+
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = STILLS[key] ?? PAINTED[key] ?? drawnOnce.get(key);
+  const known = STILLS[key] ?? PAINTED[key] ?? FOUND[key] ?? drawnOnce.get(key);
   if (known !== undefined) return known;
   const url = svgUrl(drawing(key));
   drawnOnce.set(key, url);

@@ -74,6 +74,14 @@ function scrape(s: Synth, at: number, dur: number, from: number, to: number, pea
   s.grains({ at, span: dur, count: Math.round(dur * 120), dur: [0.002, 0.006], freq: [from * 1.5, to * 2.5], q: 3, db: [-18, -8] });
 }
 
+/** Strands under load slip over one another: ticks in a dull body `f`, `from` to `to` ticks a second over `dur`, each a hair off the last. */
+function strands(s: Synth, at: number, dur: number, from: number, to: number, f: number, peak = 1): void {
+  for (let t = 0; t < dur; t += s.vary(1 / (from + (to - from) * (t / dur)), 0.12)) {
+    const u = t / dur, amp = peak * (1 - 0.5 * u);
+    s.modal(at + t, [{ f: s.vary(f * (1 + 0.16 * u), 0.03), decay: 0.016, amp }, { f: s.vary(f * 2.7, 0.04), decay: 0.008, amp: amp * 0.55 }, { f: s.vary(f * 5.1, 0.05), decay: 0.004, amp: amp * 0.3 }]);
+  }
+}
+
 /** A strip light: a mains buzz through a bright band, on for `dur`. */
 function buzz(s: Synth, at: number, dur: number, peak = 1): void {
   const o = s.osc("sawtooth", s.vary(120, 0.01), at, dur);
@@ -356,6 +364,36 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     honk(s, 0, f, 0.13);
     honk(s, 0.17, f * 1.06, 0.16);
   }),
+  // Somebody's nose between two fingers: one short honk, higher and more of rubber than his horn, and as it is let go it draws its air again.
+  "nose.honk": fx(240, -7, (s) => {
+    const f = s.vary(690, 0.05), dur = s.vary(0.11, 0.08);
+    for (const [type, m, a] of [["square", 1, 0.6], ["sawtooth", 1.008, 0.5]] as const) {
+      const o = s.osc(type, f * m, 0, dur + 0.02, f * m * 0.68);
+      s.chain(o, s.filter("bandpass", 2300, 3, { to: 1300, at: 0, until: dur }), s.swell(0, 0.004, dur * 0.55, dur * 0.45, a));
+    }
+    s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: 2600, q: 1.6, attack: 0.0006, peak: 0.45 });
+    s.tone({ type: "sine", freq: f * 1.7, to: f * 2.7, at: dur + 0.03, dur: 0.06, attack: 0.012, peak: 0.2 });
+    s.burst({ at: dur + 0.025, dur: 0.07, type: "bandpass", freq: 2600, to: 4200, q: 3, attack: 0.025, peak: 0.16 });
+  }),
+  // A rope hauled taut: it thrums, its strands creak as the pull goes up, creak higher with a second heave, and give a little.
+  "rope.creaks": fx(460, -4, (s) => {
+    thump(s, 0, s.vary(104, 0.05), 0.11, 0.8);
+    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(640, 0.08), q: 1.8, attack: 0.001, peak: 0.7 });
+    const body = s.vary(430, 0.06);
+    strands(s, 0.008, 0.1, 96, 62, body, 1);
+    strands(s, 0.13, 0.12, 104, 58, body * 1.22, 0.85);
+    strands(s, 0.29, 0.13, 46, 26, body * 0.8, 0.45);
+  }),
+  // Two who change places in one go: a cork's pop, and one of them up past the other as it comes down.
+  "swap.pop": fx(240, -2.5, (s) => {
+    const f = s.vary(410, 0.05);
+    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2600, q: 1, attack: 0.0004, peak: 0.6 });
+    s.tone({ type: "sine", freq: f, to: f * 2.6, at: 0, dur: 0.06, attack: 0.001, peak: 1 });
+    thump(s, 0, 150, 0.07, 0.5);
+    s.tone({ type: "triangle", freq: f * 1.2, to: f * 3.4, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
+    s.tone({ type: "triangle", freq: f * 3.4, to: f * 1.2, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
+    swish(s, 0.02, 0.14, 900, 3400, 0.22);
+  }),
   // A thing takes Fright: it jumps, a slide whistle up and a rattle of its teeth.
   "fright.land": fx(260, -4, (s) => {
     slide(s, 0, 620, 1650, 0.16, 0.8);
@@ -401,19 +439,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
     growl(s, 0.02, 0.32, 170, 0.6);
   }),
-  // Wings: five beats, faster and faster, each a push of air with dry paper in it.
-  "comes.wings": fx(420, -3, (s) => {
-    for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) {
-      s.burst({ at, dur: 0.07, type: "lowpass", freq: 520 + 60 * i, to: 210, q: 1.1, attack: 0.012, peak: 0.6 + 0.1 * i });
-      s.burst({ at: at + 0.012, dur: 0.03, type: "bandpass", freq: s.vary(3600, 0.1), q: 1.2, attack: 0.002, peak: 0.22 + 0.05 * i });
-    }
-  }),
-  // Castors: a rattle that runs up, the loose wheel clicking in it, and a squeak as it turns in.
-  "comes.wheels": fx(440, -4.5, (s) => {
-    s.burst({ at: 0, dur: 0.4, type: "bandpass", freq: 240, to: 520, q: 2, attack: 0.01, peak: 0.6 });
-    for (let i = 0; i < 9; i++) steel(s, i * 0.042, s.vary(1150 + 40 * i, 0.06), 0.03, 0.3 + 0.03 * i);
-    s.tone({ type: "triangle", freq: 1900, to: 2550, at: 0.3, dur: 0.1, attack: 0.01, peak: 0.35 });
-  }),
   // Claws on tiles: eight quick ticks, two and two, a scratch behind each pair, and its breath.
   "comes.paws": fx(420, -3, (s) => {
     for (let i = 0; i < 8; i++) s.burst({ at: i * 0.043 + (i % 2) * 0.012, dur: 0.01, type: "highpass", freq: s.vary(2900, 0.12), attack: 0.0004, peak: 0.55 + 0.04 * i });
@@ -424,13 +449,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "comes.heap": fx(460, -6, (s) => {
     for (let i = 0; i < 14; i++) s.burst({ at: i * 0.028 * s.vary(1, 0.2), dur: 0.018, type: "bandpass", freq: s.vary(3300, 0.25), q: 1.4, attack: 0.0008, peak: 0.35 + 0.03 * i });
     for (const [at, f] of [[0.07, 3500], [0.21, 4200], [0.33, 3800]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 1.25, at, dur: 0.05, attack: 0.004, peak: 0.3 });
-  }),
-  // Wet palms: hand over hand out of the drain, three slaps.
-  "comes.arms": fx(430, -6, (s) => {
-    for (const [i, at] of [0, 0.15, 0.28].entries()) {
-      s.burst({ at, dur: 0.05, type: "bandpass", freq: s.vary(560 + 60 * i, 0.06), to: 260, q: 0.9, attack: 0.001, peak: 0.7 + 0.12 * i });
-      s.tone({ type: "sine", freq: 190, to: 400, at: at + 0.04, dur: 0.07, attack: 0.01, peak: 0.22 });
-    }
   }),
   // A body dragged flat over the floor: one long swish of cloth, and the flop at its end.
   "comes.rug": fx(460, -7, (s) => {
@@ -1409,7 +1427,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 

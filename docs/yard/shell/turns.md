@@ -21,6 +21,9 @@ be written for it, and `GameClient.turn: false` puts the cut back.
   the step plays. A control a game draws without its `data-action-key` meanwhile is still known by its `data-control`.
 - In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
   at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
+  What he puts down himself and may take up again at once, a card laid on a game's own board, carries `data-at-once`, and the
+  click that lays it calls `swallowAgain` (`src/ui/click.ts`), or a double click would lay it and take it back. A control that
+  is only put elsewhere in the page's list, as something comes before it, has not come up.
 
 ## A page comes whole
 

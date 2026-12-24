@@ -3,7 +3,7 @@ import { light as shines, orbit, spell, swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk, placed } from "./strokes.ts";
 
-// The Coat Rack (2026-12-23): the night guards' cloakroom, coats from one end to the other. Between them a stand has stood so
+// The Coat Rack (2026-12-23): the Site Security' cloakroom, coats from one end to the other. Between them a stand has stood so
 // long that the paper is clean where it was; it is gone now, the coats it held lie where it let them fall, and what it went
 // away on had wheels.
 

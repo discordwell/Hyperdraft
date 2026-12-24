@@ -4,8 +4,8 @@
 //
 // Sizes. Act 2 is synthesis 12.5's: nerve and push half again Act 1's, hits about a seventh more, three or four heads a
 // room, the boss as big as the rooms and counting 1 a move. Each kind is sized from the Act 1 kind it stands in for
-// (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10),
-// the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
+// (content/things.ts): Red Right Hand from the Site Security (14/5 -> 21/8, hits 6 and 9 -> 7 and 10),
+// the small office things from the D-Class and the Researcher, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
 // opening hand can answer: no thing's first move is past 10 alone, the boss's first move
@@ -40,7 +40,7 @@
 //
 // The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars
 // (mechanics/cage/data.ts, section 9), `call` (SCP-914, SCP-049, O-5), and `burn` (the last cell
-// shut comes open: the Masked Man). SCP-914 on 1:1 mends 8 of its nerve.
+// shut comes open: the Fire Eater). SCP-914 on 1:1 mends 8 of its nerve.
 //
 // Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
 // files can take one.
@@ -121,39 +121,39 @@ export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 /** Each kind, draft numbers (A6 tunes them). Nerve is the enemy's `hp`; push is what it pushes the bars with in the cage. */
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The guards with nets: a shot of the net gun, then a swing of the bolt cutters. 7, 10. The net is in mechanics/cage/foes/security.ts.
-  security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)], waits: "Load the Net Gun" },
+  security: { name: "Red Right Hand", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("The Red Hand", "club", 10)], waits: "Load the Net Gun" },
   // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 4, 4, for he cuts for each card left
   // over as well (mechanics/cage/foes/clerk.ts; 2026-12-22: it was 6, 6).
-  clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 2, 2), hit("Throw the Stapler", "club", 4)] },
+  clerk: { name: "Law's Left Hand", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Warning Shots", "knife", 2, 2), hit("Rifle Butt", "club", 4)] },
   // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types his loudest card (cage/foes/typewriter.ts).
   // 2026-12-22: its push is 4, 5 before. What they type sends all three in at one door, which asked for 15 bars. Hands dealt
   // from the decks of players' Hard runs put up 12 on turn one (6 in the worst fifth), and the Typing Pool took 17 health.
-  typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
+  typewriter: { name: "Sound Man", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Feedback", "club", 2, 3), hit("Full Volume", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).
-  lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Bite Twice", "bite", 3, 2), hit("Pounce", "bite", 8)] },
+  lab_rat: { name: "Forget-Me-Not", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Jab Twice", "bite", 3, 2), hit("The Needle", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
-  specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite and Hold On", "bite", 2, 2)] },
+  specimen: { name: "Maz Hatter", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Hose Down", "bite", 3), hit("Scrub, Scrub", "bite", 2, 2)] },
   // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
   // (mechanics/cage/foes/masked.ts). 2026-12-22: his push is 4, 8 before. The noise that brings him in has brought the two
-  // Lab Specimens in and panics them, so Burned Open's door asked for 20 bars where players had 11 up, and took 17 health.
-  masked: { name: "Masked Man", role: "regular", nerve: 21, push: 4, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
+  // Maz Hatters in and panics them, so Burned Open's door asked for 20 bars where players had 11 up, and took 17 health.
+  masked: { name: "Fire Eater", role: "regular", nerve: 21, push: 4, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
   // The thing at the head of the table calls the room to order, then brings its gavel down. While it is loose no
   // two aimed cards go in a row (mechanics/cage/foes/head.ts).
-  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Call to Order", "club", 7), hit("Bring It Down", "club", 11)] },
+  head: { name: "Dr. Gears", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Take a Note", "club", 7), hit("Close the File", "club", 11)] },
   // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Two cards a turn reach it
   // (mechanics/cage/foes/vents.ts), so its hits grow by 5 a turn and it is a race: 5, 10, 15 and 20, from 5, 8, 11 and 14;
   // its push is 12, from 14 (2026-12-22). It costs a reader 10 health on Hard, and 12 one who doesn't mind its rule.
   vents: {
-    name: "The One from the Vents", role: "regular", nerve: 40, push: 12, cls: "euclid",
-    opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 10), hit("Bigger Bite", "bite", 15)],
-    moves: [hit("Full Grown", "bite", 20)],
+    name: "SCP-058", role: "regular", nerve: 40, push: 12, cls: "euclid",
+    opener: [hit("One Sting", "reach", 5), hit("Lunge", "bite", 10), hit("Every Cord", "bite", 15)],
+    moves: [hit("The Long Sting", "bite", 20)],
   },
   // The thing in the white room, waiting for one more day (mechanics/cage/foes/white.ts): a small nerve and a big push,
   // which he has a night to get ready for. At 20, with its panic on top, a deck that had found no bars beyond its first
   // three cards of them could not be ready, and holding the door took 14 to 47 health (the players' runs, 2026-12-22).
-  white: { name: "The Thing in the White Room", role: "regular", nerve: 12, push: 14, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
+  white: { name: "D-9341", role: "regular", nerve: 12, push: 14, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
   // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
-  quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
+  quiet: { name: "●●|●●●●●|●●|●", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Reach In", "reach", 4), hit("Hush", "reach", 9)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, and its dial turns one setting a move, Fine, Very
   // Fine, Rough, Coarse and 1:1, round and round. What each makes of the last card he aimed at it is its rule's
   // (mechanics/cage/foes/scp_914.ts). On Coarse it takes the cage apart too; on 1:1, with no card in it, it rebuilds
@@ -186,7 +186,7 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   },
   // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. It steps in front of him, and
   // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
-  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
+  patient: { name: "SCP-049-2", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every hit rots bars off the cage. Out of the wall first, then corrosion, a turn his pocket
   // opens, his pocket dimension and the rot, round and round. 9, 12, none, 16, 11; 2, 3, none, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.

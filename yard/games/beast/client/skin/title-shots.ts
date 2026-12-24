@@ -34,9 +34,11 @@ const OWN = {
     for (const k of [-1, 1]) { p.box(wood, 0, k * (high / 2 + 2), 2, wide + 12, 8, 9); p.box(wood, k * (wide / 2 + 2), 0, 2, 8, high + 4, 9); }
     const line = (...at: (readonly [number, number])[]): void => p.cord(chalk, 1.9, ...at.map(([x, y]) => [x, y, 4] as [number, number, number]));
     const ring = (x: number, y: number, r: number): void => line(...Array.from({ length: 13 }, (_, k) => [x + Math.cos(k * Math.PI / 6) * r, y + Math.sin(k * Math.PI / 6) * r] as const));
-    // It: a round face, two eyes, two feelers, two wings. The arrow is in the picture's middle, where the play disc lies while the still is lit.
+    // One of them: a head, his arms up, his legs as they run. The arrow is in the picture's middle, where the play disc lies while the still is lit.
     const X = -48;
-    ring(X, 2, 13); for (const k of [-1, 1]) { p.ball(chalk, X + k * 5, 3, 4, 2.6); line([X + k * 5, 12], [X + k * 9, 20], [X + k * 15, 25]); line([X + k * 13, 4], [X + k * 24, 14], [X + k * 28, 4], [X + k * 20, -6], [X + k * 13, -4]); line([X + k * 11, -8], [X + k * 20, -14], [X + k * 18, -22], [X + k * 8, -12]); }
+    ring(X, 23, 8); line([X, 15], [X - 2, -10]);
+    line([X - 24, 24], [X - 15, 9], [X, 10], [X + 15, 8], [X + 21, 24]);
+    line([X - 26, -20], [X - 14, -22], [X - 2, -10], [X + 12, -20], [X + 9, -36]);
     line([-13, 0], [11, 0]); line([1, 10], [12, 0]); line([12, 0], [1, -10]);
     for (const y of [-30, 30]) line([19, y], [59, y]); for (const x of [21, 30, 39, 48, 57]) line([x, -30], [x, 30]);
   },
@@ -50,14 +52,14 @@ const ROWS = {
     kind: "bars", tone: 0, eye: { from: [0, 0.05, 3], to: [0, 0.03, 0], sees: 21.5 }, middle: [0.5, 0.5], floor: 0.86,
     him: { at: [-0.38, 0, 0.12], stance: { yaw: 0.1, jaw: 0.8, eyes: 1.12, near: [40, 6, 26], far: [-38, -12, 12], curl: 1.5, wide: 0.3, tilt: 0.1, lean: -0.05 }, holds: { name: "thumb_up", size: 1.25 } },
     things: [{ name: "small_cage", at: [0.5, 0, -0.1], size: 0.86, turn: [-0.3] }],
-    moths: [{ at: [0.5, -0.05, -0.1], tall: 0.64, turn: [-0.2], beat: 0.4 }],
+    people: [{ at: [0.5, -0.05, -0.1], tall: 0.64, turn: [-0.2] }],
   },
   /** Three of them in a cage whose bars bend, and he holds it shut with both hands. */
   hard: {
     kind: "scare", tone: 1, eye: { from: [0.1, -0.1, 2.6], to: [0.06, 0.02, 0], sees: 25 }, middle: [0.66, 0.5], burst: [0.66, 0.5],
     him: { at: [-0.42, 0.02, 0.3], stance: { yaw: 0.9, twist: -0.4, turn: -0.8, lean: -0.25, jaw: 0.25, eyes: 1.5, near: [36, 14, 30], far: [30, -10, 34], curl: 0.2, wide: 0.6, crouch: 0.3 }, palms: [[-1.4, 0, 0], [-1.4, 0, 0]] },
     things: [{ name: own("bent_cage"), at: [0.4, 0, 0], size: 0.95, turn: [-0.2] }],
-    moths: [{ at: [0.24, 0.16, 0.05], tall: 0.55, turn: [-0.5, 0, 0.3], gasps: true, thrown: 0.4 }, { at: [0.6, 0.18, 0.05], tall: 0.55, turn: [0.3, 0, -0.3], gasps: true, thrown: 0.4 }, { at: [0.44, -0.22, 0.2], tall: 0.6, turn: [0], gasps: true }],
+    people: [{ at: [0.24, 0.16, 0.05], tall: 0.55, turn: [-0.5, 0, 0.3], gasps: true, thrown: 0.4 }, { at: [0.6, 0.18, 0.05], tall: 0.55, turn: [0.3, 0, -0.3], gasps: true, thrown: 0.4 }, { at: [0.44, -0.22, 0.2], tall: 0.6, turn: [0], gasps: true }],
   },
   /** He beside a school's board: what is loose, an arrow, the cage. */
   tutorial: {
