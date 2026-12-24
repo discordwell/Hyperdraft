@@ -116,7 +116,7 @@ const end = (): OwnPart => ({
     "**Then the boss of your first act:** one of the next.", ...shellsOf(content, 1).flatMap((id) => shell(game, id)),
     "**Then yours.**", ...shell(game, SHELLS.hers),
     "**Between two shells** he is in the open.", ...shell(game, OPEN),
-    "**If you have left a cast** he takes that first.", ...shell(game, CAST),
+    "**If you have left an old shell** he takes that first.", ...shell(game, CAST),
     `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
     `**${content.cases[LOYS[2] as never]!.name}.** Loy begins with nothing on but an apron.`, ...shell(game, SQUIRE),
     `**${OFFERED.name}**, the card Loy puts into your hand: ${cardTextAt({ game, combat: null }, OFFERED, 0)}`,
