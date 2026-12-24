@@ -10,11 +10,11 @@ import { say } from '../../../audio';
 import { still } from '../../../kit/motion';
 import type { Deck } from '../../../types';
 import { lands, moves } from '../act';
-import { FIRST, LATER, SHOWN, bake } from '../bake';
+import { FIRST, LATER, SHOWN, bake, type Job } from '../bake';
 import { wordOf } from '../Blow';
 import { Butterfly, catsAhead, makeAhead, useLayoutOf } from '../Board';
 import { decksOf, introAhead } from '../Door';
-import { Cat, Drawing, Head, Painted, bodyOf, catJob, dense, pxFor } from '../Drawn';
+import { Cat, Drawing, Head, Painted, Unseen, bodyOf, catJob, dense, pxFor } from '../Drawn';
 import type { Layout } from '../layout';
 import { frameOf, type Face } from '../paint/cat';
 import { coatOf } from '../paint/coats';
@@ -26,7 +26,7 @@ import type { Act, Actor, Cast } from './cast';
 import { covers, leaves as leavesCover, uncovers } from './cover';
 import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './places';
 import { follows, isAwake, lives } from './life';
-import { bows, rests, type Way } from './runs';
+import { bows, jumps, rests, type Way } from './runs';
 import './door.css';
 
 /** One deck goes and the next comes, all within a second; so long until the match may be there; and so long the house waits for one that does not come. */
@@ -49,9 +49,10 @@ export function DoorPicture({ you, foe, going = false, decks = [] }: { you: stri
     const ends = [lives(cast, box.current, at, (a) => chosen.current[a.who]), follows(cast, box.current, at)];
     return () => ends.forEach((end) => end());
   }, [cast, at, leaves]);
+  const { arrives, unseen } = useArriving(at, you, foe, decks);
   useAhead(at, you, foe, decks);
-  return (
-    <div ref={box} className="cats cats-home" data-phone={at.phone ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
+  return <Unseen.Provider value={unseen}>
+    <div ref={box} className="cats cats-home" data-phone={at.phone ? '' : undefined} data-arriving={arrives ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <PlainRoom at={at} />
       <Painted rank={FIRST} job={{ what: 'room', at, px }} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
       <House key={`foe${again}`} at={at} who="foe" deck={foe} decks={decks} leaves={leaves} back={again > 0} cast={cast} />
@@ -63,7 +64,7 @@ export function DoorPicture({ you, foe, going = false, decks = [] }: { you: stri
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: 26 }} />
       {decks.map((d, i) => <Basket key={d.id} deck={d.id} spot={basketAt(at, i, decks.length)} at={at} chosen={d.id === you} leaves={leaves} cast={cast} />)}
     </div>
-  );
+  </Unseen.Provider>;
 }
 
 /** A match has been asked for: they run, and the page may turn once they are away, or as soon as somebody presses. `going` ends a moment before the page turns; when it does not turn, they come out again. */
@@ -104,6 +105,34 @@ function useLeaving(going: boolean, box: React.RefObject<HTMLElement>): { leaves
   return { leaves, again };
 }
 
+/** Whoever is at home when the door opens comes into sight with all the others, once everybody is painted (`data-arriving`: a page that is turned to waits for it too). */
+function useArriving(at: Layout, you: string, foe: string, decks: readonly Deck[]): { arrives: boolean; unseen: boolean } {
+  const [arrives, set] = useState(true), [unseen, seen] = useState(true);
+  useEffect(() => {
+    if (!arrives) return;
+    let live = true;
+    void Promise.all(allIn(at, you, foe, decks).map((job) => bake(job))).then(() => live && set(false));
+    return () => {
+      live = false;
+    };
+  }, [arrives, at, you, foe, decks]);
+  useEffect(() => { // a moment after: the last picture may hang in the same drawing in which they are shown
+    if (!arrives) seen(false);
+  }, [arrives]);
+  return { arrives, unseen };
+}
+const allIn = (at: Layout, you: string, foe: string, decks: readonly Deck[]): Job[] => {
+  const px = dense(), n = decks.length, basket = pxFor(basketAt(at, 0, Math.max(1, n)).u);
+  return [
+    ...([['you', you], ['foe', foe]] as const).flatMap(([who, deck]): Job[] => [...livesIn(at, who, deck).map((l) => catJob(l.k, l.pose, l.u * at.s)), { what: 'bowl', fill: 0.75, sick: false, px: pxFor(at[who].bowl.w / 150) }]),
+    ...decks.flatMap(({ id }, i) => (HOMES[id] ? [catJob(HOMES[id].head, 'sit', chinAt(at, i, n).u), catJob(HOMES[id].head, 'sit', peeksAt(basketAt(at, i, n)).u)] : [])),
+    ...(n ? (['basket-back', 'basket-front'] as const).map((name) => ({ what: 'sign', name, px: basket }) as const) : []),
+    ...at.curtains.map(({ w, h }, i) => ({ what: 'curtain', w, h, px, flip: i === 1 }) as const),
+  ];
+};
+/** Whoever looks out of a basket, from its feet. */
+const peeksAt = ({ u }: Spot): Spot => ({ x: 0, y: -60 * u, u: u * 1.55 });
+
 /** What will be wanted: the match's own things, the pages of the introduction, and the cats of a deck that is pointed at. */
 function useAhead(at: Layout, you: string, foe: string, decks: readonly Deck[]): void {
   useEffect(() => {
@@ -112,8 +141,10 @@ function useAhead(at: Layout, you: string, foe: string, decks: readonly Deck[]):
   }, []);
   useEffect(() => { // as they run when a match is asked for, and as their heads stand on the shelves when it begins
     for (const [who, deck] of [['you', you], ['foe', foe]] as const) {
-      if (HOMES[deck]) void bake(catJob(HOMES[deck].head, 'sit', at[who].head.u * at.s));
+      const head = HOMES[deck]?.head;
+      if (head) void bake(catJob(head, 'sit', at[who].head.u * at.s));
       for (const l of livesIn(at, who, deck)) if (who === 'you' || l.head) void bake(catJob(l.k, 'leap', l.u * at.s));
+      for (const l of livesIn(at, who, deck)) if (l.head) for (const face of ['left', 'right'] as const) void bake({ what: 'face', key: l.k, pose: 'sit', face, px: pxFor(l.u * at.s) });
     }
   }, [at, you, foe]);
   useEffect(() => {
@@ -167,6 +198,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
   const el = useRef<HTMLSpanElement>(null), actor = useRef<Actor>(), came = useRef(false), { s } = at, u = l.u * s, pan = panOf(l.x, at), theirs = who === 'foe';
   /** From its place to the basket, or down behind the hedge. */
   const away = useMemo((): Way => (basket ? { x: basket.x - l.x, y: basket.y - 50 * basket.u - l.y, size: 0.5 } : { x: 0, y: at.hedge.y + at.hedge.h - l.y + 96 * u, size: 1 }), [basket?.x, basket?.y, basket?.u, l, at, u]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shelf = at[who].head, toShelf: Way = { x: shelf.x - l.x, y: shelf.y - l.y, size: shelf.u / l.u };
   const airborne = (to: Way): Act => (basket ? { pose: 'leap', flip: to.x < 0 } : {});
   const [act, shows] = useState<Act | null>(() => (comes && !still() ? airborne({ ...away, x: -away.x }) : null)), [look, looks] = useState<Face | null>(null), [says, speaks] = useState(0);
   const pose = act?.pose ?? l.pose, flip = act?.flip ?? l.flip;
@@ -194,21 +226,22 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
-  const off = gone || leaves;
+  /** The head of the house does not go away: it leaps on its shelf and waits there for the match. */
+  const off = gone || leaves, up = leaves && l.head;
   useLayoutEffect(() => {
     const one = actor.current, own = el.current;
     if (!off || !one || !own) return;
     cast.delete(one);
     one.turn++;
     looks(null);
-    const shelf = at[who].head, to: Way = leaves && l.head ? { x: shelf.x - l.x, y: shelf.y - l.y, size: shelf.u / l.u } : away, up = leaves && l.head;
-    if (up || basket) shows({ pose: 'leap', flip: to.x < 0 });
-    const run = bows(own, to, { ms: up ? 420 : basket ? 330 : 230, delay: up ? 190 : nth * (basket ? 26 : 14), high: up ? 40 * at.k * s : basket ? 90 * at.k * s : 0, z: basket && !up ? 31 : zOf(at, who, l.y), hides: up ? undefined : 'after' });
-    if (up) run?.finished.then(() => {
-      shows({ pose: 'sit', flip: false });
-      lands(own.querySelector('.cats-cat'), 0.4);
-      say('thump', { pan: panOf(shelf.x, at), theirs, gain: theirs ? -5 : -1 });
-    }, () => {});
+    own.style.removeProperty('--looks');
+    if (up) {
+      shows(null);
+      const [sits, leaps] = own.querySelectorAll('.cats-cat');
+      return void jumps(own, sits, leaps, toShelf, zOf(at, who, l.y))?.finished.then(() => say('thump', { pan: panOf(at[who].head.x, at), theirs, gain: theirs ? -5 : -1 }), () => {});
+    }
+    if (basket) shows({ pose: 'leap', flip: away.x < 0 });
+    bows(own, away, { ms: basket ? 330 : 230, delay: nth * (basket ? 26 : 14), high: basket ? 90 * at.k * s : 0, z: basket ? 31 : zOf(at, who, l.y), hides: 'after' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [off]);
   const pressed = useCallback(() => {
@@ -228,7 +261,8 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     <span ref={el} className="cats-at cats-lives" data-does={act?.does} data-head={l.head ? '' : undefined} style={{ left: l.x, top: l.y, '--z': zOf(at, who, l.at === 'couch' || l.at === 'back' ? l.y - 20 * at.k * s : l.y) } as CSSProperties}>
       {act?.walks
         ? <span className="cats-walks" data-flip={flip ? '' : undefined}>{(['walk1', 'walk2'] as const).map((step) => <Cat key={step} k={l.k} pose={step} u={u} flip={flip} live={false} />)}</span>
-        : <Cat k={l.k} pose={pose} u={u} flip={flip} face={act ? act.face : look} first={l.head && !comes} />}
+        : <Cat k={l.k} pose={pose} u={u} flip={flip} face={act ? act.face : look} first={l.head && !comes} glances={up} className={up ? 'cats-waits' : ''} />}
+      {up && <Cat k={l.k} pose="leap" u={u} flip={toShelf.x < 0} live={false} className="cats-leaps" />}
       {!off && !act?.walks && <i className="cats-pressed" style={{ left: bx, top: by, width: bw, height: bh }} onPointerDown={pressed} />}
       {says > 0 && <b key={says} className="cats-says" style={{ top: by - 2 * u, fontSize: Math.max(theirs ? 15 : 19, 25 * at.k * s) }}>{WORDS[l.k] ?? wordOf(l.k)}</b>}
     </span>
@@ -276,7 +310,7 @@ function Basket({ deck, spot, at, chosen, leaves, cast }: { deck: string; spot: 
     <span ref={el} className="cats-at cats-basketed" style={{ left: x, top: y }}>
       <span className="cats-at">
         <Drawing name="basket-back" u={u} />
-        <Peek deck={deck} who="you" spot={{ x: 0, y: -60 * u, u: u * 1.55 }} in={spot} out={chosen || leaves} cast={cast} />
+        <Peek deck={deck} who="you" spot={peeksAt(spot)} in={spot} out={chosen || leaves} cast={cast} />
         <Drawing name="basket-front" u={u} />
         {chosen && leaves && <Drawing name="basket" u={u} className="cats-filled" />}
       </span>

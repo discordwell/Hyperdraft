@@ -58,8 +58,8 @@ export function leaders(decks: Record<Side, { id: string }> | undefined): { fall
       timers.push(setTimeout(() => {
         img.style.transform = lies;
         const stone = document.querySelector<HTMLElement>(`.yg-relief[data-side=${side}]`), foot = { x: cx, y: cy, w: wide * 1.02, h: (to[2][1] - to[1][1]) * 0.94 };
+        into.dataset.hews = side === 'you' ? 'foe' : 'none'; // before it is asked how he lies there: until now he was not to be seen
         if (stone) goes.push(stone.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: getComputedStyle(stone).opacity }], { duration: 700, easing: 'ease-out' }));
-        into.dataset.hews = side === 'you' ? 'foe' : 'none';
         say('slam', { gain: side === 'you' ? -5 : -9, pan: panOf(court, cx) });
         dust(foot, side === 'you' ? 1 : 0.7);
         for (const way of [-1, 1]) chips(cx + way * wide * 0.4, to[2][1] - 20 * court.s, [way, -0.3], 0.5, STONE[side]);
