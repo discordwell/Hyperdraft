@@ -1401,7 +1401,7 @@ export function withSnaps(over: Intent | null, snaps: readonly HitPart[] = []): 
  */
 export function asleepHead(over: Intent | null, asleep: { readonly woken: number } | undefined): Intent | null {
   if (asleep === undefined || over === null || over.unread || !over.chips.every((c) => c.glyph === "health")) return over;
-  return { ...over, chips: [...over.chips.map((c): IntentChip => ({ ...c, ends: "asleep", tip: `Asleep. ${c.tip}` })), { glyph: "hit-later", n: asleep.woken, times: 1, later: true, tip: `A hit or any noise wakes him, and he hits you for ${asleep.woken} this turn.` }] };
+  return { ...over, chips: [...over.chips.map((c): IntentChip => ({ ...c, plus: true, ends: "asleep", tip: `Asleep. ${c.tip}` })), { glyph: "hit-later", n: asleep.woken, times: 1, later: true, tip: `A hit or any noise wakes him, and he hits you for ${asleep.woken} this turn.` }] };
 }
 /** Whether a head shows its foe asleep. */
 export const sleepsOn = (over: Intent | null): boolean => over?.chips.some((c) => c.ends === "asleep") === true;

@@ -39,7 +39,7 @@ function fight(row: Row, sleeping: boolean): DelveState {
   return s;
 }
 
-/** His head on the page: each chip as [glyph, number, the glyph after it], and the turns that stand on him. */
+/** His head on the page: each chip as [glyph, number as it is read, the glyph after it], and the turns that stand on him. */
 function head(state: DelveState, form: keyof typeof BOXES) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -48,17 +48,18 @@ function head(state: DelveState, form: keyof typeof BOXES) {
   if (!b.ok) throw new Error("no box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   const from = page.indexOf("data-head-of="), mine = page.slice(from, page.indexOf("data-plate-of=", from));
-  const chips = [...mine.matchAll(/data-chip-glyph="([^"]*)" data-chip-n="([^"]*)"(.*?)(?=data-chip-glyph|data-turns|$)/gs)].map((m) => [m[1], Number(m[2]), /data-glyph="asleep"/.test(m[3]!) ? "asleep" : null]);
+  const chips = [...mine.matchAll(/data-chip-glyph="([^"]*)" data-chip-n="([^"]*)"(.*?)(?=data-chip-glyph|data-turns|$)/gs)].map((m) => [m[1], `${/\+(<!-- -->)?\d/.test(m[3]!) ? "+" : ""}${m[2]}`, /data-glyph="asleep"/.test(m[3]!) ? "asleep" : null]);
   return { chips, turns: /data-turns="(\d+)"[^>]*>([^<]*)</.exec(mine)?.slice(1) ?? null };
 }
 
 describe.each(["desk", "phone"] as const)("The Badger's head on a %s", (form) => {
+  // The one asleep in the rock by the seam wears his health and the same sleep: the plus tells what this one gains from it.
   it("asleep says what he heals with the sleep on one sign, what he hits for if woken now on the second, and his turns", () => {
-    expect(head(fight(["wall"], true), form)).toEqual({ chips: [["health", BADGER.heals, "asleep"], ["hit-later", CLAW + BADGER.angrier, null]], turns: [String(BADGER.sleeps), `${BADGER.sleeps} turns`] });
+    expect(head(fight(["wall"], true), form)).toEqual({ chips: [["health", `+${BADGER.heals}`, "asleep"], ["hit-later", `${CLAW + BADGER.angrier}`, null]], turns: [String(BADGER.sleeps), `${BADGER.sleeps} turns`] });
   });
   it("has his whole blow alone once the row laid wakes him, and while he is up", () => {
-    expect(head(fight(["pick"], true), form)).toEqual({ chips: [["hit", CLAW + BADGER.angrier, null]], turns: null });
-    expect(head(fight(["wall"], false), form)).toEqual({ chips: [["hit", CLAW, null]], turns: null });
+    expect(head(fight(["pick"], true), form)).toEqual({ chips: [["hit", `${CLAW + BADGER.angrier}`, null]], turns: null });
+    expect(head(fight(["wall"], false), form)).toEqual({ chips: [["hit", `${CLAW}`, null]], turns: null });
   });
 });
 
