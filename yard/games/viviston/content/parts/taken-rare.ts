@@ -168,7 +168,7 @@ export const captainsChair = part({
 
 export const bilgePump = part({
   id: "bilgePump", name: "Garden Heart", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 1, n: { left: 1 },
-  text: "While it holds: when her blood would run out, she loses a container instead, and has {left} blood.",
+  text: "While it holds: when your blood would run out, you lose a container instead, and have {left} blood.",
   job: "every container is a life, and none of them arrives",
   on: {
     dying: (c, a, n) => {
@@ -183,7 +183,7 @@ export const bilgePump = part({
       return true;
     },
   },
-  own: { name: "Refill", grip: 4, text: "Instead: while it holds, when her blood would run out, she loses a container instead, and has the container's number as blood." },
+  own: { name: "Refill", grip: 4, text: "Instead: while it holds, when your blood would run out, you lose a container instead, and have the container's number as blood." },
   metal: { name: "Purge", grip: 4, text: "That container is thrown at the ship with the least hull." },
 });
 
@@ -268,7 +268,7 @@ export const sundayBest = part({
   job: "the only mirror",
   on: { stop: (c, a, n, h) => mirrors(c, a, n.times, h) },
   own: { name: "Second Reply", grip: 3, n: { times: 2 }, text: "So does the second." },
-  metal: { name: "Full Rebuttal", grip: 3, text: "So does the first blow on what each of her other hands holds.", on: { stopOther: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, 1, h); } } },
+  metal: { name: "Full Rebuttal", grip: 3, text: "So does the first blow on what each of your other hands holds.", on: { stopOther: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, 1, h); } } },
 });
 
 /** Hurts this turn of the foe it holds, counted since it held it. */
@@ -378,7 +378,7 @@ export const wisdomTooth = part({
   on: { fightEnd: (c, a) => { if (c.s.rank !== "fight") comesOut(c, a); } },
   own: { name: "Early Bud", grip: 3, text: "Any fight of {turns:word} turns or more will do.", on: { fightEnd: (c, a, n) => { if (c.s.rank !== "fight" || c.s.turn >= n.turns) comesOut(c, a); } } },
   metal: {
-    name: "Nested Bud", text: "+{rare} grip for each rare hand she has.",
+    name: "Nested Bud", text: "+{rare} grip for each rare hand you have.",
     on: { power: (c, _a, n, g) => g + n.rare * c.hers().filter((b) => b.uid !== null && c.part(b.card).rarity === "rare").length },
   },
 });
@@ -386,7 +386,7 @@ export const wisdomTooth = part({
 export const churchOrgan = part({
   id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
   // They come back if it breaks the ship: whatever throws hard feeds it (asked for so, 2026-12-24).
-  text: "When it throws at a ship, every container in her bays is thrown at it, too. If it breaks, they are in her bays again.",
+  text: "When it throws at a ship, every container in your bays is thrown at it, too. If it breaks, they are in your bays again.",
   job: "the whole delivery as one throw",
   on: {
     threw: (c, a, n, t) => {
@@ -414,8 +414,8 @@ export const churchOrgan = part({
       }
     },
   },
-  own: { name: "Recall", grip: 5, text: "They are in her bays again even if it does not break." },
-  metal: { name: "Iron Broadside", grip: 5, text: "So is every wreck in her bays, {twice:times} as large." },
+  own: { name: "Recall", grip: 5, text: "They are in your bays again even if it does not break." },
+  metal: { name: "Iron Broadside", grip: 5, text: "So is every wreck in your bays, {twice:times} as large." },
 });
 
 /**
@@ -492,7 +492,7 @@ export const neverLetGo = part({
 const isPerson = (id: string): boolean => id[0] === "q";
 export const lap = part({
   id: "lap", name: "Cradle", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: { x: 2, two: 2 },
-  text: "Can hold one of our people. What that person does for us, they do {x:times}.",
+  text: "Can hold one of your people. What that person does for you, they do {x:times}.",
   job: "makes the people aboard things to hold",
   // The engine calls every hook of a person once more for each hand that holds them.
   on: { canGrab: (_c, _a, _n, id) => (isPerson(id) ? true : undefined) },

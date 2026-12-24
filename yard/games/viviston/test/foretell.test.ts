@@ -142,7 +142,7 @@ test("under a Reading Lamp a ship's shots are told at the rib they come to, and 
 test("a ship is not said to do nothing when it is only that we bleed to death first", () => {
   const s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", rib: 1, n: 10 }] }], wounds: { 3: 21 }, blood: 20, turn: 2 });
   expect(ends(s).state.over).toBe("lost");
-  expect(says(s, "f1")).toBe("[shot] But we bleed to death before that.");
+  expect(says(s, "f1")).toBe("[shot] But you bleed to death before that.");
   expect(says({ ...s, blood: 60 }, "f1")).toBe("[shot]");
 });
 
