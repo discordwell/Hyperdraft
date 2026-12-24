@@ -67,8 +67,8 @@ function bursts(g: G, art: Art, { s, at, turn, k, lasts, seed }: Parting, [x, y,
 }
 
 export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
-  if (isBeaten(p.s.left)) return sinks(g, art, p, t, d); if (p.pane !== undefined) return bursts(g, art, p, p.pane, t, d);
-  const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' || isBeaten(s.left) ? null : s.left;
+  if (isBeaten(p.s.left) && p.s.left.drifts !== true) return sinks(g, art, p, t, d); if (p.pane !== undefined) return bursts(g, art, p, p.pane, t, d);
+  const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' || isBeaten(s.left) ? null : s.left, beaten = isBeaten(s.left) ? s.left : null;
   const base = (): void => g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d);
   if (hot) light(g, base, t, z);
   g.globalAlpha = faint;
@@ -80,6 +80,10 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
     if (torn !== null && p.kept !== true) piece(torn.x / 2, p.sheds === true ? -190 : -96, p.sheds === true ? -24 : 12, -0.16, () => half(g, art, p, torn, 'bow', d));
     const { joint } = s; if (joint !== undefined && p.sheds !== true) { const long = 3.3 * joint[1]; piece(joint[0], 150, 44, -0.7, () => { g.translate(joint[0] + 0.3 * long, amid(s)); loose(g, art(LOOSE), 'engine', long); }); }
     loosens(g, art, p, t, base, z, p.sheds === true ? -0.22 : ((torn?.x ?? s.mid[0]) - s.mid[0]) / s.w, p.sheds === true ? 0.4 : 0.6); g.globalAlpha = 1; return;
+  }
+  if (beaten !== null) {
+    // So much of it is slow; what broke off its bow is not.
+    const { hull, hullAt, bow, bowAt, size } = beaten; piece(s.mid[0], 74, -30, 0.09, () => g.drawImage(art(hull), ...hullAt)); if (p.kept !== true) piece(bowAt[0] + size[0] / 2, -110, -70, -0.5, () => g.drawImage(art(bow), ...bowAt));
   }
   if (torn !== null) {
     piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0, gone: p.flown?.length ?? 0 }));
@@ -107,7 +111,7 @@ function light(g: G, base: () => void, t: number, z: number): void {
 }
 
 /** Seconds until the great one is out of sight. */
-export const SINKS = 5.2;
+export const SINKS = 5.2, /** and one whose hull goes off at once. */ DRIFTS = 3;
 /** From when to when her hands have it from below: until then it comes down on her, and then they shove it off. */
 const HELD = [0.7, 2.5] as const;
 /** Its lower edge, in dots of the ship: there they push. */
@@ -125,7 +129,7 @@ function way(p: Parting): { readonly size: (at: number) => number; readonly turn
 }
 /** Its lower edge on the page, from left to right, while her hands push against it from below; nowhere before it is so near, nor when it is off (asked for so, 2026-12-23). */
 export function shovedAt(p: Parting, t: number): readonly { readonly x: number; readonly y: number }[] {
-  if (!isBeaten(p.s.left) || t < HELD[0] || t > HELD[1]) return []; const { size, turnOf, at } = way(p), q = at(t), k = size(t), c = Math.cos(turnOf(t)) * k, s = Math.sin(turnOf(t)) * k;
+  if (!isBeaten(p.s.left) || p.s.left.drifts === true || t < HELD[0] || t > HELD[1]) return []; const { size, turnOf, at } = way(p), q = at(t), k = size(t), c = Math.cos(turnOf(t)) * k, s = Math.sin(turnOf(t)) * k;
   return UNDER.map(([x, y]) => ({ x: q.x + (x - p.s.mid[0]) * c - (y - p.s.mid[1]) * s, y: q.y + (x - p.s.mid[0]) * s + (y - p.s.mid[1]) * c }));
 }
 /** The great one goes slowly: its hull gives in one place after another and comes down as if it would fall on her; then it drifts off up into the dark, smaller and smaller, until nothing is seen of it (asked for so, 2026-12-23). */
