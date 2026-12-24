@@ -332,7 +332,7 @@ def test_what_lies_over_the_ground_is_what_mining_it_brings(lane, beside):
         C.apply(w, ("end",)), C.apply(w, ("end",))
 
 
-@pytest.mark.parametrize("lit, by_you, why", [(False, False, "Nothing to do here"), (True, True, "It was mined this turn"), (True, False, None)])
+@pytest.mark.parametrize("lit, by_you, why", [(False, False, "Folk mine only where it is lit"), (True, True, "It was mined this turn"), (True, False, None)])
 def test_a_worker_that_cannot_mine_its_ground_says_why(lit, by_you, why):
     bare = dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
     w = position(("builder", "raider"), 4, bare, bare, [(ME, "Steve's Helper", "lane0", 3, False), (FOE, "Zombie", "lane0", 2, False)], (lit, False, False))
