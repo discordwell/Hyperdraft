@@ -170,6 +170,9 @@ export const HUB_CSS = `
 .pin[data-last-day="true"] .pin-tag::after { content: ""; position: absolute; right: 0; top: 0; width: 11px; height: 11px; background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--on-paper) 30%, var(--paper)) 50%); box-shadow: -1px 1px 1px color-mix(in srgb, var(--ink) 50%, transparent); }
 .building { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .building .sign { display: flex; align-items: center; gap: 4px; background: var(--ink); color: var(--paper); border: 3px solid var(--spot); padding: 3px 8px; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+/* A press beside the sign is a press on it, not on the district under it. Regression (a first half hour, 2026-12-24): SHOP on the map led to a street with SHOP on it. */
+.building .sign { position: relative; }
+.building .sign::after { content: ""; position: absolute; inset: -14px -18px; }
 .building .sign:hover, .building .sign:focus-visible { border-color: var(--spot); outline: none; }
 .building .sign:disabled { opacity: 0.55; cursor: default; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
