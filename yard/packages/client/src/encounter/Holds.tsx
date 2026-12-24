@@ -4,6 +4,7 @@
 
 import type { CardFaceView, CardUid } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
+import { useTextPx } from "../shared/theme/text.ts";
 import { Drawing, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -53,13 +54,14 @@ export function HandTagMark(props: { readonly tag: HandTag; readonly small?: boo
 /** What he holds, in a row over his plate: each card its cost and its name; pointing at one reads it whole. On a phone one stands over another, no wider than his plate, for the next man's are beside them. */
 export function Holds(props: { readonly m: EncounterModel; readonly uid: number }) {
   const { m } = props;
+  const his = useTextPx();
   const cards = m.enc.enemies.find((e) => e.uid === props.uid)?.holds ?? [];
   if (cards.length === 0) return null;
   const phone = m.layout.phone === true;
   return (
     <span data-holds={cards.length} role="group" aria-label="Cards of yours he holds" className="enc-holds" style={phone ? { gap: 2, flexDirection: "column-reverse", flexWrap: "nowrap", alignItems: "flex-start", maxWidth: "100%" } : { gap: 4 }}>
       {cards.map((c) => (
-        <Held key={c.uid} face={c} size={phone ? 12 : Math.max(13, 16 * m.layout.u)} />
+        <Held key={c.uid} face={c} size={his(phone ? 12 : Math.max(13, 16 * m.layout.u))} />
       ))}
     </span>
   );

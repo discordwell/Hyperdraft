@@ -2,6 +2,8 @@
 // up. The page is set smaller whole; --small is the least its small words are, so that they stay readable, and --tap how
 // high a finger needs a thing. How wide the way on is after a loss stands in shared/layout/end.ts too, for UNDO. The rows of the way on are the title's (title-style.ts), at --k 1.
 
+import { asText } from "../../shared/theme/text.ts";
+
 export const END_CSS = `
 .end { position: absolute; left: 0; top: 0; transform-origin: 0 0; font-family: var(--font-display); letter-spacing: 0.02em; color: var(--paper); }
 .end button { min-width: 0; letter-spacing: inherit; }
@@ -9,8 +11,8 @@ export const END_CSS = `
 .end-stand { position: absolute; inset: 0; pointer-events: none; }
 .end-stand > [data-stands] { pointer-events: auto; }
 .end-says { position: absolute; display: flex; align-items: center; gap: 20px; padding: 22px 28px; border-radius: 14px; background: var(--slip); color: var(--slip-ink); }
-.end-says > p { position: relative; margin: 0; font-size: 33px; line-height: 40px; letter-spacing: 0; font-style: italic; }
-.end-says[data-long] > p { font-size: 28px; line-height: 35px; }
+.end-says > p { position: relative; margin: 0; font-size: ${asText(33)}; line-height: 1.21; letter-spacing: 0; font-style: italic; }
+.end-says[data-long] > p { font-size: ${asText(28)}; line-height: 1.25; }
 .end-tail { position: absolute; left: 0; top: 0; overflow: visible; }
 .end-tail path { fill: var(--slip); }
 /* The rows. */
@@ -63,7 +65,7 @@ export const END_CSS = `
 .end-won .end-relics { width: auto; flex-wrap: wrap; }
 .end-calls { margin: 0; top: 24px; }
 .end-calls .end-kept, .end-calls .end-call { display: block; }
-.end-calls .end-kept { font-size: max(24px, var(--small)); line-height: 1.33; }
+.end-calls .end-kept { font-size: max(${asText(24)}, var(--small)); line-height: 1.33; }
 .end-bench { position: absolute; bottom: 44px; display: flex; align-items: stretch; }
 .end .called { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 190px; padding: 16px 20px 18px; border: 0; border-radius: 0; text-align: left; text-transform: none; white-space: normal; background: var(--slip); color: var(--slip-ink); box-shadow: 7px 9px 0 color-mix(in srgb, var(--paper-shade) 60%, transparent); transition: translate calc(90ms * var(--pace)) var(--ease-out); }
 .end .called[data-first="true"] { translate: 0 -16px; }

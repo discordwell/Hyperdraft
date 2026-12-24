@@ -1,5 +1,7 @@
 // How his things look (His.tsx). By itself: the title's first script carries every page's styles and nothing of the game
 // (test/run/door.test.ts).
+import { asText } from "../../theme/text.ts";
+
 export const HIS_CSS = `
 .fight-kept { position: absolute; top: 6px; right: calc(var(--his-tabs) + 10px); display: flex; align-items: center; gap: 8px; height: calc(var(--tab-h) - 8px); color: var(--paper); }
 [data-form="phone"] .fight-kept { right: calc(var(--his-signs) + 10px); }
@@ -63,7 +65,7 @@ export const HIS_CSS = `
 .desk-slip { position: absolute; left: 25.7%; bottom: 19.6%; min-width: 2.5%; min-height: 2.9%; padding: 0 0.12em; box-sizing: border-box; display: grid; place-items: center; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); font-size: calc(var(--his-k) * 34px); line-height: 1; box-shadow: 2px 2px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); pointer-events: none; }
 .his-under { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .his-under > * { pointer-events: auto; }
-.leaf-card { margin-top: -10px; padding: 11px 10px 4px; background: var(--slip); color: var(--ink); border-bottom: 3px solid var(--aim-line); box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent); font-size: 17px; line-height: 1; white-space: nowrap; }
+.leaf-card { margin-top: -10px; padding: 11px 10px 4px; background: var(--slip); color: var(--ink); border-bottom: 3px solid var(--aim-line); box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent); font-size: ${asText(17)}; line-height: 1; white-space: nowrap; }
 .his-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; min-height: 0; padding: 0; background: none; border: 0; color: var(--paper); font-size: 30px; }
 button.his-kept:focus-visible { outline: 3px solid var(--paper); }
 .his-kept > span, .his-kept [data-relic-id] { display: block; }
@@ -73,15 +75,15 @@ button.his-kept:focus-visible { outline: 3px solid var(--paper); }
 button.undo-press { position: absolute; min-width: 0; min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; --cut: var(--slip); background: var(--slip); color: var(--slip-ink); border: none; border-radius: 0; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
 button.undo-press:hover { background: var(--slip-lit); }
 .way-back { position: absolute; box-sizing: border-box; padding: 6px 0; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; background: var(--slip); color: var(--slip-ink); box-shadow: 4px 5px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
-.way-back button { --cut: transparent; display: flex; align-items: baseline; gap: 10px; width: 100%; min-width: 0; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 0; box-shadow: none; background: none; color: inherit; font: inherit; font-size: 17px; line-height: 1.25; text-align: left; letter-spacing: 0; text-transform: none; }
-.way-back button > b { flex: none; width: 54px; font-family: var(--font-display); font-weight: 400; font-size: 18px; white-space: nowrap; }
+.way-back button { --cut: transparent; display: flex; align-items: baseline; gap: 10px; width: 100%; min-width: 0; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 0; box-shadow: none; background: none; color: inherit; font: inherit; font-size: ${asText(17)}; line-height: 1.25; text-align: left; letter-spacing: 0; text-transform: none; }
+.way-back button > b { flex: none; width: 54px; font-family: var(--font-display); font-weight: 400; font-size: ${asText(18)}; white-space: nowrap; }
 .way-back button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--slip-ink) 12%, transparent); }
 .way-back button[data-where="here"] { background: var(--slip-ink); color: var(--slip); }
 .way-back button[data-where="ahead"] > span { opacity: 0.7; }
 .way-back button > span { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
-.way-took { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 15px; }
+.way-took { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: ${asText(15)}; }
 .way-took > i { flex: none; width: 32px; height: 24px; overflow: hidden; }
-.way-back p { margin: 4px 0 0; padding: 6px 12px 4px; border-top: 1px solid color-mix(in srgb, var(--slip-ink) 35%, transparent); font-size: 15px; line-height: 1.3; }
+.way-back p { margin: 4px 0 0; padding: 6px 12px 4px; border-top: 1px solid color-mix(in srgb, var(--slip-ink) 35%, transparent); font-size: ${asText(15)}; line-height: 1.3; }
 [data-form="phone"] .way-back button { min-height: 44px; align-items: center; }
 .paper-tabs { position: absolute; top: 0; right: var(--tabs-right); display: flex; gap: var(--tab-gap); }
 .paper-tab { position: relative; flex: none; width: var(--tab-w); height: var(--tab-h); min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--slip-ink); font-family: var(--font-display); font-size: calc(var(--tab-w) * 0.66); line-height: 1; }

@@ -10,6 +10,7 @@ import { endScale } from "../../shared/layout/end.ts";
 import { PHONE, useFrameNow } from "../../shared/layout/phone.ts";
 import type { EndPerson } from "../../stage/end-people.tsx";
 import { ownStage } from "../../../../shell/src/cinema/available.ts";
+import { useTextFactor } from "../../shared/theme/text.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { useAnim } from "../parts.tsx";
 import "../style.ts";
@@ -26,9 +27,9 @@ export function useEndSize(): EndSize {
 
 /** `behind`: what lies over the whole page and takes no press (the dark before the bulb). */
 export function EndPage(props: { readonly region: string; readonly size: EndSize; readonly behind?: ReactNode; readonly onClick?: () => void; readonly children: ReactNode }) {
-  const { w, h, k, phone } = props.size;
+  const { w, h, k, phone } = props.size, larger = useTextFactor();
   // The least its small words are, so that they stay readable, and how high a finger needs a thing.
-  const vars = { "--k": 1, "--small": `${Math.max(22, 14 / k)}px`, "--tap": `${phone ? PHONE.tap / k : 0}px` } as CSSProperties;
+  const vars = { "--k": 1, "--small": `${Math.max(22, 14 / k) * larger}px`, "--tap": `${phone ? PHONE.tap / k : 0}px` } as CSSProperties;
   return (
     <div data-region={props.region} className="run-screen" style={{ display: "block", overflow: "hidden" }} onClick={props.onClick}>
       {props.behind}

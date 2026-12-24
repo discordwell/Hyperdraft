@@ -35,6 +35,8 @@ import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right, spare } from "./screens.ts";
 import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
+import type { TextSize } from "../theme/text.ts";
+import { textPx } from "../theme/text.ts";
 import { phoneEncounterLayout } from "./encounter-phone.ts";
 import { hisPlaces } from "./his.ts";
 
@@ -82,6 +84,8 @@ export type EncounterCounts = {
   readonly pays?: number;
   /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn, and none on a phone. */
   readonly says?: number;
+  /** How large he has the words: the slip's letters. */
+  readonly text?: TextSize;
   /** A band plays (Tune.tsx): on a phone its sign hangs first under the file. */
   readonly tune?: true;
   /** How many people owe you one: each a calling card (Favors.tsx). None: no ground is kept for them. */
@@ -752,7 +756,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // who stands by, and before the detective under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
-  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, SLIP.size * u, PAYS.tabs * u);
+  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const standBy = (c.by ?? []).map((mark) => {

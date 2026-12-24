@@ -13,6 +13,7 @@ import { bareOf, habitsAt, placeWays, roomSpec, rowsAt, standSpec, waysAt } from
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
+import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, phoneFrame } from "./helpers.ts";
 
@@ -31,7 +32,7 @@ it.each(["the_other_mr_sloane", "the_toll_on_hill_road", "the_eleventh_day_of_th
   const [size, top] = [SLIP.size * layout.u, PAYS.tabs * layout.u];
   // A file of two steps and the last, as the page measures it.
   const does = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: layout.band.x, y: layout.band.y, w: 653, h: 100 }]);
-  const at = slipAt(m, does, letters, size, { w: 653, h: 100 }, top);
+  const at = slipAt(m, does, letters, [size], { w: 653, h: 100 }, top);
   const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
   const heads = [faceBox(layout.augie.feet.x, layout.augie.feet.y - layout.augie.height, layout.augie.height), ...layout.enemyFeet.map((f, i) => faceBox(f.x, layout.floor - layout.enemyDrawn[i]!, layout.enemyDrawn[i]!))];
   const tune = tuneBox(m);
@@ -48,7 +49,7 @@ it("nor under a man's move on a phone, where the band's sign leaves it no room",
   const { layout } = m;
   const letters = (noir.content.cases["the_eleventh_day_of_the_dance" as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
   const top = 1.6 * PAYS.bare * layout.u;
-  const at = slipAt(m, [], letters, SLIP.phone, { w: 566, h: 80 }, top);
+  const at = slipAt(m, [], letters, [SLIP.phone], { w: 566, h: 80 }, top);
   const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) };
   expect(layout.chips.map((c) => chipBox(c, layout.u)).filter((c) => overlaps(slip, c))).toEqual([]);
 });
@@ -161,12 +162,14 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 // Regression (2026-12-24, the pictures of this change): the rule's slip kept clear of one chip over each man's head, and
 // the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
 // a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
-it("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it", () => {
+// The owner, 2026-12-24: at Settings' largest words nothing lies over a number.
+it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it, its words %s", (text) => {
   // Big Sal's row and his Goon's fill the strip.
   const nowhere = new Set(["desk big_sals_back_office"]);
   const on = new Set<string>();
   for (const id of Object.keys(noir.content.cases)) {
     const { store, clock } = testStore();
+    store.setSettings({ text });
     store.load(firstTurnSession(noir, id, {}));
     clock.advance(400);
     const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
@@ -176,10 +179,10 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
     for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
-      const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
+      const [sizes, top] = form === "phone" ? [sizesDown(SLIP.phone, textPx(SLIP.phone, text)), PAYS.tabs * u] : [sizesDown(SLIP.size, textPx(SLIP.size, text)).map((px) => px * u), 1.6 * PAYS.bare * u];
       const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
-      const at = slipAt(m, ways, letters, size, { w, h }, top);
-      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.top) };
+      const at = slipAt(m, ways, letters, sizes, { w, h }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top) };
       // Where the Mayor's four fill a phone's strip, the room's sign stands on the slip's blank head, its words under it.
       const words = at.top > top ? { ...slip, y: slip.y + at.top, h: slip.h - at.top } : slip;
       if (rowsAt(m).some((r) => overlaps(slip, r)) || ways.some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
@@ -190,11 +193,12 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
 
 // Regression (a player with a phone, 2026-12-24): his health hung under the odd rule's slip in the first turn, went up 73
 // to 109 px as the second began, and lay on what the band plays in the Dance.
-it("on a phone his health keeps its place from the first turn on, off the slip and off what the band plays, in every case", () => {
+it.each(["normal", "largest"] as const)("on a phone his health keeps its place from the first turn on, off the slip and off what the band plays, in every case, the words %s", (text) => {
   const bad: string[] = [];
   let slips = 0;
   for (const id of Object.keys(noir.content.cases)) {
     const { store, clock } = testStore();
+    store.setSettings({ text });
     store.load(firstTurnSession(noir, id, {}));
     clock.advance(400);
     const snap = store.getSnapshot();
@@ -210,8 +214,8 @@ it("on a phone his health keeps its place from the first turn on, off the slip a
     const { band, u } = first.layout;
     // A file of one step, as at Ring the Bell, and longer ones.
     for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
-      const at = slipAt(first, [], letters, SLIP.phone, { w, h }, top);
-      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+      const at = slipAt(first, [], letters, sizesDown(SLIP.phone, textPx(SLIP.phone, text)), { w, h }, top);
+      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
     }
   }
   expect(bad).toEqual([]);
@@ -261,7 +265,7 @@ it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lie
       const { layout } = m;
       const [size, top] = [SLIP.size * layout.u, 1.6 * PAYS.bare * layout.u];
       const file = { w: 458 * layout.u, h: 100 * layout.u };
-      const lies = slipAt(m, [], line.length, size, file, top);
+      const lies = slipAt(m, [], line.length, [size], file, top);
       const slip = { x: layout.band.x + lies.x, y: layout.band.y + lies.y + (lies.beside ? 0 : lies.top), w: lies.w, h: slipTall(line.length, lies.w, size, 0) };
       expect(habitsAt(m).filter((r) => overlaps(slip, r)), `${id}, ${n}`).toEqual([]);
     }

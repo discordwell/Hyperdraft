@@ -7,6 +7,7 @@ import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TOUCH_CSS } from "./touch.ts";
 import { FOUND_CSS } from "./found.ts";
+import { TEXT_CSS, asText } from "./text.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -121,12 +122,12 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--font-display": skin.font.display,
     "--font-body": skin.font.body,
     "--font-type": skin.font.type,
-    "--fs-2xs": `${f["2xs"]}px`,
-    "--fs-xs": `${f.xs}px`,
-    "--fs-sm": `${f.sm}px`,
-    "--fs-md": `${f.md}px`,
-    "--fs-lg": `${f.lg}px`,
-    "--fs-xl": `${f.xl}px`,
+    "--fs-2xs": asText(f["2xs"]),
+    "--fs-xs": asText(f.xs),
+    "--fs-sm": asText(f.sm),
+    "--fs-md": asText(f.md),
+    "--fs-lg": asText(f.lg),
+    "--fs-xl": asText(f.xl),
     "--fs-num": `${f.num}px`,
     "--fs-title": `${f.title}px`,
     "--lh-body": String(skin.lineHeight),
@@ -165,6 +166,10 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
   };
 }
 
+/** The sizes of what is read, by name, set anew for a part of the page. */
+const SMALL = ["2xs", "xs", "sm", "md"] as const;
+const sizes = (px: Readonly<Record<(typeof SMALL)[number], number>>): string => SMALL.map((k) => `--fs-${k}: ${asText(px[k])};`).join(" ");
+
 /** The custom properties css.ts sets per act on the root. */
 export const SPOT_VARS = ["--spot", "--on-spot", "--spot-on-ink"] as const;
 
@@ -178,6 +183,7 @@ export function skinCss(skin: Skin): string {
 :root[data-act="2"] { ${spotVars(skin, 2)} }
 :root[data-act="3"] { ${spotVars(skin, 3)} }
 :root[data-act="none"] { ${spotVars(skin, "none")} }
+${TEXT_CSS}
 *, *::before, *::after { box-sizing: border-box; }
 /* A picture that has failed and is asked for again (assets/retry.ts): what lies under it shows, and no browser's sign for a broken one. */
 img[data-lost] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"); }
@@ -243,16 +249,16 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .spot { color: var(--spot-on-ink); }
 /* Between the fights nothing on a big screen is read under 15 px: the pages, the drawers and the run bar take the small
    sizes up to one. The cards on them keep their own, set to their faces. */
-[data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 14.5px; --fs-xs: 14.5px; --fs-sm: 14.5px; --fs-md: 15px; }
+[data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { ${sizes({ "2xs": 14.5, xs: 14.5, sm: 14.5, md: 15 })} }
 /* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
 @media (min-width: 1600px) {
-  [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
-  [data-form="desk"] :is(.lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
-  [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: 16px !important; }
+  [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { ${sizes({ "2xs": 16, xs: 16, sm: 16, md: 16 })} }
+  [data-form="desk"] :is(.lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: ${asText(16)}; }
+  [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: ${asText(16)} !important; }
 }
-[data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
+[data-form="desk"] :is(.enc-card, .face[data-card]) { ${sizes(skin.fontSize)} }
 @media (min-width: 1600px) {
-  [data-form="desk"] .enc-card { --fs-2xs: calc(16px / var(--face-k, 1)); --fs-xs: calc(16px / var(--face-k, 1)); --fs-sm: calc(16px / var(--face-k, 1)); --fs-md: calc(16px / var(--face-k, 1)); }
+  [data-form="desk"] .enc-card { ${SMALL.map((k) => `--fs-${k}: calc(${asText(16)} / var(--face-k, 1));`).join(" ")} }
 }
 /* The + of an upgraded card (ui/card/Name.tsx): larger and heavier than the name it follows and never too small to be seen, in a box no taller than the name's capitals, so no line grows for it; yellow on a card's coloured bar. On a picture with no name, in the corner where its title would end, bare: a dark edge and no box, which made a button of it that adds something. */
 .card-plus { flex: none; display: inline-block; height: 0.55em; margin-left: 1px; overflow: hidden; text-indent: 0; font-size: max(1.4em, 18px); line-height: 0.55em; vertical-align: -0.1em; -webkit-text-stroke: 0.05em currentColor; }

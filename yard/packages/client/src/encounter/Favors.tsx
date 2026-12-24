@@ -14,6 +14,7 @@ import { favorLine } from "../shared/ui/His.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
+import { asText } from "../shared/theme/text.ts";
 import { dragOf, startPress } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
@@ -61,7 +62,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const tip = useTip({ page: "t:favor", title: cardName(face), line: favorLine(face.text, face.symbols) }, { acts: true });
   const flying = drag.holds(uid);
   const style: CSSProperties = {
-    zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
+    zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? asText(PHONE.text) : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
     borderRadius: 3, border: "var(--stroke-hair) solid var(--ink)", borderBottomWidth: 4, borderBottomColor: "var(--aim-line)", minHeight: 0, touchAction: "none",
     outline: props.raised ? "3px solid var(--aim-ring)" : undefined, opacity: flying || props.staged ? 0.35 : face.playable ? 1 : 0.7,
   };

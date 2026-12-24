@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sound } from "../audio/door.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
+import { useTextFactor, useTextPx } from "../shared/theme/text.ts";
 import { STAMP } from "../shared/timeline/durations.ts";
 import type { Band } from "./band.ts";
 import { ease } from "./fx/fx.ts";
@@ -65,6 +66,7 @@ export const hangsFrom = (corner: number, sign: number, health: Rect | undefined
 
 export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; /** Where his health hangs under the band. */ readonly health: Rect | undefined; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
   const { told, since, panel, room, fit, u } = props;
+  const his = useTextPx(), larger = useTextFactor();
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
   // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
   const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number; readonly hangs: number } | null>(null);
@@ -104,7 +106,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const leaving = stamping !== null && stamping < GONE && before !== undefined;
   const slips = leaving ? before : last;
   const from = edge.x - SLIP.under * u;
-  const { down: tight, w: beside } = besideBand(from, edge.right, slips.length, u);
+  const { down: tight, w: beside } = besideBand(from, edge.right, slips.length, u * larger);
   const down = edge.ruled || tight;
   const paper = down ? { top: 0, height: "100%", padding: `0 ${SLIP.pad * u}px`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
@@ -112,13 +114,13 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
+          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * SLIP.tall * larger * u, width: SLIP.line * larger * u, height: SLIP.tall * larger * u }
           : { left: from + i * beside, top: room.y, width: beside, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
           <div key={slip.key} style={{ position: "absolute", ...box, transition: props.reduced ? undefined : "left 0.18s ease-out", overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
             {shown > 0 && (
-              <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: Math.max(SLIP.letters * u, props.phone ? PHONE.text : 0), transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
+              <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: Math.max(his(SLIP.letters) * u, props.phone ? his(PHONE.text) : 0), transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
                 {slip.text}
               </div>
             )}

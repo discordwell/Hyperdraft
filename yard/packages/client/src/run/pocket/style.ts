@@ -2,6 +2,7 @@
 // written on it. On the desk it is drawn in its own pixels, 812 by 900, and set smaller whole; on a phone it is the page.
 
 import { OVER_WINDOW } from "../../shared/layout/screens.ts";
+import { asText } from "../../shared/theme/text.ts";
 
 export const PAD_CSS = `
 .pad-let { position: absolute; inset: 0; z-index: var(--z-dialog); pointer-events: none; outline: none; }
@@ -15,7 +16,7 @@ export const PAD_CSS = `
 @keyframes pad-in { from { translate: 0 -103%; } }
 @keyframes pad-out { to { translate: 0 -103%; } }
 .pad {
-  --row: 57px; --lab: 243px; --fs: 37px; --box: 47px;
+  --row: 53px; --lab: 243px; --fs: 37px; --box: 47px;
   position: absolute; top: -6px; transform-origin: 100% 0; pointer-events: auto; color: var(--slip-ink); --cut: var(--slip);
   font-family: var(--font-display); font-size: var(--fs); line-height: var(--row); letter-spacing: 0.02em;
 }
@@ -49,7 +50,7 @@ export const PAD_CSS = `
 .pad-words[data-many="true"] { font-size: 0.9em; margin-left: -11px; }
 .pad-words[data-many="true"] button { padding: 0 11px; }
 .pad-ring { position: absolute; left: -4px; top: 50%; width: calc(100% + 8px); height: 1.72em; margin-top: -0.9em; overflow: visible; fill: none; stroke: var(--form-stamp); stroke-width: 4.4px; stroke-linecap: round; pointer-events: none; }
-.pad .pad-say { margin: 4px 0 0; font-family: var(--font-body); font-size: 24px; line-height: 31px; letter-spacing: 0; color: var(--slip-ink); }
+.pad .pad-say { margin: 4px 0 0; font-family: var(--font-body); font-size: ${asText(24)}; line-height: 1.29; letter-spacing: 0; color: var(--slip-ink); }
 .pad-row.pad-say { gap: 14px; margin: 0; }
 .pad-row.pad-say input { width: 28px; height: 28px; margin: 0; accent-color: var(--form-ink); }
 .pad-foot { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 6px; border-top: 2px solid color-mix(in srgb, var(--form-ink) 50%, transparent); color: var(--form-ink); }
@@ -71,7 +72,7 @@ export const PAD_CSS = `
 .pad[data-pad="phone"] .pad-words button { min-width: 44px; padding: 0 10px; }
 .pad[data-pad="phone"] .pad-ring { stroke-width: 2.8px; }
 .pad[data-pad="phone"] .pad-boxes path { stroke-width: 3.8; }
-.pad[data-pad="phone"] .pad-say { font-size: 14px; line-height: 17px; }
+.pad[data-pad="phone"] .pad-say { font-size: ${asText(14)}; line-height: 1.21; }
 .pad[data-pad="phone"] .pad-foot { grid-column: 1 / -1; margin-top: 6px; padding-top: 0; }
 .pad[data-pad="phone"] .pad-foot > * { padding: 0 8px; text-underline-offset: 4px; }
 `;

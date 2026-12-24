@@ -8,6 +8,7 @@ import type { CardFaceView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import { NameLines, Plus, bareName } from "../shared/ui/card/Name.tsx";
 import { cardName, plusOf } from "../shared/ui/card/words.ts";
+import { useTextPx } from "../shared/theme/text.ts";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 
 /** The least a name is set at, in px: under it nobody reads it on a phone. */
@@ -20,9 +21,10 @@ type Cut = { readonly lines: number; readonly over: boolean };
 /** The end of the last line taken away under the +, whatever the name stands on. */
 const UNDER_PLUS: CSSProperties = { maskImage: "linear-gradient(var(--ink) 0 0), linear-gradient(var(--ink) 0 0)", maskSize: `100% calc(100% - ${LINE}em), calc(100% - 11px) ${LINE}em`, maskPosition: "0 0, 0 100%", maskRepeat: "no-repeat" };
 
-/** `size`: what it is set at where it fits. `room` is whatever its box gives it, so the box has a height of its own or stretches in one. */
+/** `size`: what it is set at where it fits, at the normal size of the words (Settings' TEXT). `room` is whatever its box gives it, so the box has a height of its own or stretches in one. */
 export function TabName(props: { readonly face: CardFaceView; readonly size: number; readonly room: string; readonly style?: CSSProperties; readonly data?: Readonly<Record<string, string>> }) {
-  const { face, size } = props;
+  const { face } = props;
+  const size = useTextPx()(props.size);
   const el = useRef<HTMLSpanElement>(null);
   const said = useRef<HTMLSpanElement>(null);
   const fonts = useFontsIn();

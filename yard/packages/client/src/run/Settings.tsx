@@ -1,4 +1,4 @@
-// Settings (SPEC §7.11): volume per bus, replay speed, motion, margin notes,
+// Settings (SPEC §7.11): volume per bus, replay speed, motion, names, the size of the words,
 // and on iOS whether sound plays with the mute switch on. The wiki link and
 // the way back to the title sit here too, so both are reachable mid-run.
 // It is the form printed inside a pad (docs/yard/four-dollars/frame.md, "Settings"), let down in front of the page and
@@ -33,6 +33,13 @@ const SPEEDS: readonly { readonly v: SettingsT["speed"]; readonly label: string 
   { v: "normal", label: "NORMAL" },
   { v: "fast", label: "FAST" },
   { v: "instant", label: "INSTANT" },
+];
+
+// The words are the shell's (packages/shell/src/ui/settings.ts), so the same thing is called the same in every game.
+const TEXTS: readonly { readonly v: SettingsT["text"]; readonly label: string }[] = [
+  { v: "normal", label: "NORMAL" },
+  { v: "large", label: "LARGE" },
+  { v: "largest", label: "LARGEST" },
 ];
 
 const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: string }[] = [
@@ -169,6 +176,7 @@ export function Settings() {
             <Choice name="speed" title="REPLAY SPEED" note="How fast each step plays out. Instant shows the end at once." options={SPEEDS} value={s.speed} onPick={(v) => store.setSettings({ speed: v })} />
             <Choice name="motion" title="MOTION" note="Reduced turns off the shaking and sliding. Every number still shows." options={MOTIONS} value={s.motion} onPick={(v) => store.setSettings({ motion: v })} />
             <Choice name="labels" title="NAMES" note="Shows each symbol's name under it during a case." keyed="N" options={ON_OFF} value={s.labels ? "on" : "off"} onPick={(v) => store.setSettings({ labels: v === "on" })} />
+            <Choice name="text" title="TEXT" note="How large the words are. Signs and numbers stay as they are." options={TEXTS} value={s.text} onPick={(v) => store.setSettings({ text: v })} />
           </div>
           {/* 2026-12-06, the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The
               player is told what is recorded and can turn it off. */}

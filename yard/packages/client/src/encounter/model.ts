@@ -198,7 +198,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     kit: obs.run.kit !== undefined,
     purse: (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold",
     pays: payLines(enc),
-    ...(says === undefined || enc.turn > 1 ? {} : { says: says.length }),
+    ...(says === undefined || enc.turn > 1 ? {} : { says: says.length, text: snap.settings.text }),
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,

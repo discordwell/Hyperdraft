@@ -9,6 +9,7 @@ import { gameForRun } from "@yard/core";
 import type { ActCard, Store } from "../app/store.ts";
 import type { CutsceneId, SeamPhase } from "../app/seam.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
+import type { TextSize } from "../theme/text.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
 import { BETWEEN, FIGHT } from "../app/parts.ts";
@@ -67,6 +68,8 @@ export interface YardHooks {
   idle(): boolean;
   settle(): Promise<void>;
   setSpeed(speed: Speed): void;
+  /** How large the words stand (Settings' TEXT). */
+  setText(text: TextSize): void;
   readonly clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void };
   layout(): Record<string, Rect>;
   foldOk(): boolean;
@@ -261,6 +264,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       await untilIdle();
     },
     setSpeed: (speed) => store.setSettings({ speed }),
+    setText: (text) => store.setSettings({ text }),
     clock: {
       freeze: () => clock.freeze(),
       advance: async (ms) => {

@@ -7,6 +7,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap } from "../shared/app/context.tsx";
+import { useTextPx } from "../shared/theme/text.ts";
 
 type Label = { readonly x: number; readonly y: number; readonly w: number; readonly text: string };
 
@@ -53,7 +54,7 @@ function measure(root: HTMLElement, size: number): Label[] {
 }
 
 export function LabelLayer(props: { readonly phone: boolean }) {
-  const size = props.phone ? SIZE.phone : SIZE.desk;
+  const size = useTextPx()(props.phone ? SIZE.phone : SIZE.desk);
   const snap = useSnap();
   const on = snap.settings.labels;
   const ref = useRef<HTMLDivElement>(null);

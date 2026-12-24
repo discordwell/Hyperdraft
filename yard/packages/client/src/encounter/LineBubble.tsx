@@ -24,6 +24,7 @@ import type { EncounterModel } from "./model.ts";
 import type { Said } from "./said.ts";
 import { SILENCE, talk, turnsIn } from "./said.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
+import { useTextFactor, useTextPx } from "../shared/theme/text.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { wiki } from "../shared/wiki/store.ts";
 
@@ -294,7 +295,8 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
   const line = said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) };
   const el = useRef<HTMLDivElement>(null);
   const u = m.layout.u;
-  const key = `${line?.says ?? ""}@${u}`;
+  const his = useTextPx(), wide = MAX_W * u * useTextFactor();
+  const key = `${line?.says ?? ""}@${u}@${wide}`;
   const [size, setSize] = useState<{ readonly key: string; readonly w: number; readonly h: number; readonly drawn: string } | null>(null);
   useLayoutEffect(() => {
     const e = el.current;
@@ -308,7 +310,7 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
   const ready = size !== null && size.key === key;
   const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : m.enc.scene.intent;
   const drawn = ready ? (JSON.parse(size.drawn) as Drawn) : null;
-  const bw = ready ? size.w : MAX_W * u;
+  const bw = ready ? size.w : wide;
   const bh = ready ? size.h : 64 * u;
   const p = bubblePlace(m, line, bw, bh, scene !== null, drawn?.blocks, drawn?.walls);
   const t = p.tail;
@@ -324,7 +326,7 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
       className="enc-say"
       role="note"
       aria-label={`${line.name}: ${line.says}`}
-      style={{ position: "absolute", left: p.x, top: p.y, width: "max-content", maxWidth: Math.min(MAX_W * u, m.layout.backdrop.w - 16), fontSize: 18 * u, zIndex: "var(--z-live)", pointerEvents: "none", visibility: ready ? "visible" : "hidden" }}
+      style={{ position: "absolute", left: p.x, top: p.y, width: "max-content", maxWidth: Math.min(wide, m.layout.backdrop.w - 16), fontSize: his(18) * u, zIndex: "var(--z-live)", pointerEvents: "none", visibility: ready ? "visible" : "hidden" }}
     >
       {wedge !== null && (
         <svg aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
