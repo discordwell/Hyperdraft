@@ -46,6 +46,7 @@ const [cramp, phantom, shears, submission, override] = [nameOf("lastGasp"), name
 const [snatcher, lurker, boarder, fuse, slick, raider, eclipse, catcher] = [nameOf("bailiff"), nameOf("tagalong"), nameOf("limpet"), nameOf("fireship"), nameOf("greaser"), nameOf("picket"), nameOf("monitor"), nameOf("bumboat")];
 const looter = nameOf("lighter");
 const [harrow, capstan, glasshouse, precedent, eider] = [amid("usualChannels"), amid("capstan"), amid("glasshouse"), nameOf("ifEveryoneDidThat"), nameOf("leastSaid")];
+const [breastbone, vise, keeper, tow] = [nameOf("breastbone"), nameOf("cargoVise"), nameOf("doorstop"), nameOf("inTow")];
 const sunny = PEOPLE.sunny.fight.n as { readonly pay: number; readonly take: number };
 
 /** The ship and the hands of the example: how many turns those hands keep it caught. */
@@ -192,6 +193,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:sorryGun": [
     { id: "no-parting-blow", q: `Why did my ${parting} not strike?`, a: "It strikes for the grip the other hand had left, and a hand that slips has none. It also has to be holding something itself when the other lets go.", also: [`does ${parting} hit when a hand slips`, "my hand let go and nothing was hit"] },
     { id: "parting-every-hand", q: `Three hands hold a ship and I throw it. Does ${parting} strike three times?`, a: `Yes, if ${parting} itself holds something else. All three let go, and each strikes the ship with the least hull for the grip it had left.`, also: [`does ${parting} work when I throw a ship`, `does ${parting} count every hand on what I throw`, "do all hands let go when I throw", "who counts as the one that threw"] },
+  ],
+  "c:breastbone": [
+    { id: "breastbone-other-hand", q: `Does ${breastbone} have to hold the ship itself?`, a: `No. While it holds anything, a container too, any ship in front of the middle bay has half its pull, whichever hands are on it.`, also: [`where do I put ${breastbone}`, `does ${breastbone} work on a ship in another hand`, `can ${breastbone} hold a container`] },
+    { id: "breastbone-taken-away", q: "What happens if I drag the ship away from the middle bay?", a: `It has its whole pull again at once. If the grip on it is less than that, it comes loose, and it is also loose if a container changes places with it.`, also: [`why did my ship come loose with ${breastbone}`, "does the ship stay caught at another bay", "half the pull is gone"] },
+    { id: "breastbone-twice", q: `Do two of ${breastbone} leave a quarter of the pull?`, a: "No. A ship's pull is halved once, however many of them hold.", also: [`does ${breastbone} stack`, `two ${breastbone}`] },
+  ],
+  "c:cargoVise": [
+    { id: "vise-used-up", q: `Are the containers used up when ${vise} squeezes?`, a: "No. They keep their number and guard their bays, and make it squeeze harder again next turn.", also: [`does ${vise} break my containers`, `do the containers beside the ship lose anything`] },
+    { id: "vise-catches", q: `Does ${vise} help me to catch a ship?`, a: "No. Containers beside the ship make its squeeze harder and leave its grip as it is.", also: [`does ${vise} give grip`, `is ${vise} good for holding`] },
+    { id: "vise-no-hand", q: "Does a hand have to hold the container beside the ship?", a: `No. One that stands there by itself, where a ${keeper} left it, makes ${vise} squeeze harder too. One that drifts doesn't.`, also: [`do containers with no hand on them count for ${vise}`, `does ${keeper} work with ${vise}`] },
+  ],
+  "c:inTow": [
+    { id: "tow-loose", q: "Why do my hands take their places again next turn?", a: `Your hands tire as the turn ends, and the ship came loose. Only a caught ship is in tow, so bring some more grip than it pulls.`, also: [`why did ${tow} not work`, `why did I get no new hands with ${tow}`, "the ship by my tail came loose"] },
+    { id: "tow-when", q: `Do I get new hands at once with ${tow}?`, a: "No. The places are free at once, and new hands come into them as the next turn begins.", also: [`when do the new hands come with ${tow}`, `${tow} and no new hands this turn`] },
+    { id: "tow-other-hand", q: `Does ${tow} have to hold that ship itself?`, a: `No. While it holds anything, no hand on that ship takes a place. But on something else ${tow} takes a place itself.`, also: [`where do I put ${tow}`, `can ${tow} hold a container`] },
   ],
   "c:coldHands": [
     { id: "stopper-emptied", q: `How do I get something out of a ${stopper}?`, a: `Grab the same ship, container or wreck with another hand, and throw it next turn. The ${stopper} is off it then, too. A container or a wreck it can also stow itself, but not on the turn it grabbed it.`, also: [`my ${stopper} is stuck on a wreck`, `can another hand throw the ship my ${stopper} holds`, `${stopper} can't throw, is the ship stuck`, `does ${stopper} ever let go`, `can I ever free ${stopper}`] },

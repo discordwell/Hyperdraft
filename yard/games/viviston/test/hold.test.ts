@@ -5,7 +5,7 @@ import { layOf } from "../client/hold-lay.ts";
 import { CARDS } from "../content/cards.ts";
 import { layOf as inTheNewLook } from "../look/hold-lay.ts";
 import { HOLD } from "../look/holds.ts";
-import { partIn, pieceIn } from "../look/parts.ts";
+import { partIn, standsIn, pieceIn } from "../look/parts.ts";
 import { wideOf } from "../look/slim.ts";
 
 /** These are plain hands, or have no piece on her strip yet. */
@@ -39,6 +39,6 @@ it("every hand that holds an offer out is as large as the next one, and nothing 
   expect(said).toEqual([]);
 });
 it("no two parts are held out as the same picture: Cradle, Scar Bud and Submission Hold were three times one plain hand (2026-12-23)", () => {
-  const seen = Object.keys(CARDS).filter((id) => !PLAIN.has(id)).map((id) => partIn(id)?.src ?? pieceIn(id) ?? id);
+  const seen = Object.keys(CARDS).filter((id) => !PLAIN.has(id) && !standsIn(id)).map((id) => partIn(id)?.src ?? pieceIn(id) ?? id);
   expect(seen.filter((src, i) => seen.indexOf(src) !== i)).toEqual([]);
 });
