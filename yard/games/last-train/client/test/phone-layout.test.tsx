@@ -16,6 +16,7 @@ import { stageDrop } from "../held.ts";
 import { ROOMS } from "../../content/fights.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
+import { Pot } from "../rail/pot.ts";
 import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
 import { chipsAt } from "../ahead.tsx";
@@ -369,6 +370,19 @@ describe("the line said as a fight opens, on a phone", () => {
         for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, p)) faults.push(`${size.w}x${size.h} ${name}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
+  });
+
+  // Regression (played at 844 by 390, 2026-12-24): the Riverboat Queen stands with her feet right of her picture's middle, and
+  // her line was written over her rake and the chip on it through all of turn 1.
+  it("is written clear of the Riverboat Queen's rake", () => {
+    const lines = openingOf(fight("a1_queen") as string);
+    for (const size of PHONE_SIZES) {
+      const l = phoneTrainLayout(box(size), { flatcars: 5, cars: {}, foes: [{ uid: 1, kind: "riverboat_queen", place: { at: "alongside" } as FoePlace }] }, aspectOf);
+      const [r, she] = [phoneCaptionRoom(l, lines), l.foes[0]!];
+      const rake = Pot.rake({ art: she.art, x: she.feet.x, y: she.feet.y, w: she.box.w, h: she.box.h }, "idle");
+      const chips = { x: rake.x - rake.r, y: rake.y - 4 * rake.r, w: 2 * rake.r, h: 5 * rake.r };
+      expect([meets(r, chips), meets(r, { ...she.box, x: chips.x })], `${size.w}x${size.h}`).toEqual([false, false]);
+    }
   });
 
   // Regression (a player's run, 2026-12-22): with two dogs alongside no ground was left, and the line that says which
