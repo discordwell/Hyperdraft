@@ -458,17 +458,16 @@ describe("the page a boss is paid on", () => {
   });
 
   // Regression (films, 2026-12-24): what he paid rolled in at Fast with his wreck still behind the last of it.
-  it("has most of his wreck's way behind it by the time what he paid comes at Fast", () => {
-    const [near, far] = [0, 4000].map((least) => {
-      const t = new Travel();
-      t.load(6);
-      t.stand(true, false);
-      t.pulls(least);
-      const from = t.way;
-      for (let ms = 0; ms < (GOES.after + GOES.runs / 2) * speedFactor.fast; ms += 8) t.step(8);
-      return t.way - from;
-    });
-    expect(far!).toBeGreaterThan(2.4 * near!);
+  it.each(["normal", "fast"] as const)("has his wreck's way behind it by the time what he paid rolls in, at %s", (speed) => {
+    const within = GOES.after * speedFactor[speed];
+    const t = new Travel();
+    t.load(5);
+    for (let i = 0; i < 30; i++) t.step(16);
+    const from = t.way;
+    t.stand(true, false);
+    t.pulls(900, within);
+    for (let ms = 0; ms < within; ms += 16) t.step(16);
+    expect(t.way - from).toBeGreaterThan(890);
   });
 });
 

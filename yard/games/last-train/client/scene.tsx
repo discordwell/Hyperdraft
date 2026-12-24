@@ -35,7 +35,7 @@ import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, overCards, shedLay } from "./near.ts";
-import { staysFor } from "./going.ts";
+import { GOES, staysFor } from "./going.ts";
 import { offerUnder } from "./offer.ts";
 import { outOver } from "./outs.tsx";
 import { workOver } from "./shed.tsx";
@@ -107,6 +107,8 @@ export type Running = {
   readonly built?: 1;
   /** She stands: the train slows to a halt on this page, and gathers way again on the next. */
   readonly stands?: 1;
+  /** What a fight paid rolls in here so many ms after the page has come, by the player's speed; absent where nothing does, and at Instant. */
+  readonly pays?: number;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
   readonly aboard?: string;
   /** How large the land is drawn against its pictures, where that is not the train's own size (rail/land.ts). */
@@ -320,12 +322,13 @@ export function landScene(m: Model, box: DesignBox, under: number, stands = true
   const land: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
   const raised = (land.raised ?? 0) + up;
   const fell = fallenOn(m, box);
+  const pays = GOES.after * speedFactor[m.shell.settings.speed];
   return {
     ...land,
     bandTop: null,
     ...(raised > 0 ? { raised } : {}),
     figures: [...land.figures.map(({ value: _dim, ...f }) => ({ ...f, feet: { x: f.feet.x, y: f.feet.y - up } })), ...(fell === null ? [] : [fell])],
-    scenery: { ...land.scenery, rail, ...(stands ? { stands: 1 } : {}) },
+    scenery: { ...land.scenery, rail, ...(stands ? { stands: 1 } : {}), ...(stands && pays > 0 ? { pays } : {}) },
   };
 }
 
