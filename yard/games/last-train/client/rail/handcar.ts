@@ -10,8 +10,8 @@ import { DEPTH } from "./land.ts";
 import type { Going, Standing } from "./parts.ts";
 import { TROLLEY_DECK, TROLLEY_GOES } from "./ride.ts";
 
-/** Px of the stage: how thick the deck is, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
-const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
+/** Px of the stage: how thick the deck is, how far its top lies behind his soles, whose painting ends a little over his feet's row, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
+const DECK = { thick: 6, under: 3, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
 /** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
@@ -59,9 +59,9 @@ class Handcar {
     this.lamp = part("lamp", this.deck);
     this.plank = part("plank", this.deck);
     this.lamp.scale.set(0.25);
-    this.lamp.position.set(DECK.lamp - this.long / 2, -9);
+    this.lamp.position.set(DECK.lamp - this.long / 2, -9 - DECK.under);
     this.plank.setSize(this.long, DECK.thick);
-    this.plank.position.set(0, DECK.thick / 2);
+    this.plank.position.set(0, DECK.thick / 2 - DECK.under);
     this.wheels = [-1, 1].map((side) => ({ side, rim: part("flange", this.root), mark: part("silver", this.root) }));
     for (const { side, rim, mark } of this.wheels) {
       for (const s of [rim, mark]) {
