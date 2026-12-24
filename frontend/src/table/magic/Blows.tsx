@@ -8,14 +8,18 @@ import { exiledOf, goesAway, takesIn } from './away';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast, useFallen } from './clock';
 import { DRAWS, reach } from './reach';
+import { climbs, great, useRise } from './rises';
 import { flares, gives, jolts, stepsBack, weigh } from './felt';
 import { RIP } from './rip';
 import { blinks, doesOf, goes, strikeOf, type Hit, type Mark } from './strikes';
 import { frameOf } from './mana';
-import type { MagicBoard } from './shape';
+import type { Card, MagicBoard } from './shape';
 
 const STAYS = 520; // ms a mark stays
 const COMES = 360; // ms until who has left stands again
+/** ms until one that nobody laid down by hand touches the table; one that may end the match is seen above it first, and lies there a moment before anything else is done. */
+const touches = (card: Card | undefined): number => (great(card) ? 480 : 250);
+export const standsIn = (card: Card | undefined): number => touches(card) + (great(card) ? 340 : 120);
 const NAVY = '#14243c', CREAM = '#fff6e2', RED = '#d5302c', GOLD = '#f2b632', TEAL = '#1fa3b4', GREEN = '#3c9a5a', VIOLET = '#6a4bb0';
 
 const after = (ms: number) => ({ '--after': `${ms}ms` }) as CSSProperties;
@@ -280,13 +284,16 @@ export function Blows() {
     for (const id of there) { // what a hand played the frame lays down (`t-lands`); what comes by itself, or was a spell until now, is put there here
       const thing = el(`thing:${id}`), spell = before.stack.has(id);
       if (before.there.has(id) || before.lands.has(id) || (id === step?.source && !spell) || (thing && 'lands' in thing.dataset)) continue;
-      const body = thing?.querySelector<HTMLElement>('.mx-unit-in'), down = 250 + nth++ * 110;
+      const body = thing?.querySelector<HTMLElement>('.mx-unit-in'), big = great(card(id)), down = touches(card(id)) + nth++ * 110;
       if (!thing || !body) continue;
-      if (spell) say('down', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: heavyOf(card(id)) * 7 - 3 });
+      if (big) say('arrives', { after: down / 1000, pan: pan(lay(id)?.x ?? 0) * 0.5 });
+      else if (spell) say('down', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: heavyOf(card(id)) * 7 - 3 });
       else say('laid', { touch: id, after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: -1 });
       if (still()) continue;
-      body.animate([{ transform: 'translateY(-22px) scale(1.16) rotate(-3deg)' }, { transform: 'translateY(-22px) scale(1.16) rotate(-3deg)', offset: (down - 70) / (down + 190), easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'scale(1.04, .94)', offset: down / (down + 190) }, { transform: 'scale(.99, 1.02)', offset: (down + 90) / (down + 190) }, { transform: 'none' }], { duration: down + 190, composite: 'add' });
-      setTimeout(() => stirs(id, spell ? heavyOf(card(id)) : Number(card(id)?.power ?? 1) / 8), down); // by then the row has moved up for it
+      const high = big ? `translateY(${board.you.creatures.includes(id) ? -84 : 60}px) scale(1.75) rotate(-4deg)` : 'translateY(-22px) scale(1.16) rotate(-3deg)', falls = big ? 130 : 70;
+      if (big) thing.animate([{ zIndex: 31 }, { zIndex: 31 }], { duration: down + 190 });
+      body.animate([{ transform: high }, { transform: high, offset: (down - falls) / (down + 190), easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: big ? 'scale(1.1, .88)' : 'scale(1.04, .94)', offset: down / (down + 190) }, { transform: 'scale(.99, 1.02)', offset: (down + 90) / (down + 190) }, { transform: 'none' }], { duration: down + 190, composite: 'add' });
+      setTimeout(() => stirs(id, big ? 1.8 : spell ? heavyOf(card(id)) : Number(card(id)?.power ?? 1) / 8), down); // by then the row has moved up for it
     }
     nth = 0;
     for (const id of lands) if (!before.lands.has(id) && !before.there.has(id)) say('pane', { touch: id, after: 0.24 + nth++ * 0.09, pan: pan(lay(id)?.x ?? 0) });
@@ -297,6 +304,24 @@ export function Blows() {
     // One board, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board]);
+
+  // What lifts a whole row runs along it from whoever does it: each gets up as it is reached, and has its new numbers then.
+  const rise = useRise();
+  useLayoutEffect(() => {
+    if (!rise?.row.length) return;
+    if (still()) return say('grow', { gain: -2 });
+    const k = Math.min(1, rise.much / 6);
+    rise.row.forEach(({ id, late }, i) => {
+      const at = lay(id), body = el(`thing:${id}`)?.querySelector<HTMLElement>('.mx-unit-in');
+      say('climb', { after: late / 1000, pitch: climbs(i, rise.row.length), pan: at ? pan(at.x) : 0, gain: k * 5 - 5 + (i / rise.row.length) * 2 });
+      if (!at) return;
+      body?.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-6 - 10 * k}px) scale(${1.05 + 0.09 * k}) rotate(${i % 2 ? 2 : -2}deg)`, offset: 0.36, easing: 'cubic-bezier(.6,0,.9,.6)' }, { transform: 'scale(1.03, .96)', offset: 0.78 }, { transform: 'none' }], { duration: 340, delay: late, composite: 'add' });
+      body?.querySelector<HTMLElement>('.mx-pt')?.animate([{ scale: '1' }, { scale: String(1.2 + 0.25 * k), offset: 0.3 }, { scale: '1' }], { duration: 340, delay: late, easing: 'ease-out' });
+      bits.current?.add(burst(scrap, { x: at.x, y: at.y + at.h * 0.3, dx: 0, dy: -1, wide: 1.2, n: 4 + 6 * k, speed: 260 + 220 * k, colours: ['#f2b632', '#fff6e2', '#3c9a5a'], after: late, size: 0.7 }));
+    });
+    // One rise, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rise?.key]);
 
   // The match is over: what the loser had falls off the table (`data-lost` in magic.css), and the shutters come down over their window.
   const { over } = table, ended = useRef(over !== null);

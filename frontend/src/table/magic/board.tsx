@@ -14,12 +14,13 @@ import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Que
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
-import { Blows } from './Blows';
+import { Blows, standsIn } from './Blows';
 import { InAir, clockOf, metIn, useAir, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
 import { useGift } from './gift';
 import type { Point } from '../kit/drift';
+import { Rises, useRises } from './rises';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, useStepsAside, type Going } from './held';
 import { covers, keeps } from './kept';
 import { Known, knownBy } from './known';
@@ -95,7 +96,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   const crosses = crossesTo(fate);
   const hurt = ((preview?.board as MagicBoard | undefined)?.cards[id]?.damage ?? 0) - (card?.damage ?? 0);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
-  const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art);
+  const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art), rises = useRises(id), is = rises?.was ?? card, late = rises?.late; // one of a row that rises has its new numbers as it is reached
   const fresh = waits(ghost && preview ? (preview.board as MagicBoard) : board, id);
   const more = (now: number | undefined, printed: number | undefined) => (now === undefined || printed === undefined || now === printed ? undefined : now > printed ? 'up' : 'down');
   const counters = card?.counters?.['+1/+1'], pays = !ghost && spent(board, preview?.board as MagicBoard | undefined, id);
@@ -109,10 +110,10 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       <span ref={body} className="mx-unit-in">
         <Painting art={art} width={250} focus="50% 28%" />
         <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
-        <Signs card={card} waits={fresh} />
+        <Signs card={is} waits={fresh} />
         {(card?.power !== undefined || (ghost && has(card, 'Creature'))) && (
           <span className="mx-pt">
-            <span data-way={more(card?.power, p)}>{ghost ? card?.power ?? '?' : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card?.toughness, t)}>{ghost ? card?.toughness ?? '?' : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
+            <span data-way={more(is?.power, p)}>{ghost ? card?.power ?? '?' : <Stat of={`${id}.power`} label="Power" floats={false} late={late} />}</span><i>/</i><span data-way={more(is?.toughness, t)}>{ghost ? card?.toughness ?? '?' : <Stat of={`${id}.toughness`} label="Toughness" floats={false} late={late} />}</span>
           </span>
         )}
         {!!counters && <span className="mx-counters" data-say={countersSay(card!)}><Stat of={`${id}.counters.+1/+1`} /></span>}
@@ -643,7 +644,7 @@ function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null
 }
 
 /** The board of a match, in `dress`. */
-export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><InAir><Felt {...props} /></InAir></Worn.Provider>;
+export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><InAir><Rises lands={standsIn}><Felt {...props} /></Rises></InAir></Worn.Provider>;
 
 /** Until a blow is felt the table stands as it did before it. */
 function Felt({ board, table }: BoardProps<MagicBoard>) {
