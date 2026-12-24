@@ -917,6 +917,8 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
     if (!c.do.some((d) => (d.per === undefined ? wornAct(d.act, d.n, share) : share) > 0)) continue;
+    // Nobody has a turn left to lose (a lap, and then the ride): it takes no price for it a second time.
+    if (c.spend !== undefined && on !== "hit" && c.do.every((d) => d.act === "flinch") && es.enc.enemies.every((e) => e.hp <= 0 || e.intent === null || e.intent.hesitate)) continue;
     const spent = priceNow(es, s, by, c);
     if (spent === null) continue;
     const ops: Op[] = [];
@@ -1165,6 +1167,11 @@ function doneWords(c: Clause, does: boolean): string {
     // What the bar has just been turned into is counted as it lies there: "turn the bar into grinds, each adding 1 to the multiplier".
     if (flat?.act === "become" && d.act === "mult" && d.per === COUNT_OF[flat.kind!]) {
       said.push(`${said.pop()}, each adding ${figure(d.n)} to the multiplier`);
+      continue;
+    }
+    // Two things said of the same cards: "is multiplied too, and each of them adds 1 to the multiplier".
+    if (flat?.act === "plainTimes" && d.act === "plainAdds") {
+      said.push(`${said.pop()}, and ${doWords(d, c)}`);
       continue;
     }
     const alone: Do = one ? { act: d.act, n: d.n, ...(d.kind === undefined ? {} : { kind: d.kind }) } : d;
