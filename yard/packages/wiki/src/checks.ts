@@ -25,6 +25,7 @@ import type { LeftOut } from "./left-out.ts";
 import { nameSpotter } from "./left-out.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
+import type { Was } from "./own.ts";
 import { placed } from "./own.ts";
 import { openText } from "./plan/page.ts";
 import type { RuleBook } from "./rules.ts";
@@ -511,6 +512,18 @@ export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): 
     return spotters.flatMap(([n, re]) => (re.test(open) ? [`${path} names ${n}`] : []));
   });
   return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere, but behind a press on the page a run is planned from`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
+}
+
+/** The old names the search answers (own.ts `Was`): each is of a thing the game has, and of no other thing by its name of today. */
+export function checkWas(model: Model, was: Was): CheckResult {
+  const today = { cards: model.cards.map((c) => c.def), relics: model.relics.map((r) => r.def), terms: model.terms };
+  const names = new Set([...Object.values(today).flat(), ...model.enemies.map((e) => e.def)].map((x) => x.name.toLowerCase()));
+  const olds = (["cards", "relics", "terms"] as const).flatMap((kind) => Object.entries(was[kind] ?? {}).map(([id, old]) => ({ kind, id, old })));
+  const details = olds.flatMap(({ kind, id, old }) => [
+    ...(today[kind].some((x) => x.id === id) ? [] : [`${old} was the name of ${id}, which is none of the ${kind}`]),
+    ...(names.has(old.toLowerCase()) ? [`${old}, the old name of ${id}, is the name of something today`] : []),
+  ]);
+  return { id: "was", title: "Every old name the search finds is of a thing the game has, and of nothing else today", ok: details.length === 0, summary: `${olds.length} old names`, details };
 }
 
 /** An address's part with its %-escapes read; as it stands where they are none a browser could read. */

@@ -8,7 +8,7 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ACT_THREE_PIECES, foeId } from "../content/act3/index.ts";
 import { ACT_TWO_PIECES, foeId as officeId } from "../content/act2/index.ts";
-import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
+import { HARD_PUSH, hardBlowOf, hardPushOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
@@ -79,7 +79,7 @@ describe("the push on Hard", () => {
   it("is harder in each fight of Acts 2 and 3 but the front gate's, on whatever pushes at all", () => {
     for (const p of [...ACT_ONE_PIECES, ...LATER].filter((x) => x.kind !== "probe")) {
       const { act } = game.content.cases[pieceCaseId(p)]!;
-      const more = p.oneHand !== undefined || caseDataOf(game, pieceCaseId(p)).gate !== undefined ? 0 : HARD_PUSH[act - 1]!;
+      const more = p.oneHand !== undefined || caseDataOf(game, pieceCaseId(p)).gate !== undefined ? 0 : (hardPushOf(p).push ?? HARD_PUSH[act - 1]!);
       expect(pushes(p.key, "hard"), p.key).toEqual(pushes(p.key, "regular").map((n) => (n === 0 ? 0 : n + more)));
     }
   });
@@ -97,7 +97,7 @@ describe("the blows on Hard", () => {
   const LATE = LATER.filter((p) => p.oneHand === undefined);
   const blowOf = (key: string) => hardBlowOf(ACT_TWO_PIECES.some((p) => p.key === key) ? 2 : 3, LATER.find((p) => p.key === key)!);
 
-  it("are the same on turn one, and from turn two on the room's more, shared out over a move's hits; at the front gate the Doorman's alone", () => {
+  it("are the same on turn one, and from turn two on the room's more, shared out over a move's hits, or whole on one that lands none yet; at the front gate the Doorman's alone", () => {
     let harder = 0;
     for (const p of LATE) {
       const { blow = 0 } = blowOf(p.key);
@@ -108,7 +108,7 @@ describe("the blows on Hard", () => {
       for (const [i, x] of then.entries()) {
         if (x.hit === 0 || now[i]!.enemy !== x.enemy || now[i]!.times !== x.times) continue;
         harder++;
-        expect(now[i]!.hit - x.hit, `${p.key} ${x.enemy}`).toBe(Math.ceil(blow / x.times));
+        expect(now[i]!.hit - x.hit, `${p.key} ${x.enemy}`).toBe(Math.ceil(blow / Math.max(1, x.times)));
       }
     }
     expect(harder).toBeGreaterThan(LATE.length / 2);

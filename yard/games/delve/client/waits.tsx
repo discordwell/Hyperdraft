@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { figureAspect, look } from "./art.tsx";
-import { useLively, usePace } from "./lively.ts";
+import { useFilms, usePace } from "./lively.ts";
 import { FoeHead } from "./heads.tsx";
 import { INK } from "./skin.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
@@ -63,7 +63,7 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
  * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`on`) on the bar
  * itself, as the boss's body ends at the plate's top and his signs stand under the bar.
  */
-export function AtNotch(props: { /** Whose bar it is: it comes with his plate. */ readonly of: FigureId; readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
+export function AtNotch(props: { /** Whose bar it is: it comes with his plate. */ readonly of: FigureId; readonly kind: string; /** Drawn in place of the figure of its `kind`, so wide. */ readonly face?: { readonly node: ReactNode; readonly w: number }; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
   const { h, share } = props, on = props.on === true, there = useAlong(props.of);
   const me = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
@@ -84,16 +84,34 @@ export function AtNotch(props: { /** Whose bar it is: it comes with his plate. *
     return () => seen.disconnect();
   }, [share, on]);
   // On a light tab of his own, as a dark figure on the dark plate and the place's ground is not to be seen at this size.
-  const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = on ? 2 : 3, stem = on ? 0 : 11;
+  const art = look.figureArt(props.kind), w = props.face?.w ?? Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = on ? 2 : 3, stem = on ? 0 : 11;
   const [wide, tall] = [w + 2 * pad, h + 2 * pad];
   return (
     <span ref={me} {...(on ? {} : tip)} data-at-notch={props.kind} data-goes-with={props.of} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (on ? tall / 2 : tall + stem), width: wide, height: tall + stem, ...arrivedStyle(there), ...(at === null ? { visibility: "hidden" } : {}), zIndex: "var(--z-live)", ...(on ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: on ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
       {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [on ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
       {!on && <span style={{ position: "absolute", left: wide / 2 - 1.5, top: tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />}
       <span style={{ position: "absolute", inset: `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
-        <Art artKey={art} w={w} h={h} fit="contain" />
+        {props.face?.node ?? <Art artKey={art} w={w} h={h} fit="contain" />}
       </span>
     </span>
+  );
+}
+
+/**
+ * The ore The Geode grows by at the notches of its bar (2026-12-24, as asked: "seen on the bar as she passes it"): how much,
+ * at the last of them the Work as laid takes it past, and as the Work runs at each as its health falls past it, till it shuts.
+ */
+export function OreAtNotch(props: { readonly of: FigureId; readonly grows: { readonly n: number; readonly share: number; readonly live: boolean }; readonly h: number; readonly on?: boolean }) {
+  const { grows, h } = props, pace = usePace(), size = Math.round(h * 0.7), digits = Math.round(h * 0.62);
+  return (
+    <>
+      <style>{CALLED_CSS}</style>
+      <AtNotch
+        key={grows.live ? grows.n : "told"} of={props.of} kind="ore" share={grows.share} h={h} on={props.on === true} {...(grows.live && pace > 0 ? { breaks: pace } : {})}
+        words={{ title: `${grows.n} more ore`, line: "Each notch of its health it comes past puts one more ore in it, from the next time it shuts." }}
+        face={{ w: size + digits * 1.3, node: <span className="num" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: h, fontSize: digits, fontWeight: 700, color: INK.coal }}>+{grows.n}<Glyph name="ore" size={size} /></span> }}
+      />
+    </>
   );
 }
 
@@ -137,8 +155,8 @@ export function WaitMark(props: { readonly at: AtBoss | AtNext; readonly h: numb
   const boss = "boss" in props.at;
   const words = "boss" in props.at ? waitWords(props.at) : nextWords(props.at.who);
   const tip = useTip(words, { focusable: false });
-  const { who } = props.at, where = "boss" in props.at ? props.at.boss : "next", now = `${who.name}:${who.hp}`, lively = useLively();
-  const [is] = useState(() => props.comes === true && lively && shown.get(where) !== now);
+  const { who } = props.at, where = "boss" in props.at ? props.at.boss : "next", now = `${who.name}:${who.hp}`, films = useFilms();
+  const [is] = useState(() => props.comes === true && films && shown.get(where) !== now);
   useEffect(() => {
     if (props.comes === true) shown.set(where, now);
   }, [where, now, props.comes]);
@@ -169,8 +187,8 @@ export type Growing = {
 const RUNS = { at: 1.3, long: 3, counts: 2.4, steps: 8 } as const;
 
 export function useGrowing(grew: AtBoss["grew"], who: ArrivalView): Growing {
-  const lively = useLively();
-  const [step, setStep] = useState(() => (lively && grew !== undefined ? 0 : RUNS.steps));
+  const films = useFilms();
+  const [step, setStep] = useState(() => (films && grew !== undefined ? 0 : RUNS.steps));
   useEffect(() => {
     if (step >= RUNS.steps) return;
     const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
@@ -190,19 +208,19 @@ const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:s
 /** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head (not where he is `bare`). */
 export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly bare?: true; readonly children: ReactNode }) {
   const { g, h } = props;
-  const lively = useLively();
+  const [films] = useState(useFilms());
   const art = g.runs === null ? null : look.figureArt(g.runs);
   return (
     <span data-wait-grows={g.runs !== null ? "comes" : g.gained !== null ? "grown" : undefined} style={{ position: "relative", display: "inline-flex" }}>
       <style>{COMES_CSS + GROWS_CSS}</style>
-      <span style={{ display: "inline-flex", opacity: g.who === null ? 0 : 1, ...(g.gained !== null && lively ? { animation: "delve-wait-grows calc(var(--t-slow) * 1.2)" } : {}) }}>{props.children}</span>
+      <span style={{ display: "inline-flex", opacity: g.who === null ? 0 : 1, ...(g.gained !== null && films ? { animation: "delve-wait-grows calc(var(--t-slow) * 1.2)" } : {}) }}>{props.children}</span>
       {art !== null && (
         <span style={{ position: "absolute", left: 0, bottom: 0, zIndex: 1, animation: `delve-wait-comes calc(var(--t-slow) * ${RUNS.long}) calc(var(--t-slow) * ${RUNS.at}) linear backwards` }}>
           <Art artKey={art} w={Math.round(Math.min(h * 1.15, h * figureAspect(art)))} h={h} fit="contain" />
         </span>
       )}
       {g.gained !== null && props.bare !== true && (
-        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
+        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(films ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
           <Glyph name="health" size={11} />
           {`+${g.gained.hp}`}
           {g.gained.rise > 0 && (
@@ -217,9 +235,12 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
   );
 }
 
-/** How he grew, in words, for the tooltip: nothing where he did not. */
-export const grewWords = (grew: AtBoss["grew"], who: ArrivalView, boss: string): string =>
-  grew === undefined || grew.was === null ? "" : `What your last Work woke made the ${who.name} waiting with ${boss} heavier: ${who.hp} health, not ${grew.was.hp}${who.rise > grew.was.rise ? `, and each hit ${who.rise} harder${grew.was.rise > 0 ? `, not ${grew.was.rise}` : ""}` : ""}.`;
+/** What the fight's last Work had already added to him, as a sentence behind another: nothing where it added none. */
+export function grewWords(grew: AtBoss["grew"], who: ArrivalView): string {
+  if (grew === undefined || grew.was === null) return "";
+  const rise = who.rise - grew.was.rise;
+  return ` What your last Work woke had already given it ${who.hp - grew.was.hp} health${rise > 0 ? ` and ${rise} to each hit` : ""}.`;
+}
 
 /** On the page after a fight: the boss's head, and he who waits with him. */
 export function WaitsAhead(props: { readonly at: AtBoss; readonly h: number }) {

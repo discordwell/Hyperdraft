@@ -4,8 +4,8 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
-import type { Asks, Settable } from "../src/ui/card/Card.tsx";
-import { Card, levelOf, shareFace, standsTall } from "../src/ui/card/Card.tsx";
+import type { Settable } from "../src/ui/card/Card.tsx";
+import { Card, shareFace, standsTall } from "../src/ui/card/Card.tsx";
 import { wordsOf } from "../src/ui/card/faces.ts";
 import { render, testStore } from "./helpers.ts";
 
@@ -67,11 +67,10 @@ const words = (lines: readonly number[], opens = true): Settable => ({
   opens,
   at: (px, n) => ({ px, first: px * 1.2, broken: false, tall: 1.1 * px * ((opens ? 1.5 : 0) + lines.slice(0, n).reduce((a, b) => a + b, 0)) }),
 });
-const alone = () => 0;
 
 describe("the height of a face of words", () => {
   // A hand's card at 1728 by 934: 159 by 204, 158 px of them under its name.
-  const share = (w: Settable, short?: "first" | "sentences", room = 158, h = 204) => shareFace(w, h, room, 90, 15.5, short, alone);
+  const share = (w: Settable, short?: "first" | "sentences", room = 158, h = 204) => shareFace(w, h, room, 90, 15.5, short);
 
   it("is the picture's as far as the words leave it, and the words' as large as they stand in what is left", () => {
     const few = share(words([1])), many = share(words([1, 2, 1]));
@@ -101,21 +100,5 @@ describe("the height of a face of words", () => {
     const w = words([3, 4], false);
     expect(share(w, "first")).toMatchObject({ lines: 0, high: 154 });
     expect(share(w, "sentences")).toMatchObject({ lines: 1 });
-  });
-});
-
-describe("the cards of one row", () => {
-  it("say what they do on one level, set by the longest of them and no lower than the pictures reach", () => {
-    const asks = (need: number): Asks => ({ need, room: 154, most: 90 });
-    expect(levelOf([asks(30), asks(40)])).toBe(64);
-    expect(levelOf([asks(30), asks(100)])).toBe(100);
-    const short = (level: number) => shareFace(words([1]), 204, 158, 90, 15.5, undefined, () => level);
-    expect([short(64).high, short(100).high]).toEqual([90, 54]);
-  });
-
-  it("a card too long to keep a picture sets no level", () => {
-    const told: (Asks | null)[] = [];
-    shareFace(words([3, 3, 3]), 204, 158, 90, 15.5, undefined, (own) => (told.push(own), 0));
-    expect(told).toEqual([null]);
   });
 });

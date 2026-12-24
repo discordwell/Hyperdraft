@@ -80,10 +80,17 @@ const DRAWN: Readonly<Record<string, Draw>> = {
   feltboots: (m, b) => {
     for (const [x, y, z] of [[8, 0, 6], [0, 0, 0]] as const) m.joint(x, y, z, () => boot(b, I.mist, I.scarf, I.mist, "weave"));
   },
-  hobnails: (m, b) => {
-    boot(b, I.hair, I.wood, I.iron, "hide");
-    for (let i = 0; i < 4; i++) b(I.rime, -6 + i * 4, -2, 0, 2, 2, 6, "steel");
-    for (const y of [7, 10]) b(I.ash, 0, y, -1, 5, 1, 1);
+  hobnails: (_, b) => {
+    for (const x of [8, 14]) { b(I.amber, x, -5, 4, 2, 6, 2, "steel"); b(I.amber, x - 3, -6, 4, 5, 2, 2, "steel"); }
+    b(I.eye, 5, 1, 1, 14, 9, 8, "leaf");
+    b(I.eye, 3, 5, 1, 8, 11, 7, "leaf");
+    b(I.eye, 2, 14, 2, 7, 7, 5, "leaf");
+    b(I.amber, -2, 16, 3, 4, 3, 3, "steel");
+    b(I.scarf, 0, 10, 2, 3, 5, 3, "weave");
+    for (const [x, h] of [[1, 3], [4, 5], [7, 3]] as const) b(I.scarf, x, 21, 3, 3, h, 3, "weave", 1);
+    b(I.soot, 3, 17, 1, 2, 2, 1, "steel");
+    for (const [x, y, w, h] of [[17, 7, 4, 13], [20, 11, 4, 13], [24, 9, 3, 12], [27, 5, 2, 9]] as const) b(I.pine, x, y, 3, w, h, 4, "leaf", x % 2);
+    b(I.ash, 9, 3, 0, 8, 5, 1, "leaf");
   },
   crock: (_, b) => {
     round(b, I.mist, 8, 0, 8, 7, 3, "bed");
@@ -112,14 +119,13 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     round(b, I.rootsMetal, 10, 8, 10, 5, 2);
     b(I.paper, 8, 2, 1, 4, 9, 17, "steel");
   },
-  saltpouch: (_, b) => {
-    b(I.hair, 0, 0, 0, 13, 8, 9, "hide");
-    b(I.hair, 1, 8, 1, 11, 3, 7, "hide");
-    b(I.scarf, 1, 8, 0, 11, 2, 1, "weave");
-    b(I.scarf, 8, 4, -1, 1, 5, 1, "weave");
-    b(I.eye, 1, 11, 1, 11, 2, 7);
-    b(I.eye, 3, 13, 2, 7, 3, 5);
-    for (const [x, z] of [[-4, 0], [-2, -3], [3, -5], [8, -4]] as const) b(I.eye, x, 0, z, 2, 2, 2);
+  saltpouch: (m, b) => {
+    lean(m, 11, 10, -12, () => { b(I.paper, -7, 0, 3, 14, 18, 2, "steel"); b(I.azure, -5, 7, 2.4, 10, 9, 1, "steel"); b(I.gold, -2, 9, 2, 4, 5, 1, "steel"); });
+    b(I.trouser, 0, 3, 0, 22, 13, 7, "weave", 2);
+    b(I.trouser, 2, 0, 0, 18, 3, 7, "weave", 2);
+    b(I.azure, -1, 13, -1, 24, 3, 9, "weave");
+    for (let i = 0; i < 5; i++) b(I.ash, 3 + i * 3.6, 2, -1, 2, 1, 1);
+    for (let i = 0; i < 3; i++) for (const x of [1, 20]) b(I.ash, x, 4 + i * 3, -1, 1, 2, 1);
   },
   wedgebag: (m, b) => {
     bag(b, I.folk, I.scarf);
@@ -188,12 +194,11 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     for (let i = 0; i < 5; i++) b(I.rime, 5 + i, 9 + i, 7, 2, 2, 1);
     b(I.rime, 11, 8, 7, 2, 2, 1);
   },
-  coldchisel: (m, b) => lean(m, 0, 0, 38, () => {
-    b(I.rime, -2, 0, 0, 9, 2, 3, "steel");
-    b(I.slate, -1, 2, 0, 7, 3, 3, "steel");
-    b(I.slateDeep, 0, 5, -1, 5, 15, 5, "steel");
-    b(I.iron, -1, 20, -2, 7, 3, 7, "steel");
-  }),
+  coldchisel: (m, b) => {
+    for (const z of [10, 0]) { b(I.wood, 0, 0, z, 30, 4, 4.6, "grain", z ? -1 : 0); for (const x of [2, 26]) b(I.coal, x, 4, z + 1.6, 1, .4, 1); }
+    b(I.coal, 0, 0, 4.8, 30, 2, 5);
+    lean(m, 3, 4, 34, () => { b(I.crown, 0, 0, 4.6, 29, 3.6, 5.2, "grain", 1); for (const z of [5.4, 8]) b(I.rime, 26, -4, z, 1.4, 4, 1.4, "steel", 1); });
+  },
   ropebell: (m, b) => {
     bell(b, I.brass, I.iron);
     b(I.beard, -1, 14, 6, 2, 8, 2, "weave");
@@ -277,20 +282,14 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     b(I.iron, 7, -8, -2, 6, 1, 2, "steel");
   },
   plumb: (_, b) => {
-    b(I.wood, 0, 0, 0, 3, 18, 3, "grain");
-    for (let j = 5; j < 14; j += 3) b(I.scarf, -1, j, -1, 5, 2, 5, "weave");
-    b(I.scarf, 2, 12, 0, 12, 1, 1, "weave");
-    b(I.scarf, 13, 6, 0, 1, 7, 1, "weave");
-    b(I.stone, 11, 2, 0, 5, 5, 4);
-    b(I.iron, 12, 0, 0, 3, 2, 3);
+    for (const [i, ink] of [I.slate, I.stone, I.crown].entries()) { b(ink, i * 9, 0, 0, 9.6, 5 + i * 6, 12, "rock"); b(ink, i * 9, 5 + i * 6, -.6, 9.6, 1.6, 12.6, "rock", 2); }
   },
-  masonplumb: (_, b) => {
-    // The frame a mason stands on a course: level when the bob hangs at the middle of the bar.
-    for (let i = 0; i < 10; i++) for (const x of [i, 20 - i]) b(I.wood, x, 2 * i, 1, 3, 2, 3, "grain");
-    b(I.oak, 3, 6, 1, 17, 3, 3, "grain");
-    b(I.paper, 11, 7, 0, 1, 12, 1);
-    b(I.brass, 9, 3, -1, 5, 4, 3, "steel");
-    b(I.brass, 10, 1, -1, 3, 2, 3, "steel");
+  masonplumb: (m, b) => {
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) b((i + j) % 2 ? I.stone : I.slateLight, 6 + i * 9 - (j % 2) * 2, j * 6, 8, 8.6, 5.6, 7, "rock");
+    lean(m, 0, 0, -16, () => {
+      for (const x of [0, 10]) b(I.crown, x, 0, 2, 2.6, 31, 3, "grain", 1);
+      for (let i = 0; i < 5; i++) b(I.crown, 1, 3 + i * 5.6, 2.4, 10, 2.2, 2, "grain", 0);
+    });
   },
   mossy: (_, b) => {
     for (const [i, w] of [18, 13, 8].entries()) {
@@ -322,14 +321,17 @@ const DRAWN: Readonly<Record<string, Draw>> = {
       }
     }
   },
-  crook: (m, b) => lean(m, 0, 0, -14, () => {
-    b(I.wood, 0, 0, 0, 3, 22, 3, "grain");
-    b(I.ash, -1, 21, 0, 3, 4, 3, "grain");
-    b(I.ash, -7, 24, 0, 8, 3, 3, "grain");
-    b(I.ash, -9, 18, 0, 3, 7, 3, "grain");
-    b(I.ash, -7, 16, 0, 3, 3, 3, "grain");
-    b(I.scarf, -1, 14, -1, 5, 3, 5, "weave");
-  }),
+  crook: (_, b) => {
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      const x = i * 9 - (j % 2) * 4, a = Math.max(0, x), z = Math.min(26, x + 8.6);
+      if (z > a) b((i + j) % 2 ? I.stone : I.slateLight, a, j * 6, 0, z - a, 5.6, 9, "rock");
+      if (j % 2 && i === 2) b(I.slateLight, 23, 6, 0, 3, 5.6, 9, "rock");
+    }
+    b(I.scarf, 11, -.4, -1, 4, 18.6, 11, "weave", 1);
+    b(I.scarf, -.6, 7, -1.2, 27.4, 3.4, 11.4, "weave");
+    for (const x of [5, 14]) b(I.scarf, x, 18.4, 2, 7, 6, 4, "weave", 1);
+    b(I.scarf, 11.4, 18.4, 1.4, 3.4, 4, 5, "weave", -1);
+  },
   everlit: (_, b) => {
     for (const [x, w] of [[-3, 5], [13, 5]] as const) b(I.granite, x, 0, -1, w, 7, 11, "bed");
     b(I.granite, -1, 0, 0, 17, 3, 9, "bed");
@@ -361,14 +363,12 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     b(I.key, 5, 1, -1, 2, 8, 1);
     for (const [x, y] of [[7, 4], [8, 5], [9, 6], [9, 7], [8, 3], [9, 2], [9, 1]] as const) b(I.key, x, y, -1, 2, 1, 1);
   },
-  dovetail: (_, b) => {
-    b(I.wood, 0, 0, 0, 22, 11, 5, "grain");
-    b(I.oak, 0, 11, -2, 22, 5, 8, "grain");
-    for (let i = 0; i < 9; i++) {
-      const w = 7 - Math.floor(i / 2);
-      b(I.soot, 11 - w - 1, 2 + i, -1, 2 * w + 2, 1, 1, "rock", -6);
-      b(I.gold, 11 - w, 2 + i, -2, 2 * w, 1, 2);
-    }
+  dovetail: (m, b) => {
+    b(I.slate, 0, 0, 0, 24, 7, 12, "rock");
+    b(I.eye, 1, 7, .6, 21, 3, 11, "hide", 1); for (const [x, h] of [[3, 3], [9, 5], [16, 2]] as const) b(I.eye, x, 7 - h, -1, 3, h, 1, "hide", 1);
+    b(I.stone, 3, 10, 1, 16, 6, 10, "rock", 1);
+    b(I.eye, 4, 16, 1.6, 13, 3, 9, "hide", 1); for (const [x, h] of [[6, 4], [12, 2]] as const) b(I.eye, x, 16 - h, 0, 3, h, 1, "hide", 1);
+    lean(m, 9, 20, -58, () => { b(I.bluesilver, -5, 0, 2, 10, 9, 2, "steel", 1); b(I.bluesilver, -3, -3, 2, 6, 3, 2, "steel", 1); b(I.iron, -1.2, 9, 2, 2.4, 4, 2, "steel"); b(I.scarf, -2, 12, 1.4, 4, 9, 3.4, "grain"); });
   },
   box: (_, b) => {
     b(I.wood, 0, 0, 0, 20, 8, 9, "grain");
@@ -418,15 +418,15 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     b(I.scarf, 12, 7, 0, 11, 2, 10, "bed");
     b(I.lamp, 15, 2, 0, 4, 3, 1, "glass");
   },
-  bellows: (_, b) => {
-    b(I.wood, 0, 0, 0, 14, 2, 10, "grain");
-    for (let i = 0; i < 4; i++) b(i % 2 ? I.dress : I.hair, i % 2, 2 + 2 * i, i % 2, 13 - i % 2, 2, 9 - i % 2, "hide");
-    b(I.wood, 0, 10, 0, 14, 2, 10, "grain");
-    b(I.brass, -6, 4, 3, 6, 3, 3, "steel");
-    b(I.amber, -9, 4, 3, 3, 3, 3, "glass");
-    b(I.oak, 14, 10, 3, 4, 2, 3, "grain");
-    for (let i = 0; i < 6; i++) b(i % 2 ? I.iron : I.slateDeep, 16 - (i % 2 ? 0 : 1), 8 - 3 * i, 3, i % 2 ? 1 : 3, 3, 2, "steel");
-  },
+  bellows: (m, b) => lean(m, 0, 0, 20, () => {
+    b(I.wood, -2, -16, 3, 4, 26, 4, "grain");
+    b(I.scarf, -2.6, -16, 2.4, 5.2, 6, 5.2, "weave");
+    b(I.iron, -3.4, 4, 1.6, 6.8, 7, 6.8, "steel");
+    for (const way of [-1, 1]) {
+      b(I.slateLight, way < 0 ? -14 : 6, 1, 0, 8, 13, 10, "steel", 1);
+      b(I.crown, way < 0 ? -6.4 : 3.2, 2, .6, 3.2, 11, 8.8, "steel", 1);
+    }
+  }),
   doublehook: (_, b) => {
     for (const x of [7, 13]) b(I.brass, x, 19, 0, 2, 6, 3, "steel");
     for (const y of [18, 24]) b(I.brass, 8, y, 0, 6, 2, 3, "steel");
