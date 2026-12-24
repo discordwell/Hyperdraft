@@ -195,6 +195,18 @@ describe("an act's boss goes", () => {
     expect(turns).toBeLessThan(1500);
   });
 
+  it("under what he says, where he goes with his line still over him: it stands long enough to be read, until the page turns", async () => {
+    for (const [key, line] of [["a1_queen", "I'm broke."], ["a2_furnace", "Well done."]] as const) {
+      const f = fought(key, { foeHp: 3 });
+      f.press("play:");
+      await f.until(() => f.model().saying !== undefined);
+      expect(f.model().saying?.text).toBe(line);
+      const read = await f.until(() => f.model().saying === undefined || f.model().shown === null);
+      expect(f.model().shown, key).toBeNull();
+      expect(read, key).toBeGreaterThan(1300);
+    }
+  });
+
   // Regression (a film, 2026-12-23): the cars after the one that felled him went on firing, his crane stood whole on the
   // line until they were done, and his wreck slid through it.
   it("with all he pulled when a carriage fells him, and no carriage after it is waited for", async () => {
