@@ -1,14 +1,14 @@
 {
- "commit": "1abcc48ca7c22366a34727088a70d48ce7222b5d",
+ "commit": "e08b4435e5889311ac748c68adb333f733cba1c7",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T03:25:13Z",
+ "moved": "2026-12-24T04:02:59Z",
  "news": {
-  "said": "A room for every fight",
-  "at": "2026-12-24T01:19:23Z"
+  "said": "Trophies in one sentence",
+  "at": "2026-12-24T04:02:59Z"
  }
 }
