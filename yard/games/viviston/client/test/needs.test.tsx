@@ -23,7 +23,7 @@ vi.mock("../../../../packages/shell/src/art/small.ts", () => ({ hasSmall: () => 
 const script = vi.hoisted(() => { let lets = (): void => undefined; const here = new Promise<void>((done) => { lets = done; }); return { here, comes: () => lets() }; });
 vi.mock("../fights.tsx", async () => { await script.here; return {}; });
 /** A few KB each. */
-const LITTLE = /^(jib|seat)-/;
+const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
 const { awaits, needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
@@ -59,6 +59,12 @@ describe("the list of a page", () => {
       for (const name of [...names(needsFirst(obs)), ...names(needsFirst(fights(kinds)))]) if (copy(name) === null && !LITTLE.test(name)) wanting.add(name);
     }
     expect([...wanting]).toEqual([]);
+  });
+  // Regression (2026-12-24): one first chart in three waited for a whole sheet of the last act besides, for the ship that lies far off before the city.
+  it("is for every first chart on the first sheet, which is all it has to wait for", () => {
+    const elsewhere = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) for (const name of names(needsFirst(begun(seed)))) if (!LITTLE.test(name) && copy(name)?.[0] !== 0) elsewhere.add(name);
+    expect([...elsewhere]).toEqual([]);
   });
 });
 
