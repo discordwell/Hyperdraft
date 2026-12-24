@@ -387,7 +387,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           <CageBars size={{ w: l.cage.w, h: l.cage.h }} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} tight={b.tight} burst={b.burst} {...rodsOf(b.cage)} more={b.cage === null ? 0 : barsMore(b.cage, b.preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} attrs={{ "data-open-cage": String(b.inCage) }} />
         )}
       </div>
-      {chained !== null && !shutting && door !== "there" && (
+      {chained !== null && chained.goes !== true && !shutting && door !== "there" && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} theatre={b.theatre} beside={beside} bow={cageBow(b.tight, b.burst)} />
         </div>

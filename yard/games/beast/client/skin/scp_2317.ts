@@ -281,7 +281,10 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
   const moves = motionOf();
 
   function animate(time: number): void {
-    const it = now?.() ?? RESTS, m = moves(time, it);
+    // Gone back, it is nowhere: the stage keeps who leaves it a moment longer.
+    const it = now === null ? RESTS : now();
+    if (it === null) { all.visible = false; return; }
+    const m = moves(time, it);
     all.scale.setScalar(1 / (HIGH * WAY));
     all.position.set(0, -FOOT / WAY + it.deep / (HIGH * WAY), 0);
     all.visible = m.rise > -it.deep - 60;
