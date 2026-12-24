@@ -393,7 +393,7 @@ async function main(): Promise<void> {
   console.log(`${short}\n${told(done)}. The page is ${join(out, "EXAM.md")}, the numbers behind it ${join(out, "more.md")}`);
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename)
+if (import.meta.main)
   try {
     await main();
   } catch (e) {

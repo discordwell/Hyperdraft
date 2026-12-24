@@ -111,16 +111,17 @@ The pool is as large as its jobs.
 
 ## 5. What lies underneath
 
-**A game's story is worked out before its cards, its foes and its map, and they are made from it.** Then it is hidden. One fresh agent gets
-his message whole and the order in [`yard/tools/lead/under.md`](../../yard/tools/lead/under.md), and nothing else of ours. Five to ten minutes later there is a page:
-what is wanted in this world, who stands in the way, what he is doing about it, and why each thing is where it is. It is kept as `under.md` in the
-game's folder.
+**A game's story is worked out before its cards, its foes and its map, and they are made from it. Then it is hidden.** One fresh agent gets
+his message whole and the order in [`yard/tools/lead/under.md`](../../yard/tools/lead/under.md), and no other page of ours. Five to ten minutes later there is
+a page: what is wanted in this world, who stands in the way, what he is doing about it, and why each thing is where it is. It is kept as `under.md`
+in the game's folder, and whoever builds, writes or paints gets it with the order's few lines on what a player meets of it.
 
-- Of a wrestling game asked for in four sentences ("the crowd is your energy") it made a giant who takes every chair in town. The chairs are where the
-  crowd sits, so they are your energy; he stacks them on the map from the first stop, and a chair that misses you gives a fan a seat.
-- **It may take the game where he did not ask for it to go.** Shown that game beside one made without the order, he took this one: "I think
-  giving agents creativity for this is a good thing." (12-23)
-- **What a player meets of it** stands in the order, in five lines, and whoever builds, writes or paints gets those lines too.
+- **It can be retold in one sentence,** as the owner retells his games: "The doorman let everyone out and you want them all in." One villain, there
+  from the first minute, is the last fight. The bosses of the other acts exist in their own act only, vary, and need no story.
+- **It may take the game where he did not ask for it to go.** Asked for a wrestling game in which "the crowd is your energy", it made a giant who takes
+  every chair in town, so that nobody can sit and watch you. He took that one: "I think giving agents creativity for this is a good thing." (12-23)
+- **What he is shown is the telling at its head,** as one tells a friend: first what one does in a turn and what makes it hard. Pages squeezed
+  into three clever sentences each came back as "I have no idea what this looks like mechanically". (12-23)
 - There may be up to five story pictures: the opening, the end of each act, the ending. Each is painted whole, and clear with the words covered.
 
 ## 6. Finished
