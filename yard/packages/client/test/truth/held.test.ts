@@ -52,7 +52,7 @@ describe("a card held over the room", () => {
   ] as const)("in %s, %s with %j", (kase, card, relics) => {
     for (const tier of [0, 1]) {
       const first = firstTurnState(noir, kase, { cards: Array.from({ length: 30 }, () => card), relics });
-      for (const c of Object.values(first.run.deck)) if (c.card === card) c.tier = tier;
+      for (const c of Object.values(first.run.deck)) if (c.card === card) Object.assign(c, { tier });
       const game = gameForRun(noir, first.run);
       const second = step(game, first, spendAction([]));
       if (!second.ok) throw new Error("the first turn does not end");
