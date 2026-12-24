@@ -88,7 +88,7 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
       <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} zone={ZONE.inked} brief kindWord={false} tips={false} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 8, overflow: "hidden", pointerEvents: "none" }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `${over}%`, transition: `height calc(${gone ? 260 : 320}ms * var(--pace, 1)) ease-out`, overflow: "visible" }}>
-          <path d={TONGUES} fill="#0d0a1a" fillOpacity={0.94} />
+          <path d={TONGUES} fill="#0d0a1a" />
         </svg>
       </span>
       {!gone && !clear && !phone && (
