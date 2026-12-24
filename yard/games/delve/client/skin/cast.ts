@@ -4,10 +4,9 @@ import { LIES, SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { adder } from "./adder.ts";
-import { kingsHead } from "./kings-head.ts";
 import { BLOW, FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { about, type Stance } from "./joints.ts";
-import { leftBehind, load, manOf } from "./men.ts";
+import { leftBehind, manOf } from "./men.ts";
 import { gilded } from "./gilded.ts";
 import { poseAt } from "./motions.ts";
 import { ROSE } from "./places/rose.ts";
@@ -187,24 +186,17 @@ function longBar(m: Model) {
   m.add(I.rime, .4,30,.4, 1.4,3,1.4, "steel");
 }
 
-/** The King's crown: on his head, and off it (king.ts). */
-export function crown(m: Model) {
-  m.add(I.crown, 0,0,0, 16,3,12, "steel");
-  for (let i = 0; i < 4; i++) m.add(I.crown, i*4,3,0, 3,i%2 ? 5 : 3,4, "steel");
-  m.add(I.rootsMetal, 5,1,-1, 3,4,2, "glass");
-}
-
 function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) {
   const b = m.add.bind(m);
-  const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
+  const hero = id === "hero", smith = id === "maren", elder = id === "tender2";
   const his = smith ? MASONS.exec(s.doing) : null, stones = Number(his?.[1] ?? 0), hauls = his !== null && his[2] === undefined;
-  const toll = id === "toll", wide = king || smith || toll ;
+  const toll = id === "toll", wide = smith || toll;
   const mask = p.face === I.mask;
   // LN7. Masks and work clothes specific to each of the Hall's trades.
   const tender = id === "tender", guard = id === "bearer";
-  const size = king || guard || toll ? 14 : wide ? 12 : tender ? 8 : 10;
+  const size = guard || toll ? 14 : wide ? 12 : tender ? 8 : 10;
   const leg = (s.down ? 3 : guard || toll ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
-  const neck = leg + (king ? 16 : toll ? 15 : elder ? 14 : wide ? 12 : tender ? 9 : 10);
+  const neck = leg + (toll ? 15 : elder ? 14 : wide ? 12 : tender ? 9 : 10);
   const boot = wide ? 5 : 4;
   for (const x of [-1, size-boot+1]) about(m, x+boot/2,leg, x < 0 ? s.stride : -s.stride, () => {
     b(tender || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
@@ -216,7 +208,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   /** What hangs from her side's shoulder: it is swung as one. */
   const swung = (build: () => void) => about(m, 0,neck-3, s.arm, build);
   about(m, size/2,leg, s.tilt, () => {
-  if (king || elder) {
+  if (elder) {
     b(p.coat, -1,1,3, size+2,neck,7, "weave");
     b(I.brass, -1,1,3, size+2,2,7, "steel");
   }
@@ -261,12 +253,10 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   }
 
   // Separate boots, gauntlets, cuffs, shoulder caps and the hand on the haft.
-  about(m, size+arm/2,neck-1, s.arm*(king || his !== null ? 1 : .6), () => {
+  about(m, size+arm/2,neck-1, s.arm*(his !== null ? 1 : .6), () => {
     b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
-    b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
-    // The King's staff stands in this hand, so that it is seen whatever he has in his arm.
-    if (king && !emptyHands) m.joint(size+arm-1,leg+2,-2, () => about(m, 1,0, s.wrist, () => tool(m, "royal")));
+    b(I.ash, size,leg+5,0, arm,1,5, "steel");
   });
   const gripX = (hero ? -6 : toll ? -10 : hauls ? -8 : -3) + s.reach + s.hand, gripY = leg + (toll ? 0 : 1) + s.rise;
   swung(() => {
@@ -275,13 +265,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(p.coat, -3,leg+2+long,1, arm,neck-leg-2-long,5, "weave");
     b(p.coat, Math.min(gripX,-1),gripY,0, 3-Math.min(gripX,-1),4,4, "weave");
   });
-  if (king || smith || id === "watch") {
+  if (smith || id === "watch") {
     for (const x of [-4, size-1]) {
-      b(king ? I.mantle : I.granite, x,neck-3,0, 7,4,8, "steel");
-      b(king ? I.crown : I.iron, x,neck-3,-1, 7,1,9, "steel");
+      b(I.granite, x,neck-3,0, 7,4,8, "steel");
+      b(I.iron, x,neck-3,-1, 7,1,9, "steel");
     }
   }
-  const scarf = hero ? I.scarf : king ? I.brass : mask ? I.mantle : I.copper;
+  const scarf = hero ? I.scarf : mask ? I.mantle : I.copper;
   b(scarf, -1,neck-(hero ? 3 : 2),-1, size+2,hero ? 2 : 3,9, "weave");
   if (hero) {
     b(I.scarf, 9,neck-7,4, 7,3,3, "weave");
@@ -293,7 +283,6 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
       return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
     }
-    if (king) return kingsHead(m, { bare: s.doing === "bare", shut: s.hit || s.down });
     const head = guard ? 13 : tender ? 10 : 11;
     b(p.hood, -1,0,0, head,11,10, "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask ? "rock" : "hide");
@@ -340,16 +329,11 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     }
     b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
-  if (s.doing.startsWith("laden")) {
-    m.joint(-14,leg-3,-9, () => load(m, s.doing));
-    b(p.coat, -6,leg+4,-8, 8,4,4, "weave");
-    b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
-  }
   swung(() => {
     // The maul's head is down on the floor: its angle is told from there, and it slides up through his hand as it is.
     if (hauls && !emptyHands) m.joint(gripX, gripY+mauled(stones)*Math.max(0, 1-Math.abs(s.arm+s.wrist)/50), -3, () => about(m, 1,2, s.wrist-180, () => maul(m, stones)));
     else if (his !== null && !emptyHands) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => longBar(m)));
-    else if (!emptyHands && !king) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : I.iron)));
+    else if (!emptyHands) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : I.iron)));
     b(I.furDeep, gripX-1,gripY-1,-5, 4,4,4, "hide");
   });
   });

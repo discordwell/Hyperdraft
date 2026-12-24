@@ -3,6 +3,8 @@
 
 import { INK as I } from "../skin.tsx";
 import { about, type Stance } from "./joints.ts";
+import { king } from "./king-body.ts";
+import { load } from "./taken.ts";
 import type { Model } from "./voxels.ts";
 
 /** Builds a man, his feet about the model's corner, facing her. `empty`: what he holds lies somewhere else. */
@@ -351,20 +353,6 @@ function foreman(m: Model, s: Stance, empty: boolean) {
   });
 }
 
-/** What is carried off her course (`laden`, `laden-card`, `laden-block`), its lower left corner at the joint: the block, and on it her card, its face to her; or the one of them. */
-export function load(m: Model, doing: string) {
-  if (!doing.startsWith("laden")) return;
-  const b = m.add.bind(m);
-  if (doing !== "laden-card") b(I.stone, 0,0,0, 13,8,10, "rock");
-  if (doing !== "laden-block") m.joint(0,doing === "laden" ? 8 : 3,0, () => {
-    b(I.paper, 0,0,2, 12,16,2, "weave");
-    b(I.slateLight, 0,0,4, 12,16,1, "bed", -2);
-    b(I.azure, 1,6,1.4, 10,6,1, "glass");
-    b(I.coat, 4,6,1, 4,4,1);
-    b(I.text, 1,13.4,1.4, 7,1.2,1);
-    b(I.text, 3,2.6,1.4, 6,1.2,1);
-  });
-}
 /** A Hall Miner: a yoke across his shoulders, a tray before him for what is taken off her course, where it lies, and a chest behind him for what was. */
 function hallMiner(m: Model, s: Stance, empty: boolean) {
   const hip = 12-s.low, neck = hip+14, b = m.add.bind(m), laden = s.doing.startsWith("laden");
@@ -476,7 +464,7 @@ function kingsMiner(m: Model, s: Stance, empty: boolean) {
   });
 }
 
-/** Each by his content id. */
+/** Each by his content id, and the King behind them. */
 const MEN: Readonly<Record<string, Man>> = {
   noonman: digger,
   delver: greatDigger(false),
@@ -486,6 +474,7 @@ const MEN: Readonly<Record<string, Man>> = {
   foreman,
   hallminer: hallMiner,
   household: kingsMiner,
+  stowe: king,
 };
 /** The man of that name (`hod`), where he has a body of his own here. */
 export const manOf = (name: string): Man | undefined => (Object.hasOwn(MEN, name) ? MEN[name] : undefined);

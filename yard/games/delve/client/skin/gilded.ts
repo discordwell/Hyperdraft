@@ -107,9 +107,9 @@ export function gilded(m: Model, s: Blow = STILL, on: number = GILT.length, { ba
     m.joint(1+s.reach,neck+s.rise,-1, () => about(m, 5,0, s.nod-tip*.6, () => {
       kingsHead(m, { bare, shut });
       // What only stands on his crown is thrown up as his head goes back.
-      if (has(on, "crowns")) for (const [i, x, turn] of [[0, -1, -4], [1, .6, 6]] as const) {
-        const y = 15+6*i+Math.max(0, s.nod)*(.1+.12*i);
-        about(m, x+8,y, turn+Math.max(0, s.nod)*.3*(i ? 1 : -1), () => m.joint(x-1,y,i, () => crown(m)));
+      if (has(on, "crowns")) for (const [i, x, turn] of [[0, -2.6, 9], [1, .6, -10]] as const) {
+        const y = 11+3.4*i+Math.max(0, s.nod)*(.1+.12*i);
+        about(m, x+8,y, turn+Math.max(0, s.nod)*.3*(i ? 1 : -1), () => m.joint(x,y,i-1, () => m.sized(.8, () => crown(m))));
       }
     }));
   }));
