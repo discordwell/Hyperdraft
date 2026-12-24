@@ -83,7 +83,7 @@ describe("a lost run's last page", () => {
 
   it("has her at the foot of one who has no legs to come to her on: he stays where he stood, and stands on no part of her", () => {
     const m = lost("regular").getSnapshot().model;
-    for (const enemy of ["town_clock", "pay_wagon"]) for (const size of sizes) {
+    for (const enemy of ["town_clock", "pay_wagon", "giant"]) for (const size of sizes) {
       const foe = { ...m.stood!.foes[0]!, enemy }, { her, him, part, l, beside } = laidEnd({ ...m, stood: { place: "gate-clock", foes: [foe], by: foe.uid } }, "lost", boxOf(size));
       expect(him!.feet).toEqual(l.foes[0]!.feet);
       expect(beside).toBe(true);
