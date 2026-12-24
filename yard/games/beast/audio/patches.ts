@@ -442,6 +442,13 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "thing.prized": fx(640, -8, (s) => {
     for (const [i, f] of [1046.5, 1318.5, 1568].entries()) bell(s, i * 0.09, f, 0.3, 0.8);
   }, 1),
+  // It looks into the prize it was given, in place of its move: the ribbon slides off, the lid comes up with a cardboard pop, and paper rustles under its nose.
+  "prize.opens": fx(640, -5, (s) => {
+    s.burst({ at: 0, dur: 0.1, type: "bandpass", freq: 1500, to: 4200, q: 1.6, attack: 0.03, peak: 0.5 });
+    s.modal(0.1, [{ f: s.vary(310, 0.04), decay: 0.07, amp: 0.9 }, { f: 720, decay: 0.04, amp: 0.5 }]);
+    s.burst({ at: 0.1, dur: 0.05, type: "bandpass", freq: 900, q: 1.1, attack: 0.001, peak: 0.8 });
+    s.grains({ at: 0.2, span: 0.36, count: 34, dur: [0.004, 0.014], freq: [2400, 6200], q: 2, db: [-20, -7] });
+  }),
   // A thing winds up its move: a horror whoosh coming at him, and a snarl.
   "thing.lunge": fx(400, -5, (s) => {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });

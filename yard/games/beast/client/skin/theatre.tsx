@@ -23,6 +23,8 @@ import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { REARS, REARS_MS, type Won } from "./acts.ts";
 import { Field } from "./field.tsx";
 import { LastLights } from "./last-lights.tsx";
+import { inItsTime } from "./own-time.ts";
+import { withPrize } from "./prize-box.ts";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
@@ -71,7 +73,7 @@ export function inFight(key: string) {
   if (key === BURNING) return makeFire(key);
   if (key === HUGE_HAND) return makeFist(key);
   if (key === HUGE_ONE) return makeGiant(key, chainsNow);
-  if (key !== "hero") return cast(key);
+  if (key !== "hero") return inItsTime(withPrize(key, cast(key), () => heroTall));
   const { root: him, animate, plays, fears, wins, watches } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
@@ -103,6 +105,8 @@ const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, makeSh
 export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
+/** How tall he is drawn on it, in the stage's own measure (five high). */
+let heroTall = 2.5;
 /** What he does on it for having won (`CagedScene.won`). */
 let won: Won | null = null;
 /** Whether his eyes are on what stands still for it (`CagedScene.gaze`). */
@@ -122,6 +126,7 @@ export function roomOf(scene: CagedScene): Room {
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
+  heroTall = 5 * (props.scene.figures.find((f) => f.id === "hero")?.height ?? 0) * 0.92 / props.scene.rect.h || heroTall;
   won = (props.scene as CagedScene).won ?? null;
   gaze = (props.scene as CagedScene).gaze === true;
   chainsAre((props.scene as CagedScene).chains ?? null);

@@ -55,7 +55,7 @@ export const SOUNDS = [
   // The Doorman shut in for good: the seven locks of his chains, and his furnace
   "fall.locks", "fall.fire",
   // The fire in that furnace: a card catches, and what he throws goes over to him and breaks open on him
-  "fire.catches", "fire.throws",
+  "fire.catches", "fire.throws", "prize.opens",
   // An act's boss shut in: what he is made of, as it goes down with him
   "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "fall.shell",
   // SCP-1471 shut in: his camera goes off, and on again

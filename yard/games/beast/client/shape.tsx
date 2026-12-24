@@ -515,6 +515,8 @@ export type CageTold = {
   readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
   /** The Doorman has thrown a lock of its chains since the step began (thrown.tsx; 2026-12-24): who, and that it is `gone` from the floor, as the next turn begins. */
   readonly threw?: { readonly foe: number; readonly gone?: true };
+  /** What a card has given a prize since the step began: the box is at its feet as that is told (skin/prize-box.ts; 2026-12-24). */
+  readonly prized?: readonly number[];
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   /** What goes over to him with that blow (game.ts Beat "attack" `sends`): a fire (skin/fire-now.ts; 2026-12-24). */
