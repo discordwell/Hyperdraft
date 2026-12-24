@@ -1,4 +1,4 @@
-// Drain Hands (mechanics/cage/foes/hands.ts): the loose thing right behind them waits until they run in.
+// Fox Shield (mechanics/cage/foes/hands.ts): the loose thing right behind them waits until they run in.
 
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
@@ -9,13 +9,13 @@ const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.ma
 const waits = (f: FoeFight): readonly boolean[] => f.things.map((_, i) => lineOf(f, i).waits === true);
 const at = (key: string, fright: number): ThingPut => ({ key, fright });
 
-describe("Drain Hands", () => {
+describe("Fox Shield", () => {
   it("nerve 10, push 4: the thing behind them waits past its nerve, more Fright on it is panic, and it still hits", () => {
     const f = foeFight(["monitor", "hands", at("monitor", 30), "monitor"], ["surprise", "surprise"]);
     expect(lineOf(f, 1)).toMatchObject({ nerve: 10, push: 4 });
     expect(waits(f)).toEqual([false, false, true, false]);
     const g = playIn(playIn(f, 0, 2), 1, 2);
-    expect([inside(g), lineOf(g, 2)]).toMatchObject([[], { fright: 42, panic: 8, waits: true, keptBy: "Drain Hands" }]);
+    expect([inside(g), lineOf(g, 2)]).toMatchObject([[], { fright: 42, panic: 8, waits: true, keptBy: "Fox Shield" }]);
     // Three patrols of 11, and the hands' two grabs of 3.
     expect(asShown(g).lost).toBe(3 * 11 + 2 * 3);
   });

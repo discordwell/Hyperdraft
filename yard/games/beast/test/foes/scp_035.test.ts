@@ -5,7 +5,7 @@ import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, moveOf, playIn } from "../helpers/foe-fight.ts";
 
 /** One short of a guard's nerve: Surprise! at him runs him in. */
-const READY = { key: "gate_guard", fright: lineOf(foeFight(["gate_guard"]), 0).nerve - 1, move: "Baton" } as const;
+const READY = { key: "gate_guard", fright: lineOf(foeFight(["gate_guard"]), 0).nerve - 1, move: "Shoulder Charge" } as const;
 const CORRODE = { key: "scp_035", move: "Corrode" } as const;
 const shown = (f: FoeFight): readonly unknown[] => [moveOf(f, 0), lineOf(f, 0).foe?.lostBy ?? null];
 

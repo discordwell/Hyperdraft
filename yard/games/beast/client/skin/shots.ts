@@ -2,7 +2,7 @@
 // what he does it to, cut close on both; or it is staged, from a place of its own (staged.ts). One row a card, there or here. No three here.
 //
 // The ground says what kind of card it is before a word is read: a scare is hot, a card for the cage is by day, a calm is a
-// night, a card for the audience is a stage; the hall is a scare nobody hears (2026-12-24, as ordered: "a blue corridor"). The thing is the hall moth, the first he meets, so that no picture gives a later
+// night, a card for the audience is a stage; the hall is a scare nobody hears (2026-12-24, as ordered: "a blue corridor"). The thing is the D-Class, the first he meets, so that no picture gives a later
 // one away.
 
 import { STAGED, type Staged } from "./staged.ts";
@@ -60,7 +60,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
   dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
-  duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
+  duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.8, 0.46, 0.74]], marks: [["dash", 0.95, 0.4, 0.4]] }],
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
 };
 

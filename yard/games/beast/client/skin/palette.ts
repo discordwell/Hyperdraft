@@ -67,7 +67,7 @@ export const PALETTE = {
   plumLight: "#AA80B0",
   /** The guards' grease pencil: a deep slate. */
   grease: "#283E5C",
-  /** The guards' red pencil: the ring round a Hard room's cross on the plan, (packet section 4), and since 2026-12-22 the Clerk's stamp (signs.tsx), the coordinator's word. */
+  /** The guards' red pencil: the ring round a Hard room's cross on the plan, (packet section 4), and since 2026-12-22 Law's Left Hand's stamp (signs.tsx), the coordinator's word. */
   greaseRed: "#CE3440",
   /** The plan's print: slate-blue lines on pale paper. */
   print: "#4660AA",

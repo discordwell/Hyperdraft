@@ -269,7 +269,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
     if (waits !== null) {
-      doors.push(sideDoor(waits));
+      doors.push(sideDoor(waits, waits.feet.y));
       homes.push(boxOf(waits, Math.max(size(uid).reach, SIDE_DOOR_HALF)));
     }
     const stood = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : s;

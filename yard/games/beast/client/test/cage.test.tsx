@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
 import { observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { asWho } from "../who.ts";
 import type { GameShape, Send } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -49,7 +50,7 @@ type Deck = readonly (readonly [KindKey, number])[];
 
 const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () => ({ card: kindId(k), upgraded: false })));
 
-/** A fight of the moths' room (three Hall Moths that ask nothing of their own) with this deck, on a run seed, his trophies held. */
+/** A fight of the moths' room (three D-Class that ask nothing of their own) with this deck, on a run seed, his trophies held. */
 function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths", relics: readonly TrophyKey[] = []): GameState {
   return plain(encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed));
 }
@@ -322,7 +323,7 @@ describe("the cage's parts on a fight", () => {
     const { markup, t } = parts(play(calmed, "there_there"));
     const x = t.cage.things.find((y) => y.uid === moth)!;
     expect(x.push).toBe(2);
-    expect(pushOfLine(x)).toMatch(/^It pushes on the bars with 2\. It pushes half as hard this turn\./);
+    expect(pushOfLine(x)).toMatch(/^He pushes on the bars with 2\. He pushes half as hard this turn\./);
     expect(walk(markup).texts.find((y) => y.path.some((a) => a["data-mark"] === "halved") && y.text === "½")).toBeDefined();
 
     const cut = fightWithHand([["surprise", 5], ["cut_to_black", 5]], { surprise: 2, cut_to_black: 1 });
@@ -355,7 +356,7 @@ describe("the cage's parts on a fight", () => {
     expect(star?.["data-tip-line"]).toMatch(/softer/);
     const spooked = els.find((a) => a["data-mark"] === "spooked");
     expect(spooked?.["data-mark-of"]).toBe(thingFigure(m2!.uid));
-    expect(spooked?.["data-tip-line"]).toBe(m2!.marks.find((m) => m.id === "spooked")!.tip);
+    expect(spooked?.["data-tip-line"]).toBe(asWho("D-Class", m2!.marks.find((m) => m.id === "spooked")!.tip));
   });
 
   // Regression (screen.truth, T7 r10, 2026-12-14): the Counting Man's count chip said its id ("grit") where the facts
@@ -562,7 +563,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
       expect(anchor !== undefined).toBe(s !== inside);
       if (s === inside) continue;
       expect(anchor["data-tip"]).toContain(`${enemy.hp} more Fright`);
-      expect(anchor["data-tip-line"]).toContain("it breaks and runs into your cage");
+      expect(anchor["data-tip-line"]).toMatch(/\b(?:it|he) breaks and runs into your cage/);
       expect(anchor["aria-label"]).toContain(anchor["data-tip"]!);
     }
   });
@@ -672,7 +673,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const press = t.ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(cageOf(s).bars).toBe(6);
-    // Its Batter, Cornered, 6: the 6 bars take all of it.
+    // Its Shove, Cornered, 6: the 6 bars take all of it.
     expect(press.hits.bars).toBe(6);
     expect(press.barsLeft).toBe(0);
     const line = endLine(press);
@@ -815,7 +816,7 @@ describe("a hold not offered", () => {
     expect(markup).not.toContain("You can&#x27;t hold the door");
   });
 
-  // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a Fence Walker that steps over so low a
+  // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a SCP-3008-2 that steps over so low a
   // wall, and a door that shut on nobody said "The door shuts on zero: one cell, out of the fight".
   it("is said where the held door would keep nobody in, and a door that shuts on nobody says so", () => {
     const row = [{ key: "fence_walker", in: true }, "monitor"] as const;
@@ -842,7 +843,7 @@ describe("a thing's push chip", () => {
     }
   });
 
-  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Lab Rat said "9. That is 7 of its own and 2 for
+  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Forget-Me-Not said "9. That is 7 of its own and 2 for
   // its panic", and its page that it pushes 5: the trophy's 2 had no name. Each part of any thing's push is said by what
   // gives it.
   it("says each part of the push by what gives it", () => {
@@ -853,7 +854,7 @@ describe("a thing's push chip", () => {
     const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
     const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
     expect(own, "its page's number").toBe(bare.push);
-    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}: ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
+    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}: ${own} of (?:its|his) own, \\d+ from .+ and \\d+ from .+\\.`));
     expect(pushOfLine(x)).toContain("from Found Footage");
     const g = foeFight(["rats"], ["duck"]);
     const swarm = viewOf({ ...g, s: play(g.s, "duck") }).things[0]!;

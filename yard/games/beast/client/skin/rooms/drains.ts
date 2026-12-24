@@ -4,7 +4,7 @@ import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
 // The Drains (2026-12-23): the lowest place on the block, where all its pipes come down and stand in what they brought. The
-// night guard sleeps here, for nobody looks for him: his bed is up on crates out of the wet, his boots are hung up by their
+// Site Security sleeps here, for nobody looks for him: his bed is up on crates out of the wet, his boots are hung up by their
 // laces, and his lantern is still lit, for he only meant to shut his eyes.
 
 const { deep, light, signal } = ROOM_INKS.drains;
