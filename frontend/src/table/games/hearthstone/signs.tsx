@@ -71,6 +71,11 @@ export function effects(text: string, most = 2): Effect[] {
   }
   return out.sort((a, b) => a.at - b.at).slice(0, most);
 }
+/** How wide the widest of them is drawn on one line, in em: a plate that has little room is set as small as that asks for. */
+export const widest = (text: string, now?: number | string): number => Math.max(1, ...effects(text).map((e) => {
+  const n = e.n ?? (e.sign === 'spark' && now !== undefined ? `${now}` : '');
+  return n ? 1.16 + 0.56 * n.length : 1;
+}));
 /** "+2/+2" may go on two lines, and nowhere else. */
 const broken = (n: string): ReactNode => n.split('/').flatMap((part, i) => (i ? ['/', <wbr key={i} />, part] : [part]));
 /** `now`: what the rules make of the number it counts, or of the one that depends on something. It is the first that has a number, or would have one if it were known. */

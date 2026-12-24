@@ -128,15 +128,15 @@
  * hand and window (`--step`, kit/Hand.tsx), and every number of a card stands in it: the health moves in beside the attack, and over it when
  * there is no room beside; what a spell does moves to the left, grows no wider than that, and goes on two lines before it is cut. */
 .t-hand > .t-hand-card { --free: calc(var(--step) - 5cqw - 1px); }
-.t-hand > .t-hand-card:last-child { --free: 200cqw; }
+.t-hand > .t-hand-card:is(:last-child, [data-raised], [data-held]) { --free: 200cqw; } /* it lies over the others */
 .t-hand .hs-card .hs-health { --over: max(0px, (57cqw - var(--free)) * 99); right: auto; left: max(-4cqw, min(104cqw - var(--g), var(--free) - var(--g) + 1cqw) - var(--over)); bottom: clamp(-4cqw, var(--over) - 4cqw, 25cqw); }
-.t-hand .hs-plate { left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) / 1.8, 19cqw); }
-.t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
-.t-hand .hs-effect { flex-wrap: wrap; justify-content: center; }
+.t-hand .hs-plate { left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) * .86 / var(--wide), 19cqw); }
+.t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; padding-inline: min(3cqw, var(--free) * .05); row-gap: 1px; }
+.t-hand .hs-plate .hs-effect { flex-wrap: wrap; justify-content: center; }
 .hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
-.hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
-.hs-tab .hs-effect { font-size: 13cqw; }
+.hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: max(12px, 14cqw); line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
+.hs-tab .hs-effect { font-size: max(12px, 13cqw); }
 .hs-tab[data-tab=glow] { background: #a87708; }
 .hs-tab[data-tab=trap] { background: #4a2d7a; }
 .hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.72) saturate(.7); }
@@ -373,7 +373,7 @@
 /* What the chosen hero power does stands in the place of the button that ends the turn, and of the list with one line. */
 .hs-use ~ .t-end { display: none; }
 .t-table[data-game=hearthstone]:has(.hs-use) .t-choice[data-at] { display: none; }
-.hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(22 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
+.hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px min(6px, 10 * var(--u)); font-size: max(12px, calc(22 * var(--u))); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 
 

@@ -29,7 +29,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Hard gives its Energy to a Pokémon that can use it', at: '2026-12-24T15:46:59Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Ask the wiki whether a card is better in the hearth or on the table, what beats it, and what two cards do together', at: '2026-12-24T13:08:38Z' } },
+    news: { said: 'Fire burns behind the window of the deck you choose', at: '2026-12-24T17:04:05Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'See what warping a card costs before you let go', at: '2026-12-24T16:21:39Z' } },
@@ -40,7 +40,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'When something is stolen, you see who took it', at: '2026-12-24T14:44:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'The last page shows which cat decided each round', at: '2026-12-24T15:32:53Z' } },
+    news: { said: 'The cats you may choose sit up and look', at: '2026-12-24T17:04:05Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Drones fire one after another without a wait', at: '2026-12-24T13:40:09Z' } },
