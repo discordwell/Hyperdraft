@@ -136,7 +136,7 @@ export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly
   );
 }
 
-interface Says { 'data-say'?: string }
+interface Says { 'data-say'?: string; 'data-goes'?: string }
 
 /** Seen by the other side, or out of its sight. */
 export const Eye = ({ shut = false, then = false, ...says }: { shut?: boolean; then?: boolean } & Says) => (

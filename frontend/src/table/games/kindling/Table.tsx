@@ -1,6 +1,6 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Controls, Hand, Pile, Place, usePlay } from '../../kit';
+import { Hand, Pile, Place, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
@@ -12,10 +12,11 @@ import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
-import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
+import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
-import { Bell, Candle, Flame, Match, Spool, Wisp } from './signs';
+import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
+import { StrikeSays, Tools } from './Tools';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
@@ -107,7 +108,6 @@ function usePointed(board: KinBoard): [string | null, Points] {
 }
 
 function On({ board }: { board: KinBoard }) {
-  const plan = usePlan();
   const [pointed, point] = usePointed(board);
   const shown = useShown(board, pointed);
   return (
@@ -123,8 +123,9 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
       <Hand className="kin-hand" fan={9} />
-      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title="The bell ends your turn, once you have answered what you are asked."><Bell /></span></i></div>
+      <Tools />
       <Asked board={board} />
+      <StrikeSays />
       <Fx />
       <Chooses />
     </>
