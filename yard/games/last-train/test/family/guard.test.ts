@@ -676,3 +676,29 @@ describe("a foe's hit in company", () => {
     expect([carsOf(f, twice), twice.run.hp]).toEqual([{}, f.s.run.hp - 2]);
   });
 });
+
+describe("the Block she still has as her turn starts", () => {
+  const bed: Act = { do: "on", hears: "turnStart", when: { count: "blockLeft" }, then: [{ do: "draw", n: 2 }] };
+  const hand = (f: Fight, s: GameState): number => pilesOf(f, s).hand.length;
+
+  it("is what the foes left of it, asked as the turn starts, though none of it stays", () => {
+    const night = (block: number, coupled: readonly Act[] = [bed]): Fight => fight({ foes: [foe([[hit(6)]])], cards: { steam_hammer: { coupled } }, cars: ["steam_hammer"], block });
+    const [kept, spent] = [night(7), night(6)];
+    const after = ends(kept).state;
+    expect([hand(kept, after), blockOf(kept, after)]).toEqual([7, 0]);
+    expect(hand(spent, ends(spent).state)).toBe(5);
+    // The turn after, with none left, is not answered for the turn before.
+    expect(hand(kept, ends(kept, after).state)).toBe(5);
+    // As many as it was, and it says so.
+    const each = night(9, [{ do: "on", hears: "turnStart", then: [{ do: "heat", n: 1, per: "blockLeft" }] }]);
+    expect(trainIn(ends(each).state, each.game).heat).toBe(3);
+  });
+
+  it("is the same beside a carriage that keeps it or turns it into Heat", () => {
+    for (const [what, block, heat] of [["keepBlock", 4, 0], ["blockToHeat", 0, 8]] as const) {
+      const f = fight({ foes: [foe([[hit(6)]])], cards: { steam_hammer: { coupled: [bed] }, buckshot: { coupled: [what === "keepBlock" ? { do: "while", what } : { do: "while", what, n: 2 }] } }, cars: ["steam_hammer", "buckshot"], block: 10 });
+      const { state } = ends(f);
+      expect([hand(f, state), blockOf(f, state), trainIn(state, f.game).heat]).toEqual([7, block, heat]);
+    }
+  });
+});

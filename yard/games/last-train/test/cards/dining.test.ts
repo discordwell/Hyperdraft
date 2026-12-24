@@ -32,6 +32,7 @@ describe("the Dining Car's cards", () => {
       plus: "Play: Gain # Block. The next card you play this turn costs # less. Couple: Every second card you play in a turn, gain # Block.",
       grows: [SCALE_COUNTS.cardsPlayed],
     },
+    on_the_fly: { says: "Play: Draw # cards. If your train makes a second pass this turn, draw # more. Couple: Deal # damage. The second pass each turn draws you # cards." },
     hot_lunch: { says: "Play: Draw # cards and generate # Heat. Couple: Whenever you draw an extra card, generate # Heat.", grows: [SCALE_COUNTS.drawnPast] },
     chew_the_cud: {
       says: "Play: Draw # cards now and # more next turn. Couple: At the end of your turn, each energy you have left draws you # cards next turn.",
@@ -93,6 +94,16 @@ describe("the Dining Car's cards", () => {
         return block(now) - 4;
       });
       expect(past).toEqual(blocks);
+    }
+  });
+
+  it("On the Fly: two cards now, and more if a Highball follows; coupled, a hit, and cards for the second pass of a turn", () => {
+    for (const [card, more] of tiers("on_the_fly", 2, 3)) {
+      const { s, hand } = stand({ hand: [card], cars: ["brace"], energy: 3 });
+      const after = playsAsSaid(still, s, at(hand[0]!));
+      expect([held(after).length, held(endsAsSaid(still, after).state).length, held(endsAsSaid(still, after, ":hb").state).length]).toEqual([2, HAND, HAND + more]);
+      const { s: rides } = stand({ cars: [card], energy: 3 });
+      expect([held(endsAsSaid(still, rides).state).length, held(endsAsSaid(still, rides, ":hb").state).length, foe(rides).hp - foe(endsAsSaid(still, rides).state).hp]).toEqual([HAND, HAND + more, 3]);
     }
   });
 

@@ -129,7 +129,7 @@ describe("a card's words, read from its acts", () => {
     expect(OWNER_KEYS.filter((k) => OWNER_WORDS[k] !== undefined)).toHaveLength(8);
     expect(ownerWordsMissed(game)).toEqual([]);
     for (const k of OWNER_KEYS) expect([k, faceWords(KINDS[k].coupled[0], "coupled")]).toEqual([k, OWNER_WORDS[k]]);
-    expect(textAt("coal_shovel", 0)).toBe("Play: Generate 5 Heat. Couple: Generate 3 Heat.");
+    expect(textAt("coal_shovel", 0)).toBe("Play: Generate 5 Heat and draw a card. Couple: Generate 3 Heat.");
     expect(textAt("steam_hammer", 1)).toBe("Play: Spend your Heat, up to 5. Deal 5 damage, plus 6 for each. Couple: Spend 2 Heat to deal 24 damage.");
   });
 
@@ -238,7 +238,7 @@ describe("the rules, one an entry (LN286's three among them)", () => {
   it("the rules say the tuning's numbers and arms: carriages, the lay floor, the highball, the carriage hit, the chain, the cap's fare", () => {
     const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
     expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*You get 15 money instead/);
-    expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every carriage that activated in it\..*It costs 3 energy\..*every foe takes 3 damage/);
+    expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every carriage that activated in it\..*It costs 3 energy\..*deals 3 damage to every foe/);
     const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 2, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
     expect(other).toMatch(/starts with four empty carriages.*never costs less than 2.*first activate on the next pass.*pay 2 energy.*10 Hold.*You get 20 money instead/);
     expect(other).toMatch(/a Coupling Rod never sets off a Coupling Rod that one set off/);

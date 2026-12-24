@@ -7,7 +7,7 @@ import type { CardKey } from "../content/cards/index.ts";
 import { buildOf } from "../content/cards/index.ts";
 import { game } from "../content/index.ts";
 import { card } from "../content/keys.ts";
-import { LEAN, leansTo } from "../content/lean.ts";
+import { LEAN, leansTo, offerWeight, wantsHeat } from "../content/lean.ts";
 
 /** A run that has found these cards, in this order. */
 function found(keys: readonly CardKey[], n = 1): RunState {
@@ -16,6 +16,9 @@ function found(keys: readonly CardKey[], n = 1): RunState {
   keys.forEach((k, i) => (run.deck[(first + i) as CardUid] = { ...Object.values(run.deck)[0]!, uid: (first + i) as CardUid, card: card(k) }));
   return run;
 }
+
+/** The first of a plain fight's three cards: the lean is the same at every place. */
+const FIRST: Parameters<typeof offerWeight>[3] = { place: 0, of: 3, tier: "normal", roll: () => 0 };
 
 describe("the lean of the offers", () => {
   it("starts with the third card found, and goes to the two builds held most, the one taken from last where two are held alike", () => {
@@ -44,5 +47,18 @@ describe("the lean of the offers", () => {
     expect(share("dining") / share("tools")).toBeGreaterThan(LEAN.weight / LEAN.other - 0.25);
     expect(share("dining") / share("tools")).toBeLessThan(LEAN.weight / LEAN.other + 0.25);
     expect(Math.abs(share("rare") - 1)).toBeLessThan(0.1);
+  });
+
+  it("leans to what makes Heat, three times as much, while the deck holds a card that uses it and none that makes it", () => {
+    const weighs = (deck: readonly CardKey[], k: CardKey): number => offerWeight(game, found(deck), card(k), FIRST);
+    expect(wantsHeat(found([]))).toBe(false);
+    expect(wantsHeat(found(["steam_hammer"]))).toBe(true);
+    expect(wantsHeat(found(["steam_hammer", "hot_lunch"]))).toBe(false);
+    // Condenser gives back what was spent: with nothing that makes any there is none to give.
+    expect(wantsHeat(found(["steam_hammer", "condenser"]))).toBe(true);
+    // Whatever build the maker is of, and nothing else moves.
+    for (const maker of ["coal_shovel", "hot_lunch", "cow_chips", "kindling", "shake_the_grate"] as const) expect(weighs(["steam_hammer"], maker), maker).toBe(LEAN.maker * weighs([], maker));
+    for (const other of ["steam_hammer", "condenser", "mail_car"] as const) expect(weighs(["steam_hammer"], other), other).toBe(weighs([], other));
+    expect(weighs(["steam_hammer", "coal_shovel"], "hot_lunch")).toBe(weighs([], "hot_lunch"));
   });
 });

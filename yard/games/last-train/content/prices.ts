@@ -25,6 +25,8 @@ export const CARD_PRICES: Readonly<Record<CardKey, number>> = {
   burnt_ends: -1.6, rolling_blaze: -1.6, dine_and_dash: -1.6, perpetual_mootion: -1.6, yardmaster: -1.7, pressure_valve: -1.7, kerosene: -1.7, return_ticket: -2,
   friction: -2, hot_lunch: -2.4, bellows: -2.5, open_her_up: -2.6, raise_the_steaks: -2.8, round_trip: -2.8, blowdown: -3.2, chew_the_cud: -3.3,
   runaway_boiler: -3.6, shake_the_grate: -4, condenser: -4.2, pressure_cooker: -4.2,
+  // Not yet read from fights: the middle of what their kin are worth.
+  blast_pipe: 2, asleep_at_the_switch: 3, kindling: 2, sleeping_car: 1.5, chuck_wagon: 1.5, on_the_fly: 1, cow_chips: 1,
 };
 /** Each copy after the first, on top of its price. */
 export const AGAIN = 0;
@@ -44,4 +46,6 @@ export const FITTING_PRICES: Readonly<Record<FittingKey, number>> = {
   steam_dome: 4.3, loose_screw: 4, first_class_berth: 4, salvage_hook: 4, brass_boiler: 3.9, fireproof_paint: 3.7, sand_dome: 3.6, fire_bucket: 3.5,
   coal_scuttle: 3.3, horn_caps: 3.3, cow_magnet: 3, crash_helmet: 2.8, pressure_gauge: 2.6, shock_absorber: 2.2, old_flatcar: 2, cab_lantern: 1.8,
   fourth_stomach: 1.6, hay_bale: 0.6, ticket_roll: 0.4, flying_switch: 0.3, turnstile: 0.2, grease_gun: -0.1,
+  // Not yet read from fights.
+  breakfast_shovel: 4, knuckle_coupler: 3,
 };

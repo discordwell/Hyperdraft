@@ -75,7 +75,7 @@ const turnsOf = (a: { readonly till?: Till }): number => (a.till === "fight" ? 3
 
 export const GUARD: Family<
   "block" | "flag" | "rattle" | "strength" | "throwOff",
-  "block" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
+  "block" | "blockLeft" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
   "stopped" | "foeHits" | "struck" | "boarded" | "felled",
   "noSmoke" | "moreBlock" | "keepBlock" | "blockToHeat" | "noHits" | "softer" | "takesAll" | "holds" | "carHolds" | "decoy" | "saves" | "safe" | "seeTwo"
 > = {
@@ -116,6 +116,16 @@ export const GUARD: Family<
   },
   tallies: {
     block: { reads: (ctx) => ctx.port.block(), each: "Block you have", many: "Block you have", whole: "your Block", asks: (least) => `if you have ${least} Block or more`, mean: MEANS.block, grows: SCALE_COUNTS.block },
+    // Past the turn it is of nothing is left of it.
+    blockLeft: {
+      reads: (ctx) => (ctx.s.fight.blockLeft?.turn === ctx.port.turn() ? ctx.s.fight.blockLeft.n : 0),
+      each: "Block you still had as your turn started",
+      many: "Block you still had as your turn started",
+      asks: (least) => (least === 1 ? "if you still have Block" : `if you still have ${least} Block or more`),
+      mean: 2,
+      found: 0.4,
+      grows: SCALE_COUNTS.block,
+    },
     named: {
       reads: (ctx) => carsNamed(ctx.port).length,
       // Regression (a player's run, 2026-12-22): "a carriage a foe's intent names this turn", which nobody would say.

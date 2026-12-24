@@ -655,3 +655,13 @@ describe("what makes more of itself", () => {
     expect(read(none, game).enc.enemies[0]!.hp).toBe(read(grown, game).enc.enemies[0]!.hp);
   });
 });
+
+describe("the cows aboard this carriage", () => {
+  it("are counted where it stands, and no other carriage's, and one that climbs aboard counts from then on", () => {
+    const game = gameWith({ cowhand: { coupled: [{ do: "heat", n: 1, per: "ownCows", plus: 2 }] }, brace: { coupled: [] } });
+    const f = fightWith(game, { hand: [], cars: ["brace", "cowhand"] });
+    const heat = (s: GameState): number => trainIn(endsAsSaid(game, s).state, game).heat;
+    expect([heat(f.s), heat(herd(game, f, { 1: 3 })), heat(herd(game, f, { 1: 3, 2: 2 }))]).toEqual([2, 2, 4]);
+    expect(coupledSays({ do: "heat", n: 1, per: "ownCows", plus: 2 })).toBe("Generate 2 Heat, plus 1 for each cow aboard this carriage.");
+  });
+});

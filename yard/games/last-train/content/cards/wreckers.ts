@@ -77,6 +77,17 @@ export const WRECKERS_CARDS = {
     ],
     own: { played: "Deal {hit} damage. Destroy your back carriage to deal {hit#2} more." },
   },
+  kindling: {
+    name: "Kindling", rarity: "uncommon", cost: [1, 1], paint: "lemon",
+    played: [
+      [{ do: "hit", n: 8 }, { do: "heat", n: 5, per: "lostLately" }],
+      [{ do: "hit", n: 11 }, { do: "heat", n: 7, per: "lostLately" }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 3 }, { do: "on", hears: "lost", who: "others", then: [{ do: "heat", n: 5 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "lost", who: "others", then: [{ do: "heat", n: 8 }] }],
+    ],
+  },
   spare_parts: {
     name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",
     played: [

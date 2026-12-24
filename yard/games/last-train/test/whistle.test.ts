@@ -398,3 +398,41 @@ describe("the end of the turn, in order", () => {
     expect([ctx.s.cab, ctx.s.cows, hp(f)]).toEqual([0, { 1: 2 }, 75 - 4]);
   });
 });
+
+describe("a carriage that burns up leaves its card for the next turn's hand", () => {
+  it("front one first, out of the discard pile where it lies until then", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "headbutt");
+    car(ctx, f, 3, 3, "brace");
+    ctx.s.alight = { 3: 1, 1: 1 };
+    whistle(ctx, plain());
+    expect([ctx.s.cars, f.discard, ctx.s.next.hand]).toEqual([{ 2: 2 }, [1, 3], [1, 3]]);
+    turnStarts(ctx);
+    expect([f.hand, f.discard, ctx.s.next.hand, ctx.s.turn.returned]).toEqual([[1, 3], [], [], [1, 3]]);
+  });
+
+  it("once: not where a carriage has promised it back onto the train already", () => {
+    // Ghost Car couples again by itself, and Spare Parts couples another that was destroyed.
+    for (const [alight, behind] of [["ghost_car", "headbutt"], ["brace", "spare_parts"]] as const) {
+      const { f, ctx } = fight();
+      car(ctx, f, 1, 1, alight);
+      car(ctx, f, 2, 2, behind);
+      ctx.s.alight = { 1: 1 };
+      whistle(ctx, plain());
+      expect([alight, ctx.s.next.hand, ctx.s.next.back.map((b) => b.card)]).toEqual([alight, [], [1]]);
+      turnStarts(ctx);
+      expect([alight, f.hand]).toEqual([alight, []]);
+    }
+  });
+
+  it("a Cinder that rode as a dead carriage burns with it, and nothing hears it burn", () => {
+    const { f, ctx } = fight();
+    held(f, 5, "cinder");
+    whistle(ctx, plain([5, 1]));
+    ctx.s.alight = { 5: 1 };
+    ctx.s.turn = freshTurn();
+    whistle(ctx, plain());
+    expect([ctx.s.cars, f.discard, f.burned, ctx.s.next.hand, told(f, "burned")]).toEqual([{}, [], [5], [], []]);
+  });
+});

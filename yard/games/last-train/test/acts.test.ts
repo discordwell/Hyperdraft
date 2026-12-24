@@ -498,8 +498,8 @@ describe("the acts of a Coupled face", () => {
     f.fittings.add("big_stack");
     ctx.s.heat = 0;
     runTrain(ctx, "run");
-    // Shovel 3 and Big Stack 1, twice; Bellows 4 and 4 for the shovel's, twice. Each carriage's by its card.
-    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([24, { 3: 8, 2: 16 }]);
+    // Shovel 3 and Big Stack 1, twice; Bellows 4 and 4 for the shovel's, twice; Stoker's Pride its own 2, twice. Each carriage's by its card.
+    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([28, { 3: 8, 2: 16, 4: 4 }]);
   });
 
   // T4 r1 verifier, finding 3: reading the car behind passed the test above, where the car behind had made Heat too. Here
@@ -577,13 +577,13 @@ describe("the acts of a Coupled face", () => {
     expect([ctx.s.heat, ctx.s.turn.highballed]).toEqual([0, 0]);
   });
 
-  it("blasts at 8 Heat or more, and does nothing under it (Well Done)", () => {
+  it("blasts at 8 Heat or more, its own 2 with them, and does nothing under it (Well Done)", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "well_done");
-    ctx.s.heat = 7;
+    ctx.s.heat = 5;
     runTrain(ctx, "run");
     expect([ctx.s.heat, hp(f)]).toEqual([7, 75]);
-    ctx.s.heat = 8;
+    ctx.s.heat = 6;
     runTrain(ctx, "run");
     expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 40]);
   });

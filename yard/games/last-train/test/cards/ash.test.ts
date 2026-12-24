@@ -13,7 +13,7 @@ const FULL_HAND = 10;
 
 describe("the Ash cards", () => {
   theCards(ASH_CARDS, {
-    clinkers_rake: { says: "Play: Burn a Cinder to deal # damage and draw a card; without one, deal #. Couple for #: Burn a Cinder to deal # damage and draw a card." },
+    clinkers_rake: { says: "Play: Burn a Cinder to deal # damage and draw a card; without one, deal #. Couple for #: Burn a Cinder to deal # damage and generate # Heat." },
     ash_blanket: { says: "Play: Gain # Block, plus # for each Cinder you have. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
     open_her_up: {
       says: "Play: Highball now. Couple: Activate the carriage behind and drop # Cinder into your ash pan.",
@@ -34,7 +34,8 @@ describe("the Ash cards", () => {
     slag_shot: { says: "Play: Deal # damage and drop # Cinder into your ash pan. Couple: Deal # damage and drop # Cinder into your ash pan." },
     hot_hooves: { says: "Play: Deal # damage, plus # for each Cinder you have. Couple for #: Deal # damage, plus # for each Cinder burned this fight.", grows: [SCALE_COUNTS.cinders] },
     shake_the_grate: {
-      says: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
+      says: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw a card.",
+      plus: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
     },
     smoke_signals: {
       says: "Play: Burn every Cinder you have. Draw a card, plus # for each. Couple: Burn a Cinder to draw # cards.",
@@ -73,11 +74,11 @@ describe("the Ash cards", () => {
     expect([after("hot_hooves"), after("hot_hooves+")]).toEqual([3 + 6, 3 + 9]);
   });
 
-  it("Shake the Grate: two Cinders in hand and Heat; coupled, cards for each Cinder drawn", () => {
+  it("Shake the Grate: two Cinders in hand and Heat; coupled, a card for each Cinder drawn, or two", () => {
     expect(playCard(ride({ hand: ["shake_the_grate"] }), 0)).toMatchObject({ cinders: 2, heat: 6 });
     expect(playCard(ride({ hand: ["shake_the_grate+"] }), 0)).toMatchObject({ cinders: 2, heat: 9 });
-    expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 4, cinders: 2 });
-    expect(end(ride({ cars: ["shake_the_grate+"], draw: ashes(2) }))).toMatchObject({ cards: FULL_HAND, cinders: 2 });
+    expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 2, cinders: 2 });
+    expect(end(ride({ cars: ["shake_the_grate+"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 4, cinders: 2 });
   });
 
   it("Smoke Signals: every Cinder she has is cards, and one more; coupled, one Cinder is", () => {

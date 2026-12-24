@@ -124,9 +124,9 @@ describe("the probe pack", () => {
       if (c.type === "junk") throw new Error(`${k} is offered nowhere`);
       return [k, c.onlyMakes ?? "more than Heat", c.spends?.includes("heat") === true ? "spends it" : "spends none"];
     };
-    for (const k of ["bellows", "coal_shovel", "runaway_boiler", "stokers_pride"] as const) expect(said(k)).toEqual([k, "heat", "spends none"]);
+    for (const k of ["bellows", "blast_pipe", "condenser", "runaway_boiler", "stokers_pride"] as const) expect(said(k)).toEqual([k, "heat", "spends none"]);
     for (const k of ["firebox_blast", "pressure_valve", "scalding_jet", "steam_hammer", "well_done"] as const) expect(said(k)).toEqual([k, "more than Heat", "spends it"]);
-    for (const k of ["hot_box", "headbutt"] as const) expect(said(k)).toEqual([k, "more than Heat", "spends none"]);
+    for (const k of ["coal_shovel", "hot_box", "headbutt"] as const) expect(said(k)).toEqual([k, "more than Heat", "spends none"]);
   });
 
   it("offers every card but the starter's after fights and in the shop, and nothing it offers is a card no run may hold", () => {

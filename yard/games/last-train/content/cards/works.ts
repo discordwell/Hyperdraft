@@ -68,12 +68,12 @@ export const WORKS_CARDS = {
   friction: {
     name: "Friction", rarity: "uncommon", cost: [1, 1], paint: "lemon",
     played: [
-      [{ do: "heat", n: 3, per: "repeatsTurn", plus: 3 }],
-      [{ do: "heat", n: 4, per: "repeatsTurn", plus: 4 }],
+      [{ do: "hit", n: 7 }, { do: "heat", n: 3, per: "repeatsTurn" }],
+      [{ do: "hit", n: 10 }, { do: "heat", n: 4, per: "repeatsTurn" }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 4 }] }],
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 6 }] }],
+      [{ do: "hit", n: 2 }, { do: "on", hears: "repeat", then: [{ do: "heat", n: 4 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "repeat", then: [{ do: "heat", n: 6 }] }],
     ],
   },
   crankshaft: {
@@ -109,5 +109,21 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "repeat", then: [{ do: "draw", n: 1 }] }],
       [{ do: "on", hears: "repeat", then: [{ do: "draw", n: 1 }] }],
     ],
+  },
+  // Laying a card is not playing one.
+  asleep_at_the_switch: {
+    name: "Asleep at the Switch", rarity: "rare", cost: [2, 2], paint: "bone",
+    played: [
+      [{ do: "on", hears: "turnEnd", uses: 2, till: "fight", then: [{ do: "activate", who: "all" }] }],
+      [{ do: "on", hears: "turnEnd", uses: 3, till: "fight", then: [{ do: "activate", who: "all" }] }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "turnEnd", then: [{ do: "if", when: { count: "cardsPlayed" }, then: [], else: [{ do: "activate", who: "all" }] }] }],
+      [{ do: "on", hears: "turnEnd", then: [{ do: "if", when: { count: "cardsPlayed", least: 2 }, then: [], else: [{ do: "activate", who: "all" }] }] }],
+    ],
+    own: {
+      played: "The next {on.uses|word} times your turn ends, every carriage activates.",
+      coupled: ["At the end of your turn, if you've played no card, every carriage activates.", "At the end of your turn, if you've played fewer than {if.least|word} cards, every carriage activates."],
+    },
   },
 } satisfies CardRows;

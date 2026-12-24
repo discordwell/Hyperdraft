@@ -210,7 +210,7 @@ const ASH_APART: ModuleExample = {
   id: "ash-apart",
   title: "The ash never touches the train: Cinders that drop, come back and burn change no carriage, no Heat and no Drag",
   teaches: [],
-  setup: { ...GATE, deck: APART_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "H6", "H7"], ["#14", "#15", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "#16"]] },
+  setup: { ...GATE, deck: APART_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "H6", "H7"], ["#14", "#15", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "#16"]] },
   script: [
     LAY_THREE,
     { act: { do: "play", card: "Shovel", target: null } },
