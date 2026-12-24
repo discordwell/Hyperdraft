@@ -15,10 +15,10 @@ import { Sign } from './marks';
 import { useStirring } from './Rests';
 import { box, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
-import { Takes } from './Suspects';
+import { Taken } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
-import { SAYS, cameBack, spanOf, wreckedIn } from './words';
+import { SAYS, cameBack, spanOf, takesOf, wreckedIn } from './words';
 import { laidWidth } from './ahead';
 import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
@@ -82,14 +82,10 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 /** What a break-in stakes, over the curtain before the match is spent. What it could meet is in the corridor (`Suspects`). */
 function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
   const { board } = usePlay<Scp>();
-  if (cell === board.office) return <span className="scp-stake"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b></span>;
-  if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
-  return (
-    <span className="scp-stake">
-      <Sign is="lie" />
-      <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} />
-    </span>
-  );
+  const sure = known(card) && card.kind === 'monster', takes = takesOf(cell, sure), costs = <Taken {...takes} hand={board.you.hand_size} />, free = takes.burns[1] + takes.money[1] === 0;
+  if (cell === board.office) return <span className="scp-stake" data-of="office"><b><Sign is="card" />1<i>/{board.foe.hand_size}</i></b>{!free && costs}</span>;
+  if (sure) return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b>{!free && costs}</span>;
+  return <span className="scp-stake">{costs}</span>;
 }
 
 function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number; i: number; s: Site; mine: boolean; aimed: boolean }) {

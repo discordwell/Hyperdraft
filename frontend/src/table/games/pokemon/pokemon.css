@@ -88,7 +88,7 @@
 .pk-mon[data-acting] { scale: 1; }
 .pk-mon[data-acting] > .pk-stand { transform: perspective(1500px) rotateY(0deg) scale(1.06); box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 calc(24 * var(--u)) calc(10 * var(--u)) var(--type); }
 .pk-mon .t-fate { inset: 0; font-size: 0; }
-.pk-mon .t-fate svg, .pk[data-under] .pk-mon .t-fate { display: none; } /* let go, it is whole until it is hit; the bar still says what is to come */
+.pk-mon .t-fate svg, .pk-mon .t-fate[data-kind=moves], .pk[data-under] .pk-mon .t-fate { display: none; } /* let go, it is whole until it is hit; the bar still says what is to come */
 .pk-mon .t-fate[data-kind=dies] { background: rgb(255 255 255 / .35); }
 .pk-mon .t-fate[data-kind=dies]::before, .pk-ko, .pk-out { content: 'KO'; display: grid; place-items: center; color: #fff; font-weight: 900; font-style: italic; letter-spacing: -.02em; -webkit-text-stroke: .16em #d3202b; paint-order: stroke fill; }
 .pk-mon .t-fate[data-kind=dies]::before { font-size: calc(54 * var(--u)); rotate: -8deg; animation: pk-pop .2s cubic-bezier(.3, 1.8, .5, 1); }
@@ -327,7 +327,7 @@
 .pk-asked[data-big] { top: calc(360 * var(--u)); flex-wrap: wrap; justify-content: center; max-width: calc(820 * var(--u)); border-radius: calc(26 * var(--u)); padding: calc(22 * var(--u)) calc(30 * var(--u)); white-space: normal; }
 /* who is to come stands where it is to come, and nothing lies over the hand */
 .pk-asked[data-place] { width: max-content; translate: -50% -50%; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.2; transition: opacity .12s; }
-[data-holding] .pk-asked[data-place] { opacity: 0; }
+[data-holding] .pk-asked[data-place], .pk:has(.pk-front[data-who=you] .pk-active[data-ghost]) .pk-asked[data-place] { opacity: 0; } /* whom one tries out there is to be seen: they lay across it (2026-12-24) */
 @media (min-width: 701px) {
   .pk-asked[data-place] { max-width: calc(300 * var(--u)); border-radius: calc(20 * var(--u)); padding: calc(16 * var(--u)) calc(22 * var(--u)); font-size: calc(24 * var(--u)); }
   .pk-asked[data-place=active] { left: calc(50% - 240 * var(--u)); top: calc(368 * var(--u)); }
@@ -374,7 +374,7 @@
 .pk-spread-head .t-button:not(.t-main) { background: var(--key); color: var(--key-ink); box-shadow: var(--key-edge); }
 .pk-spread-cards { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), max-content); gap: calc(var(--gap) * var(--u)); align-content: center; justify-content: safe center; padding: 0 calc(12 * var(--u)); }
 .pk-spread[data-rows='2'] { --gap: 4; --most: 61; } .pk-spread[data-rows='2'] .pk-heap { font-size: calc(14 * var(--u)); padding: 0 calc(5 * var(--u)); }
-.pk-spread:is([data-n=few], [data-n=some]) .pk-spread-card[data-other] { margin-left: calc(14 * var(--u)); } /* between the kinds */
+@media (min-width: 701px) { .pk-spread:is([data-n=few], [data-n=some]) .pk-spread-card[data-other] { margin-left: calc(14 * var(--u)); } } /* between the kinds */
 .pk-spread-card { width: calc(var(--card) * var(--u)); touch-action: pan-x; border-radius: calc(7 * var(--u)); transition: translate .13s ease-out, scale .12s; }
 .pk-spread-card[data-read] { scale: 1.05; z-index: 3; } .pk-spread[data-rows='2'] .pk-spread-card[data-read] { scale: 1.2; }
 .pk-spread-card[data-can=spot]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
@@ -611,7 +611,7 @@
   .pk-their-hand > :not(:first-child, b) { margin-left: calc(-14 * var(--p)); }
   .pk-their-hand b { min-width: calc(20 * var(--p)); font-size: calc(13 * var(--p)); bottom: calc(-8 * var(--p)); }
   .pk-sign { left: calc(8 * var(--p)); top: calc(6 * var(--p)); width: calc(58 * var(--p)); translate: none; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgb(20 35 60 / .4); border-radius: calc(5 * var(--p)); }
-  .pk-sign .t-painting { height: calc(24 * var(--p)); }
+  .pk-sign .t-painting { height: calc(18 * var(--p)); }
   .pk-sign span { padding: 0 1px 2px; font-size: calc(9.5 * var(--p)); line-height: 1; text-wrap: balance; }
 
   .pk-hand { left: 0; width: 100%; bottom: calc(4 * var(--p)); }
@@ -654,9 +654,8 @@
   .pk-spread-head .t-main { margin-left: auto; }
   .pk-spread[data-marked] .pk-spread-head .t-button:not(.t-main) { background: rgb(255 255 255 / .18); color: #fff; box-shadow: none; }
   .pk-spread-cards { grid-template: auto auto / none; grid-auto-flow: column; grid-auto-columns: max-content; gap: 7px; padding: 5px 8px 7px; overflow: auto hidden; }
-  .pk-spread[data-n] .pk-spread-card { margin: 0; }
   .pk-spread:is([data-n=few], [data-gives]) .pk-spread-cards { grid-template-rows: auto; }
-  .pk-spread[data-n=few] { --card: 134; }
+  .pk-spread[data-n=few] { --card: 126; } /* four lie whole beside each other, their marks too */
   .pk-spread[data-n=some]:not([data-gives]) .pk-spread-cards { grid-template: auto auto / repeat(4, max-content); grid-auto-flow: row; }
   .pk-spread-more { top: 66%; }
   :is(.pk-hand, .pk-spread) .pk-heap { font-size: 14px; padding: 0 7px; }

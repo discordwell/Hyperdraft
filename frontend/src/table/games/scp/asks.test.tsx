@@ -23,11 +23,12 @@ async function stands(change: (board: Scp) => Scp, moves: (board: Scp) => Move[]
 const pick = (id: string): Move => ({ id: `pick:${id}`, kind: 'pick', label: `Take ${id}`, source: id, targets: [], placement: null, modes: [], x: null, why_not: null, chance: false, attackers: [], blocks: [] });
 
 // The Archive Sprint stood there three times at once: the card, a plate with its picture, and the panel (2026-12-24).
-it('shows a card that holds others out once: beside the panel, and not on a plate as well', async () => {
+it('shows a card that holds others out once: beside them, and not on a plate as well', async () => {
   const from = (board: Scp) => board.you.graveyard.slice(0, 3);
   const house = await stands((board) => { const [card, ...cards] = from(board); return { ...board, question: { who: 'you', kind: 'pick', card, cards } }; }, (board) => from(board).slice(1).map(pick));
-  await waitFor(() => expect(document.querySelector('.t-choice')).not.toBeNull(), { timeout: 4000 });
+  await waitFor(() => expect(house.querySelectorAll('.scp-take').length).toBeGreaterThan(0), { timeout: 4000 });
   expect(house.querySelector('.scp-asks')).toBeNull();
+  expect(house.querySelectorAll('.scp-offers-by')).toHaveLength(1);
 });
 
 it('keeps the plate where what one picks stands on the board itself', async () => {

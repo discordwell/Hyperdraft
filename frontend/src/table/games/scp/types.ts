@@ -21,6 +21,9 @@ export type Card = {
   cost_by?: string[];
   need?: number;
   worth?: number;
+  /** Of a monster in its cell: what it takes from the thieves who carry it out now. */
+  burns?: number;
+  money?: number;
   door?: DoorKind;
   strength?: number;
   bite?: number;
@@ -70,6 +73,13 @@ export interface Cell {
   lie_burns?: number;
   lies?: Lie[];
   lies_by?: LieBy[];
+  takes?: Takes;
+}
+
+/** The least and the most that opening a place can take from the thieves, over every card that may lie there: a monster can take some too. */
+export interface Takes {
+  burns: [number, number];
+  money: [number, number];
 }
 
 /** Whose doing it is that a lie takes something else than one card and one for each heat: so many cards more or less, or money for each card it saves. */
@@ -103,6 +113,7 @@ export interface Run {
   lie_burns: number;
   lies?: Lie[];
   lies_by?: LieBy[];
+  takes?: Takes;
   /** The guards are asked whether they close the door: who breaks it for the least once it is closed, and for how much. Nobody: both null. */
   closed?: { by: string | null; for: number | null } | null;
 }
@@ -120,6 +131,9 @@ export interface Suspect {
   need: number;
   worth: number;
   left: number;
+  /** What it takes from the thieves as they carry it out. */
+  burns?: number;
+  money?: number;
 }
 
 export interface Scp extends Board {
