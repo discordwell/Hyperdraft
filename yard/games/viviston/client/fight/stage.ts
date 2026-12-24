@@ -3068,7 +3068,7 @@ export class Stage {
     if (how.only) { const all = more.map((q) => (q === how.loosens && q.icon === undefined ? { ...q, icon: "loose" as const, n: undefined, size: 1, dots: 1 } : q)); if (all.length > 0) { this.saidOf.add(f.id); this.puts(t, f, all, this.overIt(f, "said")); } else this.saidOf.delete(f.id); return; }
     // It begins where what the turn leaves of the ship ends, whether that stands there now or not.
     const all = [...(is === null ? [] : [is]), ...more]; if (all.length === 0) return;
-    const least = this.leftOf(f) === null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * z, px = this.iconPx(), wide = broad(t, all, px), left = never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
+    const least = this.leftOf(f) === null || /* there it stands under the number */ this.besideFile(f) !== null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * z, px = this.iconPx(), wide = broad(t, all, px), left = never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
     // Pulled along itself it says nothing of it. Kept all the same, as a place that was none, that stopped the board for good: a caught ship was taken up that is free next turn (2026-12-24).
     const said = how.loosens === null ? undefined : boxes[all.indexOf(how.loosens)]; if (said !== undefined) this.signs.set(`${f.id} next`, said);
   }
