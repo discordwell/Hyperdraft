@@ -321,7 +321,8 @@ export const entries: OwnEntries = {
   },
   beside: Object.fromEntries(Object.keys(content.enemies).flatMap((id): [string, string][] => {
     const way = wayOf(id);
-    if (way !== null) return [[`e:${id}`, way]];
+    // The way he comes is named after him: beside his name stands the rest of it.
+    if (way !== null) return [[`e:${id}`, way.replace(`${foeName(id)} `, "")]];
     return foe(id) === null || !id.startsWith("kin_") ? [] : [[`e:${id}`, content.acts[actOf(id) - 1]!.name]];
   })),
   foes: FOES,

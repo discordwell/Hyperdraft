@@ -4,11 +4,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, HintAt, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, cap, entry, everywhere, lineOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -503,20 +503,6 @@ export function Things(props: { readonly of: readonly string[] }) {
 
 // ---- the row of a list -----------------------------------------------------------------------------------------------
 
-/** What one line says of an entry. */
-export function lineOf(x: AnyEntry): string {
-  switch (x.kind) {
-    case "c": return x.it.tiers[0].text.map((s) => bare(s.text)).join(" / ");
-    case "e": return x.it.rule;
-    case "r": return bare(x.it.text);
-    case "t": return x.it.plain ?? bare(x.it.short);
-    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map((w) => w.name).join(" · ");
-    case "s": return x.it.line;
-    case "d": return x.it.line;
-    case "u": return bare(x.it.text[0] ?? "");
-  }
-}
-
 /** About so many letters a row says of a thing. */
 const ROW_SAYS = 110;
 /**
@@ -539,11 +525,29 @@ export function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | n
   return (x) => (x == null ? null : shutBy(x.it, reached, opened, x.to));
 }
 
-/** An entry as a row: its picture, its name, one line. One that is still ahead says so and no more. */
-export function Row(props: { readonly to: string; readonly n?: number | undefined; readonly on?: boolean }) {
+/** A hint as a row: its picture, its head, the first of its words. */
+function HintRow(props: { readonly of: HintAt; readonly n?: number | undefined; readonly on?: boolean | undefined }) {
+  const { w } = useFrame();
+  const { of } = props;
+  return (
+    <To to={of.to} n={props.n} className={cls("wk-row", props.on === true && "wk-on")}>
+      <Pic pic={of.pic ?? of.about.find((to) => w.at.get(to)?.it.waits === undefined) ?? w.e.say.helper?.pic ?? null} w={74} h={46} />
+      <span>
+        <b>{of.head}</b>
+        <i>
+          <Plain text={few(bare(of.text[0] ?? ""))} />
+        </i>
+      </span>
+    </To>
+  );
+}
+
+/** An entry as a row: its picture, its name, one line. One that is still ahead says so and no more. `apart`: what tells it from another of its name. A hint's place on its page is drawn as a hint. */
+export function Row(props: { readonly to: string; readonly n?: number | undefined; readonly on?: boolean; readonly apart?: string | undefined }) {
   const { w } = useFrame();
   const shut = useShut();
-  const x = w.at.get(props.to);
+  const x = w.at.get(props.to), hint = w.hints.get(props.to);
+  if (hint !== undefined) return <HintRow of={hint} n={props.n} on={props.on} />;
   if (x === undefined) return null;
   const hidden = shut(x);
   const wide = props.to.startsWith("c:") || props.to.startsWith("v:");
@@ -551,7 +555,10 @@ export function Row(props: { readonly to: string; readonly n?: number | undefine
     <To to={props.to} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
-        <b>{hidden === "met" ? "Something you have not met yet" : cap(x.it.name)}</b>
+        <b>
+          {hidden === "met" ? "Something you have not met yet" : cap(x.it.name)}
+          {hidden === null && props.apart !== undefined && <em className="wk-apart">{props.apart}</em>}
+        </b>
         <i>{hidden === null ? <Plain text={few(lineOf(x))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>

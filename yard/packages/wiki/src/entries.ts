@@ -419,6 +419,18 @@ export function allEntries(e: Entries): AnyEntry[] {
   return [...as("u", e.pages), ...as("c", e.cards), ...as("d", e.decks), ...as("e", e.foes), ...as("r", e.relics), ...as("s", e.stops), ...as("v", e.events), ...as("t", e.words)] as AnyEntry[];
 }
 
+/** A hint as something to lead to: a way a run can go, or what one gets wrong at first. It is no entry, for it is about others; `to` is its place on the page of the hints. */
+export type HintAt = { readonly to: string; readonly head: string; readonly text: readonly Marked[]; readonly about: readonly Address[]; readonly pic?: Pic };
+
+/** The place of a hint on their page, by its head. */
+export const hintAt = (head: string): string => `/hints?hint=${slugged(head)}`;
+
+/** The hints of a wiki, in the order of their page. */
+export function hintsOf(e: Entries): HintAt[] {
+  const hint = (head: string, text: readonly Marked[], about: readonly Address[], pic?: Pic): HintAt => ({ to: hintAt(head), head, text, about: [...new Set([...about, ...text.flatMap(linksOf)])], ...(pic === undefined ? {} : { pic }) });
+  return [...e.plans.map((p) => hint(p.name, p.text, p.begins ?? [])), ...e.mistakes.map((m) => hint(m.head, [m.text], [], m.pic))];
+}
+
 /** An entry's part of a web address: `slag_ladle` is `slag-ladle`. */
 export const slugged = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

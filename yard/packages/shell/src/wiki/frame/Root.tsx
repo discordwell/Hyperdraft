@@ -473,7 +473,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "relics": return <RelicsPage />;
         case "events": return <EventsPage />;
         case "words": return <WordsPage />;
-        case "hints": return <HintsPage />;
+        case "hints": return <HintsPage asked={place.query.get("hint") === null ? null : `/hints?hint=${place.query.get("hint")}`} />;
         case "plan": return Plan === undefined ? <Nothing /> : <Plan />;
       }
     case "entry": {
