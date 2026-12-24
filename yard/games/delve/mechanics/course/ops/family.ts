@@ -250,6 +250,8 @@ export type OpHandler<K extends PoolOpName> = {
   readonly fields: Fields<K>;
   /** The op fires (work.ts `fire`). */
   readonly fire: (op: OpOf<K>, x: FireCtx) => void;
+  /** Going again in the same Work changes nothing: it holds while its thing stands, or is done once a Work (2026-12-24). */
+  readonly holds?: true;
   /** Its words at a tier, one sentence or several joined by ". ", without the last full stop (words.ts `opText`). */
   readonly words: (op: OpOf<K>, s: Say) => string;
   /** HP it yields at one Work while its thing stands, `n` the thing's number then (value.ts `opYield`). */

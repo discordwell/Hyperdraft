@@ -45,7 +45,7 @@ import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
 import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
-import { Chip, Course, HeldOver, HeldSmall, rowFace, useDragged, workPressed } from "./course.tsx";
+import { Chip, Course, HeldOver, HeldSmall, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { Gifts } from "./keeps.tsx";
 import { handChips, leftShown, orderIn, signChips } from "./left.tsx";
@@ -1456,7 +1456,8 @@ export function Fight(props: Props) {
   // What the row as laid does with the cards left in the hand, or what the card held would do (2026-12-22; left.tsx).
   const left = leftShown(o.turn, fired === 0 ? (dragged ?? m.aim) : null);
   const now = fired > 0 ? o.turn?.fires[fired - 1] : undefined;
-  const throwing = now?.at === FROM_HAND ? now.uid : null;
+  // What acts from the hand now: a card thrown, or the one by which a card that dug hits too (Elbow Grease).
+  const throwing = now?.at === FROM_HAND ? now.uid : (now?.by ?? null);
   // What this Work makes of each foe, what each will do to another, and what one will take from the hand (signs.tsx).
   const signs = signsOn(signsOf(m));
   const signNames = namesOn(m);
@@ -1482,7 +1483,9 @@ export function Fight(props: Props) {
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
-    startDrag({ uid, from, event: e.nativeEvent, card, blocked, middle: true, near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held) });
+    // A card of the hand that no block takes is not lifted: the press that would have says why (2026-12-24, as asked of every card).
+    const no = from === ZONE.hand ? laysNowhere(latest.current.obs?.turn ?? null, uid) : null;
+    startDrag({ uid, from, event: e.nativeEvent, card, blocked, middle: true, near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held), ...(no === null ? {} : { refuse: (point) => say(no, 0, point) }) });
   };
   const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
     const r = designRect(e.currentTarget);
@@ -1505,7 +1508,7 @@ export function Fight(props: Props) {
     }
     if (!on) return null;
     const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);
-    return { w: w * k, h: h * k };
+    return { w: w * k, h: lyingAt(o, s.uid, { x: 0, y: 0, w: w * k, h: h * k }).h };
   };
   const pick = (uid: number) => {
     const p = pressCard(turn, m.aim, uid);

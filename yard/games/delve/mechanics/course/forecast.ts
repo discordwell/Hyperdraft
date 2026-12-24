@@ -43,6 +43,9 @@ export type Dealt = { readonly card: number; readonly foe: number; readonly amou
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
 
+/** The two cards beside `by` that it has go again, the left one first: Both Hands. */
+export type Pair = { readonly by: number; readonly twins: readonly [number, number] };
+
 /**
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
  * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
@@ -82,6 +85,8 @@ export type Preview = {
   readonly stopped: readonly Dealt[];
   /** The tiers each card or thing gives another in it (2026-12-23), one entry a pair. */
   readonly lifts: readonly Lift[];
+  /** The two cards beside one that has them go again for being the same (2026-12-24, Both Hands), by all three uids. */
+  readonly pairs: readonly Pair[];
   readonly dug: readonly Dug[];
   /**
    * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
@@ -114,7 +119,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const row = rowOf(payload);
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
-  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [];
+  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [], pairs: Pair[] = [];
   const signs: FoeSign[] = [];
   let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
@@ -164,6 +169,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         if (has === undefined) lifts.push({ by, to, n });
         else has.n += n;
       },
+      pairs: (by, twins) => void pairs.push({ by, twins }),
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal, piece) => {
         striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }) };
@@ -193,7 +199,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, stopped, lifts, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts, pairs, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**
