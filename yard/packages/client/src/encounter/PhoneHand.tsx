@@ -12,6 +12,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { asText, useTextPx } from "../shared/theme/text.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
@@ -97,7 +98,7 @@ const GOES = 12;
 
 /** The same in the symbols' place, on a tab that shows no picture. */
 const Goes = (props: { readonly word: string }) => (
-  <span className="display" data-goes={props.word} style={{ fontSize: 11 }}>
+  <span className="display" data-goes={props.word} style={{ fontSize: asText(11) }}>
     {props.word}
   </span>
 );
@@ -107,6 +108,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
+  const high = useTextPx()(GOES);
   const { m, slot, index } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
@@ -135,11 +137,11 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   // where it shows none. Regression (a first player on a phone, 2026-12-24): of nine cards only the last said EXHAUST, so
   // only that one seemed to go.
   const goes = picking === null ? null : picking === "topdeck" ? "ON TOP" : "EXHAUST";
-  const strip = goes !== null && picture >= GOES;
+  const strip = goes !== null && picture >= high;
   const name = cardName(raw);
   if (slot.staged)
     return (
-      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: 12, lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
+      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: asText(12), lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
         <TabName face={raw} size={12} room={`${r.w}`} style={{ display: "block", width: "100%", height: "100%", opacity: 0.7 }} />
       </button>
     );
@@ -180,10 +182,10 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         if (!pressCard(store, uid as CardUid, e.currentTarget, false) || (choosing && !now)) return;
         startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
       }}
-      onClick={() => {
-        if (!drag.meant(uid as CardUid)) return;
-        if (chooseKey !== null) store.press(chooseKey);
-        else if (!choosing || now) store.select(uid as CardUid);
+      onClick={(e) => {
+        if (chooseKey !== null) {
+          if (drag.chooses(uid as CardUid, e)) store.press(chooseKey);
+        } else if (drag.meant(uid as CardUid) && (!choosing || now)) store.select(uid as CardUid);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -200,7 +202,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         </span>
       )}
       {strip && (
-        <span className="display" data-goes={goes} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: GOES, background: "var(--spot)", color: "var(--on-spot)", fontSize: GOES - 1, lineHeight: `${GOES}px`, textAlign: "center" }}>
+        <span className="display" data-goes={goes} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, background: "var(--spot)", color: "var(--on-spot)", fontSize: high - 1, lineHeight: `${high}px`, textAlign: "center" }}>
           {goes}
         </span>
       )}
@@ -316,7 +318,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
           </ActionButton>
         )}
         {!aiming && !now && control.kind === "none" && (
-          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
+          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: asText(12), lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
             <Words text={cannotPlay(face)} />
           </span>
         )}

@@ -136,7 +136,11 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
       }}
     >
       <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} quiet={phone} />
-      {f !== null && <NameLines face={f} />}
+      {f !== null && (
+        <span>
+          <NameLines face={f} />
+        </span>
+      )}
     </div>
   );
 }
