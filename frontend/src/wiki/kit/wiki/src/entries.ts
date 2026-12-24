@@ -177,7 +177,7 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
-  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing", "Only on Hard". Its turns are then told from its first. */
+  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing". Its turns are then told from its first. With `from` beside it, a turn does bring it, but only as this says: "Only on Hard". */
   readonly when?: string;
   /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
   readonly health?: { readonly regular: string; readonly hard?: string };
@@ -273,6 +273,8 @@ export type WordEntry = Entry & {
   readonly sign?: string;
   /** What it means without another of the game's words in it, in one or two sentences. */
   readonly plain?: string;
+  /** Everybody knows it once a fight or two is over: its own page says it, and the box beside a card or a stop leaves it out. */
+  readonly known?: true;
   readonly short: Marked;
   /** The rules of it to the letter, a line each. */
   readonly exact?: readonly Marked[];
@@ -287,13 +289,23 @@ export type WordEntry = Entry & {
 };
 
 export type DeckEntry = Entry & { readonly line: string; readonly text?: readonly Marked[]; readonly cards: readonly { readonly id: string; readonly n: number }[]; readonly pic?: Pic };
-export type PageEntry = Entry & { readonly text: readonly Marked[] };
+/** `pic`: a picture of whom or what it is about. `under`: the head it is listed under at the end of how to play, "Who you meet". */
+export type PageEntry = Entry & { readonly text: readonly Marked[]; readonly pic?: Pic; readonly under?: string };
 
 /** A small question with its answer, on the page of what it is about. */
 export type Ask = { readonly id: string; readonly on: Address; readonly q: string; readonly a: Marked; /** Other ways to ask the same. Nothing shows them. */ readonly also?: readonly string[] };
 
 /** A sign that stands on the page, without its number: the list of signs says them all. */
-export type SignEntry = { readonly sign: string; readonly name: string; readonly line: string; readonly to?: Address; /** The head it stands under with the others of its kind: "On a card". Absent: it stands over a foe. */ readonly under?: string };
+export type SignEntry = {
+  readonly sign: string;
+  readonly name: string;
+  readonly line: string;
+  readonly to?: Address;
+  /** The head it stands under with the others of its kind: "On a card". Absent: it stands over a foe. */
+  readonly under?: string;
+  /** What its drawing looks like, for whoever does not know what it is called: "a clenched fist". Nothing shows it; the search finds by it. */
+  readonly looks?: string;
+};
 
 /** One step of how a turn goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
 export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[] };
@@ -344,6 +356,10 @@ export type Say = {
   readonly relicHow?: Readonly<Record<string, string>>;
   /** Who says the hints, and their picture. */
   readonly helper?: { readonly name: string; readonly pic?: Pic };
+  /** What wears off a foe as it is beaten, where that is not health: "Fright to break". A game that names it to its rules (words.ts `healthLost`, `health`) has it from there. */
+  readonly health?: string;
+  /** The head over the signs that stand over a foe: "Over a thing". */
+  readonly over?: string;
   /** What to type, shown in the empty search one after another: "a card's name", "how do I stop a cannon". */
   readonly examples?: readonly string[];
 };
@@ -435,6 +451,18 @@ export function hintsOf(e: Entries): HintAt[] {
   const hint = (head: string, text: readonly Marked[], about: readonly Address[], pic?: Pic): HintAt => ({ to: hintAt(head), head, text, about: [...new Set([...about, ...text.flatMap(linksOf)])], ...(pic === undefined ? {} : { pic }) });
   return [...e.plans.map((p) => hint(p.name, p.text, p.begins ?? [])), ...e.mistakes.map((m) => hint(m.head, [m.text], [], m.pic))];
 }
+
+/** A sign as something to lead to: `to` is its place among the signs, on the page of the words. */
+export type SignAt = { readonly to: string; readonly of: SignEntry };
+
+/** The place of a sign on the page of the words. One drawing may stand there under two names. */
+export const signAt = (s: SignEntry): string => `/words?sign=${slugged(`${s.name} ${s.sign}`)}`;
+
+/** The word that a sign is the sign of: whatever is asked of the one is said by the other. */
+export const wordOfSign = (e: Entries, s: SignEntry): Address | null => (e.words.some((w) => `t:${w.id}` === s.to && w.sign === s.sign) ? s.to! : null);
+
+/** The signs of a wiki that have no word, in the order of their page. */
+export const signsOf = (e: Entries): SignAt[] => e.signs.filter((s) => wordOfSign(e, s) === null).map((of) => ({ to: signAt(of), of }));
 
 /** An entry's part of a web address: `slag_ladle` is `slag-ladle`. */
 export const slugged = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

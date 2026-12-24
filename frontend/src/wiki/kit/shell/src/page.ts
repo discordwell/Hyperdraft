@@ -81,6 +81,8 @@ export const ATTR = {
   intentOf: "data-intent-of",
   /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
   goesWith: "data-goes-with",
+  /** What goes along with a figure that steps out of its place to strike, and home again with it, by the figure's id (ui/presence.ts `carryParts`). */
+  stepsWith: "data-steps-with",
   chipGlyph: "data-chip-glyph",
   chipN: "data-chip-n",
   chipTimes: "data-chip-times",
@@ -386,6 +388,8 @@ export type MapFacts = {
   readonly at: string | null;
   /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
   readonly next?: readonly string[];
+  /** The stops open once the choice of the stop the player stands at is made, while it waits on that (core `MapView.after`): for a map only looked at. */
+  readonly after?: readonly string[];
   /**
    * The roads closed this act (a party across a road; ask only-skating T6-map-shut): each by its two stops, the word
    * drawn across it, and what it means in the game's words, its tooltip. The map draws the mark on the road, and the

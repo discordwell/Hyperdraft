@@ -94,9 +94,9 @@ class Finance(TableGame):
         ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
         down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
         goes), ``bill`` (rate: it is about to be paid), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
-        this turn (attack, health), ``lends`` (what a card that comes changes in others by standing there), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
+        this turn (attack, health, and the words it has until then), ``lends`` (what a card that comes changes in others by standing there), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
         ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
-        order: card, at), ``dead`` (ids: they go at once; then each in turn with all it sets off), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
+        order: card, at), ``dead`` (ids: they go at once; then each in turn with all it sets off), ``insured``, ``take`` (changes sides), ``ready`` (it may attack once more this turn), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]
@@ -145,7 +145,7 @@ class Finance(TableGame):
         def side(i: int) -> dict[str, Any]:
             s, own = f.seats[i], i == me
             return {"id": SEATS[i], "cash": s.cash, "cash_each_turn": s.cash_most,
-                    "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1), **self._purse(f, i),
+                    "cash_next_turn": C.next_cash(f, i), **self._purse(f, i),
                     "due_if_all_die": f.due(i),
                     "rate_paid_so_far": s.paid, "attack_in_all": sum(f.attack(p) for p in s.floor),
                     "orders_this_turn": s.orders,
@@ -162,6 +162,13 @@ class Finance(TableGame):
                 "swapping": list(f.sent) if f.phase == "deal" and f.active == me else [],
                 "ask": {"words": ask.words, "options": [shown(cid, c) for cid, c in ask.options]} if ask else None,
                 "cards": cards}
+
+    def at_end(self, game: Floor, seat: str) -> dict[str, Any]:
+        """The orders of theirs that never sprang are seen for what they were."""
+        board = self.board(game, seat)
+        for h in game.seats[1 - SEATS.index(seat)].hidden:
+            board["cards"][h.id] = _printed(h.card, False) | {"called": f"their {h.card.name}", "side": "foe"}
+        return board
 
     @staticmethod
     def _purse(f: Floor, i: int) -> dict[str, Any]:

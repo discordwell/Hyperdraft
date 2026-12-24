@@ -1,4 +1,4 @@
-"""What people ask about the Yu-Gi-Oh! cards while they duel. `tests/wiki/about/test_yugioh.py` plays it.
+"""What people ask about the Yu-Gi-Oh! cards while they duel. `tests/wiki/about/test_about_yugioh.py` plays it.
 
 When a face-down card can answer is made out of ``Card.answers`` for all of them alike (``_when``), and what one more
 sentence says of it stands beside its name in ``_WAITS``.
@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
-from src.wiki.about import Row, listed
+from src.wiki.about import Row, in_general, listed
 
 _THEY = {"attack": "they attack", "summon": "they summon a monster", "end": "their turn ends", "stays": "they play a Continuous or an Equip card",
          "chain": "a card is being played", "hit": "one of their cards is about to hit it"}
@@ -60,7 +60,7 @@ _WAITS: dict[str, tuple[str, tuple[str, ...]]] = {
                   ("ceasefire flip effects", "how much does ceasefire do", "does ceasefire count my monsters")),
     "Just Desserts": ("It counts the monsters on their side, Tokens too, so play Ojama Trio first.", ("just desserts damage", "ojama trio and just desserts")),
     "Secret Barrel": ("It counts the cards in their hand and all on their side, face-down ones too. So it does most early in the match.", ("secret barrel damage", "secret barrel how much")),
-    "Ojama Trio": ("They need three free places for monsters. The Ojamas fill them, and cannot be given up for a Tribute Summon.", ("ojama trio does not work", "what are the ojamas for", "get rid of the ojamas")),
+    "Ojama Trio": ("They need three free places for monsters. The Ojamas fill them, and cannot be given up for a Tribute Summon.", ("ojama trio does not work", "what are the ojamas for")),
     "Scapegoat": ("Best as their turn ends: on the turn you play it you can summon nothing else, and not after a monster has come. It needs four free places, and does not stop the attack that is on.",
                   ("when do i play scapegoat", "scapegoat then i cant summon", "why cant i play scapegoat")),
     "Book of Moon": ("Turned face-down, an attacker’s attack is over, a flip monster of yours can flip again, and what held the monster falls off.",
@@ -95,13 +95,67 @@ def _bound() -> str:
     return listed(sorted({n for deck in against for n in _held(deck, lambda c: c.kind == Y.MONSTER and c.level <= 3 and c.atk >= 1000)}))
 
 
+#: A row by hand says what is the matter with them, or it is no monster one fights.
+_OWN_WAY = ("Elemental HERO Wildheart", "Spirit Reaper", "Thousand-Eyes Restrict", "Marshmallon", "Five-Headed Dragon", "Lava Golem", "Kuriboh")
+
+#: What a fight with it brings besides.
+_MIND = {
+    "Marauding Captain": "While they have one, no other Warrior of theirs can be attacked, so begin with him.",
+    "Command Knight": "She cannot be attacked while another monster stands beside her, so clear that one away first, or destroy her with a card.",
+    "Solar Flare Dragon": "It cannot be attacked while another Pyro monster stands beside it, so destroy one of them with a card.",
+    "D.D. Warrior Lady": "She may banish herself and the monster she fights, so attack with one you can spare.",
+    "Amazoness Swords Woman": "You lose the life that they would lose, so use no more ATK than you need.",
+    "Decoy Dragon": "With a Blue-Eyes White Dragon in their graveyard that one takes the attack instead, so destroy the little one with a card.",
+    "Sinister Serpent": "It can come back to their hand each turn unless it is banished.",
+    "Treeborn Frog": "It can come back each turn while they have no spell or trap, unless it is banished.",
+    "Sangan": "They take a monster from their deck when it falls, by a card too, unless it is banished.",
+    "The White Stone of Legend": "They take a Blue-Eyes White Dragon from their deck when it falls, by a card too, unless it is banished.",
+    "Cannon Soldier": "They can still give him up on their turn, for 500 of your life, so do not wait.",
+    "Exiled Force": "It destroys a monster of yours if it lives to their next turn, so do not wait.",
+    "Blade Knight": "It has 400 more while they hold one card or none.",
+    "Breaker the Magical Warrior": "It has 300 more until it uses them to destroy a spell or trap.",
+}
+
+
+def beaten() -> list[str]:
+    names = dict.fromkeys(n for deck in DECKS.values() for n in (*deck.main, *deck.extra))
+    return [n for n in names if CARDS[n].kind == Y.MONSTER and n not in _OWN_WAY]
+
+
+def stronger(name: str) -> list[str]:
+    """The monsters one summons without giving any up that have more ATK, the strongest first."""
+    can = [n for n in beaten() if CARDS[n].atk > CARDS[name].atk and CARDS[n].level <= 4 and CARDS[n].sub != "flip"]
+    return sorted(can, key=lambda n: (-CARDS[n].atk, n))
+
+
+def _beat(name: str) -> Row:
+    card, by = CARDS[name], stronger(name)
+    if card.atk < 1600 or card.sub == "flip":
+        says = [f"Attack it with more than {card.atk} ATK while it stands in attack, or with more than {card.df} when it lies in defence."]
+    else:
+        says = [f"It has {card.atk} ATK, and " + (f"{listed(by[:3])} {'has' if len(by) == 1 else 'have'} more without a tribute." if by else "no monster of four stars or fewer has more."),
+                f"When it lies in defence, {f'more than {card.df} is enough' if card.df else 'any monster beats it'}.",
+                "Sakuretsu Armor or Mirror Force destroys it when it attacks, and Smashing Ground if no other of theirs has more DEF."]
+    if card.sub == "flip":
+        says.append("Face-down it still does its Flip when you attack it, so banish it first with Nobleman of Crossout.")
+    elif "When battle destroys it:" in card.text:
+        says.append("What it does as it falls comes only after a fight, so destroy it with a card if you can.")
+    elif name in _MIND:
+        says.append(_MIND[name])
+    short = "blue eyes" if name.startswith("Blue-Eyes") else name.split(" the ")[0].split(" - ")[0]
+    return (name, f"How do I beat {name}?", " ".join(says), *([f"how do i beat {short}", f"what beats {short}"] if short != name else []), f"what beats {name}", f"how do i get rid of {name}", f"how do i destroy {name}", f"how do i kill {name}")
+
+
 def about() -> list[Row]:
     earth = [n for n in _held("warrior", lambda c: c.race == "Warrior" and c.attribute == "EARTH" and c.atk <= 1500)]
     dragons = _held("dragon", lambda c: c.kind == Y.MONSTER and c.race == "Dragon" and c.atk <= 1500)
     cheap = _held("dragon", lambda c: c.kind == Y.MONSTER and c.race == "Dragon" and c.atk <= 1000)
     ones = _held("goat", lambda c: c.kind == Y.MONSTER and c.level == 1)
-    return [
+    return in_general([
+        *(_beat(n) for n in beaten()),
         *_waits(), _typhoon(),
+        ("#attack", "How do I beat a monster in defence?", "Attack it with more ATK than its DEF. They lose no life by it, unless your monster pierces. With less you lose the difference, and both monsters stay.",
+         "how do i beat a monster in defense", "attack a monster in defence", "their monster lies on its side", "how do i get through their defence"),
         # ------------------------------------------------ Warriors
         ("Marauding Captain", "Two Marauding Captains, and I cannot attack anything. What now?", "Each keeps the other and all their other Warriors from being attacked, and while monsters stand there you cannot hit the player. Destroy one with a card, such as "
          "Smashing Ground, or turn one face-down with Book of Moon: then the other is open. A monster there that is no Warrior can be attacked.",
@@ -140,10 +194,10 @@ def about() -> list[Row]:
          "half my dekoichis are gone from the deck", "nobleman took cards from my deck", "my deck got smaller", "nobleman of crossout my copies", "all copies banished"),
         ("Nobleman of Crossout", "When should I play Nobleman of Crossout?", "On a face-down monster, before you attack: it is banished, and its Flip effect does not happen. It cannot touch one that is face-up. It takes your own copies too, if your deck has the same monster.",
          "nobleman on a flip monster", "what to do about a face down monster", "stop a flip effect", "nobleman of crossout on my own monster"),
-        ("Snatch Steal", "They took my monster with Snatch Steal. How do I get it back?", "Destroy Snatch Steal, with Mystical Space Typhoon or Heavy Storm, and it comes home. Do not turn it face-down: Snatch Steal falls off then, and the monster stays with them. As long as it holds, you gain 1000 at the start of each of your turns.",
-         "book of moon on the monster they stole from me does it come back", "snatch steal and book of moon", "how do i get my monster back from snatch steal", "get my stolen monster back", "destroy snatch steal"),
         ("Snatch Steal", "What can I do with a monster I took with Snatch Steal?", "All you can do with your own: attack, use what it can do, or give it up, also for a Tribute Summon. Then it goes to their graveyard. Turn it face-down with Book of Moon, and it stays yours without Snatch Steal, and they gain no more life.",
          "tribute the monster from snatch steal", "keep the stolen monster", "snatch steal gives them 1000", "is snatch steal worth it"),
+        ("Snatch Steal", "They took my monster with Snatch Steal. How do I get it back?", "Destroy Snatch Steal, with Mystical Space Typhoon or Heavy Storm, and it comes home. Do not turn it face-down: Snatch Steal falls off then, and the monster stays with them. As long as it holds, you gain 1000 at the start of each of your turns.",
+         "book of moon on the monster they stole from me does it come back", "snatch steal and book of moon", "how do i get my monster back from snatch steal", "get my stolen monster back", "destroy snatch steal"),
         ("Premature Burial", "What happens to the monster when Premature Burial goes?", "It is destroyed with it. Turn the monster face-down with Book of Moon, and only the card goes. It can bring back any monster of your graveyard but those that say they come only one way, such as Black Luster Soldier.",
          "premature burial destroyed", "typhoon on premature burial", "premature burial and book of moon", "premature burial black luster soldier"),
         ("Heavy Storm", "Play Heavy Storm now or keep it?", "Now, if two or more of theirs lie there and none of yours, or right before the attack that wins. It destroys your own cards too, so play it before you lay any. Those of theirs that can answer being hit are still turned up.",
@@ -186,6 +240,8 @@ def about() -> list[Row]:
          "thousand eyes restrict cannot attack", "beat thousand eyes", "why can nobody attack", "destroy thousand eyes"),
         ("Dark Balter the Terrible", "How do I get Dark Balter?", "By Metamorphosis on a monster of level 5: Airknight Parshath, or a level 5 one you took from them. He has no effect, only his 2000 ATK. Mostly Thousand-Eyes Restrict is the better use of the card.",
          "dark balter summon", "what is dark balter for"),
+        ("Ojama Token", "How do I get rid of the Ojamas on my side?", "Give them up to Cannon Soldier or Enemy Controller. For a Tribute Summon they do not count. Or leave them there in defence: whoever attacks one hits nothing else, and it costs you 300 when it is destroyed.",
+         "get rid of the ojamas", "ojamas block my field", "the ojamas take all my places", "can i give up an ojama", "are the ojamas bad for me"),
         ("Sheep Token", "Can I give up a sheep for a Tribute Summon?", "No. But a sheep can pay for Metamorphosis, Cannon Soldier or Enemy Controller. They lie in defence with 0 DEF: whoever attacks one destroys it, and you lose no life.",
          "can i sacrifice the sheep for a monarch", "tribute sheep", "what are the sheep for", "sheep token tribute", "use the goats"),
         # ------------------------------------------------ Monarchs
@@ -271,4 +327,4 @@ def about() -> list[Row]:
          "trade in which card", "why cant i play trade in", "should i discard blue eyes"),
         ("Stamping Destruction", "Why can’t I play Stamping Destruction?", "You need a Dragon that is face-up on your side, and a spell or trap to destroy. The 500 hits whoever has that card, so choose one of theirs.",
          "stamping destruction dragon", "stamping destruction 500"),
-    ]
+    ])

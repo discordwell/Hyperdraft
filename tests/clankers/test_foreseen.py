@@ -79,16 +79,33 @@ def nothing(s: C.State) -> None:
         C.do(s, next((p for p in picks if p[1] == "no"), picks[0]))
 
 
+def done(s: C.State, m: C.Move) -> C.State:
+    s = C.clone(s)
+    C.do(s, m)
+    return s
+
+
 def their_turn(s: C.State) -> int:
-    """What a turn of theirs leaves of the workshop: they attack with all they have, and the most body stands in the way of the hardest hit."""
+    """What a turn of theirs leaves of the workshop: they attack with all they have, and the most body stands in the way of the
+    hardest hit. What they are asked as it begins they answer with that in mind."""
     s, i = C.clone(s), s.active
     if s.sent:
         C.do(s, ("fight",))
         if s.phase == "block":
             C.do(s, ("hold",))
         nothing(s)
-    for step in ("end", "send", "fight"):
-        for m in [m for m in C.moves(s) if m[0] == step and C.to_move(s)[0] == (i if step == "end" else 1 - i)]:
+    if s.phase == "main":
+        C.do(s, ("end",))
+    while s.asks and s.asks[0].seat == i and s.phase != "over":
+        C.do(s, C.moves(s)[-1])
+    return they_attack(s, i)
+
+
+def they_attack(s: C.State, i: int) -> int:
+    if s.asks and s.phase != "over":
+        return min(they_attack(done(s, m), i) for m in C.moves(s))
+    for step in ("send", "fight"):
+        for m in [m for m in C.moves(s) if m[0] == step and C.to_move(s)[0] == 1 - i]:
             C.do(s, m)
             nothing(s)
     if s.phase == "block":
@@ -118,6 +135,16 @@ def test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it()
             moves = C.moves(s)
             C.do(s, rng.choices(moves, [{"build": 5, "weld": 5, "yard": 5, "send": 1, "end": 0.25}.get(m[0], 0.6) for m in moves])[0])
     assert met > 1000
+
+
+def test_that_number_has_the_part_in_it_that_their_crane_welds_on_as_the_turn_begins(s):
+    """It said 27, and the crane took a cannon out of the yard first: 20 (2026-12-24)."""
+    stand(s, 1, "Sentinel Crane")
+    stand(s, 1, "Smelter Frame")
+    before = told(s, "p1")["you"]["workshop_if_they_all_strike_back"]
+    s.yard = [C.Piece(C.new_id(s), C.card(x)) for x in ("Containment Lining", "Forge-Cannon")]
+    foretold = told(s, "p1")["you"]["workshop_if_they_all_strike_back"]
+    assert foretold == their_turn(s) <= before - C.card("Forge-Cannon").power
 
 
 def test_who_asks_in_text_is_told_that_number_in_the_words_of_the_page(s):

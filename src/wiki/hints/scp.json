@@ -74,7 +74,7 @@
   "nightshift": "Each break-in puts 1 heat on every other laid card, so go first to the cell you want most. They often hold monsters, so try the office too.",
   "secondchance": "[The Rewritten Report] takes a stolen monster and its points from you and puts it into a cell, face up. Keep money for the doors and steal it again at once.",
   "graves": "Each theft pays for their next door, so lock up the first monster you can. Doors you have already closed hold even against [The Broken Curfew].",
-  "redrite": "Once a turn they may burn two cards to walk through any closed door. Set two or three doors before a monster.",
+  "redrite": "Once a turn they may burn two cards to walk through any closed door, so set two or three doors before a monster. When few cards are left in their hand, a hot lie or [The Amnestic Broadcast] ends it.",
   "wreckers": "The first door they break each turn is gone for good. Set a cheap wall last, so that it stands outside, and close it: then they usually break it first.",
   "serpent": "They can look at a laid card every turn, so few lies fool them for long. Rely on doors."
  },
@@ -88,7 +88,9 @@
     "guards or thieves first time",
     "which side is easier",
     "easiest deck",
-    "which deck should i start with"
+    "which deck should i start with",
+    "is it better to be the thief or the guards",
+    "which deck is best for a beginner"
    ]
   },
   {
@@ -97,7 +99,10 @@
    "also": [
     "is it safe to break in",
     "when do i break in",
-    "should i break in now"
+    "should i break in now",
+    "when is the right time to break in",
+    "is now a good time to break in",
+    "is it too early to break in"
    ]
   },
   {
@@ -118,7 +123,11 @@
    "answer": "When a lie there would burn more cards than you hold, or when the next door costs money you need for the cell you want.",
    "also": [
     "turn back or go on",
-    "should i go on or turn back"
+    "should i go on or turn back",
+    "when is it better to turn back",
+    "when should i turn back at a door",
+    "go on or turn back",
+    "is it time to turn back"
    ]
   },
   {
@@ -128,7 +137,12 @@
     "how do i bluff",
     "trick the thieves",
     "how do i make them open a lie",
-    "what is a good lie"
+    "what is a good lie",
+    "they always turn back how do i make them open my lie",
+    "they never open my lies",
+    "should i heat everything the same",
+    "how do i hide which one is the monster",
+    "nobody falls for my lies"
    ]
   },
   {

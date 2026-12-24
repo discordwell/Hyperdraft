@@ -414,6 +414,22 @@ it('every plate says itself, on both sides, and not while its Pokémon is what a
   await waitFor(() => expect(says(theirs, '.pk-strike')[1]).toBeUndefined());
 });
 
+// One click on a card of the hand laid it on the Bench as the match began, though he may only have wanted to look (2026-12-24).
+it('as the match begins one click on a card of the hand does not put it on the Bench, a second one does', async () => {
+  const id = recorded.fight.board.you.hand[0];
+  const ask = { words: 'Put Pokémon on your Bench.', where: 'hand', options: [id], picked: [], source: null, option_words: null, may_stop: 'Ready', lay: null, looked_at: [], final: [] };
+  await sit('fight', {
+    board: { ask, turn: 0, whose_turn: null, phase: 'setup' },
+    moves: [{ ...recorded.fallen.moves[0], id: `pick|${id}`, kind: 'pick', label: 'Put it on the Bench', source: null, targets: [id], placement: null }],
+  });
+  const card = document.querySelector(`.pk-hand [data-thing=${id}]`)!;
+  press(card, 'mouse');
+  await later(400);
+  expect(sent).toEqual([]);
+  press(card, 'mouse');
+  await waitFor(() => expect(sent).toEqual([`pick|${id}`]));
+});
+
 // Answered, "Who goes first?" shrank into the small box over the Active Spot and stood there until the hands were dealt (2026-12-23).
 it('a question that is answered stands as it was, the answer lit in it', async () => {
   waits = true;
@@ -432,7 +448,7 @@ it('a question that is answered stands as it was, the answer lit in it', async (
 it('what is lit in the pile or in the hand need not be named on the button', () => {
   const word = (label: string) => pickWord({ label } as Move, recorded.fallen.board as unknown as PokemonBoard);
   expect(['Put Fezandipiti ex on the Bench', 'Take Basic Lightning Energy', 'Take back Iono', 'Shuffle back Raikou', 'Discard Nest Ball', 'Move Lightning Energy from Raikou (Bench 1)'].map(word)).toEqual(['Bench it', 'Take it', 'Take it back', 'Shuffle it back', 'Discard it', 'Move it']);
-  expect(['Send in Raikou (Bench 2)', 'Attach to Miraidon ex (Active)', 'Move it to Latias ex (Bench 3)', 'Take from Ralts (Bench 1)', 'Lightning Energy to Raikou (Bench 1)', 'Discard Fire Energy: 60 more'].map(word)).toEqual(['Send in Raikou', 'Attach to Miraidon ex', 'Move it to Latias ex', 'Take from Ralts', 'To Raikou', 'Discard it: +60']);
+  expect(['Send in Raikou (Bench 2)', 'Attach to Miraidon ex (Active)', 'Move it to Latias ex (Bench 3)', 'Take from Ralts (Bench 1)', 'Lightning Energy to Raikou (Bench 1)', 'Discard Fire Energy: 60 more'].map(word)).toEqual(['Send in Raikou', 'Attach to Miraidon ex', 'Move it to Latias ex', 'Take them', 'To Raikou', 'Discard it: +60']);
 });
 
 it('the sign for the Energy of a turn has the rim of what can be done until it is attached', async () => {

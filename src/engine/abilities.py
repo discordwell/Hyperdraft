@@ -93,6 +93,15 @@ def return_hidden(obj: GameObject, state: GameState) -> None:
         enter_hand(obj, state)
 
 
+def enter_graveyard(obj: GameObject, state: GameState) -> None:
+    """Give ``obj``, which has just come into a graveyard, what it can do from there ("Exile this card from your graveyard: ..."):
+    ``card_def.setup_in_graveyard``. Every way into a graveyard comes through here.
+
+    Until 2026-12-24 only a card that had died could: Qarsi Revenant thrown away for Bitter Triumph lay there and did nothing."""
+    if obj.card_def is not None and callable(setup := getattr(obj.card_def, "setup_in_graveyard", None)):
+        register_abilities(obj, state, setup)
+
+
 def enter_hand(obj: GameObject, state: GameState) -> None:
     """Give ``obj``, which has just come into a hand, what it can do from there (cycling, the Adventure half, "Discard this
     card: ..."): ``card_def.setup_in_hand``."""

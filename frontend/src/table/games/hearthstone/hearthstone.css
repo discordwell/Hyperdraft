@@ -124,16 +124,15 @@
 .hs-card .hs-health { right: -4cqw; bottom: -4cqw; }
 .hs-plate { position: absolute; left: 50%; bottom: 2cqw; z-index: 2; display: flex; gap: 7cqw; min-width: 44cqw; justify-content: center; translate: -50% 0; padding: 2cqw 8cqw 2.5cqw; background: #f3e8cf; color: #3b1519; font-size: 19cqw; line-height: 1; box-shadow: 0 0 0 1.4cqw var(--came), 0 3cqw 5cqw rgb(20 10 10 / .4); clip-path: none; border-radius: 3cqw; }
 .hs-plate:empty { display: none; }
-/* In a full hand the next card covers the right side of this one: its health moves in beside its attack, and over it when even that is covered.
- * (The first child of a hand is the frame's gauge.) */
-.t-hand:has(> :nth-child(9)) > :not(:last-child) .hs-health { right: 10cqw; }
-.t-hand:has(> :nth-child(10)) > :not(:last-child) .hs-health { right: 21cqw; }
-.t-hand:has(> :nth-child(11)) > :not(:last-child) .hs-health { right: 31cqw; }
-.t-hand:has(> :nth-child(10)) > :not(:last-child) .hs-plate { left: 36%; }
-.hs[data-phone] .t-hand:has(> :nth-child(6)) > :not(:last-child) .hs-health { right: 28cqw; }
-.hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-health { right: 42cqw; }
-.hs[data-phone] .t-hand:has(> :nth-child(8)) > :not(:last-child) .hs-health { right: auto; left: -4cqw; bottom: 25cqw; }
-.hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-plate { left: -3cqw; translate: 0; min-width: 0; padding-inline: 5cqw; }
+/* In a full hand the next card covers the right side of this one, and its own numbers a little more. What is left is `--free`, for every size of
+ * hand and window (`--step`, kit/Hand.tsx), and every number of a card stands in it: the health moves in beside the attack, and over it when
+ * there is no room beside; what a spell does moves to the left, grows no wider than that, and goes on two lines before it is cut. */
+.t-hand > .t-hand-card { --free: calc(var(--step) - 5cqw - 1px); }
+.t-hand > .t-hand-card:last-child { --free: 200cqw; }
+.t-hand .hs-card .hs-health { --over: max(0px, (57cqw - var(--free)) * 99); right: auto; left: max(-4cqw, min(104cqw - var(--g), var(--free) - var(--g) + 1cqw) - var(--over)); bottom: clamp(-4cqw, var(--over) - 4cqw, 25cqw); }
+.t-hand .hs-plate { left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) / 1.8, 19cqw); }
+.t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
+.t-hand .hs-effect { flex-wrap: wrap; justify-content: center; }
 .hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
 .hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
@@ -286,6 +285,7 @@
 .hs-price { --g: 40cqw !important; right: -8cqw; bottom: -8cqw; }
 .hs-lamp { position: absolute; left: -2cqw; top: -2cqw; z-index: 2; display: grid; place-items: center; width: 32cqw; height: 32cqw; border-radius: 50%; font-size: 23cqw; color: #4a2a00; background: #ffd873; box-shadow: 0 0 0 3cqw var(--came), 0 0 10cqw 3cqw rgb(255 216 115 / .9); }
 .hs-grille { position: absolute; inset: 0; clip-path: var(--kite); background: repeating-linear-gradient(0deg, transparent 0 17cqw, rgb(20 14 26 / .85) 17cqw 21cqw), repeating-linear-gradient(90deg, transparent 0 17cqw, rgb(20 14 26 / .85) 17cqw 21cqw); }
+.hs-grille[data-off] { opacity: 0; transition: opacity .5s .25s; }
 .hs-bed { position: absolute; background: radial-gradient(#ffd98a, #e58f2a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 5% 50%, 50% 95%, 95% 50%, 50% 5%, 5% 50%, 0 50%); opacity: .75; }
 .hs-trough[data-can=spot] .hs-bed { clip-path: var(--kite); animation: hs-goes .7s infinite alternate-reverse; }
 .hs-kiln { border-radius: 0; cursor: pointer; }
@@ -487,12 +487,16 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-fight-life .hs-gem { --g: 92px; }
 .hs-fight-life .hs-burn-was, .hs-fight-life .hs-burn-is { animation-duration: 3.6s; }
 @keyframes hs-hit { 0%, 24% { transform: none; } 42% { transform: translateX(170px) rotate(5deg); } 60%, 100% { transform: none; } }
-.hs-door { position: absolute; inset: 0; background: #7d7164; }
-.hs-door canvas { width: 100%; height: 100%; object-fit: cover; filter: brightness(.62) saturate(1.1); opacity: 0; transition: opacity .5s; }
-.hs-door[data-ready] canvas { opacity: 1; }
+.hs-door { position: absolute; inset: 0; overflow: hidden; background: #413b39; }
+.hs-door > canvas { position: absolute; }
+.hs-door > .hs-door-wall { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
+.hs-door[data-ready] > .hs-door-wall { opacity: 1; }
+/* The fire behind a window of the door (Burning.tsx): it lights the glass from below, over the glass as it stands in the dark. */
+.t-seat-face > .hs-behind-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.t-seat-face[data-burns] > .hs-deck-window { --day: .5; }
 .hs-deck-window { position: relative; display: block; width: 100%; height: 100%; }
 .t-table[data-game=hearthstone] :is(.t-seat-face, .t-seat-deck) { aspect-ratio: 190 / 283; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
-.t-table[data-game=hearthstone] .t-seat-face .hs-glass { filter: drop-shadow(0 0 26px rgb(255 214 130 / .45)); }
+.t-table[data-game=hearthstone] .t-seat-face { position: relative; }
 @media (min-width: 701px) { .t-table[data-game=hearthstone] .t-seat-decks { grid-template-columns: repeat(9, 1fr); gap: 9px; } }
 .t-table[data-game=hearthstone] .t-seat-deck { --day: .5; }
 .t-table[data-game=hearthstone] .t-seat-deck .hs-deck-window { --day: .55; }

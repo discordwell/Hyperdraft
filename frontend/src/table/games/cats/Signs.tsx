@@ -23,11 +23,11 @@ export function Patch({ of, size, idle, plain, style }: { of: Breed; size: numbe
   );
 }
 
-/** A collar tag. `won` puts it into a show rosette; `way`: its number has just gone up or down, and it is turned over. */
-export function Tag({ children, r, won, way, className = '', style }: { children: string | number; r: number; won?: boolean; way?: 'up' | 'down'; className?: string; style?: CSSProperties }) {
+/** A collar tag. `won` puts it into a show rosette; `way`: its number has just gone up or down, and it is turned over; `at`: it is the number of a cat that is carried over that place. */
+export function Tag({ children, r, won, way, at, className = '', style }: { children: string | number; r: number; won?: boolean; way?: 'up' | 'down'; at?: PlaceName | null; className?: string; style?: CSSProperties }) {
   const text = String(children);
   return (
-    <span className={`cats-tag ${className}`} data-won={won ? '' : undefined} data-turned={way} style={{ '--r': `${r}px`, ...style } as CSSProperties}>
+    <span className={`cats-tag ${className}`} data-won={won ? '' : undefined} data-turned={way} data-at={at ?? undefined} style={{ '--r': `${r}px`, ...style } as CSSProperties}>
       {won && <Rosette />}
       <i />
       <Num size={r * (text.length > 2 ? 0.86 : text.length > 1 ? 1.06 : 1.24)}>{text}</Num>

@@ -30,6 +30,7 @@ export type Index = {
     readonly docs: readonly Doc[];
     readonly asks: readonly AskDoc[];
     readonly stands: ReadonlyMap<string, number>;
+    readonly many: number;
     readonly called: ReadonlyMap<string, readonly string[]>;
     readonly same: ReadonlyMap<string, string>;
 };
@@ -51,6 +52,7 @@ export type Found = {
     readonly asked: boolean;
     readonly who: boolean;
     readonly means: string | null;
+    readonly beats: string | null;
     readonly words: readonly string[];
 };
 export declare function find(index: Index, line: string): Found | null;

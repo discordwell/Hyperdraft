@@ -81,12 +81,12 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     if (DoorTop && ready) seats.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [DoorTop, ready]);
   const goOn = left && (
-    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, turn {left.turn}</span></Link>
+    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
   );
   return (
     <main className="t-door">
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">

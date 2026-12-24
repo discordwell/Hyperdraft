@@ -86,7 +86,9 @@
     "where should i mine",
     "which lane do i mine",
     "where do i go first",
-    "wood or stone first"
+    "wood or stone first",
+    "do i need iron in every deck",
+    "what do i need first"
    ]
   },
   {
@@ -104,7 +106,11 @@
    "also": [
     "best place for the torch",
     "where do i put the torch",
-    "where should i place torches"
+    "where should i place torches",
+    "where should i put my torches",
+    "best place to put a torch",
+    "where do i put a torch",
+    "which lane is the most important to light"
    ]
   },
   {
@@ -146,7 +152,12 @@
     "easiest deck",
     "which deck should i start with",
     "best deck for a beginner",
-    "which deck is best"
+    "which deck is best",
+    "good deck for new players",
+    "i am new which deck",
+    "simple deck to learn",
+    "which deck do i take first",
+    "recommended deck for first time"
    ]
   },
   {

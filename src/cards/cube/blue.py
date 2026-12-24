@@ -65,7 +65,7 @@ rule("Augur of Bolas", etb(look_for(3, is_spellcard, "Take an instant or sorcery
 
 
 def may_draw(c):
-    if c.may("Draw a card?"):
+    if c.may_draw():
         c.draw(1)
 
 
@@ -144,7 +144,7 @@ rule("Spectral Sailor", acts=(Act("{3}{U}", draws(1), stops="end", label="Draw a
 
 
 def _hack(c):
-    if c.may("Draw a card?"):
+    if c.may_draw():
         c.draw(1)
         if c.src is None or c.src.since != c.g.turn:
             c.discard(1)
@@ -161,8 +161,8 @@ def _artifacts(g, seat):
 
 
 def _tap_two(c):
-    for _ in range(2):
-        c.tap(c.pick(_artifacts(c.g, c.ctl), "Tap an artifact"))
+    for one in c.picks(_artifacts(c.g, c.ctl), "Tap two artifacts", 2):
+        c.tap(one)
 
 
 rule("Whirler Rogue", etb(tokens("Thopter", 2)),

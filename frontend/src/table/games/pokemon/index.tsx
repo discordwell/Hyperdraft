@@ -13,6 +13,7 @@ import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './ar
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
 import { Cheer, Fx } from './Fx';
+import { between, brings } from './gives';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
@@ -383,7 +384,7 @@ export default defineGame<PokemonBoard>({
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
   leaves: (step, before, next) => Math.max(growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
-  turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
+  turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
@@ -391,9 +392,12 @@ export default defineGame<PokemonBoard>({
   modeName: (move, board) => modeName(move, board),
   // What a Benched Pokémon or the Stadium does stands on it, and is read under the pointer.
   again: (id, board) => board.you.bench.includes(id) || id === board.stadium,
-  // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it.
-  atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
+  // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it. And who is laid down as the match
+  // begins comes out of the hand: a click lifts it and does not play it (the owner's rule for every card in a hand; critic-12, 2026-12-24).
+  atOnce: (move, { ask, phase }, touch) => !touch && phase !== 'setup' && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
+  brings,
+  between,
   pickWord,
   // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
   yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),

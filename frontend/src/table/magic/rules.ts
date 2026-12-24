@@ -5,6 +5,7 @@ import { withSigns } from './mana';
 import { TERMS } from './signs';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
+import { between, lays } from './lay';
 import { heldSays, keepsSays } from './says';
 import { has, type MagicBoard } from './shape';
 import { clockOf } from './clock';
@@ -35,7 +36,7 @@ function endWord(move: Move): string {
 }
 
 /** What a player does with their own things before it comes to anything, and waving on what comes. */
-const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'guard', 'unguard', 'first', 'mana', 'combat'];
+const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'guard', 'unguard', 'first', 'mana', 'combat', 'part'];
 
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
@@ -82,10 +83,16 @@ export function outOf(id: string, step: Pick<Step<MagicBoard>, 'source'>, before
   return id in before.cards || now[by].hand_size < before[by].hand_size ? null : `zone:${by}.library`;
 }
 
-/** What a spell says that hurts whomever it is aimed at. What only comes back ("exile target creature you control, then return it") does not. */
-const HURTS = /\bdeals? (\d+|X|that much|twice)\b[^.]*\bdamage|\bdestroy target|\bgets? -(\d|X)|\bexile target (?!card)(?!.*\breturns?\b)/i;
+/** What a spell says that does harm to whomever it is aimed at. What only comes back ("exile target creature you control, then return it") does not, nor
+ * what a creature of mine does to one of theirs. Read against every aimed card of the eight decks and the cube (2026-12-24). */
+const HURTS = new RegExp([
+  /\bdeals? (\d+|X|that much|twice)\b[^.]*\bdamage/, /\bdeals? damage equal to[^.]* to (any target|target (?![^.]*you don.t control))/, /\bdestroy target/, /\bgets? -(\d|X)/,
+  /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
+].map((r) => r.source).join('|'), 'i');
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+  lays,
+  between,
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
@@ -99,7 +106,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'terms' | 'signs'
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
   // Who has been read goes to its place, or goes off, at once; and so does what it does as it comes.
   // What was read, and whom it has just been aimed at: that happens now.
-  goesOn: (step, last) => (/^(resolve|trigger)$/.test(step.kind) && ((step.source !== null && step.source === last.source) || (last.kind === 'choose' && last.by === step.by && last.targets.some((t) => step.targets.includes(t))))) || undefined,
+  goesOn: (step, last) => step.kind === 'part' || (/^(resolve|trigger)$/.test(step.kind) && ((step.source !== null && step.source === last.source) || (last.kind === 'choose' && last.by === step.by && last.targets.some((t) => step.targets.includes(t))))) || undefined,
   heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
   ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
@@ -120,7 +127,10 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'terms' | 'signs'
   // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
   atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
     && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
-  asksFirst: ({ kind, source, targets: [at] }, { you, cards }) => kind === 'cast' && [you.id, ...you.creatures, ...you.others, ...you.lands].includes(at) && HURTS.test(cards[source ?? '']?.text ?? ''),
+  asksFirst: ({ kind, source, targets: [at], modes }, { you, cards }) => {
+    const card = cards[source ?? ''];
+    return kind === 'cast' && [you.id, ...you.creatures, ...you.others, ...you.lands].includes(at) && HURTS.test(modes.map((m) => card?.modes?.[m]).filter(Boolean).join('. ') || (card?.text ?? ''));
+  },
   asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;

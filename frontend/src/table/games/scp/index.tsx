@@ -11,7 +11,7 @@ import { beat, goesOn, lands, leaves } from './sent-ways';
 import { TERMS, aboutCard, asksFor, cause, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
-import { elsewhere, leads } from './leads';
+import { elsewhere, leads, moves } from './leads';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
@@ -57,9 +57,10 @@ export default defineGame<Scp>({
   uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
   calmDeck: true,
   leads,
+  moves,
   elsewhere,
   asksFor,
-  atOnce: (move, _board, touch) => !touch && move.kind === 'heat', // more than twenty times a match: the +1 has stood there since the mouse came, and Undo takes it back
+  atOnce: (move, _board, touch) => !touch && /^(heat|lock)$/.test(move.kind), // more than twenty times a match: the +1 or the lock has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
     { title: 'Lock it up, or steal it', text: 'The guards put heat on a monster until they can lock it up. The thieves break in before that. At each door the guards may pay to close it, and the thieves pay to break it or turn back.', picture: <BreakScreen /> },

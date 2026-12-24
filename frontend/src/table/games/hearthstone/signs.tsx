@@ -71,12 +71,14 @@ export function effects(text: string, most = 2): Effect[] {
   }
   return out.sort((a, b) => a.at - b.at).slice(0, most);
 }
+/** "+2/+2" may go on two lines, and nowhere else. */
+const broken = (n: string): ReactNode => n.split('/').flatMap((part, i) => (i ? ['/', <wbr key={i} />, part] : [part]));
 /** `now`: what the rules make of the number it counts, or of the one that depends on something. It is the first that has a number, or would have one if it were known. */
 export function Effects({ text, most, now }: { text: string; most?: number; now?: number | string }): ReactNode {
   const all = effects(text, most), counts = all.findIndex((e) => e.n !== undefined || e.sign === 'spark');
   return all.map((e, i) => {
     const n = i !== counts || now === undefined ? e.n : String(now);
-    return <span key={i} className="hs-effect"><Mark sign={e.sign} />{n && <b>{n}</b>}</span>;
+    return <span key={i} className="hs-effect"><Mark sign={e.sign} />{n && <b>{broken(n)}</b>}</span>;
   });
 }
 

@@ -26,6 +26,8 @@ export interface Card {
   cost?: number;
   cost_alone?: number;
   cost_on?: Record<string, number>;
+  /** What makes it cost more or less than is printed on it: the card, whose it is and by how much. */
+  cost_by?: [name: string, whose: Who, n: number][];
   /** The card the last move played: what it cost then. */
   paid?: number;
   power?: number;

@@ -2,7 +2,8 @@
  * A card let go on one of your creatures. Hold Fast speaks of the creature in front: let go on that one, it was burnt as food while one
  * might still feed this turn, and played once one had (2026-12-24). So every charm, place and crystal is let go here on every creature, on
  * its body and on its cups, before anything is fed and after, as the server says it (`recorded/kindling.json`). And what aims at nobody is
- * played on every body: Bellows, let go on a wing of the vast one in front, was burnt (2026-12-24).
+ * played on every body: Bellows, let go on a wing of the vast one in front, was burnt, and the Red Tent, let go on the frame under that wing
+ * (2026-12-24).
  */
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -15,7 +16,7 @@ import recorded from '../../recorded/kindling.json';
 
 type Row = [string, string, string | null, string[], number[], string | null];
 type Held = Record<string, { card: { kind: string; gives: string[]; acts_on?: string[] }; moves: Row[] }>;
-type Where = 'body' | 'cups' | 'wall';
+type Where = 'body' | 'cups' | 'wall' | 'frame';
 const all = recorded as unknown as Record<string, Held>;
 
 beforeAll(async () => { await loadGame('kindling'); }, 30_000);
@@ -62,7 +63,7 @@ async function sit(name: string, hand: string[], also: { cards?: Record<string, 
 
 /** What is uppermost on a creature, on its body or on its cups: how far up the place where one feeds reaches is read from the page itself. */
 function under(id: string, where: Where): Element {
-  if (where === 'wall') return document.querySelector('.kin')!;
+  if (where === 'wall' || where === 'frame') return document.querySelector(where === 'wall' ? '.kin' : '.kin-frame')!;
   const being = document.querySelector<HTMLElement>(`[data-thing=${id}]`)!, spot = being.closest<HTMLElement>('.kin-spot')!, y = where === 'cups' ? -8 : parseFloat(spot.style.getPropertyValue('--h').slice('calc('.length)) * 0.6;
   const mouth = spot.querySelector<HTMLElement>('.kin-mouth'), part = mouth?.querySelector<HTMLElement>('.kin-part');
   if (part && Number(mouth!.style.getPropertyValue('--up')) > y) return part;
@@ -98,7 +99,7 @@ async function drop(card: string, on: string, where: Where) {
   return { made: made?.split(':')[0] ?? null, says, else_, note: document.querySelector('.t-note')?.textContent ?? null };
 }
 
-/** A charm that can be played and asks for nobody. */
+/** A charm or a place that can be played and asks for nobody. */
 const aimless = (held: Held[string]) => held.moves.some(([, kind, placement, targets, , why_not]) => kind === 'play' && why_not === null && placement === null && !targets.length);
 
 const CREATURES = { some: ['x0', 'y00', 'y01'], none: ['x0'], full: ['x0', 'y03'] };
@@ -123,9 +124,14 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
         if (cups.made === 'feed') expect([card, id, cups.says]).toEqual([card, id, ['Feed']]);
         (both[`${card} on ${id}`] ??= []).push(body);
       }
+      // An aimed charm says it at one of theirs as well: that was the one place where letting go did something without a word (2026-12-24).
+      const theirs = all[name][card].moves.filter(([, kind, , targets, , why_not]) => kind === 'play' && why_not === null && targets.join() === 'x1').length; // several: it asks for what
+      if (theirs) expect([card, await drop(card, 'x1', 'body')]).toMatchObject([card, { made: theirs > 1 ? null : 'play', says: ['Play'] }]);
       const wall = await drop(card, '', 'wall');
       if (bench === 'none') expect([card, wall.made]).not.toEqual([card, 'feed']); // the only one there is to feed
-      if (aimless(all[name][card])) expect([card, wall.made, wall.says]).toEqual([card, 'play', ['Play']]);
+      if (!aimless(all[name][card])) continue;
+      expect([card, wall.made, wall.says]).toEqual([card, 'play', ['Play']]);
+      for (const [on, where] of [['', 'frame'], ['x1', 'body']] as const) expect([card, on, await drop(card, on, where)]).toMatchObject([card, on, { made: 'play', says: ['Play'] }]);
     }
   }, 120_000);
 
@@ -136,12 +142,28 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
   });
 });
 
+it('every place aims at nobody', () => {
+  for (const [name, held] of Object.entries(all)) for (const [id, { card, moves }] of Object.entries(held)) if (card.kind === 'place') expect([name, id, aimless({ card, moves })]).toEqual([name, id, true]);
+});
+
 it('Hold Fast is played over either creature and fed to its cups, and says why not once one has fed', async () => {
   await sit('some, fed', ['holdfast']);
   expect(await drop('holdfast', 'x0', 'body')).toMatchObject({ made: 'play' });
   expect(await drop('holdfast', 'x0', 'cups')).toMatchObject({ made: null, note: FED });
   expect(await drop('holdfast', 'y00', 'body')).toMatchObject({ made: 'play' });
   expect(await drop('holdfast', 'y00', 'cups')).toMatchObject({ made: null, note: FED });
+});
+
+it('its cups are fed and are never the creature itself, also where their light reaches below the place where one feeds', async () => {
+  await sit('some, not fed', ['bargain'], { cards: { y00: { ...creature('y00', 'small'), lights: ['ember'] } } });
+  const passed = () => { let e = document.querySelector('[data-thing=y00] .kin-cup i'); while (e && getComputedStyle(e).pointerEvents !== 'none') e = e.parentElement; return e !== null; }, wood = document.querySelector('.kin')!;
+  expect(passed()).toBe(false); // it is pointed at as the creature is
+  lies = document.querySelector('.t-hand-card[data-thing=bargain]');
+  pointer(lies!, 'pointerdown', HAND);
+  lies = wood;
+  pointer(wood, 'pointermove', [400, 300]);
+  await waitFor(() => expect(document.querySelector('.t-play')).toHaveAttribute('data-holding'), SOON);
+  expect(passed()).toBe(true);
 });
 
 it('a creature let go on one of a full bench is not burnt', async () => {

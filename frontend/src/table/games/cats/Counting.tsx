@@ -32,12 +32,12 @@ export interface Counting {
   grown: Record<Who, number>;
   chips: readonly Chip[];
 }
-/** `sits`: over a cat that sits up, else over one as it lies. */
-interface Chip { share: Share; sits: boolean; going: boolean }
+/** `sits`: over a cat that sits up, else over one as it lies. `deed`: it is paid for what it did, and lies among others who bring nothing: twice as large. */
+interface Chip { share: Share; sits: boolean; going: boolean; deed: boolean }
 
 /** `late`: when the cat that goes somewhere in this beat is down there, ms. Hurried on, all of it is there at once. */
 export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['table'], beat: CatBeat | null, late: number, fx: RefObject<HTMLElement>): Counting {
-  const shares = useMemo(() => sharesOf(beat?.gains), [beat]), falls = beat?.kind === 'falls', counts = beat?.kind === 'counts' || falls;
+  const shares = useMemo(() => sharesOf(beat?.gains), [beat]), falls = beat?.kind === 'falls', deed = beat?.kind === 'points', counts = beat?.kind === 'counts' || falls || (deed && shares.length > 0);
   const [told, tell] = useState<Told>({ beat: null, done: [], sit: false }), [chips, show] = useState<readonly Chip[]>([]), [sums, grow] = useState({ you: 0, foe: 0 });
   const down = useRef(0), later = useRef(new Set<ReturnType<typeof setTimeout>>());
   usePaintAhead(at, table);
@@ -53,7 +53,7 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
     const rows = SIDES.map((who) => shares.filter((s) => s.who === who).sort((a, b) => middle(a) - middle(b))), n = Math.max(...rows.map((r) => r.length));
     const sumOf = (many: number) => Object.fromEntries(SIDES.map((who, i) => [who, rows[i].slice(0, many).reduce((sum, s) => sum + s.by, 0)])) as Record<Who, number>;
     const brings = (next: readonly Share[], many: number) => {
-      show((was) => [...was, ...next.map((share) => ({ share, sits: counts && !falls && !still(), going: false }))]);
+      show((was) => [...was, ...next.map((share) => ({ share, sits: counts && !falls && !still(), going: false, deed }))]);
       grow((was) => ({ you: sumOf(many).you || was.you, foe: sumOf(many).foe || was.foe }));
     };
     const gone = () => show((was) => was.filter((c) => !shares.includes(c.share)));
@@ -70,7 +70,7 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
       }, comes)).add(setTimeout(ends, comes + ALONE_MS));
       return;
     }
-    const whens = countsAt(n, table.beatMs, Math.max(60, down.current - now + 80)), over = Math.min(table.beatMs - 100, whens[n - 1] + 330);
+    const whens = countsAt(n, table.beatMs, Math.max(60, down.current - now + 80)), over = deed ? table.beatMs - 80 : Math.min(table.beatMs - 100, whens[n - 1] + 330);
     const timers = whens.map((ms, i) => setTimeout(() => {
       const next = rows.flatMap((row) => row[i] ?? []);
       flushSync(() => {
@@ -124,11 +124,11 @@ function usePaintAhead(at: Layout, { coming }: BoardProps<CatsBoard>['table']) {
       seats(at[who], 'bowl', ids, key, true).forEach(({ pose, u }, i) => void bake(catJob(key(ids[i]), pose, u * at.s, 'sick'), FIRST));
     };
     for (const { kind, gains, cat, side, place } of coming.beats as CatBeat[]) {
-      if (kind === 'counts') for (const voice of ['count', 'sum']) ahead(voice);
+      if (kind === 'counts' || (kind === 'points' && gains)) for (const voice of ['count', 'sum']) ahead(voice);
       if (kind === 'fills') ahead('did');
       if (kind === 'sick' && side) greens(side);
       if (kind === 'falls') for (const voice of ['count', 'lost']) ahead(voice);
-      for (const share of sharesOf(gains)) if (kind === 'counts') paint(share.who, share.cat, () => 'sit');
+      for (const share of sharesOf(gains)) if (kind === 'counts' || kind === 'points') paint(share.who, share.cat, () => 'sit');
       if (kind !== 'visits' || !cat || !side || !place) continue;
       ahead('scurry');
       paint(side, cat, () => 'leap');
@@ -142,8 +142,8 @@ function usePaintAhead(at: Layout, { coming }: BoardProps<CatsBoard>['table']) {
 export function Chips({ chips, at, spots }: { chips: readonly Chip[]; at: Layout; spots: readonly Spot[] }) {
   return (
     <>
-      {chips.map(({ share: { who, cat, by }, sits, going }) => {
-        const there = spots.filter((s) => s.id === cat && !s.ghost), spot = there.find((s) => s.who === who) ?? there[0], h = Math.max(at[who].sign * 0.84, 17 * at.s);
+      {chips.map(({ share: { who, cat, by }, sits, going, deed }) => {
+        const there = spots.filter((s) => s.id === cat && !s.ghost), spot = there.find((s) => s.who === who) ?? there[0], h = Math.max(at[who].sign * 0.84, 17 * at.s) * (deed ? 1.7 : 1);
         if (!spot) return null;
         const top = bodyOf(spot.card?.key ?? 'tabitha', sits ? 'sit' : spot.pose, spot.u * at.s)[1];
         return <span key={`${who} ${cat}`} className="cats-plate cats-brings" data-sick={by < 0 ? '' : undefined} data-going={going ? '' : undefined} style={{ '--h': `${h}px`, left: spot.x, top: spot.y + top - h * 0.16 } as CSSProperties}><Num size="calc(var(--h) * .62)">{signed(by)}</Num></span>;
