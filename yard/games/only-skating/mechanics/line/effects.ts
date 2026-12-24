@@ -339,8 +339,6 @@ function landAfter(at: At): boolean {
   return true;
 }
 
-/** So many cards drawn, "half a card" and "a quarter of a card" too: what a used card draws for each thing it counts (`stale.ts`). */
-const cardsSaid = (n: number, more: boolean): string => (n >= 1 ? `${figure(n)} ${more ? "more " : ""}${n === 1 ? "card" : "cards"}` : `${shareOf(n, "a card")}${more ? " more" : ""}`);
 
 /** An act that is so while its card is there (`standing`): nothing is done as it happens. */
 const isSo = (row: Omit<ActRow, "apply">): ActRow => ({ apply: () => false, ...row });
@@ -428,7 +426,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   draw: {
     apply: (at, n) => (at.now ? at.ops.push({ op: "draw", n }) : (at.s.next.draw += n), true),
-    say: (n, by, _d, _on, next) => (by === ` ${THAT_MANY}` ? `draw that many${next === true ? " more" : ""} cards` : `draw ${cardsSaid(n, next === true)}${by}`),
+    say: (n, by, _d, _on, next) => (by === ` ${THAT_MANY}` ? `draw that many${next === true ? " more" : ""} cards` : `draw ${figure(n)} ${next === true ? "more " : ""}${n === 1 ? "card" : "cards"}${by}`),
     worth: (n, p) => n * p.draw,
     terms: [],
   },

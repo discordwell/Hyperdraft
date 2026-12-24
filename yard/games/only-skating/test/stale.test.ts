@@ -1,5 +1,5 @@
 // A trick again is worth less (mechanics/line/stale.ts): the very same card in one line counts whole, half, a quarter and
-// then for nothing, in all it does, the cards it draws and the energy it gives too. So no turn goes on for ever.
+// then for nothing. The cards it draws and the energy it gives stay whole until then. So no turn goes on for ever.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -57,7 +57,7 @@ describe("the same trick again in one line", () => {
     const both = play(game, play(game, s, a).state, b).state;
     expect(line(both).trickPoints).toBe(2 * line(play(game, s, a).state).trickPoints);
   });
-  it("draws and gives energy by the same share, a half rounded up", () => {
+  it("draws all its cards and gives all its energy until it counts for nothing", () => {
     // Its cards lie in her draw pile, more than it can draw; what it costs is given back.
     const gives = (k: CardKey, fixed: boolean): readonly { readonly cards: number; readonly energy: number }[] => {
       let s = edit(game, at([k, ...Array.from({ length: 12 }, () => "ollie" as const)], fixed ? [k] : []), (es) => {
@@ -73,10 +73,10 @@ describe("the same trick again in one line", () => {
       });
     };
     const [cards, energy] = [(k: CardKey, fixed = false) => gives(k, fixed).map((x) => x.cards), (k: CardKey, fixed = false) => gives(k, fixed).map((x) => x.energy)];
-    expect(cards("pop_shove_it", true)).toEqual([1, 1, 0, 0, 0]);
-    expect(cards("scout")).toEqual([2, 1, 1, 0, 0]);
-    expect(cards("drop_in")).toEqual([3, 2, 1, 0, 0]);
-    for (const k of ["mixtape", "not_a_scratch", "look_no_hands"] as const) expect(energy(k), k).toEqual([1, 1, 0, 0, 0]);
+    expect(cards("pop_shove_it", true)).toEqual([1, 1, 1, 0, 0]);
+    expect(cards("scout")).toEqual([2, 2, 2, 0, 0]);
+    expect(cards("drop_in")).toEqual([3, 3, 3, 0, 0]);
+    for (const k of ["mixtape", "not_a_scratch", "look_no_hands"] as const) expect(energy(k), k).toEqual([1, 1, 1, 0, 0]);
   });
   it("and the card says so, in its words and in its signs", () => {
     const text = (s: GameState, k: CardKey): string => {
@@ -86,15 +86,15 @@ describe("the same trick again in one line", () => {
       return h.hand.find((x) => x.uid === uid)!.text;
     };
     const said = (k: CardKey): readonly string[] => times(at([k]), k, 3).map((s) => text(s, k));
-    expect(said("scout")).toEqual(["Draw 1 card.", "Draw 1 card.", SPENT]);
-    expect(said("manual").slice(0, 2)).toEqual([expect.stringContaining("Draw half a card for each kind"), expect.stringContaining("Draw a quarter of a card for each kind")]);
-    expect(said("mixtape").map((x) => [/draw/i.test(x), /energy/.test(x)])).toEqual([[true, true], [false, false], [false, false]]);
+    expect(said("scout")).toEqual(["Draw 2 cards.", "Draw 2 cards.", SPENT]);
+    expect(said("manual").slice(0, 2)).toEqual([expect.stringContaining("Draw 1 card for each kind"), expect.stringContaining("Draw 1 card for each kind")]);
+    expect(said("mixtape").map((x) => [/draw/i.test(x), /energy/.test(x)])).toEqual([[true, true], [true, true], [false, false]]);
     const icons = (k: CardKey, worn: number): readonly number[] => {
       const { draw, energy } = glanceOf(game, game.content.cards[cardId(k)]!, 0, { ...PRINTED, worn: { 1: worn } }, 1);
       return [draw, energy];
     };
-    expect([1 / 2, 1 / 4, 0].map((x) => icons("mixtape", x))).toEqual([[1, 1], [0, 0], [0, 0]]);
-    expect([1 / 2, 1 / 4, 0].map((x) => icons("drop_in", x))).toEqual([[2, 0], [1, 0], [0, 0]]);
+    expect([1 / 2, 1 / 4, 0].map((x) => icons("mixtape", x))).toEqual([[1, 1], [1, 1], [0, 0]]);
+    expect([1 / 2, 1 / 4, 0].map((x) => icons("drop_in", x))).toEqual([[3, 0], [3, 0], [0, 0]]);
   });
   // Regression, 2026-12-23: a Powerslide with nothing left in it still emptied the bar, and Primo beside it cost nothing for ever.
   it("takes symbols off the bar until it counts for nothing", () => {
