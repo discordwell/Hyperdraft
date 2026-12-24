@@ -1562,7 +1562,7 @@ const HINT = "min(var(--fs-xs), 14px)";
  */
 const REACH = 10;
 /**
- * Whether a held explanation has more below its foot than shows. Regression (Delve! on a phone, 2026-12-24): at 4 px a
+ * Whether a held explanation has more below its foot than shows. Regression (on a phone, 2026-12-24): at 4 px a
  * marked word on the last line counted as more, so "Tap a card, then this block, to lay it" lay under the fade.
  */
 export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > REACH;
