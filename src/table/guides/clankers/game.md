@@ -1,6 +1,6 @@
 ## The game
 
-Two workshops of 40. You win when theirs is at nothing. Each turn: 2 compute at first, one more every turn; your hand is filled to six; then build, weld, run programs in any order and attack once.
+Two workshops of 40. You win when theirs is at nothing. Each turn: 2 compute at first, one more every turn; you draw until you hold six, and at least one card; then build, weld, run programs in any order and attack once.
 
 A robot is a chassis with parts welded over it. It rests the turn it is built; a part works at once. A hit goes from the outside in: last welded, first lost, chassis last. Damage stays. What is left of an attack goes on into the workshop, blocked or not.
 
