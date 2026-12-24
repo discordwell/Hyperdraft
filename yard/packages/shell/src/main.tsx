@@ -26,7 +26,7 @@ import { installHooks } from "./hooks/hooks.ts";
 import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
-import { BrowserClock } from "./stage/clock.ts";
+import { BrowserClock, tooSlowFor } from "./stage/clock.ts";
 import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { levelOf } from "./stage/level.ts";
 import { createReplayer } from "./stage/timeline.ts";
@@ -240,7 +240,7 @@ watchHand(root, {
   away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
 });
 watchNumbers(root, {
-  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
+  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
 keepClicks();
 watchPressed(() => store.atWork());

@@ -577,8 +577,8 @@ export const GLYPHS = [
   "seen", "fat", "gets_up", "falls",
   // intents, by the parties' wants (packet section 4) and their acts
   "whistle", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "plate",
-  // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
-  "wet", "first", "letter",
+  // what a place has standing on a foe: at the front of a queue, and what the Long Mask has told her
+  "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
   // a hit that takes coin too, and one for every trick she played

@@ -107,6 +107,8 @@ side, the switches in one row, the keys along its foot.
   every card's foot, whatever the card says. The room under it is the same on all, for the longest rule there is
   (`client/stickers.ts` `oneLine`); the picture has the rest. A card without words has its strip there too, and its picture goes on under it.
 - **White and gold are the number's alone**: gold is multiplied by the line, white is added after. The name is grey, and the pointer says which is which.
+- A card that lays two signs or more has them on a small plate in its picture's corner. Where the plate would lie on more than a seventh of the
+  picture, as in a hand of ten, and the words show the same signs, it is gone (`client/signs.tsx`).
 - **A card with no room for its words** says what it does by a sign and a number: before a colon what it waits for or counts,
   after it what comes of it (`client/deeds.ts`).
 - The band: y 694 to 934, dark asphalt, 40 px more than today. Lifting, dragging and playing stay as they are.
@@ -262,6 +264,12 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
     a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
     Where a narrow sign has no room for the heart and the health he has before the arrow, the heart goes: "→ 0" beside a heart read as if his health were missing.
   - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
+    What is left between him and it he steps most of the way after, as far as nobody comes to stand in another (`stepped` in `client/table.tsx`).
+- **The grid** (2026-12-23) is `client/margins.ts`: one margin for every edge of every page (26 px; 16 under 1300 wide; 12 on a phone), one top line, and
+  where the wall ends. The hand lies about the page's middle, a foe's number and his bar under his own, and all of them at one height. The sum is not
+  on the page while no card is on the line. `client/test/margins.test.tsx` holds the edges and the middles.
+- **What an end of the turn does is seen before it is pressed.** With the pointer on RIDE ON the line shows what Decay leaves of it, the cards that go stand
+  grey, and a foe who loses his turn wears that sign alone. On a LAND, a hit that runs on is seen on the next man's own number.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
 

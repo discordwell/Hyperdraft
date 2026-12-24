@@ -55,7 +55,7 @@ const signs = Object.values(SIGNS).map((k) => foeId(k));
 function itsSigns(caseId: string, game: Game): readonly OwnPart[] {
   const def = game.content.cases[caseId as CaseId];
   if (def === undefined || def.id !== HIS) return [];
-  const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => [...new Set(signs.map((id) => enemyMaxHp(game, { difficulty }, game.content.enemies[id]!, def)))].join(" or "));
+  const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => [...new Set(signs.map((id) => enemyMaxHp(game, { difficulty, day: 1 }, game.content.enemies[id]!, def)))].join(" or "));
   return [{ title: "His signs", lines: [`${andList(signs.map((id) => game.content.enemies[id]!.name))}: ${regular} health each, ${hard} on Hard. One of them stands in front of him as the fight starts.`] }];
 }
 

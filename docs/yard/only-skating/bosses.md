@@ -70,7 +70,7 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
    fights, and the trials were fought with it.
 
 ## 1. The Pay Wagon (`a1-boss`): built
-> **Each man takes his pay: from you, or from the Wagon.**
+> **Block all of a man's hit, and he tears 40 off the Wagon instead.**
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
   stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
   lamp in it, where it says NEXT.
@@ -134,7 +134,7 @@ Every LAND says the same of the men it leaves standing, because that is the choi
 When the plates are what brings it down, both say **Down it goes**.
 
 ## 2. Suet the Cook (`a2-boss`): built
-> **He cooks behind four pots. Land on one for its heat to tip it.**
+> **He's behind four pots. Land on one for its heat to tip it on them all.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers are (`POT`); his own are in `content/act2.ts`.
 - **On the stage, before a card:** the pot across all four lanes with the bus burning under it and its heat chalked on its
@@ -193,7 +193,7 @@ pots in four turns, hotter ones than now, and him in the fifth, 19 health.
 Only one newcomer in the kept runs came as far as him, so nothing is known of how he meets one.
 
 ## 3. Lord Alabaster (`a3-boss`): built
-> **Every trick marks his floor. A mark costs him 80 a turn, and you 1.**
+> **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
@@ -240,7 +240,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   `LORD.floor` only makes him longer, and asks a very strong deck little.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
-> **The Receiver keeps what puts it down, and hits you with it.**
+> **Each time it gets up it hits you with every card you landed or still hold.**
 
 The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
 - **What was right in it and stays:** she hangs there and can't fall, and she has 60 health. So everybody lands on her, she
@@ -256,7 +256,7 @@ The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.t
   because he would wear it. *23 cards that cost nothing:* 8,814 on turn 2, and I laughed at the number and never felt him.
 
 ## 5. Old No (`a1-under-last`, a hard fight): built
-> **He gets up as long as one of his signs stands.**
+> **While one of his signs stands he gets back up. Land on the signs first.**
 
 Built on 2026-12-23: his row is in `mechanics/line/spots-hard.ts`, he and his signs are in `content/act1.ts`.
 - **On the stage, before a card:** the heap of every NO SKATING sign there ever was, Old No on it, and one sign up before him

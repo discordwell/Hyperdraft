@@ -11,7 +11,7 @@ start. Nobody is sent into a fight whose rule has to be guessed from a picture.
 
 So a sign is no riddle, and there is no language to learn. A sign met once a run need not be read cold. It has to be told
 from the others, to have a number that is alive, and to lead back to its sentence. The things are the ones that stand on
-the stage already. What a rule does is one of a dozen marks, most of them pictures the game had.
+the stage already. What a rule does is one of sixteen marks, most of them pictures the game had.
 
 ![The signs of Act 1](signs/act1.jpg)
 
@@ -30,6 +30,9 @@ marks with their words; `client/spot-sign.tsx` lays it all on the page.
   same length (`text-wrap: balance`, the box as wide as they ask): never a last line of three words.
 - **Large.** 32 px on a wide desk, 26 at 1024, 15 on a phone (today 20 and 13, in the serif), as the display face draws
   them. No name of the place, no note, no pay in words: the sentence is the only thing said.
+- **It says how it plays:** what happens in a turn and what to do, in plain words with their numbers. Where 75 letters are
+  too few for all of it, it says the one thing she must do, and what is under the pointer carries the rest.
+- **On a phone** it stands right of her head where she is as high as it reaches, clear of the first man's signs.
 - **All 57 have it.** The three rooms under the city (Brother Many, Health and Safety, The Reading Room) are like the rest.
 - The five fights without a rule of their place (New Boots, The Provost, The Walking Cathedral, The Unbending, The
   Huntsman) have no sentence.
@@ -111,6 +114,10 @@ What a rule does is one of these, always with the same picture. The first three 
 | harder | he hits her harder | `hit` |
 | up | he gets up again | `gets_up` |
 | plate | a plate comes off the Pay Wagon, for so much | `plate` |
+| coin | it costs her so much coin | `fee` |
+| short | so many cards fewer in her next hand | `shorthanded` |
+| thrown | a card of hers is out of her deck for good | `deck` |
+| unfixed | a card of hers loses its Fix for good | `upgrade` |
 
 What a place **pays** has its pictures already (`payMark`), on its paper stamp.
 
@@ -150,7 +157,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| Scouts | `furrow` | none | he has her, and she can ride on | **hits them** 21, half of what he has left; **health** −5, on a landing |  |
+| Scouts | `furrow` | 8: what he bites her for if she rides now; none with nothing on the line | in the colour of a loss while there is a bite | **hits them** 88, half of the line; **health** −5, on a landing |  |
 | The Teeming | `holes` | 2: holes still open | a landing that stops in one | **over** |  |
 | The Licensed | `stamp` | none | a landing on a Privateer that leaves him up; then it goes | **health** −4 | 15 coin |
 | More Licences | `forms` | 2: pages he has still to read | a landing on him that leaves him up | **health** −5, while he reads; **harder** ×2, once he has read them all |  |
@@ -174,20 +181,20 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Attendants | `case` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; **does not hit** |  |
 | The Play | `sea` | 1/3: tricks on the line, each of another kind | the line is three such and no more | **out** 1 | one foe fewer, and 20 coin |
 | The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
-| More Attendants | `rope` | none | in the colour of a loss while a hand trick is on the line | **health** −2, 2 for each hand trick on the line |  |
+| More Attendants | `rope` | 2: Attendants still to step in; beside it the trick that lies last | in the colour of a loss while this line would clear the room | **thrown** −1, or **unfixed** −1 where that trick is Fixed |  |
 | The Forewarned | `shadow` | 2/3: tricks this turn | a fourth trick: then ×2 stands in the marks' place | **not here** 0; **health** −4 |  |
-| The Ditch | `water` | 2: men who are wet | one is wet and she can ride on | **out**; **health** −20 |  |
+| The Ditch | `water` | 168/500: what is in the ditch once this line is landed | it would flood | **out**; **health** −20 |  |
 | First Night | `stars` | 2: stars the line would get, landed now | one star or more | none: it only pays | 20 coin a star |
 | One for the Wall | `frame` | ×2: what the trick he has framed scores, landed on him | he has one up, and the line lands on him | **takes a trick**, until he has one |  |
 | Bad News | `letter` | none | a ride on which nothing will hurt her | **out** 1; **health** −3, on a landing |  |
-| Next in Line | `number` | 3: men in the line, the one to come too: so often the first one hits | in the colour of a loss when a landing fells two | **harder**; **health** −8, a landing would fell two |  |
+| Next in Line | `number` | 2: men who stand in the line: so often the first one hits | in the colour of a loss when a landing fells two | **harder**; **health** −8, a landing would fell two |  |
 | Two Bidders | `paddle` | none | a first landing that leaves one up | **out** 1 | 35 coin, or a card offered already Fixed |
 | The Bailiffs | `shapes` | none | a landing that fells one whose kind is not on the line | **health** −2, a kind of theirs was played this turn | your oldest debt let go, or 25 coin |
 | The Play, Again | `curtain` | 0: Grip she still has | none, and a hit that will get through | **over**; **health** −3, a landing with Grip left | 30 coin |
 | A Long Way for a Bag | `bag` | 1: men still to fell, all but one | one left up, so she can ride on | **over** | 30 coin |
 | The Stairs of Old | `wall` | >1,234: her biggest landing | a landing bigger than that | **health** −6 | a Fix |
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
-| Private View | `cloth` | ×7/10: the line's multiplier, of the next ten | in the colour of a loss from ×10 on | **health** −5, counted from the line |  |
+| Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 
 ### The Last Park

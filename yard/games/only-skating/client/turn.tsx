@@ -198,6 +198,8 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   // The spot's trick, where this end does it, by the name its button wears.
   const did = end.t === "ride" ? line?.ride.trick : (land ?? thing)?.landing.trick;
   const row = did === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
+  // Where the place has no trick of its own at this end, what whoever it lets in does stands there with its picture.
+  const lets = did === undefined && !r.won ? land?.lets : undefined, own = lets === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
   // A fight that something the landing set off has won asks nothing at the place (line/payload.ts `landOn`).
   const costs = r.won ? ((land ?? thing)?.costs ?? null) : null;
   const hidden = r.theirs && planHides(endTurnPlan(g, state, l.action.payload));
@@ -210,6 +212,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     name,
     words,
     ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
+    ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     letsGo: (land ?? thing)?.letsGo ?? 0,
@@ -280,8 +283,8 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
     });
   });
   const seen = r?.seen ?? [];
-  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a.ways] as const));
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id) ?? [] })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
+  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a] as const));
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

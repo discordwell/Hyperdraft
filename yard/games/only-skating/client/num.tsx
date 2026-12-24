@@ -5,7 +5,9 @@
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ATTR } from "../../../packages/shell/src/page.ts";
+import { tooSlowFor } from "../../../packages/shell/src/stage/clock.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { comesDown, pageRate } from "./pace.ts";
 import { SIGN_RED } from "./skin/palette.ts";
@@ -53,10 +55,13 @@ const aside = ({ to, size, gap = 0, ink }: Aside): CSSProperties => ({
 /** Whether what comes to stand on the page now is what it said of the card before (would.ts `useWould`): a number then is there at once and only comes down onto its place. */
 export const Foretold = createContext(false);
 /**
- * On a number that was foretold: the shell doesn't count up to it either (packages/shell/src/ui/numbers.ts). Regression
- * (2026-12-23, traced): with a line lying, the 23 a card promised at every foe's feet went back to 20 as it lay down and ran up to 23.
+ * On a number that was foretold, and on one that counts here (`takes`): the shell doesn't count up to it as well
+ * (packages/shell/src/ui/numbers.ts). Regressions (2026-12-23, traced): with a line lying, the 23 a card promised at every
+ * foe's feet went back to 20 as it lay down and ran up to 23; and on a slow page each number of a count was counted up to.
  */
-const useSaid = (): Readonly<Record<string, string | undefined>> => ({ [ATTR.valueSaid]: useContext(Foretold) ? "" : undefined });
+const useSaid = (takes?: Takes): Readonly<Record<string, string | undefined>> => ({ [ATTR.valueSaid]: useContext(Foretold) || takes?.roll !== undefined || takes?.clicks !== undefined ? "" : undefined });
+/** Whether nobody would see a number on its way for so long: it stands where it goes at once. */
+const unseenFor = (ms: number): boolean => document.visibilityState === "hidden" || tooSlowFor(ms);
 
 /**
  * How a number takes its new value, in ms at Normal: `after` a wait, running up to it for `roll`, or coming down onto its
@@ -83,19 +88,23 @@ function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElem
     const [a, b] = [wholeIn(from), wholeIn(now)];
     const ups = clicks !== undefined && a !== null && b !== null && b > a ? b - a : 0;
     const roll = ups > 0 ? clicks! * (ups - 1) : (takes.roll ?? 0);
+    if (unseenFor((after + roll) * k)) return slam === undefined ? undefined : comesDown(box.current, slam);
     const t0 = performance.now();
     let raf = 0;
+    /** What a frame asks for is drawn in that frame: left to React it came with the next, and on a slow page the old number stood for one more. */
+    let draws: (on: string | null) => void = setOn;
     const step = (): void => {
       const t = (performance.now() - t0) / k - after;
       if (t >= 0 && (t >= roll || a === null || b === null)) {
-        setOn(null);
+        draws(null);
         if (slam !== undefined) comesDown(box.current, slam);
         return;
       }
-      setOn(t < 0 || a === null || b === null ? from : now.replace(/[\d,]+/, (ups > 0 ? a + Math.floor(t / clicks!) + 1 : Math.round(a + ((b - a) * t) / roll)).toLocaleString("en-US")));
+      draws(t < 0 || a === null || b === null ? from : now.replace(/[\d,]+/, (ups > 0 ? a + Math.floor(t / clicks!) + 1 : Math.round(a + ((b - a) * t) / roll)).toLocaleString("en-US")));
       raf = requestAnimationFrame(step);
     };
     step();
+    draws = (x) => flushSync(() => setOn(x));
     return () => {
       cancelAnimationFrame(raf);
       setOn(null);
@@ -107,7 +116,7 @@ function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElem
 export function Taking(props: { readonly now: string; readonly unseen?: boolean; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
   const box = useRef<HTMLSpanElement>(null);
   return (
-    <span ref={box} {...props.attrs} {...useSaid()} style={{ display: "inline-block", ...props.style, ...(props.unseen === true ? UNSEEN : {}) }}>
+    <span ref={box} {...props.attrs} {...useSaid(props.takes)} style={{ display: "inline-block", ...props.style, ...(props.unseen === true ? UNSEEN : {}) }}>
       {useTaken(props.now, props.takes, box)}
     </span>
   );
@@ -121,7 +130,7 @@ export function useLater<T>(value: T, key: string, ms: number): T {
   const said = useContext(Foretold);
   const [seen, setSeen] = useState({ key, value });
   useLayoutEffect(() => {
-    const wait = said ? 0 : ms * pageRate();
+    const wait = said || unseenFor(ms * pageRate()) ? 0 : ms * pageRate();
     if (wait === 0) return setSeen({ key, value });
     const timer = setTimeout(() => setSeen({ key, value }), wait);
     return () => clearTimeout(timer);
@@ -140,7 +149,7 @@ export function Num(props: { readonly now: string; readonly would?: string | und
   const { would, by, ink = WOULD_INK } = props;
   const box = useRef<HTMLSpanElement>(null);
   const now = useTaken(props.now, props.takes, box);
-  const stands = useSaid();
+  const stands = useSaid(props.takes);
   const changes = would !== undefined && (would !== now || props.anew === true);
   // It grows to the right where the old one goes left or another stands after it, else both ways.
   const from = props.holds === true || by.to === "left" ? ({ left: 0, justifyContent: "flex-start" } as const) : ({ left: "50%", justifyContent: "center" } as const);
