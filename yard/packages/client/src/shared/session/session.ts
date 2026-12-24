@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, supposeHidden, turnsOnUnseen, waitingPattern, wastedSpend, waysHidden, waysUnseen, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -74,12 +74,15 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 
 /** Whether two samples end the turn alike in all the page says of it beforehand. */
 function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null): boolean {
-  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.total, p.afterBlock, p.gold ?? 0, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
+  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.closesThen, p.total, p.afterBlock, p.gold ?? 0, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
   return JSON.stringify(said(a)) === JSON.stringify(said(b));
 }
 
+/** Why his last step stands (lines.ts `STANDS` says it): what ends the way on REGULAR, and on HARD outside a case and in one. */
+export type Stands = "boss" | "save" | "stop" | "seen";
+
 /** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
-export type Pressed = { readonly press: number; readonly place: Place };
+export type Pressed = { readonly press: number; readonly place: Place | null };
 
 /** The moves whose doing the page shows beforehand (`previewPlay`). */
 const PREVIEWED: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
@@ -405,8 +408,10 @@ export class Session {
     // Nothing of it is saved, kept or sent: it has no store, and its box goes nowhere.
     const box = new RunLogBox({ storage: null, url: null, transport: null, commit: null, now: () => 0, randomId: () => "", enabled: true });
     const s = new Session(game, from.state, { mode: "run", store: null, profile: env.unlost ?? env.profile, journal: env.journal.slice(0, from.at), runlog: box, rec: from.rec });
-    for (const { key } of env.journal.slice(from.at)) {
-      if (!s.act(key).ok) return null;
+    let press = 0;
+    for (const { key, with: same } of env.journal.slice(from.at)) {
+      if (same !== true) press--;
+      if (!s.act(key, [], { press, place: null }).ok) return null;
       yield;
     }
     const kept = free ? 0 : Math.max(0, s.steps.length - (env.back ?? 0));
@@ -488,6 +493,7 @@ export class Session {
     const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
     const entry: JournalEntry = {
       key,
+      ...(pressed !== null && this.steps.at(-1)?.press === pressed.press ? { with: true } : {}),
       name: this.nameOf(key),
       said: spokenName(before, key),
       t: legal.action.t,
@@ -573,6 +579,12 @@ export class Session {
     const { run, screen } = this.observation;
     const last = this.journal.at(-1);
     return last !== undefined && screen.view === "encounter" && last.turn === screen.turn && last.day === run.day && last.act === run.act;
+  }
+
+  /** Why what he did last stands, where nothing goes back. Null: something goes back, he has done nothing yet, or it is a lesson. */
+  stands(): Stands | null {
+    if (this.mode === "guided" || this.journal.length === 0 || this.undoDepth() > 0) return null;
+    return this.free ? this.cut : this.observation.screen.view === "encounter" ? "seen" : "stop";
   }
 
   /** What the next UNDO takes back, by name, or null: nothing, or it is not known yet (`behind`). */
@@ -860,9 +872,15 @@ export class Session {
       const legal = legalAction(this.game, this.state, key);
       if (legal === null) return null;
       const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
-      if (first === null || !first.reveals) return first?.plan ?? null;
-      // With each kind of card nobody has seen on top once: two shuffles alike may only be likely. Regression (2026-12-24):
-      // The Whole Story+ said the case would close, for both had dealt it four symbols, and it went on.
+      if (first === null) return null;
+      for (let hidden = 1; hidden < waysHidden(this.game, this.state); hidden++) {
+        const other = this.planOn(null, legal.action, spend, optionalFirst, sent, hidden)?.plan ?? null;
+        if (other === null || !samePlan(first.plan, other)) return null;
+      }
+      if (!first.reveals) return first.plan;
+      // Regression (2026-12-24): The Whole Story+ said the case would close, for the cards two samples drew it showed four symbols, and it went on.
+      if (turnsOnUnseen(this.game, this.state, legal.action)) return null;
+      // What else a card drawn may do is tried with each kind of them on top once.
       for (let way = 0; way < waysUnseen(this.state); way++) {
         const other = this.planOn(way, legal.action, spend, optionalFirst, sent)?.plan ?? null;
         if (other === null || !samePlan(first.plan, other)) return null;
@@ -871,14 +889,19 @@ export class Session {
     });
   }
 
-  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. */
-  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
+  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. `hidden`: how the moves nobody sees lie (core `supposeHidden`). */
+  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo, hidden = 0): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
     const sample = publicSample(this.game, this.state, PREVIEW_SEED);
+    supposeHidden(this.game, sample, hidden);
     if (way !== null) redrawOtherwise(sample, way);
     const r = andThrown(this.game, step(this.game, sample, action));
     if (!r.ok || r.state.run.hp <= 0) return null;
-    const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
-    if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };
+    const events = [...eventsOf(r.events)].map((x) => x.e);
+    // Regression (2026-12-24): Captain Toomey's favor ends the fight and pays nothing, and on the eve of a boss's day his
+    // fight begins at once: with the favor in hand the page said how the first turn against him would end.
+    const over = events.findIndex((e) => e.e === "encounterEnded");
+    const reveals = (over < 0 ? events : events.slice(0, over)).some((e) => revealOf(e) !== null);
+    if (over >= 0 || r.state.screen.screen !== "encounter") return { plan: "over", reveals };
     if (r.state.screen.enc.pending !== null && spend.length > 0) return null;
     // A slot that closes with it gives its card back, the newest first (store.ts `reconcileStaging`).
     for (let n = spend.length; n >= 0; n--) {

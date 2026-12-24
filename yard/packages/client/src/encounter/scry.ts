@@ -194,9 +194,9 @@ export type ScryGeometry = {
  * more" had to be remembered).
  */
 export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card" | "phone">, shown: number, by = false): ScryGeometry {
+  if (l.phone === true) return phoneScry(l, shown, by);
   const pad = 12;
-  // On a phone the head's line is a tap tall, so its reset and DONE are (DESIGN 1.1 sizes; verify r1: DONE was 36).
-  const head = l.phone === true ? 52 : 44;
+  const head = 44;
   const badge = 26;
   const gap = 12;
   const rowGap = 10;
@@ -236,6 +236,40 @@ export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "left
   const x = Math.round(Math.max(left, Math.min(right - w, l.stage.x + (l.stage.w - w) / 2)));
   const byRect = by ? { x: pad, y: pad + head + badge, w: card.w, h: card.h } : null;
   return { panel: { x, y: Math.max(top, foot - h), w, h }, card, rows: best.rows, perRow: best.perRow, rowX, by: byRect, pad, head, badge, gap, rowGap, tray };
+}
+
+/** On a phone a card stands this wide in the row where there is room, and never less tall: its name whole, its rules under a held finger. */
+const PHONE_CARD = 84;
+
+/**
+ * The same on a phone: one row over the whole width of the stage, each card as tall as the stage lets it be and as wide as
+ * its share, so that its name stands whole; over the top strip's foot where a hand of two rows leaves the stage too low.
+ * Regression (2026-12-24): a card kept its shape, 68 by 94 pixels, and the panel the desk's edges, so six stood there as
+ * "THE LON" and "C O" beside an empty strip of the page.
+ */
+function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, by: boolean): ScryGeometry {
+  const [pad, badge, gap, rowGap] = [10, 24, 8, 8];
+  /** Between the row and the tray. */
+  const aside = 12;
+  // Its line is a tap tall, so its reset and DONE are (DESIGN 1.1 sizes; verify r1: DONE was 36).
+  const head = 52;
+  const apart = by ? 20 : 0;
+  const lead = by ? 1 : 0;
+  const n = Math.max(1, shown);
+  const side = 6;
+  const wide = l.stage.w - 2 * side;
+  const fitW = (tray: number) => (wide - 2 * pad - tray - aside - apart - (n + lead - 1) * gap) / (n + lead);
+  const trayFor = (cw: number) => Math.round(Math.max(84, Math.min(112, cw + 16)));
+  const tray = trayFor(Math.min(PHONE_CARD, fitW(84)));
+  const w = Math.floor(Math.min(PHONE_CARD, fitW(tray)));
+  const foot = l.bottom.y - 8;
+  const round = head + 2 * pad + badge;
+  const top = Math.min(l.stage.y + 8, foot - round - PHONE_CARD);
+  const card = { w, h: Math.floor(foot - top - round) };
+  const rowX = pad + lead * (w + gap) + apart;
+  const panelW = Math.min(wide, Math.max(640, rowX + pad + n * w + (n - 1) * gap + aside + tray));
+  const x = Math.round(l.stage.x + (l.stage.w - panelW) / 2);
+  return { panel: { x, y: top, w: panelW, h: foot - top }, card, rows: 1, perRow: n, rowX, by: by ? { x: pad, y: pad + head + badge, w, h: card.h } : null, pad, head, badge, gap, rowGap, tray };
 }
 
 /** Where card `i` of the kept row stands, inside the panel (its number badge above it). */

@@ -225,10 +225,12 @@ function numbersIn(state: GameState, on: number | null = null): NonNullable<Beas
 /** Each page's hand as it reads on each thing he has pointed at on it. */
 const pointed = new WeakMap<BeastObs, Map<number, BeastObs>>();
 
-/** The page while he points at a thing: the numbers on his cards are what lands on that one (as asked, 2026-12-24). The page itself with none, and where the hand waits on a choice. */
+/** The page while he points at a thing: the numbers on his cards are what lands on that one (as asked, 2026-12-24). The page itself with none, with the pointer on himself, and where the hand waits on a choice. */
 export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   const state = seen.get(o);
   if (on === null || state === undefined || o.screen.view !== "encounter" || o.screen.pending !== null) return o;
+  // Regression (2026-12-24): with the pointer on him Hello, Everybody! said that it frightens every loose thing 0.
+  if (state.screen.screen !== "encounter" || !state.screen.enc.enemies.some((e) => (e.uid as unknown as number) === on)) return o;
   const known = pointed.get(o) ?? new Map<number, BeastObs>();
   pointed.set(o, known);
   let then = known.get(on);

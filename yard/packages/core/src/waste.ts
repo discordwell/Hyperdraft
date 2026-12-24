@@ -34,7 +34,7 @@ function ending(game: Game, state: GameState, spend: readonly CardUid[], optiona
       else if (!TALLY.has(e.e)) said.push(e);
     },
   });
-  return { said: JSON.stringify([said, fc.lost, fc.falls, fc.closes, fc.foes, fc.bleedNext, fc.drunk]), went };
+  return { said: JSON.stringify([said, fc.lost, fc.falls, fc.closes, fc.closesThen, fc.foes, fc.bleedNext, fc.drunk]), went };
 }
 
 /**
