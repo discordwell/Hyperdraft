@@ -44,6 +44,8 @@ export const hug = part({
 - `now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: ... }) }` is a line under the words for what the board changes. `or`: what stands there instead while `n` answers null (Burning Glass: "Not again in this fight.").
 - `seat: { bays: () => [2], text: "Pull {was} to {is}", n: (c, a, n, id) => ... }` for words that ask where something stands. `bays`: those its words speak of. `n`: its numbers if `id` stands
   where it stands now, or null; it is asked of every hand on the board as it would be, `seats(k, s, id)`, so it never works out an "as if". The page lights those bays while the ship or the thing is in the hand.
+- `bruises: (c, a, n, x, rib, by) => ...`: a blunt blow of `x` has got through there. Answer how large a wound it opens instead of taking blood; 0: none. The first hand that answers more does it, once. It is a question, and the page asks it, too:
+  what comes of it is done in `bruised(c, a, n, x, rib, by)`, `x` being the wound.
 - `brief: true`: made in a fight (a Finger), gone when empty. Rarity `burden`: never offered.
 - `a.memo` / `c.memo(a, key, v)`: remembered until it is spent. `a.ever` / `c.ever`: for the whole fight. Forget by writing 0.
 

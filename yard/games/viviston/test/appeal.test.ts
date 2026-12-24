@@ -75,6 +75,12 @@ it("gone on the first turn, the two that wait come by themselves, one a turn, an
   for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 20 }, ...s.foes.map((f) => f.id)));
   expect(s.over).toBe("won");
 });
+it("swallowed by a Gullet, whose number is no hull either, it leaves a fight that can be won (asked for so, 2026-12-24)", () => {
+  let s = holds(meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }), "f1"); s = { ...s, things: [], arms: s.arms.map((a, i) => (i === 0 ? { ...a, card: "gullet" } : a)), foes: s.foes.map((f) => (f.id === "f1" ? { ...f, rib: 2 } : f)) };
+  s = end(s); expect(kinds(s)).toContain("appeal"); s = end({ ...s, blood: 20 }); expect(kinds(s)).not.toContain("appeal");
+  for (let i = 0; i < 9 && s.over === null; i++) s = end(holds({ ...s, blood: 20 }, ...s.foes.map((f) => f.id)));
+  expect(s.over).toBe("won");
+});
 it("an Early Graft leaves it alone, whose number is no hull", () => {
   let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); const picket = named(s, "picket").id;
   s = holds(s, "f1", picket); s = end({ ...s, arms: s.arms.map((a, i) => (i === 0 ? { ...a, card: "welcomeAboard", way: "metal" } : a)) });

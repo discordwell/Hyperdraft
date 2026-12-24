@@ -257,6 +257,22 @@ export const goodRiddance = part({
   metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { adds: (c, _, n) => n.each * further(letGos(c)) } },
 });
 
+export const softSpot = part({
+  id: "softSpot", name: "Thin Skin", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { more: 1 },
+  text: "While it holds, a blunt blow takes no blood: it opens a wound of half its size.",
+  job: "makes of a hammer's blow what your hands can still close, throw or use",
+  // What it holds as the first of a turn's blows comes may break by that one: the others are halved too, or their order would decide, which nobody sees.
+  on: { after: (c, a) => { if (a.on !== null) c.memo(a, "holds", c.s.turn); }, bruises: (c, a, _n, x) => (a.on === null && a.memo["holds"] !== c.s.turn ? 0 : Math.ceil(x / 2)) },
+  own: {
+    name: "Wide Awake", grip: 3, text: "Each turn it does so, {more:word} more new hand comes next turn.",
+    on: { bruised: (c, a, n) => { if (a.memo["woken"] === c.s.turn) return; c.memo(a, "woken", c.s.turn); c.more(n.more, a.id); } },
+  },
+  metal: {
+    name: "Shared Bruise", grip: 3, text: "The ship that struck bleeds as much a turn while no hand is on it.",
+    on: { bruised: (c, _a, _n, x, _rib, by) => { const f = c.foe(by); if (f) c.bleedFoe(f, x); } },
+  },
+});
+
 /** Whether a wound grew by a hit from outside: not by her own hands. */
 const fromOutside = (by: string): boolean => by !== "self" && by[0] !== "a";
 export const cork = part({

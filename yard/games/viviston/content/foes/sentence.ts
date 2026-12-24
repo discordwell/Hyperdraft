@@ -25,10 +25,11 @@ export const sentence = foe({
   },
   does: {
     // Said before the five blows, which are one: the page lets it fall with this.
-    falls: { text: "", run: (c, f) => c.memo(f, "falls", 1) },
+    falls: { text: "", run: (c, f) => { c.memo(f, "falls", 1); c.memo(f, "bled", c.bleeding()); } },
     // It draws itself up again. Hands that are on it stay there.
     rises: { text: "", run: (c, f) => { c.memo(f, "falls", 0); c.memo(f, "fell", c.s.turn); } },
-    ends: { text: "", run: (c, f) => c.breakFoe(f, f.id) },
+    // The fight ends with it, and every wound with the fight: what this fall has opened under a Thin Skin bleeds once all the same, or its last blow would cost nothing (2026-12-24).
+    ends: { text: "", run: (c, f) => { c.lose(c.bleeding() - Number(f.memo["bled"] ?? 0)); c.breakFoe(f, f.id); } },
   },
   on: {
     // Nothing holds that.

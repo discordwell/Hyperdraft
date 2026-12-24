@@ -251,6 +251,48 @@ export const PROOFS: Proofs = {
       expect(own + fed).not.toBe((grip("seam") + fed) * of("seam", "x"));
     },
   },
+  "gullet-hull": {
+    says: "yes", shows: "A Gullet has a real ship of the way out before the empty middle bay for two turns, with three times its hull and with thirty times as much.",
+    run: () => {
+      const { pull = 0 } = KINDS["usualChannels"]!;
+      for (const hulls of [3, 30]) {
+        const s = on({ hand: [`gullet:${pull + 4}`], foes: ["usualChannels"], hulls, blood: 900, turn: 4, on: { a0: "f1" } }), t = end(press(s, "put:f1:2"));
+        expect([caught(t), hull(t) > 100]).toEqual([true, true]);
+        const u = night(t);
+        expect([hull(u), u.things.filter((x) => x.kind === "wreck").length, u.things.filter((x) => x.home === 2).length > 0]).toEqual([0, 0, true]);
+      }
+    },
+  },
+  "gullet-hand": {
+    says: "yes", shows: "The one container of a bay goes into a second hand, and the ship before that bay is swallowed two turns later: every cubicle of the bay is full, and the container in the hand has gone to another bay as it is brought back.",
+    run: () => {
+      const s = on({ hand: ["gullet:60", "palm:9"], foes: [{ pull: 5, hull: 900 }, { hull: 900 }], cubicles: [8, 9, 0, 1], crates: 1, on: { a0: "f1" } }), t = press(s, "put:f1:2", "grab:a1:c0", "put:c0:0");
+      const fed = end(end(t));
+      expect(end(end(press(s, "put:f1:2"))).foes.length, "with the container in the bay").toBe(2);
+      expect([fed.foes.length, fed.things.filter((x) => x.home === 2).length]).toEqual([1, 2]);
+      expect(press(fed, stowKey(fed, "c0")).things.find((x) => x.id === "c0")?.home).toBe(0);
+    },
+  },
+  "thin-when": {
+    says: "no", shows: "A blunt blow under Thin Skin: no blood is gone as that turn ends, and the wound bleeds as the next one does.",
+    run: () => {
+      const s = night(on({ hand: ["softSpot"], foes: [{ acts: [shot(4, 9, true)] }], things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }], blood: 50 }));
+      expect([s.blood, wound(s, 4)]).toEqual([50, 5]);
+      expect(night({ ...s, foes: s.foes.map((f) => ({ ...f, acts: [] })) }).blood).toBe(45);
+    },
+  },
+  "thin-empty": {
+    says: "no", shows: "Thin Skin on a wound that it closes, on one that stays open and on a container, each under the same blunt blow.",
+    run: () => {
+      const s = (w: number, at: string): State => night(on({ hand: ["softSpot"], foes: [{ acts: [shot(4, 9, true)] }], blood: 50, ...(at === "w0" ? { wounds: { 0: w }, on: { a0: at } } : { things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }] }) }));
+      expect([s(grip("softSpot"), "w0").blood, wound(s(grip("softSpot"), "w0"), 4)]).toEqual([41, 0]);
+      expect([wound(s(grip("softSpot") + 1, "w0"), 4), wound(s(1, "c0"), 4)]).toEqual([5, 5]);
+    },
+  },
+  "thin-cuts": {
+    says: "no", shows: "The same cut with Thin Skin and with a Palm in its place.",
+    run: () => { for (const hand of ["softSpot", "palm"]) expect(wound(night(on({ hand: [hand], foes: [{ acts: [shot(4, 9)] }], things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }] })), 4)).toBe(9); },
+  },
   "close-under-clot": {
     says: "fact", shows: "A Suture and Colin on a wound with a Clot on it, and the same wound once the Clot has let go.",
     run: () => {

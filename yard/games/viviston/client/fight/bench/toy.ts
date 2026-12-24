@@ -36,6 +36,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   weakest: (f: Fight) => [...f.foes].sort((a, b) => a.hull - b.hull)[0],
   means: () => "",
   blunt: () => false,
+  bruises: () => null,
   gets: () => "",
   best: () => null,
   arm: () => null,
