@@ -28,7 +28,7 @@ import { ENDING_TAG } from "../facts.tsx";
 import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
-import { LandMark, chipsIn, moreChipW } from "../line.tsx";
+import { chipsIn, moreChipW } from "../line.tsx";
 import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";

@@ -118,15 +118,15 @@ describe("Scuff in the body out of her file", () => {
   it("goes up no further than there is room for her head over her, and as high as ever where there is", () => {
     const { theirs, draw, at } = her(), room = 1.44, over: string[] = [];
     draw(ROLL);
-    // Rolling, she is one of her heights from her wheels to the top of her head.
+    // Rolling, the top of her hair is 1.07 of her heights over her place, as a phone's page draws her.
     const rests = at(theirs, "crown").y;
     for (const slug of Object.keys(POOL)) for (let u = 0; u <= 1; u += 0.05) {
       const trick = trickFor(slug);
       if (trick.act !== "trick" || trick.grind !== null) continue;
       expect(under(trick, 2.08), slug).toEqual(trick);
       draw(stanceOf(under(trick, room), u));
-      const up = 1 + at(theirs, "crown").y - rests;
-      if (up > room + 0.05) over.push(`${slug} at ${u.toFixed(2)}: ${up.toFixed(2)}`);
+      const up = 1.07 + at(theirs, "crown").y - rests;
+      if (up > room + 0.02) over.push(`${slug} at ${u.toFixed(2)}: ${up.toFixed(2)}`);
     }
     expect(over).toEqual([]);
   });

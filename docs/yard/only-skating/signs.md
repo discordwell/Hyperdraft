@@ -154,7 +154,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
-| The Town Clock | `hour` | 5: the hour its hand shows | never | **health** −5, from turn 2; Block doesn't stop it |  |
+| The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 
 ### Act 2
 
@@ -245,7 +245,7 @@ the park. Everything else that was a word, and what stands there now:
 | --- | --- | --- |
 | Under the wheel, every turn | Energy | nothing: the wheel is the picture |
 | The board, every fight | the name, the sentence, the note, "It pays …" | the sentence large at the start, then the sign |
-| LAND and RIDE ON, a place's trick | "Down the stairs", "Kick the pram", "A hole caves in", "He starts again", "Let them eat" | the place's own thing, small and awake, on the button that does it |
+| LAND and RIDE ON, a place's trick | "Down the stairs", "Kick the pram", "A hole caves in", "He starts again", "Let them eat" | what it does is under the pointer; what it costs her has the place's own thing beside it (frame.md, "What a turn costs her") |
 | LAND and RIDE ON at the Pay Wagon | "A plate off", "2 plates off" | the plate and the health it takes: 40, 80 |
 | LAND | "All down" | the mark for one who falls, × how many |
 | LAND, a grown line | "Ultimate" | its star, which stands there already |
@@ -253,8 +253,8 @@ the park. Everything else that was a word, and what stands there now:
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
-| Over RIDE ON | "Whistled: land the line" | RIDE ON struck through with the whistle on it; LAND stays lit |
-| Over RIDE ON in the park | "Answer them first" | nothing: the four answers are lit and RIDE ON is not |
+| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the whistle on it; LAND stays lit |
+| Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
 | Beside LAND, at Hold It | "Ride it once first." (said twice) | LAND struck through, with the ride's arrow and a 1 |
 | Over the crowd's wish | "next +0.25" | the wanted kind's sign and +0.25 |
 | The four answers in the park | "9 cards in your deck" | the deck and 9 |

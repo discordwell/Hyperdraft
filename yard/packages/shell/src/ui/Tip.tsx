@@ -1239,9 +1239,9 @@ export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: n
 }
 
 /**
- * Where the words of a term on a card stand so that nothing of the card is covered (`Skin.tips.cardWord`): beside it, on
- * the side towards the page's middle where that has the room, their foot at `foot` (over the names of the cards beside
- * it) where they are no taller than that; null where neither side has the room.
+ * Where the words of a term or a number on a card stand so that nothing of the card is covered (`Skin.tips.cardWord`):
+ * beside it, on the side towards the page's middle where that has the room, their foot at `foot` (over the names of the
+ * cards beside it) where they are no taller than that; null where neither side has the room.
  */
 export function placeOff(card: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, foot: number): { readonly x: number; readonly y: number } | null {
   const [left, right] = [card.x - GAP - tip.w, card.x + card.w + GAP];
@@ -1867,7 +1867,7 @@ export function TipLayer() {
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
-        const read = store?.skin.tips?.cardWord === "beside" && root.el.matches("[data-term]") ? root.el.closest("[data-card]") : null;
+        const read = store?.skin.tips?.cardWord === "beside" ? (root.el.parentElement?.closest("[data-card]") ?? null) : null;
         const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
         const p = level ?? off ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;

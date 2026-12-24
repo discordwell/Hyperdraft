@@ -1,7 +1,7 @@
 // What a fight waits for before the page gives way to it, and what is fetched ahead so that it need not: behind the title,
 // once the city is here (skin/site.tsx), come the map where her run opens on it, the sets of the fights a run opens with,
-// her body, what is still before her of the story, the kerb and her first cards, the bodies of who stands in those fights
-// and who stands in the lesson, the small before the large. Until these are here nothing of a later minute is fetched:
+// her body and those of who stands in those fights beside what is still before her of the story, the kerb and her first
+// cards, and the bodies of the lesson. Until these are here nothing of a later minute is fetched:
 // not the wiki, not the track, no other picture.
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
@@ -15,7 +15,7 @@ import { pageNeeds } from "./laid.tsx";
 import { LESSON_FOES } from "./lesson.ts";
 import { firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
-import { comesFirst, fightNeeds, wantBodies, wantSets } from "./skin/site.tsx";
+import { comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
@@ -31,10 +31,13 @@ export const FIRST_SPOTS: readonly SpotId[] = [
   ),
 ];
 
+const HERS = bodiesOf(["player"]);
+
 /**
- * The first minute, nearest first: her, whom the title waits for; the story, picture by picture, for she may be past it before
- * the next (one that does not come is left to the page that draws it); then the kerb and her cards; then those she meets, who may still come
- * while the story lies over their fight, or into it (skin/theatre.tsx `makeCast`).
+ * The first minute, nearest first: the bodies of her first fight, hers before the others', and beside them the story,
+ * picture by picture, for she may be past it before the next (one that does not come is left to the page that draws it);
+ * then the kerb and her cards. The bodies are most of what a slow line brings in that minute, and whoever reads the story
+ * and goes on at once shall meet them.
  */
 comesFirst(
   later(async () => {
@@ -42,19 +45,20 @@ comesFirst(
     const left = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url) && !asked.has(url));
     if (!sparing()) await preloadArt(left(firstPictures().map));
     await wantSets(FIRST_SPOTS);
-    await wantBodies(bodiesOf(["player"]));
-    if (sparing()) {
-      await wantBodies(FIRST_SPOTS.flatMap(bodiesAt));
-      return true;
+    const bodies = wantBodiesSoon([...HERS, ...FIRST_SPOTS.flatMap(bodiesAt)]);
+    if (!sparing()) {
+      for (let url = left(firstPictures().story)[0]; url !== undefined; url = left(firstPictures().story)[0]) {
+        asked.add(url);
+        await preloadArt([url]);
+      }
     }
-    for (let url = left(firstPictures().story)[0]; url !== undefined; url = left(firstPictures().story)[0]) {
-      asked.add(url);
-      await preloadArt([url]);
-    }
+    await bodies;
+    if (sparing()) return true;
     await preloadArt(left(firstPictures().fight));
-    await wantBodies(FIRST_SPOTS.flatMap(bodiesAt));
     // The lesson lies over that fight, or is asked for at the title, and stands others there.
-    await wantBodies(bodiesOf(LESSON_FOES));
+    await wantBodiesSoon(bodiesOf(LESSON_FOES));
+    // A slow line has brought a first copy of her; the title stands her in the whole one.
+    await wantBodies(HERS);
     return true;
   }),
 );

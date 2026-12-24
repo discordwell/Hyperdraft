@@ -151,7 +151,7 @@ const spoken = (s: Scene): StoryLine[] => [...(s.opening === undefined ? [] : [s
 const standIns = (s: Scene): readonly Scene[] => (s.group === undefined ? [s] : story.scenes.filter((x) => x.act === s.act && x.group === s.group));
 /** Whose runs a scene is for (the story's `boss`): his, or everybody's but those of its group. */
 const whenOf = (s: Scene): readonly Condition[] =>
-  s.boss !== undefined ? [{ cond: "boss", case: fight(s.boss), dealt: true }] : standIns(s).flatMap((x): Condition[] => (x.boss === undefined ? [] : [{ cond: "boss", case: fight(x.boss), dealt: false }]));
+  s.boss !== undefined ? [{ cond: "boss", case: fight(s.boss), is: true }] : standIns(s).flatMap((x): Condition[] => (x.boss === undefined ? [] : [{ cond: "boss", case: fight(x.boss), is: false }]));
 
 /** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
 function panelsOf(s: Scene): EndingSlot[] {

@@ -386,6 +386,8 @@ const NO_CUT: readonly Kind[] = [];
 
 /** How large a beaten boss lies beside its name. */
 const FELLED = { desk: 240, phone: 84 } as const;
+/** How long one lies, as a share of that, where he is taller than most stand: the tower lay over the first letter of its name. */
+const LIES: Readonly<Record<string, number>> = { town_clock: 0.92 };
 
 /**
  * A beaten boss, tipped over. A picture, never a control. It is the figure's standing pose, which the fight has already
@@ -394,7 +396,7 @@ const FELLED = { desk: 240, phone: 84 } as const;
 function Felled(props: { readonly enemy: string; readonly px: number }) {
   const { px } = props;
   return (
-    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
+    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * (LIES[props.enemy] ?? 0.62), height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
         <Art artKey={`char/${props.enemy}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
       </span>
@@ -437,15 +439,16 @@ const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26 } as cons
 const SHOP_CARD = { reads: 140, beside: [230, 300], least: 120, tall: 1.5 } as const;
 /**
  * The Shop's cards as large as two shelves of them, their words and prices, and the parts' shelf fit in the page's room;
- * and how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it.
+ * how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it; and how high
+ * the parts' shelf is, which gives where the cards are at their least, so that the first shelf begins under the page's signs.
  */
-export function shopCard(r: Size): Size & { readonly beside: number } {
+export function shopCard(r: Size): Size & { readonly beside: number; readonly parts: number } {
   const h = Math.floor(Math.min(cardMost(r.h), (r.h - SHELF.parts - 2 * SHELF.gap) / 2 - SHELF.label - SHELF.price));
   const across = (room: number) => Math.min(Math.floor((h * CARD.w) / CARD.h), Math.floor((room - SHELF.between - 6 * CARD_GAP) / 7));
   const beside = Math.round(Math.max(SHOP_CARD.beside[0], Math.min(SHOP_CARD.beside[1], r.w * 0.18))), w = across(r.w - beside - SHELF.between);
-  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside };
-  const alone = Math.max(SHOP_CARD.least, across(r.w));
-  return { w: alone, h: Math.round((alone * CARD.h) / CARD.w), beside: 0 };
+  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside, parts: SHELF.parts };
+  const alone = Math.max(SHOP_CARD.least, across(r.w)), high = Math.round((alone * CARD.h) / CARD.w);
+  return { w: alone, h: high, beside: 0, parts: Math.min(SHELF.parts, Math.floor(r.h) - 2 * (SHELF.gap + SHELF.label + high + SHELF.price)) };
 }
 
 /**
@@ -489,7 +492,7 @@ function Shop(props: Props) {
               </div>
             )}
             <Body region="fence" rect={shelves} style={{ gap: SHELF.gap }}>
-              <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
+              <PartsForSale parts={shop.parts} h={size.parts} onLook={look} />
               {shop.offered.length + shop.only.length > 0 && (
                 <Shelf>
                   {cards(shop.offered, look, "offered")}

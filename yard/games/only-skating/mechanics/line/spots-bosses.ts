@@ -199,10 +199,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     more: "It strikes as your turn ends, and Block doesn't stop it. After twelve comes one.",
     name: "The Hour",
     thing: "hour",
-    sign: (_, at) => {
-      const cost = at === null ? 0 : strikeOf(at);
-      return figure(at === null ? CLOCK.opens : at.now.n, cost === 0 ? [] : [costs(cost)]);
-    },
+    // The hour alone: what it costs stands over the clock and on both buttons.
+    sign: (_, at) => figure(at === null ? CLOCK.opens : at.now.n),
     pays: [],
     place: true,
     allFight: true,
@@ -224,7 +222,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     at: ({ now }) => now.n / 12,
     // What a foe's sign says of his hit: the hour as it stands, and on her first turn what it would cost on her next.
-    stands: (at) => {
+    stands: (at, uid) => {
+      if (!kindOf(at.es, "town_clock").includes(uid)) return [];
       const n = strikeAt(at.now.n, isHard(at.es));
       return at.es.enc.turn < CLOCK.from
         ? [{ id: "strikes_next", name: "Strikes the Hour", says: `From turn ${CLOCK.from} it strikes as your turn ends. If the hand stays here, you lose ${n} health then.`, n }]

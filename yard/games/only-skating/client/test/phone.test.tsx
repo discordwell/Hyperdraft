@@ -32,13 +32,15 @@ import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
-import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { LINE_CELL, OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { cardMarks, placeIn } from "../table.tsx";
+import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
 
+/** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
+const PILE_HALF = 22;
 /** The press floor on a phone. */
 const PRESS = LIMITS["screen.phone-press"].value as number;
 
@@ -114,8 +116,9 @@ describe("the fight's layout on a phone", () => {
       const box = phoneBox(w, h);
       for (const [place, foes] of [["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"]], ["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands"]]] as const) {
         const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
-        const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
-        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+        // One that `ends` before his head stands at its room's right; it may stand a row under his neighbour's.
+        const rows = l.foes.map(({ intent: { x, y, ends } }) => ({ x: ends === true ? x + OVER_HEAD.half - PHONE.tap / 2 : x, y })).sort((a, b) => a.x - b.x);
+        for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i]!.y - rows[i - 1]!.y) < OVER_HEAD.crowd) expect(rows[i]!.x - rows[i - 1]!.x, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
       }
     });
 
@@ -157,7 +160,7 @@ describe("the fight's layout on a phone", () => {
             const { drawn, contact } = drawnOf(f);
             expect(contact - drawn, `e${f.uid}'s head, ${at}`).toBeGreaterThanOrEqual(0);
             expect(contact, `e${f.uid}'s feet, ${at}`).toBeLessThanOrEqual(l.line.y);
-            expect(f.intent.y - INTENT_ROOM, `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(0);
+            expect(f.intent.y - intentRoom(l.u, l.foes.length), `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(0);
           }
         }
     });
@@ -173,7 +176,7 @@ describe("the fight's layout on a phone", () => {
           expect(Math.abs(drawnOf(l.hero).contact - level(SET[place].hero.y)), `Scuff's wheels, ${at}`).toBeLessThanOrEqual(1.5);
           expect(Math.abs(l.hero.feet.x - (l.stage.x + SET[place].hero.x * l.stage.w)), `Scuff's place, ${at}`).toBeLessThanOrEqual(1);
           const perched = perchOf(box, fight.foes, place);
-          if (fight.name.startsWith("a boss") || fight.name.startsWith("a hard")) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
+          if (SET[place].perches.length > 0 && (fight.name.startsWith("a boss") || fight.name.startsWith("a hard"))) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
           // The perch the layout stands its lead on: its candidate's, or the floor where that leaves Scuff under her least.
           const stood = phonePerchOf(box, fight.foes, place);
           for (const f of l.foes) {
@@ -221,30 +224,36 @@ describe("the fight's layout on a phone", () => {
     expect(l.line.x + l.line.w).toBeLessThanOrEqual(FORMS.phone.narrow.w);
   });
 
-  it("stands UNDO over the kicktail in the band's right column at every phone size", () => {
+  it("stands the cards to draw and UNDO left of her hand, and the played ones and the tail right of it, at every phone size", () => {
     for (const [w, h] of SIZES) {
-      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground");
-      expect(l.endColumn.w, `${w}x${h}`).toBe(END_W);
-      expect(l.endColumn.h, `${w}x${h}`).toBeGreaterThanOrEqual(PRESS + STICKER_H);
+      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground"), at = `${w}x${h}`;
+      expect(PILES.undo * l.u, at).toBeLessThanOrEqual(l.hand.x + 0.5);
+      expect(l.hand.x + l.hand.w, at).toBeLessThanOrEqual(w - (PILES.played + PILE_HALF) * l.u);
+      expect(l.endColumn, at).toMatchObject({ x: l.hand.x + l.hand.w, w: w - l.hand.x - l.hand.w });
+      expect(l.endColumn.h, at).toBeGreaterThanOrEqual(2 * PRESS);
     }
   });
 });
 
 describe("the hand on a phone", () => {
-  it("leaves a tap's width of every card in sight at the most cards the game holds, on the phone sizes the hand's row has it at", () => {
+  // The grip's field is as drawn (the owner's sheet, 2026-12-24): ten lie a little closer in it, and the one a finger slides onto comes up.
+  it("leaves a tap's width of every card in sight up to one less than the most cards the game holds, and nearly that then", () => {
     const l = phoneLayoutOf(phoneBox(844, 390), fights[0]!.foes, "holy-ground"), rules = phoneRow(phoneCard(phoneBox(844, 390)), 150);
-    for (const p of rowOf(game.content.economy.handCap, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
+    const most = game.content.economy.handCap;
+    for (const p of rowOf(most - 1, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
+    for (const p of rowOf(most, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS * 0.88);
   });
 });
 
 // ---- the pages, drawn on a phone box ---------------------------------------------------------------------------------------
 
 /** A scripted frame's page as markup on a phone box: the phone's fight or the phone's page for its route, or its drawer. */
-function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
+function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null, /** The card she looks at, by its place in her hand. */ looks?: number): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
+  if (looks !== undefined) store.send({ kind: "local", msg: { t: "aim", card: presentedHand(store.getSnapshot().model)!.hand[looks]!.uid as number } });
   const box = phoneBox(size[0], size[1]);
   const snap = store.getSnapshot();
   const m = snap.model;
@@ -447,8 +456,7 @@ describe("the stage on a phone", () => {
         const box = phoneBox(w, h);
         const scene = client.views.stage(m, box)!;
         const l: FightLayout = phoneLayoutFor(m, box)!;
-        // What a debt asks stands over the intent of the man who holds it; it moves nobody.
-        expect({ ...l, foes: l.foes.map(({ asks: _, ...f }) => f) }, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
+        expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, foesLaid(laidFoes(m)!), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
@@ -461,6 +469,15 @@ describe("the stage on a phone", () => {
 });
 
 describe("a hand card on a phone", () => {
+  // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
+  it("stands under LAND's strip and its price while it is looked at", () => {
+    const { html } = phoneMarkup(frames.find((x) => x.id === "fight-line")!.save as GameState, [844, 390], null, 0);
+    const over = (what: string): number[] => [...html.matchAll(new RegExp(`<[a-z]+[^>]*${what}="[^"]*"[^>]*z-index:calc\\(var\\(--z-live\\) \\+ (\\d+)\\)`, "g"))].map((m) => Number(m[1]));
+    expect(over("data-peek-of")).toHaveLength(1);
+    expect(over("data-land").length).toBeGreaterThan(0);
+    expect(Math.min(...over("data-land"))).toBeGreaterThan(over("data-peek-of")[0]!);
+  });
+
   // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.
   it("prints what it gives under its name: its symbols and points, then its Block", () => {
     const f = frames.find((x) => x.id === "fight")!;

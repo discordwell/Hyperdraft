@@ -37,6 +37,7 @@ import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Bill } from "./bill.ts";
 import type { Chance } from "./chance.ts";
 import type { Best, Left } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
@@ -162,6 +163,10 @@ export type End = {
   readonly rides?: { readonly more: string; readonly energy: number | null };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
+  /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
+  readonly bill: Bill;
+  /** Health she has more by the end of it, where it mends her more than it takes. */
+  readonly gains?: number;
 };
 
 /**
@@ -728,7 +733,8 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // slice.tsx     `slice: Slice<Shape>`, `cancel`
 // table.tsx     `sceneOf: SceneOf` (the phone's layout on a phone box), `layoutOf: LayoutOf`, `intentOf` (the intent chips
 //               facts.tsx holds) and the fight's plates
-// line.tsx      `Line` (the line under her feet: the bar, Grip, the counter), `LandMark` (a foe's landing), `SkateMark`, `Sticker`
+// line.tsx      `Line` (the line under her feet: the bar, Grip, the counter)
+// land.tsx      `LandMark` (a foe's landing), `SkateMark`; tail.tsx `RideOn`; cost.tsx what a turn costs her, drawn; does.tsx what a foe will do
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
 // turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
@@ -745,7 +751,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
-// standins.tsx  `standIn(art, pose)`: every figure, plate and picture with no final, drawn in code in vigil's inks
+// standins.tsx  `standIn(art)`: every plate, card and part with no final, drawn in code in vigil's inks
 // skin.tsx      `skins: SkinSet`, `PALETTE` (vigil's inks for the page's parts, in one place)
 // glyphs.tsx    `glyphs: Record<GlyphName, { svg: string; title: string }>`, each kind's symbol and each god's mark the
 //               look's own drawing (client/skin/ui.ts), one drawing a kind everywhere (LN617)
@@ -770,15 +776,17 @@ export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** Where a fight's parts stand in the design box (table.tsx `layoutOf`). Pure: the same box and foes give the same layout. */
 export type FightLayout = {
+  /** One px of the page a fight was drawn on, on this one (unit.ts). */
+  readonly u: number;
   /** The stage's rect, the figures' band within it and the bottom band's top (`StageScene.bandTop`). */
   readonly stage: Rect;
   readonly bandTop: number;
   /** The kerb the stage stands behind, from page's edge to page's edge: its iron, which the line runs along, over its stone. */
-  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
+  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number; /** How far along the page one of its stones ends: hers and the first of theirs, and then each two of theirs. */ readonly joints: readonly number[] };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `asks`: what his debt asks stands over his intent (a Bailiff). */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point; readonly asks?: true }[];
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true }; readonly land: Point; readonly asks?: true }[];
   /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
@@ -796,9 +804,6 @@ export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly c
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };
-
-/** A drawing made in code for an art key with no final (standins.tsx); null when the key is not one it draws. */
-export type StandIn = (art: string, pose: string) => string | null;
 
 /** The look's readings the fight and the stage draw with (art.tsx `look`). */
 export type Look = {

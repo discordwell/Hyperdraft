@@ -24,6 +24,7 @@ import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { stopWords } from "../grid.tsx";
 import client from "../index.tsx";
+import { SKATE_H } from "../land.tsx";
 import { LINE_LOOK, afterLine, rideLines, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
@@ -206,12 +207,14 @@ describe("a lost run's page (looker-screen 7)", () => {
 // ---- looker-screen 10: Skate with her stood on the stage ------------------------------------------------------------------
 
 describe("Skate with her (looker-screen 10)", () => {
-  it("stands in the band beside END TURN on the desk, not over a foe", () => {
-    const html = pageOf("last-skate", desk(1024, 768));
-    const band = from(html, 'data-region="band"');
-    expect(band).toContain('data-control="skate"');
-    const skate = tagsWith(html, "data-control").find((t) => t.includes('data-control="skate"'))!;
-    expect(skate).toContain("position:relative");
+  it("stands under her board on the desk, whole over the grip and inside the page", () => {
+    const box = desk(1024, 768), skate = tagsWith(pageOf("last-skate", box), "data-control").find((t) => t.includes('data-control="skate"'))!;
+    const at = (side: string): number => Number(new RegExp(`${side}:(-?[0-9.]+)px`).exec(skate)?.[1]);
+    expect(skate).toContain("position:absolute");
+    expect(at("left")).toBeGreaterThan(box.size.w * 0.2);
+    expect(at("left")).toBeLessThan(box.size.w * 0.8);
+    expect(at("top")).toBeGreaterThan(box.size.h * 0.35);
+    expect(at("top") + (SKATE_H * box.size.h) / 934).toBeLessThan((694 * box.size.h) / 934);
   });
 });
 

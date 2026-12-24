@@ -100,6 +100,15 @@ export function makeStage(style:Cinema) {
       if (at === undefined) landed.set(took,at = scene.metAt(took.by,who));
       return at;
     }
+    /** Whether better stands ready for one by now (scene.tsx `Cast.stale`) and he is between two movements of his own, or `starts` one now. */
+    const due = (rig:Rig, stamp:number, starts = false) => scene.stale(rig.who) && director.between(rig,stamp,starts);
+    /** Whoever is due stands in that from here. */
+    function renew(stamp:number, starts:readonly string[] = []) {
+      for (const rig of director.rigs.values()) if (due(rig,stamp,starts.includes(rig.who))) {
+        scene.renew(rig.who);
+        director.renewed(rig,stamp);
+      }
+    }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
     let facts:StageProbe;
@@ -116,6 +125,7 @@ export function makeStage(style:Cinema) {
       const reduced = level === "off";
       const idle = !current.frozen && !reduced;
       const stamp = driver.time.now();
+      renew(stamp);
       const {quiet} = current.scene;
       since = quiet === undefined ? null : since ?? stamp;
       const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
@@ -225,13 +235,20 @@ export function makeStage(style:Cinema) {
       const stamp = driver.time.now();
       return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
     });
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
+    const unsubscribe = replay.subscribe(cue => {
+      // Before it is laid out: how far a blow goes and how long a way takes is reckoned by who stands there.
+      renew(driver.time.now(),cue.beats.flatMap(beat => beat.beat === "pose" || beat.beat === "attack" ? [beat.who] : []));
+      driver.onCue(cue);
+      end.ask();
+    });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
+    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
-      const moving = facts.moving || director.moving(driver.time.now()) || nearing();
+      const stamp = driver.time.now();
+      // A stage where nothing moves (motion off, a still scene) is drawn again for whoever's file is here by now.
+      const moving = facts.moving || director.moving(stamp) || nearing() || [...director.rigs.values()].some(rig => due(rig,stamp));
       const {quiet} = latest.current.scene;
       const lives = quiet === undefined || quiet.alive.length > 0;
       if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
