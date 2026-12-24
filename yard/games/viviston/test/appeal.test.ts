@@ -29,8 +29,7 @@ it("the three that took most come one after the other, the worst last, each with
   let s = meet({ greaser: 3, seenAndNotHeard: 34, picket: 14, cutter: 21 });
   expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["cutter", 1, 21], ["seenAndNotHeard", 2, 34]]]);
   expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14]);
-  // While hands hold it, nobody comes; when they do not, one comes, and each strikes harder than it once did.
-  expect(end(holds(s, "f1")).comes?.map((x) => x.in)).toEqual([1, 2]);
+  // One comes each turn, and each strikes harder than it once did.
   const two = end(s), first = named(two, "cutter"); expect([kinds(two), two.comes?.map((x) => x.in)]).toEqual([["appeal", "picket", "cutter"], [1]]);
   const plain = { ...two, foes: two.foes.map((f) => (f.id === first.id ? { ...f, memo: { blood: 21 } } : f)) };
   const most = (x: State): number => Math.max(...named(end(end(x)), "cutter").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(two) - most(plain)).toBe(KINDS["appeal"]!.n["harder"]);
@@ -43,6 +42,13 @@ it("the three that took most come one after the other, the worst last, each with
   expect([kinds(s), named(s, "appeal").hull]).toEqual([["appeal", "seenAndNotHeard"], 1]);
   s = end(holds(s, named(s, "seenAndNotHeard").id));
   expect([s.over, s.blood]).toEqual(["won", 20 + 7 + 11 + 17]);
+});
+
+// It let nobody out while it was caught (found 2026-12-24): held by a hand that never tires, with the ship that was out broken, the fight stood still for good.
+it("held by a Chain Stopper, the ship that was out broken, the next one comes all the same", () => {
+  let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); const picket = named(s, "picket").id;
+  s = holds(s, "f1", picket); s = end({ ...s, arms: s.arms.map((a) => (a.on === "f1" ? { ...a, card: "coldHands" } : a)) });
+  expect([kinds(s), new Fight(K, s).caught(named(s, "appeal"))]).toEqual([["appeal", "cutter"], true]);
 });
 
 it("a run saved before it was remembered what a ship cost finds three of those she has beaten there", () => {
@@ -68,7 +74,7 @@ it("its wall is drawn in every picture, from whole to the last slab, whichever s
   for (const order of [["picket", "cutter", "seenAndNotHeard"], ["seenAndNotHeard", "picket", "cutter"]]) {
     const wall = new Niches(); await Promise.resolve();
     let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }), now = 0; const shakes: number[] = [];
-    const draws = (): void => { for (let i = 0; i < 70; i++) { now += 0.1; shakes.push(wall.draw(g, s as unknown as Seen, { w: 1728, bar: 55, k: 1 }, now, 0.1, false, false, !s.foes.some((f) => f.kind === "appeal"))); wall.leaves(g, { w: 1728, bar: 55, k: 1 }, 1); } };
+    const draws = (): void => { for (let i = 0; i < 70; i++) { now += 0.1; shakes.push(wall.draw(g, s as unknown as Seen, { w: 1728, bar: 55, k: 1 }, now, 0.1, false, !s.foes.some((f) => f.kind === "appeal"))); } };
     draws();
     for (const kind of order) { s = { ...s, comes: (s.comes ?? []).filter((x) => x.kind !== kind), foes: s.foes.filter((f) => f.kind !== kind && ((s.comes ?? []).some((x) => x.kind !== kind) || s.foes.some((q) => q.kind !== kind && q.kind !== "appeal") || f.kind !== "appeal")) }; draws(); }
     // Each of the first two shakes the page as its third leans out, and the last as all of it comes down.

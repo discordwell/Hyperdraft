@@ -2545,7 +2545,7 @@ export class Stage {
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.entry?.light(t, this.w, this.h, this.now);
     if (walled(v)) this.wall ??= new Niches();
-    if (this.wall !== null) { const head = v.foes.find((f) => f.kind === HAS_WALL); const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, head !== undefined && rules.caught(v, head), head === undefined, this.entry?.rises(this.now), (x) => herBack.at(x)); if (shakes > 0) this.jolt(shakes); this.wall.leaves(t, this.page, 1); }
+    if (this.wall !== null) { const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, !walled(v), this.entry?.rises(this.now), (x) => herBack.at(x)); if (shakes > 0) this.jolt(shakes); }
     if (gated(v)) this.gates ??= new Gates();
     if (this.gates !== null) {
       const wall = v.foes.find((f) => f.kind === HAS_GATES), felt = this.felt(v), shakes = this.gates.draw(g, v, this.page, this.now, this.passed, this.o.calm, { there: wall !== undefined && (this.entry?.off(wall.id, true, this.now) ?? 0) < 1, alpha: 1, at: (id) => this.p(id), caught: (f) => rules.caught(felt, f), rams: (f) => (this.strikes.doing(f.id, this.now)?.p.near ?? 0) > 0.02, out: (f) => !this.inGates(v, f), beams: this.beams, jolt: wall === undefined ? { x: 0, y: 0 } : this.jitter(wall.id), hangs: wall === undefined || wall.rib === null ? null : this.frontOf(wall.rib), back: (x) => herBack.at(x), belly: (x) => herBack.belly(x) }); if (shakes > 0) this.jolt(shakes);

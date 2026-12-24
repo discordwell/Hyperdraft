@@ -1,6 +1,6 @@
 // The wall behind the three ships that Appeal lets out (asked for so, 2026-12-23): one pale building of the Court with three
-// niches, the last the tallest. In each stands who comes back, dark before a light; it goes out as that one comes, two stone
-// leaves shut over all that still wait while hands hold Appeal, and that third of the wall breaks off when its ship is broken.
+// niches, the last the tallest. In each stands who comes back, dark before a light; it goes out as that one comes,
+// and that third of the wall breaks off when its ship is broken.
 // It never moves: a ship hangs before the niche it came out of. The stage says when, and draws the head of it as a ship.
 
 import { picture } from "../../look/art.ts";
@@ -16,16 +16,14 @@ export const walled = (v: Fight): boolean => v.foes.some((f) => f.kind === HAS_W
 /** In pixels of a page 1728 wide; its pictures are as fine as they like. A new picture of it needs these: how large it is, where each opening and the door stand in it, and where one third ends. */
 const HEAD = { w: 300, h: 330, r: 144 }, WALL = { w: 1240, h: 330, floor: 262, cut: 46 };
 const NICHES = [{ x: 190, w: 276, top: 66 }, { x: 544, w: 276, top: 42 }, { x: 898, w: 276, top: 18 }] as const;
-/** The two leaves are one picture, as wide as an opening and as high as the highest: a lower one hides their foot. */
-const LEAVES = { w: 276, h: 244 } as const;
 /** Where one third ends and the next begins. */
 const THIRDS = [[0, 367], [367, 721], [721, 1240]] as const;
 /** From its left end to its right one: its last part lies in the dark, behind the city. */
 const LONG = HEAD.w + WALL.w - 100;
 /** The door in its head: the middle of its leaves, half of its width, its top, its floor and its cut corners. */
 const DOOR = { x: 201, half: 67, top: 64, floor: 270, cut: 38 } as const;
-/** Seconds: a light goes out, the leaves shut. */
-const DIMS = 0.5, SHUTS = 0.35;
+/** Seconds until a light has gone out. */
+const DIMS = 0.5;
 /** One of the three is broken: so many seconds later a line runs through the stone beside its niche, and then that third leans out. As it is heard (`sound/appeal.ts`). */
 const SPLITS = 0.7, LEANS = 1.06;
 /** With the last of them the door in its head opens at last, and nobody stands behind it. Its light goes out, it cracks, and it comes apart from there on, one slab after the other. */
@@ -64,9 +62,9 @@ const HEADS_ = slabs([-HEAD.w, 0], WALL.h, HEADS), WALLS_ = THIRDS.map((it) => s
 export class Niches {
   private readonly art = new Map<string, HTMLImageElement>();
   private readonly at: Niche[] = [];
-  private shut = 0; private readonly sheet = document.createElement("canvas");
+  private readonly sheet = document.createElement("canvas");
   /** When it broke. */ private ended: number | null = null;
-  constructor() { for (const name of ["appeal", "appeal-wall", "appeal-shut", "appeal-broken", "appeal-wall-broken"]) void picture(name).then((im) => this.art.set(name, im)).catch(() => undefined); }
+  constructor() { for (const name of ["appeal", "appeal-wall", "appeal-broken", "appeal-wall-broken"]) void picture(name).then((im) => this.art.set(name, im)).catch(() => undefined); }
 
   /** What became of each since it was last asked. `gone`: Appeal is broken, and all that is left goes with it. */
   private looks(v: Fight, now: number, gone: boolean, full: boolean): void {
@@ -82,8 +80,8 @@ export class Niches {
   /** The same of the line between this third and the next; the two ends of the wall have none. */
   private parted(j: number, now: number): number { return j < 0 || j + 1 >= THIRDS.length ? -9 : Math.max(this.leant(j, now), this.leant(j + 1, now)); }
   /** Behind all that is drawn on `g` already. How hard the page is shaken by it in this picture, 0 to 1. */
-  draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, held: boolean, gone: boolean, rises: Rises = WHOLE, /** The line of her back: it stands behind her. */ back: (x: number) => number | null = () => null): number {
-    this.looks(v, now, gone, rises.full); this.shut = calm ? Number(held) : share(this.shut + (held ? dt : -dt) / SHUTS);
+  draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, gone: boolean, rises: Rises = WHOLE, /** The line of her back: it stands behind her. */ back: (x: number) => number | null = () => null): number {
+    this.looks(v, now, gone, rises.full);
     const stone = this.art.get("appeal-wall"); if (stone === undefined) return 0; const torn = this.art.get("appeal-wall-broken") ?? stone;
     const d = g.getTransform().a, { k } = page, c = this.sheet, w = Math.ceil(g.canvas.width), h = Math.ceil((top(page) + (WALL.h + 220) * k) * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const s = c.getContext("2d") as CanvasRenderingContext2D; s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); s.imageSmoothingQuality = "high";
@@ -143,16 +141,6 @@ export class Niches {
   private outline(s: CanvasRenderingContext2D, i: number, now: number): void {
     const [from, to] = THIRDS[i]!, side = (j: number, x: number): P[] => (this.parted(j, now) >= 0 ? jagged([x, 0], [x, WALL.h]) : [[x, 0], [x, WALL.h]]);
     s.beginPath(); path(s, [...side(i - 1, from), ...side(i, to).toReversed()]); s.closePath();
-  }
-  /** The leaves, over those that wait. */
-  leaves(t: CanvasRenderingContext2D, page: Page, alpha: number): void {
-    const im = this.art.get("appeal-shut"), q = ease(this.shut); if (im === undefined || q === 0) return;
-    this.at.forEach(({ is }, i) => {
-      if (is !== "waits") return; const n = NICHES[i]!, half = LEAVES.w / 2, wide = im.naturalWidth / 2, { k } = page;
-      t.save(); /* what is said of a ship beside it stands before them */ t.globalCompositeOperation = "destination-over"; t.globalAlpha = alpha; t.translate(left(page) + HEAD.w * k, top(page)); t.scale(k, k); this.opening(t, n); t.clip();
-      for (const side of [-1, 1]) t.drawImage(im, side < 0 ? 0 : wide, 0, wide, im.naturalHeight, (side < 0 ? n.x - half : n.x) + side * half * (1 - q), n.top, half, LEAVES.h);
-      t.restore();
-    });
   }
   /** The opening of a niche, or of the door: its upper corners are cut. */
   private opening(s: CanvasRenderingContext2D, { x, w, top: y, floor = WALL.floor, cut: c = WALL.cut }: Opening): void {
