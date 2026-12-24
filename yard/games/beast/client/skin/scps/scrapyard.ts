@@ -167,7 +167,7 @@ export const stoneMap = (): THREE.DataTexture => once('stone', () => painted(256
 export const worn = (kit: Kit, map: () => THREE.Texture, make: Make = 'worn', both = false) => (): THREE.Material => coated(kit, make, { map: map(), both });
 
 /** Its edges rubbed bright, `much` of it, and its sides that look down in their own shade. */
-export const rubbed = (much = .4, low = .3): Shade => (_x, _y, _z, nx, ny, nz) => { const most = max(abs(nx), abs(ny), abs(nz)); return (most > .985 ? 1 : 1 + much) * (1 - low * max(0, -ny)); };
+export const rubbed = (much = .4, low = .3) => (_x: number, _y: number, _z: number, nx: number, ny: number, nz: number): number => { const most = max(abs(nx), abs(ny), abs(nz)); return (most > .985 ? 1 : 1 + much) * (1 - low * max(0, -ny)); };
 
 // ---- parts -----------------------------------------------------------------------------------------------------------------
 

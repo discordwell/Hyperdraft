@@ -238,7 +238,8 @@ export const crab: Build = kit => {
     const moves = max(runs, out), boatX = lag.to(now.boat[0]!, d, moves > .1 ? 10 : 17, .45), boatY = drop.to(now.boat[1]!, d, 26, .5), leaned = tips.to(now.boat[5]!, d, 17, .55);
     boat.position.set(boatX + stays, boatY + 1.5 * hit + (moves > .1 && !still ? 2.6 * abs(sin(t * 19)) * moves : 0), now.boat[2]!); boat.rotation.set(now.boat[3]! + (still ? 0 : .015 * sin(t * 1.3)), now.boat[4]!, leaned + (moves > .1 && !still ? .05 * sin(t * 19 + 1) * moves : 0));
     body.position.set(now.at[0]! + stays, now.at[1]! + (moves > 0 && !still ? 1.4 * sin(t * 38) * moves : 0), now.at[2]!); body.rotation.set(0, 0, now.at[3]!); body.updateMatrix();
-    it.rotation.y = yaw + 2.7 * ease(out, .1, .9); it.position.set(2 * hit, 0, 0);
+    // All its feet stay on the floor, whatever the kit tips.
+    it.rotation.set(-.1 * attack, yaw + 2.7 * ease(out, .1, .9), .15 * hit - .08 * attack); it.position.set(2 * hit, 0, 0);
 
     // Its eyes: into the cage, along its claw, and never at him.
     const gaze = still ? 0 : look.to(sin(floor(t / 1.9) * 2.7), d, 16, .3);
