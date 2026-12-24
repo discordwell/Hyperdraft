@@ -112,7 +112,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
         style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
-      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(room), '--c': u(cup) } as CSSProperties}>
+      {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
+      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(room), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
       <Life id={id} who={who} out={c.candles_if_it_falls ?? 1} ghost={ghost} health={health} left={left} most={most} falls={falls}

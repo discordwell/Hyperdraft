@@ -18,7 +18,7 @@ import type { Board, Move, Page, Step, Who } from './types';
 /**
  * What is to be done, or was: a pattern over moves and over the steps they become. What it leaves out may be anything.
  * `card`: whose move it is; `at`: what it goes to. Either is a card's name or a path of the board whose cards are meant ("you.front");
- * `at` can also be a place as the game's moves call it, or the beginning of one ("depth_*").
+ * `card` can also be "it", the card the step before was done with, and `at` a place as the game's moves call it, or the beginning of one ("depth_*").
  */
 export interface Act {
   kind?: string | readonly string[];
@@ -30,11 +30,12 @@ export interface Act {
   came?: string;
 }
 export interface Told {
-  /** One sentence, at most twelve words. */
+  /** One sentence, at most sixteen words. "{card}" in it is the name of the card it is said of: then only that one is meant. A path of the
+   *  board in braces ("{you.tonight.where}") is what stands there: a word, or a card's name. */
   say: string;
   do: Act;
-  /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more). */
-  if?: Readonly<Partial<Record<string, string | number | boolean>>>;
+  /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more; 0: none). */
+  if?: Readonly<Partial<Record<string, string | number | boolean | null>>>;
   /** Said only while this can be done too, though it is not what the line asks for: a spell that is worth keeping. */
   beside?: Act;
 }
@@ -60,6 +61,10 @@ export interface Lesson {
 
 /** In so many of your turns you may do other things than the step says: after that you are playing your own match, and nobody goes on talking. */
 const LETS = 2;
+/** Over a question that the lesson has no line for. */
+export const ASKED = 'Answer this as you like.';
+/** While they play: a line of your turn over theirs is not true (Clankers, Finance: "end your turn" stood over their attack, 2026-12-24). */
+export const THEIRS = 'Now it is their turn.';
 
 const listed = (one: string | readonly string[]): readonly string[] => (typeof one === 'string' ? [one] : one);
 
@@ -67,27 +72,36 @@ const at = (board: Board, path: string) => path.split('.').reduce<unknown>((here
 
 const isTrue = (told: Told, board: Board) => Object.entries(told.if ?? {}).every(([path, want]) => {
   const is = at(board, path);
-  return typeof want === 'number' ? typeof is === 'number' && is >= want : is === want;
+  return typeof want === 'number' ? typeof is === 'number' && (want ? is >= want : is === 0) : is === want;
+});
+
+/** The card a move is made with: an attack or an ability of it has an id of its own ("b26:ability"). */
+const cardOf = (source: string) => source.split(':')[0];
+
+/** A line with the words that its braces stand for. */
+const filled = (say: string, board: Board, card?: string | null) => say.replace(/\{([^}]+)\}/g, (_, path: string) => {
+  const is = path === 'card' ? cardOf(String(card)) : String(at(board, path));
+  return board.cards[is]?.name ?? is;
 });
 
 function isIt(what: string, id: string | null, boards: readonly Board[]): boolean {
   if (id === null) return false;
   return boards.some((board) => {
-    if (!/^(you|foe)\./.test(what)) return board.cards[id]?.name === what;
+    if (!/^(you|foe)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
     const here = at(board, what);
     return Array.isArray(here) ? here.includes(id) : here === id;
   });
 }
 
-/** Whether a move or a step is what `act` asks for. `boards`: those its cards are on. */
-export function meets(act: Act, did: Pick<Move, 'kind' | 'source' | 'targets' | 'placement'> & Partial<Pick<Step, 'beats'>>, boards: readonly Board[]): boolean {
+/** Whether a move or a step is what `act` asks for. `boards`: those its cards are on; `it`: the card the step before was done with. */
+export function meets(act: Act, did: Pick<Move, 'kind' | 'source' | 'targets' | 'placement'> & Partial<Pick<Step, 'beats'>>, boards: readonly Board[], it: string | null = null): boolean {
   if (act.kind !== undefined && !listed(act.kind).includes(did.kind)) return false;
   if (act.came !== undefined && did.beats && !did.beats.some((b) => b.what === act.came)) return false;
-  if (act.card !== undefined && !listed(act.card).some((card) => isIt(card, did.source, boards))) return false;
+  if (act.card !== undefined && !listed(act.card).some((card) => (card === 'it' ? it !== null && did.source === it : isIt(card, did.source, boards)))) return false;
   if (act.at === undefined) return true;
   const spot = did.placement;
   return listed(act.at).some((at) => did.targets.some((t) => isIt(at, t, boards))
-    || (spot !== null && (spot === at || (at.endsWith('*') && spot.startsWith(at.slice(0, -1))) || isIt(at, spot.replace(/^[^_/:]*[_/:]/, ''), boards))));
+    || (spot !== null && (spot === at || (at.endsWith('*') && spot.startsWith(at.slice(0, -1))) || [spot, spot.replace(/^[^_/:]*[_/:]/, '')].some((there) => isIt(at, there, boards)))));
 }
 
 export interface Now {
@@ -105,24 +119,28 @@ const ENDS_TURN = /^end/;
 export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly Move[], endMove: (moves: Move[]) => Move | undefined = endMoveOf): Now {
   const shown = standing(steps);
   const turns = new Set<number>(); // those of yours you have moved in since the last step was done: not theirs, in which you may answer, nor what was made for you
-  let done = 0;
+  let done = 0, it: string | null = null;
   shown.forEach((s, i) => {
     const was = shown[i - 1], step = lesson.steps[done];
     if (!was || !step) return;
     const boards = [was.board, s.board];
-    if ([step.do, ...step.or ?? []].some((act) => s.by === (act.by ?? 'you') && meets(act, s, boards))) {
+    if ([step.do, ...step.or ?? []].some((act) => s.by === (act.by ?? 'you') && meets(act, s, boards, it))) {
       done++;
+      it = s.source ?? it;
       turns.clear();
-    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
+    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards, it)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
   });
   const step = lesson.steps[done];
   if (!step) return { done, over: true, say: lesson.steps[done - 1].say, moves: [] };
   const { board } = shown[shown.length - 1], open = moves.filter(can);
   const told = open.length ? [step, ...step.else ?? [], ...lesson.else ?? []].filter((t) => isTrue(t, board) && (!t.beside || open.some((m) => meets(t.beside!, m, [board]))))
-    .map(({ say, do: act }) => ({ say, moves: open.filter((m) => meets(act, m, [board])) })).find((t) => t.moves.length) : undefined;
+    .map(({ say, do: act }) => {
+      const fit = open.filter((m) => meets(act, m, [board], it)), named = say.includes('{card}') ? fit[0]?.source : undefined;
+      return { say: filled(say, board, named), moves: named ? fit.filter((m) => m.source === named) : fit };
+    }).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
-  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : step.say), moves: told?.moves ?? (end ? [end] : []) };
+  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
 }
 
 const WAIT_S = 10; // for the other side's part of an opening

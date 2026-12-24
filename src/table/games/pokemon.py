@@ -97,6 +97,68 @@ def down(g: Game) -> list[str]:
     return [m.id for s in g.seats for m in s.mons() if g.left(m) == 0 and touched.isdisjoint((m.id, *m.energy))]
 
 
+def must_all_go(a: C.Ask) -> bool:
+    """Whether several are still to be named and there are no more than that: Ultra Ball with two other cards in the hand."""
+    got, pool, low = a.data[:3]
+    return len(pool) <= low - len(got)
+
+
+def lays_down(g: Game, answer: C.Move) -> bool:
+    """Whether it puts a Pokémon on the Bench. That is asked with one kind left too: its Prize cards lie there from then on."""
+    after = g.copied()
+    after.quiet = True
+    C.make(after, answer)
+    return len(after.seats[g.asked.seat].bench) > len(g.seats[g.asked.seat].bench)
+
+
+def all_the_same(g: Game, a: C.Ask, answers: list[C.Move]) -> bool:
+    """Whether the same comes of whoever is chosen here and in what is asked after it by the same card or attack."""
+    first: Optional[set] = None
+    for answer in answers:
+        after = g.copied()
+        after.quiet = True
+        C.make(after, answer)
+        ends = come_to(after, a)
+        if ends is None or first is not None and ends != first:
+            return False
+        first = ends
+    return True
+
+
+def come_to(g: Game, a: C.Ask) -> Optional[set]:
+    """Every table the rest of these questions can end in; None where that is more than a few."""
+    b = g.asked
+    if b is None or (b.seat, b.source) != (a.seat, a.source):
+        return {(as_it_lies(g), b and (b.seat, b.kind, b.source))}
+    if len(b.options) > C.BENCH or b.kind not in ("target", "attach"):
+        return None
+    ends: set = set()
+    for answer in C.moves(g):
+        if b.idle and answer[0] == "stop":
+            continue
+        after = g.copied()
+        after.quiet = True
+        C.make(after, answer)
+        if (more := come_to(after, a)) is None:
+            return None
+        ends |= more
+    return ends
+
+
+def as_it_lies(g: Game) -> tuple:
+    """The table by the names of the cards: what is the same here is the same to whoever sits at it."""
+    def names(cards: Any) -> tuple[str, ...]:
+        return tuple(sorted(g.cards[c].name for c in cards))
+
+    def mon(m: Mon) -> tuple:
+        return (tuple(g.cards[c].name for c in m.cards), names(m.energy), m.tool and g.cards[m.tool].name, m.damage, m.status, m.marks,
+                m.para, m.came, m.grew, m.used)
+
+    return (g.turn, g.phase, g.over, g.stadium, *((
+        s.active and mon(s.active), tuple(sorted(map(mon, s.bench), key=repr)), names(s.hand), names(s.deck), names(s.discard),
+        len(s.prizes)) for s in g.seats))
+
+
 def laid(a: C.Ask) -> Optional[dict[str, Any]]:
     """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
     ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
@@ -167,7 +229,7 @@ class Pokemon(TableGame):
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Miraidon", "Gardevoir"
+        return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS
@@ -188,13 +250,19 @@ class Pokemon(TableGame):
 
     @staticmethod
     def only(g: Game) -> Optional[tuple[str, ...]]:
-        """The one answer there is before the first turn: the only Basic goes forward, and with none left to lay down the match begins.
-        The rules ask all the same, so that the other side does not learn from it what is held."""
+        """The answer to a question that has only one, and so is nobody's to give: the last cards when all of them must go, the only
+        kind there is of what one card is looked for, whoever it is where the same comes of each. The rules ask all the same: a bot
+        answers for itself, and the other side must not learn before the first turn what is held."""
         a = g.asked
-        if a is None or a.kind not in ("opening", "opening_bench"):
+        if a is None:
             return None
-        open_moves = C.moves(g)
-        return open_moves[0] if len(open_moves) == 1 else None
+        answers = C.moves(g)
+        if len(answers) == 1 or a.then is C._pick_more and must_all_go(a):
+            return answers[0]
+        if a.idle and len(a.options) == 1:
+            return None if lays_down(g, answers[0]) else answers[0]
+        whom = a.kind in ("target", "attach") and (a.idle or a.stop is None)
+        return answers[0] if whom and all_the_same(g, a, answers[:len(answers) - (a.stop is not None)]) else None
 
     def forced(self, game: Game, decision: Decision, moves: list[Action]) -> Optional[Action]:
         only = self.only(game)
@@ -227,10 +295,10 @@ class Pokemon(TableGame):
             if what == "damage":
                 beat["type"] = TYPES[self._face(before, after, b["by"]).type]
             elif what == "look":
-                if beat.get("seat") != "you" or after.asked is not None and after.asked.look:
+                if beat.get("seat") != "you" or after.asked is not None and after.asked.look and self.only(after) is None:
                     continue  # they lie before you while you choose
                 beat["arts"] = [picture(after.cards[c]) for c in b["private"]]
-                beat["missed"] = not any(x["do"] in ("find", "attach", "draw") for x in after.beats)
+                beat["missed"] = after.asked is None and not any(x["do"] in ("find", "attach", "draw") for x in after.beats)
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")

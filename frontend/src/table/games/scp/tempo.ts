@@ -3,8 +3,9 @@
 import { still } from '../../kit/motion';
 
 /** The full length of a way past a door, and of a curtain that is torn aside. */
-const BLOW_MS = 1100, REVEAL_MS = 1350;
-export const part = (beatMs: number, of: 'blow' | 'reveal'): number => (beatMs ? Math.max(0.42, Math.min(1, beatMs / (of === 'blow' ? BLOW_MS : REVEAL_MS))) : 1);
+const FULL_MS = { blow: 1100, reveal: 1350, burning: 1740 } as const;
+/** `burning`: a curtain whose card burns others, and does not go before they have. */
+export const part = (beatMs: number, of: keyof typeof FULL_MS): number => (beatMs ? Math.max(0.42, Math.min(1, beatMs / FULL_MS[of])) : 1);
 
 /** When the door gives way to each of them (`whoIs`), and with what weight: 0 is a lock that is only turned. */
 const GIVES: Record<string, [ms: number, weight: number]> = {
@@ -17,6 +18,9 @@ export const SLAM_MS = 190;
 
 /** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`; `counts`: the number that ends the match is full. */
 export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400, counts: 900 } as const;
+
+/** What is burnt of your hand is pulled out of it (`CURTAIN.ashes`) and is ash when it is there. */
+export const TORN_MS = 800;
 
 /** The thieves have won. The lid meets the box (`shuts`), and with that it is over: the whole page is red. Then nothing moves until they are off with it (`runs`, for `takes`),
  *  and behind them one place after the other goes black, from the one they robbed outwards (`next`). */

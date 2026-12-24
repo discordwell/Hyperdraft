@@ -796,6 +796,9 @@ class Interceptor:
     # Lifecycle
     duration: Optional[str] = None  # 'forever', 'end_of_turn', 'until_leaves'
     uses_remaining: Optional[int] = None
+    # The permanent something else did this to ("it becomes a 0/0 creature"), whatever the duration: in Magic it ends when that
+    # leaves the battlefield (``abilities.leave_behind``).
+    laid_on: Optional[str] = None
 
     # CR 603.2: Marks this interceptor as a triggered ability. When True, the
     # pipeline's REACT phase will not invoke effect_fn inline; it will instead

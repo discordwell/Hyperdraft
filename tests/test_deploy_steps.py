@@ -159,6 +159,24 @@ def test_a_good_deploy_builds_then_swaps_and_says_the_new_site_runs(tmp_path):
     assert steps == ["build", "up -d --no-build"]
 
 
+def test_the_images_earlier_deploys_left_go_before_the_build_and_nobody_elses(tmp_path):
+    """The host's disk was full of what deploys leave behind, and runs were refused with 507 (2026-12-24)."""
+    r, calls = compose_up(tmp_path)
+    prunes = [c for c in calls if "prune" in c]
+    assert prunes == ["image prune -f --filter label=com.docker.compose.project=hyperdraft"]
+    assert calls.index(prunes[0]) < next(n for n, c in enumerate(calls) if c.endswith(" build"))
+    assert "GB free where the site lies" in r.stdout.splitlines()[-1] or "What takes it" in r.stdout
+
+
+def test_a_short_disk_says_what_takes_it(tmp_path):
+    (tmp_path / "storage" / "roguelike").mkdir(parents=True)
+    run = lambda least: subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "room.sh")], cwd=tmp_path, capture_output=True, text=True, timeout=60,
+                                       env={**os.environ, "ROOM_SHORT_GB": least, "DOCKER": "false", "DOCKER_DIR": str(tmp_path)})
+    enough, short = run("0"), run("9999999")
+    assert (enough.returncode, len(enough.stdout.splitlines())) == (0, 1)
+    assert short.returncode == 0 and "What takes it:" in short.stdout and short.stdout.rstrip().endswith("storage/roguelike")
+
+
 # Regression (the site2 check, 2026-12-08, CHECK2.md 5): the site's container was asked for (`compose ps`) with no time
 # limit, before the build and after it. With a docker daemon that did not answer, the deploy hung at step 5 for good and
 # printed nothing, not even "Building the images", so the maintainer could not tell what ran.

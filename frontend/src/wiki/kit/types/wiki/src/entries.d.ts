@@ -299,6 +299,7 @@ export type Entries = {
     readonly signs: readonly SignEntry[];
     readonly pages: readonly PageEntry[];
     readonly moved: Readonly<Partial<Record<Address, Address>>>;
+    readonly same?: Readonly<Record<string, string>>;
     readonly asks: readonly Ask[];
     readonly plans: readonly Plan[];
     readonly mistakes: readonly Mistake[];
@@ -339,6 +340,15 @@ export type AnyEntry = {
     readonly it: PageEntry;
 };
 export declare function allEntries(e: Entries): AnyEntry[];
+export type HintAt = {
+    readonly to: string;
+    readonly head: string;
+    readonly text: readonly Marked[];
+    readonly about: readonly Address[];
+    readonly pic?: Pic;
+};
+export declare const hintAt: (head: string) => string;
+export declare function hintsOf(e: Entries): HintAt[];
 export declare const slugged: (id: string) => string;
 export declare const pathOf: (to: Address) => string;
 export declare function placeOf(path: string, among: ReadonlyMap<string, Address>): {

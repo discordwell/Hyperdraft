@@ -240,6 +240,39 @@ def test_the_fight_as_the_wiki_tells_it():
     assert side(match)["life"] == 20 and names(match, "you", "graveyard") == [ELVES], kinds
 
 
+def test_what_people_ask_of_a_fight_is_so():
+    """The answers of `src/wiki/magic_asks.py`, played with the cards of these decks."""
+    bat, revenant, regent, spider = "Deep-Cavern Bat", "Qarsi Revenant", "Marang River Regent", "Spider Manifestation"
+    sends = [l for l in labels(table({"board": [SENTINEL]}, {"board": [CUB, ELVES]})) if l.startswith("Attack")]
+    assert sends and not any(CUB in l or ELVES in l for l in sends), "no creature is attacked"
+
+    def may_block(attacker: str, board: list) -> set:
+        match = table({"board": board}, {"board": [attacker]}, active="foe", bot=lambda: Passer(["Attack"]))
+        return {match.board()["cards"][a.source]["name"] for a in match.legal() if a.kind == "guard"}
+    assert may_block(regent, [SENTINEL, bat, spider]) == {bat, spider}, "flying and reach block what flies"
+    assert may_block(CUB, [SENTINEL, (ELVES, {"tapped": True})]) == {SENTINEL}
+
+    poison = fight([revenant], [bat, regent, spider], revenant, wants=[f"{regent} blocks"])
+    assert names(poison, "foe", "graveyard") == [regent] and side(poison)["life"] == 23, "deathtouch kills, lifelink heals"
+    hoof = table({"board": ["Forest"] * 8 + [CUB], "hand": ["Craterhoof Behemoth"]}, {"board": [ELVES]}, bot=lambda: Passer([f"{ELVES} blocks"]))
+    do(hoof, "Cast Craterhoof"), do(hoof, f"Attack them with {CUB}"), do(hoof, "Declare the attack")
+    assert (side(hoof, "foe")["life"], card(hoof, CUB)["power"]) == (17, 4), "four damage, one for the blocker"
+    do(hoof, "End turn")
+    assert card(hoof, CUB)["power"] == 2, "until end of turn"
+
+    warp = table({"board": ["Island"] * 2, "hand": ["Quantum Riddler"]}, {})
+    do(warp, next(l for l in labels(warp) if "Quantum Riddler" in l))
+    assert names(warp, "you", "creatures") == ["Quantum Riddler"]
+    do(warp, "End turn")
+    assert names(warp, "you", "creatures") == [] and names(warp, "you", "exile") == ["Quantum Riddler"]
+
+    warded = table({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Hexing Squelcher"]})
+    do(warded, "Cast Shock on their Hexing Squelcher")
+    assert not names(warded, "foe", "graveyard"), "ward asks first"
+    do(warded, "Hexing Squelcher: Don't pay")
+    assert names(warded, "foe", "creatures") == ["Hexing Squelcher"] and names(warded, "you", "graveyard") == ["Shock"]
+
+
 def test_winning_as_the_wiki_tells_it():
     match = table({"board": ["Mountain"], "hand": ["Shock"]}, {"life": 2})
     do(match, "Cast Shock on them")

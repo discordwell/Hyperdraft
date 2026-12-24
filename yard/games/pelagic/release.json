@@ -1,14 +1,14 @@
 {
- "commit": "c67b297962ae74059836a60bf2cca5661f3ad469",
+ "commit": "aa7fa108f7ad1382ed1ad2e5fc755a3c184dbfdb",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-24T08:13:33Z",
+ "moved": "2026-12-24T12:23:03Z",
  "news": {
-  "said": "The start says how far undo goes",
-  "at": "2026-12-24T08:13:33Z"
+  "said": "8 more cards, unlike the others",
+  "at": "2026-12-24T12:23:03Z"
  }
 }

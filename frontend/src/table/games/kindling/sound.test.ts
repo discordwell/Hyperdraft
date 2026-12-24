@@ -16,8 +16,8 @@ const LIGHTS = ['ember', 'rain', 'leaf', 'sun', 'moon'];
 const KINDS = ['draw', 'take', 'regain', 'lay', 'front', 'feed', 'eat', 'light', 'dye', 'grow', 'shrink', 'blow', 'hurt', 'heal', 'candles', 'relight', 'fall', 'charm', 'place',
   'sleep', 'hold', 'burn', 'guard', 'rage', 'power', 'swallow', 'home', 'back', 'gone', 'unlight'];
 
-it('has a voice for every one of the frame, but for `down`, since its `play` is heard down to the table, and for `deal`, since the frame deals its first hand', () => {
-  expect(FRAME.filter((name) => !['down', 'deal'].includes(name) && !(name in sound.voices))).toEqual([]);
+it('has a voice for every one of the frame, but for `down`, since its `play` is heard down to the table, and for `deal`, since the frame deals its first hand; and a step of the tutorial sounds the same in every game', () => {
+  expect(FRAME.filter((name) => !['down', 'deal', 'learnt'].includes(name) && !(name in sound.voices))).toEqual([]);
 });
 
 it('has a voice for everything that happens, on either side', () => {
@@ -39,6 +39,10 @@ it('is struck harder the more it hurts, with what was thrown at it', () => {
 it('meets paper on paper where a blow does nothing', () => {
   const voices = (force: number) => heard({ kind: 'blow', id: 'a1', on: 'b1', force })!.map((c) => c.voice);
   expect([voices(0), voices(2)]).toEqual([['leap', 'blocked'], ['leap']]);
+});
+
+it('goes back deeper from one of the largest than from any other', () => {
+  expect([true, false].map((vast) => heard({ kind: 'shrink', id: 'a1', vast })!.map((c) => c.voice))).toEqual([['dwindle'], ['shrink']]);
 });
 
 it('lets a charm of yours be heard as it leaves the hand (`drop`), and not once more as it is played; theirs is heard as it comes', () => {

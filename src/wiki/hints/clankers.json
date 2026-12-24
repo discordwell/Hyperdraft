@@ -82,7 +82,86 @@
  "helps": {
   "forge": "Most of their power sits on one robot. After it has attacked it usually cannot block, so attack then, or stop it with [Diagnostic Sweep] or [Containment Recall]. When your workshop is low, expect [Big Swing], which you cannot block.",
   "ethos": "Around the fourth or fifth turn they run several programs at once, which can break every robot with 3 body or less, and attack with a [Subroutine Core]. Have bigger robots at home by then. Keep armour over your guns, because [Scrap Salvo] and [Garbage Collector] start with the outermost part.",
-  "mirth": "One tall robot cannot block them all, so have several at home. Keep one without parts, because nothing else can block [Magenta Buzzer]. [Workshop Sprinkler] and [Subroutine Cascade] help most, and when your workshop is low, expect [Joybomb]: 2 more power on each robot.",
-  "bulwark": "They get stronger with time, so attack early. Spread your guns over two or three robots and put armour over them: [Mortar Lieutenant] shoots parts off from home, and [Containment Recall] sends a robot back to your hand without its parts. [Containment Baffle] lets only 5 through from each attacker, and [Workshop Sprinkler] breaks robots with 1 body before they hit."
- }
+  "mirth": "One tall robot cannot block them all, so have several at home. Keep one without parts, because nothing else can block [Magenta Buzzer]. [Workshop Sprinkler], [Repair Subroutine] and [Subroutine Cascade] hit them all at once, and when your workshop is low, expect [Joybomb]: 2 more power on each robot.",
+  "bulwark": "They get stronger with time, so attack early. Spread your guns over two or three robots and put armour over them: [Mortar Lieutenant] shoots parts off from home, and [Containment Recall] sends a robot back to your hand without its parts. [Containment Baffle] lets only 5 through from each attacker, and [Workshop Sprinkler] breaks robots with 1 body before they hit, until four attacks have emptied it: send a small one alone."
+ },
+ "asks": [
+  {
+   "ask": "In which order should I weld?",
+   "answer": "Guns first, armour last. What is welded on last is hit first, and so protects the rest.",
+   "also": [
+    "in what order should i weld",
+    "what order should i put parts on",
+    "guns or armour first",
+    "what is armour good for"
+   ]
+  },
+  {
+   "ask": "When should I attack?",
+   "answer": "When they have few ready robots, or yours are stronger. Whoever attacks cannot block in their turn, so keep one at home while they could hit you hard.",
+   "also": [
+    "when should i attack",
+    "is it good to attack",
+    "attack or stay home",
+    "should i attack"
+   ]
+  },
+  {
+   "ask": "When should I block?",
+   "answer": "When your robot lives through it, or stops most of the hit. The rings show what will be left before you agree.",
+   "also": [
+    "when should i block",
+    "should i block",
+    "block or let them through"
+   ]
+  },
+  {
+   "ask": "How do I beat a robot with many parts?",
+   "answer": "Attack when it is exhausted, because then it cannot block. When it attacks, stop it with something cheap. Hits take its outermost parts off, one by one.",
+   "also": [
+    "how do i beat a robot with many parts",
+    "how do i beat a robot with 28 health",
+    "their robot is too strong",
+    "beat a big robot"
+   ]
+  },
+  {
+   "ask": "One big robot or many small ones?",
+   "answer": "As your deck wants it: Forge builds one big robot, Mirth many small ones. With the others have about three when your fifth turn begins.",
+   "also": [
+    "one big robot or lots of small ones",
+    "how many robots should i build",
+    "how many robots do i need"
+   ]
+  },
+  {
+   "ask": "Which cards should I swap at the start?",
+   "answer": "Put back what costs 5 or more. Keep a cheap chassis for your first turn.",
+   "also": [
+    "which cards should i swap at the start",
+    "should i keep my hand",
+    "which hand should i keep"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Forge, the deck of the tutorial: weld everything on one robot and attack with it every turn.",
+   "also": [
+    "which deck is best for a beginner",
+    "best deck for first game",
+    "easiest deck",
+    "which deck is easiest",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "How do I build one strong robot?",
+   "answer": "Take a chassis with many mounts, weld the guns on first and the armour last. A Lugnut Cradle brings more mounts. Keep a second robot at home, because one can stop only one.",
+   "also": [
+    "how to make a really strong robot",
+    "make my robot bigger",
+    "strongest robot"
+   ]
+  }
+ ]
 }

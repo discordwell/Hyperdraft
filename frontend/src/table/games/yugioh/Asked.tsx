@@ -1,6 +1,7 @@
 /** What is asked of you: which face-down card answers, which card out of a pile, which of theirs. And what lies on the chain. */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
+import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { hasStruck } from './cast';
 import { isHeld } from './held';
@@ -80,6 +81,8 @@ export const ASKS: Record<string, [question: string, does: string, none?: string
   tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both', 'Neither'], pay: ['Keep it?', 'Pay', 'Let it go'], 'take back': ['Take it back to your hand?', 'Take it back', 'Leave it'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
   lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'], 'only hero': ['Take a HERO', 'Take it'],
 };
+/** The word that says yes, where the question itself has said the rest. */
+const YES: Record<string, string> = { 'banish both': 'Both' };
 /** Stratos takes a HERO or destroys a card: only what there is. */
 const heroOf = (inDeck: boolean, onField: boolean) => (!onField ? 'only hero' : inDeck ? 'hero' : 'destroy');
 
@@ -112,7 +115,8 @@ export function Tray() {
   const what = asks?.what === 'hero' ? heroOf(away.length > 0, away.length < picks.length) : asks?.what.replace(/ \d+$/, '') ?? '';
   const [question = '', does, none = 'None'] = ASKS[what] ?? [];
   const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
-  const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>);
+  const yes = asks ? yesOf(moves, table.ask, plain.length === 1 ? plain[0] : undefined) : undefined; // one card to say yes to
+  const answers = [yes && <MoveButton key={yes.id} move={yes}>{YES[what] ?? does}</MoveButton>, ...plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>)];
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
   // It keeps off the rows of what may be picked on the table too, and on a phone off the line with the buttons: under that, over your
