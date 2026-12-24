@@ -264,7 +264,7 @@ export function OfferPage(props: Props) {
     const one = artifacts?.length === 1 ? artifacts[0] : undefined;
     return (
       <Page
-        {...props} at="reward" picture="bg/find" title={BOARD.find} keys="found" region="options"
+        {...props} at="reward" picture="bg/find" title={one === undefined ? BOARD.finds : BOARD.find} keys="found" region="options"
         stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={high("found", artifacts?.length ?? 1)} {...(one === undefined ? {} : { takes: () => props.send({ kind: "act", key: key(`artifact:${id}`) }) })} />)}
         items={[...(one === undefined ? [] : [act({ at: `artifact:${one}`, says: KEYS.take, tells: { title: words.name(one), line: `${words.artifactWords(one)} ${TELLS.take}` }, first: true })]), act({ at: "decline", says: KEYS.leave, tells: { title: KEYS.leave, line: TELLS.leave }, moveOn: "leave" })]}
       />

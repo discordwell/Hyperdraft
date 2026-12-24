@@ -80,7 +80,7 @@ const shape = (body: string): Drawn => (size) => svg(size.w, size.h, "0 0 100 10
 /** Tells whoever plays it through what is not drawn yet: `yard playable` says each once. */
 const lacks = (what: string): void => void (artErrors.includes(what) || artErrors.push(what));
 function empty(key: string): Drawn {
-  lacks(`no drawing for "${key}" in client/art.tsx`);
+  if (!(key.replaceAll("/", ".") in FINALS)) lacks(`no drawing for "${key}" in client/art.tsx`);
   return shape(`<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.dust}" stroke-width="4" stroke-dasharray="10 8"/>`);
 }
 

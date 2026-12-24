@@ -283,8 +283,9 @@ export function FightPage(props: Props) {
           const it = <Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: 9 }}>{it}</div>;
         }}
-        // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid. Held over somebody it hangs below him, small: his face and what will be left stay in sight.
-        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 62, h: 84, above: 26 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 96, h: 128, above: -128 - 24 })}
+        // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid; on a phone so small that it ends above what an end carries.
+        // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
+        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 46, h: 62, above: -62 - 24 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 96, h: 128, above: -128 - 24 })}
         ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
       />
     </div>

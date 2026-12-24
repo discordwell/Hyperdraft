@@ -2,7 +2,7 @@
 // its verbs (words.ts) and never here.
 
 /** The title of a page that no stop or event names: at most four words. */
-export const BOARD = { offer: "Take one key", find: "Take it up too" } as const;
+export const BOARD = { offer: "Take one key", find: "Take it up too", finds: "Take one up too" } as const;
 
 /** The plain keys. */
 export const KEYS = { none: "None", take: "Take it", leave: "Leave it", on: "Go on", walk: "Walk on", out: "Take a key out", again: "New run" } as const;
