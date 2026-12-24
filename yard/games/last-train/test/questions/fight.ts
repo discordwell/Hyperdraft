@@ -1224,7 +1224,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "Clinker's Rake burns one out of the pan, and it has 1 Strength less at once. When the draw pile runs out and the pan is shuffled in, it has none for the pan.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 5)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 6)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS))] },
       { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 1 + 1))] },
     ],
   },
