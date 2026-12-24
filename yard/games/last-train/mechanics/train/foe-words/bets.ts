@@ -20,16 +20,17 @@ const PRESS = 6;
 /** Where she starts once a bet from the start `from` or doubled from it has not been met. */
 const startsAfter = ({ first, step }: NonNullable<FoeData["bets"]>, from: number): number => from + step + Math.floor((from - first) / PRESS);
 
-/** A bet as it stands: what foe `foe` bets, the damage she has been dealt towards it, and what she bets next if it is met and if it is not. `last`: met, it costs her the last of her health. */
-export type Bet = { readonly foe: number; readonly n: number; readonly dealt: number; readonly met: number; readonly missed: number; readonly last: boolean };
+/** A bet as it stands: what foe `foe` bets, how many times her start that is (`chips`: 1, and twice as many for each one met), the damage she has been dealt towards it, and what she bets next if it is met and if it is not. `last`: met, it costs her the last of her health. */
+export type Bet = { readonly foe: number; readonly n: number; readonly chips: number; readonly dealt: number; readonly met: number; readonly missed: number; readonly last: boolean };
 
 function betOf(ctx: TrainCtx, foe: number, hp: number, own: FoeData | null): Bet | null {
   if (own?.bets === undefined) return null;
   const { notes } = ctx.s.fight;
   const { first } = own.bets;
   const n = notes[NOTE.bet(foe)] ?? first;
+  const from = notes[NOTE.from(foe)] ?? first;
   const dealt = Math.max(0, (notes[NOTE.mark(foe)] ?? hp) - hp);
-  return { foe, n, dealt, met: 2 * n, missed: startsAfter(own.bets, notes[NOTE.from(foe)] ?? first), last: hp - Math.max(0, n - dealt) <= n };
+  return { foe, n, chips: n / from, dealt, met: 2 * n, missed: startsAfter(own.bets, from), last: hp - Math.max(0, n - dealt) <= n };
 }
 
 /** Every bet that stands. */
