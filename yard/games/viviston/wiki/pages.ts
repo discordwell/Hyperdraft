@@ -182,7 +182,7 @@ const ownNames = once((): ReadonlyMap<string, readonly string[]> => new Map(hay(
  * and last the signals that have it in their story. What only comes later answers to its name alone, with "The" or "A"
  * before it or without, and somebody to his own name alone: a choice says "Wilf" and no more. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still
  * waits for a press (the lead, 2026-12-22). By its former name a part is found where that is asked for, begun or with a
- * word before it too ("Hauling", "Full Spasm"), but then after everything that is called or says so today.
+ * word before it too ("Hauling"), but then after everything that is called or says so today.
  */
 export function lookUp(typed: string, former = false): Entry[] {
   const words = wordsOf(typed);

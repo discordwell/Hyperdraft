@@ -1,9 +1,11 @@
 // Her, as she is painted: one picture whose openings are cut through, and behind them what she carries. She is drawn anew when something new is told, and stays; what moves her is the page, that shifts the picture.
 import type { Answers, Her, Part, Told, View } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
+import { type Dent, dented as withDents } from '../client/fight/bends.ts';
 import { gold } from '../client/fight/gold.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { shortened } from '../client/short.ts';
+import { seenFor } from '../client/first/stands.ts';
 import { MAYBE } from '../client/her.ts';
 import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY, isMachine, SEATS } from '../rules/cubicles.ts';
 import { skin } from '../painted/skin.ts';
@@ -22,7 +24,7 @@ import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type T
 import { crossed } from './plus.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
-import { FLANK as F, onBox, SITS } from './flank.ts';
+import { FLANK as F, lies as laid, onBox } from './flank.ts';
 import { type Cargo, cargoOn } from './cargo.ts';
 
 /** At the foot of a rib a blow ends so far over her strip, and the number of its wound stands so far below the middle of that: one under the other, clear of the pieces to both sides (asked for so, 2026-12-23). */
@@ -60,11 +62,13 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   // All that she is seen by is asked for at once, and only her own body is waited for: what else belongs to her comes into her as each picture is there, and nothing of a page that she is on holds her up (asked for so, 2026-12-24: on a slow line an event stood without her for six seconds).
   const blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), boxes: (HTMLImageElement | HTMLCanvasElement)[] = Array(6).fill(blank), cuts: (HTMLImageElement | HTMLCanvasElement)[] = [blank, blank];
   let leaves: HTMLImageElement | null = null, sheet: HTMLImageElement | null = null, hide: HTMLImageElement | null = null, arrives = (): void => undefined;
-  const comes = async (name: string | undefined, takes: (im: HTMLImageElement) => void): Promise<void> => { if (name === undefined) return; try { takes(await picture(name)); arrives(); } catch (e) { console.warn('a picture of hers did not come', e); } };
+  /** What is still on its way into her and will be seen on her, and who waits until she is whole (asked for so, 2026-12-24: on the title a still picture of her stands until then). */
+  const owed = new Map<string, () => boolean>(), waits: (() => void)[] = [], whole = (): boolean => ![...owed.values()].some((seen) => seen());
+  const comes = async (name: string | undefined, takes: (im: HTMLImageElement) => void, /** Whether she has anything that shows it: what does not comes behind the rest. */ seen?: () => boolean): Promise<void> => { if (name === undefined) return; owed.set(name, seen ?? (() => true)); try { takes(await (seen === undefined ? pictureFirst : picture)(name)); } catch (e) { console.warn('a picture of hers did not come', e); } owed.delete(name); arrives(); };
   const body = pictureFirst(F.picture), rest = Promise.all([
     ...boxes.map((_, i) => comes(`box-${i}`, (im) => { boxes[i] = F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide); })),
-    ...['wound-small', 'wound-large'].map((name, i) => comes(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name, (im) => { cuts[i] = im; })),
-    comes(F.postless, (im) => { hide = im; }), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.closed?.picture, (im) => { sheet = im; }),
+    ...['wound-small', 'wound-large'].map((name, i) => comes(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name, (im) => { cuts[i] = im; }, () => wounds.some((o) => o > 0.01))),
+    comes(F.postless, (im) => { hide = im; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.closed?.picture, (im) => { sheet = im; }),
   ]);
   const whale = await body; /* on a quick line all of it is there at once, and nothing is seen to come in */ await Promise.race([rest, new Promise((done) => setTimeout(done, SOON))]);
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(lids === null ? [] : [lids[0]]), ...(shaded === null ? [] : [shaded[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
@@ -85,7 +89,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   /** The racks whose containers are in the picture of her. */ let shows: ReadonlySet<number> = new Set();
-  let sinks: Readonly<Record<string, number>> = {}, golden: Readonly<Record<string, number>> = {}, blow: { readonly t: number; readonly harm: number; /** A blunt one: that way it pushed her, and for so many seconds she comes back. */ readonly push?: Spot & { readonly back: number } } = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
+  let sinks: Readonly<Record<string, number>> = {}, golden: Readonly<Record<string, number>> = {}, dented: Readonly<Record<string, readonly Dent[]>> = {}, blow: { readonly t: number; readonly harm: number; /** A blunt one: that way it pushed her, and for so many seconds she comes back. */ readonly push?: Spot & { readonly back: number } } = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.wounds.forEach(({ x, y }, i) => places.set(`rib:${i}`, { x, y, r: 30 }));
   const ribs = F.wounds.map(({ x }) => (F.bays === undefined ? lights(bright, x) : { get picture() { return rims(x); }, left: x - LAMP.r }));
   // What her skin is where an arm grows out of it, as she is lit.
@@ -142,8 +146,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her back so far along her, 0 the end of her stern. */
   function back(t: number, l = F.back): readonly [number, number] { const x = t * F.w; return [x, along(l, x)]; }
   function aim(): void {
-    if (view === null) return; w = innerWidth; h = innerHeight; const long = view.is === 'whole' ? view.long : view.most * 3 * view.near; k = long / F.w;
-    const p = view.is === 'close' ? places.get(view.part) : undefined; ox = view.at.x - (p?.x ?? F.w / 2) * k + (view.is === 'whole' ? SITS.x * long : 0); oy = view.at.y - (p?.y ?? F.h / 2) * k + (view.is === 'whole' ? SITS.y * long : 0);
+    if (view === null) return; w = innerWidth; h = innerHeight; if (view.is === 'whole') { ({ x: ox, y: oy, k } = laid(view.at, view.long)); return; }
+    k = (view.most * 3 * view.near) / F.w; const p = places.get(view.part); ox = view.at.x - (p?.x ?? F.w / 2) * k; oy = view.at.y - (p?.y ?? F.h / 2) * k;
   }
   function paint(): void {
     soon = null; if (view === null) return; aim(); lay();
@@ -157,6 +161,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     g.save(); g.clip(outline); /* a very large one ran past her belly (asked for so, 2026-12-23) */ wounds.forEach((o, i) => { if (o > 0.01) { const { x, y, wide: most } = F.wounds[i]!, /* at the foot of a rib it runs up along that, from below her strip to over it, and leaves the pieces beside it free (asked for so, 2026-12-23) */ up = F.bays !== undefined, wide = clamp((o - 0.9) / 0.1); cuts.forEach((cut, n) => { const seen = n === 0 ? 1 - wide : wide, gapes = up ? (n === 0 ? 0.9 + 0.7 * o : 1) : n === 0 ? 1.3 + 1.3 * o : 1.25, s = Math.min((76 + 96 * o + 34 * wide) / 520, up ? most / (cut.height * gapes) : 1); if (seen <= 0) return; g.save(); g.translate(x, y); if (up) g.rotate(-1.36); g.scale(s, s * gapes); /* a crack like lightning with branches, never an oval with a slit in it (asked for so, 2026-12-23) */ g.globalAlpha = seen; g.drawImage(cut, -cut.width / 2, -cut.height / 2); g.restore(); }); } }); g.restore();
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
     canvas.dataset['her'] = 'here'; eye?.lies(ox, oy, k); eye?.step(performance.now() / 1000); eyes?.lies(ox, oy, k, w, h); shine();
+    if (whole()) for (const done of waits.splice(0)) done();
   }
   /** What she carries, behind her ribs. */
   function ribbed(): void {
@@ -186,6 +191,13 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const unheard = new Set<string>(), touches = (id: string): void => { if (closed(id).in > 0 && unheard.delete(id)) { sound.sits({ after: joined.has(id) ? 1000 * TOUCHES : 0 }); /* and its machine, which waited for it */ if (closes === 0) closes = requestAnimationFrame(close); } };
   const woken = (n: string, trio: readonly Part[]): number => { const now = performance.now() / 1000; if (trio.some((q) => fresh.has(q.id))) { for (const q of trio) fresh.delete(q.id); if (!woke.has(n)) sound.bay(machineOf(trio.map((q) => q.what ?? ''))); if (!still) woke.set(n, now); } const since = woke.get(n); if (since === undefined) return 1; const how = clamp((now - since) / WAKES); if (how >= 1) woke.delete(n); else if (closes === 0) closes = requestAnimationFrame(close); return how; };
   if (!still && F.bays !== undefined) addEventListener('pointerdown', () => { if (joined.size + lifting.size > 0) { joined.clear(); lifting.clear(); void anew(); } }, { capture: true });
+  /** The picture of this container as it stands there: one that held a blow is dented (asked for so, 2026-12-24). */
+  const boxOf = (id: string): HTMLImageElement | HTMLCanvasElement => {
+    const n = paintNumber(boxPaint(Number(id.slice(4)), racks)), im = boxes[n] ?? boxes[0]!, dents = dented[id]; if (dents === undefined || F.bays === undefined) return im;
+    const { wide, high } = F.bays.box, of = `${n} ${JSON.stringify(dents)}`, had = bent.get(id); if (had?.of === of) return had.picture;
+    const picture = withDents(wide, high, (g) => g.drawImage(im, -wide / 2, -high / 2, wide, high), dents); bent.set(id, { of, picture }); return picture;
+  };
+  const bent = new Map<string, { readonly of: string; readonly picture: HTMLCanvasElement }>();
   /** What she carries, in her open hold. */
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = standing(bays), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
@@ -206,7 +218,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     });
     b.restore();
     for (let i = 0; i < cradlesOf(racks); i++) cradle(b, cradleAt(bays, BAYS * IN_BAY + i), makeOf(i), gum);
-    stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
+    stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxOf(id), paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
   }
   /** The halves of her bays that are drawn as machines, by their bay and whether it is the lower one. */
   let machines: ReadonlySet<string> = new Set();
@@ -253,7 +265,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const come = new Map<string, HTMLImageElement | null>();
   function drawn(at: string): HTMLImageElement | null {
     const had = come.get(at); if (had !== undefined) return had; come.set(at, null);
-    const im = new Image(); im.src = at; im.decode().then(() => { come.set(at, im); void anew(); }, (e: unknown) => console.warn('a picture in her did not come', e)); return null;
+    owed.set(at, () => true); const im = new Image(); im.src = at; im.decode().then(() => { come.set(at, im); }, (e: unknown) => console.warn('a picture in her did not come', e)).then(() => { owed.delete(at); void anew(); }); return null;
   }
   /** The piece of a part, once it is here. */
   const pieceIn = (what: string): HTMLImageElement | null => drawn(pieceOf(what));
@@ -267,7 +279,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (glow.width !== canvas.width || glow.height !== canvas.height) { glow.width = canvas.width; glow.height = canvas.height; }
     const d = canvas.width / Math.max(1, w); r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, glow.width, glow.height); r.setTransform(k * d, 0, 0, k * d, ox * d, oy * d);
     let held = false;
-    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; const [a, b] = p.half!; r.drawImage(boxes[paintNumber(boxPaint(Number(id.slice(4)), racks))] ?? boxes[0]!, p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - a + 3, p.y - b + 3, 2 * a - 6, 2 * b - 6); }
+    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; const [a, b] = p.half!; r.drawImage(boxOf(id), p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); /* not where it is dented */ r.globalCompositeOperation = 'source-atop'; r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.globalCompositeOperation = 'source-over'; r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - a + 3, p.y - b + 3, 2 * a - 6, 2 * b - 6); }
     if (held) { r.globalAlpha = 1; r.globalCompositeOperation = 'destination-out'; r.drawImage(bright, 0, 0, F.w, F.h); r.globalCompositeOperation = 'source-over'; }
     for (const [id, n] of lit) { const rib = id.startsWith('rib:') ? ribs[Number(id.slice(4))] : undefined; if (rib !== undefined) { r.globalAlpha = n; r.drawImage(rib.picture, rib.left, 0); } }
   }
@@ -294,7 +306,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Where the page has shifted her just now: a slow heave, and the swing of a blow; dead, she drifts off from the eye (asked for so, 2026-12-23), smaller, and a little turned. */
   const shift = (): Spot & { readonly s: number; readonly turn: number } => { if (still) return { x: 0, y: 0, s: 1, turn: 0 }; const t = performance.now() / 1000, age = t - blow.t, hit = blow.push === undefined && age < 1.4 ? Math.min(26, 5 + blow.harm) * Math.exp(-age * 4) * Math.sin(age * 15 + 0.4) : 0, falls = moves === null || open ? 0 : settles(t - moves), gone = dead === 'goes' || dead === 'lies' ? drifts(null, t - died, dead === 'lies' || left !== null ? 0 : 1, false) : null, u = innerWidth / 1728, /* a blunt blow pushes all of her away from it, at once, and she comes back, the slower the heavier it was (asked for so, 2026-12-23) */ shoved = blow.push === undefined || age > 6 * blow.push.back ? 0 : u * Math.min(22, 6 + 0.8 * blow.harm) * (1 - Math.exp(-age / 0.02)) * Math.exp(-age / blow.push.back);
     if (gone !== null && (dead === 'lies' || left !== null)) { const since = left === null ? 99 : (t - left.t) / 0.8, yet = (1 + since) * Math.exp(-since), [mx, my] = middle(); return { x: (gone.aside ?? 0) * u * (1 - yet) + ((left?.x ?? mx) - mx) * yet, y: gone.down * u * (1 - yet) + ((left?.y ?? my) - my) * yet, s: 1 + ((left?.long ?? F.w * k) / (F.w * k) - 1) * yet, turn: gone.tilt }; }
-    return { x: hit * 0.3 + shoved * (blow.push?.x ?? 0) + 9 * pulled * u + (gone?.aside ?? 0) * u, y: hit + shoved * (blow.push?.y ?? 0) + falls - 13 * pulled * u + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(t * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0.011 * pulled }; };
+    return { x: hit * 0.3 + shoved * (blow.push?.x ?? 0) + 9 * pulled * u + (gone?.aside ?? 0) * u, y: hit + shoved * (blow.push?.y ?? 0) + falls - 13 * pulled * u + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(/* from where her picture lay */ seenFor() * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0.011 * pulled }; };
   /** Where a place of the window is that goes with her: she turns and shrinks about her middle. */
   const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
   const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
@@ -348,7 +360,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   return {
     cranes: painting,
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
-    place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
+    whole: () => new Promise((done) => { waits.push(done); void anew(); }), place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, over] = back(t), Y = line(Math.round(X)) ?? over; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
     falls: () => (open ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
     grown: (x) => (!open || moves === null || F.doors === undefined ? 1 : grownAt(performance.now() / 1000 - moves, (x - ox) / k, F.doors)),
@@ -363,7 +375,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
       if (what.parts !== undefined) { const had = new Set(parts.map((q) => q.id)), /* one that an arm carries over is out of sight until it is set in, and has no movement of its own */ news = F.bays === undefined || had.size === 0 || !seen() ? [] : what.parts.filter((q) => q.seat !== undefined && q.id !== MAYBE && !away(q) && !had.has(q.id));
         if (/* when many have come, it is another page or another run */ news.length <= SEATS) for (const { id } of news) { if (!still) joined.set(id, performance.now() / 1000); fresh.add(id); unheard.add(id); }
-        parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
+        parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.dented !== undefined) dented = what.dented; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
       if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); eyes?.dead(dead ?? null); goes(wants); }

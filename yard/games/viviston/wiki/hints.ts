@@ -88,7 +88,7 @@ export const hints: Hints = {
   ways: [
     {
       name: "Throw at everybody", cards: ["bigLoudOne", "sling", "longNose"],
-      lines: ["Late Throw throws in the turn it grabs, and lands harder for every other throw of that turn. Made better as Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
+      lines: ["A Casting Rod throws in the turn it grabs, and lands harder for every other throw of that turn. Made better as Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],
