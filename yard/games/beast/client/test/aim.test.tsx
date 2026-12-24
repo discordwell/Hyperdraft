@@ -569,7 +569,10 @@ describe("a card picked up, before it is over anything", () => {
     const left = engine.observe(ended.state).turn!.cage.things;
     expect(short.f.things.map((uid) => said.things[String(uid)]!.fright)).toEqual(short.f.things.map((uid) => left.find((x) => x.uid === uid)!.fright));
     // Down, the bars of what is loose are hatched for it.
-    expect(table(played.state as BeastState, boxAt(w, h, form)).draw().match(/data-end-gives=/g)).toHaveLength(2);
+    const down = table(played.state as BeastState, boxAt(w, h, form)).draw();
+    expect(down.match(/data-end-gives=/g)).toHaveLength(2);
+    // The two in the cage are shut in or lose their move: neither has a fist over it.
+    expect(down.match(/aria-label="[^"]*gets out and makes no move/g)).toHaveLength(2);
   });
 
   it("an end says that the door stays open, that holding it takes the foot out, and what a burst under Stampede does", () => {

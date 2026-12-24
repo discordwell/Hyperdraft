@@ -2133,6 +2133,8 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
 export const CAUGHT_TIP = "It's in the cage, and the door shuts on it as you end the turn.";
 /** One in the cage whose door stays open (Foot in the Door, 2026-12-24). */
 export const WAITS_TIP = "The door stays open, so it waits in the cage and makes no move.";
+/** One in a cage that is short, with Stampede down (2026-12-24): a fist over it told a hit that does not come. */
+export const OUT_TIP = "If the cage bursts as your turn ends, it gets out and makes no move.";
 /** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
 export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";
 
@@ -2150,6 +2152,7 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
 
 function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof caughtByEvery>, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
   if (caught === "waits") return { chips: [{ glyph: "waits", n: null, times: 1, tip: WAITS_TIP }], unread: false };
+  if (caught === "out") return { chips: [{ glyph: "lost", n: null, times: 1, tip: OUT_TIP }], unread: false };
   if (caught) return { chips: [e.enemy === actThreeThingId("gate_one") ? { glyph: "key", n: null, times: 1, tip: UNLOCKS_TIP } : { glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
@@ -2227,10 +2230,13 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
 /**
  * Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage.
  * "waits" for one in the cage whose door stays open: it makes no move either, and waits there (Foot in the Door, 2026-12-24).
+ * "out" for one that a burst lets out and stops (Stampede, 2026-12-24), but for what no door holds, which comes at him.
  */
-export function caughtByEvery(t: Pick<CageTurn, "ends"> | null, uid: number): boolean | "waits" {
+export function caughtByEvery(t: Pick<CageTurn, "ends" | "cage"> | null, uid: number): boolean | "waits" | "out" {
   if (t === null || t.ends.length === 0) return false;
-  return t.ends.every((e) => e.does === "open") ? "waits" : t.ends.every((e) => e.caught.includes(uid));
+  if (t.ends.every((e) => e.does === "open")) return "waits";
+  if (t.ends.every((e) => e.caught.includes(uid))) return true;
+  return t.cage.door.stays?.uid !== uid && t.ends.every((e) => e.caught.includes(uid) || e.tramples !== undefined) && "out";
 }
 
 /** The presented numbers of the fight. */
