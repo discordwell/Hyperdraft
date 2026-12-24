@@ -204,7 +204,7 @@ export class Arrival {
       const w = height * (0.06 + 0.15 * u ** 0.8 + 0.02 * a);
       const x = boat.x + mouth[0] * boat.w + (left(on.how, born) - now) * on.far * (1 - (1 - u) ** 3) + 0.27 * height * u ** 1.4;
       const y = boat.y - mouth[1] * boat.h - 0.3 * w - 0.27 * height * (1 - (1 - u) ** 1.7);
-      const alpha = Math.min(1, 16 * u) * (1 - u) ** 0.9 * over;
+      const alpha = Math.min(1, 16 * u) * (1 - u) ** 0.9 * (1 - 0.5 * (i / FUNNELS.puffs) ** 2) * over;
       this.smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.05 * w, w * 1.08, w * 0.8, alpha, -0.2);
       this.smoke.put(rolls[i % 3]!, x, y, w, w * 0.72, alpha * 0.5, 0.5 * (a - 0.5));
     }
@@ -235,7 +235,8 @@ export class Arrival {
         if (rides === null) smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.06 * w, w * 1.08, w * 0.76, alpha, -0.2);
         smoke.put(roll, x, y, w, w * 0.68, alpha * (rides !== null ? 0.75 : 0.5), 0.3 * (a - 0.5));
       }
-      if (on.how === "boat" && boat !== null) this.puffs(on, boat, rolls, height, clock, over);
+      // She is let go of a moment before she is level: what is in the air by then goes up and is gone by itself.
+      if (on.how === "boat" && boat !== null) this.puffs(on, boat, rolls, height, clock, Math.abs(on.ended?.left ?? 0) < 0.02 ? 1 : over);
     }
     smoke.end();
   }
