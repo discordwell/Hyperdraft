@@ -9,7 +9,7 @@ import type { CallerDef, CallerGift, CallerPrice, CallerWay, DoorDef, PieceKind 
 import { REFUSED_FIND_GOLD, giftWords, mulBps, rackOf, sumSaid, wayWords, wordsOf } from "../../../packages/core/src/index.ts";
 import { nameOf, noir } from "../../../packages/content-noir/src/index.ts";
 import type { Address, EventEntry, EventKind, Way } from "../../../packages/wiki/src/entries.ts";
-import { rooms } from "./entries.ts";
+import { fought, rooms } from "./entries.ts";
 import { eco } from "./numbers.ts";
 
 const { content } = noir;
@@ -104,6 +104,7 @@ export const eventKinds: readonly EventKind[] = [
   { id: "room", name: "A case with nobody to beat", line: "Nobody comes. You fill the steps, and only the room can hurt you." },
   { id: "caller", name: "Somebody with a choice for you", line: `They come on day ${days.join(" and day ")} of an act, and on the first morning of Act ${mornings.join(" and Act ")}, before you pick a lead. You have to answer, and it costs you no day unless it says so. Some come back about your answer, on another day.`, pic: "dayoff/doorstep" },
   { id: "door", name: "At the office door", line: "From day 2 on, on a morning when nobody comes with a choice or about an answer, somebody stands there with one thing to sell. You can buy it or leave it, and pick your lead after that. Each comes once an act at most.", pic: "bust/stevedore" },
+  { id: "case", name: "A case, step by step", line: "What each step asks for, what it does, and what comes then.", pic: "glyph:folder", byName: true },
 ];
 
-export const events: readonly EventEntry[] = [...list.filter((c) => c.on?.answered === undefined).map(callerEntry), ...door.list.map(doorEntry), ...rooms];
+export const events: readonly EventEntry[] = [...list.filter((c) => c.on?.answered === undefined).map(callerEntry), ...door.list.map(doorEntry), ...rooms, ...fought];

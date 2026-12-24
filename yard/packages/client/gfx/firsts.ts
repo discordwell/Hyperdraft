@@ -117,7 +117,21 @@ const ACTS: Readonly<Record<string, Act>> = {
       await part("won", () => dragPlay(p, hand[0]!.uid, man), 6500);
     },
   },
-  film: { spec: { seam: { act: 2 } }, go: async (p, part) => part("film", () => p.evaluate(() => (window as any).__yard.cutscene("1-closing", 0)), 3000) },
+  // The act's boss is beaten: what he leaves is left lying, and the pictures between two acts begin.
+  film: {
+    spec: { seam: { act: 2 } },
+    go: async (p, part) => {
+      // The relics first, then the card if one is offered behind them.
+      for (const what of ["left", "left, the second"]) {
+        if ((await p.locator("[data-move-on=skip]").count()) === 0) break;
+        const at = await middle(p, "[data-move-on=skip]");
+        await part(what, () => p.mouse.click(at.x, at.y), 3500);
+      }
+      // His close stands until it is pressed; the pictures come after it.
+      await part("his close", () => p.waitForSelector("[data-region=close][data-typed=done]", { timeout: 20_000 }), 300);
+      await part("film", async () => { await p.click("[data-region=close]"); await p.waitForSelector("[data-region=cutscene]", { timeout: 20_000 }); }, 3000);
+    },
+  },
 };
 
 type Ev = { readonly name: string; readonly cat: string; readonly ph: string; readonly pid: number; readonly tid: number; readonly ts: number; readonly dur?: number; readonly tdur?: number; readonly id?: string; readonly args: Record<string, any> };
@@ -181,8 +195,9 @@ function source(url: string, line: number, column: number): string {
     const at = `${dist}/assets/${file}.map`;
     maps.set(file, (map = existsSync(at) ? new SourceMap(JSON.parse(readFileSync(at, "utf8"))) : null));
   }
-  const e = map?.findEntry(line, column);
-  return e === undefined || e === null || !("originalSource" in e) ? `${file}:${line + 1}:${column + 1}` : `${e.originalSource.replace(/^(\.\.\/)+/, "").replace(/^.*node_modules\//, "~")}:${e.originalLine + 1}`;
+  // A place that no source has (what the bundler wrote itself) is an entry without one.
+  const e = map?.findEntry(line, column) as { readonly originalSource?: string; readonly originalLine?: number } | undefined;
+  return e?.originalSource === undefined ? `${file}:${line + 1}:${column + 1}` : `${e.originalSource.replace(/^(\.\.\/)+/, "").replace(/^.*node_modules\//, "~")}:${(e.originalLine ?? 0) + 1}`;
 }
 
 /** The functions the profile found the page in, each with all it called, ms. */

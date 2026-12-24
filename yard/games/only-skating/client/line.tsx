@@ -159,10 +159,11 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): strin
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true };
 
 /** What a stamp says on a card whose trick would score nothing now. */
 export const NOTHING = "0";
+export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
  * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
