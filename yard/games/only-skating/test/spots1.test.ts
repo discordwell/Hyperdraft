@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { bossesOf, casesOfBoss, newRun, openStops, seed } from "../../../packages/core/src/index.ts";
+import { bossesOf, casesOfBoss, gameForRun, newRun, openStops, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, fight } from "../content/keys.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
@@ -221,6 +221,10 @@ describe("The Rite", () => {
     expect(lineIn(game, after).seized).toEqual([]);
     expect(trickNow(after)!.state).toBe("gone");
     expect(grants(after)).toEqual([]);
+    // Up again under Encore he has none of it either, and the landing says nothing of a blessing.
+    const encore = gameForRun(game, { tuning: "deal-encore" }), land = viewOf(s, encore).lands.find((l) => l.foe === front)!;
+    expect([land.landing.up.includes(front), land.landing.trick]).toEqual([true, undefined]);
+    expect(grants(endTurn(encore, s, `land:${front}`).state)).toEqual([]);
   });
   it("makes one that is Fixed already 4 points better for good", () => {
     const fixed = edit(game, unhurt(lineFor(taken.state, 0)), (es) => void ((es.run.deck[card as never] as { tier: number }).tier = 1));
