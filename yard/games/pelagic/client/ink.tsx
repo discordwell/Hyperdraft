@@ -311,7 +311,7 @@ export function Ink(props: Props) {
   const asking = props.t === null || !props.planning ? null : held === null ? (open === null ? null : arms[open]!) : held.view.clouds.length === 0 && colourAt(held.over) !== undefined ? { card: held.view.card } : null;
   const others = asking === null ? [] : arms.filter((c, i) => (held === null ? i !== open : true) && (c.card !== asking.card || fall.hand.find((h) => h.card === c.card)?.fills === 2));
   // A Drift always brings a body, and the first card of an ink finds the small ones that stand: only else is the engine asked.
-  const idle = asking === null || (others.length === 0 && fall.kin.length > 0) ? [] : (["glow", "heat"] as const).filter((colour) => idleInk(props.t!, inkSoFar(fall, [...others, { card: asking.card, colour }])!));
+  const idle: readonly Colour[] = asking === null || (others.length === 0 && fall.kin.length > 0) ? [] : (["glow", "heat"] as const).filter((colour) => idleInk(props.t!, inkSoFar(fall, [...others, { card: asking.card, colour }])!));
   const front = useRef<HTMLCanvasElement>(null);
   const wrung = useSyncExternalStore(live.subscribe, live.wrung, live.wrung);
   /** What each card looked like while it was in her arms or held over her: it has left the hand by the time it goes into the ink. */
