@@ -147,6 +147,35 @@ const hornet: Draw = (p) => {
   for (const [x, k, u, v] of [[8, 26, 34, 20], [10, 20, 18, 14]] as const) p.limb(x, 52, 3, k, 36, 2.6, u, v, 1.4);
 };
 
+/** The Dor's: its wing cases for a cloak, its rake of a head for a hood, and its arms on his. */
+const dor: Draw = (p) => {
+  legs(p, 6, 44, 1.1);
+  p.mass(-4, 84, 14, 98, 40, 92, 58, 72, 62, 46, 54, 26, 40, 20, 26, 26, 10, 44, 0, 62);
+  p.gap(() => { p.whip(6, 90, 1, 38, 74, 1.2, 50, 48, 1.2, 42, 24, 1); p.whip(0, 80, 0.9, 26, 66, 1.1, 34, 46, 1.1, 28, 30, 0.9); });
+  p.over(() => p.mass(-14, 70, -14, 84, 0, 88, 12, 80, 12, 58, 0, 48, -10, 54), 1.2);
+  looksOut(p, -16, 80, 7.4);
+  p.over(() => p.mass(-30, 90, -36, 94, -44, 88, -44, 88, -43, 93, -43, 93, -49, 93, -49, 93, -45, 99, -45, 99, -48, 104, -48, 104, -38, 104, -26, 110, -8, 106, 2, 96, -4, 88, -18, 90), 1.1);
+  p.over(() => { p.limb(-4, 66, 8, -26, 62, 7, -46, 42, 5); for (const t of [0.35, 0.65, 0.95]) p.plate(-26 - 20 * t, 62 - 20 * t, -34 - 20 * t, 58 - 20 * t, -29 - 20 * t, 56 - 20 * t); }, 1.1);
+  p.over(() => { p.limb(0, 58, 6.4, -18, 46, 5); gauntlet(p, -20, 47, -80); }, 1.1);
+};
+
+/** Forty-legs': its rings one under another down his back and trailing behind him, with so many of their legs. */
+const fortyLegs = (pairs: number): Draw => (p) => {
+  const rings: readonly (readonly [number, number])[] = [[2, 98], [12, 92], [20, 83], [25, 73], [27, 62], [27, 51], [28, 40], [32, 30], [39, 21], [48, 15], [59, 12], [70, 12], [81, 14], [91, 19], [99, 27]];
+  const left = new Set([...rings.keys()].sort((a, b) => ((a * 7) % 15) - ((b * 7) % 15)).slice(0, pairs));
+  const leg = (i: number, side: 1 | -1): void => {
+    const [x, y] = rings[i]!, a = rings[Math.max(0, i - 1)]!, b = rings[Math.min(rings.length - 1, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / l) * side, ny = ((b[0] - a[0]) / l) * side;
+    p.limb(x, y, 4.4, x + nx * 12, y + ny * 12, 3.8); if (left.has(i)) p.limb(x + nx * 12, y + ny * 12, 3.6, x + nx * 25 + 3, Math.max(1, y + ny * 25 - 5), 1.4);
+  };
+  rings.forEach((_, i) => { leg(i, 1); leg(i, -1); });
+  legs(p, -2, 42, 1.1);
+  p.mass(-14, 74, -17, 60, -13, 48, -10, 38, 8, 38, 12, 52, 12, 66, 5, 77, -5, 79);
+  for (const [i, r] of [...rings.entries()].reverse()) p.over(() => p.round(r[0], r[1], 8.4, 7.4), 0.9);
+  p.over(() => { p.limb(-3, 77, 6, -8, 84, 6); face(p, -11, 89, 7.4, 6); }, 1);
+  p.over(() => { p.mass(-24, 95, -26, 104, -12, 111, 4, 108, 10, 100, 4, 94, -10, 98); p.whip(-20, 104, 2.4, -36, 120, 2, -58, 116, 1.2); p.whip(-10, 109, 2.4, -20, 126, 2, -42, 128, 1.2); }, 1);
+  p.over(() => { p.limb(-10, 68, 6.4, -28, 60, 5, -42, 66, 4); gauntlet(p, -44, 67, -104); }, 1);
+};
+
 /** Hers, as it was eleven years ago: the same plates, the crusher, a whole left claw; and a thin neck out of the collar. */
 const her = (p: Pen, open: boolean): void => {
   for (const [x, u] of [[9, 26], [-7, -20]] as const) {
@@ -201,5 +230,5 @@ const sitting: Draw = (p) => {
 
 export const LOY: Readonly<Record<string, Draw>> = {
   "loy-king": king, "loy-king/lifts": (p) => inKing(p, true), "loy-number-nine": numberNine, "loy-number-nine/shut": doorShut, "loy-robber": robber, "loy-victualler": (p) => p.put(0, 0, 0.92, () => victualler(p)), "loy-stag": (p) => p.put(0, 0, 0.96, () => stag(p)),
-  "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
+  "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-dor": (p) => p.put(0, 0, 0.96, () => dor(p)), "loy-forty-legs": fortyLegs(15), ...Object.fromEntries(Array.from({ length: 15 }, (_, n) => [`loy-forty-legs/${n}`, fortyLegs(n)])), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
 };

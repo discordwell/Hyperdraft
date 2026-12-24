@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import { aside, ball, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { OVER, PAST } from "../../mechanics/beasts.ts";
 
 const acts = [3] as const;
@@ -213,6 +213,20 @@ export const beasts3: EnemyDef[] = [
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
     rules: [{ is: "wears", stops: true }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
+  }),
+  beast("loy_dor", "Loy in the Dor", {
+    acts, hp: 225, role: "boss",
+    moves: [move("butts", "Butts you, and rolls", "club", strikes(10, 4), does("rolls")), move("rolls", "Rolls the ball back", null, does("rolls"))],
+    put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(10, 4), ball())],
+    order: { cycle: ["butts", "rolls"] },
+    rules: [{ is: "wears", stops: true }, { is: "ball", far: 120, from: 30, back: 80, heavy: 40, more: 10, over: { rolls: "over", butts: "butts_over" } }, { is: "strikesFirst" }], grows: { butts: 2, butts_over: 2 },
+  }),
+  beast("loy_forty_legs", "Loy in Forty-legs", {
+    acts, hp: 225, role: "boss",
+    moves: [move("runs", "Runs over you", "hook", strikes(4)), move("turns", "Turns and runs back", "hook", strikes(5)), move("sheds", "Sheds its skin", null, does("regrows", 5))],
+    order: { cycle: ["runs", "turns", "sheds"] },
+    lunge: move("lunge", "Runs at you", "hook", strikes(5)),
+    rules: [{ is: "wears", stops: true }, { is: "pairs", n: 15, none: "sheds" }, { is: "strikesFirst" }], grows: { runs: 1 },
   }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
