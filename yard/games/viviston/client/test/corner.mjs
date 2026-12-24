@@ -31,14 +31,14 @@ try {
     const held = () => p.evaluate(() => globalThis.fight?.stage.holding === true), opened = () => p.evaluate(() => document.querySelector("[role=dialog]")?.dataset.region ?? null);
     /** Until something is open over the page, or nothing; a machine may be slow. */
     const until = (open) => p.waitForFunction((open) => (document.querySelector("[role=dialog]") !== null) === open, open, { timeout: 15000 }).then(() => p.waitForTimeout(300), () => undefined);
-    const picture = (name) => (PICTURES === undefined ? null : p.screenshot({ path: join(PICTURES, `corner-${form}-${name}.jpg`), type: "jpeg", quality: 88 }));
+    const picture = (name) => (PICTURES === undefined ? null : p.screenshot({ path: join(PICTURES, `corner-${form}-${name}.jpg`), type: "jpeg", quality: 88, timeout: 120000 }));
     await p.keyboard.press("1"); await p.mouse.move(W / 2, H * 0.4);
     if (!(await held())) { wrong++; console.log(form, "no hand can be picked"); }
     await p.waitForTimeout(900); await picture("picked");
     for (const name of ["deck", "map", "rules", "settings"]) {
       const r = await p.locator(`[data-region="corner"] [data-control="${name}"]`).boundingBox(), press = () => p.mouse.click(r.x + r.width / 2, r.y + r.height / 2), key = { deck: "d", map: "m" }[name];
       if (r.width < 44 || r.height < 44) { wrong++; console.log(form, name, "is no 44 px", r.width, r.height); }
-      const ways = { "the same press": press, Escape: () => p.keyboard.press("Escape"), "a press beside it": () => p.mouse.click(W * { deck: 0.83, map: 0.012, rules: 0.012, settings: 0.3 }[name], H * 0.5), ...(key === undefined ? {} : { "its key": () => p.keyboard.press(key) }) };
+      const ways = { "the same press": press, Escape: () => p.keyboard.press("Escape"), "a press beside it": () => p.mouse.click(W * { deck: form === "phone" ? 0.83 : 0.3, map: 0.012, rules: 0.012, settings: 0.3 }[name], H * (name === "deck" && form === "desk" ? 0.9 : 0.45)), ...(key === undefined ? {} : { "its key": () => p.keyboard.press(key) }) };
       for (const [way, shut] of Object.entries(ways)) {
         await p.waitForTimeout(700); await p.waitForFunction(() => __yard.pressable?.() !== false); // no second press of the last one
         await (way === "its key" ? p.keyboard.press(key) : press()); await until(true);
