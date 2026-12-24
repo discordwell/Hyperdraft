@@ -11,6 +11,7 @@ import { DEALS_OFFERED, stateUnder } from "../../../../packages/core/src/index.t
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { useStarts } from "../../../../packages/shell/src/app/Starts.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { REGULAR_UNDO } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
@@ -59,13 +60,14 @@ async function mountedOn(store: Store<Shape>) {
 const litOn = (html: string): string[] => [...html.matchAll(/<button[^>]*data-lit[^>]*>/g)].map((m) => /data-control="([^"]*)"/.exec(m[0])![1]!);
 
 describe("the title's ways to begin", () => {
-  it.each([["the desk", DESK], ["a phone", PHONE]] as const)("are three on %s, with what Hard does under its own button and nowhere else", (_, box) => {
+  it.each([["the desk", DESK], ["a phone", PHONE]] as const)("are three on %s, with how far back UNDO goes under Regular and what Hard does under Hard, each once", (_, box) => {
     const store = storeOn(memoryStore());
     store.toTitle();
     const html = drawn(store, box);
     expect(controls(html).slice(0, 3)).toEqual(["new-regular", "new-hard", "lesson"]);
-    expect(words(html).split(ON_HARD)).toHaveLength(2);
-    expect(html.slice(html.indexOf('data-of="hard"'), html.indexOf('data-of="tutorial"'))).toContain("beast-way-says");
+    const said = (from: string, to: string): string => /class="beast-way-says">([^<]*)</.exec(html.slice(html.indexOf(`data-of="${from}"`), html.indexOf(`data-of="${to}"`)))![1]!.replace(/&#x27;/g, "'");
+    expect([said("regular", "hard"), said("hard", "tutorial")]).toEqual([REGULAR_UNDO, ON_HARD]);
+    for (const line of [REGULAR_UNDO, ON_HARD]) expect(words(html).split(line)).toHaveLength(2);
     expect(words(html)).not.toMatch(/new run|start$/im);
   });
 

@@ -30,9 +30,9 @@ ${ASKS} { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus); }
 ${ASKS} .beast-way-word { background: var(--focus); color: var(--on-paper); }
 @media (hover: hover) { button.beast-way:hover { transform: translateY(-5px); } button.beast-way:hover .beast-way-still > img { filter: none; } }
 :root[data-input="keys"] button.beast-way:focus-visible .beast-way-still > img { filter: none; }
-.beast-way-says { position: absolute; top: calc(100% + 9px); left: 50%; width: 118%; margin: 0; transform: translateX(-50%); text-align: center; text-wrap: balance; font-size: 17px; line-height: 1.3; }
+.beast-way-says, .beast-way-stands { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; margin: 0; text-wrap: balance; font-size: 17px; line-height: 1.3; }
+.beast-ways > [data-of="hard"] > .beast-way-says { width: calc(200% + ${DESK.gap}px); }
 .beast-way-stands > * { font: inherit; }
-.beast-way-stands { position: absolute; top: calc(100% + 9px); left: 0; font-size: 17px; line-height: 1.3; }
 .beast-joke { position: absolute; bottom: calc(100% + 12px); left: 14%; display: none; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none; font-size: 24px; line-height: 1; filter: drop-shadow(0 0 4px var(--ground)); }
 ${LIT} ~ .beast-joke { display: flex; }
 .beast-joke[data-beside] { left: calc(100% + ${DESK.gap + 6}px); bottom: auto; top: 22px; }
@@ -42,8 +42,8 @@ ${LIT} ~ .beast-joke { display: flex; }
 [data-form="phone"] .beast-ways > [data-of="continue"] { flex-grow: ${PHONE.wider}; }
 [data-form="phone"] .beast-way-word { height: ${PHONE.word}px; padding: 0 8px; font-size: ${PHONE.px}px; }
 [data-form="phone"] .beast-way-asks { bottom: ${PHONE.word}px; min-height: calc(100% - ${PHONE.word}px); padding: 2px 6px; font-size: 12px; line-height: 1.18; }
-[data-form="phone"] .beast-way-says { top: calc(100% + 5px); width: 215%; font-size: 12px; line-height: 1.25; }
-[data-form="phone"] .beast-way-stands { top: calc(100% + 5px); font-size: 12px; line-height: 1.25; }
+[data-form="phone"] .beast-way-says, [data-form="phone"] .beast-way-stands { top: calc(100% + 5px); font-size: 12px; line-height: 1.25; }
+[data-form="phone"] .beast-ways > [data-of="hard"] > .beast-way-says { width: calc(200% + ${PHONE.gap}px); }
 [data-form="phone"] .beast-joke { bottom: calc(100% + 5px); font-size: 14px; }
 [data-form="phone"] .beast-joke[data-beside] { left: calc(100% + ${PHONE.gap + 4}px); bottom: auto; top: 6px; }
 [data-form="phone"] ${LIT} { box-shadow: 0 0 0 2px var(--paper), 0 0 20px color-mix(in srgb, var(--focus) 60%, transparent); }
