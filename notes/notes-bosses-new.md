@@ -22,3 +22,13 @@ So: she opens with the smallest strikes of the act (5 4, then 13 5 3, where Glim
 - 06:58 her numbers, 20 same doors of the strongest / 19 of habit (health lost, the bot of door2 plays both): before 13.8 (7 under 5) / 15.3 (5 under 5); squeezes 8/8/10 on turns 3, 5, 7 (commit f7adcdb31c on bosses-new) 20.4 (0 under 5) / 21.5 (0). Now counting squeezes 8/6/9 (h5, i2), as habit rose by 6. Bigger strikes alone (A) left 5 free.
 - 06:55 lead: keep what she asks, raise the price; no third fight for the decks that Flasher and Fire Body hurt. On the 8 shared doors her likeness to them falls or stays (2c .71 -> .53, 2d .75 -> .65 in the mean).
 - Page, tip, ring, wiki, rules.md done in f7adcdb31c. `bn/keep2b.ts ROOT`: every keepsake, shown = happens (719 turns, 0 wrong). Pictures hd (desk), pd (phone) under way.
+
+## 24 December, 07:06 UTC: Mother Holdfast landed, 35e88195b9 on pelagic/screen
+Turns: grow 1 | 5 4 | squeeze 8, 5 3 | heavy 13, 5 3 | squeeze 6, 6 5 | heavy 15, 6 5 | squeeze 9, 7 6. Rest, sentence, look unchanged.
+Health lost, one fight from each door, Hard, the searching bot plays both lists:
+| | before | squeezes 8 8 10 | landed, 8 6 9 |
+|---|---|---|---|
+| strongest's 20 doors | 13.8 +-3.4, lost 0, under 5: 7 | 20.4 +-2.4, 0, 0 | 19.5 +-2.5, lost 0, under 5: 0 (least 8) |
+| habit's 19 doors | 15.3 +-2.6, lost 1, under 5: 5 | 21.5 +-2.5, 0, 0 | 19.2 +-1.8, lost 2, under 5: 0 (least 9) |
+No third fight for the same decks: Flasher (34.2) and Fire Body (26.9) counted on the same 20 doors. The ten that these two hurt least paid Holdfast 4.8, now 16.2; the ten they hurt most 22.7, now 22.8. Likeness by deck with the Flasher .52 -> .44, with the Fire Body .78 -> .33 (one fight a door, so rough).
+Counted by spec; the file's turns were read back and are the same. `bn/keep2b.ts`: 719 turns with every keepsake (not Fishing Float, which asks as the fight opens), the arms and the health shown = what happens.
