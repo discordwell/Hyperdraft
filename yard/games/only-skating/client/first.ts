@@ -15,7 +15,7 @@ import { pageNeeds } from "./laid.tsx";
 import { LESSON_FOES } from "./lesson.ts";
 import { firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
-import { comesFirst, fightNeeds, wantBodies, wantSets } from "./skin/site.tsx";
+import { comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
@@ -31,6 +31,8 @@ export const FIRST_SPOTS: readonly SpotId[] = [
   ),
 ];
 
+const HERS = bodiesOf(["player"]);
+
 /**
  * The first minute, nearest first: the bodies of her first fight, hers before the others', and beside them the story,
  * picture by picture, for she may be past it before the next (one that does not come is left to the page that draws it);
@@ -43,7 +45,7 @@ comesFirst(
     const left = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url) && !asked.has(url));
     if (!sparing()) await preloadArt(left(firstPictures().map));
     await wantSets(FIRST_SPOTS);
-    const bodies = wantBodies([...bodiesOf(["player"]), ...FIRST_SPOTS.flatMap(bodiesAt)]);
+    const bodies = wantBodiesSoon([...HERS, ...FIRST_SPOTS.flatMap(bodiesAt)]);
     if (!sparing()) {
       for (let url = left(firstPictures().story)[0]; url !== undefined; url = left(firstPictures().story)[0]) {
         asked.add(url);
@@ -54,7 +56,9 @@ comesFirst(
     if (sparing()) return true;
     await preloadArt(left(firstPictures().fight));
     // The lesson lies over that fight, or is asked for at the title, and stands others there.
-    await wantBodies(bodiesOf(LESSON_FOES));
+    await wantBodiesSoon(bodiesOf(LESSON_FOES));
+    // A slow line has brought a first copy of her; the title stands her in the whole one.
+    await wantBodies(HERS);
     return true;
   }),
 );

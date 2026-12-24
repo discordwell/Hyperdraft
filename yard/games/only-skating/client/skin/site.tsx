@@ -10,6 +10,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
 import { behind, later, useLater } from "../../../../packages/shell/src/app/later.ts";
+import { slowLine } from "../../../../packages/shell/src/art/line.ts";
 import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
@@ -39,18 +40,24 @@ export function fetchSets(ids: readonly SpotId[]): void {
   if (ids.length > 0 && !unavailable()) void behind(ids.map(setOf));
 }
 
-const FIGURES = new Map<BodyId, Later<unknown>>();
-/** A foe's body out of its file. Where it is not here as his fight begins, he stands as he is drawn in code. */
-function bodyOf(id: BodyId): Later<unknown> {
-  const known = FIGURES.get(id);
-  if (known !== undefined) return known;
-  const part = later<unknown>(async () => {
+const bodyPart = (fetch: (city: City) => Promise<unknown>): Later<unknown> =>
+  later(async () => {
     if (!(await CITY.want())) throw new Error("the city did not come");
-    return CITY.now().it!.fetchBody(id);
+    return fetch(CITY.now().it!);
   });
-  FIGURES.set(id, part);
-  return part;
+const FIGURES = new Map<BodyId, Later<unknown>>();
+/** Whose bodies are here or were on their way at least once. */
+const begun = new Set<BodyId>();
+/** A foe's body out of its file. Where it is not here as his fight begins, his outline stands there until it is (outline.ts). */
+function bodyOf(id: BodyId): Later<unknown> {
+  const known = FIGURES.get(id) ?? bodyPart((city) => (begun.add(id), city.fetchBody(id)));
+  FIGURES.set(id, known);
+  return known;
 }
+/** The first copies that were asked for (the shell's node/first-copy.ts). */
+const FIRST = new Map<BodyId, Later<unknown>>();
+/** What a fight waits for of a body: all of it, or the first copy where that was asked for and no more is here. */
+const soonest = (id: BodyId): Later<unknown> => (bodyOf(id).now().it === null ? FIRST.get(id) : undefined) ?? bodyOf(id);
 
 /** Fetches these bodies one after another, once nothing the page draws is on its way. */
 export function fetchBodies(ids: readonly BodyId[]): void {
@@ -65,6 +72,13 @@ export async function wantSets(ids: readonly SpotId[]): Promise<void> {
 /** These bodies, the same way. */
 export async function wantBodies(ids: readonly BodyId[]): Promise<void> {
   for (const id of new Set(ids)) await bodyOf(id).want();
+}
+
+/** The same for the fight that is next: on a slow line the first copies of those that are not on their way yet, which are here in half the time. */
+export async function wantBodiesSoon(ids: readonly BodyId[]): Promise<void> {
+  if (!(await CITY.want())) return;
+  if (slowLine()) for (const id of ids) if (!FIRST.has(id) && !begun.has(id)) FIRST.set(id, bodyPart((city) => city.fetchFirstCopy(id)));
+  for (const id of new Set(ids)) await soonest(id).want();
 }
 
 /** What comes behind the city before anything else does (first.ts). */
@@ -88,11 +102,11 @@ const PLACES = new Map<string, Later<unknown>>();
 function placeOf(id: SpotId | null, standing: readonly BodyId[]): Later<unknown> | null {
   const all = [...new Set([...(id === null ? bodiesOf(["player"]) : bodiesAt(id)), ...standing])], under = `${id} ${all.join(" ")}`, known = PLACES.get(under), set = id === null ? null : setOf(id);
   if (known !== undefined) return known;
-  if ((set === null || settled(set)) && all.every((b) => settled(bodyOf(b)))) return set;
+  if ((set === null || settled(set)) && all.every((b) => settled(soonest(b)))) return set;
   const place = later<unknown>(async () => {
     const opens = new Promise((r) => setTimeout(r, BODIES_MS));
     // One after another, hers first: side by side on a slow line, none would be here before the last is.
-    const bodies = wantBodies(all);
+    const bodies = wantBodiesSoon(all);
     if (set !== null && !(await set.want())) throw new Error("its set did not come");
     await Promise.race([bodies, opens]);
     return true;

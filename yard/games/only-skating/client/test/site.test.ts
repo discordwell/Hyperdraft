@@ -5,21 +5,25 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 
-/** Whose bodies are asked for, what brings each, who is here, and with whom a stage was built, each time one was. */
-const asked: string[] = [], come = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
+/** How the line is, whose bodies are asked for, what brings each, who is here, and with whom a stage was built, each time one was. */
+const line = { slow: false }, asked: string[] = [], come = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), ownStage: () => true, unavailable: () => false }));
+vi.mock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => line.slow }));
+const fetchBody = (id: string) => {
+  asked.push(id);
+  return new Promise((r) => come.set(id, () => (here.add(id), r({}))));
+};
 vi.mock("../skin/city.ts", () => ({
   drawn: () => true,
   fetchSet: async () => ({}),
-  fetchBody: (id: string) => {
-    asked.push(id);
-    return new Promise((r) => come.set(id, () => (here.add(id), r({}))));
-  },
+  fetchBody,
+  fetchFirstCopy: (id: string) => fetchBody(`${id} first`),
   Theatre: () => (useState(() => built.push([...here].join(" "))), null),
 }));
 
 beforeEach(() => {
   vi.resetModules();
+  line.slow = false;
   asked.length = built.length = 0;
   come.clear();
   here.clear();
@@ -43,6 +47,25 @@ it.each([
   }
   await waits;
   expect(fightNeeds(spot, foes), "and stands there with them").toBeNull();
+});
+
+it("stands a fight in the first copies on a slow line, all but one whose body is on its way already", async () => {
+  // Regression: at 75 KB a second the bodies of a new player's first fight, 1.7 MB, came a quarter of a minute after she stood in it.
+  line.slow = true;
+  const { fightNeeds, fetchBodies, Theatre } = await import("../skin/site.tsx");
+  await Theatre.part.want();
+  fetchBodies(["trooper"]);
+  await vi.waitFor(() => expect(asked).toEqual(["trooper"]));
+  const waits = fightNeeds(null, ["trooper", "bailiff_flip"]);
+  for (const id of ["scuff first", "trooper", "bailiff first"]) {
+    await vi.waitFor(() => expect(come.has(id), id).toBe(true));
+    come.get(id)!();
+  }
+  await waits;
+  expect(fightNeeds(null, ["trooper", "bailiff_flip"])).toBeNull();
+  // The map brings the rest.
+  fetchBodies(["scuff", "trooper", "bailiff"]);
+  await vi.waitFor(() => expect(asked).toEqual(["trooper", "scuff first", "bailiff first", "scuff"]));
 });
 
 it("waits six seconds for them and no longer, whatever of them is here", async () => {

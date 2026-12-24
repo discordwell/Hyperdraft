@@ -18,6 +18,8 @@ import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', import: 'default', eager: true });
 /** The same with pictures half as wide, for a hand's screen (the shell's node/figures.ts). */
 const SMALL = import.meta.glob<string>('./figures/*.glb', { query: '?url&small', import: 'default', eager: true });
+/** What a slow line brings of them before the first fight (the shell's node/first-copy.ts). */
+const FIRST = import.meta.glob<string>('./figures/*.glb', { query: '?url&first', import: 'default', eager: true });
 const small = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** Every file stands with its front to the one who looks; on the stage they stand turned this far to the left, degrees. */
@@ -49,6 +51,8 @@ type Made = (as: Wears, key: string, drawn: () => Cast) => Cast;
 type Kit = typeof import('../../../../packages/shell/src/cinema/figure/index.ts');
 type Filed = { readonly figure: Figure; readonly kit: Kit };
 const here = new Map<BodyId, Filed>();
+/** Those that are here in their first copy and no better. */
+const rough = new Set<BodyId>();
 
 /** What one who copies her makes of a trick of hers, by its name: a grab, a spin, or anything else that leaves the ground. What she does for a landing, or on the spot, he leaves be. */
 function copyOf(name: string): Copy | null {
@@ -70,16 +74,28 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
-/** Those on their way now. */
-const under = new Map<BodyId, Promise<void>>();
-/** Fetches a body's file and what reads it, once for whoever asks. */
-export function fetchBody(id: BodyId): Promise<void> {
-  const on = under.get(id);
-  if (on !== undefined || here.has(id)) return on ?? Promise.resolve();
-  const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
-  const it = import('../../../../packages/shell/src/cinema/figure/index.ts').then(async kit => void here.set(id, { figure: await kit.readFigure(url), kit })).finally(() => under.delete(id));
-  under.set(id, it);
+/** What is on its way now, by its address. */
+const under = new Map<string, Promise<Filed>>();
+/** Reads a body's file, once for whoever asks while it comes. */
+function bring(url: string): Promise<Filed> {
+  const it = under.get(url) ?? import('../../../../packages/shell/src/cinema/figure/index.ts').then(async kit => ({ figure: await kit.readFigure(url), kit })).finally(() => under.delete(url));
+  under.set(url, it);
   return it;
+}
+const wholeOf = (id: BodyId): string => (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
+/** Fetches a body's file and what reads it. Whoever stands in the first copy by then stays in it to the end of his fight. */
+export async function fetchBody(id: BodyId): Promise<void> {
+  if (here.has(id) && !rough.has(id)) return;
+  here.set(id, await bring(wholeOf(id)));
+  rough.delete(id);
+}
+/** The same with its first copy, where nothing of it is here. */
+export async function fetchFirstCopy(id: BodyId): Promise<void> {
+  if (here.has(id)) return;
+  const filed = await bring(FIRST[`./figures/${id}.glb`]!);
+  if (here.has(id)) return;
+  here.set(id, filed);
+  rough.add(id);
 }
 
 const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -88,7 +104,7 @@ const AGAIN = { first: 1000, most: 15_000 } as const;
 /** A body somebody stands on the stage without: asked for once the line is free of others, and again until it is here. */
 async function fetchUntilHere(id: BodyId): Promise<void> {
   for (let again: number = AGAIN.first; !here.has(id);) {
-    if (under.size > 0 && !under.has(id)) await Promise.race(under.values()).catch(() => {});
+    if (under.size > 0 && !under.has(wholeOf(id))) await Promise.race(under.values()).catch(() => {});
     else await fetchBody(id).catch(() => pause(again).then(() => { again = Math.min(AGAIN.most, again*2); }));
   }
 }
