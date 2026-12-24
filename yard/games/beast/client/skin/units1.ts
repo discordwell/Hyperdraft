@@ -30,7 +30,7 @@ const NAVY: Look = { cloth: cloth(0x41608f), dark: cloth(0x2f4870), gear: hard(0
 
 const NET = cloth(0xd8dfd0, .12);
 /** The pole across his body, its hook at the door of your cage. */
-const POLED: Pose = like(EASY, {
+export const POLED: Pose = like(EASY, {
   hips: [0, 50, 0], pelvis: [.02, -.1, 0], chest: [.06, -.05, 0], head: [-.02, .1, 0], feet: [[-9.5, -4, 0, -.45, 0], [9, 4, 0, .3, 0]],
   tool: [0, 8, 13.5, 0, 0, -.98], elbows: [[-1, -.5, -.6], [1, -.4, -.6]],
 });

@@ -12,6 +12,7 @@ import { open, overBudget, costsOf, wanting } from "../../../../packages/shell/n
 import { figureOf, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
+import { FALLEN_ROLES } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { roomOf } from "../../mechanics/cage/data.ts";
 import { FOES, foeIs, foeNow, foeOf, type Fits, type FoeId } from "../skin/body/foes.ts";
@@ -71,6 +72,10 @@ describe("the soldiers' bodies", () => {
     for (let who = 0; who < (men ?? 1); who++) expect(existsSync(join(DIR, `${stillName(id, who, men)}.webp`)), stillName(id, who, men)).toBe(true);
     const row = (JSON.parse(readFileSync(join(DIR, "needs.json"), "utf8")) as { for: string[]; joints: string[] }[]).find((r) => r.for.includes(`${id}.glb`));
     expect(row?.joints).toEqual(expect.arrayContaining([...BONES]));
+  });
+
+  it("whoever lies on a room's floor has his picture", () => {
+    for (const role of FALLEN_ROLES) expect(existsSync(join(DIR, `fallen-${role}.webp`)), role).toBe(true);
   });
 
   it("no file lies there that nobody stands in", () => {

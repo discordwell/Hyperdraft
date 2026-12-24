@@ -39,7 +39,7 @@ import { FIRST_NAMES } from './names.ts';
 import { bodiesNow, hasBodies, onBodies, type Man, type Runs } from './body/man.ts';
 import { makeStill } from './body/still.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor, type Fits, type Worn } from './body/foes.ts';
-import { foeStill, stillName } from './body/foe-still.ts';
+import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
 import type { Man as Trained } from './man.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -572,6 +572,14 @@ export function makeFallen(key: string): Figure {
   const look = FALLEN_LOOK[key.replace(/^fallen\//, '')] ?? FALLEN_LOOK['dclass']!;
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
+  // Out of the bodies of those who stand (body/foe-still.ts): a prisoner, a doctor and a guard, each on his face.
+  const lies = fallenStill(key.replace(/^fallen\//, ''));
+  if (lies !== null) {
+    lies.scale.setScalar(FALLEN_LENGTH);
+    lies.position.y = -.5;
+    root.add(lies);
+    return { root, animate: () => {} };
+  }
   root.add(rig);
   const { material } = gloss();
   const body = new Piece();

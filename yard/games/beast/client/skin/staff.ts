@@ -45,7 +45,7 @@ function slipOn(foot: Piece, color: number): void {
 const ORANGE: Look = { cloth: cloth(0xe06a1c, .1), dark: cloth(0xb0500f, .06), gear: hard(0x30343c), web: cloth(0xb0500f), glove: SKINS.pale, boot: cloth(0xa9a596), hood: cloth(0x30343c) };
 const SMALL: Partial<Pose> = { free: [1, 1] };
 /** As he was painted: his feet wide apart, a hand out before him, and all of his number to be seen. His file rests so (body/foes.ts). */
-const LOOSE: Pose = like(EASY, {
+export const LOOSE: Pose = like(EASY, {
   ...SMALL, hips: [.58, 54.1, 1.1], pelvis: [0, .26, 0], chest: [.35, -.08, -.01], head: [.02, .55, 0],
   feet: [[-14.7, 4.1, 0, -.34, 0], [14.7, -4.1, 0, .33, 0]],
   hands: [[-19.1, 6.1, 18.5, -.4, .22, .89, .46, -.61, .64], [28.9, -8.5, 5.5, .51, -.8, .32, -.84, -.49, -.24]],
@@ -116,7 +116,7 @@ function sheet(piece: Piece, wide: number, high: number): void {
   for (let k = 0; k < 6; k++) piece.shape(k === 1 ? cloth(0x1b1b1b, 0) : ruled, block(wide * (k === 1 ? .8 : .72 - .1 * (k % 3)), .3, .06, .01), -wide * .04 * (k % 3), high * (.36 - k * .13), .12);
 }
 
-const HUGS: Pose = like(EASY, {
+export const HUGS: Pose = like(EASY, {
   free: [1, 1], pelvis: [.02, -.15, 0], chest: [.12, .05, 0], head: [.26, .1, 0], feet: [[-6, -3, 0, -.35, 0], [6, 4, 0, .3, 0]],
   tool: [0, 10.5, 12, -.32, 0, .03],
   hands: [[-3.5, 6, 14.6, .9, .1, .3, .1, .3, -1], [5, 12.5, 15.2, -.9, .2, .3, -.1, 0, -1]], elbows: [[-1, -.9, -.2], [1, -.9, -.2]],
