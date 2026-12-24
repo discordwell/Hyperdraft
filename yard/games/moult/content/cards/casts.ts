@@ -7,7 +7,7 @@ const lies = { needs: () => ({ is: atLeast(own("cast"), 1), why: "You have no ol
 
 export const castCards: CardDef[] = [
   // 2026-12-24, the players' words: it, Push It Over, Drag One Over, Straight Off the Stool and Slip were hardly ever worth taking to the strongest hand there is (1 to 3 in 40 offered). It comes back on the plain side too.
-  card("claw", "The Old Claw Will Do", "common", 0, (up) => [does("chip", 10), hit(up ? 10 : 7), when(atLeast(own("cast"), 1), comesBack)], "Take #0 Shell off your old shell. Deal #1 damage. If there is Shell left in it, this comes back to your hand.", lies),
+  card("claw", "The Old Claw Will Do", "common", 0, (up) => [does("chip", 6), hit(up ? 10 : 7), when(atLeast(own("cast"), 1), comesBack)], "Take #0 Shell off your old shell. Deal #1 damage. If there is Shell left in it, this comes back to your hand.", lies),
   card("worry", "He Can Have That", "common", 1, (up) => [does(up ? "baitHurt" : "bait", 1, true)], ["This turn a foe goes for your old shell instead of you, and eats it all. Not one that ate last turn.", "This turn a foe goes for your old shell instead of you, and eats it all. Not one that ate last turn. It takes half the Shell in it as damage%castHalf."], { ...lies, bait: true }),
   card("clout", "Clout Him With It", "common", 1, (up) => [hit(scale(own(up ? "cast" : "castThirds"), 5))], ["Deal =0 damage, 1 more for every 3 Shell in your old shell%0.", "Deal =0 damage, 1 more for each Shell in your old shell%0."]),
   // Whoever died last, in this fight or the one before: the big one is killed last, and is brought along.
