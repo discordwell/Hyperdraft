@@ -339,7 +339,7 @@ describe("Lord Alabaster, The Collection", () => {
     expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, COLLECTION.own + PIECE]]);
     const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
     const words = "What stood in the pool goes back up. A piece falls on you.";
-    expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)]).toEqual([false, words, true, `When he falls he gets up once more with ${up} health, and what stands in the pool goes back up. What has come loose still falls on you.`]);
+    expect([land.landing.endsFight, land.landing.trick!.says, land.words.includes(words), lordSays(s)]).toEqual([false, words, true, `When he falls he gets up once more with ${up} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.`]);
     // It is hers from then on, as it always was; the other two have to be brought down once more.
     const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
     expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([COLLECTION.own + PIECE - read(game, s).enc.player.block, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 2], [1, COLLECTION.own], undefined]);
@@ -352,6 +352,11 @@ describe("Lord Alabaster, The Collection", () => {
     expect([ends.landing.endsFight, ends.landing.trick]).toEqual([true, undefined]);
     const won = endTurn(game, last, ends.payload.replace("endTurn:", "")).state;
     expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", last.run.hp]);
+  });
+  it("costs her only what she brought loose herself when he falls on turn 1, for he has no blow of his own yet", () => {
+    const s = edit(game, having(played(dealt("kickflip"), "kickflip"), 0), (es) => void (es.enc.enemies[0]!.hp = 1));
+    const after = endTurn(game, s, viewOf(s).lands[0]!.payload.replace("endTurn:", "")).state;
+    expect([s.run.hp - after.run.hp, lord(after).hp, pieces(after)]).toEqual([PIECE - read(game, s).enc.player.block, COLLECTION.hp[1], [0, 0, 0, 2]]);
   });
   it("is half as heavy on Regular", () => {
     const s = plantHand(game, fightOf(game, fight("a3-collection"), ["kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "regular" }), ["kickflip"]);

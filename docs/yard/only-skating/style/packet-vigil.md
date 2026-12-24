@@ -678,7 +678,7 @@ skin (`client/skin.tsx` `FIGURE_INKS`): a dark silhouette with a thin rose rim a
 | `card/<id>`, 55 of the 60 cards (all but `fifty_fifty`, `five_forty`, `kickflip`, `melon`, `ollie`) | Its kind's sign on the card's dark (a plain card's shield or mark), the same sign the bar, the map and the line draw (LN617); the card face draws no picture for it (`client/art.tsx` `look.cardArt`). T7 r6: the screen kept the sign, since a small drawn Scuff read less well than the one sign a kind |
 | `relic/<id>`, the 14 board parts | The part, on the dark |
 | `panel/intro_zine` | The intro's second picture: Wheels's shop by its one lamp, the zine open on the pool with 720 in chalk |
-| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, the four gods' blots in their kinds' signs, each with DON'T and its god's name |
+| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, and under it one long black hand held out of the dark with DON'T over it |
 | Every other story picture (`panel/<id>`, `scene/<id>`) with no final | The act's place, Scuff in it |
 | `map/act1` to `map/act4` | The zine's soot-dark double page, water-stained and burnt at its edges, the act's skyline dim along its top; the stops slate discs in steel rings, the key a dark band (`client/grid.tsx`) |
 
