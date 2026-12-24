@@ -189,7 +189,7 @@ export const terms: GameTerms = {
       text: [
         "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
         "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
-        "Whoever you win with signs the statement. The new-run page keeps them all, and anybody who's been called can tell it again.",
+        "Whoever you win with signs the statement. They're on the title, under Hard, and anybody you've played as can tell it again.",
         ...Object.values(WITNESSES).map((w) => `${w.name}: ${w.deal.face} ${w.exactly}`),
       ].join("\n"),
       asks: ["witness", "witnesses", "next witness", "after I win", "after I win on Hard", "won on Hard", "what do I do after winning", "the way she tells it", "how do I unlock more", ...Object.values(WITNESSES).map((w) => w.name)],
@@ -410,7 +410,7 @@ export const terms: GameTerms = {
       kind: "term",
       glyph: "deck",
       forms: ["decks?"],
-      short: "All the cards you have. The whole of it is shuffled into your draw pile as a case starts.",
+      short: "All the cards you have. All of it but the card that comes along is shuffled into your draw pile as a case starts.",
       page: [`You start with ${noir.content.starterDeck.length} cards.`, "When a case closes you may add one. The shop sells more.", "The shop also takes one out, for money.", "Click it on the bar to see every card in it."],
     }),
     row({
@@ -854,7 +854,7 @@ export const terms: GameTerms = {
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} hard cases, and you must follow the first.`,
         "Waves come a turn sooner.",
-        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
+        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and almost everybody else has more too.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
