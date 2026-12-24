@@ -47,10 +47,11 @@ import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
 import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
+import { Done } from "./done.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -64,7 +65,7 @@ import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, colourInk, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, eitherWay, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
@@ -435,7 +436,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   if (live.scene !== null) {
     live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
     const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
-    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked), food: plays?.view.takes ?? 0 };
+    live.scene.offers = { of: at(plays?.plays.any?.of), marked: plays !== null && eitherWay(plays.plays) ? [] : at(plays?.now.marked), food: plays?.view.takes ?? 0 };
   }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
@@ -548,7 +549,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       </div>
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
       {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
       {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}

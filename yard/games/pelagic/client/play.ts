@@ -40,6 +40,11 @@ export function namesOf(view: Pick<HandView, "aims">): readonly string[] {
 /** What a card can do now: the play at each place that takes it at once, and, for one that may stay up, what it marks and how it goes. */
 export type Plays = { readonly at: ReadonlyMap<string, ActionKey>; readonly any?: AnyNumber };
 
+/** Her six places. */
+const HOLLOWS: readonly string[] = [1, 2, 3, 4, 5, 6].map(DROP.hollow);
+/** Whether it may come both ways, so that an empty place stands for the choice. */
+export const eitherWay = ({ at, any }: Plays): boolean => any?.of === HOLLOWS && at.has(DROP.way("whole"));
+
 /** `takes`: whether the engine takes a key now; `marked`: what the card has named already, by its drops. */
 export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, marked: readonly string[] = []): Plays {
   const { card, asks } = view;
@@ -57,6 +62,9 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
   if (view.young !== null && alone === null && takes(young)) {
     put(DROP.way("whole"), playKey(card));
     put(DROP.way("young"), young);
+    // An empty place may mean either: let go there it is up, and the two are asked for at that place (ways.tsx `waysAt`). Played,
+    // 2026-12-24: it sprang back from the place it was put on, and only two bubbles far to the right took it.
+    if (at.size === 2) return { at, any: { of: HOLLOWS, most: 1, go: () => null } };
     // Whole it would name somebody, and can be paid for: the water means neither, and it waits there till one is pressed (naming.tsx).
   } else if (alone !== null && names.some((d) => at.has(d))) put(DROP.way("young"), alone);
   else if (alone !== null || names.length === 0) put(DROP.stage, alone ?? playKey(card));
@@ -68,6 +76,7 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
     return { at, any: { of, most, go } };
   }
   if (view.kind === "source") put(DROP.pool, playKey(card));
+  if (view.hushes === "stops") put(DROP.rule, playKey(card));
   return { at };
 }
 
