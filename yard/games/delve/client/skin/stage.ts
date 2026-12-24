@@ -172,8 +172,8 @@ export class FightStage {
   private readonly sized = new Map<string, { readonly from: number; readonly t0: number }>();
   /** Who has climbed down onto her course, and since when. */
   private readonly below = new Map<string, number>();
-  /** Who sits on another's back, how far over the ground (px), and since when he is on his way down from it. */
-  private readonly perched = new Map<string, { readonly up: number; readonly left: number | null }>();
+  /** Who sits on another's back, until his feet are on the ground (`perches`). */
+  private readonly perched = new Set<string>();
   /** What foes do as they fall: each is drawn so from its fall on, and no more as it stood. */
   private readonly lasts = new Map<string, Last>();
   /** What felled foes had on their backs, on its way to her. */
@@ -285,9 +285,7 @@ export class FightStage {
     const below = belowOf(scene), climbs = playing && level !== "off" && !snap;
     for (const who of below) if (!this.below.has(who)) this.below.set(who, climbs ? time.now() : -Infinity);
     for (const who of this.below.keys()) if (!below.includes(who as FigureId)) this.below.delete(who);
-    const rides = new Map(ridesOf(scene));
-    for (const [who, up] of rides) this.perched.set(who, { up, left: null });
-    for (const [who, p] of this.perched) if (p.left === null && !rides.has(who as FigureId)) climbs ? this.perched.set(who, { ...p, left: time.now() }) : this.perched.delete(who);
+    for (const who of ridesOf(scene)) this.perched.add(who);
     const boss = bossOf(scene);
     if (boss !== null && boss.is !== this.whose) {
       this.boss = BOSSES[boss.is]();
@@ -518,7 +516,8 @@ export class FightStage {
       if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     // One who makes room takes his plate with him. The plate of one who comes in is at his place before him: he may come down a stair.
-    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, struck: false, up: 0, under: 0 });
+    // That of one who comes off another's back has been there all along.
+    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who) && !this.perches(who, now)) out.set(who, { x, went: 0, struck: false, up: 0, under: 0 });
     // A boss's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
       if (!this.boss.is(rig.who)) continue;
@@ -720,7 +719,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || [...this.perched.values()].some(p => p.left !== null && t < p.left+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || (this.stays !== null && t < this.stays.still) || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
+    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || (this.stays !== null && t < this.stays.still) || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** How large a figure is drawn now, of the size the page has for it: it comes to a new one in a few steps. */
   private sizeOf(rig: Rig, now: number): number {
@@ -731,10 +730,14 @@ export class FightStage {
     }
     return 1+(s.from/rig.height-1)*(1-Math.ceil(Math.max(0, u)*GIVES_WAY.steps)/GIVES_WAY.steps);
   }
-  /** One on his way down onto her course, or off the back of one who has fallen: how far (px) he still is over where the page has him, and how he goes; null for one who stands. */
+  /** Whether one is on another's back, or on his way down from it. */
+  private perches(who: string, now: number): boolean {
+    const rig = this.driver.director.rigs.get(who);
+    if (this.perched.has(who) && !ridesOf(this.scene).some(r => r === who) && (rig === undefined || (rig.slot.still(now) && rig.dy.still(now)))) this.perched.delete(who);
+    return this.perched.has(who);
+  }
+  /** One on his way down onto her course: how far (px) he still is over where the page has him, and how he goes; null for one who stands. */
   private climbing(rig: Rig, now: number): { readonly up: number; readonly body: Blow } | null {
-    const off = this.perched.get(rig.who), v = off === undefined || off.left === null ? 1 : (now-off.left)/CLIMBS;
-    if (v < 1) return { up: off!.up*(1-v*v), body: { ...STILL, tilt: -8 } };
     const u = (now-(this.below.get(rig.who) ?? -Infinity))/CLIMBS;
     return u >= 1 ? null : { up: rig.height*(BELOW*(1-both(clamp(u)))+.05*Math.sin(Math.PI*u)), body: { ...STILL, stride: 24*Math.sin(now/46), tilt: -5 } };
   }
@@ -881,7 +884,7 @@ export class FightStage {
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
     };
     // One that goes by another is drawn over it, one that goes round behind them under them, one on another's back over that one, and Wren in an act, who is among the foes, over them all.
-    const order = [...director.rigs.values()].filter(r => now < (this.lasts.get(r.who)?.t0 ?? (r.who === stays?.who ? stays.still : Infinity)) && !this.boss.down(r.who)), rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : samples.get(r)!.behind > 0 || (!reduced && this.boss.is(r.who) && this.boss.isBehind(now)) ? -1 : this.perched.has(r.who) ? .5 : 0;
+    const order = [...director.rigs.values()].filter(r => now < (this.lasts.get(r.who)?.t0 ?? (r.who === stays?.who ? stays.still : Infinity)) && !this.boss.down(r.who)), rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : samples.get(r)!.behind > 0 || (!reduced && this.boss.is(r.who) && this.boss.isBehind(now)) ? -1 : this.perches(r.who, now) ? .5 : 0;
     const last = [...order].sort((a, b) => rank(a)-rank(b));
     if (stays !== null && now >= stays.still) drawLies((image, x, y, wide, high, alpha) => down(image, x*unit, y*unit, wide*unit, high*unit, alpha), stays.lies, { x: 0, y: 0 });
     const by = new Map(last.map(rig => [rig.who, drawn(rig)]));
