@@ -273,7 +273,7 @@ export const entries: OwnEntries = {
     acts: content.acts.map((a, i) => ({ name: a.name, ground: `bg.${ACT_PLACES[i]!}.fight` })),
     relicHow: { common: "From hard fights, Treasures and shops.", uncommon: "From hard fights, Treasures and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them." },
     helper: { name: cardName("grouper"), pic: "c:grouper" },
-    examples: ["what does Through mean", "a name, a number, a word", "shark", "how do I get food", "what is ink for", "how do I heal"],
+    examples: ["what does Through mean", "can I ink with a source", "shark", "how do I get food", "what is ink for", "how do I heal"],
   },
   sections: {
     how: { pic: "c:goatfish" }, cards: { pic: "c:lanternfish" }, foes: { pic: "e:hunter_a1_tiger" }, relics: { pic: "r:tide_table" }, events: { pic: "stop/treasure-1" }, words: { pic: "glyph:ink" },
