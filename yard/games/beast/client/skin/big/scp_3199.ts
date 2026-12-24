@@ -270,7 +270,7 @@ const GIVES: Way = { ...RESTS, trunk: [3, -4, .1, .86], neck: [.04, .14, .3, .42
 /** Its head down over what it has laid. */
 const SEES: Way = { ...RESTS, trunk: [2, -4, .1, .86], neck: [.08, .2, .34, .44, .44, .4, .32, .22, .14, .1], head: .26, jaw: .1 };
 /** In a fright: its neck shot up, its hands in the air. */
-const STARTS: Way = { ...RESTS, trunk: [3, 3, -.14, 1.05], neck: [-.1, -.04, .04, .06, .08, .1, .14, .2, .3, .3], head: .5, jaw: .74, hands: [[-6, 14, 6, 1.6], [-6, 15, -4, 1.6]], feet: [[6, 3, 12, .1, 0], [-10, 3, -11, 0, 0]] };
+const STARTS: Way = { ...RESTS, trunk: [3, 1, -.14, 1.05], long: .74, neck: [-.1, -.04, .04, .06, .08, .1, .14, .2, .3, .3], head: .5, jaw: .74, hands: [[-6, 14, 6, 1.6], [-6, 15, -4, 1.6]], feet: [[6, 3, 12, .1, 0], [-10, 3, -11, 0, 0]] };
 /** Hiding in its shell: its trunk down in it, its neck folded and its head flat on the rim, both hands over it. */
 const DUCKS: Way = { ...RESTS, trunk: [0, -5, 0, 1], sunk: 14, long: .6, neck: [-.74, -.62, -.1, .62, .92, .9, .66, .34, .06, -.16], head: -.1, jaw: .02, hands: [[-11, 9, -1, 1.3], [-12, 10, 0, 1.3]] };
 /** In the cage: down on its legs, its hands on the rim and its neck out over the top. */
