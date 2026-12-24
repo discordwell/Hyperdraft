@@ -364,6 +364,9 @@ A tap does what was meant or nothing, and no tap spends a card.
 - **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
 - **The hand waits for the thumb.** For a moment after a card is played a tap means the card that stood there as it began, and the others set out
   only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
+- **What she has skated is taken from behind her** (`client/roped.tsx`): on every map Lord Alabaster's rope stands across each stop she has ridden, his
+  card with the carved hand on it, and one stop behind her an Attendant with his broom has just done that one; as she rides off he comes on. Her line
+  stays whole, a stop she left out stays scribbled out. Under the street the undercity bars a stop with its own red No, and he waits at the last one over it.
 - **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
 - **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
