@@ -132,8 +132,6 @@ const turnOver = (c: TimingCtx): boolean => c.within.at(-1) === "endTurn";
 
 export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardMoved: (e, c) => {
-    // It lies there as the case begins, and nothing waits for it.
-    if (e.along === true) return { dur: 160, gap: 0 };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { dur: 160, gap: 90 };
     if (e.from === "hand" && e.to === "resolving") return fixed(CARD_TO_HAND);
     if (e.to === "exhausted") return fixed(300);

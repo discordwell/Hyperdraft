@@ -19,7 +19,7 @@ import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { cardName } from "../shared/ui/card/words.ts";
+import { cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
@@ -34,7 +34,6 @@ import type { HandTag } from "./Holds.tsx";
 import { HandTagMark, handTags } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
-import { handWords } from "./ComesAlong.tsx";
 import { at } from "./place.ts";
 import { nowKey } from "./places.ts";
 import { TabName } from "./TabName.tsx";
@@ -62,6 +61,10 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const source = dragOf(store).get()?.uid ?? snap.selected;
   const would = reachedBy(store.currentSession(), m, source);
   const asked = new Set(askedOf(m).map((c) => c.card as number));
+  const foot = tabFoot(m.hand.flatMap((h, i) => {
+    const [r, face] = [m.layout.handCards[i], m.faceOf(h.uid)];
+    return r === undefined || face === null ? [] : [{ w: r.w, symbols: face.symbols.length, name: cardName(face) }];
+  }));
   return (
     <>
       <div data-region="hand" style={at(area, { pointerEvents: "none" })} />
@@ -69,7 +72,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = m.layout.handCards[i];
         if (r === undefined) return null;
-        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} asked={asked.has(h.uid) ? "now" : would.has(h.uid) ? "would" : undefined} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
+        return <PhoneTab key={h.uid} foot={foot} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} asked={asked.has(h.uid) ? "now" : would.has(h.uid) ? "would" : undefined} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {/* On the tabs' foot, clear of their names and symbols, and under a raised card. */}
       <Cuffs m={m} rectOf={(_, i) => m.layout.handCards[i]} side={20} hangs={0.8} />
@@ -94,6 +97,17 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
   return beside >= 11 ? { symbols: "beside", size: beside } : { symbols: "under", size: fit(w - 11, 2) };
 }
 
+/**
+ * What stands under the pictures of a hand, in px: a finger's press less of it where the tabs are narrow and every name
+ * needs one line, so that a picture is not a strip over an empty foot (five cards on the smallest phone). One height for
+ * the whole hand. A letter of the display face is counted a little wide, so a name that is near its room keeps two lines.
+ */
+export function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
+  const LETTER = 0.42 * PHONE.text;
+  const short = hand.every((c) => tabLines(c.w, c.symbols).symbols === "beside" && c.name.length * LETTER <= c.w - 4);
+  return short ? PHONE_ENC.row - 15 : PHONE_ENC.row;
+}
+
 /** How high the strip on a tab's picture is that says what a press does to the card while cards are chosen. */
 const GOES = 12;
 
@@ -105,7 +119,7 @@ const Goes = (props: { readonly word: string }) => (
 );
 
 /** One card's tab: its picture, its cost, its name, its symbols. */
-function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean; readonly asked?: "would" | "now" | undefined; readonly tag?: HandTag }) {
+function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean; readonly asked?: "would" | "now" | undefined; readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
@@ -113,7 +127,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const { m, slot, index } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
-  const tip = useTip(raw === null ? { title: "", line: "" } : handWords(m.enc, raw, slot.paired));
+  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
   if (raw === null) return null;
   const r = props.rect;
   const pending = m.live ? m.enc.pending : null;
@@ -129,7 +143,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const bar = BAR[raw.type];
   const lines = tabLines(r.w, raw.symbols.length);
   const beside = lines.symbols === "beside";
-  const picture = Math.max(0, r.h - PHONE_ENC.row);
+  const picture = r.h > PHONE_ENC.row ? r.h - props.foot : 0;
   // On a narrow tab whose symbols have a line of their own the cost stands on the picture, where that is high enough, and
   // the name has both its lines. Regression (a picture of ten cards on a phone, 2026-12-24): it lay on INDEX CARDS.
   const onPicture = !beside && r.w < 84 && picture >= DISC.narrow + 3;

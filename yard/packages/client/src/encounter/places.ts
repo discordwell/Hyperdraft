@@ -167,7 +167,7 @@ export type Held = { readonly uid: CardUid; readonly zone: Zone | null; readonly
  * What would be true if it were let go now: the spend as it would lie in the slots, and how the turn would end then.
  * `plan`: null where nothing can be said of it (what it draws or finds decides); `over`: the fight ends with it.
  */
-export type Then = Staged & { readonly plan: EndTurnPlan | null; readonly over: boolean; /** Of a fight that is over with it: the card that comes along to the next case, where one does. */ readonly along?: CardUid };
+export type Then = Staged & { readonly plan: EndTurnPlan | null; readonly over: boolean };
 
 export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   const s = store.currentSession();
@@ -181,8 +181,7 @@ export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   const key = h.zone === "now" ? nowKey(h.uid, h.step ?? null, h.target) : h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
   if (key === undefined) return spent(rest);
   const after = s.planAfter(key, rest.spend, false, rest.sent);
-  const along = after === "over" ? s.previewPlay(key)?.obs?.run.along : undefined;
-  return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over", ...(along === undefined ? {} : { along }) };
+  return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over" };
 }
 
 /** All that taking the card `uid` up and carrying it over each of its places asks of the rules, a question or two at a time (foresee.ts). */

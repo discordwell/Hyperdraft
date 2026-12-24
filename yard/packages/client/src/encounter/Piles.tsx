@@ -11,13 +11,10 @@ import { useStore } from "../shared/app/context.tsx";
 import { PHONE_PILES } from "../shared/layout/encounter-phone.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { words } from "../shared/theme/symbols.ts";
-import { Card } from "../shared/ui/card/Card.tsx";
-import { forNothing } from "../shared/ui/card/words.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import BLOCK from "../shared/ui/his/block.webp";
 import { fxOf } from "./fx/fx.ts";
-import { willComeWords } from "./ComesAlong.tsx";
 import type { EncounterModel } from "./model.ts";
 
 type PileKind = "draw" | "discard" | "exhausted";
@@ -44,18 +41,16 @@ export function staysHere(content: Content, discard: readonly CardView[]): strin
   return stays ? "One that says Once a turn stays here until your turn ends, even if the rest are shuffled." : null;
 }
 
-/** `top`: the card you played last, which lies face up on it while the next press closes the case, as it will lie in the next hand. */
-function Pile(props: { readonly kind: PileKind; readonly more: string | null; readonly n: number; readonly reduced: boolean; readonly style: CSSProperties; readonly top?: { readonly face: CardView; readonly act: number; readonly w: number; readonly h: number } }) {
+function Pile(props: { readonly kind: PileKind; readonly more: string | null; readonly n: number; readonly reduced: boolean; readonly style: CSSProperties }) {
   const store = useStore();
   const p = PILE[props.kind];
-  const { top } = props;
   const told = words(p.sym, { n: props.n });
-  const w = top !== undefined ? willComeWords(top.face) : props.more === null ? told : { ...told, line: `${told.line} ${props.more}` };
+  const w = props.more === null ? told : { ...told, line: `${told.line} ${props.more}` };
   const tip = useTip(w, { reduced: props.reduced });
   const block = props.kind === "draw";
   const ticks = useRises(props.n);
   return (
-    <button type="button" {...tip} className={block ? "enc-block" : "enc-loose"} data-pile={props.kind} data-pile-count={props.n} data-face-up={top === undefined ? undefined : "true"} data-ticks={ticks} onClick={() => store.openDrawer(props.kind)} aria-label={`${w.title}. ${w.line}`} style={{ pointerEvents: "auto", ...props.style, ...(block ? { backgroundImage: `url(${BLOCK})` } : {}) }}>
+    <button type="button" {...tip} className={block ? "enc-block" : "enc-loose"} data-pile={props.kind} data-pile-count={props.n} data-ticks={ticks} onClick={() => store.openDrawer(props.kind)} aria-label={`${w.title}. ${w.line}`} style={{ pointerEvents: "auto", ...props.style, ...(block ? { backgroundImage: `url(${BLOCK})` } : {}) }}>
       {block ? (
         <span className="block-slip">{props.n}</span>
       ) : (
@@ -63,12 +58,7 @@ function Pile(props: { readonly kind: PileKind; readonly more: string | null; re
           {Array.from({ length: Math.max(1, Math.min(3, props.n)) }, (_, i) => (
             <i key={i} aria-hidden="true" />
           ))}
-          {top !== undefined && (
-            <b key={top.face.uid} className="enc-played-last" data-last-played={top.face.uid} style={{ width: top.w, height: top.h }}>
-              <Card face={forNothing(top.face)} act={top.act} w={top.w} h={top.h} trueSize wordless tip={false} typeWord={false} />
-            </b>
-          )}
-          <span data-under={top === undefined ? undefined : "true"}>
+          <span>
             {props.n}
             <Sym name={p.sym} size={16} />
           </span>
@@ -101,10 +91,7 @@ export function Piles(props: { readonly m: EncounterModel; readonly reduced: boo
   const landed = () => `${fx.coming("draw")} ${fx.coming("discard")} ${fx.blockOf()}`;
   useSyncExternalStore(fx.subscribe, landed, landed);
   const at = pilePlaces(props.m.layout.leftColumn.w, phone);
-  // As the case closes it goes from here to the hand's left end by itself (ComesAlong.tsx).
-  const last = props.m.along === undefined || fx.getEnding() !== null ? null : props.m.faceOf(props.m.along);
-  const size = phone ? { w: 56, h: 78 } : { w: 0.4 * props.m.layout.leftColumn.w, h: 0.56 * props.m.layout.leftColumn.w };
-  const pile = (kind: PileKind, n: number) => <Pile kind={kind} {...(kind === "discard" && last !== null ? { top: { face: last, act: props.m.act, ...size } } : {})} more={kind === "discard" ? staysHere(store.game.content, props.m.enc.discard) : null} n={n} reduced={props.reduced} style={{ left: at[kind].left, bottom: at[kind].bottom, width: at[kind].w, height: at[kind].h, fontSize: Math.max(phone ? 19 : 20, 0.5 * at[kind].w) }} />;
+  const pile = (kind: PileKind, n: number) => <Pile kind={kind} more={kind === "discard" ? staysHere(store.game.content, props.m.enc.discard) : null} n={n} reduced={props.reduced} style={{ left: at[kind].left, bottom: at[kind].bottom, width: at[kind].w, height: at[kind].h, fontSize: Math.max(phone ? 19 : 20, 0.5 * at[kind].w) }} />;
   return (
     <div data-region="piles" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       {/* Those he has seen on top of it lie there too. */}
