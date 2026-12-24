@@ -1,5 +1,5 @@
 // A long low body of rings on many feet (joints.ts `crawlIn`): how it breathes and grinds what it holds in its teeth, runs,
-// rears up and throws itself at whom it bites, bunches up from a blow, and rolls on to its back with its legs shut. It has no
+// rears up and throws itself at whom it bites, bunches up from a blow, and rolls on to its back with its legs limp. It has no
 // joint of a man's, so nothing of strike.ts, limbs.ts or legs.ts is in it: only what the stage tells of it (Cast.animate).
 //
 // Its joints, side by side in its file: `crown` (skull and upper teeth), `ring2` … (one to each plate behind it), `weapon`
