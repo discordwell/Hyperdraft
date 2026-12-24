@@ -82,6 +82,11 @@ describe("what loads before the title", () => {
     expect(lateIn(client, LATE)).toEqual([]);
   });
 
+  // Regression (2026-12-24): two games took the first game's rules whole for the chassis they stand on, 28 KB packed that none of theirs ever runs.
+  it.each(["delve", "beast", "only-skating"])("nor does %s's take the rooms of the first game (mechanics/src/chassis.ts is all a game with modules of its own needs)", (id) => {
+    expect(lateIn(join(YARD, `games/${id}/client/index.tsx`), /^packages\/mechanics\/src\/(?:index|case\/(?:module|rooms\/index))\.ts$/)).toEqual([]);
+  });
+
   it("nor does Only Skating's take its pages between two fights or what only a phone draws (client/between.ts brings them)", () => {
     expect(lateIn(join(YARD, "games/only-skating/client/index.tsx"), /^games\/only-skating\/client\/(?:between|views|shop|sellers|rest|stash|phone\/(?:pages|fight|line))\.tsx?$/)).toEqual([]);
   });

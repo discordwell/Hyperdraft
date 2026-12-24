@@ -9,7 +9,7 @@
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
-import { rules } from "../../../packages/mechanics/src/index.ts";
+import { chassis } from "../../../packages/mechanics/src/chassis.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
@@ -272,7 +272,7 @@ export const game: Game = {
   content,
   // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
   anyBuild: true,
-  rules: { ...rules, mechanics: { defining: cage, risk: dare } },
+  rules: { ...chassis, mechanics: { defining: cage, risk: dare } },
   // A run lost in Act 3 on Hard lays a contract out too, one more each time (the coordinator, 2026-12-23).
   tunings: withDeals(beastTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,

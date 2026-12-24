@@ -4,9 +4,9 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
+import { activeTriggers, closerCounts, effectiveSymbols, faceOf, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
-import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
+import { endTurnSpend, giveOver, pickToSpend, pitchNow, spendableCards, stepsFor } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -20,21 +20,6 @@ import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
   return es.enc.progress.optional !== null && !es.enc.progress.optional.filled;
-}
-
-/**
- * The cards you may spend: the hand's, whoever owes you one, and the window's front card under
- * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
- * under Rosa's Tab (rule 168, V34c).
- */
-export function spendableCards(es: EncSim): CardUid[] {
-  const { piles } = es.enc;
-  const front = piles.window[0];
-  const deadOk = deadSpendable(es);
-  const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
-  for (const r of es.enc.rack ?? []) cards.push(r.card);
-  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
-  return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 }
 
 /** Every legal spend set: subsets of the spendable cards of size 0..spendLimit. */

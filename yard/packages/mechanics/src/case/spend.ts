@@ -2,13 +2,28 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, EnemyUid, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
+import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, deadSpendable, defOf, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 import type { RoomRule } from "./rooms/rule.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
+
+/**
+ * The cards you may spend: the hand's, whoever owes you one, and the window's front card under
+ * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
+ * under Rosa's Tab (rule 168, V34c).
+ */
+export function spendableCards(es: EncSim): CardUid[] {
+  const { piles } = es.enc;
+  const front = piles.window[0];
+  const deadOk = deadSpendable(es);
+  const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
+  for (const r of es.enc.rack ?? []) cards.push(r.card);
+  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
+  return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
+}
 
 /**
  * Rule 26: wilds from a turn's spent symbols (Both cards included); wilds
