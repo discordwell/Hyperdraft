@@ -199,29 +199,9 @@ ${cornerStyle}
 .seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
 .seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
 
-/* Setting out: Pip on the quay, and how hard */
-.setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
-.setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
-.ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
-.shore button.way { text-align: left; padding: ${u(20, 9)} ${u(32, 22)} ${u(21, 10)}; display: flex; flex-direction: column; gap: ${u(4)}; line-height: 1.3; }
-.way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
-.shore button.way[data-on] b { color: rgb(${LAMP}); }
-.ways[data-small] { flex-direction: row; flex-wrap: wrap; margin-top: ${u(16)}; }
-.ways[data-small] .way { padding: ${u(8)} ${u(16)}; }
-.ways[data-small] .way b { font-size: ${u(20, 13)}; }
-.ways-notes { margin-top: ${u(18, 6)}; text-align: center; font-size: ${u(17, 12)}; color: var(--line); }
-.ways-notes p { margin: 0; max-width: 36em; }
-.ways-wall { margin-top: ${u(16, 6)}; }
-.setting-out[data-deals] { flex-direction: column; align-items: center; justify-content: center; gap: ${u(34, 8)}; }
-.setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
-.setting-out[data-deals] .ways { flex-direction: row; }
-/* The deals lie in the dark until Hard is chosen, and the light goes over them one after the other. */
+/* The deals offered on Hard, before the run */
+.setting-out { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${u(34, 8)}; width: 100%; }
 .setting-deals { align-self: stretch; flex: none; }
-.setting-deals [data-deal] { transition: filter 320ms ease-out, opacity 320ms ease-out !important; }
-.setting-deals [data-deal]:nth-child(2) { transition-delay: 70ms !important; }
-.setting-deals [data-deal]:nth-child(3) { transition-delay: 140ms !important; }
-[data-deals="dark"] .setting-deals [data-deal] { filter: brightness(0.3) saturate(0.6) !important; opacity: 0.6 !important; }
-.setting-out[data-deals] .ways > * { flex: 1 1 0; }
 /* On the sea itself it stands where the title's own words stood, Pip and the harbour staying as they were (skin/harbour.ts). */
 .shore.shore-new-run[data-sea]::before { background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .shore.shore-new-run[data-sea] .shore-page { left: max(26px, ${u(118)}); right: auto; width: ${u(560, 320)}; grid-template: "head" auto "main" auto "foot" auto / minmax(0, 1fr); align-content: center; row-gap: ${u(30, 8)}; }
@@ -229,10 +209,7 @@ ${cornerStyle}
 .shore.shore-new-run[data-sea] .shore-head { text-align: left; padding: 0; }
 .shore.shore-new-run[data-sea] .shore-head h2 { font-size: ${u(64, 28)}; }
 .shore.shore-new-run[data-sea] .setting-out { gap: ${u(24, 8)}; justify-content: flex-start; }
-.shore.shore-new-run[data-sea] .setting-how { width: 100%; padding-bottom: 0; }
-.shore.shore-new-run[data-sea] .setting-out[data-deals] .setting-how { width: 100%; }
 .shore.shore-new-run[data-sea] .shore-foot { justify-content: flex-start; padding-bottom: 0; }
-.shore.shore-new-run[data-sea] .ways-notes { text-align: left; }
 .run-said { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: ${u(16, 8)}; padding-bottom: ${u(30, 8)}; font-family: var(--font-display); font-size: ${u(30, 16)}; text-align: center; }
 
 /* The story a run begins with (story.tsx): over the sea, its words on the dark of the water. The page it lies over waits: what is dealt on it is dealt when the story is told. */
@@ -316,14 +293,13 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .shore[data-going][data-sea]::before { opacity: 0; transition: opacity 260ms ease-out; }
 .shore-foot, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
 /* The boards a run is set out from come up out of the water, one after another. */
-.setting-how .ways > *, .shore-new-run .shore-foot > * { animation: page-rises calc(380ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(200ms * var(--pace, 1)) both; }
-.setting-how .ways > * + * { animation-delay: calc(250ms * var(--pace, 1)); }
-.setting-how > :not(.ways), .setting-deals { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(280ms * var(--pace, 1)) backwards; }
+.shore-new-run .shore-foot > * { animation: page-rises calc(380ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(200ms * var(--pace, 1)) both; }
+.setting-deals { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(280ms * var(--pace, 1)) backwards; }
 .shore-new-run .shore-foot { animation: none; }
 .shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
 /* Come to by Undo, a page stands as it was left (turning.ts): nothing of it comes in again. */
-.shore[data-stands]::before, .shore[data-stands] :is(.shore-quiet, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .ways > *, .setting-how > *, .setting-deals, .paid-row) { animation: none !important; }
+.shore[data-stands]::before, .shore[data-stands] :is(.shore-quiet, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-deals, .paid-row) { animation: none !important; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
 @keyframes page-rises { from { opacity: 0; translate: 0 ${u(64)}; } }
