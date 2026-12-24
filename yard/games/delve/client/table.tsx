@@ -259,7 +259,7 @@ export const TOLD_CHIP_H = 26 * 0.8 + 14;
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
  * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: which arrivals have a name or a count of turns over their chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[]; /** One of them lies along her blocks: the strip over the row's marks is his (`BACK`). */ readonly lies?: boolean };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[]; /** In how many turns each of them comes. */ readonly soon?: readonly number[]; /** One of them lies along her blocks: the strip over the row's marks is his (`BACK`). */ readonly lies?: boolean };
 
 /** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -882,7 +882,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared"), lies: courseOf(o)?.foes.some((f) => f.pieces !== undefined) === true };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared"), soon: waiting.map((t) => (t.second !== undefined ? t.second.turn - (enc?.turn ?? 0) : t.from === "cleared" ? (t.within ?? Infinity) : t.turns)), lies: courseOf(o)?.foes.some((f) => f.pieces !== undefined) === true };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
@@ -1228,10 +1228,10 @@ function moveWords(i: IntentView): string {
  * A foe's intent in sentences, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
-export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): string | null {
+export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove, lights = false): string | null {
   // What its next move does the row under these words shows (foe-moves.tsx).
-  if (justIn) return hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
-  if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
+  if (justIn) return hidden && lights ? `${JUST_IN_LINE.slice(0, -1)}; the light on your blocks lights it when it activates.` : hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
+  if (hidden) return next === undefined ? (lights ? UNREAD_TILL : UNREAD_LINE) : darkNextLine(next, lights);
   // A move with no effect (the Lamp-eater's Creep In) has no intent.
   if (i === null || i.hesitate) return LOST_LINE;
   const none = nothingIn(i);
@@ -1287,6 +1287,8 @@ function nothingIn(i: IntentView): string | null {
 
 /** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
 export const UNREAD_LINE = "You can't see what it will do from where you stand.";
+/** The same with a light laid that will light it. */
+const UNREAD_TILL = "You can't see what it will do until the light on your blocks activates.";
 
 /**
  * A foe in the dark whose next move the pack marks all the same (core `MovesView.next`; content `firstMoveShown`, LN94:
@@ -1294,14 +1296,18 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * p1, looker-rules 6): on the Menders' opening turn the hover said "You can't see what it will do from where you stand."
  * and then "Next is Hammer.", and the chip said "Its next move is hidden." Regression (a fresh player, 2026-12-23): over a
  * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
- * you can't see what it does." The dark hides how hard it hits, and no more.
+ * you can't see what it does." The dark hides how hard it hits, and no more. `lights`: a light laid on her blocks reaches it
+ * in this Work, and the sentence says that in the dark's place. Regression (2026-12-24): the dark's own row under these words
+ * says it, but by its name alone where a foe's 45 words are used up, so a desk's hover said nothing of the light laid.
  */
-export const darkNextLine = (next: NextMove): string => `Its next move is ${next.name}${next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
+export const darkNextLine = (next: NextMove, lights = false): string => `Its next move is ${next.name}${lights ? "; the light on your blocks lights it when it activates" : next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
 
-/** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`). */
+/** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`), and one whose move is told what a light laid on her blocks does. */
 export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
   const dark = marks.find((k) => k.glyph === "dark");
-  return over?.unread !== true || dark === undefined ? over : { ...over, says: dark.tip.line };
+  if (over === null || dark === undefined) return over;
+  if (over.unread) return { ...over, says: dark.tip.line };
+  return !dark.tip.line.endsWith(LIGHT_COMES) ? over : { ...over, chips: over.chips.map((c) => (c.glyph === "unread" || c.glyph === "waits" ? { ...c, tip: `${c.tip} ${LIGHT_COMES}` } : c)) };
 };
 
 /** A hidden move the foes' order tells: its name, and whether it hits. */
@@ -1653,7 +1659,7 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
 export const heroSaid = (hp: number, maxHp: number): { readonly title: string; readonly line: string } => ({ title: "Wren", line: `You have ${hp} of ${maxHp} health.` });
 
 /** What a foe asks of her in one sentence (course/foes `brief`), and what it has of hers now, in as many as there are. */
-export type Asks = { readonly rule: string; readonly has: string };
+export type Asks = { readonly rule: string; readonly has: string; /** It stands in the dark, and a light laid on her blocks reaches it in this Work. */ readonly lights?: boolean };
 /** The most words a foe's explanation has. */
 export const FOE_WORDS = 45;
 export const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
@@ -1666,7 +1672,9 @@ export const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !==
  * beside its sentence (`withRule`).
  */
 export function foeSays(intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks: Asks = { rule: "", has: "" }, enemy?: EnemyId): { readonly next: string; readonly rule: string } {
-  const next = intentLine(intent, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined) ?? "";
+  const says = (lights: boolean): string => intentLine(intent, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined, lights) ?? "";
+  // The light laid where there is room for it; the "?" over his head says it anyway (`darkHead`).
+  const next = says(asks.lights === true && wordsIn(`${says(true)} ${asks.rule}`) <= FOE_WORDS);
   return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
 }
 export function foeSaid(name: string, ...of: Parameters<typeof foeSays>): { readonly title: string; readonly line: string } {
@@ -2332,23 +2340,24 @@ export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, uid
   return moves === undefined ? layFor(turn, uid, block) : (moves[Math.min(moves.length - 1, Math.max(0, block))] ?? null);
 }
 
-/** Where a held card is: the pointer, the drop target under it and where that stands, and where on the card it is held. */
-export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly x: number; readonly grab: { readonly x: number }; readonly w: number };
+/** Where a held card is: its own middle as it is drawn (the shell's `middleOf`), and the drop target under that and where it stands. */
+export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly mid?: { readonly x: number } };
 
 /** Over the very middle of a block, a card two blocks wide lies as much on the blocks before it as on those after: it goes on from there. */
 const LIES_ON = 0.1;
 
-/** Where along the blocks a held card's left end lies, by the pointer's place on `block` and on the card. */
+/** Where along the blocks a held card's left end lies, by where its middle is over `block`. */
 function liesAt(h: Held, block: number, width: number): number {
-  const along = h.on == null || h.on.w <= 0 ? 0.5 : Math.min(1, Math.max(0, (h.x - h.on.x) / h.on.w));
-  return block + along - (h.grab.x / Math.max(1, h.w)) * width + LIES_ON;
+  const along = h.on == null || h.on.w <= 0 || h.mid === undefined ? 0.5 : Math.min(1, Math.max(0, (h.mid.x - h.on.x) / h.on.w));
+  return block + along - width / 2 + LIES_ON;
 }
 
 /**
- * The first blocks a card `width` blocks wide may take under a pointer on block `block`, the nearest to where the card lies
- * first: each set of blocks holds the pointer's own. A card held by its middle over the line between two blocks lies on
- * those two. Regression (a player's notes, 2026-12-22): a hand card went by the pointer's block as its first, so a Mattock
- * let go over blocks 2 and 3 was laid on 3 and 4.
+ * The first blocks a card `width` blocks wide may take with its middle over block `block`, the nearest to where the card lies
+ * first: each set of blocks holds that one. A card with its middle over the line between two blocks lies on those two.
+ * Regression (a player's notes, 2026-12-22): a hand card went by the pointer's block as its first, so a Mattock let go over
+ * blocks 2 and 3 was laid on 3 and 4. And (2026-12-24, asked for so of every game: "decided by its own middle, never by the
+ * spot at which it was taken"): a card taken at its end was laid under the pointer, a block or two beside where it was seen.
  */
 export function liesOn(h: Held, block: number, width: number): readonly number[] {
   const lies = liesAt(h, block, width);

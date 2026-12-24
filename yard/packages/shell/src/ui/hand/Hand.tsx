@@ -26,7 +26,7 @@ import { titleOf } from "../card/name.ts";
 import { lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
 import type { HeldSize } from "../drag.ts";
-import { designPoint, designRect, drags, startDrag } from "../drag.ts";
+import { designPoint, designRect, drags, pressFor, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
 import { at } from "../place.ts";
 import { OVER_FINGER, refusals } from "../refused.ts";
@@ -696,6 +696,16 @@ export function Hand(props: HandProps) {
     if (solid) kept.reads(uid, x, -aside(i));
     else kept.reads(e.target instanceof Element && e.target.closest("[data-raised]") !== null ? uid : kept.whose(uid, x), x);
   };
+  /**
+   * The card a press of the mouse on this one's face is for: the one whose place that is, as a move there reads it (`point`).
+   * Regression (2026-12-24): after two quick moves along the hand the press came before the page was drawn again. The face
+   * of the card read before still lay over its neighbour's place, and that card was lifted.
+   */
+  const meant = (card: HandCard, e: { readonly target: EventTarget | null; readonly clientX: number; readonly clientY: number; readonly pointerType: string }): HandCard => {
+    if (e.pointerType !== "mouse" || solid || drag !== null || (ownLook && !beside) || (e.target instanceof Element && e.target.closest("[data-raised]") !== null)) return card;
+    const uid = kept.whose(card.uid, across(e));
+    return cards.find((c) => c.uid === uid) ?? card;
+  };
   const leave = (e: Press<HTMLDivElement>): void => void (e.pointerType === "mouse" && drag === null && (kept.on === null || moved(e)) && kept.left());
   // Where what was under the mouse has left the page the browser says no leave, and where that has only moved from under it
   // none is meant: the next move elsewhere on the page is one.
@@ -737,11 +747,12 @@ export function Hand(props: HandProps) {
     const [from, p] = [designRect(large), designPoint(e.clientX, e.clientY)];
     return { x: p.x - ((p.x - from.x) / from.w) * s.w, y: p.y - ((p.y - from.y) / from.h) * s.h, w: s.w, h: s.h };
   };
-  const press = (card: HandCard) => (e: Press<HTMLDivElement>) => {
+  const press = (pressed: HandCard) => (e: Press<HTMLDivElement>) => {
+    const card = meant(pressed, e);
     const large = raisedEl(card.uid);
     // It is aimed from where it stands under the press, wherever the row would have it as the pointer goes.
     taken.current = aims(card) ? { uid: card.uid, of: laid, stand, raised: cards[raisedAt]?.uid === card.uid ? raised : null } : null;
-    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, e.nativeEvent, holdOf(card.uid, e, large)));
+    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, card === pressed ? e.nativeEvent : pressFor(e.nativeEvent), holdOf(card.uid, e, large)));
     if (e.pointerType === "mouse" || !e.isPrimary || large !== null) return lifted();
     // Asked before the drag at each of the finger's moves: one that comes after the hold's time is no drag.
     readByFinger({
@@ -778,7 +789,10 @@ export function Hand(props: HandProps) {
     const by = Math.max(1, row.w - Math.max(...stand.map((s) => s.w)));
     zone.current?.scrollBy({ left: side === "left" ? -by : by, behavior: still ? "instant" : "smooth" });
   };
-  const click = (card: HandCard) => (e: MouseEvent) => {
+  const click = (pressed: HandCard) => (e: MouseEvent) => {
+    // A key's click has no place of its own. One the page makes for a press (`clickFor`) does not say what made it.
+    const by = (e.nativeEvent as Partial<PointerEvent>).pointerType || (inputKind() === "touch" ? "touch" : "mouse");
+    const card = e.detail === 0 ? pressed : meant(pressed, { target: e.target, clientX: e.clientX, clientY: e.clientY, pointerType: by });
     if (card.answer !== undefined) {
       // The row closes up as the card leaves it. Regression (2026-12-22): a double press to pick one card of two picked
       // the next one too, which had come under the pointer between the presses.
