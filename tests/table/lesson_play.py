@@ -93,6 +93,13 @@ def wait(match: Match) -> None:
         match.foe_step()
 
 
+def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: list[Any]) -> tuple[str, list[Any]]:
+    """What the lesson says at step ``at`` on this board, and the moves it means by it: none when it says ``later``."""
+    want = lesson["steps"][at]
+    return next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
+                 if true(one, board) and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
+
+
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None) -> Optional[str]:
     """Follow the lesson to its end: None when it holds, or what was in the way."""
     lesson, match = lesson_of(game), sit(game, level, seed)
@@ -117,8 +124,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None)
         if match.ended:
             return f"the match is over before step {at + 1}: {want['say']}"
         open_moves = [m for m in match.legal() if not m.disabled_reason]
-        told, fits = next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
-                           if true(one, match.board()) and (fits := [m for m in open_moves if meets(one["do"], m, [match.board()])])), (lesson["later"], []))
+        told, fits = says(lesson, at, match.board(), open_moves)
         if not fits:
             fits = [m for m in open_moves if m.kind in ENDS] or open_moves[-1:]
         say(f"  ({at + 1}) {told}   [{len(fits)} moves]")
