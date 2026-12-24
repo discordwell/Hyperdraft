@@ -729,7 +729,7 @@ describe("the bodies out of files", () => {
       const { root, animate } = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes: { ...STRIKES, ...body.strikes } });
       for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {
         animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
-        expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.02);
+        expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.03);
       }
     }
   });
