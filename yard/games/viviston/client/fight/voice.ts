@@ -192,7 +192,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
         const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
         if (id === waits) waitsFor(null);
-        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(e.by === id ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
         if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: 420 + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }
