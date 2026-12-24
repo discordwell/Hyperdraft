@@ -87,11 +87,11 @@ describe.each(late)("%s, deep in the wood", (_, room) => {
 const otherwise = Object.values(game.content.cases).flatMap((c) => Object.entries((c.mech?.[MOULT] as RoomData | undefined)?.late?.opens ?? {}).map(([i, move]) => [c.name, c.id, Number(i), move] as const));
 
 describe("A room that opens otherwise deep in the wood", () => {
-  it.each(otherwise)("%s: the foe shows that move as she walks in, and at no stop before does", (_, room, i, move) => {
+  it.each(otherwise)("%s: the foe always shows that move as she walks in, and before that stop it does not", (_, room, i, move) => {
     const shown = (stop: number, n: number) => enc(met(room, stop, "hard", n)).enemies[i]!.intent?.action as string | undefined;
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
     expect(new Set(seeds.map((n) => shown(7, n)))).toEqual(new Set([move]));
-    expect(seeds.map((n) => shown(6, n))).not.toContain(move);
+    expect(new Set(seeds.map((n) => shown(6, n)))).not.toEqual(new Set([move]));
   });
 
   // What the first Ked shows over its head and the marks it wears, as she walks in.

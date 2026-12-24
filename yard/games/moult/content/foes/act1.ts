@@ -141,13 +141,14 @@ export const fights1: CaseDef[] = [
   late(or(fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"), "snail_hunter@squeaks", "trapjaw"), DEEP, { comes: ["ked", "ked"] }),
   // These are got rid of by many small moults, and that is how the jaws would have her.
   late(or(fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"), "snail_hunter", "ked", "ked"), DEEP, { comes: ["trapjaw"] }),
-  // The charge comes at once: the shell she walks in with stops it, if she keeps it on. The next one comes together with their bites.
-  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { opens: ["watchman@charge"], comes: ["trapjaw", "snail_hunter@squeaks"] }),
+  // She sits in Shell here until the charge is stopped, and then strikes once. One of these reaches past Shell, the other bites while she is Soft.
+  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["trapjaw", "snail_hunter@squeaks"] }),
   // These two want one big blow each. The blow that would do for two small ones springs the one and heats the other.
   late(or(fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"), "trapjaw@stings", "bombardier"), DEEP, { comes: ["pismire", "pismire"] }),
   // He is at a grave as she walks in: moult or kill him, or three grubs come up. Nobody here minds how long she sits in Shell; the Snail-hunter does. (Two of them, and the picture held seven.)
   late(or(fight(1, "a1_widow", "Sexton and Corpse-carrier", "normal", "sexton", "corpse_carrier@sticks"), "sexton", "corpse_carrier"), DEEP, { opens: ["sexton@buries"], comes: ["snail_hunter@squeaks"] }),
-  late(or(fight(1, "a1_nest", "Pismires and Bombardier", "normal", "pismire", "pismire", "pismire", "bombardier@refills"), "pismire", "pismire", "pismire", "bombardier"), DEEP, { comes: ["pismire"] }),
+  // Its spray falls before the fourth pismire bites: where they came together, ordinary decks lost 13 health here, and lose 6 so.
+  late(or(fight(1, "a1_nest", "Pismires and Bombardier", "normal", "pismire", "pismire", "pismire", "bombardier@refills"), "pismire", "pismire", "pismire", "bombardier"), DEEP, { opens: ["", "", "", "bombardier@refills"], comes: ["pismire"] }),
   fight(1, "a1_antlion", "The Ant-lion", "elite", "antlion"),
   fight(1, "a1_slater", "The Slater", "elite", "slater"),
   fight(1, "a1_annis", "Annis Thrupp", "elite", "annis"),
