@@ -235,6 +235,19 @@ describe("the run page's view of the act ahead", () => {
     expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
   });
 
+  // Regression (played by thumb at 844 by 390, 2026-12-24): the stash's three things and the boss's pay stood in the title, in
+  // capitals, one word to a line and as high as the screen.
+  it("has a title of a few words on every stop, and what a stop holds past that leads its words", () => {
+    let long = 0;
+    for (const n of [1, 5, 11, 23])
+      for (const s of mapOf(playTo(n, (_, o) => o.screen.view === "board")).stops) {
+        const { title, line } = stopWords(s as Parameters<typeof stopWords>[0], "Stash");
+        expect(title.length, title).toBeLessThanOrEqual("Stash: ".length + 40);
+        if (title === "Stash" && /^[A-Z0-9]/.test(line)) long++;
+      }
+    expect(long).toBeGreaterThan(0);
+  });
+
   it("asks one thing on a run's first map, where to go: no key, no gods' offer, and nothing said of the undercity before she stands at its hole", () => {
     for (const n of [1, 5, 11]) {
       const first = playTo(n, (_, o) => o.screen.view === "board");
@@ -319,10 +332,20 @@ describe("the run page's view of the act ahead", () => {
     for (const key of Object.keys(BOSSES)) {
       const map = mapOf(DOORS[key]!(1)), { title, line } = stopWords(map.stops.find((s) => s.kind === LAST_STOP)! as Parameters<typeof stopWords>[0], "Boss", { hard: true, kinds: false });
       const name = game.content.cases[fight(key)]!.name, way = wayOf(key);
-      expect([title, line]).toEqual([way === null ? name : `${name}: ${way}`, spotSays(key, true)!.says]);
+      expect([title, line]).toEqual([way === null ? name : `${name}: ${way}`, spotSays(key, true)!.ahead]);
       expect(line.split(/[.!?](?:\s|$)/).filter((x) => x !== "").length, `${key}: ${line}`).toBeLessThanOrEqual(2);
-      expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(110);
+      expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(120);
     }
+  });
+
+  // Regression (2026-12-24, somebody fresh): the "0/3" on his sign said nothing under the pointer, and nobody knew of what.
+  it("says of Lord Alabaster before his dome what he asks of a deck first, on his number as on him", () => {
+    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind drops 20 on you unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
+    for (const [key, asks] of Object.entries(first)) expect(spotSays(key, true)!.ahead.startsWith(`${asks} `), key).toBe(true);
+    const html = renderState(client, ways, [1728, 934]), at = html.indexOf('data-region="at-the-dome"');
+    const his = html.slice(at, html.indexOf('data-region="at-the-end"')), tag = tagsWith(his, {}).find((t) => t.includes("data-does="))!;
+    expect(tagsWith(html, { "data-region": "at-the-dome" })[0]).toContain("data-tip-line=");
+    expect(tag).toContain("pointer-events:auto");
   });
 
   it("names a glyph for every kind of stop the map holds", () => {

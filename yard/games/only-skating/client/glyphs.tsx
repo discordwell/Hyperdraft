@@ -143,11 +143,11 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   lantern: { svg: cut("M9.5.8h5v2.7h-5ZM5 4.5h14l1.5 3.2h-17ZM5.5 9h13v9.5h-13ZM3.5 19.8h17V23h-17Z") + crack("M12 10.8v5.4", 1.4), title: "Lantern" },
   oath: { svg: cut("M4.5 1h15v22h-15ZM7.5 5h9v2.5h-9ZM7.5 9.8h9v2.5h-9Z") + crack("M8 21l8-8", 1.4), title: "Oath" },
   // A foe pulled off its feet: a figure tipped back, and the hand's pull on it.
-  yanked: { svg: dot(17.5, 4.3, 3) + strip("M15.8 8.5L10 14l5 3.3-2 5.7M10 14l-5.5 6.5", 3.4) + cut("M7 1.5v3h5v3.6H7v3L.8 6.3Z"), title: "Yanked" },
+  yanked: { svg: dot(17.5, 4.3, 3) + strip("M15.8 8.5L10 14l5 3.3-2 5.7M10 14l-5.5 6.5", 3.4) + cut("M7 1.5v3h5v3.6H7v3L.8 6.3Z"), title: "Disarmed" },
   // The Receiver's: what its hits have grown by; and a hand under the Block it takes.
   interest: { svg: cut("M17.5 1.5h4.8L6.5 22.5H1.7Z") + ring(6, 6.5, 3.3, 3.2) + ring(18, 17.5, 3.3, 3.2), title: "Interest" },
   collect: { svg: cut("M6.5.8h11v6.4c0 3.5-2.8 5.3-5.5 6.3-2.7-1-5.5-2.8-5.5-6.3ZM.8 15.8h6l4 1.6h4.7v2.3h-4.7H16l5.5-4.2 1.8 1.9-6.8 5.8H.8Z"), title: "Takes your Block" },
-  marked: { svg: ring(12, 12, 9.2, 3.4) + crack("M7 17L17 7", 1.6), title: "Marked" },
+  marked: { svg: ring(12, 12, 9.2, 3.4) + crack("M7 17L17 7", 1.6), title: "Off Balance" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   aim: { svg: ring(12, 12, 6.8, 3.4) + cut("M10.3.5h3.4v6h-3.4ZM10.3 17.5h3.4v6h-3.4ZM.5 10.3h6v3.4h-6ZM17.5 10.3h6v3.4h-6Z"), title: "Aim" },
   heckled: { svg: cut("M1.5 2.5h21v14.5H12L6 22.5V17H1.5Z") + crack("M8.5 7l7 5.5M15.5 7l-7 5.5", 1.8), title: "Heckled" },

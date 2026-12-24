@@ -17,6 +17,8 @@ import { story } from "../bible/story.ts";
 import { cellStyle, picStyle, useLit } from "./cell.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import type { Raised } from "./raise.tsx";
+import { Raise } from "./raise.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { PageLife } from "./living-page.tsx";
@@ -95,7 +97,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const high = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), top = h - at.way - high;
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
-    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it" };
+    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it", free: true };
   };
   return (
     <WithCloser
@@ -149,7 +151,7 @@ const TRAY: CSSProperties = { background: "linear-gradient(color-mix(in srgb, va
 const TILL_THE_END = "It works for the rest of the run.";
 
 type Part = { readonly relic: string; readonly name: string; readonly text: string };
-type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** On the wall and not in a tray. */ readonly hung?: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void };
+type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** On the wall and not in a tray. */ readonly hung?: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void; /** On a phone's wall: a first tap raises it (raise.tsx). */ readonly raised?: Raised };
 
 /** Parts in a tray, one of them for the taking: while one is lit the others go back into the dark, since to take it is to leave them. */
 function Parts(props: PartsProps & { readonly parts: readonly Part[] }) {
@@ -190,9 +192,9 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
   const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
   if (props.hung === true) {
     const at = HUNG[phone ? "phone" : "desk"], askew = HANGS[props.nth % HANGS.length]!;
-    return (
-      <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
-        <ActionButton actionKey={k} tip={said} moveOn="relic" style={{ ...style, flexDirection: "column", textAlign: "center", gap: 0, padding: 0 }}>
+    const look: CSSProperties = { ...style, flexDirection: "column", textAlign: "center", gap: 0, padding: 0 };
+    const hangs = (
+        <>
           <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", rotate: `${on ? 0 : askew}deg`, transformOrigin: `50% ${at.bolt / 2}px`, transition: "rotate 120ms ease-out" }}>
             <span style={{ position: "relative", zIndex: 1, width: at.bolt, height: at.bolt, marginBottom: -at.over }}>
               <Art artKey="thing/bolt" w={at.bolt} h={at.bolt} fit="contain" />
@@ -208,7 +210,19 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
             </span>
             <FitStrip fit={props.fit(p.relic)} phone={phone} />
           </span>
-        </ActionButton>
+        </>
+    );
+    return (
+      <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
+        {props.raised !== undefined ? (
+          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} about="50% 0%" moveOn="relic" style={look}>
+            {hangs}
+          </Raise>
+        ) : (
+          <ActionButton actionKey={k} tip={said} moveOn="relic" style={look}>
+            {hangs}
+          </ActionButton>
+        )}
       </div>
     );
   }
