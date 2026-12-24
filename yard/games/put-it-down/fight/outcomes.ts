@@ -34,9 +34,11 @@ export function outcomesOf(f: Fight): Outcomes {
     const off = people.reduce((n, w, i) => n + w.want - left[i]!, 0);
     if (f.lift !== null) {
       const of = signOf(f), now = then.lift?.gone === f.lift.gone && f.lift.here ? lit(then) : of;
-      if (f.lift.here && now > lit(f)) at.set(`${e}=${h}`, { off: 0, home: 0, fills: [now, of] });
+      // Also where it takes somebody out of the sum: a rung that sent home whom the lift needed stood there bare.
+      if (f.lift.here && (now !== lit(f) || (e === 1 && off !== 0))) at.set(`${e}=${h}`, { off: 0, home: 0, fills: [now, of] });
     } else if (off !== 0) at.set(`${e}=${h}`, { off, home: left.filter((n) => n === 0).length });
-    if (slope(then) === 0) continue;
+    // By the lift one asks who falls into it: "the boy is in his way" said of a slide to the other end was read as that he stays out.
+    if (slope(then) === 0 || (f.lift !== null && way(then) < 0)) continue;
     const stuck = stuckIn(f, then);
     for (const w of slips(f, then)) {
       const it = would.get(`${w.uid} ${way(then)}`) ?? { n: 0, stuck: [] };

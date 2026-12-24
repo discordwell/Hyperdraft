@@ -76,11 +76,12 @@ export type Trip = { readonly lets: Readonly<Record<"hard" | "regular", readonly
 /**
  * From the second trip on more of them come than it takes, and what they weigh makes the sum in some ways and not in others: 3, 3, 2 of 3, 3, 2, 2. So one looks for who goes and who
  * stays; with as few as fit one only waited for enough of them (12-24). On Regular three come, and the boy who jumps leaves the other two in it. With the caretaker there in the aunt's
- * place, who weighs as much as the widow, 4 newcomers of 100 found out how and not 62.
+ * place, who weighs as much as the widow, 4 newcomers of 100 found out how and not 62. And among those who come later on a trip there is always one who weighs 2: threes alone never
+ * make 8, and with the caretaker and the sitter for the second there was soon nobody else (test/lift.test.ts).
  */
 export const TRIPS: readonly Trip[] = [
   { lets: { hard: ["sitter", "boy"], regular: ["sitter", "boy"] }, then: ["widow", "boy"] },
-  { lets: { hard: ["widow", "keeper", "boy", "aunt"], regular: ["boy", "aunt", "widow"] }, then: ["keeper", "sitter"] },
+  { lets: { hard: ["widow", "keeper", "boy", "aunt"], regular: ["boy", "aunt", "widow"] }, then: ["keeper", "boy"] },
   { lets: { hard: ["sitter", "widow", "aunt", "boy"], regular: ["sitter", "aunt", "boy"] }, then: ["aunt", "sitter"] },
 ];
 /**

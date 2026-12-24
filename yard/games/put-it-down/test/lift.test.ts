@@ -5,6 +5,7 @@ import { book } from "../content/index.ts";
 import { type Fight, lit, people, plan, signOf } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS, KINDS, MOST, TAKES, TRIPS } from "../fight/foes.ts";
+import { outcomesOf } from "../fight/outcomes.ts";
 import { type One, act, landing, wants } from "./landing.ts";
 
 /** A landing with the lift at her end, on its `gone`th trip. */
@@ -80,4 +81,14 @@ test("one more gets out every turn, on Hard and on Regular, and never more than 
   const begun = (foeHits: number): Fight => door.start({ seed: 1, act: 1, rank: "boss", group: "lift", foes: GROUPS["lift"]!.foes, deck: [], artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits } as never });
   const after = (foeHits: number, turns: number): number => people(Array.from({ length: turns }).reduce<Fight>((f) => ended(f), begun(foeHits))).length;
   for (const foeHits of [1, 0.75]) expect([0, 1, 2, 14].map((n) => after(foeHits, n))).toEqual([2, 3, 4, MOST]);
+});
+
+test("on every trip one of those who come later weighs 2: threes alone never make eight", () => {
+  expect(TRIPS.map((t) => t.then.some((id) => KINDS[id]!.weight === 2))).toEqual(TRIPS.map(() => true));
+});
+
+test("a rung of her end says how full the lift is then, also where the pull only sends home whom it needs", () => {
+  const f = lifted([["sitter", 7, 5], ["night", 4, 400]]);
+  expect(ids(act(f, "lift:1=4"))).toEqual(["night"]);
+  expect(outcomesOf(f).at.get("1=4")?.fills).toEqual([0, TAKES.hard]);
 });

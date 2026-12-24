@@ -31,7 +31,7 @@ const SIGN = 118;
 const ROOF = 34;
 
 /** What the lift says of itself, wherever one points at it: at its sign, and into its cabin (a stranger found nothing there for twenty seconds, 12-24). `shows`: with the held act done. */
-const useLiftTip = (f: Fight, shows: Fight) => ((more) => useTip({ title: "The lift", line: `Whoever falls off her end stands in it, and each weight lights a square. With just ${signOf(shows)} in it, it goes down with them, and with one more it does not. ${more === 1 ? "1 more trip" : `${more} trips`}, and it is won: nothing else wins here. ${everySo(risesOf(f))} one more gets out of it.` }, { page: "e:lift" }))(TRIPS.length - (shows.lift?.gone ?? 0));
+const useLiftTip = (f: Fight, shows: Fight) => ((more) => useTip({ title: "The lift", line: `Whoever falls off her end stands in it, and each weight lights a square. With just ${signOf(shows)} in it, it goes down with them, and with one more it does not. ${more === 1 ? "1 more trip" : `${more} trips`}, and it is won: nothing else wins here. ${everySo(risesOf(f))} one more comes up in it.` }, { page: "e:lift" }))(TRIPS.length - (shows.lift?.gone ?? 0));
 /** The same of the cage. */
 const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.name, line: `Pull her end down as far as it hangs, ${now} ${now === 1 ? "rung" : "rungs"} at most. The lift takes it up again, which costs her nothing, and each rung lights a square. But each time the piano weighs ${heavierBy(f)} more at each end, for the rest of the fight. ${left} more squares, and it goes in: nothing else wins here. ${everySo(risesOf(f))} one more gets out.` }, { page: "e:cage" }))(CAGE.squares - (f.cage?.lit ?? 0), f.cage === undefined ? 0 : stopAt(f));
 /** The cabin's whole front as a place to point at, behind whoever stands in it: the sign has the same to say. */
@@ -197,11 +197,11 @@ export const Head = ({ id, size }: { readonly id: string; readonly size: number 
 
 /** The stair one takes it up: a ride of the cage, wherever it is counted. */
 export const Stairs = ({ size }: { readonly size: number }) => <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h6v5h6v5h5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" /></svg>;
-/** What the sign says of who gets out next, in so many turns; the next one, where it says nothing. */
+/** Who gets out next, and in how many turns; with the next one, he stands behind what the lift does then. */
 const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number; readonly size: number }) => (
   <span data-gets-out={`${id}-${turns}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
     <Head id={id} size={size} />
-    <Glyph name="next" size={18} />{turns > 1 && <span>{turns}</span>}
+    {turns > 1 && <><Glyph name="next" size={18} /><span>{turns}</span></>}
   </span>
 );
 
@@ -224,7 +224,7 @@ export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: numbe
             <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: w < 235 ? 8 : 14, height: 28, fontSize: w < 235 ? 17 : 19, lineHeight: 1 }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 8px 1px 4px", borderRadius: 5, background: INK.lamp, color: INK.lacquer, fontSize: 25 }}><Glyph name="down" size={22} />{now}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="next" size={18} /><Glyph name="down" size={16} />{then}</span>
-              <Next id={next.id} turns={next.in} size={28} />
+              {(next.in > 1 || end.cage!.out > cage.out) && <Next id={next.id} turns={next.in} size={28} />}
             </span>
             <span style={{ display: "grid", gridTemplateColumns: `repeat(${row}, ${size}px)`, gap: 4 }}>{Array.from({ length: all }, (_, i) => <span key={i} data-square={i < on ? "lit" : i < soon ? "soon" : ""} className={opens ? "pid-square" : undefined} style={{ ...(opens ? { animationDelay: `${500 + i * 60}ms` } : {}), width: size, height: size, boxSizing: "border-box", borderRadius: 3, background: i < on ? INK.lamp : i < soon ? INK.haze : INK.seam, border: `2px solid ${i < on ? INK.ivory : i < soon ? INK.lamp : INK.dust}`, boxShadow: i < on ? `0 0 7px ${INK.lamp}` : undefined }} />)}</span>
             {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
