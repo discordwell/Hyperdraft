@@ -1048,7 +1048,7 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
-- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 14, and 26 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce. The sign shows what the color he has on the wheel does: a fist on red, energy on black.
+- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 20, and 20 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce. The sign shows what the color he has on the wheel does: a fist on red, energy on black.
 - **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
 - **Asks:** *The house book*, book or lips 4 (6 on Hard). Beat Orr. On the side: *The wheel*, lens or key 3 (4 on Hard), makes his next red a black. Once it has turned it is open again, for the red after that.
 - **Pays:** an elite's prize.

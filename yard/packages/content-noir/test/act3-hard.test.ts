@@ -49,7 +49,7 @@ describe("the man of a hard case of Act 3 on Hard", () => {
     expect([sees(let_).energy - sees(stopped).energy, red(let_) - red(stopped)]).toEqual([2, 14]);
     // And the rule says what a red costs from then on.
     const line = (x: GameState) => (sees(x).mech?.["case"] as { says: { line: string } }).says.line;
-    expect([line(let_), line(stopped)]).toEqual([expect.stringContaining("you pay 28, and 26 more"), expect.stringContaining("you pay 14, and 26 more")]);
+    expect([line(let_), line(stopped)]).toEqual([expect.stringContaining("you pay 34, and 20 more"), expect.stringContaining("you pay 20, and 20 more")]);
     // His own black is no dearer, and the red after it is.
     const later = (x: GameState) => { const black = end(game, x); return [of(black, "valentine_orr").intent?.action, of(end(game, black), "valentine_orr").intent?.action]; };
     expect([later(let_), later(stopped)]).toEqual([["comes_up_black", "comes_up_red_higher"], ["comes_up_black", "comes_up_red"]]);

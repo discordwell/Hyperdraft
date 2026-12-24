@@ -31,6 +31,7 @@ import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { UndoPress } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -454,7 +455,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           {asking ? question : status}
         </div>
       )}
-      <UndoButton m={m} reduced={reduced} />
+      <UndoPress layout={m.layout} reduced={reduced} />
       <div
         data-region="end-turn"
         data-waiting={pending ? "true" : undefined}
@@ -507,39 +508,5 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {pending && <EndTurnWaits />}
       </div>
     </>
-  );
-}
-
-/** Undo, its arrow over its name (the owner, 2026-12-22: "UNDO as a word"), at the clip's foot left of END TURN; what it takes back and its keys in its tooltip. */
-function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
-  const store = useStore();
-  const snap = useSnap();
-  const { layout } = props.m;
-  const w = words("undo");
-  const tip = useTip(snap.undoDepth > 0 ? w : { title: "Nothing to undo", line: w.line }, { reduced: props.reduced });
-  // A press on the phone (DESIGN 1.1 sizes).
-  const side = layout.phone === true ? 44 : Math.min(layout.endTurn.h, 60 * layout.u);
-  return (
-    <button
-      type="button"
-      {...tip}
-      className="enc-undo"
-      data-control="undo"
-      data-undo-depth={snap.undoDepth}
-      aria-label={snap.undoDepth > 0 ? `Undo ${snap.undoDepth}` : "Nothing to undo"}
-      aria-disabled={snap.undoDepth === 0 ? "true" : undefined}
-      onClick={() => {
-        if (snap.undoDepth > 0) store.undo();
-      }}
-      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--slip)" } as object) })}
-    >
-      <Sym name="undo" size={Math.max(12, side * 0.4)} />
-      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>
-        UNDO
-      </span>
-      <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
-        Z
-      </span>
-    </button>
   );
 }

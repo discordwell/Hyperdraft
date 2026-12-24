@@ -715,7 +715,7 @@ describe("T1 (the doubled pool): no status triggers set each other off in a ring
       habit("Hot Head", [onEnemy("bleeding", [{ op: "gainGrit", n: 1 }])]),
       habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("exposed", 1, allEnemies)] }]),
     ];
-    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Word Gets Around"]);
+    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Words Cut Deep"]);
     const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
     // Cool Head heard only for an enemy's Grit breaks the ring of four; Mean Streak and the planted Hot Head still close
     // their own, your Grit to Bleeding and back.
