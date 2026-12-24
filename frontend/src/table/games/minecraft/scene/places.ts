@@ -21,9 +21,7 @@ export interface Places {
   /** Where the painting of the empty land lies that stands there first. */
   painted: Box;
   square(who: Who, q: number): P3;
-  /** The `i`th of `n` of a side in a lane; the last stands nearest the middle. `joined`: their player is in the lane with them. */
-  mob(who: Who, lane: number, i: number, n: number, joined?: boolean): P3;
-  /** Where a mob's numbers stand: on a wide screen all in one line along the front of the lane, on a tall one at its own feet (null). */
+  /** Where a mob's numbers stand: on a wide screen all in one line along the front of the lane, on a tall one on its own legs (null). Where the mobs stand: crowd.ts. */
   line(lane: number): number | null;
   /** Where the ground ends and the foot of the page begins, with the hand in it. */
   foot: number;
@@ -31,12 +29,9 @@ export interface Places {
   floor: number;
   node(who: Who, lane: number): P3;
   home(who: Who): P3;
-  /**
-   * Where a player stands who mines a lane, or strikes down it, with so many mobs of theirs there. On a wide screen at the front of them, no
-   * nearer the middle than they must, for the other may stand there too; seen from behind at the outer edge, where nobody's face is, and
-   * so far below their numbers that a finger takes the one it is meant for.
-   */
-  out(who: Who, lane: number, mines: boolean, mobs?: number): P3;
+  /** Where a player stands who mines a lane, or has struck down it: at its outer edge, beside the ore, so that the mobs have the rest of it; seen from behind,
+   * with mobs before them, at the gate, so far below their numbers that a finger takes the one it is meant for. */
+  out(who: Who, lane: number, mobs?: number): P3;
   torch(lane: number): P3;
   /** Where the sun or the moon stands when `station` turns of its half day are gone, and how large it is. */
   sun(station: number): { x: number; y: number; r: number };
@@ -53,16 +48,10 @@ export interface Places {
 const side = (who: Who): 0 | 1 => (who === 'you' ? 0 : 1);
 
 const DESK = {
-  mobs: [[[38, 0.56]], [[28, 0.6], [43, 0.6]], [[26, 0.62], [35.5, 0.32], [45, 0.62]], [[23.5, 0.3], [31.5, 0.66], [39.5, 0.3], [47.5, 0.66]], [[20, 0.3], [27.5, 0.66], [35, 0.3], [42, 0.66]]],
   yaw: [52, -52],
   size: { you: 1.24, folk: 1, built: 1, tall: 1, node: 0.84 },
 };
 const PHONE = {
-  mobs: [
-    [[29, 0.5]], [[28, 0.25], [28, 0.76]], [[17, 0.5], [30, 0.24], [30, 0.77]], [[17, 0.26], [17, 0.75], [30, 0.25], [30, 0.75]],
-  ],
-  /** So many as they close up to when their player stands behind them. */
-  joined: [[[29, 0.5]], [[28, 0.25], [28, 0.76]], [[22, 0.36], [32, 0.25], [32, 0.75]], [[22, 0.26], [26, 0.75], [32, 0.25], [33, 0.75]]],
   yaw: [-42, -96],
   size: { you: 0.86, folk: 0.76, built: 0.7, tall: 0.74, node: 0.56 },
 };
@@ -122,18 +111,12 @@ export function placesOf(w: number, h: number): Places {
   return {
     w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
-    mob: (who, lane, i, n, joined = false) => {
-      const rows = phone && joined ? PHONE.joined : set.mobs;
-      const row = rows[Math.min(rows.length, Math.max(1, n)) - 1];
-      const [x, v] = row[Math.min(i, row.length - 1)];
-      return L.spot(lane, along(who, x), v);
-    },
     line: (lane) => (phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26))),
     foot,
     floor: phone ? h - 192 : h,
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
     home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
-    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, 10), 0.8)),
+    out: (who, lane, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, 9), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;

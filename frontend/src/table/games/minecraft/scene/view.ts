@@ -77,7 +77,8 @@ export function blowOf(card: McCard | undefined): Blow {
 
 /** Of so many in a lane each is a little smaller. */
 const sizeOf = (card: McCard, places: Places, crowd: number) => places.size.folk * (BIG[card.name] ?? 1) * (crowd > 3 ? 0.88 : 1);
-const upOf = (card: McCard, fig: Fig) => (card.keywords.includes('Flies') ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0);
+/** How far off the ground it stands. */
+export const upOf = (card: McCard, fig: Fig) => (card.keywords.includes('Flies') ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0);
 const BIG: Record<string, number> = { Ravager: 0.86, 'Panda Forager': 0.92, 'Ender Dragon': 0.86, 'Vorinclex, Voice of Hunger': 0.8, 'Sheoldred, the Whispering One': 0.86, Warden: 0.86, Enderman: 0.94, 'The Man from the Fog': 0.9, 'Cave Dweller': 0.94, 'Elder Guardian': 0.9 };
 const FLAT = new Set(['Bed', 'Farm Plot', 'Torch']);
 const TALL = new Set(['Village Watchtower']);
@@ -91,8 +92,7 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
   const lane = board.lanes[n];
   const ids = lane[who].mobs.filter((id) => known(board.cards[id]));
   const out = board[who].stands === lane.name;
-  const { mined } = lane[who];
-  const player = out ? places.out(who, n, mined, ids.length) : null;
+  const player = out ? places.out(who, n, ids.length) : null;
   const at = standIn(places, who, n, ids.map((id) => { const card = board.cards[id], fig = figOf(card); return { fig, size: sizeOf(card, places, ids.length), up: upOf({ ...card, tired: false }, fig) }; }), player);
   const mobs = ids.map((id, i) => ({ id, at: at[i] }));
   const feet = mobs.map(({ at }) => places.cam.project(at));

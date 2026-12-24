@@ -1,5 +1,5 @@
 /** Who hides whom: the figures drawn as squares into a small picture, each cell with its depth, by the scene's own models, poses and camera. For tests: no WebGL. */
-import { PLATE, shellOf } from './crowd';
+import { plateOn, shellOf } from './crowd';
 import { poseOf } from './folk.js';
 import type { Places } from './places';
 import type { Actor } from './view';
@@ -27,8 +27,8 @@ export function seenOf(actors: readonly Actor[], places: Places, fine = 2): Map<
     return mine;
   });
   if (places.phone) actors.forEach((a, i) => { // their numbers lie over whoever stands there, their own legs too
-    const [x0, y0] = cam.project(a.at);
-    for (let y = Math.max(0, Math.round((y0 + PLATE.top) / fine)); y < Math.min(h, (y0 + PLATE.top + PLATE.height) / fine); y++) for (let x = Math.max(0, Math.round((x0 + PLATE.left) / fine)); x < Math.min(w, (x0 + PLATE.left + PLATE.width) / fine); x++) if (whose[y * w + x] !== i) whose[y * w + x] = -2;
+    const { left, top, width, height } = plateOn(places, a.at, a.up);
+    for (let y = Math.max(0, Math.round(top / fine)); y < Math.min(h, (top + height) / fine); y++) for (let x = Math.max(0, Math.round(left / fine)); x < Math.min(w, (left + width) / fine); x++) if (whose[y * w + x] !== i) whose[y * w + x] = -2;
   });
   return new Map(actors.map((a, i) => {
     const xs = [...own[i]].map((at) => at % w), ys = [...own[i]].map((at) => Math.floor(at / w));
