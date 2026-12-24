@@ -282,7 +282,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
     setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   });
   return (
-    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column", /* Called up, it hides the page under its foot too. */ ...(props.looked === true ? { background: "var(--back)" } : {}) }}>
       <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
         <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
       </div>

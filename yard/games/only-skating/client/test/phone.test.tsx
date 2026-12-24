@@ -32,7 +32,7 @@ import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
-import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { END_W, INTENT_CHIP, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
@@ -114,8 +114,9 @@ describe("the fight's layout on a phone", () => {
       const box = phoneBox(w, h);
       for (const [place, foes] of [["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"]], ["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands"]]] as const) {
         const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
-        const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
-        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+        // One that `ends` before the corner or his head stands at its room's right; it may stand a row under his neighbour's.
+        const chips = l.foes.map(({ intent: { x, y, ends } }) => ({ x: ends === true ? x + INTENT_CHIP.half - PHONE.tap / 2 : x, y })).sort((a, b) => a.x - b.x);
+        for (let i = 1; i < chips.length; i++) if (Math.abs(chips[i]!.y - chips[i - 1]!.y) < INTENT_CHIP.drawn) expect(chips[i]!.x - chips[i - 1]!.x, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
       }
     });
 
