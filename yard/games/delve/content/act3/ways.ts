@@ -13,6 +13,13 @@ export type KingComes = {
   readonly says: string;
 };
 
+/**
+ * THE WAYS A NEW RUN DRAWS FROM. A way stands in this list from the day its fight plays. Until then only its own page
+ * opens it (`?variant=king-house`, `?variant=king-gold`).
+ */
+export const KINGS_DRAWN: readonly ["men", ...KingsWay[]] = ["men"];
+
+/** Every way there is, drawn or not. */
 export const KING_COMES: readonly KingComes[] = [
   { way: "men", fight: act3FightId(20), says: "He waits at the bottom behind his men, and each turn he takes the card that hurt most." },
   { way: "house", fight: act3FightId(308), says: "He waits at the bottom in a house that walks: each turn it steps on two of your blocks, and a wall that holds makes it fall over." },

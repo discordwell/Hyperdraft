@@ -6,6 +6,7 @@ import type { ActDef, BossDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadKind } f
 import { leadId } from "../../../../packages/core/src/index.ts";
 import { ACT3_CASES, ACT3_PARTS, ACT3_PLACE_NAME } from "./fights.ts";
 import { ACT3_ENEMIES } from "./foes.ts";
+import { KINGS_DRAWN, KING_COMES } from "./ways.ts";
 
 /** Days a lead stays open on Regular (acts.ts). */
 const LIFESPAN = 6;
@@ -43,7 +44,7 @@ const act: ActDef = {
   name: ACT3_PLACE_NAME,
   coldOpens: ACT3_PARTS.coldOpens,
   boss: bossAs(ACT3_PARTS.bosses[0]),
-  others: { bosses: ACT3_PARTS.bosses.slice(1).map(bossAs) },
+  others: { bosses: KING_COMES.slice(1).map((k) => ({ ...bossAs(k.fight), ...(KINGS_DRAWN.includes(k.way) ? {} : { undrawn: true }) })) },
   midpoint: mid.id,
   elites: elites.map((l) => l.id) as [LeadDef["id"], ...LeadDef["id"][]],
   pool: pool.map((l) => l.id),
