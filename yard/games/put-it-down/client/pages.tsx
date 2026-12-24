@@ -31,6 +31,7 @@ import { landingOf } from "../fight/landings.ts";
 import { Skateboard, Things } from "../fight/lid.tsx";
 import { BODY, LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
 import { Alive } from "./alive.tsx";
+import { Begins } from "./begins.tsx";
 import { figureOf, whole } from "./art.tsx";
 import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
@@ -108,6 +109,7 @@ export function MapPage(props: Props) {
       <Bar {...props} />
       {/* Under what the signs say: at the page's left foot the two stood on it with the piano before the first floor (12-24). */}
       <Undo style={{ position: "absolute", right: 10, bottom: 4, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
+      <Begins size={props.box.size} fresh={props.model.obs.chart.at === null} />
     </div>
   );
   return (
@@ -115,6 +117,7 @@ export function MapPage(props: Props) {
       <div style={{ position: "absolute", top: BAR_H, left: 0 }}>{house(h - BAR_H)}</div>
       <Bar {...props} />
       <Undo style={{ position: "absolute", right: 20, bottom: 20 }} />
+      <Begins size={props.box.size} fresh={props.model.obs.chart.at === null} />
     </div>
   );
 }
