@@ -41,6 +41,7 @@ const kingPage = (way: KingsWay): string => (way === "men" ? "king" : `king-${wa
 export const BOSS_PAGES: readonly BossPage[] = [
   ...KING_COMES.map(({ way, fight }): BossPage => ({ page: kingPage(way), act: 3, fight, foe: enemyId("delve_stowe"), place: "hall", hour: { gone: 0, round: "place", fight: act3FightId(20) }, title: "The King", line: "The last fight, on Hard. Pick a pack.", before: "The King's hall", decks: KING_DECKS })),
   { page: "boss-badger", act: 1, fight: ACT_ONE.badger, foe: enemyId("delve_badger"), place: "fell", hour: { gone: 1, round: "cave", deep: 6, fight: ACT_ONE.badger }, title: "The Badger", line: "The end of Act 1, on Hard. Pick a pack.", before: "his sett", decks: ACT_ONE_DECKS },
+  { page: "boss-adder", act: 1, fight: ACT_ONE.adder, foe: enemyId("delve_adder"), place: "fell", hour: { gone: 1, round: "cave", deep: 6, fight: ACT_ONE.adder }, title: "The Adder", line: "The end of Act 1, on Hard. Pick a pack.", before: "the hole in the mountain", decks: ACT_ONE_DECKS },
 ];
 
 export const startName = (b: BossPage, d: BossDeck): string => `${b.page}-${d.id}`;
