@@ -243,6 +243,20 @@ def _never_meant(g: D.Game, m: tuple) -> bool:
     return m[1] in m[3][:1] and not act.specs[0].good or act.label == "Crew" and g.obj[m[1]].tapped
 
 
+def _turning_up(game: DraftGame, moves: list[Action]) -> list[Action]:
+    """What is asked for on the table is chosen by one click where Undo can take it back: so each says beforehand whether
+    it shows the chooser a card they have not seen."""
+    g, me = game.g, game.g.ask.seat
+
+    def shows(a: Action) -> bool:
+        if not a.targets or a.placement or a.targets[0] not in (*g.bf, *SEATS):
+            return False
+        then = game.copied()
+        go_on(then, read(a.id))
+        return then.g.peeks[me] != g.peeks[me]
+    return [replace(a, chance=shows(a)) for a in moves]
+
+
 class HandPort(DraftPort):
     """The person's port: one decision at a time (module docstring)."""
 
@@ -264,7 +278,7 @@ class HandPort(DraftPort):
             return []
         words, kind = Words(g, g.ask.seat), g.ask.kind
         if kind in ("choice", "target", "mulligan"):
-            return apart(self.actions(game, D.moves(g)))
+            return _turning_up(game, apart(self.actions(game, D.moves(g))))
         moves: list[Action] = []
         if kind in ("main", "respond"):
             moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _never_meant(g, m)])

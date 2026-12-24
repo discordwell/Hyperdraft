@@ -51,6 +51,25 @@ def test_minecraft_never_ends_a_turn_in_which_a_monster_can_still_come(level, mo
     assert any("end this one" in s for s in said)
 
 
+@pytest.mark.parametrize("level, tries, least", [("regular", 4, 3), ("hard", 4, 1)])
+def test_scp_steals_a_monster_first_and_then_opens_a_lie(level, tries, least, monkeypatch):
+    """The door and the lesson told of lies, and the first match had none in 13 rounds (2026-12-24). It is said when one is opened, and not before."""
+    sat, sit, held = [], lesson_play.sit, []
+    monkeypatch.setattr(lesson_play, "sit", lambda *a: sat.append(sit(*a)) or sat[-1])
+    for n in range(tries):
+        said: list[str] = []
+        ended = lesson_play.play("scp", level, None, said.append, random.Random(n).choice)
+        steps = sat[-1].steps
+        rounds = {what: [steps[i - 1].board["turn"] for i, step in enumerate(steps) if any(b["what"] == what for b in step.beats)] for what in ("steal", "lie")}
+        told = [i for i, line in enumerate(said) if "That was a lie" in line]
+        opened = [i for i, line in enumerate(said) if ") Break in again" in line]
+        assert not told or rounds["lie"] and min(told) > max(opened), said
+        held.append(ended is None and rounds["steal"][0] == 1 and rounds["lie"][0] in (2, 3, 4))
+        if sum(held) >= least:
+            break
+    assert sum(held) >= least, (held, HELP.format(game="scp", why="the first break-in must steal, and a lie be opened in rounds 2 to 4"))
+
+
 def test_pokemon_says_what_is_so_to_one_who_plays_something_else():
     """It said "Take two, and they come straight to your Bench." over the choices of Electric Generator and Arven, and "so end your turn"
     while an attack could be made (2026-12-24). Whoever does not follow it is told nothing that is not so, at any of its steps."""
@@ -103,3 +122,38 @@ def test_nine_fires_ends_no_turn_in_which_something_is_left_to_do():
             others = [m for m in open_moves if m.kind != "end"]
             match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
     assert len(said) >= 10, said
+
+
+def test_yugioh_tells_only_what_is_so():
+    """Whoever goes their own way in it is told nothing that is not so, at any of its steps: no attack that loses, no "end your turn" over
+    a monster that could be summoned or a trap that could be laid."""
+    lesson, said = lesson_play.lesson_of("yugioh"), set()
+    for seed in range(8):
+        rng, match = random.Random(seed), lesson_play.sit("yugioh", "regular", None if seed < 2 else 100 + seed)
+        while not match.ended and len(match.steps) < 120:
+            lesson_play.wait(match)
+            open_moves, board = [m for m in match.legal() if not m.disabled_reason], match.board()
+            if match.ended or not open_moves:
+                break
+            cards, kinds = board["cards"], {m.kind for m in open_moves}
+            for at in range(len(lesson["steps"])):
+                told, fits = lesson_play.says(lesson, at, board, open_moves)
+                said.add(told)
+                if "so end your turn" in told:
+                    assert not kinds & {"summon", "play", "use", "flip"}
+                    assert not any(m.kind == "set" and cards[m.source]["kind"] == "trap" for m in open_moves)
+                if told == lesson["later"]:
+                    assert "end" in kinds
+                if "The way is free" in told:
+                    assert not any(board["foe"]["monsters"])
+                if "the weaker one is destroyed" in told:
+                    for m in fits:
+                        theirs = cards[m.targets[0]]
+                        assert theirs.get("hidden") or cards[m.source]["atk"] >= theirs["atk" if theirs["stands"] == "atk" else "def"]
+                if "Lay your trap" in told:
+                    assert all(cards[m.source]["kind"] == "trap" for m in fits)
+                if "a right guess" in told:
+                    assert all(m.source in board["foe"]["backs"] and cards[m.source]["hidden"] for m in fits)
+            others = [m for m in open_moves if m.kind != "end"]
+            match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
+    assert len(said) >= 9, said

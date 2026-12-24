@@ -6,7 +6,7 @@ import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import { introSeen, markIntro } from '../../memory';
 import type { Move, Step, Who } from '../../types';
-import { Asked, lone, modeName, pickWord, wordOf } from './Asked';
+import { Asked, modeName, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
 import { Choice, useChosen } from './chosen';
 import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './arrive';
@@ -182,12 +182,12 @@ function Once({ side }: { side: Side }) {
 
 /** The signs of the turn, and the buttons by the hand. While an attack or an Ability is chosen, the big one uses it. */
 function Foot({ side }: { side: Side }) {
-  const { make } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity);
+  const { make, again } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity), use = chosen ?? again;
   return (
     <div className="pk-end" onClickCapture={(e) => performance.now() - used.current < AGAIN_MS && e.stopPropagation() /* the second press of a double click, on what has come up in its place */}>
       <Once side={side} />
       <Controls>
-        {chosen && <button type="button" className="t-button t-end pk-use" data-move={chosen.id} onClick={() => { used.current = performance.now(); make(chosen); }}>{wordOf(chosen)}</button>}
+        {use && <button type="button" className="t-button t-end pk-use" data-move={use.id} onClick={() => { used.current = performance.now(); make(use); }}>{wordOf(use)}</button>}
       </Controls>
     </div>
   );
@@ -356,7 +356,6 @@ export default defineGame<PokemonBoard>({
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   lesson,
-  greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
       title: 'Give your Pokémon Energy',
@@ -388,7 +387,10 @@ export default defineGame<PokemonBoard>({
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
   endWord: (move) => (move.kind === 'stop' ? move.label : 'End turn'),
   modeName: (move, board) => modeName(move, board),
-  lone,
+  // What a Benched Pokémon or the Stadium does stands on it, and is read under the pointer.
+  again: (id, board) => board.you.bench.includes(id) || id === board.stadium,
+  // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it.
+  atOnce: (move, { ask }, touch) => !touch && !move.chance && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
   pickWord,
   cause: (over) => {

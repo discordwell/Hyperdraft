@@ -8,6 +8,16 @@ import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
 
+export interface DoorTopProps {
+  /** The strength played last. */
+  level: Level;
+  /** One was begun at this strength: it is remembered. */
+  onLevel: (level: Level) => void;
+  isNew: boolean;
+  /** Its button stands with the strengths up there (Ways.tsx). */
+  onLearn: () => void;
+}
+
 export type CardOf<B extends Board> = B['cards'][string];
 
 /** How large a card is being drawn. `unit` is a card in play; `large` is the one held up to be read. */
@@ -131,7 +141,7 @@ export interface GameModule<B extends Board = Board> {
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
-  DoorTop?: ComponentType<{ level: Level; onLevel: (level: Level) => void }>;
+  DoorTop?: ComponentType<DoorTopProps>;
   /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
@@ -201,8 +211,6 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
-  /** Its first words stand on its own table (`introSeen` says to whom, `markIntro` when they are read): the two pages open from the strip alone. */
-  greets?: boolean;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
@@ -213,8 +221,13 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
+  endSays?: (move: Move, board: B) => string | undefined;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
+   * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
+  atOnce?: (move: Move, board: B, touch: boolean) => boolean;
   /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
@@ -229,15 +242,19 @@ export interface GameModule<B extends Board = Board> {
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
-  /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
-   * press more does it, on a phone too. Default: as every way, which a finger points out first. */
-  lone?: (move: Move, board: B) => ReactNode | undefined;
-  /** A thing on the board whose one use is drawn on it, as a hero's power is: touched, it shows what it does, and touched again it does it.
-   * No menu with one line comes up; touched anywhere else, it is put back. */
-  again?: (id: string, board: B) => boolean;
+  /** A thing on the board whose one use is drawn on it, as a hero's power is: pressed, it shows what it does, and pressed again it does it.
+   * No menu with one line comes up; pressed anywhere else, it is put back. `touch`: it is a finger. `play.again` is that use while it is held. */
+  again?: (id: string, board: B, touch: boolean) => boolean;
   /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
    * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
   refusal?: (own: readonly Move[]) => string;
+  /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
+   * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
+  leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
+  elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
+  /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */
+  asksFor?: (board: B, was: B | undefined) => string | undefined;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 

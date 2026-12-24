@@ -130,6 +130,13 @@ it('who falls beside the fight, of what it sets off, is seen in the row', async 
   expect(document.querySelector('.mx-row [data-thing=hawk] .mx-skull')).not.toBeNull();
 });
 
+// The critic, 2026-12-24: Blood Artist lay beside the attacker, as large as it, without arrow or number. It was attacking, with 0.
+it('who attacks with 0 power has its arrow too', async () => {
+  const lanes = [{ attacker: 'artist', at: 'p1', blockers: [], dies: false, kills: [], through: 0 }], cards = { ...board().cards, artist: card('Blood Artist', { power: 0 }) };
+  await sit('draft', board({ stack: [], ask: null, foe: side('p2', { creatures: ['artist'] }), cards, combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 20, foe: 20, dies: [] }, could: [] } }), [PASS]);
+  expect(document.querySelector<HTMLElement>('.mx-lane .mx-through')?.dataset.say).toBe('It attacks, and does no damage to you.');
+});
+
 // The critic, 2026-12-24: a Copter played and crewed in one turn stood there bright, would not attack, and nothing said why.
 it('what came this turn wears the snail, a Vehicle too, and only yours in your own turn', async () => {
   const cards = { ...board().cards, hawk: card('Hawk', { power: 1, toughness: 1, sick: true }), copter: { ...card('Copter', { power: 3, toughness: 3, sick: true }), types: ['Artifact'] }, titan: card('Grave Titan', { power: 6, toughness: 6, sick: true }) };
@@ -184,6 +191,20 @@ describe('Magic', () => {
 it('Magic: whom more than enough damage has hit has 0 left, and not less', async () => {
   await sit('mtg', board({ stack: [], cards: { ...board().cards, seer: card('Faerie Seer', { power: 3, toughness: 2, base: [3, 2], damage: 3 }) } }));
   expect(document.querySelector('.ty-plate[data-of=seer] .ty-pt')!.textContent).toBe('3/0');
+});
+
+// The critic, 24 December 2026: "A dying creature gets tougher for 0.7 s: 1/2, then 1/4, then 1/0."
+it.each([
+  ['creature', card('Faerie Seer', { power: 1, toughness: 2 }), card('Faerie Seer', { power: 1, toughness: 2, damage: 4 }), '.ty-pt > b:last-of-type', '2'],
+  ['planeswalker', card('Faerie Seer', { types: ['Planeswalker'], loyalty: 3 } as Partial<Card>), card('Faerie Seer', { types: ['Planeswalker'], loyalty: 0 } as Partial<Card>), '.ty-loyalty', '3'],
+])('Magic: whom more than enough damage is on its way to has no more than it had: a %s', async (kind, seer, hit, css, stood) => {
+  const shows = (life: Card) => board({ active: 'you', ask: null, stack: [], you: side('p1', kind === 'creature' ? { creatures: ['seer'] } : { others: ['seer'] }), cards: { ...board().cards, seer: life } });
+  await sit('mtg', shows(seer), [], 'foe');
+  const seen = new Set<string>(), look = setInterval(() => { const said = document.querySelector(`.ty-plate[data-of=seer] ${css}`)?.textContent; if (said) seen.add(said); }, 10);
+  now = { ...now, last: 1, steps: [{ n: 1, by: 'foe', kind: 'resolve', label: 'Shock', source: 'gun', targets: ['seer'], placement: null, undoes: null, beats: [{ kind: 'blow', what: 'gun', to: ['seer'], at: null, by: 'foe', amount: 4, note: null, blows: [['gun', 'seer', 4]], falls: [] }], board: shows(hit) }] };
+  await waitFor(() => expect([...seen]).toContain('0'), { timeout: 6000 });
+  clearInterval(look);
+  expect([...seen]).toEqual([stood, '0']);
 });
 
 describe('the draft', () => {
@@ -252,6 +273,54 @@ describe('the draft', () => {
     expect(screen.getByLabelText('1 of 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'No more' })).toBeInTheDocument();
     await waitFor(() => expect([...seer().querySelectorAll('.t-then')].map((e) => e.textContent)).toEqual(['2', '2']));
+  });
+
+  // The critic, 24 December 2026: "One target only. I clicked it, thought it done and drew my attacker: nothing moved", and "a click on a creature after Crew asks for the creature again".
+  it.each([
+    ['one target', 'mouse', { prompt: 'Exile another creature' }, false, true],
+    ['who crews, for a finger too', 'touch', { prompt: 'Crew: tap a creature' }, false, true],
+    ['not for a finger, which has not yet seen what it does', 'touch', { prompt: 'Exile another creature' }, false, false],
+    ['not where a card is turned up, which Undo does not take back', 'mouse', { prompt: 'Sacrifice' }, true, false],
+    ['not where two are asked for', 'mouse', { prompt: 'Exile two creatures', most: 2 }, false, false],
+  ])('a click is the whole answer: %s', async (_, pointerType, asked, chance, done) => {
+    const sent: string[] = [], had = fetch;
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/move$/.test(String(url))) sent.push(JSON.parse(String(init!.body)).move);
+      return had(url, init);
+    });
+    const ask = { kind: 'choice', source: null, options: [], picked: [], least: 0, most: 1, ...asked };
+    await sit('draft', board({ active: 'you', stack: [], ask }), ['seer', 'gun'].map((t): Move => ({ ...PASS, id: `pick ${t}`, kind: 'choose', label: t, targets: [t], chance })));
+    await waitFor(() => expect(seer().dataset.can).toBe('spot'));
+    document.elementFromPoint = () => seer();
+    const at = { bubbles: true, cancelable: true, clientX: 20, clientY: 20, button: 0, pointerType, pointerId: 1 };
+    fireEvent(seer(), new PointerEvent('pointerdown', at));
+    fireEvent(window, new PointerEvent('pointerup', at));
+    if (done) await waitFor(() => expect(sent).toEqual(['pick seer']));
+    else expect(await screen.findByRole('button', { name: 'This one' })).toBeInTheDocument();
+    expect(sent).toHaveLength(done ? 1 : 0);
+  });
+
+  it('a Vehicle that is crewed stands there once: what was foreseen of it goes when it comes', async () => {
+    const crew = { ...PASS, id: 'crew', kind: 'act', label: 'Copter: Crew', source: 'gun', placement: 'use:0' }, sent: string[] = [], had = fetch;
+    const copter = (types: string[]) => ({ ...board().cards, gun: card('Copter', { types, power: 3, toughness: 3 }) }), laid = board({ active: 'you', stack: [], ask: null, you: side('p1', { creatures: ['seer'], others: ['gun'] }), foe: side('p2'), cards: copter(['Artifact']) });
+    ahead = { ...laid, you: side('p1', { creatures: ['seer', 'gun'] }), cards: copter(['Artifact', 'Creature']) };
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/move$/.test(String(url))) {
+        sent.push(JSON.parse(String(init!.body)).move);
+        now = { ...page('draft', ahead, []), turn: 'foe', last: 1 };
+        now.steps = [{ ...now.steps[0], n: 1, by: 'you', kind: 'act', source: 'gun', label: 'Copter: Crew' }];
+      }
+      return had(url, init);
+    });
+    await sit('draft', laid, [crew]);
+    const stands = () => [...document.querySelectorAll<HTMLElement>('.mx-row [data-thing=gun]')].map((e) => 'ghost' in e.dataset).sort(), enter = () => fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    document.querySelector<HTMLElement>('[data-thing=gun]')!.focus();
+    enter();
+    await waitFor(() => expect(stands()).toEqual([false, true]), { timeout: 4000 });
+    enter();
+    await waitFor(() => expect(sent).toEqual(['crew']), { timeout: 4000 });
+    await waitFor(() => expect(document.querySelector('.mx-row [data-thing=gun][data-kind=creature], .mx-row .mx-unit[data-thing=gun]:not([data-ghost])')).not.toBeNull(), { timeout: 4000 });
+    expect(stands()).toEqual([false]);
   });
 
   it('tells a newcomer on the cloth what the pages say, asks for the first hand at its side, and does not tell it twice', async () => {

@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
 import { imageOf } from './art';
+import { lastBlow } from './last';
 import { Fitted } from './signs';
 import { Air } from './Sky';
 import type { FinanceBoard } from './types';
@@ -51,16 +52,16 @@ function Letters({ text, colour }: { text: string; colour: Colour }) {
   );
 }
 
-export function Ending({ won, words, cause, told, did, record, again, decks, back }: EndingProps<FinanceBoard>) {
-  const draw = did?.card.draw;
+export function Ending({ won, words, cause, told, did, table, record, again, decks, back }: EndingProps<FinanceBoard>) {
+  const last = table.page?.watch ? null : lastBlow(table.steps, won), its = last ? last.card : did?.card, says = last?.says ?? told;
   return (
     <div className="fi-last" data-mood={won === null ? 'none' : won ? 'won' : 'lost'}>
       <Letters text={words} colour={colourOf(won)} />
       {won === false && <div className="fi-last-rain" aria-hidden><Air rate={2} /></div>}
       <div className="fi-last-ledge">
         <div className="fi-last-why">
-          {draw && <span className="fi-last-did"><Fitted name={draw} debt={did!.card.debt ?? 0} /></span>}
-          <div><p>{cause}</p>{told && <p>{told}</p>}</div>
+          {its?.draw && <span className="fi-last-did"><Fitted name={its.draw} debt={its.debt ?? 0} /></span>}
+          <div><p>{cause}</p>{says && <p>{says}</p>}</div>
         </div>
         {again}
         <div className="fi-last-ways"><span>{decks}{back}</span>{record}</div>

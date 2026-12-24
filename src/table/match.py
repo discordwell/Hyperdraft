@@ -715,14 +715,20 @@ def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
     return zones
 
 
-def agreed(boards: list[Any]) -> Any:
-    """What several boards have in common; ``UNSURE`` where they differ."""
+def agreed(boards: list[Any], cards: Optional[set[str]] = None) -> Any:
+    """What several boards have in common; ``UNSURE`` where they differ. ``cards``: the ids of all that lie on them."""
     first = boards[0]
     if all(b == first for b in boards[1:]):
         return first
+    if cards is None:
+        cards = {cid for b in boards if isinstance(b, dict) for cid in b.get("cards") or ()}
     if all(isinstance(b, dict) for b in boards):
         keys = [k for k in first if all(k in b for b in boards)]
-        return {k: agreed([b[k] for b in boards]) for k in keys}
-    if all(isinstance(b, list) for b in boards) and len({len(b) for b in boards}) == 1:
-        return [agreed([b[i] for b in boards]) for i in range(len(first))]
+        return {k: agreed([b[k] for b in boards], cards) for k in keys}
+    if all(isinstance(b, list) for b in boards):
+        if len({len(b) for b in boards}) == 1:
+            return [agreed([b[i] for b in boards], cards) for i in range(len(first))]
+        if all(isinstance(x, str) and x in cards for b in boards for x in b):  # a zone: a card that is there in every deal surely stays
+            stay = [x for x in first if all(x in b for b in boards)]
+            return stay + [dict(UNSURE) for _ in range(max(map(len, boards)) - len(stay))]
     return dict(UNSURE)

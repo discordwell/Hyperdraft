@@ -17,6 +17,7 @@ export function lifeSays(board: MagicBoard, who: Who, then: { least: number; mos
 export function throughSays(board: MagicBoard, lane: Lane, by: Who, open = lane.open): string {
   const much = lane.most ? `${lane.through} to ${lane.most}` : `${lane.through}`, at = lane.at !== board.you.id && lane.at !== board.foe.id ? board.cards[lane.at]?.name : undefined;
   const to = at ?? (by === 'you' ? 'them' : 'you');
+  if (!(lane.most ?? lane.through)) return `It attacks, and does no damage to ${to}.`;
   return `${much} damage gets through to ${to} here${lane.blockers.length ? ', past who blocks' : open ? ', if nobody blocks' : ''}.`;
 }
 

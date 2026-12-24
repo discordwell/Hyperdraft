@@ -191,6 +191,10 @@ export function refusedAt(moves: readonly Move[], hold: Hold, spot: Spot): strin
   return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 
+/** The spots it is refused at so, each with the move that says why. */
+export const refusedSpots = (moves: readonly Move[], { source, picked }: Hold): ReadonlyMap<Spot, readonly Move[]> => new Map(
+  picked.length ? [] : moves.filter((m) => !can(m) && m.source === source && spotsOf(m).length === 1).map((m): [Spot, Move[]] => [spotsOf(m)[0], [m]]));
+
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */
 export function bare(moves: readonly Move[]): Move[] {
   return moves.filter((m) => m.source === null && spotsOf(m).length === 0);

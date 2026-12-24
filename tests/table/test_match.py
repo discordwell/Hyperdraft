@@ -259,6 +259,9 @@ def test_a_drawing_that_breaks_at_the_end_does_not_take_the_win_back(monkeypatch
 
 def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
+    # Every card of the hand had a question mark on it while an Ability was held that may bring one more (2026-12-24).
+    hand = [{"hand": hand, "words": words, "cards": {"a": {}, "b": {}, "c": {}}} for hand, words in ((["a", "b"], ["x"]), (["a", "b", "c"], ["x", "y"]))]
+    assert agreed(hand) == {"hand": ["a", "b", {"unsure": True}], "words": {"unsure": True}, "cards": hand[0]["cards"]}
 
 
 def test_in_a_watched_match_the_clock_begins_again_when_the_other_side_is_to_move():

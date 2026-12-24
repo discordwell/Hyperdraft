@@ -197,7 +197,7 @@ export function Inspect() {
     const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = under ? room.top : Math.max(room.top, foot - it.offsetHeight);
     Object.assign(it.style, { left: `${left}px`, top: `${top}px` });
     it.dataset.side = under ? 'below' : 'above';
-    if (!touch) for (const [side, much] of [['top', slot.top - top], ['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
+    if (!touch) for (const [side, much] of [['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
     const face = it.querySelector<HTMLElement>('.t-read-face');
     if (!face) return null;
     return new DOMRect(left + face.offsetLeft, top + face.offsetTop, face.offsetWidth, face.offsetHeight);
@@ -221,7 +221,7 @@ export function Inspect() {
     return () => {
       delete at.dataset.read;
       if (!own) return;
-      for (const side of ['top', 'left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
+      for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;
       const big = own.width / to.width, { x, y } = awayBy(at, own.left + own.width / 2 - to.left - to.width / 2, own.top + own.height / 2 - to.top - to.height / 2, big);
