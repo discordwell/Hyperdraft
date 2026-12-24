@@ -1,6 +1,8 @@
 // The last page in the new look. Lost: it is the fight's own black, and she goes on in it as she drifted off, still, her arms loose, what she carried drifting out of her; far off hangs the city she did not reach (asked for so, 2026-12-23).
 // Won: the same page the other way round. She has come in among the lights and lies in them, holding up what she has; her containers are set down, the way is whole, and who was aboard is there (asked for so, 2026-12-23).
 // What there is to know stands at what it is about: the days at the end of the way she came, the containers where they drift, the lights under the city. Nothing waits for anything on it.
+import { Craft } from '../client/craft.tsx';
+import { GROUPS } from '../content/groups.ts';
 import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -71,8 +73,8 @@ function piled(many: number, box: DesignBox): readonly Berth[] {
 
 type Made = Observation['road'][number];
 function Passed({ stop, x, y, size, wait }: { readonly stop: Made; readonly x: number; readonly y: number; readonly size: number; readonly wait: number }) {
-  const { kind, group, act } = stop, tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group) });
-  return <span {...tip} className="lk-passed" style={{ left: x - size / 2, top: y - size / 2, '--wait': wait } as CSSProperties}><Node kind={kind} size={size} whose={(kind === 'boss' || kind === 'hard') && group !== null ? met(group) : undefined} /></span>;
+  const { kind, group, act } = stop, lead = GROUPS[group ?? '']?.foes[0], tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group) });
+  return <span {...tip} className="lk-passed" style={{ left: x - size / 2, top: y - size / 2, '--wait': wait } as CSSProperties}>{/* whoever ended an act is seen as on its chart */ kind === 'boss' && lead !== undefined ? <span style={{ display: 'block', width: 0, margin: `${-0.34 * size}px 0 0 ${-0.7 * size}px` }}><Craft own id={lead} w={size * 2.4} /></span> : <Node kind={kind} size={size} whose={(kind === 'boss' || kind === 'hard') && group !== null ? met(group) : undefined} />}</span>;
 }
 /** The way she came, as a way on the chart is, every stop of it; what was left of it to the city; and from its end up to her what says on the chart where she lies. */
 function Road({ obs, box, won }: { readonly obs: Observation; readonly box: DesignBox; readonly won: boolean }) {

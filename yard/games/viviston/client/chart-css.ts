@@ -52,6 +52,7 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-been { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(42 22 32 / .5); background: #e4ded4; }
 .pl-stop[data-here="true"] .pl-been { width: 20px; height: 20px; border: 3px solid var(--wine); background: var(--chalk); box-shadow: 0 0 0 3px rgb(248 244 236 / .6); }
 .pl-tag { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 1px 11px 4px; white-space: nowrap; background: linear-gradient(172deg, var(--chalk), var(--cream)); border-radius: 9px 12px 8px 13px / 11px 8px 12px 9px; box-shadow: 0 3px 9px var(--shade); pointer-events: none; text-align: center; font-size: max(var(--least), 15px); } .pl-tag b { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-right: 9px; } .pl-n { display: inline-flex; align-items: center; gap: 4px; font: 700 18px/1 var(--font-display); vertical-align: -1px; }
+.pl-ends { position: absolute; z-index: 1; transform: translate(-50%, -50%); white-space: nowrap; font-family: var(--font-display); line-height: 1; color: #fbefe3; text-shadow: 0 0 3px #0d0310, 0 0 7px #0d0310, 0 0 12px #0d0310; pointer-events: none; }
 .pl-tag[data-beside="1"] { transform: translate(0, -50%); } .pl-tag[data-beside="-1"] { transform: translate(-100%, -50%); }
 
 /* Where little blood is left: a press of its own, over Undo. */
