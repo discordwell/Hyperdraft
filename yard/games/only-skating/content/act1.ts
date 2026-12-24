@@ -33,7 +33,7 @@ import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe, likeOf, looksLike } from "./keys.ts";
 import { levelled } from "./level.ts";
 
 // ---- a foe's acts and role ----------------------------------------------------------------------------------------------
@@ -341,7 +341,7 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
  * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where it has
  * a row in the table (mechanics/line/spots.ts), bare floor in a new player's first fight, the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
  */
-export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KINDS[key]): CaseLine {
+export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KINDS[key] ?? SPOT_KINDS[likeOf(key)]): CaseLine {
   const f = FIGHTS[key];
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
@@ -401,17 +401,16 @@ export function lineOf(l: StoryLine, room: readonly FoeKey[]): Line {
   if (l.by === "player") return { who: HERO, says: l.text };
   const voices = VOICES[l.by];
   if (voices === undefined) throw new Error(`content: no foe speaks for the story's ${l.by}`);
-  const speaker = voices.find((k) => room.includes(k)) ?? voices[0]!;
+  const speaker = voices.find((k) => room.includes(k)) ?? room.find((k) => voices.includes(looksLike(k) as FoeKey)) ?? voices[0]!;
   const cast = castOf(l.by);
   return { who: { by: "enemy", enemy: foe(speaker), ...(cast === null ? {} : { cast }) }, says: l.text };
 }
 
 // ---- a fight -------------------------------------------------------------------------------------------------------------
 
-/** The story's scene a fight plays: its own key's, or for a boss its act's boss scene (the Last Park's is `a4-boss`). */
+/** The story's scene a fight plays: its own key's, or the boss's it is another way of (the Last Park's is the last act's one boss scene). Never another boss's. */
 export function sceneOf(key: string): Scene {
-  const f = FIGHTS[key];
-  const s = story.scenes.find((x) => x.key === key) ?? (f?.tier === "boss" ? story.scenes.find((x) => x.act === f.act && x.slot === "boss") : undefined);
+  const s = story.scenes.find((x) => x.key === likeOf(key)) ?? (FIGHTS[key]?.act === 4 ? story.scenes.find((x) => x.act === 4 && x.slot === "boss") : undefined);
   if (s === undefined) throw new Error(`content: the bible has no scene ${key}`);
   return s;
 }
@@ -435,7 +434,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   if (f === undefined) throw new Error(`content: no fight ${key}`);
   const s = sceneOf(key);
   const id = fight(key);
-  const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
+  const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(f.way?.opens === undefined ? s.opening : { ...s.opening, text: f.way.opens }, room);
   const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
@@ -490,8 +489,8 @@ const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<
 
 /**
  * An act's fights, foes, leads and act. The run travels the act on its map (content/map.ts), which reads none of its
- * leads, but core's act still names a board's parts: the act's first fights are its cold opens, its boss is the act's
- * boss, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
+ * leads, but core's act still names a board's parts: the act's first fights are its cold opens, its bosses those a run is
+ * dealt one of, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
 export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}, orders: Orders = {}): ActPack {
@@ -500,7 +499,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
   if (missing.length > 0 || stray.length > 0) throw new Error(`content/act${act}.ts: rooms missing for ${missing.join(", ") || "none"}; rooms of no fight of the act: ${stray.join(", ") || "none"}`);
   const opens = keys.filter((k) => FIGHTS[k]!.first);
-  const boss = keys.find((k) => FIGHTS[k]!.tier === "boss");
+  const [boss, ...others] = keys.filter((k) => FIGHTS[k]!.tier === "boss");
   const hard = keys.filter((k) => FIGHTS[k]!.tier === "elite");
   const newcomer = keys.find((k) => FIGHTS[k]!.newcomer === true);
   const pool = keys.filter((k) => !FIGHTS[k]!.first && FIGHTS[k]!.tier === "normal" && k !== midpoint && k !== newcomer);
@@ -512,14 +511,15 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
     coldOpens: opens.map((k) => fight(k)) as unknown as NonEmpty<CaseId>,
     ...(newcomer === undefined ? {} : { firstRun: fight(newcomer) }),
     boss: { variants: [], fallback: fight(boss) },
+    ...(others.length === 0 ? {} : { others: { bosses: others.map((k) => ({ variants: [], fallback: fight(k) })) } }),
     midpoint: leadOf(midpoint),
     elites: hard.map(leadOf) as unknown as NonEmpty<ReturnType<typeof leadOf>>,
     pool: pool.map(leadOf),
     street: [leadOf(opens[0]!)],
   };
-  // Each act's boss takes a card of her choice out of the deck as it closes, beside the one boss part of three and the
+  // Every boss takes a card of her choice out of the deck as it closes, beside the one boss part of three and the
   // card core pays. The Last Park's wins the run and pays nothing.
-  const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
+  const pays = (k: string): CaseDef["onClose"] => (FIGHTS[k]!.tier === "boss" ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
   return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }

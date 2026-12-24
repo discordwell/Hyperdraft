@@ -20,6 +20,7 @@
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
+import { looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
@@ -78,7 +79,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
   const id = figureId(key);
-  return id === null ? null : (SAME_FIGURE[id] ?? id);
+  return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 
 /** The poses the art run rendered a figure in, idle first (its `char.<id>.<pose>` finals). */
@@ -211,7 +212,7 @@ export const stage: StageTable = {
 /** Each foe, fight and card by its art key (shape.tsx `Look`). */
 export const look: Look = {
   // Every foe is drawn as itself (the art table draws the figure it is: `finalIdOf`).
-  figureArt: (enemy) => ART.foe(enemy),
+  figureArt: (enemy) => ART.foe(looksLike(enemy)),
   // A fight stands in its place (shape.tsx `placeOfFight`), drawn by the place's plate; the Theatre's world by its key.
   backdrop: (caseId, act) => ART.plate(act, caseId),
   cardArt: (card) => (FINALS[`card.${card}`] === undefined ? null : ART.card(card)),
