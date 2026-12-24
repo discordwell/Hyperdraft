@@ -16,7 +16,9 @@ export type Bites = { readonly lands: readonly number[]; readonly far: number; r
 /** Its blows that land at `lands`, from where it stands to her at `her`, both on the same ground: how far its head goes for them, in cells of its own. */
 export function bitesOf(lands: readonly number[], { art, x, y, height }: Body, her: { readonly x: number; readonly y: number; readonly tall: number }, unit: number): Bites {
   const k = Math.max(1, Math.round(height / unit)) / tallOf(art), foot = corner(art, k), cell = k * unit;
-  return { lands, far: (x + foot.x * unit - her.x - BITTEN.in * her.tall) / cell + HEAD[0] - SNOUT, up: (her.tall * BITTEN.up + y - foot.up * unit - her.y) / cell - HEAD[1] };
+  const far = (x + foot.x * unit - her.x - BITTEN.in * her.tall) / cell + HEAD[0] - SNOUT;
+  // What goes to the left on the lattice goes up in the picture, a cell for every four (voxels.ts `standing`).
+  return { lands, far, up: (her.tall * BITTEN.up + y - foot.up * unit - her.y) / cell - HEAD[1] + (HEAD[0] - far) / 4 };
 }
 
 /** How much of the way out to her its head is by now: all of it as each blow lands. */
