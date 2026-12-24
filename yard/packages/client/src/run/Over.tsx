@@ -81,7 +81,8 @@ function Unheard(props: { readonly called: boolean }) {
   const table = dealTable(store.pageGame);
   if (table === undefined) return null;
   const { called } = props;
-  const all = table.wall(table.opened(profile)).flatMap((m) => {
+  const wall = table.wall(table.opened(profile));
+  const all = wall.flatMap((m) => {
     const face = witnessOf(m.deal.tuning)?.face;
     const who = face === undefined ? null : standsBy(content, face.slice("bust/".length));
     return who === null ? [] : [{ id: m.deal.id, file: who.file, seen: called && m.seen }];
@@ -95,7 +96,7 @@ function Unheard(props: { readonly called: boolean }) {
       </span>
       {!called && (
         <span className="serif end-on" data-words="rules">
-          Win, and these {said(all.length)} each tell it another way.
+          Win, and these {said(wall.length)} each tell it another way.
         </span>
       )}
     </>
