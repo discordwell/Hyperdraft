@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, LOSS, STANDS, acceptsOf, lossBox, lossGoing, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, LOSS, STANDS, lossBox, lossGoing, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -316,13 +316,6 @@ describe("the effects layer", () => {
     expect(page.asked).toContain(`[data-region=in-play] [data-card-uid="${temper}"]`);
     clock.advance(1000);
     expect(fx.active()).toEqual([]);
-  });
-
-  it("reads which symbols a step takes from its words, and keeps a symbol a later step needs", () => {
-    expect([...acceptsOf("Defeat the Ragpicker, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
-    // Step 2 takes lens or book; step 3 takes book only: step 2 gets the lens.
-    expect(pickTokens(["book", "lens"], 1, new Set(["lens", "book"]), new Set(["book"]))).toEqual([1]);
-    expect(pickTokens(["lips", "wild"], 1, new Set(["lens"]), new Set())).toEqual([1]);
   });
 
   // Regression (2026-12-24, somebody who played an evening on a busy machine): a frame drawn a second after a "10" had gone showed it

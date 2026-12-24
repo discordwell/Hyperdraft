@@ -25,9 +25,9 @@ export type FxRequest =
   /** A spent card, its symbols gone, leaves the clip for the discard pile. */
   | { readonly fx: "spentLeaves"; readonly uid: CardUid }
   /** Wilds the spend is given (rules 26 and 29): a stamp in the clip, and wild tokens join the pool. */
-  | { readonly fx: "wilds"; readonly label: string; readonly n: number }
-  /** Tokens leave the pool for a step's rings. */
-  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
+  | { readonly fx: "wilds"; readonly label: string; readonly n: number; /** Out of whom you pinned it on, as he falls. */ readonly from?: EnemyUid }
+  /** Tokens leave the pool for a step's rings: these, as the rules laid them there. */
+  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number; readonly symbols: readonly CardSymbol[] }
   /** What the case could not take drops off and crumbles. */
   | { readonly fx: "lost"; readonly n: number }
   /**
@@ -102,10 +102,14 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
-  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
+  pinned: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: "PINNED ON HIM", dir: "up" }),
+  sleepsOn: null,
+  countsTwice: () => ({ fx: "pop", target: "[data-region=clip]", text: "COUNTS TWICE", dir: "up" }),
+  pinPaid: (e) => ({ fx: "wilds", label: `+${e.n} WILD`, n: e.n, from: e.enemy }),
+  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
-  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
+  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after, symbols: [...(e.symbols ?? []), ...Array.from({ length: e.wilds ?? 0 }, () => "wild" as const)] }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   held: (e) => ({ fx: "held", added: e.added }),

@@ -2,19 +2,19 @@
 // tooltip's line, a reason. A line of the story is no such sentence and is drawn as it is: its "door" is a door.
 //
 // The owner, 2026-12-18: "mechanics should be keyworded and if I hover over them it pulls up a popout and if I click on
-// the keyword it opens up the wiki page for that mechanic." Tip.tsx says how each press answers: on a card or in a
-// control a word takes none, and its card's or control's explanation, held, has the word to go in to.
+// the keyword it opens up the wiki page for that mechanic." Since 2026-12-24 a click holds the popout and a press on the
+// popout opens the page. Tip.tsx says how each press answers: on a card or in a control a word takes none, and its card's
+// or control's explanation, held, has the word to go in to.
 
 import type { ReactNode } from "react";
 import type { CompiledTerm } from "../../../../wiki/src/registry.ts";
-import { openWiki } from "../wiki/store.ts";
 import { termPage, termsIn, useTerms } from "../wiki/terms.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { Sym } from "./Sym.tsx";
 import { useTip } from "./Tip.tsx";
 
-/** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`, the wiki's own pages), or marked alone (`mark`). */
-export type TermWay = "tip" | "link" | "mark";
+/** How a term in a sentence answers: with its popout, which leads to its page (`tip`), or marked alone (`mark`). */
+export type TermWay = "tip" | "mark";
 
 /** A term's own explanation: its name, what it means in a sentence, and its page. */
 export const termWords = (t: CompiledTerm) => ({ title: t.name, line: t.short, page: termPage(t.id) });
@@ -53,14 +53,7 @@ export function TipTerm(props: { readonly text: string; readonly term: CompiledT
 }
 
 function TermWord(props: { readonly text: string; readonly term: CompiledTerm; readonly way: TermWay }) {
-  const page = termPage(props.term.id);
   if (props.way === "tip") return <TipTerm text={props.text} term={props.term} />;
-  if (props.way === "link")
-    return (
-      <button type="button" className="kw kw-link" data-term={props.term.id} data-wiki-link={page} onClick={() => openWiki(page)}>
-        {props.text}
-      </button>
-    );
   return (
     <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
       <Pictured term={props.term} text={props.text} />

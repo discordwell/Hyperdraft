@@ -2,7 +2,7 @@
 // the starting cards before anything else, the act the run stands in before another, and every final in the end.
 
 import { describe, expect, it, vi } from "vitest";
-import { awaited, forgetComing } from "../../../../packages/shell/src/art/coming.ts";
+import { awaited, forgetComing, toCome } from "../../../../packages/shell/src/art/coming.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
@@ -74,7 +74,10 @@ describe("the pictures that come next", () => {
     const left = fetchNow(files);
     expect(img.src).toBe(files[0]);
     expect(awaited()).toEqual(files);
+    // The title stands until the first is here, and no longer.
+    expect(toCome()).toEqual(files.slice(0, 1));
     img.onload();
+    expect(toCome()).toEqual([]);
     expect(img.src).toBe(files[1]);
     // One that does not come holds up none of the others: its page asks for it again.
     img.onerror();

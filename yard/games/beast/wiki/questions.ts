@@ -22,13 +22,18 @@ import { bossesOf } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
+import { ACT_ONE_THINGS } from "../content/act1/things.ts";
+import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { THINGS } from "../content/things.ts";
+import { unitOf } from "../content/units.ts";
+import { EACH } from "../mechanics/cage/foes/captain.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { DREAD_TROPHY } from "../mechanics/cage/ops/dread.ts";
 import { GIVEAWAY_TROPHIES } from "../mechanics/cage/ops/giveaway.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
+import { OUT_MOST } from "../mechanics/cage/rules.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { acts, actsNamed, bagFree, betterBlock, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, face, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, listedAnd, loud, manyHits, more, numberWord, ownMarkup, readMakes, removal, restHeals, saying, share, trophyPrices, trophySays } from "./pack.ts";
@@ -61,8 +66,11 @@ const HAD = 7;
 const LAMP = { push: trophySays("seekers_lamp", /pushes (\d+) more/), fright: trophySays("seekers_lamp", /frighten (\d+) more/) };
 /** What two Deluxe Cages make of a card's bars, in percent. */
 const TWO_CAGES = 100 + 2 * cardSays("deluxe_cage", "barsUp");
-/** The words that take his Hype as they count it. */
-export const SPENDS = ["reveal", "cooldown", "premiere"] as const;
+/** The words that take all his Hype as they count it. */
+export const SPENDS = ["cooldown", "premiere"] as const;
+/** The push of the Fox Captain, and the forces of a Fox and of a Red Right Hand. */
+const CAPTAIN = ACT_ONE_THINGS.captain.push;
+const FOX = unitOf("beast_hands")!, RED = unitOf("beast_a2_security")!;
 /** What the Grey Man's sign shows after two of his moves. */
 const COUNT = 2 * THINGS.grey.counts!;
 /** How many bosses each act but the last may end on, one a run. */
@@ -153,6 +161,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:cage": [
+    {
+      id: "full-but-outside",
+      q: "It has enough Fright, why won't it run in?",
+      a: "A Fox Shield holds whoever stands right behind him until he runs in himself. A Maz Hatter waits while two are in the cage, and D-9341 waits for your next turn's first card. Whoever waits outside still makes his moves.",
+      also: ["Its bar is full but it stays outside", "I scared it enough and it's not in the cage", "Why is it waiting?", "Its Fright is full and it still hits me", "Why won't it run in when its Fright is full?"],
+    },
+    {
+      id: "cage-holds",
+      q: "How many things fit in the cage?",
+      a: "There is no limit. All that run in press on the same bars, and one door shuts on them. A thing that won't go in beside others says so on the sign under it.",
+      also: ["Can two things be in the cage at once?", "Is there room for more than one thing in the cage?", "Can I shut everything in at once?"],
+    },
     {
       id: "cage-by-turn-end",
       q: "Can I leave a thing in the cage until next turn?",
@@ -286,7 +306,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hollow fist over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
+      a: "The thing is winding up, and the number beside the hollow fist is what it hits for next turn. It hits nobody this turn, unless a full fist stands beside the hollow one. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -326,7 +346,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-use",
       q: "What does Hype do?",
-      a: `Hype makes some cards stronger. ${cardName("unboxing")} frightens a thing ${cardSays("unboxing", "scareByHype")} more for each Hype you have. ${cardName("big_reveal")} spends all your Hype to frighten every loose thing ${cardSays("big_reveal", "reveal")} for each. Hype does nothing without a card or a trophy that uses it.`,
+      a: `Hype makes some cards stronger. ${cardName("unboxing")} frightens a thing ${cardSays("unboxing", "scareByHype")} more for each Hype you have. ${cardName("cool_down")} spends all of it for Block, and ${cardName("big_reveal")} lets you pick cards from your draw pile for ${cardSays("big_reveal", "pickDraw")} Hype each. Hype does nothing without a card or a trophy that uses it.`,
       also: ["What is Hype for?", "How do I use Hype?"],
     },
     {
@@ -338,7 +358,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-spent",
       q: "Do I lose my Hype when a card uses it?",
-      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend it spend half.`,
+      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it, and ${cardName("big_reveal")} ${cardSays("big_reveal", "pickDraw")} for each card you take. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend all of it spend half.`,
       also: [`Does ${cardName("crowd_barrier")} spend my Hype?`, `Does ${cardName("unboxing")} use up the Hype?`, "Why is my Hype gone?"],
     },
     {
@@ -420,6 +440,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:read": [
     {
+      id: "plus-on-a-card",
+      q: "What does the + behind a card's name mean?",
+      a: `The card is made better, for the whole run: ${cardName("surprise")} frightens a thing ${face("surprise")}, and ${cardName("surprise")}+ ${face("surprise", "scare", "upgraded")}.`,
+      also: ["What does the + on a card mean?", "What does the plus on a card mean?", `What is a ${cardName("surprise")}+?`],
+    },
+    {
       id: "upgrade",
       q: "How do I make a card better?",
       a: `Go to a Rest stop, the bed on the map, and choose Read in place of rest. You pick as many as ${readMakes} cards, and each stays better for the whole run. Right-click a card, or hold it, to see it made better.`,
@@ -436,7 +462,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tray-press-twice",
       q: "Why didn't I get what I clicked in the Shop?",
-      a: "The first press only takes the tray up, so you can look at it. Press it again, and both things on it are yours.",
+      a: "A press only takes the tray up, so you can look at it. Then BUY, where its price was, gets you both things on it.",
       also: ["How do I buy a tray?", "Can I look at a tray without buying it?", "I clicked two trays and have nothing"],
     },
     {
@@ -459,6 +485,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:map": [
+    {
+      id: "same-run",
+      q: "Can I play the same run again?",
+      a: "No. Every new run has another map, other fights and other cards to choose from.",
+      also: ["Is there a daily run?", "Can I type in a seed?", "Is there a seed?", "Is the map the same every run?", "Are the fights the same every time?"],
+    },
     {
       id: "run-saved",
       q: "Is my run saved if I close the game?",
@@ -493,6 +525,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:trophy": [
     {
+      id: "trophies-kept",
+      q: "How many trophies can I carry?",
+      a: "There is no limit. Every trophy you take is one more, and you never give one up for another.",
+      also: ["Is there a limit to my trophies?", "Can I have too many trophies?", "How many trophies can I have?"],
+    },
+    {
       id: "get-trophies",
       q: "How do I get trophies?",
       a: `You get trophies from the open lockers after your first fight, from Hard fights, from Lockers on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
@@ -521,6 +559,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the turn and its hand -------------------------------------------------------------------------------------------------
   "u:cage.hand": [
+    {
+      id: "see-deck",
+      q: "How do I see my deck?",
+      a: "Press the deck at the top of the page, or D, and you see every card you own. In a fight, press the draw pile or the discard pile to see the cards in it.",
+      also: ["Where is my discard pile?", "Which cards do I have?", "How do I look at my cards?", "What is left in my draw pile?", "How many cards are in my deck?"],
+    },
+    {
+      id: "card-order",
+      q: "Does the order I play my cards in matter?",
+      a: `Yes. Each card works on what is there as you play it. ${cardName("duck")} takes off half of the extra push there is by then, and nothing of what a loud card adds after it.`,
+      also: ["Does the order of my cards matter?", "Does it matter which card I play first?", `Is ${cardName("duck")} better after my loud cards?`],
+    },
     {
       id: "undo-card",
       q: "Can I undo a card I played?",
@@ -554,6 +604,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "u:cage.picks": [
     {
+      id: "aim-a-card",
+      q: "How do I aim a card?",
+      a: "Drag the card onto the thing, or press the card and then the thing. A card that asks for no thing is played anywhere in the room.",
+      also: ["How do I aim?", "How do I play a card?", "How do I play a card on a thing?", "How do I choose which thing a card frightens?", "Can I aim at another thing?"],
+    },
+    {
       id: "aimed-all",
       q: "Does a card that frightens every loose thing count as aimed?",
       a: `No. Only a card you put on one thing is aimed at it. ${cardName("hello")} and ${cardName("conga_line")} get nothing from ${cardName("megaphone")} or ${cardName("musical_chairs")}.`,
@@ -565,7 +621,31 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "win-fight",
       q: "How do I win a fight?",
       a: "Shut everything in the room in a cell. Frighten a thing until it breaks and runs into your cage, and have as many bars up as it pushes when your turn ends.",
-      also: ["How do I play?", "When is a fight won?", "What do I have to do in a fight?"],
+      also: ["How do I play?", "When is a fight won?", "What do I have to do in a fight?", "How do I catch a thing?", "How do I get a thing into the cage?"],
+    },
+    {
+      id: "win-run",
+      q: "How do I win the run?",
+      a: `Win the boss's fight at the end of each of the ${acts} acts. With the last of them the run is won. A boss's fight is won as any other is, by shutting everything in.`,
+      also: ["How do I win?", "How do I win the game?", "How do I finish the game?", "What is the goal?", "What do I have to do to win?", "How do I beat the boss?"],
+    },
+    {
+      id: "leave-a-fight",
+      q: "Can I run away from a fight?",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?"],
+    },
+    {
+      id: "why-lost",
+      q: "Why did I lose?",
+      a: "Press WHY DID I LOSE? on the last page of a lost run. The game plays your last fight again many times and tells you which turn lost it, and what would have been better.",
+      also: ["Why did I die?", "What killed me?", "What did I do wrong?", "How do I find out why I lost?", "What should I have done?", "Which turn lost me the fight?"],
+    },
+    {
+      id: "try-again",
+      q: "Can I go back after I lose?",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {
       id: "cards-by-cell",
@@ -609,12 +689,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "Yes. A card can shut it in the middle of your turn, and as your turn ends it shuts on whatever has run in since. The first door takes your bars, so the second needs new ones.",
       also: [`Can I catch something else after ${cardName("slam")}?`, "Does the door still shut at the end of my turn if a card already shut it?", "Can I fill the cage again in the same turn?"],
     },
+    {
+      id: "out-past-the-bars",
+      q: "The bars held, so why did one still get out?",
+      a: `SCP-303 steps back out if only one of the two is in the cage as the door shuts. Each of them can do that ${times(OUT_MOST)} in a fight, and after that it stays in. Anything else that gets past a door says so on it.`,
+      also: ["It escaped although I had enough bars", "The door shut and it's back in the room", "How often can it slip out like that?"],
+    },
   ],
   "t:prize": [
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, which hits nobody, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
       also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
     },
     {
@@ -703,7 +789,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "used-self",
       q: "Does a card count itself when it is used up?",
       a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
-      also: [`Does ${cardName("gift_card")}+ count itself?`, `Does ${cardName("bury_tape")} give Hype for itself?`, "Is the card I am playing one of the cards used up?"],
+      also: [`Does ${cardName("gift_card")}+ count itself?`, "Is the card I am playing one of the cards used up?"],
+    },
+    {
+      id: "pick-none",
+      q: "Can I look at the cards to pick from and take none?",
+      a: `Yes. Press Go back, and your card stays in your hand and costs nothing. ${cardName("big_reveal")} lists your draw pile by name, so it doesn't tell you what you draw next. ${cardName("free_samples")} shows you the same three cards until you take one.`,
+      also: [`Does ${cardName("big_reveal")} show me what I draw next?`, `Can I play ${cardName("free_samples")} again to see other cards?`, "What does Go back do?"],
     },
   ],
   "t:sponsor": [
@@ -868,6 +960,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`What wins, ${cardName("eleven")} or ${cardName("quiet_set")}?`, `Does ${cardName("quiet_set")} cancel ${cardName("eleven")}?`],
     },
   ],
+  [c("hold_it_in")]: [
+    {
+      id: "hold-two",
+      q: `If I hold two ${cardName("hold_it_in")}, does one save up the other?`,
+      a: `No. Each saves up the Loud of your other cards, so both have all of it. On a turn you play one, the other keeps nothing quiet and saves nothing: every card after it is as loud as its own horn says.`,
+      also: [`Does ${cardName("hold_it_in")} save up what another one lets out?`, `Can I play ${cardName("hold_it_in")} and save up its Loud again?`, `Why are my cards loud while I hold ${cardName("hold_it_in")}?`],
+    },
+  ],
   [c("mic_drop")]: [
     {
       id: "mic-drop-last",
@@ -920,7 +1020,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "extra-card",
       q: "What counts as an extra card?",
-      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, ${trophy("clipboard")} in your first turn, or the ${cardName("cardboard_box")}. The hand ${cardName("wait_for_it")} keeps doesn't count.`,
+      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, ${trophy("clipboard")} in your first turn, or the ${cardName("cardboard_box")}. The hand ${cardName("wait_for_it")} keeps doesn't count, and neither does a card that comes back to your hand once you have played it.`,
       also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `Is a card from the ${cardName("cardboard_box")} an extra card?`, `What does ${cardName("previously_on")} count?`],
     },
   ],
@@ -992,6 +1092,115 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
 
   // ---- the things of the first two acts --------------------------------------------------------------------------------------
+  // 2026-12-24: soldiers, staff and famous numbers stand where moths, chairs and shoes stood. Who somebody is, is asked of
+  // them as what they do is: a player who knows none of the names asks that first. In the game's own words, never the SCP Wiki's.
+  "e:beast_moth": [
+    {
+      // Not "What is a D-Class?": the ask box reads "What does the D-Class do?" as the same question, and that one wants its moves.
+      id: "d-class-who",
+      q: "Who are the D-Class?",
+      a: "A D-Class is one of the Foundation's prisoners, in orange. While he is loose he hits you like anybody else, and he runs into your cage right behind whoever runs in first.",
+      also: ["Who are the men in orange?", "Who are the prisoners?"],
+    },
+    {
+      id: "class-stays-out",
+      q: "Why didn't the D-Class follow the others in?",
+      a: "A Fox Shield holds a D-Class who stands right behind him, so that one stays out until the shield runs in. In a room one hand long, no D-Class follows anybody.",
+      also: ["The prisoner stayed outside", "Why won't the D-Class run into the cage?", "Do sleeping prisoners follow?"],
+    },
+  ],
+  "e:beast_guard": [
+    {
+      id: "guard-shuts",
+      q: "Why did the door shut in the middle of my turn?",
+      a: `Site Security has his pole on your cage's door while he is loose, and shuts it as soon as a card has run something in. With too few bars up, all that is in there walks out again, at ${burstShare} the Fright it breaks at, or less.`,
+      also: ["Why did the thing I caught walk straight out again?", "Who shut my cage?", "What is the long pole on my cage?"],
+    },
+    {
+      id: "guard-no-hold",
+      q: "Can I hold the door when Site Security shuts it?",
+      a: "No. When Site Security shuts the door on too few bars, nobody asks you: what ran in walks straight out. You lose no health, your bars stay up, and it hits no harder for it.",
+      also: ["Can I pay health when Site Security slams the door?", "Does he ask me before he shuts the door?", "If it walks out past the guard, does it hit harder too?", "Do I lose my bars when the guard lets it out?"],
+    },
+    {
+      id: "guard-himself",
+      q: "Does Site Security shut the door when he runs in himself?",
+      a: "No. In the cage he shuts nothing, so your bars can go up after he has run in. If another Site Security is still loose, that one shuts the door on him.",
+      also: ["What if the guard is the one I scare in?", "Do I need my bars up before the last guard breaks?", "What if both guards run in at once?"],
+    },
+    {
+      id: "guard-dare",
+      q: "If Site Security shuts the door on one thing, do I lose my dare on two?",
+      a: "Yes. His door is your next door, so it judges the dare. With too few bars the thing walks out, no door has shut, and the dare stays open.",
+      also: ["Does his door count for my dare?", `Can the guard ruin ${cardName("bet_cant")}?`, "What if he shuts it on my dare and my bars are short?"],
+    },
+  ],
+  "e:beast_hands": [
+    {
+      id: "nine-tailed-fox",
+      q: `What is ${FOX.name}?`,
+      a: `${FOX.name} is Mobile Task Force ${FOX.number}, the soldiers the Foundation sends when things get out of their cells. A Fox Shield, a Fox Breacher and a Fox Captain are its people.`,
+      also: [`Who are the ${FOX.name}?`, "Who are the soldiers?", "Who are the foxes?", "Who sent the soldiers?"],
+    },
+    {
+      id: "unit-number",
+      q: "What is the number after a soldier's name?",
+      a: `The number is his Mobile Task Force's. The Foundation has many of them, each with a number and a name: ${FOX.number} is ${FOX.name}, and ${RED.number} is ${RED.name}. It changes nothing in a fight.`,
+      also: [`What does ${FOX.number} mean?`, `What does ${RED.number} mean?`, "What is a Mobile Task Force?", "What does MTF mean?"],
+    },
+  ],
+  "e:beast_captain": [
+    {
+      id: "captain-who",
+      q: "Who is the Fox Captain?",
+      a: `The Fox Captain is the officer of ${FOX.name}, the one with no helmet and a red baton. In your cage he beats time with it for everyone in there, and pushes harder the more they are.`,
+      also: ["Who is the officer?", "Who is the one with the red baton?"],
+    },
+    {
+      id: "captain-pushes",
+      q: "Why does the Fox Captain push harder than his number?",
+      a: `Each one in the cage with him makes the Fox Captain push ${EACH} harder, soldier or not. Alone in there he pushes ${CAPTAIN}, and with two others ${CAPTAIN + 2 * EACH}.`,
+      also: ["Why does he push harder?", "Why does the captain push more?", "What makes the Fox Captain push harder?", "How hard does the Fox Captain push?"],
+    },
+  ],
+  "e:beast_chair": [
+    {
+      id: "chair-breaks-next",
+      q: "Can the Fright a Researcher passes on break the next one?",
+      a: "Yes. What a Researcher doesn't need goes on to the next loose one behind him, or to the nearest in front if there is none, and can run that one in too. With nobody else loose it is gone.",
+      also: ["Where does it go if I scare the Researcher too much?", "Does it pass from one Researcher to the other?", "Does extra Fright on a Researcher hit someone else?"],
+    },
+  ],
+  "e:beast_shoes": [
+    {
+      id: "not-in-picture",
+      q: "Why can't I see SCP-966?",
+      a: "SCP-966 is in the picture for one card and out of it for the next, and while it is out nothing your next card does reaches it. The front one is out for your 2nd, 4th and 6th card of a turn, and a second one for your 1st, 3rd and 5th.",
+      also: ["Where did SCP-966 go?", "Why did my card miss SCP-966?", "Why is SCP-966 invisible?", "Why can't I hit SCP-966?", "Why does SCP-966 disappear?"],
+    },
+    {
+      id: "every-card-counts",
+      q: `Does ${cardName("put_up_bars")} count as one of the cards for SCP-966?`,
+      a: `Yes. Every card you play counts, whatever it does, so if you open with ${cardName("put_up_bars")}, your next card misses the front one. The count starts again each turn.`,
+      also: ["Do bars cards count for every second card?", "Does a card I don't aim at SCP-966 count?"],
+    },
+  ],
+  "e:beast_tapper": [
+    {
+      id: "statue-quiet",
+      q: "Does SCP-650 still get into the cage if I play quiet cards?",
+      a: "Yes. However many you play, SCP-650 stands in the cage as your turn ends. After one Loud card it stays out that turn.",
+      also: ["Can I play cards in a turn without a sound?", "Can I play bars and have it walk in by itself?"],
+    },
+  ],
+  "e:beast_old_wing": [
+    {
+      id: "old-bars",
+      q: "I had enough bars, why didn't they hold SCP-4975?",
+      a: `Only bars that stood as your turn began hold SCP-4975. Those you put up this turn count from next turn on. The second half of ${cardName("steel_bars")} goes up as a turn starts, so it counts at once.`,
+      also: ["Why don't my new bars count?", `Does ${cardName("steel_bars")} work on SCP-4975?`, "Which bars count for SCP-4975?"],
+    },
+  ],
   "e:beast_scp_096": [
     {
       id: "shy-noise",
@@ -1030,6 +1239,44 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does 914 destroy my card for good?", "Do I keep the card SCP-914 upgraded?", "Do I keep the copy SCP-914 made?", "What happens after the fight to a card SCP-914 changed?"],
     },
   ],
+  "e:beast_a2_security": [
+    {
+      id: "net-does",
+      q: "What does the net do?",
+      a: "The net of a loose Red Right Hand takes every card past four out of your hand, and holds them until he runs into your cage. Site Security's net is only a blow, and takes no card.",
+      also: ["What is the net for?", "Why do I only have four cards?", "Where did my fifth card go?", "Who has my card?", "Why are my cards in a net?"],
+    },
+    {
+      id: "net-back",
+      q: "When do I get my cards back from his net?",
+      a: "The moment the Red Right Hand who has them runs into your cage. His net opens, and you can play the cards in it the same turn.",
+      also: ["How do I get my cards out of the net?", "Are the cards in the net lost?"],
+    },
+  ],
+  "e:beast_a2_typewriter": [
+    {
+      id: "plays-into-cage",
+      q: "Why did the cage push harder after I ended my turn?",
+      a: "As your turn ended, the Sound Man played your loudest card back, and that noise lands in the cage too. Each point of it is 1 more push on each one in there, and the bars are counted after it.",
+      also: ["Can the Sound Man burst my cage?", "Does the noise he plays back reach what is in the cage?", "Does it matter which card was my loudest?"],
+    },
+  ],
+  "e:beast_a2_masked": [
+    {
+      id: "burned-cell-pay",
+      q: "Do I lose the money when he burns a cell open?",
+      a: "Yes, but you can earn it again. Whoever was in the cell is loose, halfway to breaking, and pays once you shut him in.",
+      also: ["Does the Fire Eater cost me prize money?", "Do I have to catch the ones he lets out again?"],
+    },
+  ],
+  "e:beast_a2_quiet": [
+    {
+      id: "dots-name",
+      q: "Why does it have dots for a name?",
+      a: "●●|●●●●●|●●|● comes for whoever writes its number down, so nobody on the Site does. Count the dots in each group, and you have the number.",
+      also: ["What do the dots mean?", "What is the thing with the dots called?", "What is the number of the one with the dots?"],
+    },
+  ],
 
   // ---- the things of the last act --------------------------------------------------------------------------------------------
   "e:beast_a3_gate_one": [
@@ -1038,6 +1285,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "I shut the last boss in, why is he out again?",
       a: `The Doorman unlocks his own cell once, whether the door or ${cardName("hundred_days")} shut it, and comes back changed. Shut him in a second time, and he stays in.`,
       also: ["Do I have to beat the Doorman twice?", `Does ${cardName("hundred_days")} hold the Doorman?`, "Is the fight not over when he is in the cage?"],
+    },
+  ],
+  "e:beast_a3_crawler": [
+    {
+      id: "spare-bars",
+      q: "How do I get rid of bars I have too many of?",
+      a: `Noise uses up spare bars: each point of Loud is 1 more push for each thing in the cage. ${cardName("rattle")} takes half your bars down.`,
+      also: ["Can I take bars down again?", "I have too many bars and he slips out"],
+    },
+  ],
+  "e:beast_a3_extra_dog": [
+    {
+      id: "dog-gets-up",
+      q: "If I catch the last other one, does SCP-023 hit me at once?",
+      a: `Yes. SCP-023 looks round after the door has shut, and with nothing else loose it gets up and hits you ${times(ACT_THREE_THINGS.extra_dog.besides![0]!.times)} that same turn.`,
+      also: ["Does the dog attack the turn I shut the other one in?"],
     },
   ],
   "e:beast_a3_door": [

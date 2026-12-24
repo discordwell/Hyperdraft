@@ -16,10 +16,17 @@ const asked = {
   "t:off-duty": ["what is a day off"], "t:optional-step": ["what is the optional step"], "t:paired": ["what does paired mean"], "t:relic": ["what is a relic"], "t:rival": ["what is the red track"],
   "t:scry": ["what is scry"], "t:shaken": ["what does shaken do"], "t:undo": ["how do I undo"], "t:wild": ["what is a wild"], "undo-why": ["why can't I undo"],
   "upgrade-how": ["how do I upgrade a card"], "wave-when": ["more enemies are coming"], "win-how": ["how do I win"],
-  "any-on-him": ["he has 264 health do I have to kill him"], "s:boss": ["what do I get for beating the boss"], "s:hard": ["what is a hard case"], "s:rest": ["how do I rest"],
-  "t:card-reward": ["should I skip a card"], "t:energy": ["what do the numbers on the cards do", "how many cards can I play per turn", "how do I get more energy"],
+  "any-on-him": ["he has 264 health do I have to kill him"], "s:boss": ["what do I get for beating the boss"], "s:rest": ["how do I rest"], "s:shop": ["where is the shop"],
+  "t:card-reward": ["should I skip a card"], "t:elite": ["what is a hard case"], "t:energy": ["what do the numbers on the cards do", "how many cards can I play per turn", "how do I get more energy"],
   "t:enemy-turn": ["what happens when I end my turn"], "t:lead": ["what does the lips picture on a lead mean"], "t:rewrite": ["why did the last step suddenly want 6 instead of 4"],
   "t:step": ["what are the steps at the top"],
 } as const;
 
-wikiHolds("four-dollars", [], { plain: true, asked });
+/** What somebody types who sees a drawing and does not know its name (games/four-dollars/wiki/looks.ts), by where he wants to come out. */
+const looks = {
+  "t:grit": ["muscles", "strong man"], "t:exposed": ["bullseye", "arrow and target"], "t:shaken": ["scared face"], "t:drunk": ["spiral"], "t:hesitate": ["pause"], "t:flee": ["running man"], "t:relic": ["medal"], "t:paired": ["chain"],
+  "/words?sign=hatchet-hatchet": ["axe"], "/words?sign=reach-reach": ["branches"], "/words?sign=a-cuff-cuff": ["handcuffs"], "/words?sign=counts-twice-tomorrow-moon": ["half a moon"], "/words?sign=the-map-tab-map": ["folded map"],
+  "e:lester": ["steering wheel"], "e:diver": ["diving helmet"], "e:halfhand_rusk": ["dynamite"], "e:cyril_voss": ["ear"], "r:a_hard_man": ["hat on an anvil"], "r:gold_tooth": ["gold scales"], "r:hair_of_the_dog": ["red drink with celery"], "r:duchess": ["big brown dog"],
+} as const;
+
+wikiHolds("four-dollars", [], { plain: true, asked: { ...asked, ...looks } });

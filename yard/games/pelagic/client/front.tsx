@@ -17,6 +17,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { START_CONTROL } from "../../../packages/shell/src/app/starts.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -39,7 +40,7 @@ export const DRESS = `
 [data-region="title"] h1 { flex: none; margin: 0; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
-[data-front="phone"] [data-words="story"] { font-size: 16px; line-height: 1.15; }
+[data-front="phone"] [data-words="story"] { font-size: ${asText(16)}; line-height: 1.15; }
 [data-region="title"] [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
 [data-front="phone"] [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
 [data-region="ways"] { display: grid; grid-template-columns: repeat(3, var(--way)); gap: 0 14px; }
@@ -52,8 +53,8 @@ export const DRESS = `
 [data-way] > span > i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
 [data-way] > b { box-sizing: border-box; margin-top: 2px; padding: 6px 12px 5px; border: 2.5px solid transparent; border-radius: 999px; font-weight: inherit; white-space: nowrap; ${SHADE} }
 [data-way]:is(:hover, :focus-visible) > b { border-color: currentColor; }
-[data-way] > small { margin-top: 4px; font-size: 17px; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
-[data-front="phone"] [data-way] > small { font-size: 15px; line-height: 1.1; margin-top: 0; }
+[data-way] > small { margin-top: 4px; font-size: ${asText(17)}; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
+[data-front="phone"] [data-way] > small { font-size: ${asText(15)}; line-height: 1.1; margin-top: 0; }
 [data-way]:is([data-lit], [data-asking], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
 [data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
 /* A press made before the script is the one that is lit, and breathes until its run comes. */
@@ -61,19 +62,19 @@ export const DRESS = `
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > span::before { content: none; }
 [data-front][data-moves] [data-kept-press] > span::before { animation: pg-way-waits 700ms ease-in-out infinite alternate; }
 @keyframes pg-way-waits { to { opacity: .35; scale: .9; } }
-[data-region="gives-up"] { flex: none; display: grid; place-items: center; max-width: 520px; height: 2.5em; line-height: 1.25; font-size: 18px; }
-[data-front="phone"] [data-region="gives-up"] { max-width: 100%; height: auto; min-height: 1.25em; font-size: 15px; }
+[data-region="gives-up"] { flex: none; display: grid; place-items: center; max-width: 520px; height: 2.5em; line-height: 1.25; font-size: ${asText(18)}; }
+[data-front="phone"] [data-region="gives-up"] { max-width: 100%; height: auto; min-height: 1.25em; font-size: ${asText(15)}; }
 [data-region="beside"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 [data-region="beside"] button { background: color-mix(in srgb, var(--ink) 86%, transparent); }
 [data-front="phone"] [data-region="beside"] { flex-wrap: nowrap; gap: 8px; }
 [data-front="phone"] [data-region="beside"] button { min-height: 44px; padding-inline: 8px; font-size: 15px; white-space: nowrap; }
 [data-front="phone"] header { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-[data-region="runs-told"] { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 18px; line-height: 1.3; text-align: left; ${SHADE} }
-[data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .85; }
+[data-region="runs-told"] { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: ${asText(18)}; line-height: 1.3; text-align: left; ${SHADE} }
+[data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: ${asText(16)}; opacity: .85; }
 [data-region="runs-told"] dd { margin: 0; display: contents; }
 [data-region="runs-told"] b { text-align: right; font-variant-numeric: tabular-nums; }
-[data-front="phone"] [data-region="runs-told"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: 15px; line-height: 1.2; white-space: nowrap; }
-[data-front="phone"] [data-region="runs-told"] dt { font-size: 15px; }
+[data-front="phone"] [data-region="runs-told"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: ${asText(15)}; line-height: 1.2; white-space: nowrap; }
+[data-front="phone"] [data-region="runs-told"] dt { font-size: ${asText(15)}; }
 [data-region="record-notice"] { max-width: 460px; }
 /* Before the script a press on any of them is kept and made as it comes: none of them is dim. */
 [data-early] [data-front] button { opacity: 1; cursor: pointer; }

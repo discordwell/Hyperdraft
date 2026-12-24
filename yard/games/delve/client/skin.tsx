@@ -210,13 +210,18 @@ export function readsAt(w: number, h: number): Reads {
 export const pinnedOf = (tier: number): string => String(tier);
 export const tierPinned = (what: string | undefined): number => Number(what ?? NaN);
 
-/** The most notches drawn one by one; past them (a card honed all fight) a number stands in the metal. */
+/** The most notches drawn one by one; past them (a card honed all fight) a number stands on the strap. */
 const NOTCHES = 5;
+/** What the strap is cut from: the tier's metal, and from the last, which is red, the colour of a card's gain. */
+const strapInk = (tier: number): string => (tier >= Object.keys(METAL).length - 1 ? INK.moss : (cardFrame(tier)["--card-frame" as keyof CSSProperties] as string));
 
 /**
  * A card's tier on its frame (2026-12-23): a strap of the tier's metal over the frame's left edge, beside the picture, with
  * a notch cut in it for each tier. It stands in the frame and the face's own margin, so it covers no word and no picture,
  * and in the metal of the tier itself, so a card fired higher than its own metal shows both. Wood has none.
+ *
+ * Regression (a stranger, 2026-12-24): "a red 6 or 7 on my own card, I took it for damage to me". It was the level, in the
+ * last metal. Red is what hurts the player, so no strap is red.
  */
 function Notches(props: { readonly n: number; readonly h: number }) {
   const { n } = props;
@@ -225,7 +230,7 @@ function Notches(props: { readonly n: number; readonly h: number }) {
   const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
   return (
     <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -6 * u, top: 40 * u, pointerEvents: "none", overflow: "visible" }}>
-      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: cardFrame(n)["--card-frame" as keyof CSSProperties] as string, stroke: INK.text, strokeWidth: 1.5 }} />
+      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: strapInk(n), stroke: INK.text, strokeWidth: 1.5 }} />
       {many ? (
         <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>
       ) : (
