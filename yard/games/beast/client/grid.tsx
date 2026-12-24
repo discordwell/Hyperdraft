@@ -56,6 +56,7 @@ import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE, READ, useRead } from "./skin.tsx";
 import { caseDataOf } from "../mechanics/cage/data.ts";
+import { saysOf } from "../mechanics/cage/foes/index.ts";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -420,14 +421,15 @@ export function titleLines(title: string): readonly string[] {
 /**
  * The boss's page in the sheet's box: a page of the Site's file pinned to the sheet beside the last stop's room, on the
  * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its title and its picture are, and
- * wide enough for its title's longest line.
+ * wide enough for its title's longest line. The last two rooms are alone in their rows, so it hangs down beside both: each
+ * run's act ends on one of several bosses, and who it is is seen from the first map on (2026-12-24).
  */
 export function bossPageOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): Rect {
   const { size, lines, longest } = pageTitleOf(sheet, page);
-  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64), Math.min(sheet.rowH * 1.2, PAGE_TITLE_TOP + size * lines + PAGE_PICTURE)));
-  const w = Math.round(Math.max(h * 0.78, longest * size * PAGE_TITLE.width + 8));
+  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 1.75, PAGE_TITLE_TOP + size * lines + 6 + Math.min(sheet.rowH, PAGE_PICTURE))));
+  const w = Math.round(Math.min(page.room.box.x - BOSS_PAGE_GAP - sheet.grid.x - 2, Math.max(h * 1.15, longest * size * PAGE_TITLE.width + 8)));
   const x = Math.max(sheet.grid.x + 2, page.room.box.x - BOSS_PAGE_GAP - w);
-  return { x, y: Math.round(page.room.cy - h / 2), w, h };
+  return { x, y: Math.round(Math.max(sheet.grid.y + 3, page.room.cy - h / 2)), w, h };
 }
 
 /** Its title's size, as large as it is read at where that stands between the sheet's frame and the stair; its lines, and the longest's letters. */
@@ -438,9 +440,9 @@ function pageTitleOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): { re
   return { size: Math.max(PAGE_TITLE.least, Math.min(PAGE_TITLE.read, Math.floor((room * 2) / (PAGE_TITLE.width * longest)) / 2)), lines: said.length, longest };
 }
 
-/** Over the title on the boss's page, its pin; and under it, the picture's least. */
+/** Over the title on the boss's page, its pin; and under it, how tall the picture is where the rows have room for it. */
 const PAGE_TITLE_TOP = 8;
-const PAGE_PICTURE = 26;
+const PAGE_PICTURE = 64;
 
 /** The room kept between the last stop's room and its page, in design px. */
 const BOSS_PAGE_GAP = 10;
@@ -1401,11 +1403,12 @@ function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly
   );
 }
 
-/** The boss's page's own words: who it is, and the first of what his kind does. The rest is on his wiki page, a press away. */
+/** The boss's page's own words: who it is, and how it fights in a sentence. The rest is on its wiki page, a press away. */
 function BossSpot(props: { readonly page: BossPage; readonly box: Rect; readonly thing: string | null; readonly g: Game; readonly children?: ReactNode }) {
   const enemy = props.page.figure?.replace(/^enemy\//, "");
   const trait = enemy === undefined ? undefined : (props.g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits?.[0];
-  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight.${trait === undefined ? "" : ` ${trait.name}: ${firstSentence(trait.says)}`}` }, { focusable: false });
+  const fights = trait === undefined ? enemy === undefined ? null : saysOf(enemy, false) : `${trait.name}: ${firstSentence(trait.says)}`;
+  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight.${fights === null ? "" : ` ${fights}`}` }, { focusable: false });
   const b = props.box;
   return <div {...tip} {...(props.thing === null ? {} : { "data-thing": props.thing })} data-boss-spot="" role="img" aria-label={`Boss: ${props.page.title ?? ""}`} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h }}>{props.children}</div>;
 }
