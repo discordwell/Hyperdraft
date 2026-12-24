@@ -70,6 +70,7 @@ class Card:
     floor: int = CRUSH
     keys: frozenset[str] = frozenset()
     text: str = ""
+    across: str = ""  # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: str = ""
     on: Mapping[str, Callable[..., None]] = field(default_factory=dict)
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
@@ -464,6 +465,10 @@ class Sea:
         for boat in self.boats.values():
             if self.lit[boat.side][boat.depth]:
                 boat.known = True
+
+    def sinks_in(self) -> Optional[int]:
+        """In how many rounds the light goes one depth down as things stand; None once it is at the bottom."""
+        return (self.light + 1 - self.shift) * LIGHT_EVERY + 1 - self.round if self.light < CRUSH else None
 
     def _gather_auras(self) -> None:
         self.auras = tuple([(b.side, b.id, b.card.aura) for b in self.boats.values() if b.card.aura is not None])

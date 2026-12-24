@@ -3,6 +3,7 @@
  * Of a thing on the table only what cannot be seen on it is told, beside it; of one among several to choose from, only what cannot
  * be read on it, where it covers none of the others. A hover opens it and it leaves with the pointer; a right click or a long
  * press holds it open, and then its words can be hovered in turn. While something is held to be aimed it is not there at all.
+ * A sign that is no card (`kit/signs.ts`) is told on the same strip, beside it.
  * What it is made of is the game's: `games/<id>/read.css`.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -12,13 +13,17 @@ import { aboutOf, saysOf } from '../module';
 import { refusalOf, thing } from './acting';
 import { CloseSign } from './icons';
 import { awayBy, still } from './motion';
-import { amongOf, besideOf, small, type Way } from './read';
+import type { Box } from './clear';
+import { amongOf, besideOf, roomsBeside, small, type Way } from './read';
+import { saidIn, tellOf, wholeOf, wornBy } from './signs';
 import { Words, termsIn } from './Words';
 
 const PHONE = 700;
 const UP_MS = 130;
 const HOME_MS = 150;
 const WIDER = 1.3; // so much wider than the card its words may be
+const ALONE = 1.6; // and words without a card, than they are where there is room
+const LEAST_WIDE = 230, LEAST_HIGH = 90; // px: beside a finger, less than this is no room
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
 const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
@@ -64,15 +69,18 @@ export const roomIn = (page: Element | null | undefined) => {
   return { left: 8, top, width: window.innerWidth - 16, height: window.innerHeight - top - 8 };
 };
 
-/** Where it is taller than there is room for: its words are set wider, then its face is made smaller. */
-function fitted(it: HTMLElement, up: boolean, height: number, width: number) {
+/** Where it is taller than there is room for: its words are set wider, then its face is made smaller. How large its face came out, and how much (px) does not fit even so. */
+function fitted(it: HTMLElement, up: boolean, height: number, width: number): { face: number; over: number } {
   it.style.removeProperty('--fit');
   it.style.removeProperty('width');
   it.style.maxHeight = `${height}px`;
+  it.style.removeProperty('max-width');
+  if (!(parseFloat(getComputedStyle(it).maxWidth) <= width)) it.style.maxWidth = `${width}px`;
   delete it.dataset.wide;
   const tall = () => [...it.children].reduce((sum, e) => (e.matches('.t-close') ? sum : sum + (e as HTMLElement).offsetHeight + parseFloat(getComputedStyle(e).marginTop || '0')), 0);
   const words = it.querySelector<HTMLElement>('.t-read-words');
   if (words) words.style.flex = 'none'; // as tall as it would be
+  if (!up && tall() > height + 1) it.style.maxWidth = `${Math.min(it.offsetWidth * ALONE, width)}px`;
   if (up && tall() > height + 1) {
     const own = it.offsetWidth, face = it.querySelector<HTMLElement>('.t-read-face')!, one = face.offsetHeight / own;
     it.style.width = `${Math.min(own * WIDER, width)}px`;
@@ -82,42 +90,54 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number) {
     const left = height - (tall() - face.offsetHeight);
     it.style.setProperty('--fit', String(Math.max(0.42, Math.min(own / wide, left / one / wide))));
   }
+  const over = Math.max(0, tall() - height - 1);
   words?.style.removeProperty('flex');
+  return { face: it.querySelector<HTMLElement>('.t-read-face')?.offsetWidth ?? 0, over };
 }
 
 export function Inspect() {
-  const { looking, hold, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
+  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
-  const id = hold ? null : looking?.id ?? null, pinned = !!looking?.pinned;
+  const pinned = !!looking?.pinned, id = hold && !(pinned && by !== 'drag') ? null : looking?.id ?? null; // a finger may ask about something with a card taken up
+  const at = id === null ? null : looking?.at?.isConnected ? looking.at : id ? el(thing(id)) : null;
+  const mark = id === '' && at ? tellOf(at) : null;
   // One the log names may be gone from the board: as it was last seen.
-  const card = id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id];
-  const at = id === null ? null : looking?.at?.isConnected ? looking.at : el(thing(id));
+  const card = mark ?? (id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id]);
   const way = wayOf(at);
+  /** Under a finger there is less room: `bare`, the words alone, where they do not fit under their card; `lifted`: even those did not, and once the finger is gone they have all the room there is. */
+  const [pressed, setPressed] = useState<{ at: HTMLElement | null; bare: boolean; lifted: boolean }>({ at: null, bare: false, lifted: false });
+  const { bare, lifted } = pressed.at === at ? pressed : { bare: false, lifted: false };
   /** Whether it is held up large, or stays what it is where it lies. A board marks with `data-small` what is too small there to tell anything, and with "no" what its picture tells nothing of. */
-  const up = useMemo(() => {
+  const large = useMemo(() => {
     const r = at?.getBoundingClientRect();
+    if (id === '') return false;
     if (!at || !r?.width || way === 'hand') return true;
     if (at.dataset.small === 'no' || (sign(at) && !drawn(at))) return false;
     // One whose words are printed on it would be too small to read at that size: there they are told beside it.
     return (small(r) && !(way === 'table' && card && saysOf(game, card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && saysOf(game, card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at, way, pinned]);
-  useEffect(() => setAsked([]), [id]);
+  }, [at, way, pinned]), up = large && !bare;
+  useEffect(() => {
+    setAsked([]);
+    if (id === null) setPressed({ at: null, bare: false, lifted: false }); // held again, it is under a finger again
+  }, [id, at]);
 
-  const about = id === null || !card ? null : aboutOf(game, card, id, board);
+  const about = id === null || !card ? null : mark ? { text: mark.text } : aboutOf(game, card, id, board);
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
-    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), text = [said.includes('text') ? null : about.text, about.now].filter(Boolean).join('\n') || undefined;
-    const has = (about.terms ?? []).filter((t) => t in own), used = termsIn([about.text, about.now].join('\n'), spoken);
-    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))); // one that stands in the text can be touched there
+    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && looking?.on ? tellOf(looking.on).text : '', first = lead && ![card.name, about.line, about.text, about.now].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
+    const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
+    const text = [first, said.includes('text') ? null : about.text, about.now, ...worn.lines].filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken);
+    // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
+    const listed = mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)));
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
-      name: said.includes('name') ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
+      name: said.includes('name') || !card.name ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
       why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
-      means: about.glance && !pinned ? [] : [...first, ...asked.filter((t) => !first.includes(t))].map((term) => ({
+      means: about.glance && !pinned ? [] : [...listed, ...asked.filter((t) => !listed.includes(t))].map((term) => ({
         term, words: <Words text={has.includes(term) ? own[term] : spoken[term]} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
       })),
       foot: pinned ? <>
@@ -126,43 +146,66 @@ export function Inspect() {
       </> : undefined,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, at, card, board, way, up, pinned, asked, table.yours, table.moves, table.lookingBack, game]);
+  }, [id, at, looking?.on, card, board, way, up, bare, pinned, asked, table.yours, table.moves, table.lookingBack, game]);
   const shown = !!told && !!card && (up || hasWords(told));
 
+  const first = useRef<unknown>(null); // what was read when it was last laid out
   const stood = useRef<DOMRect | null>(null); // where the thing is while nothing is read
+  const finger = useRef<{ x: number; y: number } | null>(null); // where the finger lies that holds it open
+  const cut = useRef(false);
+  /** What the finger leaves free: the side where its face comes out largest and nothing is cut off, over the finger rather than under it. Once it is held open and says more, all there is. */
+  const roomFor = (it: HTMLElement, room: Box): Box | null => {
+    const tip = finger.current;
+    cut.current = false;
+    if (!tip) return room;
+    const all = roomsBeside(tip, room).filter((r) => r.width >= LEAST_WIDE && r.height >= LEAST_HIGH).map((r) => ({ r, ...fitted(it, up, r.height, r.width) }));
+    const best = all.reduce((was, one) => (one.over < was.over - 1 || (one.over < was.over + 1 && one.face > was.face * 1.12) ? one : was), all[0]);
+    if (best?.over > 1 && !asked.length) {
+      if (up) {
+        setPressed({ at, bare: true, lifted: false }); // and it is laid out once more, before anything of it is seen
+        return null;
+      }
+      cut.current = true;
+    }
+    return best && !(best.over > 1 && asked.length) ? best.r : room;
+  };
   const place = () => {
-    const it = box.current, was = stood.current, page = it?.closest('.t-table'), room = roomIn(page), touch = pointer.current.touch;
+    const it = box.current, was = stood.current, page = it?.closest('.t-table'), whole = roomIn(page), touch = finger.current;
     if (!it) return null;
     if (!at || !was) { // drawn nowhere: what the log names
-      fitted(it, up, room.height, room.width);
-      Object.assign(it.style, { left: `${(window.innerWidth - it.offsetWidth) / 2}px`, top: `${room.top + (room.height - it.offsetHeight) / 2}px` });
+      fitted(it, up, whole.height, whole.width);
+      Object.assign(it.style, { left: `${(window.innerWidth - it.offsetWidth) / 2}px`, top: `${whole.top + (whole.height - it.offsetHeight) / 2}px` });
       return null;
     }
+    const room = roomFor(it, whole);
+    if (!room) return null;
     if (way !== 'hand') {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), room, touch ? pointer.current : undefined);
+        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), room);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
     }
     // A card of the hand stands on the window's lower edge; but a finger does not lie on it.
-    const slot = at.getBoundingClientRect(), edge = window.innerWidth >= PHONE && !touch;
-    const foot = edge ? window.innerHeight : Math.max(room.top + 280, Math.min(touch ? pointer.current.y - 44 : window.innerHeight - 8, slot.top + 24));
+    const slot = at.getBoundingClientRect(), edge = window.innerWidth >= PHONE && !touch, under = room.top > whole.top + 1;
+    const foot = edge ? window.innerHeight : touch ? room.top + room.height : Math.max(room.top + 280, Math.min(window.innerHeight - 8, slot.top + 24));
     fitted(it, up, foot - room.top, room.width);
     const w = it.offsetWidth, hand = at.closest('[data-hand]')?.getBoundingClientRect(), off = parseFloat(at.style.getPropertyValue('--read-x'));
     const middle = edge && hand && !Number.isNaN(off) ? hand.left + hand.width / 2 + off : slot.left + slot.width / 2;
-    const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = Math.max(room.top, foot - it.offsetHeight);
+    const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = under ? room.top : Math.max(room.top, foot - it.offsetHeight);
     Object.assign(it.style, { left: `${left}px`, top: `${top}px` });
-    it.dataset.side = 'above';
+    it.dataset.side = under ? 'below' : 'above';
     if (!touch) for (const [side, much] of [['top', slot.top - top], ['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
-    const face = it.querySelector<HTMLElement>('.t-read-face')!;
+    const face = it.querySelector<HTMLElement>('.t-read-face');
+    if (!face) return null;
     return new DOMRect(left + face.offsetLeft, top + face.offsetTop, face.offsetWidth, face.offsetHeight);
   };
 
   useLayoutEffect(() => {
-    stood.current = (at?.dataset.thing === undefined ? at : at.parentElement?.closest('.t-board [data-thing]') ?? at)?.getBoundingClientRect() ?? null; // a part of a robot is told beside the robot
+    finger.current = pinned && pointer.current.touch && !lifted ? { ...pointer.current } : null;
+    stood.current = mark && at ? toRect(wholeOf(at)) : (at?.dataset.thing === undefined ? at : at.parentElement?.closest('.t-board [data-thing]') ?? at)?.getBoundingClientRect() ?? null; // a part of a robot is told beside the robot
     if (at) at.dataset.read = ''; // from here on it is what is read, and nothing else of it is seen (a card of the hand), or it grows where it lies (one of a row)
     const from = stood.current, own = place();
     if (!at || id === null || !from) return;
@@ -185,12 +228,17 @@ export function Inspect() {
       at.animate([{ translate: `${x}px ${y}px`, scale: String(big), zIndex: 29, pointerEvents: 'none' }, { translate: '0 0', scale: '1', zIndex: 29, pointerEvents: 'none' }], { duration: HOME_MS, easing: 'cubic-bezier(.3,.7,.3,1)' });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, at, way, up, shown]);
+  }, [id, at, way, up, shown, lifted]);
+  useEffect(() => {
+    if (!pinned || !at) return;
+    const lift = () => cut.current && setPressed((was) => ({ at, bare: was.at === at && was.bare, lifted: true }));
+    window.addEventListener('pointerup', lift);
+    return () => window.removeEventListener('pointerup', lift);
+  }, [pinned, at]);
   // Held open, or with one more of its words explained, it is another size.
-  const first = useRef<unknown>(null);
   useLayoutEffect(() => {
-    if (first.current === id) place();
-    first.current = id;
+    if (first.current === at) place();
+    first.current = at;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [told]);
 
@@ -209,6 +257,8 @@ export function Inspect() {
     </>
   );
 }
+
+const toRect = (b: { left: number; top: number; width: number; height: number } | null) => b && new DOMRect(b.left, b.top, b.width, b.height);
 
 const without = (terms: Readonly<Record<string, string>>, term: string) =>
   Object.fromEntries(Object.entries(terms).filter(([t]) => t !== term));

@@ -55,7 +55,7 @@ export function Path() {
       <Hull of="coelacanth_class" x={78} y={82} w={38} foe />
       <At x={24} y={38}><Plate is="power">5</Plate></At>
       <At x={46} y={62}><Loss n={2} /><Plate is="power">3</Plate></At>
-      <At x={81} y={52}><Guard /></At>
+      <At x={81} y={52}><Guard who="can" /></At>
     </div>
   );
 }

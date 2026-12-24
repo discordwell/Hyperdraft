@@ -1,8 +1,9 @@
 /** Depths in its real page, without the water: what a finger does on it, and what the boats' numbers say. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import MatchPage from '../../Match';
+import { toldAt } from '../../kit/signs';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
@@ -81,7 +82,9 @@ it('says on a phone that what is shown is not done yet, until the second tap doe
   tap(await flagship(), 100, height(2));
   const sea = document.querySelector('.dp')!;
   await act(async () => tap(sea, 200, height(3)));
-  expect(document.querySelector('.dp-hint')?.textContent).toMatch(/tap again to dive/i);
+  const sign = document.querySelector<SVGElement>('.dp-step .dp-again'); // a sign where the second tap falls, and what it says to a held finger
+  expect(sign?.dataset.say).toMatch(/nothing has happened yet: tap again to dive/i);
+  expect(document.querySelector('.dp-hint')).toBeNull();
   expect(sent).toEqual([]);
   await act(async () => tap(sea, 200, height(3)));
   await waitFor(() => expect(sent).toEqual(['dive:f0']));
@@ -104,7 +107,7 @@ it('tells a boat that can fire now from one that must wait and from one that has
 });
 
 it('does not call their turn yours while you are asked who guards', async () => {
-  open(among({ active: 'foe', shot: { from: 'f1', to: 'f0', power: 2, damage: 2, hull_left: { f0: 23 }, seen: true, look: 0, guards: {} } }), [move('let', null, 'Brace')]);
+  open(among({ active: 'foe', shot: { from: 'f1', to: 'f0', power: 2, damage: 2, hull_left: { f0: 23 }, seen: true, look: 0, guards: {} } }), [move('let', null, 'Let it hit')]);
   await screen.findByLabelText('Drone');
   await waitFor(() => expect(document.querySelector('.t-strip-said')?.textContent).toBeTruthy());
   expect(document.querySelector('.t-strip-said')?.textContent).not.toMatch(/your turn/i);
@@ -153,4 +156,73 @@ it('opens an eye on every shape that a launch may find, in place of the price of
   await act(async () => tap(water, 200, height(0)));
   expect(on().querySelector('.dp-eye[data-open]')).not.toBeNull();
   expect(on().querySelector('.dp-look')).toBeNull();
+});
+
+// On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.
+it('a boat held over a depth has the power and the hull it will have there', async () => {
+  const id = dealt.you.hand[0], there = [{ power: 4, left: 3, loaded: true, seen: true }, { power: 2, left: 1, loaded: true, seen: true }, null, null, null];
+  const sea = { ...dealt, cards: { ...dealt.cards, [id]: { ...dealt.cards[id], name: 'Coastal Raider', kind: 'boat', art: 'coastal_raider', price: [2, 0], power: 2, hull: 3, top: 0, floor: 1, there } as Card } };
+  open(sea, [0, 1].map((depth) => ({ ...move('launch', id, 'Launch Coastal Raider', `depth_${depth}`), id: `launch:${id}:${depth}` })));
+  const card = await waitFor(() => { const el = document.querySelector<HTMLElement>(`.t-hand-card[data-thing="${id}"]`)!; expect(el.dataset.can).toBe('use'); return el; });
+  await act(async () => tap(card, 100, 700));
+  for (const depth of [0, 1]) {
+    await act(async () => tap(document.querySelector('.dp')!, 200, height(depth)));
+    expect([...document.querySelectorAll('.dp-ghost .dp-plate')].map((e) => e.textContent)).toEqual([there[depth]!.left, there[depth]!.power].map(String));
+  }
+});
+
+// On 2026-12-23 two explanations lay on each other at the sun, the glass and the torpedoes, a finger had only their names there, and the pennants, the shields and the numbers of the other side said nothing.
+it('every sign beside the boats says what it means, with its number', async () => {
+  open(among(), [move('end', null, 'End turn')]);
+  await screen.findByLabelText('Drone');
+  const { you, foe, cap } = dealt, says = (at: string) => { const e = document.querySelector<HTMLElement>(at)!; return `${e.getAttribute('aria-label')} | ${e.dataset.say}`; };
+  expect(says('.dp-sun')).toMatch(/^The light: Surface \| Everything down to the Surface lies in the light/);
+  expect(says('.dp-dial')).toBe(`${you.sonar} Sonar | It pays for looking and for diving. ${you.sonar_a_turn} more each turn, up to ${cap}.\nTo look, pull the glass onto a dark shape.`);
+  expect(says('.dp-rack')).toBe(`${you.torpedoes} Torpedoes | They pay for boats and orders. ${you.torpedoes_a_turn} more each turn, up to ${cap}.`);
+  const names = [...document.querySelectorAll('.dp-foe > [role=img]')].map((e) => e.getAttribute('aria-label'));
+  expect(names).toEqual([`Cards in their hand: ${foe.hand_size}`, `Their Sonar: ${foe.sonar}`, `Their Torpedoes: ${foe.torpedoes}`]);
+  expect(says('[data-place=depth_2] .dp-mark')).toMatch(/^Mid \| Two depths below the Surface\. A shot loses 1 power for each depth on its way\./);
+  fireEvent.click(document.querySelector('.dp-dial')!);
+  expect(document.querySelector('.t-note')).toBeNull();
+});
+
+it('the sign of the wrecks is told as that, whatever lies on top, and a press opens them', async () => {
+  open({ ...among(), you: { ...among().you, wreck: ['s1'], boats: [] } }, [move('end', null, 'End turn')]);
+  const mine = await screen.findByRole('img', { name: 'Your wrecks: 1' }), foe = screen.getByRole('button', { name: 'Their wrecks: 0' });
+  document.elementFromPoint = () => mine;
+  mine.getBoundingClientRect = () => ({ left: 0, top: 0, width: 20, height: 20 }) as DOMRect;
+  expect(toldAt(document.body, 0, 0, true, () => true)).toEqual({ sign: mine });
+  expect([mine, foe].map((e) => e.dataset.say)).toEqual(['Your wrecks: 1. Boats that have sunk, and orders that have done their work. Press it to see them.', 'Boats that have sunk, and orders that have done their work.']);
+  fireEvent.click(mine);
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
+});
+
+const theirs = (guards: Record<string, unknown>, seen = true) => among({ active: 'foe', shot: { from: 'f1', to: 'f0', power: 4, damage: 3, hull_left: { f0: 22 }, seen, look: 2, guards } as never });
+const shield = (id: string) => document.querySelector<SVGElement>(`[data-thing=${id}] .dp-guard`);
+
+// On 2026-12-23 a boat wore the shield of one that can step in when nobody could, because the shot came from the dark; and nothing said what the shield is.
+it('a shield says what comes of it when that boat steps in, and another shield that they must first find who fired', async () => {
+  const guards = { d1: { takes: 4, back: 0, hull_left: { d1: 0 } }, w1: { takes: 3, back: 2, hull_left: { w1: 1 } }, f0: { takes: 3, back: 1, hull_left: { f0: 22 } } };
+  open(theirs(guards), [{ ...move('guard', 'd1', 'Drone guards'), targets: ['f1'] as never[] }, move('let', null, 'Let it hit')]);
+  await screen.findByLabelText('Drone');
+  expect(['d1', 'w1', 'f0', 's1'].map((id) => shield(id)?.dataset.say)).toEqual([
+    'It can step in: it sinks, and fires nothing back.', 'It can step in: it takes 3, and fires back with 2.', 'It can guard itself: it takes 3, and fires back with 1.', undefined]);
+  cleanup();
+  open(theirs(guards, false), [{ ...move('look', null, 'Look'), targets: ['f1'] as never[] }, move('let', null, 'Let it hit')]);
+  await screen.findByLabelText('Drone');
+  expect(shield('w1')?.dataset).toMatchObject({ who: 'later', say: 'It can step in once you have found who fired.' });
+  expect(document.querySelector('.dp-hint')).toBeNull();
+});
+
+it('says how one guards at the first shot, and never again', async () => {
+  localStorage.clear();
+  const guards = { w1: { takes: 3, back: 2, hull_left: { w1: 1 } } }, asked = [{ ...move('guard', 'w1', 'Escort Frigate guards'), targets: ['f1'] as never[] }, move('let', null, 'Let it hit')];
+  open(theirs(guards), asked);
+  await waitFor(() => expect(document.querySelector('.dp-hint')?.textContent).toMatch(/pull a marked boat into its way/i));
+  cleanup();
+  localStorage.setItem('hyperdraft:depths:guarded', 'true');
+  open(theirs(guards), asked);
+  await screen.findByLabelText('Drone');
+  expect(shield('w1')).not.toBeNull();
+  expect(document.querySelector('.dp-hint')).toBeNull();
 });

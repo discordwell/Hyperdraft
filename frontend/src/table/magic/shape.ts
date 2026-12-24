@@ -145,3 +145,12 @@ export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: 
   const out = those(now), will = those(then);
   return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
 }
+
+/** A card as it stands now, and one that a move would bring as it will stand then: what its numbers count is counted for that. */
+export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefined; preview: { board: Board } | null }, id: string, comes: boolean): Card | undefined => {
+  const then = comes ? (preview?.board as MagicBoard | undefined)?.cards[id] : undefined;
+  return typeof then?.name === 'string' ? then : card(id);
+};
+
+/** What an empty graveyard is for. */
+export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');

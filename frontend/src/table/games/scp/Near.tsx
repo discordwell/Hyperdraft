@@ -20,7 +20,7 @@ const Box = () => (
 function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: number; y: number } | null) => void }) {
   const play = usePlay<Scp>(), { board, table } = play, { actions, actions_each: each, side } = board.you, thieves = side === 'thieves';
   const free = table.yours && !board.run && !board.question && table.moves.some((m) => m.kind === 'gain' || m.kind === 'draw');
-  const what = thieves ? 'A match is an action. Carry it to a cell to break in, to your money, or to your deck.' : 'A lamp is an action. Carry it to a curtain to heat what is behind it, to your money, or to your deck.';
+  const what = `Actions left: ${actions}. ${thieves ? 'Carry a match to a cell to break in, to your money, or to your deck.' : 'Carry a lamp to a curtain to heat what is behind it, to your money, or to your deck.'}`;
   const [hint, setHint] = useState(false), [gone, setGone] = useState<LetGo | null>(null);
   const { at, take } = useCarry((under) => moveAt(table.moves, under), () => {
     setHint(true);
@@ -60,8 +60,8 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
 }
 
 function Purse({ at }: { at: Rect }) {
-  const { table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money" data-say={SAYS.money('Your')}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+  const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
+  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money)}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
     <div className="scp-purse" style={box(at)} data-move={move?.id}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
@@ -70,9 +70,9 @@ function Purse({ at }: { at: Rect }) {
 }
 
 function Deck({ at }: { at: Rect }) {
-  const { table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw');
+  const { board, table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw');
   return (
-    <div ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-own-pile" data-say={SAYS.deck('Your')} style={box(at)}>
+    <div ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-own-pile" data-say={SAYS.deck('Your', board.you.library)} style={box(at)}>
       {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
         : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
     </div>
@@ -81,7 +81,7 @@ function Deck({ at }: { at: Rect }) {
 
 function Gone({ at }: { at: Rect }) {
   const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
-  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone}><Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare"><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
+  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */
@@ -91,13 +91,10 @@ function PlayIt({ id }: { id: string }) {
   return move ? <span className="scp-playit"><MoveButton move={move} className="scp-tape">Play it</MoveButton></span> : null;
 }
 
-/** A few words by the button: what ending the turn leaves unused, and how long the match can still last. */
-function Reminder() {
-  const { board, table } = usePlay<Scp>(), { actions, side } = board.you;
-  if (!table.yours || board.run || board.question) return null;
-  const rounds = board.last_turn - board.turn;
-  const late = rounds < 5 ? (rounds === 0 ? 'Last round' : `${rounds} rounds left`) + (side === 'guards' ? ': then the thieves win' : ': then you win') : null;
-  return <small className="scp-reminder">{late ?? (actions > 0 ? `${actions} ${side === 'thieves' ? (actions === 1 ? 'match' : 'matches') : actions === 1 ? 'action' : 'actions'} left` : '')}</small>;
+/** The nights there still are, once they are few: then the match is over. */
+function Late() {
+  const { board, table } = usePlay<Scp>(), rounds = board.last_turn - board.turn;
+  return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
 }
 
 export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean }) {
@@ -114,11 +111,11 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
         {!away && (
           <div className="scp-controls" data-waits={board.run ? '' : undefined} style={box(row.controls)}>
             <Controls />
-            <Reminder />
+            <Late />
           </div>
         )}
       </div>
-      <div className="scp-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={(board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
     </div>
   );
 }

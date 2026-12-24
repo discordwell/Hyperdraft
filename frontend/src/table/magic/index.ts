@@ -11,5 +11,6 @@ export { fit } from './fit';
 export { magic, outOf } from './rules';
 export { Moon, SignOf, TERMS, meaning, signsOf } from './signs';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
-export { COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
+export { Undone, comesToNothing } from './countered';
+export { buriedIn, cardAt, COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';

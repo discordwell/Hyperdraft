@@ -5,8 +5,9 @@ import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
 import { fallsFor } from './doing';
 import { cutAhead, Ending } from './Ending';
-import { Face, wordsOf } from './Face';
+import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
+import { withSigns } from './manual';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
 import TERMS from './terms.json';
 import type { Hearthstone } from './types';
@@ -39,7 +40,7 @@ export default defineGame<Hearthstone>({
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   name: 'Nine Fires',
   grewFrom: 'Hearthstone',
-  line: 'Burn your cards to pay for the others.',
+  line: 'Burn one of your cards each turn: the burned ones pay for those you play. Bring their hero to 0 Health.',
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
     '--t-accent-ink': '#fff6e2', '--t-turn-foe': '#9cc4ff', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
@@ -53,10 +54,12 @@ export default defineGame<Hearthstone>({
   Picture: DoorWindow,
   DeckFace: DeckWindow,
   terms: TERMS,
+  signs: withSigns,
   wiki: true,
   about: (card, id, board) => ({
     text: wordsOf(card),
-    announced: board?.foe?.hearth.includes(id) ? card.ember ?? '' : undefined, // what burns is not answered: only what its fire does is told
+    now: signsOf(card, id, board),
+    announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,

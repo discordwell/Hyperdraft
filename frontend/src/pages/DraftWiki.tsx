@@ -110,6 +110,7 @@ interface Links {
   named: (text: string) => { text: string; to: Named | null }[];
   /** How the game draws the signs in a text. */
   signs: (text: string) => ReactNode;
+  uses?: GameModule['uses'];
 }
 
 const Linked = createContext<Links>({ go: () => {}, named: (text) => [{ text, to: null }], signs: (text) => text });
@@ -194,7 +195,8 @@ function Art({ art, width }: { art: string; width: number }) {
 
 function CardEntry({ card, decks, makers }: { card: WikiCard; decks: string[]; makers: WikiCard[] }) {
   const { face } = card;
-  const { named, signs } = useContext(Linked);
+  const { named, signs, uses } = useContext(Linked);
+  const does = uses?.({ name: face.name, text: card.rules_text });
   return (
     <article id={cardAnchor(card.key)} aria-label={face.name} className="wiki-card">
       {card.art && <div className="wiki-card-art"><Art art={card.art} width={300} /></div>}
@@ -210,6 +212,7 @@ function CardEntry({ card, decks, makers }: { card: WikiCard; decks: string[]; m
           return word?.to ? <TermLink key={icon} text={capital(word.text)} to={word.to} /> : <span key={icon}>{icon}</span>;
         })}
       </p>
+      {does && <p className="wiki-signs" aria-hidden>{does}</p>}
       {card.rules_text && <p className="wiki-text"><Text>{card.rules_text}</Text></p>}
       {card.flavor && <p className="wiki-flavor">{card.flavor}</p>}
       {card.stats.length > 0 && (
@@ -269,7 +272,7 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
     setGoal({ anchor });
     if (page) window.history.replaceState(window.history.state, '', `#${anchor}`);
   }, [page]);
-  const links = useMemo(() => ({ go, named, signs: game?.signs ?? String }), [go, named, game]);
+  const links = useMemo(() => ({ go, named, signs: game?.signs ?? String, uses: game?.uses }), [go, named, game]);
 
   // A link from a card on the table opens the page at its word; the game's own fonts and colours are on by then.
   useEffect(() => {

@@ -58,7 +58,7 @@ export function Tray({ board }: { board: PokemonBoard }) {
   if (!laying || laying.going) return null;
   const n = [...laid.values()].reduce((sum, k) => sum + k, 0);
   return (
-    <div className="pk-asked pk-tray" aria-label={board.ask!.words} data-ready={laying.ready ? '' : undefined}>
+    <div className="pk-asked pk-tray" data-asks="" aria-label={board.ask!.words} data-ready={laying.ready ? '' : undefined}>
       {Array.from({ length: lay.many }, (_, i) => (
         <span key={i} data-laid={i >= lay.many - n ? '' : undefined}>{lay.energy ? <Bead type={lay.energy} /> : <b className="pk-counter">{lay.each}</b>}</span>
       ))}
