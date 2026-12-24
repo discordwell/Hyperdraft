@@ -7,7 +7,7 @@ _beast = lambda m: m.d.tribe == "Beast"
 
 hero(H, "Inuo the Houndmaster", "kamigawa/ronin_houndmaster", "Burn traps, which go off when the enemy attacks or plays a minion. Attack with beasts every turn.",
      across="They burn traps, which go off when you attack or play a minion. They attack with beasts every turn.")
-power(H, "Arrow", 2, "Deal 2 damage to the enemy hero.", "kamigawa/boomerang",
+power(H, "Arrow", 2, "Deal 2 damage to the enemy hero.", "kamigawa/brilliant_halberd",
       lambda g, me, src, t: g.hit(foe_hero(g, me), 2, g.sides[me].power_id, me),
       across="They deal 2 damage to your hero.")
 
@@ -35,7 +35,7 @@ trap(H, "ambush", "Ambush", "Trap: When one of your minions is attacked, summon 
      lambda g, me, stone, info: g.summon(me, "hound", 2),
      across="Trap: When one of their minions is attacked, they summon two 1/1 Hounds with Charge.")
 
-trap(H, "jaws", "Jaws", "Trap: When the enemy plays a minion, deal 4 damage to it.", "kamigawa/howling_mine", "played",
+trap(H, "jaws", "Jaws", "Trap: When the enemy plays a minion, deal 4 damage to it.", "ravnica/golgari_rotwurm", "played",
      lambda g, me, seat, info: seat != me and info["card"].d.kind == "minion" and g.minion(info["card"].id)[1] is not None,
      lambda g, me, stone, info: g.hit(info["card"].id, 4, stone.card.id, me),
      across="Trap: When you play a minion, they deal 4 damage to it.")
@@ -81,7 +81,7 @@ def _hidden(g, me, m):
 
 
 minion(H, "beetle_keeper", "Beetle Keeper", 2, 2, 2, "When this dies, a trap from your deck goes face down into your hearth.",
-       "kamigawa/kabuto_mushi", dies=_hidden, worth=2,
+       "ravnica/drudge_beetle", dies=_hidden, worth=2,
        across="When this dies, a trap from their deck goes face down into their hearth.")
 
 
@@ -116,7 +116,7 @@ def _all_again(g, me, m, t):
         g.arm(me, card.id)
 
 
-minion(H, "old_tracker", "The Old Tracker", 6, 5, 5, "When played: Set all your sprung traps again.", "kamigawa/iga_style_cooper",
+minion(H, "old_tracker", "The Old Tracker", 6, 5, 5, "When played: Set all your sprung traps again.", "kamigawa/the_wandering_decree",
        play=_all_again,
        across="When played: They set all their sprung traps again.")
 

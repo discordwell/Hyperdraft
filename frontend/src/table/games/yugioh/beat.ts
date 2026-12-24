@@ -23,6 +23,9 @@ export interface Happened {
   /** The pile of its owner that a monster comes out of; null for one that a card has made. */
   from?: 'hand' | 'deck' | 'extra' | 'grave' | null;
   right?: boolean;
+  /** Of what a card takes from a life, or gives: it goes to both; it is given. */
+  both?: boolean;
+  good?: boolean;
   attack?: number;
   against?: number;
   to_attacker?: number;
@@ -62,6 +65,9 @@ const PRICE = 0.25;
 
 /** A card burns out of a hand: seen for 0.8 s, whoever's it is (`BEAT` in pace.ts). */
 const BURNS = { you: 1.5, foe: 1.05 };
+
+/** What a card takes from a life itself, or gives it, flies there first (Burns.tsx): the more, the longer one sees it coming. */
+const FLIES = 1.15, FLIES_MUCH = 0.35;
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 /** What the log says of it: none of these is gone but for good, and where it lies now can be opened. */
@@ -257,7 +263,11 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       }, { lasts, ...(last ? { last } : {}), ...(rams ? { rams } : {}) });
     }
     // The blow is over as it is felt: who dealt it goes home, but not before the match is over that ends with it.
+    case 'burn': return show({}, { on: b.both ? [...SIDES] : undefined, lasts: FLIES + FLIES_MUCH * Math.min(1, b.n! / 2000), says: null });
     case 'hurt': case 'pay': {
+      const burn = b.what === 'hurt' ? [all[at - 1], all[at - 2]].findIndex((o) => o?.what === 'burn' && o.both) : -1; // it lands on both at once
+      if (burn === 1 && all[at - 1].what === 'hurt') return null;
+      if (burn === 0) return show(Object.fromEntries(SIDES.map((s) => [`${s}.life`, Math.max(0, board[s].life - b.n!)])), SIDES.some((s) => board[s].life <= b.n!) ? { lasts: AFTER_LAST } : {});
       const struck = b.what === 'hurt' && all[at - 1]?.what === 'clash', left = Math.max(0, board[who].life - b.n!);
       return show({ [`${who}.life`]: left, ...(struck && left ? { moment: null } : {}) }, left ? {} : { lasts: AFTER_LAST });
     }

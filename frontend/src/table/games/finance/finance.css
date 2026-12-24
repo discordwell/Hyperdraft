@@ -197,6 +197,10 @@
 .fi .fi-half::after { display: none; }
 .fi-half-word { position: absolute; left: 50%; z-index: 26; padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(7 * var(--u)); border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translateX(-50%); animation: t-in .15s; transition: scale .12s, background-color .12s, color .12s; }
 .fi-half-word[data-on] { background: var(--gold); color: var(--ink-dark); scale: 1.18; box-shadow: 0 0 calc(26 * var(--u)) rgb(255 226 120 / .8); } /* let go now, it is done */
+/* Over his head, where no number is and the finger hides nothing of it. */
+.fi-again { position: absolute; z-index: 15; left: 50%; bottom: calc(100% + 2px); translate: -50% 0; padding: 2px 7px; font: 700 max(13px, calc(14 * var(--u))) / 1.3 var(--t-font); white-space: nowrap; pointer-events: none; animation: t-in .15s; }
+.fi-half-word > .fi-again { top: calc(100% + 5px); bottom: auto; } .fi-banner > .fi-again { top: 45%; bottom: auto; }
+:is(.fi-banner[data-who=you], .fi-side[data-who=you] .fi-kept) > .fi-again { left: 0; translate: none; } :is(.fi-banner[data-who=foe], .fi-side[data-who=foe] .fi-kept) > .fi-again { left: auto; right: 0; translate: none; }
 .fi-half::before { content: ''; position: absolute; inset: -12% 0; opacity: 0; background: radial-gradient(48% 50% at 50% 50%, rgb(255 238 180 / .55), transparent); transition: opacity .15s; pointer-events: none; }
 .fi-half[data-can=spot]::before { opacity: .5; }
 .fi-half[data-can=spot][data-aimed]::before { opacity: 1; }
