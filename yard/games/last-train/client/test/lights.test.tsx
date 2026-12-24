@@ -110,7 +110,7 @@ describe("a card held", () => {
   });
 
   // Regression (a stranger's look, 2026-12-24): over a full carriage the word there was FULL and the back carriage was still
-  // ringed as for a play, and on a phone it was over the ground under the strip. Let go there the card came home.
+  // ringed as for a play. Let go there the card came home.
   it("marks nothing where letting go would do nothing, and up by a press what its Play line is about", () => {
     const { s, hand } = stands({ hand: ["double_shift"], cars: ["brace", "coal_shovel"], flatcars: 4 });
     const p = page(s);
@@ -119,7 +119,7 @@ describe("a card held", () => {
     expect(page(s, (m) => ({ ...m, aim: hand[0]! })).draw().marked).toEqual(["carriage:2"]);
   });
 
-  it("on a phone frames the strip it is played on whole, as any place under the card, and only while it would be played", () => {
+  it("on a phone frames the ground it is played on whole, as any place under the card, and only while it would be played", () => {
     const { s, hand } = stands({ hand: ["tune_up"], cars: ["brace", "coal_shovel"], flatcars: 4 });
     const ground = (box: typeof DESK, over: string | null) => holding(page(s, undefined, box), hand[0]!, over).places.find((x) => x.place === DROP.stage);
     expect(ground(PHONE, DROP.stage)).toMatchObject({ stands: "lit", whole: true });

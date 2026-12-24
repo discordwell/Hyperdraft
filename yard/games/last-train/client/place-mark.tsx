@@ -6,7 +6,7 @@
 // light on the ground of one that matters more than another just now (worth.ts). They all stand for as long as it is held
 // (the owner, 2026-12-24); over one, the others are drawn with a thin line and little light, as lemon as before. On a desk
 // the open ground's corners stand heavier with the card over it: a frame as large as the scene would run through the hand.
-// A phone's ground is the strip over the counters, and is framed whole as any other place. Regression (a stranger's look by
+// A phone's ground ends over its row of names, so it is framed whole as any other place. Regression (a stranger's look by
 // finger, 2026-12-24): its corners were half a pixel heavier where the card would be played than where it would go home.
 //
 // `AboutMark`, marked: what the card's line is about, the carriage it would destroy, the foe it would hit, the empty place

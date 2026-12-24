@@ -919,8 +919,8 @@ export function Fight(props: Props) {
   /**
    * What the card held is about where it is: coupled on the carriage it is over, a carriage moved there, or played. In the
    * air it has marks only where letting go does something: one that is up by a press has those of its Play line until a place
-   * is chosen. Regression (a stranger's look, 2026-12-24): over a full carriage, and on a phone over the ground under the
-   * strip, the rings of the play stood on, and let go there the card came home.
+   * is chosen. Regression (a stranger's look, 2026-12-24): over a full carriage the rings of the play stood
+   * on, and let go there the card came home.
    */
   const about: Marks = !newest || choice !== null ? NO_MARKS
     : movedTo !== null ? (moveKey === null ? NO_MARKS : marksWith(ahead, { card: laidHeld!.card, on: moveTo, foe: null }))
@@ -1093,7 +1093,7 @@ export function Fight(props: Props) {
     const rect = markOf(l, { name: place });
     if (rect === null) return null;
     const mark = <PlaceMark rect={rect} lit={lit ? "lit" : over ? "quiet" : "rests"} ground={place === TABLE} more={worth.has(place)} form={form} />;
-    // A phone's ground ends in the row of the plates: its frame goes behind them.
+    // The frame round a phone's ground goes behind what stands at its edge: a plate, the counts, the lever.
     return phone !== null && place === TABLE && arrowIn !== null ? createPortal(mark, arrowIn) : mark;
   };
   /** The carriages the card of the train in the air can go to. */
