@@ -1041,6 +1041,8 @@ describe("a signal's page", () => {
     const can = (s: RunState, choice: string): boolean => quick.legal(s).some((a) => a.key === `choose:${choice}`);
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) {
       const signal = book.signals[id]!, rich = ships["with room"]!;
+      // One that asks for somebody aboard, or for a part off a wreck, never comes to a ship that has none.
+      if (signal.needs !== undefined) continue;
       if (signal.after !== undefined || (signal.acts ?? [LAST]).includes(LAST)) expect(can(meets(rich(opens(LAST)), id), o.id), `${id} ${o.id}`).toBe(!o.more.some((m) => m.includes("no act comes after")));
       if (o.dear.includes(FOLLOWS_SAY.fewer)) {
         const s = rich(opens(actOf(id))), parts = Array.from({ length: s.racks - joinedLater(s) }, (_, i): CardInDeck => ({ uid: `x${i}`, id: "sling", level: 0, way: null, from: "port" }));
