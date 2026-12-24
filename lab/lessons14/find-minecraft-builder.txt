@@ -1,0 +1,8 @@
+far: three heavy things run on machine 1, yours waits for a place
+2: 12 and 7 of 12 won
+24: 12 and 7 of 12 won
+26: 12 and 10 of 12 won, but on Hard nothing to do for step 2: Monsters need a dark place, so put one in the cave.
+42: 12 and 1 of 12 won, but on Hard nothing to do for step 3: Attack: their Bed is gone, so they fall at 0 health.
+54: 12 and 3 of 12 won
+58: 12 and 10 of 12 won
+35 of 60 can be followed

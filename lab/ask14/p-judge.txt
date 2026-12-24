@@ -1,0 +1,9 @@
+Read ~/lab/ask14/held2/judge-PART.txt (in pieces, all of it). It holds questions that players typed into the help of a card game. Under each stands what the person needs to know, as somebody guessed it from pictures (the guess may be wrong about a rule; the help's text is right about its own rules), and then numbered candidates: a heading and its text, as the help would show it.
+
+For each question decide for every candidate, on its own:
+- "yes": somebody who typed this and reads only this heading and text has their answer: it tells them what they need, though perhaps in other words, or with other things beside it.
+- "half": it is about their matter and helps, but does not answer it.
+- "no": it is about something else, or would send them the wrong way.
+Be strict: a text that merely shares a word with the question is "no".
+
+Write ~/lab/ask14/held2/judged-PART.json : a JSON object from the question's id (such as "cats-3") to a list with one word for each candidate in their order ([0], [1], …). Every question, every candidate. Read nothing else. Then say done.

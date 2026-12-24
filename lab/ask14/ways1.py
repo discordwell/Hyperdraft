@@ -62,8 +62,8 @@ tail('minecraft',"Why can't I play this card?","The cards you can play now have 
 tail('scp',"Why can't I play this card?","The cards you can play now are white, the others grey.")
 tail('yugioh',"Why can’t I play this card?","The cards you can play now have a gold edge.")
 tail('pokemon',"Why can’t I play this card?","The cards you can play now have a gold edge.")
-tail('finance',"Why can’t I play this card?","On what you can pay for the coin is bright.")
-tail('clankers',"Why can’t I play this card?","On what you can pay for the small clock is white.")
+tail('finance',"Why can’t I play this card?","The coin is bright under every card you can pay for.")
+tail('clankers',"Why can’t I play this card?","The small clock is white on every card you can pay for.")
 tail('depths',"Why can’t I play this card?","The cards you can play now are bright, the others dark.")
 s=(W/'src/wiki/magic_asks.py').read_text(); r=re.search(r'(\("Why can’t I play this card\?", (?:"[^"]*"\s*)+)",',s) or re.search(r'(\("Why can’t I play this card\?", "[^,]*?)",\n',s,re.S)
 i=s.index('("Why can’t I play this card?"'); j=s.index('",\n',i); s=s[:j]+' The cards you can play now have a bright edge.'+s[j:]

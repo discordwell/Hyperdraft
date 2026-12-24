@@ -1,0 +1,13 @@
+far: three heavy things run on machine 4, yours waits for a place
+== kindling desk
+Step 1 of 5 | Only creatures in front fight, so choose who goes there. | lit 3, 15 not there: aised],ove] *),[data-move="open:b17"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="open:b29"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move=
+      Kindling Turn 1 The Red Tent lays Sip First Light v The Red Tent, Regular | Now it is their turn.
+Step 2 of 5 | Feed Downy a card, and the card's light stays in its cup. | lit 1, 5 not there: aised],ove] *),[data-move="feed:b19:b17"]:not([data-ghost],aised],ove] *)
+Step 3 of 5 | Its cups are full, so put Downy in its shadow. | lit 2, 4 not there: aised],ove] *),aised],ove] *)
+Step 4 of 5 | Lay your creatures on the bench, because attacking ends your turn. | lit 4, 20 not there: aised],ove] *),[data-move="lay:b29"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="lay:b35"]:not([data-ghost],aised],ove] *),aised],ove] *),[da
+Step 4 of 5 | Lay your creatures on the bench, because attacking ends your turn. | lit 3, 15 not there: aised],ove] *),[data-move="lay:b35"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="lay:b24"]:not([data-ghost],aised],ove] *),aised],ove] *),[da
+Step 4 of 5 | Attack, because whatever falls puts out candles on its side, and a side without candles loses. | lit 1, 5 not there: aised],ove] *),[data-move="attack:b17:0"]:not([data-ghost],aised],ove] *)
+      Kindling Turn 2 The Red Tent feeds Show Stone to Sip on the bench (1) (ember and | Now it is their turn.
+      Kindling Turn 2 Your choice First Light v The Red Tent, Regular | Answer this as you like.
+
+== kindling phone

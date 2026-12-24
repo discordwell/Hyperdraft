@@ -1,2 +1,4 @@
-hearthstone desk
-hearthstone phone
+kindling desk
+kindling phone
+minecraft desk
+minecraft phone
