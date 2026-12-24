@@ -24,14 +24,14 @@ const RATE = 16_000, LONG = 180;
 type State = { readonly name: string; readonly act: 1 | 2 | 3; readonly page?: PageKind; readonly foe?: string; readonly shell?: number; readonly hp?: number; readonly low?: boolean; readonly won?: boolean; readonly pairs?: number };
 const hard = (act: number): string => Object.values(game.content.cases).find((c) => c.act === act && (game.content.enemies as Readonly<Record<string, { readonly role: string }>>)[c.enemies[0]!.enemy]?.role === "elite")!.enemies[0]!.enemy;
 const plain = (act: number): string => Object.values(game.content.cases).find((c) => c.act === act && c.enemies.every((e) => (game.content.enemies as Readonly<Record<string, { readonly role: string }>>)[e.enemy]?.role === undefined || !["elite", "boss"].includes((game.content.enemies as Readonly<Record<string, { readonly role: string }>>)[e.enemy]!.role)))!.enemies[0]!.enemy;
-const BOSSES = { 1: ["stag", "wallfish", "hornet", "dor"], 2: ["number_nine", "robber", "victualler"], 3: ["kings_tongue", "dowager_1", "king_at_nineteen"] } as const;
+const BOSSES = { 1: ["stag", "wallfish", "hornet", "dor"], 2: ["number_nine", "robber", "victualler", "upholsterer"], 3: ["kings_tongue", "dowager_1", "king_at_nineteen"] } as const;
 const STATES: readonly State[] = [
   { name: "title", act: 1, page: "title" },
   ...([1, 2, 3] as const).flatMap((act): State[] => [
     { name: `${act} map`, act, page: "run" }, { name: `${act} fight`, act, foe: plain(act) }, { name: `${act} fight, bare`, act, foe: plain(act), shell: 0 }, { name: `${act} fight, thick`, act, foe: plain(act), shell: 30 }, { name: `${act} fight, dying`, act, foe: plain(act), hp: 0.1 },
     { name: `${act} hard`, act, foe: hard(act) }, ...BOSSES[act].map((b): State => ({ name: `${act} boss ${b}`, act, foe: b })), ...(act === 1 ? [15, 9, 4].map((pairs): State => ({ name: `1 boss forty_legs, ${pairs}`, act, foe: "forty_legs", pairs })) : []), { name: `${act} lost`, act, page: "ending" },
   ]),
-  ...["king", "robber", "hornet", "dor", "forty_legs", "her", "open"].map((s): State => ({ name: `loy ${s}`, act: 3, foe: `loy_${s}`, pairs: 15 })), { name: "loy sits", act: 3, foe: "loy" },
+  ...["king", "robber", "hornet", "dor", "forty_legs", "upholsterer", "her", "open"].map((s): State => ({ name: `loy ${s}`, act: 3, foe: `loy_${s}`, pairs: 15 })), { name: "loy sits", act: 3, foe: "loy" },
   { name: "won", act: 3, page: "ending", won: true },
 ];
 /** What the page would play, asked as the page asks it. */
