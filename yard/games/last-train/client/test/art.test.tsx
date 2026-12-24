@@ -553,7 +553,7 @@ describe("the title page", () => {
     expect(stale).not.toContain("Save not loaded");
     // The page's words: the pitch's line, the Slag Run's link, the controls' words and the owner's clause under REGULAR; the rest is pictures and their tooltips.
     const words = fresh.replace(/<style[^>]*>.*?<\/style>/gs, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
-    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} SETTINGS RULES REGULAR ${REGULAR_UNDO} HARD TUTORIAL`);
+    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} SETTINGS WIKI REGULAR ${REGULAR_UNDO} HARD TUTORIAL`);
   });
 });
 
