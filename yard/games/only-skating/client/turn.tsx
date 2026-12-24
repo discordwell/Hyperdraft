@@ -269,7 +269,9 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
   const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words.replace(costs === null ? "" : ` ${costs}`, "") ?? name);
   const bill: Bill = hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null || !r.meets ? [] : blowsOf(plan.actors), block);
-  const fell = withFall(withGrip(bill, end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
+  // What a hidden move would do to her Grip is no more told than its blow: the line's own price leaves it out.
+  const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
+  const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
