@@ -9,6 +9,7 @@ import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
 import { Door, savedRun } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
+import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
 import { watchFaces, watchPictures } from "./shared/assets/retry.ts";
 import { firstPast } from "./shared/session/past.ts";
@@ -66,11 +67,15 @@ const fetched = (attrs: { readonly rel: string; readonly as?: string }, name: st
     if (!link.relList.supports(attrs.rel)) return;
     return new Promise<void>((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: () => done(), onerror: () => done() })));
   }));
+/** The title's picture, here or lost. */
+const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new Image(), { onload: () => done(), onerror: () => done(), src: TITLE_STILL }); });
 /**
  * The game's scripts, and the place a first run opens on behind it: the browser takes half a second to set them up, and
- * the line would stand idle for it. A build says where they are (vite.config.ts `comesNext`).
+ * the line would stand idle for it. A build says where they are (vite.config.ts `comesNext`). The title's picture has the
+ * line before them: beside a dozen scripts it came when the last of them did.
  */
 const ahead = async (): Promise<void> => {
+  if (!left) await pictured();
   await fetched({ rel: "modulepreload" }, "game");
   if (saved() === null) void fetched({ rel: "preload", as: "image" }, "place");
 };
