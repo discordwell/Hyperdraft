@@ -136,8 +136,9 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
     const alone = stands.length > 0 ? undefined : aloneRow(from, def);
     // What stands at the head of its page is its book's; the rest are its rules.
     const parts = placed(from.parts?.(def.id) ?? []);
-    const told = parts.first.flatMap((p) => p.lines);
-    const lines = [...[...parts.moves, ...parts.after].flatMap((p) => p.lines), ...foeRules(game, def)];
+    const all = [...[...parts.moves, ...parts.after].flatMap((p) => p.lines), ...foeRules(game, def)];
+    const told = [...parts.first.flatMap((p) => p.lines), ...all.filter((x) => own.lineIs?.(x, def.id) === "told")];
+    const lines = all.filter((x) => own.lineIs?.(x, def.id) === undefined);
     // A line that names somebody whose name is not said yet stands behind a press of its own.
     const tells = (line: string): boolean => own.later?.(line, def.id) === true || (waits?.unsaid !== true && unsaid.some((d) => line.includes(d.name.replace(/^The /, ""))));
     const later = lines.filter(tells);

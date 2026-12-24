@@ -10,7 +10,8 @@ import { entriesFrom } from "../../bin/entries.ts";
 import type { EntriesFrom } from "../../src/build-entries.ts";
 import { buildEntries } from "../../src/build-entries.ts";
 import type { Address, Course, Entries, Turn } from "../../src/entries.ts";
-import { allEntries, entryFaults, linksOf } from "../../src/entries.ts";
+import { allEntries, entryFaults, isOpen, linksOf } from "../../src/entries.ts";
+import { find, indexOf, shownOf } from "../../src/find.ts";
 import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
@@ -50,6 +51,14 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     expect(allEntries(e).flatMap((x) => (["c", "r", "e"].includes(x.kind) ? [x.to as string] : [])).sort()).toEqual(all.filter((x) => !left.includes(x as Address)).sort());
   });
 
+  // Last Train, 2026-12-24: the search found The Steakhouse twice, as an event and as a page under "How to play".
+  it("tells a thing in one entry: a page of the game's own that an event or a stop has the name of leads there", () => {
+    const names = new Map(allEntries(e).filter((x) => x.kind !== "u" && x.it.waits?.unsaid !== true).map((x) => [x.it.name.toLowerCase(), x.to]));
+    expect(e.pages.filter((p) => names.has(p.name.toLowerCase())).map((p) => p.name)).toEqual([]);
+    const stand = new Set<string>([...allEntries(e).map((x) => x.to), ...Object.keys(e.moved), ...left]);
+    expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
+  });
+
   it("says of every foe what it is and what it does", () => {
     expect(e.foes.filter((f) => f.rule.trim() === "").map((f) => f.id), "no rule").toEqual([]);
     const course = (c: Course): boolean => c.turns.some((t) => t.signs.length > 0 || t.name !== undefined) || (c.then?.moves.length ?? 0) > 0;
@@ -85,8 +94,19 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     const unsaid = all.filter((x) => x.it.waits?.unsaid === true);
     const open = all.filter((x) => x.it.waits === undefined);
     const told = JSON.stringify([open.map((x) => ({ ...x.it, later: undefined })), e.asks, e.how, e.plans, e.mistakes, e.groups, e.aims, e.sections, e.fights.filter((f) => f.waits === undefined)]);
-    const others = new Set(open.map((x) => x.it.name));
+    // Whoever speaks at an open event is known by name there; that one stands there as a foe later is what is kept.
+    const others = new Set([...open.map((x) => x.it.name), ...e.events.filter((v) => v.waits === undefined).flatMap((v) => v.says?.by ?? [])]);
     expect(unsaid.filter((x) => linksOf(told).includes(x.to) || (!others.has(x.it.name) && nameOf(x.it.name).test(told))).map((x) => x.to)).toEqual([]);
+  });
+
+  it("finds something that is open from the first for each line it says one can type", () => {
+    const index = indexOf(e), at = new Map(allEntries(e).map((x) => [x.to, x.it.waits]));
+    const open = (to: Address): boolean => isOpen(at.get(to), { act: 1, met: new Set() });
+    expect((e.say.examples ?? []).filter((line) => {
+      const found = find(index, line);
+      const shown = found === null ? null : shownOf(found);
+      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => open(h.doc.to))));
+    })).toEqual([]);
   });
 
   it("is small enough for a slow line", () => {

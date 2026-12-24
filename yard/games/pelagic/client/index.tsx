@@ -45,6 +45,7 @@ import { goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { meantBy } from "./table.tsx";
 import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 import { GAME_WORDS } from "./words.ts";
@@ -86,7 +87,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0), ...lore },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, ...lore },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",

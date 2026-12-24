@@ -197,6 +197,11 @@ const goesOfBoss = (to: Address): readonly Row[] => Object.values(content.relics
   return to === `r:${r.id}` && foes.length > 0 ? [{ head: "Only this boss leaves it", with: [...new Set(foes)] }] : [];
 });
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  moult: "c:skinoff", holds: "c:plate", limb: "c:arm", cast: "c:claw", grit: "c:crusher", exposed: "c:pickin", shaken: "c:show", bleeding: "c:stick", soft: "c:slip", energy: "c:pay", goes: "c:eat",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "pearls",
@@ -204,7 +209,7 @@ export const entries: OwnEntries = {
     relicHow: { common: "In hard fights, oysters and shops.", uncommon: "In hard fights, oysters and shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too.", starter: "You start with it." },
     rarities: { fence: "shop" },
     helper: { name: "The bestiary", pic: "e:watchman" },
-    examples: ["how do I get a limb back", "a name, a number, a word", "snail", "why did it attack me", "14 damage", "what does Moult do"],
+    examples: ["how do I get a limb back", "why can't I moult", "snail", "why did it attack me", "14 damage", "what is the old shell for"],
   },
   sections: {
     how: { pic: "page/her" }, cards: { pic: "c:crusher" }, foes: { pic: "e:stag" }, relics: { pic: "r:stone" }, events: { pic: "event/scales" }, words: { pic: "glyph:moult" },
@@ -212,6 +217,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["holds", "moult", "grit", "soft", "limb", "cast", "energy"],
   wordGroups: [
     { id: "fight", name: "In a fight", words: ["holds", "moult", "soft", "limb", "cast", "energy", "goes"] },
