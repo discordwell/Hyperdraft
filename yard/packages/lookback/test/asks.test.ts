@@ -130,6 +130,6 @@ describe("a card that asks", () => {
   it("is not said to have done alone what the cards it drew did", async () => {
     const base = fightOf(8, ["x_look", START.dead, START.dead, START.dead, START.dead, START.guard, START.guard], START.guard);
     const t = await toldOf(lostFrom(base), () => false);
-    expect(t.lines.at(-1)).toMatch(/had you played Spyglass and gone on from there, you would have lived through it\.$/);
+    expect(t.lines[0]).toMatch(/had you played Spyglass, and gone on from there, you would have lived through it\.$/);
   });
 });
