@@ -37,7 +37,7 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
         <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
         {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
-        {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
+        {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked, board)}</button>}
       </div>
       {!aside && (
         <div className="pk-spread-cards">
@@ -69,9 +69,10 @@ const WORDS: [RegExp, string][] = [
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
 ];
-export const pickWord = ({ label }: Move) => {
-  const known = WORDS.find(([is]) => is.test(label));
-  return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
+export const pickWord = ({ label, kind }: Move, { ask }: PokemonBoard) => {
+  const known = WORDS.find(([is]) => is.test(label)), before = kind === 'pick' ? ask?.picked.length ?? 0 : 0;
+  const word = known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
+  return before ? word.replace(/\bit\b/, `${before + 1}`) : word; // the last of several ends the whole choice: "Discard 2"
 };
 
 /** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
@@ -86,13 +87,6 @@ export function modeName(move: Move, board: PokemonBoard) {
     return <span className="pk-pay">{paid.map((e) => <Bead key={e} type={on.find((x) => x.id === e)?.type ?? 'Colorless'} />)}</span>;
   }
   return move.kind === 'attack' ? move.label.replace(/ damage to .*$/, '') : move.label;
-}
-
-/** A Benched Pokémon's Ability and a Stadium's use stand alone in their menu, with what they do. */
-export function lone(move: Move, board: PokemonBoard) {
-  const card = move.source ? board.cards[move.source] : undefined;
-  const text = move.kind === 'ability' ? card?.ability?.text : move.kind === 'stadium' ? card?.text : undefined;
-  return text ? <span className="pk-lone"><b>{modeName(move, board)}</b><small>{text}</small></span> : undefined;
 }
 
 /** The question goes to the side of the card of the hand that is being read, which comes up where it stands. */
