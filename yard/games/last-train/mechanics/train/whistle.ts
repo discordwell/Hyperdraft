@@ -135,10 +135,14 @@ function burnCars(ctx: TrainCtx): void {
   }
 }
 
-/** The card of a carriage that burned up will be in the next turn's hand. A Cinder is burned with it and gone, and a boxcar is no card. */
+/** The card of a carriage that burned up will be in the next turn's hand. A Cinder is burned with it and gone, whatever has promised it back, and a boxcar is no card. */
 function isBackNextTurn(ctx: TrainCtx, uid: number): void {
   const { next } = ctx.s;
-  if (ctx.port.card(uid).cinder) return ctx.port.burn(uid);
+  if (ctx.port.card(uid).cinder) {
+    next.hand = next.hand.filter((c) => c !== uid);
+    next.back = next.back.filter((b) => b.card !== uid);
+    return ctx.port.burn(uid);
+  }
   if (isBoxcar(ctx, uid) || next.hand.includes(uid) || next.back.some((b) => b.card === uid)) return;
   next.hand.push(uid);
 }
