@@ -1024,6 +1024,10 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const begins = el.animate([], { duration: opens });
     moves.push(begins);
     begins.onfinish = () => sayTouch("back", { kind: "control", id: COMES_HEARD });
+    // And as its flatcar stops, which its way there has almost all behind it by then.
+    const stops = el.animate([], { duration: opens + CAR_STOPS * GOES.runs * pace });
+    moves.push(stops);
+    stops.onfinish = () => sayTouch("back", { kind: "control", id: CAR_STANDS_HEARD });
     return opensAt(moves, opens, window, (sooner) => {
       seenFrom(performance.now() + seen - opens);
       paysSooner(sooner);
@@ -1033,6 +1037,9 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
 
 /** What a page says as an offer begins to come up on it (touch.ts). */
 export const COMES_HEARD = "offer:comes";
+/** And as the flatcar it comes on stands: how much of its time it has gone by then, to be 1% of its way off. */
+export const CAR_STANDS_HEARD = "offer:stands";
+const CAR_STOPS = 0.8;
 
 /**
  * Any press or key while the land still lies open brings what is offered at once: `moves` go on to `opens`, in ms from

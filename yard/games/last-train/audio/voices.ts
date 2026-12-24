@@ -281,41 +281,58 @@ function rolls(s: Synth, at: number, n: number, every: number, f: number, peak: 
   }
 }
 
+/** What each cries as it goes over, before the ground has it: the same whether the train leaves it behind or stops beside it. */
+const CRIES = {
+  dog: (s: Synth): void => throat(s, { at: 0, pitch: [[0, 640], [0.05, 1080], [0.3, 460]], loud: [[0, 0], [0.012, 1], [0.12, 0.6], [0.3, 0]], hollows: DOG, breath: 0.2 }),
+  beast: (s: Synth): void => throat(s, { at: 0, pitch: [[0, 210], [0.08, 176], [0.6, 66]], loud: [[0, 0], [0.04, 1], [0.24, 0.6], [0.6, 0]], hollows: BEAST, mouth: [[0, 1.2], [0.6, 0.7]], breath: 0.4, growl: [22, 0.5] }),
+  horse: (s: Synth): void => {
+    throat(s, { at: 0, pitch: [[0, 700], [0.09, 1240], [0.3, 980], [0.62, 420]], loud: [[0, 0], [0.03, 1], [0.24, 0.7], [0.62, 0]], hollows: HORSE, breath: 0.4, growl: [17, 0.6] });
+    hooves(s, 0.12, [0, 0.05, 0.13, 0.17], 0.7);
+  },
+  man: (s: Synth): void => throat(s, { at: 0, pitch: [[0, 190], [0.05, 265], [0.45, 118]], loud: [[0, 0], [0.02, 1], [0.16, 0.7], [0.45, 0]], hollows: MAN, mouth: [[0, 1.2], [0.45, 0.75]], breath: 0.25 }),
+  bird: (s: Synth): void => {
+    throat(s, { at: 0, pitch: [[0, 760], [0.04, 980], [0.22, 520]], loud: [[0, 0], [0.012, 1], [0.1, 0.6], [0.22, 0]], hollows: [[1500, 3, 1], [2700, 4, 0.9]], breath: 1, growl: [47, 0.9] });
+    for (let i = 0, at = 0.1; i < 6; at += 0.085 + 0.02 * i, i++) s.burst({ at, dur: 0.1, type: "bandpass", freq: 640, to: 300, q: 0.8, attack: 0.03, peak: 0.9 * 0.78 ** i });
+  },
+  /** `p`: what it goes through (`pressed`). */
+  machine: (s: Synth, p: Synth): void => {
+    knock(p, 0, 1300, 1, 0.02);
+    struck(p, { at: 0, f: 330, peak: 0.7, ring: 0.26, dull: 0.8 });
+    s.chain(s.osc("sawtooth", 1500, 0.03, 0.4, 260), s.filter("bandpass", 1900, 5, { to: 620, at: 0.03, until: 0.43 }), s.env(0.03, 0.004, 0.4, 0.55));
+  },
+} as const;
+
 export const FALLS = {
   // Left behind: he goes off to the rear, and the train does not stop. A small beast: it cries out once.
   "falls.dog": fx(900, -4, (s) => {
-    throat(s, { at: 0, pitch: [[0, 640], [0.05, 1080], [0.3, 460]], loud: [[0, 0], [0.012, 1], [0.12, 0.6], [0.3, 0]], hollows: DOG, breath: 0.2 });
+    CRIES.dog(s);
     rolls(s, 0.2, 4, 0.13, 170, 0.8);
   }, 2),
   // A large one: the breath goes out of it, then the ground takes its weight.
   "falls.beast": fx(1250, -1, (s) => {
-    throat(s, { at: 0, pitch: [[0, 210], [0.08, 176], [0.6, 66]], loud: [[0, 0], [0.04, 1], [0.24, 0.6], [0.6, 0]], hollows: BEAST, mouth: [[0, 1.2], [0.6, 0.7]], breath: 0.4, growl: [22, 0.5] });
+    CRIES.beast(s);
     const p = pressed(s, 1.5);
     rolls(p, 0.34, 3, 0.2, 140, 1);
   }, 2),
   // A rider and his horse: it screams, its feet lose the ground, and they are gone.
   "falls.horse": fx(1300, -3, (s) => {
-    throat(s, { at: 0, pitch: [[0, 700], [0.09, 1240], [0.3, 980], [0.62, 420]], loud: [[0, 0], [0.03, 1], [0.24, 0.7], [0.62, 0]], hollows: HORSE, breath: 0.4, growl: [17, 0.6] });
-    hooves(s, 0.12, [0, 0.05, 0.13, 0.17], 0.7);
+    CRIES.horse(s);
     rolls(s, 0.36, 4, 0.17, 150, 1);
   }, 2),
   // A man: he says what he thinks of it, going away.
   "falls.man": fx(1000, -4, (s) => {
-    throat(s, { at: 0, pitch: [[0, 190], [0.05, 265], [0.45, 118]], loud: [[0, 0], [0.02, 1], [0.16, 0.7], [0.45, 0]], hollows: MAN, mouth: [[0, 1.2], [0.45, 0.75]], breath: 0.25 });
+    CRIES.man(s);
     rolls(s, 0.24, 4, 0.15, 160, 0.9);
   }),
   // A bird: feathers.
   "falls.bird": fx(1000, -5, (s) => {
-    throat(s, { at: 0, pitch: [[0, 760], [0.04, 980], [0.22, 520]], loud: [[0, 0], [0.012, 1], [0.1, 0.6], [0.22, 0]], hollows: [[1500, 3, 1], [2700, 4, 0.9]], breath: 1, growl: [47, 0.9] });
-    for (let i = 0, at = 0.1; i < 6; at += 0.085 + 0.02 * i, i++) s.burst({ at, dur: 0.1, type: "bandpass", freq: 640, to: 300, q: 0.8, attack: 0.03, peak: 0.9 * 0.78 ** i });
+    CRIES.bird(s);
     rolls(s, 0.55, 2, 0.12, 190, 0.5);
   }, 2),
   // A machine: a spring goes, and its cogs run about on the ballast.
   "falls.machine": fx(1500, -2, (s) => {
     const p = pressed(s, 1.5);
-    knock(p, 0, 1300, 1, 0.02);
-    struck(p, { at: 0, f: 330, peak: 0.7, ring: 0.26, dull: 0.8 });
-    s.chain(s.osc("sawtooth", 1500, 0.03, 0.4, 260), s.filter("bandpass", 1900, 5, { to: 620, at: 0.03, until: 0.43 }), s.env(0.03, 0.004, 0.4, 0.55));
+    CRIES.machine(s, p);
     for (let i = 0, at = 0.16; i < 9; at += 0.075 + 0.016 * i, i++) struck(s, { at: s.vary(at, 0.05), f: s.between(560, 1500), peak: 0.5 * 0.87 ** i, ring: 0.09, modes: BAR, dull: 0.9 });
     rolls(p, 0.3, 3, 0.24, 130, 0.7);
   }, 2),
@@ -345,6 +362,58 @@ export const FALLS = {
   }, 1),
 } as const satisfies Readonly<Record<string, Patch>>;
 export type Fall = keyof typeof FALLS;
+
+/**
+ * The same of the last of them, whom she stops beside: his cry, and then no more of him until he lands. An engine is off
+ * the road over and over wherever she goes.
+ */
+export const THROWN = {
+  "thrown.dog": fx(420, -4, CRIES.dog, 2),
+  "thrown.beast": fx(700, -1, CRIES.beast, 2),
+  "thrown.horse": fx(760, -3, CRIES.horse, 2),
+  "thrown.man": fx(560, -4, CRIES.man),
+  "thrown.bird": fx(860, -5, CRIES.bird, 2),
+  "thrown.machine": fx(620, -2, (s) => CRIES.machine(s, pressed(s, 1.5)), 2),
+} as const satisfies Readonly<Record<string, Patch>>;
+/** What he is heard by as he is thrown for good, by how he falls. */
+export const thrownBy = (falls: Fall): Fall | keyof typeof THROWN => {
+  const its = falls.replace("falls", "thrown");
+  return its in THROWN ? (its as keyof typeof THROWN) : falls;
+};
+
+/** The ground has him, or what comes down after him. He gives once as he lands, and is heard to (packages/shell/src/stage/director.ts `LAID`). */
+export const LANDS_ON = {
+  // A body in the grass, all of it at once.
+  "lands.body": fx(440, -2, (s) => {
+    const p = pressed(s, 1.7);
+    push(p, 0, 190, 56, 0.17, 1.1);
+    crunch(p, 0, 0.12, 1500, 260, 1);
+    s.grains({ at: 0.01, span: 0.16, count: 9, dur: [0.008, 0.026], freq: [1300, 3400], q: 2, db: [-19, -9] });
+    push(p, 0.18, 150, 70, 0.09, 0.42);
+    crunch(p, 0.18, 0.08, 900, 260, 0.4);
+  }),
+  // A machine on its roof: her plates, and what is loose in her.
+  "lands.iron": fx(900, -2, (s) => {
+    const p = pressed(s, 1.7);
+    push(p, 0, 170, 48, 0.22, 1.1);
+    crunch(p, 0, 0.18, 1700, 280, 0.8);
+    struck(p, { at: 0, f: 244, peak: 0.7, ring: 0.3, dull: 0.85 });
+    iron(s, 0, [1090, 1660, 2380], 0.4, 0.16);
+    push(p, 0.18, 140, 66, 0.1, 0.45);
+    struck(p, { at: 0.18, f: 318, peak: 0.42, ring: 0.16, dull: 0.9 });
+    for (let i = 0, at = 0.3; i < 4; at += 0.075 + 0.03 * i, i++) struck(s, { at: s.vary(at, 0.05), f: s.between(560, 1300), peak: 0.26 * 0.75 ** i, ring: 0.07, modes: BAR, dull: 0.9 });
+  }, 2),
+  // A boot on its heel, and the wheel of its spur runs on.
+  "lands.boot": fx(560, -6, (s) => {
+    push(s, 0, 210, 104, 0.07, 0.8);
+    knock(s, 0, 760, 0.9, 0.016);
+    s.modal(0, [{ f: s.vary(286, 0.03), decay: 0.05, amp: 0.7 }, { f: s.vary(655, 0.03), decay: 0.03, amp: 0.35 }]);
+    knock(s, 0.17, 900, 0.45, 0.012);
+    s.modal(0.17, [{ f: s.vary(330, 0.03), decay: 0.04, amp: 0.36 }]);
+    [0.004, 0.066, 0.12, 0.178, 0.25, 0.34].forEach((at, i) => s.modal(s.vary(at, 0.05), [3140, 4270, 5380].map((f, j) => ({ f: s.vary(f, 0.02), decay: 0.1 - 0.02 * j, amp: (0.2 * 0.8 ** i) / (1 + 0.5 * j) }))));
+  }, 2),
+} as const satisfies Readonly<Record<string, Patch>>;
+export type LandsOn = keyof typeof LANDS_ON;
 
 /** What an act's boss goes by, part by part: client/heard.ts puts each where the picture has it (client/rail/falls.ts). */
 export const GOES = {
@@ -469,6 +538,8 @@ function run(s: Synth, o: { readonly ms: number; readonly gather: number; readon
   s.chain(s.noise(0, end), s.filter("bandpass", 420, 0.6, { to: 900, at: 0, until: o.gather }), s.swell(0, o.gather, o.hold, end - o.gather - o.hold, o.wind));
 }
 
+/** How long she is in coming to a stand once her brakes are on, ms: the picture's own (client/rail/travel.ts `HALT`). */
+export const STOPS_MS = 900;
 /** How long after the blow a carriage torn off comes down, ms: the picture's own (client/rail/lost.ts). */
 export const CRASHES_MS = 400;
 
@@ -508,6 +579,49 @@ export const TRAIN = {
     struck(p, { at: 0.12, f: 430, peak: 0.8, ring: 0.18, dull: 0.8 });
     push(p, 0.12, 150, 70, 0.12, 0.7);
     s.chain(s.osc("sawtooth", s.vary(132, 0.04), 0.2, 0.6, 180), s.filter("bandpass", 1050, 9, { to: 1600, at: 0.2, until: 0.8 }), s.swell(0.2, 0.15, 0.15, 0.3, 0.7));
+  }, 2),
+  // She has pulled her last for a fight that is won, and her brakes go on: the shoes sing on the wheels, lower as they slow,
+  // her joints come later and softer each, the carriages run up on her as she stands (client/rail/travel.ts `HALT`, 900 ms on),
+  // and what steam is in the cylinders goes out of her.
+  "train.halts": fx(2300, -6, (s) => {
+    const p = pressed(s, 1.2);
+    for (const [at, k] of [[0.05, 1], [0.14, 0.86], [0.26, 0.72], [0.41, 0.56], [0.62, 0.42]] as const) joint(p, s.vary(at, 0.04), 0.62 * k, 1.5 - at);
+    const long = STOPS_MS / 1000 + 0.02;
+    const sings = s.ctx.createGain();
+    along(sings.gain, [[0, 0], [0.12, 0.5], [0.45, 0.8], [0.78, 1], [long, 0]]);
+    s.chain(sings);
+    for (const [f, level] of [[1390, 1.2], [2080, 1.4], [2840, 0.7]] as const)
+      s.noise(0, long).connect(s.filter("bandpass", s.vary(f, 0.02), 24, { to: f * 0.66, at: 0.1, until: long })).connect(wavering(s, 0, long, level * 4.6, 20, 0.6)).connect(sings);
+    // The last of it groans.
+    s.chain(s.osc("sawtooth", s.vary(236, 0.03), long - 0.36, 0.36, 128), s.filter("bandpass", 820, 7, { to: 470, at: long - 0.36, until: long }), s.swell(long - 0.36, 0.16, 0.08, 0.12, 0.34));
+    s.burst({ at: 0, dur: long, type: "bandpass", freq: 560, to: 240, q: 0.8, attack: 0.1, peak: 0.4 });
+    push(p, long, 128, 58, 0.16, 0.55);
+    for (const [after, k] of [[0, 1], [0.062, 0.66], [0.118, 0.42]] as const) struck(p, { at: long + s.vary(after, 0.08), f: s.vary(420, 0.12), peak: 0.34 * k, ring: 0.06, modes: BAR, dull: 0.95 });
+    const steam = wavering(s, long + 0.05, 1.2, 0.6, 22, 0.5);
+    s.noise(long + 0.05, 1.2).connect(s.filter("bandpass", 3000, 0.6, { to: 1300, at: long + 0.05, until: long + 1.2 })).connect(steam);
+    s.chain(steam, s.swell(long + 0.05, 0.06, 0.22, 0.9, 0.42));
+  }, 2),
+  // What a fight paid is rolled in on a flatcar, on small wheels, quicker than it goes on.
+  "flatcar.comes": fx(560, -5, (s) => {
+    const p = pressed(s, 1);
+    const rolling = wavering(s, 0, 0.5, 0.8, 34, 0.7);
+    s.noise(0, 0.5).connect(s.filter("bandpass", 640, 0.8, { to: 300, at: 0, until: 0.46 })).connect(rolling);
+    s.chain(rolling, s.swell(0, 0.03, 0.14, 0.32, 0.9));
+    for (const [at, k] of [[0.01, 0.9], [0.06, 1], [0.12, 0.86], [0.19, 0.7], [0.28, 0.5]] as const) {
+      const on = s.vary(at, 0.05);
+      knock(p, on, 1500, 0.5 * k, 0.009);
+      struck(p, { at: on, f: s.between(610, 700), peak: 0.4 * k, ring: 0.03, modes: BAR, dull: 1 });
+      push(p, on, 176, 112, 0.035, 0.45 * k);
+    }
+  }, 2),
+  // It is there: its buffers meet the stop.
+  "flatcar.stands": fx(520, -7, (s) => {
+    const p = pressed(s, 1.4);
+    push(p, 0, 156, 62, 0.13, 0.9);
+    knock(p, 0, 1150, 0.7, 0.014);
+    struck(p, { at: 0, f: 298, peak: 0.7, ring: 0.13, dull: 0.9 });
+    iron(s, 0, [1240, 1870, 2640], 0.24, 0.16);
+    for (const [at, k] of [[0.074, 1], [0.13, 0.6]] as const) struck(s, { at: s.vary(at, 0.08), f: s.vary(540, 0.1), peak: 0.22 * k, ring: 0.035, modes: BAR });
   }, 2),
   // The run lost: she stops. The last beats of her steam, each later than it should be, the rods, and what is left goes out of her.
   "train.dies": fx(3300, 0, (s) => {

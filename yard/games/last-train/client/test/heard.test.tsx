@@ -39,7 +39,7 @@ describe("what plays under a page", () => {
 
   it("is the train alone where the music was not built, and never a bed that is not there", () => {
     const [bare, all] = [bedsHere({}), bedsHere(Object.fromEntries(["drunken-saloon", "won", ...SCORES.map((s) => s.file)].map((f) => [`../audio/built/${f}.webm`, `/${f}.webm`])))];
-    expect(Object.keys(bare).every((id) => id.startsWith("roll.") || id === "bell.low")).toBe(true);
+    expect(Object.keys(bare).every((id) => /^(roll|bell)\./.test(id))).toBe(true);
     for (const page of ["title", "newRun", "run", "fight", "reward", "service", "rest", "ending"] as const)
       for (const boss of [false, true])
         for (const part of [0, PART.fire, PART.fire | PART.late, PART.bossNext, PART.lost]) {

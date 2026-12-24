@@ -184,9 +184,10 @@ const CRUMPLE_MS = 280;
 const LIES = { turn: 78 * DEG, light: 0.42 } as const;
 /**
  * One goes over to where it lies for good (StageFigure.lies): how long it is on its way down, how high it is thrown as a
- * share of its height, and the last give as it lands.
+ * share of its height, and the last give as it lands. One in the air already comes down out of that throw, no sooner than
+ * `least`.
  */
-const LAID = { ms: 460, up: 0.2, gives: 90, by: 0.03 } as const;
+const LAID = { ms: 460, up: 0.2, least: 300, gives: 90, by: 0.03 } as const;
 /** One lying there that is to go after all lies on this long, then fades in the dark, or at once and sooner as another comes in. */
 const LIES_ON = { still: 700, fades: 400, clears: 240 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
@@ -1431,12 +1432,13 @@ export class Director {
   /**
    * One that fell comes to lie where the scene has it (StageFigure.lies): from where the blow that felled it left it, once
    * that blow's pause is over, it goes over in the air in its struck drawing and lands with dust. The beat of its defeat
-   * may come before its scene, and what it has begun ends here, or after it, and then has nothing left to do.
+   * may come before its scene, and one it has thrown is thrown once: it comes down out of that throw to where it lies. Or
+   * after it, and then has nothing left to do.
    */
   private layDown(r: Rig, f: StageFigure, lies: Lies, t: number): void {
     const { x, y } = f.feet;
     const k = r.took;
-    const at = k !== null && !k.blocked && r.leaveAt === null && k.t + k.hs + KILL_GAP > t ? k.t + k.hs + KILL_GAP : t;
+    const at = k !== null && !k.blocked && k.t + k.hs + KILL_GAP > t ? k.t + k.hs + KILL_GAP : t;
     // What rides on another has gone over that one's side.
     const was = this.sampleOf(r, at, { now: 0, reduced: false, idles: false });
     const tall = r.height * r.grow.at(at);
@@ -1464,15 +1466,24 @@ export class Director {
     r.pool.to(t, beat.lightOff, 0, ease.in);
     r.alpha.set(t, 1);
     r.pose.cut(at, "hit");
-    r.slot.set(at, was.x).to(at, LAID.ms, x, ease.linear);
-    for (const c of [r.lunge, r.knock, r.leap, r.spin, r.tilt, r.squash]) c.set(at, 0);
-    r.dy.set(t, from - y).to(at, LAID.ms, 0, ease.in);
+    const air = was.y - was.ground, thrown = air < -1 && !r.lift.still(at);
+    const ms = thrown ? Math.max(LAID.least, r.lift.endsAt() - at) : LAID.ms, land = at + ms;
+    r.slot.set(at, was.x).to(at, ms, x, ease.linear);
+    for (const c of [r.lunge, r.knock, r.leap]) c.set(at, 0);
+    for (const c of [r.tilt, r.squash]) c.to(at, LAID.gives, 0);
+    r.dy.set(t, from - y).to(at, ms, 0, ease.in);
     r.feetY = y;
-    r.grow.set(t, tall / Math.max(1, f.height)).to(at, LAID.ms, 1, ease.inOut);
-    const air = was.y - was.ground, up = LAID.ms * 0.4, land = at + LAID.ms;
-    r.lift.set(at, air).to(at, up, air - LAID.up * f.height, ease.out).to(at + up, LAID.ms - up, 0, ease.in);
+    r.grow.set(t, tall / Math.max(1, f.height)).to(at, ms, 1, ease.inOut);
+    if (thrown) {
+      r.lift.onward(at, ms, 0, air);
+      r.spin.onward(at, ms, 0);
+    } else {
+      const up = ms * 0.4;
+      r.spin.set(at, 0);
+      r.lift.set(at, air).to(at, up, air - LAID.up * f.height, ease.out).to(at + up, ms - up, 0, ease.in);
+    }
     r.lift.to(land, LAID.gives, -LAID.by * f.height, ease.out).to(land + LAID.gives, LAID.gives, 0, ease.in);
-    r.over.to(at, LAID.ms, 1, ease.inOut);
+    r.over.to(at, ms, 1, thrown ? ease.linear : ease.inOut);
     r.lies = land;
     this.dust(r, land, 1.2);
     this.punch(land, r.side === 1 ? -1 : 1, 0, CLASS[r.weight].punch);

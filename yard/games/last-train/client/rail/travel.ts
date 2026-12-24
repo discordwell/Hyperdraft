@@ -6,6 +6,7 @@
 // to settle, and each car feels the pull after the one before it (`rushAt`).
 
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
+import { STOPS_MS } from "../../audio/voices.ts";
 import { CRUISE, HARD, RUN } from "./parts.ts";
 
 /** Ms to gather a highball's speed and to lose it again, for a train of no cars, and what each car adds. */
@@ -18,9 +19,9 @@ const RUN_DOWN = 700;
 /** From a stand to the cruise: a heavy train takes the slack up first. */
 const SET_OFF_MS = 3200;
 /** To come to a halt beside what she stops at, and to gather way again. */
-const HALT = { stops: 900, starts: 1300 } as const;
+const HALT = { stops: STOPS_MS, starts: 1300 } as const;
 /** She pulls once more as a fight is won, before she brakes for what fell. */
-const WINS = 380;
+export const WINS = 380;
 /** The hardest she pulls, by a highball's pace. */
 const STRAINS = 2.4;
 /** Whatever she was at, once her brakes are on she stands well before this many ms. */
@@ -217,9 +218,9 @@ export class Travel {
     return this.arriving && since >= 0 ? since : null;
   }
 
-  /** She has come to her stand. */
+  /** She has come to her stand: where the line ends, with her fire out, or beside what she stops at. */
   get stands(): boolean {
-    return this.arriving ? this.arrived !== null : this.dying && this.out >= DIES.ms;
+    return this.arriving ? this.arrived !== null : this.dying ? this.out >= DIES.ms : this.halted && this.pace === 0;
   }
 
   /** How much smoke the stack gives, 1 to 0. */
@@ -257,6 +258,11 @@ export class Travel {
   /** The fight goes back to an earlier turn, and the train rolls back with it. */
   back(): void {
     this.open(BACK);
+  }
+
+  /** Whether her stack goes on by itself while she stands: her fire is up, and no picture of her lies over the stage's own (`waits`). */
+  get idles(): boolean {
+    return !this.dying && !this.arriving && this.doing !== "stand";
   }
 
   /** How fast it goes, whichever way: what blurs and streams by it knows no way, and none of it stands still. */

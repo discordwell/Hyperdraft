@@ -45,6 +45,9 @@ export function strides(n: number): Ease {
   };
 }
 
+/** From a pace it has already, at one rate from there: `pace` is that pace over its mean, below 0 for one still going the other way. */
+const from = (pace: number): Ease => (u) => pace * u + (1 - pace) * u * u;
+
 type Seg = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number; readonly ease: Ease };
 
 export class Channel {
@@ -77,6 +80,15 @@ export class Channel {
     this.segs = this.segs.filter((s) => s.t0 < t0);
     this.segs.push({ t0, t1: t0 + Math.max(0, ms), from, to, ease: e });
     return this;
+  }
+
+  /**
+   * On from the move under way, as fast as it goes at `t0` and at one rate from there, to `to` in `ms`: a thing in the
+   * air comes down out of the throw it is on. From `at` where it is told, and from rest where it is there already.
+   */
+  onward(t0: number, ms: number, to: number, at = this.at(t0)): this {
+    const pace = this.at(t0) - this.at(t0 - 1), far = to - at;
+    return this.set(t0, at).to(t0, ms, to, Math.abs(far) < 1e-3 ? ease.linear : from((pace * ms) / far));
   }
 
   /**

@@ -250,7 +250,7 @@ function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Ge
 const JOINTS = 64;
 
 export const ROLL = {
-  /** At speed, near: the title, a fight, and what a fight paid. */
+  /** At speed, near: the title, and a fight. */
   "roll.near": drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.2, cars: 0.14, steam: 0.06, rumble: 0.02, wind: 0.012 } })),
   /** Over it while she is near her end. */
   "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT },
@@ -259,8 +259,10 @@ export const ROLL = {
   "roll.rides": { ...drawn("roll.rides", COMING * BEAT, 8_000, (t) => comes(t, true)), layerOf: "roll.near", enters: BEAT },
   /** Over the act's chart: the same train, small and far off. */
   "roll.far": drawn("roll.far", 56 * BEAT, 12_000, (t) => rolling(t, { joints: 56, far: true, level: { wheels: 0.095, cars: 0.07, steam: 0.016, rumble: 0.012, wind: 0.015 } })),
-  /** At a stop. */
+  /** At a stop, and beside what a fight paid. */
   "roll.stands": drawn("roll.stands", 43, 16_000, (t) => standing(t, 43)),
+  /** The same bell over that. */
+  "bell.rests": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.stands", enters: BEAT },
   /** After a run that was lost. */
   "roll.wind": drawn("roll.wind", 46, 16_000, (t) => wind(t, 46)),
 } as const satisfies Readonly<Record<string, Bed>>;

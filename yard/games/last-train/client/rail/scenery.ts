@@ -30,6 +30,7 @@ import { Bearing } from "./bearing.ts";
 import type { Copied } from "./copies.ts";
 import { Copies } from "./copies.ts";
 import { Diner } from "./diner.ts";
+import { Down } from "./down.ts";
 import { Cows } from "./cows.ts";
 import type { Fling } from "./drives.ts";
 import { Drives } from "./drives.ts";
@@ -59,6 +60,7 @@ import { CHIP_INK, EMPTY_MS, Pot, tipsBack } from "./pot.ts";
 import { Ride, afloat, onRails } from "./ride.ts";
 import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
+import { HALTS_HEARD, says } from "./says.ts";
 import { rings, shoot } from "./shots.ts";
 import { Show } from "./show.ts";
 import { Signs } from "./signs.ts";
@@ -130,6 +132,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const smoke = makeSmoke(atlas);
   const outlines = new Outlines(art);
   const falls = new Falls(outlines);
+  const downs = new Down(outlines);
   const lamp = new Lamp(art, outlines);
   const aloft = new Container();
   aloft.addChild(heaven.root, falls.sky);
@@ -163,7 +166,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const river = new River();
   const pot = new Pot(outlines);
   back.addChild(land.back, river.back, lamp.back, light.root, field.back, under.root, falls.back, copies.back, diner.back, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(field.front, copies.front, falls.front, river.front, diner.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, marks.root, lamp.front, land.front, smoke.front, arrival.front, signs.root, unload.front);
+  front.addChild(field.front, copies.front, falls.front, river.front, diner.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, downs.root, marks.root, lamp.front, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds, what lies on its rake. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container; readonly pot: Container }>();
 
@@ -546,14 +549,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const lies = { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right };
         travel.pulls(falls.behind(lies), running.pays);
         falls.stands(lies, travel.toRest);
+        says(HALTS_HEARD);
       }
       const down = s.figures.find((f) => f.kind === "down");
+      let falling = false;
       if (down === undefined) fell = null;
       else if (fell?.who !== down.id) {
         const at = now ? null : figure(down.id);
         const far = travel.toRest * goesBy(down.feet.y, { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE });
+        falling = at !== null;
         fell = { who: down.id, way: at === null ? 0 : down.feet.x - at.x, far, rests: far === 0 ? travel.way : null };
       }
+      const lain = downs.place(down?.lies === undefined ? null : down, falling, at.t);
       const engine = s.figures.find((f) => f.id === FIG.engine);
       const large = running.engine / FULL_ENGINE;
       trip.aim({ rail: running.rail, scale: large, land: running.land ?? large }, engineAt, engine === undefined ? null : { y: engine.feet.y, height: engine.height }, now || seen !== null);
@@ -632,7 +639,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...vehicles] : [];
       // The carriages of the cards laid: each is on the page the moment its card couples.
       for (const art of running.laid?.split(" ") ?? []) void lost.readies(art);
-      return [...chips, ...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures, ...moon];
+      return [...chips, ...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures, ...moon, ...lain];
     },
     covers: () => (field.on ? field.ready : land.ready()),
     beat(b: Beat, t: number, dur: number) {
@@ -709,6 +716,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       bearing.clear();
       arrival.clear();
       falls.snap();
+      downs.snap();
       lamp.snap();
       river.snap();
       house.snap();
@@ -785,6 +793,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         way: moving ? travel.way : 0,
         speed: moving ? travel.quick * CRUISE : 0,
         pace: moving ? travel.quick : 0,
+        rolls: moving ? Math.min(1, Math.abs(travel.pace)) : running.stands === 1 ? 0 : 1,
+        idles: moving && travel.idles,
         rush: moving ? travel.rush : 0,
         breath: running.over === undefined && running.field === undefined && (moving || running.out === undefined) ? 1 : moving ? travel.breath : 0,
         low: running.low !== undefined,
@@ -867,6 +877,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x } : undefined;
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
+        if (figure?.kind === "down") downs.draw(figure, root, layer, at.w, stage, moving);
         const since = thrown.get(who);
         if (since !== undefined && moving) falls.start(who, at.art, "comes", since, railNow());
         thrown.delete(who);
@@ -919,6 +930,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       pass.destroy();
       arrival.destroy();
       falls.destroy();
+      downs.destroy();
       lamp.destroy();
       river.back.destroy();
       river.front.destroy();

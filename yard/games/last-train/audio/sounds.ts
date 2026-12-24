@@ -3,8 +3,8 @@
 import { BLOCK_SOUNDS, BLOWS, STRIKES } from "./blows.ts";
 import { MARKS } from "./marks.ts";
 import { PATCHES } from "./patches.ts";
-import { FALLS, GOES, TRAIN, VOICES } from "./voices.ts";
+import { FALLS, GOES, LANDS_ON, THROWN, TRAIN, VOICES } from "./voices.ts";
 
-export const SOUNDS = { ...PATCHES, ...BLOWS, ...STRIKES, ...BLOCK_SOUNDS, ...MARKS, ...VOICES, ...FALLS, ...GOES, ...TRAIN };
+export const SOUNDS = { ...PATCHES, ...BLOWS, ...STRIKES, ...BLOCK_SOUNDS, ...MARKS, ...VOICES, ...FALLS, ...THROWN, ...LANDS_ON, ...GOES, ...TRAIN };
 /** Every sound the game has of its own on the bus of the fight. */
 export type TrainSound = keyof typeof SOUNDS;

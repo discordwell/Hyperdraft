@@ -9,7 +9,7 @@ import { hashString } from "../../../packages/shell/src/audio/synth.ts";
 import { BLOWS, LANDS } from "../audio/blows.ts";
 import type { Stuff } from "../audio/blows.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
-import { SPEAKS_MS, VOICES } from "../audio/voices.ts";
+import { SPEAKS_MS, VOICES, thrownBy } from "../audio/voices.ts";
 import { STRENGTH } from "../content/foes.ts";
 import type { Ground } from "../content/foes/rows.ts";
 import type { FoeKey } from "../content/keys.ts";
@@ -384,7 +384,9 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);
-      if (goes === undefined) out.push(ask(it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
+      // The last of them comes down beside her as she stops, and is heard to where he does (rail/down.ts).
+      const last = at.level !== "off" && beats.some((x) => x.beat === "sound" && x.sound === ("case.closed" satisfies Sound));
+      if (goes === undefined) out.push(ask(last ? thrownBy(it.falls) : it.falls, { rate: it.rate ?? 1, dip: b.weight === "boss" ? 14 : 8 }));
       else out.push(...(at.level === "off" ? [ask(goes.lies, { dip: 14 })] : goes.parts.map(([sound, after, how]) => ask(sound, { after, ...how }))));
     }
     // A boss is heard as he stands beside her, which the page knows (board.tsx).

@@ -54,7 +54,8 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
     case "rest":
       return ["roll.stands", TRACK];
     case "reward":
-      return ["roll.near", TRACK, ...low];
+      // She stands beside what the fight paid: her steam, and no wheel of hers.
+      return ["roll.stands", TRACK, ...(has(at, PART.low) ? (["bell.rests"] as const) : [])];
     case "fight":
       if (at.boss) return ["roll.near", "boss", ...(has(at, PART.comes) ? [has(at, PART.rides) ? ("roll.rides" as const) : ("roll.comes" as const)] : []), ...(has(at, PART.fire) ? (["fire-boss"] as const) : []), ...(has(at, PART.late) ? (["boss-late"] as const) : []), ...low];
       return ["roll.near", "fight", ...(has(at, PART.fire) ? (["fire"] as const) : []), ...low];

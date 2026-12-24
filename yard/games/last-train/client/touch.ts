@@ -27,8 +27,11 @@ import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { ON_BOARD } from "./board.tsx";
 import { mapIsPage } from "./chart.tsx";
-import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
+import { CAR_STANDS_HEARD, CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
+import { FOES } from "./heard.ts";
 import { INTRO } from "./intro.ts";
+import { BOOT_HEARD, HALTS_HEARD, landsHeard } from "./rail/says.ts";
+import { WINS } from "./rail/travel.ts";
 import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
 import { CONTROL, FALLS_HOME_MS, ZONE } from "./shape.tsx";
@@ -98,9 +101,13 @@ const sinks = (on: Touched, a: Ask | null): boolean => on.kind === "control" && 
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: GRIP, [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, its money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest; and the rope of a card that is aimed takes hold, small and quiet, for it does so at every foe it passes. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid is rolled in on its flatcar and that stands, who fell last lands and what comes down after him, her brakes go on, the money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest; and the rope of a card that is aimed takes hold, small and quiet, for it does so at every foe it passes. */
 const MOVED: Readonly<Record<string, Ask>> = {
-  [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
+  [COMES_HEARD]: ask("flatcar.comes"),
+  [CAR_STANDS_HEARD]: ask("flatcar.stands"),
+  [HALTS_HEARD]: ask("train.halts", { after: WINS, real: true }),
+  [BOOT_HEARD]: ask("lands.boot"),
+  ...Object.fromEntries(Object.entries(FOES).map(([foe, { on, rate = 1 }]) => [landsHeard(foe), ask(on === "iron" ? "lands.iron" : "lands.body", { rate })])),
   [PAID_HEARD]: ask("scrip.in"),
   [CLOSES_HEARD]: CHART_TURNS,
   [OWED_HEARD]: ask("hand.mark"),
