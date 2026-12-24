@@ -1,6 +1,8 @@
 // Who stands together. Each group is two or three questions that pull against each other; the line above it says how.
 
+import type { FoeKind } from "../fight/types.ts";
 import type { Group } from "../rules/types.ts";
+import * as ALL from "./foes/index.ts";
 
 const fight = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", foes });
 /** One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least. */
@@ -11,7 +13,7 @@ const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 /** The ship at this place of the group comes on this turn, and is seen from the start as an outline (asked for so, 2026-12-23). */
 const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: [{ foe, turn }] });
 
-export const GROUPS: Readonly<Record<string, Group>> = {
+const DEALT: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
   lookThree: fight(0, "picket", "picket", "picket"),
   // One fires while the other loads: the same hand can't sleep on either.
@@ -63,17 +65,17 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   ringLidAndScissors: fight(2, "kettle", "cutter"),
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
   ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
-  // Hands for the holes in her, or hands for the two that can't be thrown at.
-  ringDoorPolicy: later(fight(2, "bouncer", "tick", "bouncer"), 2, 4),
+  // One large blow breaks the one, and the hand that is large enough for it is what the other cuts (asked for so, 2026-12-24).
+  ringDoorPolicy: fight(2, "bouncer", "cutter"),
   // Wounds must be held shut, and the hand that holds is cut.
   ringOpenWounds: later(fight(2, "tick", "cutter", "picket"), 2, 3),
   // A hand on each hull, and scissors.
   ringThreeEnds: later(fight(2, "boom", "cutter", "boom"), 1, 3),
-  // Two want to be grabbed and take the hands that would do it; the third can only be grabbed.
-  ringHandsOnly: later(fight(2, "pressBoat", "bouncer", "pressBoat"), 2, 4),
+  // One wants a single large hand, and the other sits on whichever hand is there (asked for so, 2026-12-24).
+  ringHandsOnly: fight(2, "bouncer", "limpet"),
   // One gets worse until it's caught and one gets worse if it's hurried.
   ringNoHurry: fight(2, "kettle", "loft"),
-  // The one that isn't shooting, the one that drinks, and the one that has to be held.
+  // The one that isn't shooting, the one that drinks, and the one that only a large blow breaks.
   ringEveryTwice: later(fight(2, "bouncer", "bosun", "tick"), 2, 3),
 
   knowYourStation: hard(2, "turretA", "turretB", "turretC", "turretD", "knowYourStation"),
@@ -93,8 +95,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
   // Throwing: shut, nothing we throw hurts them, they open in turns, and what we'd throw is being taken.
   roadsMindTheDoor: later(soft(3, "oyster", "oyster", "lighter"), 1, 4),
-  // Throwing again: hands can't get past the one, what we throw past it another sends back, and behind them the city goes dark.
-  roadsRoadworks: later(fight(3, "blockship", "ram", "bouncer", "monitor"), 2, 4),
+  // Hands can't get past the one, another takes the strongest of them, and behind them the city goes dark. A Lyrebird stood here until small hurts did nothing to it: beside three others it took twice the blood (2026-12-24).
+  roadsRoadworks: later(fight(3, "blockship", "ram", "pressBoat", "monitor"), 2, 4),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
   roadsRemovals: later(fight(3, "ram", "lighter", "monitor"), 1, 3),
   // Finishing one before the other: whichever breaks first is done again.
@@ -119,3 +121,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // Seven turns that nobody disturbs, and one blow (asked for so, 2026-12-24).
   sentence: boss(3, "sentence"),
 };
+
+/** Which ship of a group asks for something stands on the ship (`FoeKind.asks`): the chart deals the groups out by it (rules/chart.ts, `ASKED`). */
+const KIND = ALL as unknown as Readonly<Record<string, Partial<FoeKind>>>;
+export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(DEALT).map(([id, g]) => { const asks = g.foes.find((f) => KIND[f]?.asks !== undefined); return [id, asks === undefined ? g : { ...g, asks }]; }));

@@ -54,6 +54,8 @@ export const BAR = {
   darker: (lights: number, harder: number): string => `With ${lights === 0 ? "no light" : `${lights} lights`} left it is ${harder}.`,
   // On the bar it is a mark and its number (asked for so, 2026-12-23).
   day: (n: number, costs: number | null): { readonly title: string; readonly line: string } => ({ title: `Day ${n}`, line: costs === null ? "Each day one light of the city goes out." : CHART.dark(costs) }),
+  /** One of hers is not with her: which, until when, and what it was sent for. */
+  away: (name: string, back: number, brings: string): { readonly title: string; readonly line: string } => ({ title: `${name} is away`, line: `It is back on day ${back}, by itself.${brings === "" ? "" : ` ${brings}`}` }),
   her: { title: "Your parts", line: "Every part you have, and both ways it can get better." },
   map: { title: "The map", line: "Every stop of this act, and the ways between them." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
@@ -175,16 +177,23 @@ const low = (name: string): string => name.replace(/^(A|An|The|Your) /, (a) => a
 export const PICKS = {
   take: pick("Take", (name) => `Take ${name}`), back: pick("Put back", (name) => `Put ${name} back`), hire: pick("Hire", (name) => `Hire ${name}`), grow: pick("Grow", (name) => `Grow ${name}`),
   /* it said "Grow" there, as for a new part (one word for one act: decided by the lead, 2026-12-24) */ better: pick("Make better", (name) => `Make ${name} better`), way: pick("Choose", (name) => `Choose ${name}`),
-  home: pick("Leave here", (name) => `Leave ${name} here`), loose: pick("Cut loose", (name) => `Cut ${name} loose`), eat: "Eat", strip: "Strip",
+  home: pick("Leave here", (name) => `Leave ${name} here`), send: pick("Send out", (name) => `Send ${name} out`), use: pick("Use up", (name) => `Use ${name} up`), loose: pick("Cut loose", (name) => `Cut ${name} loose`), eat: "Eat", strip: "Strip",
 } as const;
 export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
   title: "Which part gets better?", ways: "Which way?", own: "Your own way", metal: "The metal's way",
+  /** Where one is used up for another. */
+  both: "Both ways", fuses: "It gets better in both ways. Then you use up another part.",
   /** Before the names of the two ways, under a part that is pointed at. */
   can: ["Can get better as", "or as"],
   pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? "." : ""),
 } as const;
-export const HOME = { title: "Which part do you leave here?", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a cubicle free.", none: "It has no cubicle.", bye: "Stays here" } as const;
+export const HOME = { title: "Which part do you leave here?", asks: "You leave one part here.", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a cubicle free.", none: "It has no cubicle.", bye: "Stays here", does: "home" } as const;
+/** One of hers goes: for good, or `days` and she has it back, or it is used up for the part that is called `into`. */
+export const goesWords = (days_: number | undefined, into: string | undefined): { readonly title: string; readonly asks: string; readonly frees: string; readonly bye: string; readonly does: "home" | "send" | "use" } =>
+  days_ !== undefined ? { title: "Which hand do you send out?", asks: "One hand goes out.", frees: `It is back in ${days(days_)}, by itself.`, bye: `Away for ${days(days_)}`, does: "send" }
+  : into !== undefined ? { title: "Which part is used up?", asks: `One part is used up for ${into}.`, frees: "It is gone for good.", bye: "Used up", does: "use" }
+  : HOME;
 export const PORT = {
   title: "A dock", leave: "Undock",
   // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").
@@ -225,7 +234,9 @@ export const END = {
   aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`, fresh: (hard: boolean): string => `New run, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `You bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;
-export const HER = { title: "Your parts", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts` } as const;
+export const HER = { title: "Your parts", hint: "Right-click a part to see both ways it can grow.", deck: (n: number, away: number): string => `${n} parts${away === 0 ? "" : `, and ${away} away`}`,
+  /** Under one that is not with her. */
+  back: (n: number): string => `Away. Back in ${days(n)}.` } as const;
 export const PAIR = { now: "Now", own: "Better, your way", metal: "Grown the metal's way", none: "It cannot be made better." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then the ships do what they show." },
   /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
@@ -241,6 +252,7 @@ export const SAID = {
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
   days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on again for what you carry`,
   joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} was left there`, overboard: (name: string): string => `${name} was cut loose`, furthered: (name: string): string => `${name} got better`,
-  aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, arm: (name: string): string => `Another arm: ${name}`,
+  out: (name: string): string => `${name} went off`, back: (name: string): string => `${name} is back`,
+  aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, off: (name: string): string => `${name} got off`, arm: (name: string): string => `Another arm: ${name}`,
   fight: (name: string): string => `A fight: ${name}`, won: (name: string): string => `Beaten: ${name}`,
 } as const;

@@ -36,7 +36,7 @@ const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, s
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
 const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
 /** The acts that an icon says (`look/icons.ts`). */
-const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge", swells: "swells" };
+const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge", swells: "swells", thick: "thick" };
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
@@ -257,6 +257,7 @@ export const rules: Rules = {
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => partName(a as unknown as Arm),
+  plus: (a) => plusOf(a as unknown as Arm),
   fresh: (a) => faceOf(a)?.grip ?? 3,
   places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },

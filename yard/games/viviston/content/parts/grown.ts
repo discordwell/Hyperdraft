@@ -298,8 +298,8 @@ const crowd = (c: C, id: string, far: boolean): number => {
   return seen.length - 1;
 };
 export const heaveHo = part({
-  id: "heaveHo", name: "Linked Shoulder", family: "grown", rarity: "uncommon", looks: "rib", grip: 3, places: 1, n: { more: 8 },
-  // Not for itself: thrown alone it is a Palm's throw (asked for so, 2026-12-24).
+  id: "heaveHo", name: "Linked Shoulder", family: "grown", rarity: "uncommon", looks: "rib", grip: 3, places: 1, n: { more: 16 },
+  // Not for itself: thrown alone it is a Palm's throw. About two containers for each hand beside it, for with half of that it was no better than a Palm among many hands either (asked for so, 2026-12-24).
   text: "Its throw hurts {more} more for each other hand on what it throws.",
   job: "a crowd into one throw",
   on: {

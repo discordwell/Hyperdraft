@@ -7,7 +7,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Since } from "../rules/fight-door.ts";
 import type { Fought } from "./engine.ts";
-import { FIGHT } from "./engine.ts";
+import { FIGHT, fightKeys } from "./engine.ts";
 import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
@@ -15,6 +15,7 @@ import { useSetDown } from "../look/brings.ts";
 import { brings } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { drowns } from "./fight/entry.ts";
+import { Onward, STANDS } from "./fight/onward.ts";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
 import { untouched } from "./fight/seam.ts";
@@ -37,7 +38,7 @@ export type BoardProps = {
   readonly played: { readonly n: number; readonly step: Fought } | null;
   /** Milliseconds since that act began to play; null when nothing plays. */
   readonly clock: () => number | null;
-  /** The fight's keys that can be sent now. */
+  /** The fight's keys that can be sent now and be done in the fight that `see` shows (`fightKeys`). */
   readonly legal: ReadonlySet<string>;
   /** Her acts that can still be taken back, each by itself. */
   readonly since?: Since<unknown> | undefined;
@@ -78,6 +79,21 @@ function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean 
   if (open || rose) return { open, swings: open };
   return { open: !shut, swings: begins && (fight?.foes.some((f) => drowns(f.kind)) === true ? "unheard" : true) };
 }
+/** `rests`: nothing plays, and a press would be taken. */
+function useOnward(step: Fought | null, fight: Fight | null, rests: boolean, end: () => void): void {
+  const [on] = useState(() => new Onward());
+  useEffect(() => {
+    const touch = (): void => on.touch(), of = ["pointerdown", "keydown"] as const;
+    for (const t of of) window.addEventListener(t, touch, { capture: true });
+    return () => { for (const t of of) window.removeEventListener(t, touch, { capture: true }); };
+  }, [on]);
+  useEffect(() => {
+    on.plays(step);
+    if (!rests || !on.goes(fight)) return;
+    const t = setTimeout(() => { if (on.goes(fight)) end(); }, STANDS);
+    return () => clearTimeout(t);
+  }, [on, step, rests]);
+}
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
 
@@ -92,6 +108,7 @@ export function FightPage(props: Props) {
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => leads() && (fight?.turn ?? 1) > 1), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
+  useOnward(model.local.played?.step ?? null, over === null ? fight : null, !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.
   const page = model.obs?.page;
@@ -107,7 +124,7 @@ export function FightPage(props: Props) {
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}
-        legal={new Set([...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length)] : [])))}
+        legal={fightKeys(model)}
         since={page.since}
         act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })}
         box={box}

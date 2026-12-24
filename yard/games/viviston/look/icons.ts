@@ -54,10 +54,14 @@ export const ICONS = {
   draws: [['M8.2 23.6L8 20.4L5.8 18.1L1.5 13.3A1.6 1.6 0 0 1 3.9 11.1L8.2 15.9L6.2 11.9L4 5.1A1.5 1.5 0 0 1 6.8 4.1L9 10.9L9.5 10.5L8.9 2.5A1.6 1.6 0 0 1 11.9 2.3L12.5 10.3L12.9 10.4L13.9 2.6A1.5 1.5 0 0 1 16.9 3L15.9 10.8L15.9 11.6L18.7 5.8A1.4 1.4 0 0 1 21.3 7L18.5 12.8L17.6 15.4L15.8 20.4L15.6 23.6Z']],
   /** One that hangs down from its wrist. */
   spent: [['M15.4 0.6L15.8 3.6L18.2 6.9L20.8 12.5A1.6 1.6 0 0 1 18 13.9L15.4 8.3L17.3 13.3L17.9 19.9A1.5 1.5 0 0 1 14.9 20.1L14.3 13.5L13.9 14L13.9 22.2A1.5 1.5 0 0 1 10.9 22.2L10.9 14L10.5 13.7L10.1 21.5A1.5 1.5 0 0 1 7.1 21.3L7.5 13.5L7.3 12.2L6.6 18.2A1.4 1.4 0 0 1 4 17.8L4.7 11.8L5.4 8.2L7.6 3.6L8 0.6Z']],
+  /** An open hand, and the arrow out of the way it goes, as on `takes`: one of hers is away, and the number says for how many days. */
+  away: [['M5.47 23.66L5.32 21.3L3.69 19.59L0.51 16.04A1.18 1.18 0 0 1 2.29 14.41L5.47 17.97L3.99 15.01L2.36 9.97A1.11 1.11 0 0 1 4.43 9.23L6.06 14.27L6.43 13.97L5.99 8.05A1.18 1.18 0 0 1 8.21 7.9L8.65 13.82L8.95 13.9L9.69 8.12A1.11 1.11 0 0 1 11.91 8.42L11.17 14.19L11.17 14.78L13.24 10.49A1.04 1.04 0 0 1 15.16 11.38L13.09 15.67L12.42 17.6L11.09 21.3L10.94 23.66Z'], ['M14.6 10.6L19 6.2', 2.8], ['M14.4 2H22.4V10Z']],
   /** A disc, one half lit and one dark (asked for so, 2026-12-23). */
   day: [['M12 1.6A10.4 10.4 0 1 0 12 22.4A10.4 10.4 0 1 0 12 1.6ZM12.8 4.2A7.85 7.85 0 0 1 12.8 19.8Z']],
   /** The cut of a blow, and the sign of times: the number after it says how many times as large the next one is (asked for so, 2026-12-24). */
   swells: [['M17.4 0.8C13 1.6 4.6 6.4 0.8 11.8C6.8 11 15.2 5.6 17.4 0.8Z'], ['M7 13.2L18.6 23.2M18.6 13.2L7 23.2', 3.2]],
+  /** A thick plate, and a small dart that glances off it (asked for so, 2026-12-24). */
+  thick: [['M19.2 2.4V21.6', 5.2], ['M2.2 3.6L13.4 11.6L7 16.2', 2.8], ['M1.4 20.6L3.8 12.4L9.6 19.8Z']],
   box: [['M1 6H23V18.6H1ZM4 8.4V16.2H5.6V8.4ZM8.3 8.4V16.2H9.9V8.4ZM12.6 8.4V16.2H14.2V8.4ZM16.9 8.4V16.2H18.5V8.4Z']],
 } as const satisfies Readonly<Record<string, readonly Layer[]>>;
 export type Icon = keyof typeof ICONS;

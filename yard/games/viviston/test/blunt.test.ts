@@ -38,7 +38,7 @@ test("a missile with a blunt head takes the blood at once as it lands", () => {
 });
 
 test("what the siege adds goes on the first of several blows", () => {
-  const blows = (lights: number): number[] => { const s = end(board({ hand: [], foes: ["bouncer"], blood: 999, lights })); return (s.foes[0]?.acts ?? []).map((a) => a.n ?? 0); };
+  const blows = (lights: number): number[] => { const s = end(board({ hand: [], foes: ["bouncer"], blood: 999, lights })); return (s.foes[0]?.acts ?? []).flatMap((a) => (a.t === "shot" ? [a.n ?? 0] : [])); };
   const calm = blows(40), dark = blows(1);
   expect(new Set(calm).size).toBe(1);
   expect(dark[0]).toBeGreaterThan(calm[0]!);

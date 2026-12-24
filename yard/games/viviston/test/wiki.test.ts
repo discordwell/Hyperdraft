@@ -27,6 +27,7 @@ import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
 import { SIGNED, signsOf } from "../wiki/signs.ts";
 import { hersOf } from "../wiki/hers.ts";
+import { NEW_TALES } from "../story/signals-2.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { ACT_NAMES, actsOf, elsewhere, exactOf, homeOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
@@ -688,11 +689,10 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([came(t), came(press(t, `grab:${freeHands(t)[0]}:f1`))]).toEqual([2, 1].map((k) => k * numberOf("bouncer", "bays") * Math.round(numberOf("bouncer", "hit"))));
   },
   bouncer: () => {
-    const t = board({ hand: ["palm", "palm+metal", "palm:20"], foes: ["bouncer", { hull: 60, pull: 5 }], things: [{ kind: "crate", n: 4, in: "a0" }] }), s = press(t, `throw:${t.things[0]?.id}:f1`);
-    expect([s.things.length, hullOf(s), shotsOf(s).map((a) => [a.n, typeof a.rib])]).toEqual([0, hullOf(t), [...Array.from({ length: numberOf("bouncer", "bays") }, () => [Math.round(numberOf("bouncer", "hit")), "number"]), [4, "number"]]]);
-    expect(hullOf(press(t, "strike:a1:f1"))).toBeLessThan(hullOf(t));
-    const near = end(press(t, "grab:a2:f2"));
-    expect(hullOf(press(near, "throw:f2:f1")), "a ship").toBeLessThan(hullOf(near));
+    const least = numberOf("bouncer", "least"), t = board({ hand: ["palm", "palm", `palm:${least}`, "palm:9"], foes: ["bouncer", { hull: least + 2, pull: 5 }], things: [{ kind: "crate", n: 4, in: "a0" }], on: { a1: "f1", a2: "f1" } });
+    expect([press(t, `throw:${t.things[0]?.id}:f1`).things.length, hullOf(press(t, `throw:${t.things[0]?.id}:f1`)), hullOf(end(t))]).toEqual([0, hullOf(t) - 1, hullOf(t) - 1 - least]);
+    const near = end(press(board({ hand: ["palm:9"], foes: ["bouncer", { hull: least + 2, pull: 5 }] }), "grab:a0:f2")), left = near.foes[1]?.hull ?? 0;
+    expect([left < least, hullOf(near) - hullOf(press(near, "throw:f2:f1"))], "a ship, by the hull it has left").toEqual([true, 1]);
   },
   bumboat: () => {
     const t = board({ hand: ["palm", "palm:3"], foes: ["bumboat", {}], things: [{ kind: "crate", in: "a0" }] }), s = press(t, `throw:${t.things[0]?.id}:f2`);
@@ -978,7 +978,8 @@ describe("a signal's page", () => {
     "that somebody left before": (s) => ({ ...s, lights: 20, blood: 30, containers: 5, tally: { ...s.tally, home: 1 } }),
     "with every stop behind her": (s) => ({ ...s, lights: 20, blood: 30, containers: 5, been: s.chart.stops.filter((x) => x.kind !== "boss").map((x) => x.id) }),
   };
-  for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) it(`${signalName(id)}, "${o.label}": says all that changes`, () => {
+  // The new ones are pressed one by one in `tales.test.ts`.
+  for (const id of Object.keys(book.signals).filter((x) => !(x in NEW_TALES))) for (const o of outcomesOf(id)) it(`${signalName(id)}, "${o.label}": says all that changes`, () => {
     const says = [o.price, ...o.dear, o.gain, ...o.more].join(" ");
     for (const [ship, of] of Object.entries(ships)) {
       const s = meets(of(opens(actOf(id))), id);
@@ -1017,10 +1018,10 @@ describe("a signal's page", () => {
 
   it("says what follows, all the way down, and each signal that follows says from where", () => {
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows) {
-      expect(toldAt(id)).toContain(`${FOLLOWS_SAY.when(f.ifFirst)} ${signalName(f.signal)} ${toldAt(f.signal)}`);
-      if (f.ifFirst) expect(book.signals[f.signal]?.orHome).toBe(true); else expect(book.signals[f.signal]?.after).toBe(id);
+      expect(toldAt(id)).toContain(`${FOLLOWS_SAY.when(f)} ${signalName(f.signal)} ${toldAt(f.signal)}`);
+      if (f.ifFirst) expect(book.signals[f.signal]?.orHome).toBe(true); else if (f.at === undefined) expect(book.signals[f.signal]?.after).toBe(id); else expect(rootOf(f.signal)).toBe(rootOf(id));
     }
-    for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? "")}`);
+    for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? book.signals[id]?.inside ?? "")}`);
   });
 
   it("says when it follows as the run does it: before any other, the first chosen first, and an act late if need be", () => {

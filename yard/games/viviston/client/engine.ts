@@ -20,7 +20,7 @@ import { BOSS_STARTS } from "./boss-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
+import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -113,7 +113,7 @@ function goesOn(s: RunState): boolean {
   try {
     const { place } = s, fight = place.at === "fight" ? (place.fight as Fighting | null) : null;
     return (
-      known(book.cards, ...s.deck.map((c) => c.id)) && known(book.people, ...s.people.map((p) => p.id)) && known(book.arms, ...s.arms.filter((k) => k !== "plain")) && known(book.groups, ...s.chart.stops.map((x) => x.group)) && known(book.signals, ...s.promises.map((p) => p.id)) &&
+      known(book.cards, ...[...s.deck, ...(s.out ?? []).map((o) => o.card)].map((c) => c.id)) && known(book.people, ...s.people.map((p) => p.id)) && known(book.arms, ...s.arms.filter((k) => k !== "plain")) && known(book.groups, ...s.chart.stops.map((x) => x.group)) && known(book.signals, ...s.promises.map((p) => p.id)) &&
       (fight === null || (known(book.cards, ...[...fight.arms, ...fight.deck, ...fight.gone].map((c) => c.card)) && known(book.foes, ...fight.foes.map((x) => x.kind)))) &&
       run.observe(s).legal.every((a) => run.step(s, a.key).ok)
     );
@@ -127,6 +127,8 @@ function purseOf(s: RunState): Purse {
 
 /** What the keys of the fight's acts start with; the rest is the fight's own key. */
 export const FIGHT = "f:";
+/** What the board is given to offer, by the fight's own keys: all that can be sent now and can be done in the fight that `obs` shows. While an act plays, or waits for the ships of a new fight, that is the one before it, and `legal` is of the one after: a throw of what no hand there held yet broke the page (2026-12-24). */
+export const fightKeys = ({ obs, legal }: Pick<Model, "obs" | "legal">): ReadonlySet<string> => new Set((obs?.legal ?? []).flatMap(({ key }) => (key.startsWith(FIGHT) && legal.has(key) ? [key.slice(FIGHT.length)] : [])));
 /** The act that takes back a hand's last one, alone or with what the hand does instead; null: this key is another's. */
 function takesBack({ fight, since }: { readonly fight: unknown; readonly since?: Since<unknown> }, key: string): Act | null {
   if (!key.startsWith(FIGHT + TAKE_BACK)) return null;
@@ -143,10 +145,12 @@ const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<P
 
 /** What is offered, by its name. */
 const offered = (id: string, of: readonly CardOffer[] | undefined): string => { const c = of?.find((x) => x.id === id); return c === undefined ? nameOf(id) : cardName(c); };
+/** One of hers by its uid, or undefined where none is asked for. */
+export const partNamed = (obs: Observation, uid: string | undefined): string | undefined => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? undefined : cardName(c); };
 /** What an action is called: a control's name for a reader of the screen, and its tooltip where it has no other. */
 function said(obs: Observation, a: Act): string {
   const { page } = obs;
-  const cardOf = (uid: string): string => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? "" : cardName(c); };
+  const cardOf = (uid: string): string => partNamed(obs, uid) ?? "";
   switch (a.do) {
     case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
     case "feed": return CHART.feed.title;
@@ -158,7 +162,7 @@ function said(obs: Observation, a: Act): string {
     case "none": return PARTS.none;
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];
-    case "goHome": return `${HOME.bye}: ${cardOf(a.uid)}`;
+    case "goHome": return `${("ask" in page && page.ask === "home" ? goesWords(page.days, page.into) : HOME).bye}: ${cardOf(a.uid)}`;
     case "over": return `${ROOM.goes}: ${a.uid === null ? ROOM.container : cardOf(a.uid)}`;
     case "back": return "Back";
     case "deal": { const d = "at" in page && page.at === "port" ? page.deals[a.deal] : undefined; return d === undefined ? "" : nameOf(d.who); }
@@ -223,9 +227,11 @@ export const engine: Engine<Shape> = {
     const events = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
     const rest = r.events.filter((e): e is Exclude<RunEvent, { e: "fight" }> => e.e !== "fight");
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
+    // "It should also let you undo shopping decisions and choices when you haven't moved on yet" (asked for so, 2026-12-24): on Regular that holds also for a choice that showed something, until she sets out.
+    const chosen = s.difficulty === "regular" && s.place.at !== "fight" && r.state.place.at !== "fight" && action.do !== "go" && action.do !== "on";
     const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, GROUPS[s.place.group]?.foes, (s.place.fight as Fight | null)?.comes) : null;
     const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over, near }] : [];
-    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
+    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals && !chosen }] };
   },
   present: purseOf,
   fold(p, e) {

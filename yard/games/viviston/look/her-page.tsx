@@ -18,7 +18,8 @@ const HINT = { desk: 'Point at one: what it does, and both ways it can grow.', p
 export function HerPage({ box, model: { obs } }: Props) {
   const phone = isPhone(box), root = useRef<HTMLDivElement>(null), /* It stays until another is pointed at: its words can be read, and pointed at themselves. */ [near, points] = useState<string | null>(null);
   const arms = (obs?.arms ?? []).flatMap((kind, i): Item[] => (kind === 'plain' ? [] : [{ is: 'arm', id: `arm:${i}`, n: 1, kind }])), parts = chosenFirst(piles(obs?.deck ?? [])).map(({ card, n }): Item => ({ is: 'part', id: card.uid, n, card })), people = (obs?.people ?? []).map(({ id }): Item => ({ is: 'person', id: `person:${id}`, n: 1, kind: id }));
-  const hands = [...arms, ...parts], all = [...hands, ...people], listed = useListed(box, [{ items: hands }, { items: people, round: true }], 0), { stand, raised } = listed, there = useThere(all.flatMap((one) => inHand(one).pictures));
+  /* What is away stands there still, after all the others, and says when it is back: what is here and what fights can be counted. */ const away = (obs?.out ?? []).map(({ card, back }): Item => ({ is: 'part', id: card.uid, n: 1, card, note: HER.back(back - (obs?.day ?? 0)) }));
+  const hands = [...arms, ...parts, ...away], all = [...hands, ...people], listed = useListed(box, [{ items: hands }, { items: people, round: true }], 0), { stand, raised } = listed, there = useThere(all.flatMap((one) => inHand(one).pictures));
   if (obs === null) return null;
   const one = all.find((x) => x.id === near) ?? null, has = one === null || one.is === 'person' ? null : raises(one, raised);
   return (
@@ -28,7 +29,7 @@ export function HerPage({ box, model: { obs } }: Props) {
       <Hands things={has === null || !there(has.pictures) ? [] : [has]} arms={1} box={box} root={root} />
       <main className="hf-main">
         <div className="hf-hold">
-          <Title at={listed.title} title={HER.title} under={HER.deck(obs.deck.length)} />
+          <Title at={listed.title} title={HER.title} under={HER.deck(obs.deck.length, obs.out.length)} />
           <Rows at={listed} items={all} phone={phone} root={root} there={there} near={near} {...(people.length > 0 ? { more: `${people.length} aboard` } : {})} press={(x, seat, inside) => <span key={x.id} {...seat} data-solid="" data-control={x.is} tabIndex={0} onPointerEnter={() => points(x.id)} onFocus={() => points(x.id)}>{inside}</span>} />
           <Place at={listed.place} all={one === null ? [] : waysIn(one)} phone={phone}><p>{HINT[phone ? 'phone' : 'desk']}</p></Place>
         </div>

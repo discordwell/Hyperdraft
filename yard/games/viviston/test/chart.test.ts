@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { KINDS } from "../content/foes.ts";
 import { book } from "../content/index.ts";
 import { daysForAll, drawChart, faults, journeys, PROMISES, SHAPE, ways } from "../rules/chart.ts";
 import { loose } from "../rules/dice.ts";
@@ -67,6 +68,22 @@ describe("the chart", () => {
       }
     }
     expect(met).toBeGreaterThan(0);
+  });
+
+  // Of 44 runs that came through the second act 26 had met one ordinary fight there: she could sail past whatever asks for a part (2026-12-24).
+  test("in the second act every way to the boss has two fights, one of them with a ship that asks; there is one of each such ship, and a way past each", () => {
+    const asking = Object.entries(KINDS).flatMap(([id, k]) => (k.asks !== undefined && k.act === 2 ? [id] : [])).sort();
+    expect(asking).toEqual(["bouncer", "kettle"]);
+    for (let seed = 1; seed <= 150; seed++) {
+      const { stops } = drawChart(loose(seed), book, 2), end = stops.at(-1)!.id, fights = stops.filter((s) => s.kind === "fight"), asks = (s: Stop): string | undefined => (s.group === null ? undefined : book.groups[s.group]?.foes.find((f) => asking.includes(f)));
+      const past = (no: (s: Stop) => boolean): readonly string[] | undefined => ways({ stops }, stops[0]!.id, (s) => pass(s) && !no(s)).get(end)?.way;
+      for (const one of fights) expect(past((s) => s.kind === "fight" && s !== one), `chart ${seed}: only ${one.group}`).toBeUndefined();
+      expect(past((s) => asks(s) !== undefined), `chart ${seed}`).toBeUndefined();
+      expect(fights.flatMap((s) => asks(s) ?? []).sort(), `chart ${seed}`).toEqual(asking);
+      const [a, b] = asking.map((id) => past((s) => asks(s) === id));
+      expect(new Set([...a!, ...b!]).size, `chart ${seed}`).toBeGreaterThan(Math.max(a!.length, b!.length));
+      expect([...a!.filter((x) => !b!.includes(x)), ...b!.filter((x) => !a!.includes(x))].length, `chart ${seed}`).toBeGreaterThan(1);
+    }
   });
 
   test("holds the stops of an act, and the boss is farthest right", () => {

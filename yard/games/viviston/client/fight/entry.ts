@@ -29,7 +29,7 @@ const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, 
 /** The Muster (asked for so, 2026-12-24): one great dark ship, larger than the Harrow, slides in over her, is there, and hangs still for as long as one takes it for one ship. Then its seams open; the first of four falls off it, the others so long after each other; and what is left goes back behind the row. */
 const MUSTER = { sets: 0.2, there: 1.45, opens: 2.2, parts: 2.45, apart: 0.2, falls: 0.5 } as const;
 /** The Capstan comes as it fights (asked for so, 2026-12-23): its hook is thrown out of the dark, and is in her; then the ship winds itself in, one length at a time, and stands still at once whenever one is in, until five are left.
- *  Each is in as its link is heard to go tight (TIGHT in client/sound/capstan.ts), so long after the ship is heard; `far`: how many lengths go with it, for before the first it is out of the picture. Then its press opens as wide as it can, and shuts on nothing: that is what waits at the end of them. */
+ *  Each is in as its link is heard to go tight (`tugs`), so long after the ship is heard; `far`: how many lengths go with it, for before the first it is out of the picture. Then its press opens as wide as it can, and shuts on nothing: that is what waits at the end of them. */
 const CASTS = { flies: 0.35, bites: 0.62, heard: 1.15, tight: [0.06, 0.2, 0.41, 0.69, 1.05], far: [2.4, 1, 1, 1, 1], goes: 0.11, opens: [2.4, 2.85], shuts: 3.0, over: 3.45 } as const;
 /** So many lengths of the chain are out before the first is in, beside those that stay out. */
 export const OUTSIDE = CASTS.far.reduce<number>((sum, n) => sum + n, 0);
