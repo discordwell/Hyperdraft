@@ -187,6 +187,21 @@ describe("a Tagalong", () => {
   });
 });
 
+// A squeeze of 6 for "the ship with the least hull" went to the Capstan's chain, whose 5 is its links, and nothing came of it (found going through all parts, 2026-12-24).
+describe("the ship with the least hull", () => {
+  // A kind of ship that nothing of ours can hurt, whoever else is there, says so: else what goes to the weakest would go to it and do nothing.
+  it.each(Object.keys(KINDS))("is one that can lose some, or %s says that its number is no hull", (kind) => {
+const after: number[] = []; let s = board({ hand: ["palm:40"], foes: [{ kind, hull: 90 }, { kind: "picket", hull: 900 }], blood: 900, turn: 2 });
+    for (let i = 0; i < 4 && s.over === null; i++, s = end(s)) { const e = ask(structuredClone(s)), f = e.foe("f1"), had = f?.hull ?? 0; if (f === undefined) break; e.hurt(f, 40, e.s.arms[0] ?? "c0"); after.push(had - (e.foe("f1")?.hull ?? 0)); }
+    expect(after.some((x) => x > 0)).toBe(KINDS[kind]!.counted !== true);
+  });
+  it.each([["capstan", "chain"], ["properDistance", "cable"], ["picket", "appeal"]])("is the %s, though the number of the %s is smaller", (kind, counts) => {
+    const s = board({ hand: ["seam+metal"], foes: [{ kind, hull: 60 }, counts], wounds: { 0: 6 }, turn: 3 }), hull = (at: State): number => at.foes.find((f) => f.kind === kind)!.hull;
+    expect(ask(s).weakest()?.kind).toBe(kind);
+    expect(hull(end(press(s, "grab:a0:w0")))).toBeLessThan(60);
+  });
+});
+
 // "No hand gets to the ship", and a person met a hand that did (2026-12-24). It holds of every part, however a hand would come there.
 describe("a ship no hand can grab", () => {
   const FIELDS = [{ foes: [{ kind: "capstan", hull: 900 }, "chain"], kept: ["capstan"] }, { foes: ["blockship", { kind: "picket", hull: 900 }, { kind: "picket", hull: 900 }], kept: ["picket"] }, { foes: [{ kind: "properDistance", hull: 900 }, "cable"], kept: ["properDistance"] }] as const;

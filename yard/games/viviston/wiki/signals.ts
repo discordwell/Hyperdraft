@@ -1,6 +1,7 @@
 // What every choice at a signal does to a run: its price and its gain in the game's own words, what those words leave out,
 // and which signal follows from it. All of it is read off the verbs the rules act on. It stands behind one press a signal.
 
+import { COMES_BACK } from "../content/words.ts";
 import type { Use } from "../rules/types.ts";
 import { shownAt } from "../rules/stock.ts";
 import { peopleOf } from "./odds.ts";
@@ -10,8 +11,8 @@ import { FOLLOWS_SAY as SAY, STOPS_SAY } from "./words.ts";
 const { signals, numbers } = book;
 const LAST = ACT_NAMES[numbers.acts - 1] ?? "";
 
-/** `ifFirst`: only if nobody has gone home before in this run. `at`: it is another page of the same event, and comes at once; one time in so many, where it is a risk. */
-export type Follow = { readonly signal: string; readonly ifFirst: boolean; readonly at?: { readonly of: number | null } };
+/** `ifFirst`: only if nobody has gone home before in this run. `at`: it is another page of the same event, and comes at once; one time in so many, where it is a risk. `there`: at which stop whoever comes back stands, and when. */
+export type Follow = { readonly signal: string; readonly ifFirst: boolean; readonly at?: { readonly of: number | null }; readonly there?: string };
 export type Outcome = { readonly id: string; readonly label: string; readonly price: string; readonly gain: string; /** What the words of the price leave out. */ readonly dear: readonly string[]; /** What those of the gain leave out. */ readonly more: readonly string[]; readonly follows: readonly Follow[] };
 
 const has = (uses: readonly Use[], v: string): boolean => uses.some((u) => u.v === v);
@@ -39,7 +40,7 @@ export function outcomesOf(id: string): readonly Outcome[] {
     const homeward = has(uses, "home") ? Object.keys(signals).filter((s) => signals[s]?.orHome === true && !promised.includes(s)) : [];
     // The good end of a risk stands before the bad one.
     const pages = [...c.gain.flatMap((u) => (u.v === "leads" ? (u["to"] as readonly string[]).map((signal): Follow => ({ signal, ifFirst: false, at: { of: null } })) : [])), ...c.price.flatMap((u): Follow[] => (u.v === "risk" ? [{ signal: String(u["to"]), ifFirst: false, at: { of: Number(u["of"]) } }] : []))];
-    const later = [...promised.map((signal) => ({ signal, ifFirst: false })), ...homeward.map((signal) => ({ signal, ifFirst: true }))], follows: readonly Follow[] = [...pages, ...later];
+    const later = [...promised.map((signal) => ({ signal, ifFirst: false, there: COMES_BACK.there(signal) })), ...homeward.map((signal) => ({ signal, ifFirst: true, there: COMES_BACK.there(signal) }))], follows: readonly Follow[] = [...pages, ...later];
     return {
       id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), follows,
       dear: c.price.flatMap(moreOf),

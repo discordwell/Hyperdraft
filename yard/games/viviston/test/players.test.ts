@@ -81,7 +81,7 @@ it.each(["known", "looks"] as const)("sends a Palm home before a Suture, unless 
 describe("the player who knows what every part saves", () => {
   // 2026-12-23: it grew every Sling to Double Cast, whose number said several times what it saves in the fights of a run.
   it.each([
-    ["sling", "metal"], ["bigLoudOne", "own"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "own"], ["palm", "own"],
+    ["sling", "metal"], ["bigLoudOne", "metal"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "metal"], ["palm", "own"],
   ] as const)("grows %s the way that was measured to save more: %s", (id, way) => {
     const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ["a", ...(id === "palm" ? ["b"] : [])].map((uid): CardInDeck => ({ uid, id, level: 0, way: null, from: "start" })) };
     expect(bestFurther(s, HABITS)).toMatchObject({ uid: "a", way });

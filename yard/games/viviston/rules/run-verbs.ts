@@ -49,7 +49,7 @@ export type Hands = {
   fight(rank: "fight" | "hard"): void;
   next(how: Begin): void;
   know(what: Known): void;
-  /** That signal comes first in the next act. */
+  /** Somebody comes back, and is met with that signal at a stop of the next act. */
   promise(id: string): void;
   /** The event goes on at one of these pages, each as likely as the others. */
   leads(to: readonly string[]): void;

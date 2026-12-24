@@ -469,8 +469,9 @@ export class Fight implements C {
     for (const y of this.s.things) if (y.home === x.home) last = y;
     return last === x;
   }
+  hulled(f: SeenFoe): boolean { return this.kind(f).counted !== true; }
   weakest(not?: string): Foe | undefined {
-    return this.s.foes.reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && (q.hull > p.hull || (q.hull === p.hull && q.slot > p.slot))) ? p : q), undefined);
+    return this.s.foes.filter((f) => this.hulled(f)).reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && (q.hull > p.hull || (q.hull === p.hull && q.slot > p.slot))) ? p : q), undefined);
   }
   strongest(not?: string): Foe | undefined {
     return this.s.foes.reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && q.hull <= p.hull) ? p : q), undefined);
