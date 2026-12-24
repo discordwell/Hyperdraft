@@ -26,7 +26,7 @@ import { chipBox, intentRect, leverPlace, leverRect, leverRim, trainLayout, undo
 import { angleAt, handAt, notchAt } from "../lever.tsx";
 import type { LayoutInput, Lever, LtEvent, LtState, Model, Shape, TurnAhead } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
-import { aimsOf, endsOf, enemyPlate, presentedHand } from "../table.tsx";
+import { aimsOf, endsOf, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
 import { LEVER_HEARD } from "../touch.ts";
@@ -474,23 +474,6 @@ describe("what a carriage makes", () => {
     expect(of({ block: [2, 2] })).toEqual([{ glyph: "guard", text: "+2 +2", then: null }]);
     expect(of({ block: [2, 2, 2, 2] })).toEqual([{ glyph: "guard", text: "+8", then: null }]);
     expect(of({ hit: [3, 3], heat: [1] })).toEqual([{ glyph: "hit", text: "3 ×2", then: null }, { glyph: "heat", text: "+1", then: null }]);
-  });
-});
-
-describe("the order of a foe's moves", () => {
-  // Regression (a player's look, 2026-12-22): the front Heeler's tooltip said "It opens with Snap, then Catch Up" as its
-  // first move was Catch Up, and went on saying what it opens with after it had.
-  it("begins at the move it makes next", () => {
-    const s = start("a1_heelers", ["headbutt", "headbutt", "brace", "brace", "headbutt", "rivet_gun"]);
-    const said = (at: LtState): readonly string[] => {
-      const o = client.engine.observe(at).inner.screen;
-      if (o.view !== "encounter") throw new Error("the fight ended");
-      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/s, ""));
-    };
-    const round = "go in order: Nip the Heels, then Snap, then round again.";
-    expect(said(s)).toEqual([`After this move its moves ${round}`, `After this move comes Catch Up. Then its moves ${round}`]);
-    const third = press(press(s, endsOf(legalOf(s)).endTurn!), endsOf(legalOf(press(s, endsOf(legalOf(s)).endTurn!))).endTurn!);
-    expect(said(third)).toEqual([`Its moves ${round}`, `Its moves ${round}`]);
   });
 });
 

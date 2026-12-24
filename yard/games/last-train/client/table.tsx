@@ -4,7 +4,7 @@
 // boxes a hand card is dragged onto. One layout for the stage and the table (layout.tsx), so a plate stands under its
 // figure and a card's chip over its car.
 
-import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, MovesToCome, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { PRESS } from "../content/foes.ts";
@@ -664,13 +664,24 @@ export const houseCalls = (next: boolean): string => `When ${next ? "your next" 
 
 /** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
+/** What a foe adds to each of its hits now. */
+export const strengthOf = (e: Pick<EnemyView, "statuses">): number => Object.entries(e.statuses).reduce((n, [id, stacks]) => n + (addsToHits(id) ? Number(stacks) : 0), 0);
+
+/** Whether a foe has one move only, and makes it every turn: that one stands over its head already. */
+export const sameEachTurn = (c: MovesToCome): boolean => c.once.length === 0 && c.round.length === 1;
 
 /**
- * A foe's plate: its numbers, and what they say: its health, now and after the turn, and the order its moves come in, as
- * its page says it (`foeOrder`). What its next move does is each of its signs' own to say. The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
+ * The order a foe's moves come in, in words, where its card has no row of their signs (`coming`, coming.tsx): one that does
+ * the same every turn, and one whose order only a sentence can say, as its page does (`foeOrder`).
+ */
+const orderSaid = (def: EnemyDef, now: ActionId | undefined, coming: MovesToCome | undefined): string => (coming === undefined ? `\n${foeOrder(game, def, undefined, false, now)}` : sameEachTurn(coming) ? "\nIt does the same every turn." : "");
+
+/**
+ * A foe's plate: its numbers, and what they say: its health, now and after the turn, and where no signs show it, the order its
+ * moves come in (`orderSaid`; `coming`: its moves to come). What its next move does is each of its signs' own to say. The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
  * train's view).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS, bets: readonly Bet[] = []): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS, bets: readonly Bet[] = [], coming?: MovesToCome): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
@@ -686,7 +697,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const means = left === null || e.intent === null ? e.intent : { ...e.intent, parts: e.intent.parts.map((x) => (x.part === "hit" ? { ...x, perHit: left, text: `hits you for the ${left} health it has left, and is gone` } : x)) };
   const shown = intentOf(means, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null, bets.find((b) => b.foe === uid) ?? null);
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${left === null ? foeAfterLine(turn, uid) : left === e.hp ? "." : `, and ${left} as this turn ends.`}\n${house ? houseCalls(e.justIn) : foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${left === null ? foeAfterLine(turn, uid) : left === e.hp ? "." : `, and ${left} as this turn ends.`}${house ? `\n${houseCalls(e.justIn)}` : orderSaid(def, hidden ? undefined : e.intent?.action, coming)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /** The carriage a foe's hook takes as the turn goes, and whether it gained Block in the last pass; undefined for a foe that takes none. */

@@ -29,6 +29,7 @@ import {
   intentNow,
   legalAction,
   mechActProblem,
+  movesToCome,
   newRun,
   bossCase,
   observe,
@@ -314,6 +315,11 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
   const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
+  // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
+  const coming = o.screen.enemies.flatMap((e) => {
+    const moves = movesToCome(es, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0);
+    return moves === null ? [] : [[String(e.uid), moves] as const];
+  });
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
@@ -328,6 +334,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
+    coming: Object.fromEntries(coming),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(took.length === 0 ? {} : { took }),

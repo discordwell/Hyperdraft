@@ -18,7 +18,7 @@
 // stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, MovesToCome, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -176,6 +176,8 @@ export type FightObs = {
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
+  /** Each foe's moves after the one it shows, in their order; a foe whose order only words can tell has none. */
+  readonly coming: Readonly<Record<string, MovesToCome>>;
   /** The move of each foe that falls before it can act if the turn is only ended, as it would land: the pack's own view of it has no number left. Absent with none. */
   readonly struck?: Readonly<Record<string, IntentView>>;
 };

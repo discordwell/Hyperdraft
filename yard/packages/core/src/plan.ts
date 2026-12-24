@@ -39,7 +39,7 @@ import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { mechIntentText, payloadsOf } from "./mechanic.ts";
+import { mechFoePuts, mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, known, landingAndStopped, partsOf, zeroed } from "./parts.ts";
@@ -210,6 +210,31 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
 export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
   const intent = enemyByUid(es, uid)?.intent ?? null;
   return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null });
+}
+
+/** The moves a foe makes after the one it shows: those that come once more, then the round it goes on with, from its place in it. */
+export type MovesToCome = { readonly once: readonly IntentView[]; readonly round: readonly IntentView[] };
+
+/**
+ * An enemy's moves to come in their order, each with its numbers read off the encounter as it stands (`intentNow`).
+ * `skip`: how many of them it makes in the same turn as the one it shows. For one whose move is hidden the whole order from its
+ * top, so that its place in it stays hidden. Null where the order isn't told by a row of moves: a pick at random, a room's
+ * rule, a step or a module that changes one (packages/wiki `foeOrder` says those).
+ */
+export function movesToCome(es: EncSim, uid: EnemyUid, skip = 0): MovesToCome | null {
+  const e = enemyByUid(es, uid);
+  if (e === null) return null;
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  const { then } = pattern;
+  if (pattern.ruled === true || then.kind !== "cycle" || pattern.swaps.length > 0 || mechFoePuts(es.game, e.enemy) !== null) return null;
+  const actor = { actor: "enemy", uid } as const;
+  const views = (ids: readonly ActionId[]): readonly IntentView[] =>
+    ids.map((id) => intentView(es, { actor, intent: { action: effectiveAction(es, actor, id), hesitate: false }, at: es, shown: true, nothing: null })!);
+  if (intentHidden(es, uid)) return { once: views(pattern.opener), round: views(then.order) };
+  const first = e.cursor.first ?? [];
+  const taken = e.cursor.taken + Math.max(0, skip - first.length);
+  const from = Math.max(0, taken - pattern.opener.length) % then.order.length;
+  return { once: views([...first.slice(skip), ...pattern.opener.slice(taken)]), round: views([...then.order.slice(from), ...then.order.slice(0, from)]) };
 }
 
 const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });

@@ -82,7 +82,7 @@ export const signNumber = (ev: string, n: number): number | null => (n > 0 && (f
 export const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
 /** What follows the number of a word that hits once for that much of each thing it counts. */
-const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies", serve: " a place" };
+export const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies", serve: " a place" };
 
 /** The chips the wiki draws for a foe's word to the train: the fight's sign and its number. */
 export const mechChips: MechChips = (op) => {

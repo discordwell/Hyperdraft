@@ -136,9 +136,9 @@ describe("the Hangman's hook", () => {
   });
 });
 
-// BRIEF B5.15: every enemy shows its attack pattern on hover and in the wiki, not only some. No foe's hover here said it.
+// BRIEF B5.15: every enemy shows its attack pattern on hover and in the wiki, not only some. Its signs are coming.test.tsx's.
 describe("a foe's hover", () => {
-  it("says the order its moves come in, as its wiki page does, in the smoke too", () => {
+  it("says the order its moves come in as its wiki page does where no row of signs is given it, in the smoke too", () => {
     const bull = { uid: 2, enemy: "yard_bull", name: "Yard Bull", hp: 40, maxHp: 44, block: 0, statuses: {}, intent: { name: "Bull Rush", text: "Bull Rush: 10 damage", parts: [] } } as unknown as EnemyView;
     const order = `Its moves go in order: ${game.content.enemies[bull.enemy]!.pattern.actions.map((a) => a.name).join(", then ")}, then round again.`;
     expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44.\n${order}`);
