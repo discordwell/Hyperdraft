@@ -4,6 +4,8 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
+import { weightOf } from "../blow.ts";
 import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
 import type { Marks } from "../rail/marks.ts";
@@ -11,7 +13,7 @@ import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
 import { landFiles } from "../rail/land.ts";
 import type { Going, Standing } from "../rail/parts.ts";
-import { HARD, RUN } from "../rail/parts.ts";
+import { HARD, RUN, SHOVED } from "../rail/parts.ts";
 import { Plates } from "../rail/plates.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
@@ -356,6 +358,18 @@ describe("the wheels on a drawing", () => {
 });
 
 describe("the land going by", () => {
+  it("reaches as far past the page's sides as the hardest blow shoves the picture", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "slides" }), pictured: () => true });
+    d.level = "lively";
+    const f = (id: string, x: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y: 600 }, height: 200, weight: "boss", kind: "fighter", dark: false });
+    d.place({ rect: { x: 0, y: 0, w: 1728, h: 934 }, backdrop: "b", acting: null, bandTop: null, figures: [f("hero", 400), f("e1", 900)] }, 0);
+    const { force } = weightOf(99);
+    d.hit("hero", 99, false, "boss", 1000, 300, force);
+    const shoved = Math.max(...Array.from({ length: 60 }, (_, i) => Math.abs(d.punchAt(1000 + i * 8))));
+    expect(shoved).toBeGreaterThan(20);
+    expect(shoved).toBeLessThan(SHOVED);
+  });
+
   const all = (act: number, but = ""): Record<string, string> =>
     Object.fromEntries(["far", "floor", "gorge", "line", "mist", "near", "rim", "sheet", "side-track", "sky", "track"].filter((key) => key !== but).map((key) => [`../../art/land/${act}-${key}.webp`, `/assets/${act}-${key}.webp`]));
 
