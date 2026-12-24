@@ -346,8 +346,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // His second form where he comes with the chains (2026-12-24, asked for so; ways.ts): he lets in one thing, which stays in
   // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So he hits every second turn alone, with
   // the hit over his head for the turn between, and pushes less than half of what he does unlocked: the last door holds them both.
+  // Two thirds of the nerve he has unlocked: at 210 he ended the strongest test player in 10 of 20 recorded runs on Hard (2026-12-24).
   gate_chains: {
-    name: "The Doorman at the Chains", role: "boss", nerve: 210, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
+    name: "The Doorman at the Chains", role: "boss", nerve: 140, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
     opener: [windsFor("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [windsFor("One Lock More", EVERY_DOOR), EVERY_DOOR],
     traits: [
