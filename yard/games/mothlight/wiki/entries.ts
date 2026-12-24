@@ -263,6 +263,15 @@ const RISES = new Set(Object.keys(content.enemies).flatMap((id) => traitsOf(id))
 
 const starts = new Set(lanterns.map((r) => r.id as string));
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  lantern: "c:moth_keeper", grit: "c:moth_pilot", burn: "c:moth_dust", "wick-catches": "c:moth_spark", wick: "r:moth_wick", block: "c:moth_fold", exposed: "c:moth_prism", mark: "c:moth_buoy", stays:
+  "c:moth_mirror", "costs-nothing": "c:moth_groundswell", energy: "c:moth_feed", "spend-all-but-1": "c:moth_pour", "loses-its-move": "c:moth_hush", "happens-twice": "c:moth_twins", "next-turn":
+  "c:moth_wave", shaken: "c:moth_squid", bleeding: "c:moth_salt", hit: "c:moth_swoop", firefly: "c:moth_openjar", "played-this-turn": "c:moth_comet", light: "r:moth_star", shadow: "c:moth_shadow",
+  junk: "c:moth_shadow", "draw-pile": "c:moth_soundings", upgrade: "r:moth_reading", deck: "r:moth_chart", intent: "e:moth_1_seal", health: "s:cove", buttons: "s:shop", cove: "s:cove", "dark-water":
+  "s:dark", beacon: "s:beacon", shop: "s:shop", wreck: "s:wreck", "hard-fight": "s:hard", fight: "s:fight",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: MONEY,
@@ -277,6 +286,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["energy", "wick", "grit", "block", "lantern", "burn", "bleeding"],
   wordGroups: [
     { id: "energy", name: "Energy and light", words: ["energy", "wick", "wick-catches", "spend-all-but-1", "costs-nothing", "lantern", "light"] },
