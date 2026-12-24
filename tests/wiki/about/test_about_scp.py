@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from src.engine.scp_core import ALARM, CREW, DOOR, GEAR, GUARDS, JOB, MONSTER, O
 from src.wiki import about
 from src.wiki.about.scp import BREAKERS, FIRST, PAST, RULES, SERVED, price
 from tests.ai.scp.test_rules import pass_turn, site
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("scp")}
 KEY = {c.name: c.key for c in SERVED}
@@ -849,6 +850,26 @@ def test_what_is_open_to_whom():
         at.do("leave")
         asked += 1
     assert asked == 2 and at.s.run is None and at.points == 1, "each door asks once, and then they are in"
+
+
+@plays("scp", "Can I do something in their turn?", "Can I swap cards at the start?", "How many copies of a card are in a deck?", "Where do used cards go?")
+def test_what_a_turn_brings():
+    assert asked_out_of_turn("scp") <= {"rez", "target"}
+    s = At("zero 0 desk").run(1).s
+    assert s.to_move() == (GUARDS, "close") and {m[0] for m in s.moves()} == {"close", "leave"}
+    counts = [Counter(c.key for c in d.cards) for d in (*SITES, *CREWS)]
+    assert {sum(c.values()) for c in counts} == {30} and max(max(c.values()) for c in counts) == 4
+    at = At(hand="sprint", money=9)
+    at.s.do(next(m for m in at.s.moves() if m[0] == "play"))
+    assert at.where("sprint") == "gone"
+
+
+@plays("scp", "Can a new crew member break doors at once?", "Do I have to break in?")
+def test_a_new_crew_member():
+    at = At("mold 0 zero+", hand="sato cross cross", money=9)
+    assert ("end",) in at.s.moves()
+    at.do(("play", "sato")).run(1, ("break", "sato"))
+    assert at.points == 1 or at.s.to_move() == (THIEVES, "last")
 
 
 def test_every_rule_is_played():

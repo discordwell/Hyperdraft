@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from src.engine.clankers_core import ARMOUR, CHASSIS, MACHINE, PARTS, PROGRAM, W
 from src.wiki import about
 from src.wiki.about.clankers import AIMED, AT_ONCE, HEROES, HIT_ALL, NEEDS, ONCE, OUTSIDE, RULES, SERVED, SUM, TWO
 from tests.clankers.test_rules import begun, give, names, stand
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card if "Tinkerling do" not in a.ask else "Tinkerling", a.ask): a.answer for a in about.read("clankers")}
 NAMES = {c.name for c in SERVED} - {"Tinkerling"}  # it has no page of its own
@@ -835,6 +836,27 @@ def test_parts_and_their_body():
     had = at.s.seats[0].compute
     at.do(next(m for m in C.moves(at.s) if at.s.yard[0].id in m))
     assert had - at.s.seats[0].compute == C.YARD_PRICE == 1 and not r.parts[-1].dmg
+
+
+@plays("clankers", "Can I do something in their turn?", "Can I end my turn without doing anything?", "How many copies of a card are in a deck?", "Where do used cards go?")
+def test_where_cards_go_and_who_is_asked():
+    assert asked_out_of_turn("clankers") == {"block"}
+    full = At(hand=", ".join(["Buzzsaw Arm"] * 6)).end().end()
+    assert full.held() == ["Buzzsaw Arm"] * 6 and full.s.seats[0].compute == C.compute_on(full.s.turn)
+    counts = [Counter(d.cards) for d in C.decks().values()]
+    assert {sum(c.values()) for c in counts} == {40} and max(max(c.values()) for c in counts) == 3
+    at = At("Sparkbot: Buzzsaw Arm", hand="Joybomb")
+    at.play("Joybomb", at.mine[0])
+    assert at.yard == ["Buzzsaw Arm"] and not at.held() and at.s.seats[0].programs
+
+
+@plays("clankers", "Can I attack more than once a turn?", "What happens when nobody blocks?")
+def test_one_attack_a_turn():
+    again = {c.name for c in SERVED if "attack again" in c.text or "another attack" in c.text}
+    assert again <= {"Swarm Surge", "Reactor Shell"}
+    at = At("Sparkbot", "Bastion Frame", theirs=("Bastion Frame",))
+    at.attack(at.mine[0])
+    assert at.lost == (0, at.power(at.mine[0])) and not any(m[0] == "send" for m in C.moves(at.s))
 
 
 def test_every_rule_is_played():

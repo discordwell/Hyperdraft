@@ -53,7 +53,7 @@ MANUAL = (
         ("How many parts can a robot carry?", "As many as it has mounts, the small hexagons between its numbers. A Lugnut Cradle brings more.",
          "how many parts can i weld on", "more slots for parts", "what are the hexagons on a robot", "small dots between the red and blue number", "little hexagons between the numbers"),
         ("What do the red and the blue number mean?", "Red is power: how hard it hits. Blue is body: how much it takes before it breaks. All its parts are in them.",
-         "what is the red number", "what is the blue number", "the two numbers on a robot"),
+         "what is the red number", "what is the blue number", "the two numbers on a robot", "what do the colors mean"),
     ), "test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once"),
     ("hits", "A hit", (
         "A hit goes from the outside in. The outermost part takes it first, then the next one, and the chassis last.",
@@ -62,7 +62,7 @@ MANUAL = (
     ), (
         ("How much does a robot stop?", "As much as it has body, all its layers together.", "how much damage does a blocker stop", "how much does my robot absorb", "does a weak robot stop a strong one", "block a big robot with a small one"),
         ("Is damage mended by itself?", "No. Only cards mend.", "does damage go away at the end of the turn", "is damage gone next turn", "does my robot heal by itself", "does damage stay on a robot"),
-        ("Do both hit at once?", "Yes. A robot that breaks has still hit back with all its power.", "who hits first", "what if both robots have the same power", "do both robots die", "does the blocker hit back", "does my robot get hurt when i attack"),
+        ("Do both hit at once?", "Yes. A robot that breaks has still hit back with all its power.", "who hits first", "what if both robots have the same power", "do both robots die", "does the blocker hit back", "does my robot get hurt when i attack", "does the defender hit back"),
         ("What happens to the parts of a robot that breaks from inside?", "They fall into the yard too, and so does a drone that rode on it.",
          "what happens to the drone when the robot under it breaks", "my robot broke where are its parts"),
         ("What goes on when a card, not an attack, hits a robot?", "Nothing, unless the card says so. Big Swing does.", "does a shot at a robot hurt the workshop", "does damage from a card go through", "rest of the damage of a program"),
@@ -212,7 +212,7 @@ MANUAL = (
         ("What is overtime?", "From turn {OVERTIME} on, whoever starts a turn loses workshop, and each time more. So every match comes to an end.",
          "what is overtime", "losing life at the start of every turn late in the game", "why do i lose life at the start of my turn"),
         ("What is my life?", "Your workshop: the blue number under the large machine at your side. It starts at {WORKSHOP}, and at nothing you have lost.",
-         "what is the workshop", "how much life do i have", "where is my life", "the big blue number"),
+         "what is the workshop", "how much life do i have", "where is my life", "the big blue number", "how much workshop do i have"),
         ("How do I win?", "Bring their workshop from {WORKSHOP} to nothing. Send your robots to attack: what nobody stops comes off it.", "goal of clankers", "when have i won", "what do i have to destroy"),
     ), "test_the_clock_ends_a_match_nobody_wins"),
 )

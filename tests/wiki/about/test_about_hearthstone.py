@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 
 from src.cards.hearth.decks import LISTS
-from src.engine.hearthstone_core import BOARD_MAX, CARDS, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, OPENING, Game, Minion, Move
+from src.engine.hearthstone_core import BOARD_MAX, CARDS, DRAWS, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, MINION, OPENING, Game, Minion, Move
 from src.table.games.hearthstone import _taken_back
 from src.wiki import about
 from src.wiki.about.hearthstone import GLOW, GLOWS, HEROES, HIT_ALL, RULES, SERVED, USE, falls_to, fire
 from tests.table.test_hearthstone import hold, lay, stand, table
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("hearthstone")}
 KEY = {d.name: d.key for d in CARDS.values()}
@@ -756,3 +756,40 @@ def test_what_hits_them_all_does():
         d = CARDS[KEY[name]]
         a = At("Mage", hand=d.key, their_side="retainer " * 5).do("play", d.key)
         assert not a.t.board, name
+
+
+@plays("hearthstone", "Can I do something in their turn?", "Can I end my turn without doing anything?", "Can I play cards after I attack?", "Do I have to attack?", "Does the minion I attack hit back?", "Does what is left of a hit go on to the hero?")
+def test_who_is_hit():
+    assert asked_out_of_turn("hearthstone") == set()
+    a = At(side="flame_spirit", their_side="retainer treant")
+    a.see("flame_spirit").atk = 8
+    assert any(m.kind == "end" for m in a.g.legal())
+    a.do("attack", "flame_spirit", "retainer")
+    assert "retainer" not in a.yours() and a.see("flame_spirit") is None and a.t.life == LIFE, "both fell, and nothing went on"
+    a = At(side="retainer", hand="falling_star echo")
+    a.do("attack", "retainer", "hero")
+    assert a.can("play", "falling_star") and a.can("burn", "echo") and a.can("end")
+    assert a.see("retainer").hp == 1 and a.t.life == LIFE - 1
+    a = At(side="retainer")
+    a.end()
+    assert any(m.target == a.s.hero_id for m in a.g.legal() if m.kind == "attack") or not a.t.board, "one without Taunt stands in nobody's way"
+
+
+@plays("hearthstone", "Is it bad to go second?", "Can I see what they burned?", "Can I burn my last card?", "Can I take a Trap back?", "Where do used cards go?")
+def test_what_lies_in_the_hearth():
+    assert OPENING == (4, 6) and LATE_FIRE == 1
+    trap = next(c for c in SERVED if c.is_trap)
+    a = At(hand="falling_star", their_fire="echo", their_down=trap.key)
+    a.do("burn", "falling_star")
+    assert not a.s.hand and len(a.end(2).s.hand) == DRAWS == 2
+    shown = {s.card.key: s.down for s in a.t.hearth}
+    assert shown == {"echo": False, trap.key: True}
+    a = At(down=trap.key)
+    a.do("take", trap.key)
+    assert [c.key for c in a.s.hand] == [trap.key] and not a.s.hearth
+    a.end(2).do("burn", a.s.hand[0].id)
+    assert a.s.hearth
+    a = At("Priest", hand="falling_star", side="morning_star", their_side="flame_spirit")
+    a.see("morning_star").hp = 1
+    a.do("play", "falling_star", "hero").do("attack", "morning_star", "flame_spirit")
+    assert sorted(c.key for c in a.s.grave) == ["falling_star", "morning_star"]

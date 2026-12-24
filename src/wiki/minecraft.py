@@ -68,9 +68,9 @@ MANUAL = (
          "i lost health when i attacked", "do i get hurt when i strike", "does it hit back", "why did i lose health when i struck"),
         ("What if I strike a monster inside my own base?", "You stay at home.", "hit a creeper in my base", "fight a monster at home", "monster in my base how do i hit it"),
         ("Can I mine and strike in one turn?", "One of the two, unless you carry an Iron Pickaxe. Your mobs do their own thing besides.",
-         "dig and attack", "mine and strike in the same turn"),
+         "dig and attack", "mine and strike in the same turn", "mine and hit in one turn", "can i mine and hit in one turn"),
         ("Why can I act only once?", "You yourself do one thing a turn: mine one lane, or strike once. Your mobs each do one thing too.",
-         "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more", "how many things can i do in one turn"),
+         "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more", "how many things can i do in one turn", "strike more than once a turn"),
         ("Why was I hit though I have walls?", "Where you mined or struck you stand until your next turn. With no guard of yours in that lane they can hit you there, past your walls.",
          "i got hit and i have walls", "they hit me past my walls", "why am i standing in the lane", "how do i get home"),
         ("How do I go to another lane?", "Pick your own figure up and put it down there: on the ground, and you mine; on something of theirs, and you strike it. You do it once a turn, and "
@@ -112,7 +112,7 @@ MANUAL = (
     ), (
         ("Can a mob guard in the turn it comes?", "Yes, at once.", "does a new mob guard at once", "can a mob i just played protect me", "guard straight away"),
         ("Does a mob still guard when it has stepped?", "Yes, in its new lane.", "guard after moving", "does it protect me after it changed lanes"),
-        ("How many mobs fit into a lane?", "{ROOM} of each side.", "how many mobs can stand in a lane", "lane is full"),
+        ("How many mobs fit into a lane?", "{ROOM} of each side.", "how many mobs can stand in a lane", "lane is full", "how many mobs can i have", "limit of mobs"),
         ("Do mobs heal?", "Only when a card says so.",
          "do my mobs heal", "does damage stay"),
         ("Why can't my mob attack?", "It came this turn, or it is tired: it has struck, mined or stepped already. Each mob does one thing a turn.",
@@ -182,7 +182,7 @@ MANUAL = (
         ("What is a torch for?", "It lights a lane for both sides, or its square of your base and those beside it. Monsters cannot come where it shines, and folk can.",
          "what does the torch do", "what is the torch for", "why do i need light", "use a torch"),
         ("How long does night last?", "{NIGHTS} turns of each side, and day {DAYS}.",
-         "how long is the night", "when is it day again", "when does night begin", "why is it dark", "day and night"),
+         "how long is the night", "when is it day again", "when does night begin", "why is it dark", "day and night", "how long till night", "when does night come", "when is it night"),
         ("Why did my monster burn?", "It has the sign Burns: it is destroyed at daybreak if it stands in the light. In the dark cave it is safe.",
          "my zombie died at daybreak", "why did my zombie burn", "my zombie is gone", "skeleton burned"),
         ("Why did I lose health?", "A mob struck down a lane that nobody of yours guards. Or a monster stands inside your base: it strikes you past all walls. Or a card did it. The "
@@ -227,7 +227,7 @@ MANUAL = (
         ("Can I get a new Bed?", "No, no card makes one. With the Bed gone, you have lost the next time your health is gone.", "build another bed", "second bed", "my bed is gone can i make one", "what happens when the bed is gone"),
         ("Do I lose when my deck is empty?", "No. You draw no more, that is all.",
          "no cards left in the deck what happens", "my deck is empty", "deck runs out"),
-        ("What if both fall at once?", "Nobody wins.", "both dead at the same time", "what if we both die", "draw game"),
+        ("What if both fall at once?", "Nobody wins.", "both dead at the same time", "what if we both die", "draw game", "can it be a draw"),
         ("Why do they have full health again?", "Their Bed woke them. It does so once: it is used up now, and their gear is gone.",
          "why did they come back to life", "he was at 0 and now has 20 again", "they did not die", "i killed him and he is alive", "what is the bed for",
          "what does the bed do"),
@@ -247,7 +247,7 @@ MANUAL = (
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck.", "hand limit", "my hand is full", "maximum cards in hand", "why did i draw no card"),
         ("How do I get more cards?", "You draw one at the start of each turn. More come only from cards that say so, such as a Chest.",
-         "draw more cards", "no cards left in my hand", "how to get more cards"),
+         "draw more cards", "no cards left in my hand", "how to get more cards", "i have no cards left what now", "my hand is empty"),
         ("Why can't I play this card?", "What is grey in its price you do not have yet: touch the card, and the lane that gives it lights up. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
          "cards you can play now have a gold edge.",
          "cant play a card", "my card is grey", "card does not work", "not enough materials", "have 3 wood and it still wont let me play the big bull", "i have enough wood and it wont let me play it"),
