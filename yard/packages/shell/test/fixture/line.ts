@@ -28,14 +28,30 @@ export function layLine() {
     onerror: (() => void) | null = null;
     naturalWidth = 0;
     naturalHeight = 0;
+    private here: Promise<boolean> = Promise.resolve(false);
+    get width(): number {
+      return this.naturalWidth;
+    }
+    get height(): number {
+      return this.naturalHeight;
+    }
     set src(url: string) {
       if (!held(url)) line.asked.push({ url, at: Date.now() - from });
       const lost = line.down && !held(url);
-      setTimeout(() => {
-        if (lost) return this.onerror?.();
-        if (!held(url)) this.naturalWidth = this.naturalHeight = PICTURE;
-        this.onload?.();
-      }, COMES_MS);
+      this.here = new Promise((come) => {
+        setTimeout(() => {
+          if (!lost && !held(url)) this.naturalWidth = this.naturalHeight = PICTURE;
+          come(!lost);
+          if (lost) this.onerror?.();
+          else this.onload?.();
+        }, COMES_MS);
+      });
+    }
+    /** As a browser's: kept once the picture is here, refused where it did not come. */
+    decode(): Promise<void> {
+      return this.here.then((came) => {
+        if (!came) throw new Error("the picture did not come");
+      });
     }
   }
 
@@ -50,6 +66,7 @@ export function layLine() {
   }
 
   vi.stubGlobal("Image", Picture);
+  vi.stubGlobal("HTMLImageElement", Picture);
   vi.stubGlobal("HTMLCanvasElement", Canvas);
   vi.stubGlobal("document", Object.assign(new EventTarget(), { images: [], createElement: () => new Canvas() }));
   vi.stubGlobal("addEventListener", page.addEventListener.bind(page));

@@ -29,6 +29,7 @@ import type { Props } from "./parts.tsx";
 import { Page, isPhone } from "./parts.tsx";
 import type { Will } from "./point.ts";
 import { stands } from "./move/pace.ts";
+import { nextWord } from "./way-words.ts";
 import { FIGHT as WORDS } from "./words.ts";
 
 export type BoardProps = {
@@ -105,7 +106,9 @@ export function FightPage(props: Props) {
   const { box, model, send } = props;
   const store = useStore();
   // When nobody stands there any more the button says what the press does (asked for so by the lead, 2026-12-22).
-  const now = model.obs?.page, fight = now !== undefined && "at" in now && now.at === "fight" ? (now.fight as unknown as Fight) : null, over = fight === null ? null : rules.over(fight), words = WORDS[over === "next" ? "end" : over ?? "end"];
+  const now = model.obs?.page, fight = now !== undefined && "at" in now && now.at === "fight" ? (now.fight as unknown as Fight) : null, over = fight === null ? null : rules.over(fight);
+  // With nothing to take it is what comes next: somebody aboard keeps the only wreck, or none was kept (reported 2026-12-24).
+  const then = now !== undefined && "at" in now && now.at === "fight" ? now.next : undefined, words = over === "take" && fight !== null && then !== undefined && !rules.takes(fight) ? { title: nextWord(then, model.obs?.act ?? 1), line: WORDS.none } : WORDS[over === "next" ? "end" : over ?? "end"];
   const dims = fight !== null && over === null && rules.dims(fight);
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));

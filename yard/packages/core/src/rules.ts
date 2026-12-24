@@ -137,6 +137,8 @@ export type OpModule<K extends OpKind> = {
   readonly execute: (op: OpOf<K>, ctx: EffectCtx, es: EncSim) => void;
   /** One clause, lower case, no final period: "deal 6 damage", "scry 3". The card renderer joins clauses. */
   readonly text: (op: OpOf<K>, tc: TextCtx) => string;
+  /** Why a card in your hand does less of it now than is printed on it, one plain sentence for whoever points at the card; null while it does it all. */
+  readonly less?: (op: OpOf<K>, tc: TextCtx) => string | null;
 };
 
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
@@ -165,6 +167,8 @@ export type CaseGoals = {
   readonly settle: (es: EncSim) => void;
   /** Somebody mended, stood up or came in, and nothing has settled since: what is asked of him is worked out anew. */
   readonly renew: (es: EncSim) => void;
+  /** What waits for the first card you play (`CaseProgress.given`) goes on the case, as it does when that card is done. */
+  readonly layWaiting: (es: EncSim) => void;
   /** "2 of lens or book", "Defeat Big Sal", "Defeat the Ragpicker, or 3 of lips or book". */
   /** `placed`: what lies on it, for a step whose words count it (a man's own, while any symbol goes on him). */
   readonly describeStep: (game: Game, def: StepDef, placed?: number) => string;

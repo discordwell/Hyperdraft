@@ -1,13 +1,15 @@
 // What of the kerb the card that is up would lie over on a phone stands on that card's head, over its own place: what her line
 // comes to, and what a foe is left with, is what the card is lifted for. One rule for every place in the hand.
 // Regression (played by thumb, 2026-12-24): the third card of five lay on the line's total, those after it on the first foe's
-// health and on half his bar.
+// health and on half his bar; and LAND's strip lay across the picture of the card itself.
 
 import type { CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 
 /** On whatever may go there: how far up it is, in px. */
 export const ON_HEAD = "data-on-head";
+/** The same on the landing on him, which goes with his health. */
+export const STRIP_ON_HEAD = "data-strip-on-head";
 /** Between its foot and the card. */
 const CLEAR = 2;
 

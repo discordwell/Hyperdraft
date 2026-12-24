@@ -1,5 +1,5 @@
 // node --test run/road.test.mjs, from play/. What whoever sails a run can see, with every toy that brings ROAD (README.md). A few seconds.
-import test from 'node:test'
+import { test } from '../_bench/parts.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
@@ -217,6 +217,10 @@ test('every choice of a signal costs and gives what the table says', () => {
   assert.ok(seen >= 20)
 })
 // (23 December: "one ship still in its hangar" gave an order card, and whoever picked mines up had a Spread.)
+test('a card that a signal names by its kind and how rare it is exists for whoever comes there', () => {
+  for (const [signal, { acts, choices }] of Object.entries(SIGNALS)) for (const [, , { card }] of Object.values(choices)) for (const act of acts) { if (!card) continue
+    const [kind, how, { is } = {}] = card, T = full.ROAD; assert.ok(Object.entries(T.cards).some(([id, [k, r]]) => k === kind && r === how && (is ?? id) === id && (T.from?.[id] ?? 1) <= act + 1), `${signal}, act ${act + 1}: no card is of kind ${kind} and ${how}`) }
+})
 test('what a signal says lies there is what one gets', () => {
   for (const id of Object.keys(SIGNALS)) if (Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2])) {
     let n = 0; for (let seed = 1; n < 4; seed++) { const s = goes(R, R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || v.choices && v.stop.signal === id, dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(id === 'mines' ? s.here.card === R.refitted('mine') : R.isShip(s.here.card), `${id}: ${s.here.card}`) } }
@@ -272,10 +276,11 @@ test('a run saved while 20 steel bought 3 hull has as much in the steel of today
 test('as many claws of their own as ships were taken, and none where none was', () => {
   for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
 })
-test('each ship of theirs that is taken brings steel when the fight is won, and nothing when it is lost', () => {
+// (24 December: a captain sends small ships until the last turn. With a steel for each, whoever had him beaten did best to leave him alive.)
+test('the first ship of theirs that is taken brings steel when the fight is won, those after it no more, and nothing when it is lost', () => {
   const s = to(R, 'fight'), has = { deck: ['boat', 'boat'] }, begins = () => { const f = full.start(1, 'road.picket', 'hard', has); for (const q of f.foes) { q.held = 3; shipIn(f, 'boat', [q.x, q.y - 1]); Object.assign(f.ships.at(-1), { on: q.id, boards: q.id, boarded: 1 }) } return f }
   const taken = full.step(begins(), 'end').state; assert.deepEqual(full.see(taken).prizes, ['flight', 'gunboat'])
-  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + 2 * TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + 2 * TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight', 'gunboat'])
+  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight'])
   const lost = R.stands(s, { ...taken, ended: 0 }, true); assert.equal(lost.end, 'lost'); assert.equal(lost.steel, s.steel)
 })
 test('of a refitted card the page knows what is new and what is gone', () => {

@@ -65,8 +65,6 @@ function waits(obs: Observation, stop: Observation['chart']['stops'][number]): r
 const ORDER = [/^(hold|hand|box)-/, /^(part|arm|grip|fight|seat|machine|loose)-/, /^who-/] as const, nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
 const REST = at([...NAMES].filter((name) => !name.startsWith('face-')).sort((a, b) => nth(a) - nth(b)));
 let last: { readonly obs: Observation | null; readonly near: readonly string[]; readonly all: readonly string[] } | null = null;
-/** Of what was asked for last the nearest: this page, and the next stops of the run. */
-export const nearest = (): readonly string[] => last?.near ?? [];
 /** What the run may come to next, nearest first: what this page still has coming, then its next stops, the shortest way first, then who ends the act and what else its chart shows, then the rest of these people's ships, then all else. `obs` null: no run. */
 export function comesNext(obs: Observation | null): readonly string[] {
   if (last !== null && last.obs === obs) return last.all;
@@ -79,3 +77,5 @@ export function comesNext(obs: Observation | null): readonly string[] {
   }
   last = { obs, near, all: one([...near, ...at(kin.flatMap(wholeOf)), ...REST]) }; return last.all;
 }
+/** Of what was asked for last the nearest: this page, and the next stops of the run. As this file lands nobody has asked it yet, and the wiki had the line before the ships of the next fight (found 2026-12-24): then it is `obs` that counts. */
+export const nearest = (obs: Observation | null): readonly string[] => { if (last === null) comesNext(obs); return last!.near; };

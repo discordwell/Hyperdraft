@@ -79,6 +79,8 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
     // What stood on the board of a fight goes with the board.
     if (k === 0 || from === "fight" || document.hidden) return;
     const { left, top, width } = lies(page), scale = width / page.offsetWidth;
+    // The shell lets go of a button as the page turns: what was pressed on the title goes as it stood, and does not come up again on its way.
+    for (const el of page.querySelectorAll(".hf-start[data-down]")) el.setAttribute("data-taken", "");
     armsGo(TURN.goes * k);
     queueMicrotask(() => {
       if (page.isConnected) return;

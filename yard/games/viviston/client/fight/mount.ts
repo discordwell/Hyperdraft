@@ -118,7 +118,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     return true;
   } });
   note.addEventListener("pointermove", (e) => { stage.onNote = e.pointerType === "mouse"; }); note.addEventListener("pointerleave", () => { stage.onNote = false; });
-  note.addEventListener("click", (e) => { stage.finger = (e as PointerEvent).pointerType === "touch"; stage.heard(); });
+  // The press says what pressed, and never the click of it: Safari calls a finger's a mouse's, and one the page makes itself says nothing (2026-12-24).
+  note.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; }); note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
   let from = { x: 0, y: 0 };

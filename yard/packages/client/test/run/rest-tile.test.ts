@@ -14,7 +14,7 @@ import { READ_MS_PER_WORD } from "../../src/shared/timeline/durations.ts";
 
 /** Rest as the cot draws it: its heal a symbol and a number, its words the tooltip; or "closed" when no day off may be taken. */
 const restLine = (markup: string): string | null => {
-  if (/data-dayoff="rest" data-closed="true"/.test(markup)) return "closed";
+  if (/data-dayoff="rest"[^>]*data-closed="true"/.test(markup)) return "closed";
   const line = /aria-label="Rest\. ([^"]*)"/.exec(markup)?.[1]?.replace(/&#x27;/g, "'");
   const gives = /data-dayoff="rest"[^]*?class="fact-n"[^>]*>([^<]*)</.exec(markup)?.[1];
   return gives === undefined || line === undefined ? null : `${gives} ${line}`;

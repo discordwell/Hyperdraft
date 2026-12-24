@@ -23,6 +23,8 @@ export class Field {
   private painted = false;
   private coming: Promise<void> | null = null;
   private stop = (): void => {};
+  /** Taken down: a picture that comes now is nobody's. */
+  private gone = false;
   /** Whether she is to roll in, once all of it is here. */
   private rolls = false;
 
@@ -59,11 +61,13 @@ export class Field {
         image.src = url;
         image.decode().then(
           () => {
-            this.painting.texture = Texture.from(image);
-            this.painted = true;
+            if (!this.gone) {
+              this.painting.texture = Texture.from(image);
+              this.painted = true;
+            }
             done();
           },
-          () => void (this.stop = again(url, get)),
+          () => void (this.gone || (this.stop = again(url, get))),
         );
       };
       get();
@@ -117,6 +121,7 @@ export class Field {
   }
 
   destroy(): void {
+    this.gone = true;
     this.stop();
     fieldLoads(null);
     fieldUp.tell("no");

@@ -12,12 +12,12 @@ class El {
   matches(): boolean { return false; }
 }
 const TITLE: Seat = { at: { x: 800, y: 300 }, long: 1500 }, FIGHT: Seat = { at: { x: 700, y: 600 }, long: 1000 };
-const page = { dark: true, root: new El(), left: new El(), frames: [] as (() => void)[], now: 0 };
+const page = { dark: true, early: false, root: new El(), left: new El(), frames: [] as (() => void)[], now: 0 };
 beforeEach(() => {
-  Object.assign(page, { dark: true, root: new El(), left: new El(), frames: [], now: 0 });
+  Object.assign(page, { dark: true, early: false, root: new El(), left: new El(), frames: [], now: 0 });
   vi.stubGlobal("HTMLElement", El); vi.stubGlobal("innerWidth", 1728); vi.stubGlobal("innerHeight", 934); vi.stubGlobal("addEventListener", () => undefined); vi.stubGlobal("removeEventListener", () => undefined);
   vi.stubGlobal("requestAnimationFrame", (go: () => void) => page.frames.push(go)); vi.stubGlobal("cancelAnimationFrame", () => { page.frames = []; }); vi.spyOn(performance, "now").mockImplementation(() => page.now);
-  vi.stubGlobal("document", { hidden: false, documentElement: page.root, body: new El(), getElementById: () => null, querySelector: (q: string) => (q.startsWith(".hf-dark") && page.dark ? new El() : null), querySelectorAll: (q: string) => (q.startsWith("#hf-leaving") ? [page.left] : []) });
+  vi.stubGlobal("document", { hidden: false, documentElement: page.root, body: new El(), getElementById: () => null, querySelector: (q: string) => ((q.startsWith(".hf-dark") && page.dark) || (q === "[data-early]" && page.early) ? new El() : null), querySelectorAll: (q: string) => (q.startsWith("#hf-leaving") ? [page.left] : []) });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 /** Lets so many ms go by, a picture every 16. */
@@ -40,4 +40,12 @@ it("does not set out while the shell's picture of the page she leaves lies over 
   travels.stands(TITLE); page.root.dataset["waits"] = ""; travels.turns(FIGHT, true); travels.stands(FIGHT); page.dark = false; goes(3000);
   expect([travels.goes, travels.drawn]).toEqual([true, TITLE]); expect(page.left.moves).toEqual(["pause"]);
   delete page.root.dataset["waits"]; goes(2000); expect([travels.goes, travels.drawn]).toEqual([false, FIGHT]);
+});
+
+// Regression (2026-12-24): who had pressed before the script was there saw two titles, one that faded where it was and one that went with her.
+it("does not set out while the title from before the script still fades", () => {
+  const layers = { water: new El(), sheet: new El(), hold: new El(), her: new El(), front: new El() }, travels = new Travels(() => layers as never, () => undefined);
+  page.dark = false; page.early = true; travels.stands(TITLE); travels.turns(FIGHT, true); travels.stands(FIGHT); goes(3000);
+  expect([travels.goes, travels.drawn]).toEqual([true, TITLE]);
+  page.early = false; goes(2000); expect([travels.goes, travels.drawn]).toEqual([false, FIGHT]);
 });

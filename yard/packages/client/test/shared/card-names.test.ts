@@ -64,7 +64,9 @@ describe("no page reads a card's bare name", () => {
   });
 
   it("and a picture of a card has its name with it, or the + in its corner", () => {
-    const drawn = globSync("packages/client/src/**/*.tsx", { cwd: YARD }).map((f) => [f, readFileSync(join(YARD, f), "utf8")] as const).filter(([, src]) => src.includes("`card/${") && /<Art\b/.test(src));
+    // The wiki draws each card as it comes, without an upgrade, and its frame writes the name beside every picture.
+    const WIKI = "packages/client/src/shared/wiki/Frame.tsx";
+    const drawn = globSync("packages/client/src/**/*.tsx", { cwd: YARD }).filter((f) => f !== WIKI).map((f) => [f, readFileSync(join(YARD, f), "utf8")] as const).filter(([, src]) => src.includes("`card/${") && /<Art\b/.test(src));
     expect(drawn.length).toBeGreaterThan(2);
     expect(drawn.filter(([, src]) => !/<(Plus|NameLines|TabName)\b/.test(src)).map(([f]) => f)).toEqual([]);
   });

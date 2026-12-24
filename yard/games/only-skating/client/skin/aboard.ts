@@ -4,7 +4,7 @@
 import { Group, MathUtils, Object3D, Vector3 } from 'three';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { liesAfter, type Falls } from '../../../../packages/shell/src/cinema/figure/falls.ts';
-import { DIE } from './below/names.ts';
+import { BOOT, DIE } from './below/names.ts';
 
 /** Where his feet are on it, and where he will sit once it lies: two things of its own by these names, moved with it. */
 export const DECK = 'deck', PERCH = 'perch';
@@ -12,6 +12,8 @@ export const DECK = 'deck', PERCH = 'perch';
 export type Goes = { readonly from: number; readonly lies: number; /** All of its end, ms. */ readonly ms: number };
 /** How far he is thrown up on the way, and how high whoever sits so has his seat over his soles, in his heights. */
 const TOSSED = .16, SEAT = .245;
+/** Where the mouth of his trumpet is as he blows it at her, from his soles, in his heights: his blast leaves there, though it sets out as he swings it round. */
+const BLOWN = { ahead: .42, up: .71 };
 
 /** `ground`: where his soles are in his own root; `high`: how tall he is, in the same units. */
 export function aboard(under: Cast, him: Cast, { ground, high, falls, goes }: { readonly ground: number; readonly high: number; readonly falls: Falls; readonly goes: Goes }): Cast {
@@ -21,10 +23,11 @@ export function aboard(under: Cast, him: Cast, { ground, high, falls, goes }: { 
   root.add(place);
   const sits = liesAfter(falls), on = new Vector3(), to = new Vector3();
   const at = (it: Object3D, out: Vector3) => root.worldToLocal(it.getWorldPosition(out));
-  let dead = false;
+  let dead = false, blows = false;
   return {
     ...under,
     manned: true,
+    tip: (out) => (blows ? place.localToWorld(out.set(-BLOWN.ahead*high, BLOWN.up*high, 0)) : null),
     animate(time, attack, hit, act, told) {
       const went = under.animate(time, attack, hit, act, told);
       dead ||= act?.name === DIE;
@@ -39,6 +42,7 @@ export function aboard(under: Cast, him: Cast, { ground, high, falls, goes }: { 
       place.position.copy(on);
       // He is only carried about by it, and strikes nobody he would have to go to.
       const { swing, ready } = told ?? {}, stands = { struck: null, walked: null };
+      blows = !dead && swing?.with === BOOT;
       if (dead) him.animate(time, 0, end < from ? 1-MathUtils.smoothstep(end, 0, from)*.4 : 0, null, end < from ? stands : { ...stands, felled: { ms: end < lies ? sits*(end-from)/(lies-from) : sits+(end-lies)*ms, left: 1 } });
       else him.animate(time, 0, swing ? 0 : hit, null, { ...stands, ...(ready === undefined ? {} : { ready }), ...(swing === undefined ? {} : { swing: { ...swing, went: 0, gone: 0 } }) });
       return went;

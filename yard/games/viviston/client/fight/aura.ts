@@ -1,4 +1,4 @@
-// The shield round her in the fight. Its outline is taken off her own canvas, once she stands there and again when she has changed; after that it goes where her ribs go.
+// The shield round her in the fight. Its outline is taken off her own canvas, once for all fights on a window of this size; after that it goes where her ribs go. What she has aboard lies within her and changes nothing of it.
 import type { People } from "../peoples.ts";
 import type { Blow, Field, Shield } from "../../ship-painted/shield.ts";
 import { fieldOfPicture, meets } from "../../ship-painted/shield.ts";
@@ -10,16 +10,20 @@ const UNIT = 0.26;
 type Struck = Omit<Blow, "age"> & { readonly t: number };
 type Taken = { readonly field: Field; readonly at: Spot; readonly R: number; readonly bow: Spot; readonly stern: Spot };
 
+/** By the size of the window. To read it the page waits until the card has done all that it was told: it stood still for that in every fight, and again two seconds after each container that was taken from her, five seconds at a time on a busy machine (found 2026-12-24). */
+const known = new Map<string, Taken>();
+
 export class Aura {
-  private taken: Taken | null = null; private blows: readonly Struck[] = []; private key = ""; private asked = -9; private readonly canvas: () => HTMLCanvasElement | null;
+  private taken: Taken | null = null; private blows: readonly Struck[] = []; private size = ""; private since = 0; private readonly canvas: () => HTMLCanvasElement | null;
   constructor(canvas: () => HTMLCanvasElement | null) { this.canvas = canvas; }
-  /** Looks whether she is still what was taken: `key` says what she has on her. Two seconds after she last changed her outline is taken again. */
-  look(key: string, bow: Spot, stern: Spot, now: number): void {
-    if (key !== this.key) { this.key = key; this.asked = this.taken === null ? now - 1.6 : now; } if (this.asked < 0 && this.taken !== null) return; if (now - this.asked < 2 || this.canvas() === null || /* to read it the page waits for the card: not while the fight still comes out of the dark, nor while its ships come */ comesStill()) return; this.asked = now;
+  /** `size`: of the window. She is read when she has stood there for two seconds: the doors of her back are shut by then. */
+  look(size: string, bow: Spot, stern: Spot, now: number): void {
+    if (size !== this.size) { this.size = size; this.since = now; this.taken = known.get(size) ?? this.taken; } if (known.has(size)) return;
+    if (this.canvas() === null || /* the fight still comes out of the dark, or its ships come */ comesStill()) this.since = now; if (now - this.since < 2) return; this.since = now;
     // What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame.
     setTimeout(() => requestAnimationFrame(() => {
       const c = this.canvas(); if (c === null || c.width < 2) return; const box = c.getBoundingClientRect(), field = fieldOfPicture(c, UNIT); if (field.box[0] >= field.box[2]) return;
-      this.taken = { field, at: { x: box.left + box.width / 2, y: box.top + box.height / 2 }, R: Math.max(box.width, box.height) / 2, bow, stern }; this.asked = -9;
+      this.taken = { field, at: { x: box.left + box.width / 2, y: box.top + box.height / 2 }, R: Math.max(box.width, box.height) / 2, bow, stern }; known.set(size, this.taken);
     }), 0);
   }
   private seat(bow: Spot, stern: Spot): Pick<Shield, "field" | "at" | "R" | "turn"> | null {

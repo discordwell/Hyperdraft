@@ -28,7 +28,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, lost, moved, pastShut, payOf, placeCostsHer, placeHits, placeHitsHer, saysLost, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -134,6 +134,8 @@ export function bringingIn<T>(es: EncSim, s: LineState, landing: Landing, deals:
     bringing = before;
   }
 }
+/** Whether a landing is coming down now. */
+export const landsNow = (): boolean => bringing !== undefined;
 /** The others have had their turn: whoever stepped in this one does what he came to do. */
 export function spotArrivals(es: EncSim, s: LineState): void {
   const came = s.arrivals ?? [];
@@ -217,7 +219,10 @@ export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, 
   if (at === null) return;
   underWay.delete(at.now);
   if (end.landing.trick?.later !== undefined) return;
-  if (end.landing.trick !== undefined) finish(at, end, end.landing.trick);
+  if (end.landing.trick !== undefined) {
+    finish(at, end, end.landing.trick);
+    if (at.now.state === "gone") saysLost(at);
+  }
   else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
 }
 
@@ -474,7 +479,10 @@ export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: Fallen
   if (at.row.boss !== undefined && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
   const up = enemyByUid(es, uid) !== null;
   const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
-  if (at.row.allFight !== true && at.row.place !== true && !up && !debts && fallen.was.hp <= 0 && at.now.state === "open") at.now.state = "gone";
+  if (at.row.allFight === true || at.row.place === true || up || debts || fallen.was.hp > 0 || at.now.state !== "open") return;
+  // The landing that fells him may be the one that does it: only then is it known whether it can be done again.
+  if (by?.trick === undefined) lost(at);
+  else at.now.state = "gone";
 }
 
 // ---- what is read of it ------------------------------------------------------------------------------------------------------
@@ -503,7 +511,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.more ?? row.rule, isHard(es)),
     still: still !== null,
-    pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
+    pays: (open ? row.paysNow?.(at) : undefined) ?? row.pays,
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? []) : [],
     sign: open ? row.sign(isHard(es), at) : { marks: still === null ? [] : row.sign(isHard(es), at).marks.filter((m) => m.does === "costs") },

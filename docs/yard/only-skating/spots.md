@@ -125,7 +125,7 @@ is nothing to read but the cards.
 - **Rows:** 0 as before, over in two turns.
 
 ### 2. Boots on the Stair (`a1-first-boots`, stairs; one of three opening fights)
-> **Ride on, and the back two fall down the stairs: neither hits you that turn.**
+> **On your first ride the back two fall down the stairs and don't hit you.**
 - **On the stage:** the same planks and the same stair, straight up out of the picture. The back two go down on their
   faces, and their `helmets` go on without them, bouncing, all the way to the bottom.
 - **The rule:** once, at her first ride, before they act: the two behind the front man lose the move they show. The
@@ -201,7 +201,7 @@ is nothing to read but the cards.
 - **Rows:** 2 without, 2 with; 1.9 turns and then 1.4. The men go home in eleven of twelve.
 
 ### 6. The Holy Stair (`a1-pilgrims`, stairs)
-> **Land a line with exactly one trick in it. Plain cards don't count.**
+> **While both stand, land exactly one trick. Plain cards don't count.**
 - **On the stage:** she rides the handrail up the middle of a church stair, past a saint's bronze foot as big as a tram.
   The `steps` light one after another from the top to the bottom as she goes over all of them, and the view drops back
   to show how far that is.
@@ -235,7 +235,7 @@ is nothing to read but the cards.
   looks one turn ahead.
 
 ### 8. The Wrights' Shrine (`a1-hung`, rail)
-> **Land three tricks or more that start and end with the same kind.**
+> **While both stand, land three tricks or more, first and last the same kind.**
 - **On the stage:** she rides the altar rail under a spoked wheel as high as the hall, small ones hung round it like
   bells. One after another along the rail the `wheels` start to turn and ring, and coin falls out of them.
 - **The rule:** once, while both stand: a landing of three tricks or more, the first and the last of the same kind.
@@ -370,7 +370,7 @@ is nothing to read but the cards.
 - **Rows:** 3 without, 5 with; 2.3 turns and then 1.8. The tram comes through in nine of twelve.
 
 ### 15. The Nave (`a1-marble`, floor)
-> **Ride on. They wipe tricks off the end: if your first stays, you Double it.**
+> **While both stand, ride on: if they leave your first trick, you Double it.**
 - **On the stage:** she rides the lid of a knight's tomb, black marble, under a censer as big as a boat. Named first:
   her `reflection` in it. It does the trick a moment after her, and then it comes up out of the marble as a card.
 - **The rule:** once, while both stand: a ride with more tricks up than they are about to polish away, so that the line's
@@ -608,7 +608,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   dearest, one rode for the part and paid 45 of 84 for it over four turns; the other two were the gods' men.
 
 ### 7. The Floating Man (`a2-air`, bowl)
-> **Land four tricks in a row, each worth more than the last: no more come.**
+> **While both stand, land four tricks, each worth more: nobody else comes.**
 - **On the stage:** she rides the barrel of a tank gun that has fallen flat, beside one that points straight up. Named
   first: the `floater` over it, a man who never came down. He is one trick nearer with each trick that is bigger than
   the last. At the fourth she puts a can in his long fingers.
@@ -685,7 +685,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   level both `poles` go up and she goes through between them, one wheel on either side, and each man points at the
   other.
 - **The rule:** all fight: at the end of a turn her two longest rows on the bar are the same length, two or more, landed
-  or ridden. Neither Privateer may touch her or charge her that turn. The first time, 25 coin.
+  or ridden. Neither Privateer may touch her or charge her that turn. The first time, it pays you 25 coin.
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
 - **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
@@ -702,7 +702,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   the dead came with 17 and 33.
 
 ### 11. The Larder (`a2-larder`, ledges)
-> **Land tricks of one kind only, and he stops to eat instead of hitting you.**
+> **While both stand, land tricks all of one kind: he eats and doesn't hit you.**
 - **On the stage:** she rides the second of four `shelves` that go up into the dark. On them the
   hams, the cash tin, the Cook's knives, the jars; and tinned boots. She takes one from end to end, and it all comes
   down on whom she lands on.
@@ -776,7 +776,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   it with 33 health and a debt that took 20 of them.
 
 ### 14. The Flyover (`a2-gap`, gap)
-> **Land for 90 to 120 to cross the gap to the last one. It costs 6 health.**
+> **Before more come, land 90 to 120 to cross to the last one. Costs 6 health.**
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
   she is over, and two men stand at the edge with their toes in the air. The man over there stands clear of the other
@@ -960,7 +960,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 2 without, 3 with. Eleven of twelve get a star, and 32 coin on average; a player who holds on for more pays 6.
 
 ### 8. One for the Wall (`a3-hook`, rail)
-> **Ride on: he frames your best trick. Land it on him and it doubles for good.**
+> **Ride on while both stand: he frames your best trick, and on him it doubles.**
 - **On the stage:** she rides the bottom of a gold `frame` as big as a house, with nothing in it. He shuts one eye, and
   her trick is in it, lit. Then there is a hole through it with a wheel mark at either side.
 - **The rule:** once, while both stand. He frames the best trick of a riding line, as he does everywhere, and it scores
@@ -1062,7 +1062,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   leave out?
 - **Rows:** none without, none with: twelve decks of twelve fell the three by turn 2. Ten of them are paid by one at least.
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
-> **Wipe out and the fight is won. Landing with any Grip left costs 3 health.**
+> **Wipe out while both stand and you win. Landing with Grip costs 3 health.**
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
   claps, and the `curtain` comes down on all of it with a man's shoe sticking out. The seat in the front row is empty.
 - **The rule:** once, while both stand: a wipe-out, by a hit that gets through with no Grip to cover it. The fight is
@@ -1081,7 +1081,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 8 without, 7 with. He never falls over for it; a player who will does in two of twelve, for 11.
 
 ### 14. A Long Way for a Bag (`a3-lost`, gap)
-> **Ride on with just one of them left: he goes home, and the fight is won.**
+> **Ride on with one of the first three left: he goes home, and you win.**
 - **On the stage:** the plinths again with the lights off, and one lamp on a `bag` a long way away. The last man gets up
   with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or

@@ -1,8 +1,8 @@
 // What this fight pays beside the win, by the catch it joins: for each deed what earns it, drawn, and its +10. Regression (a
 // stranger's whole run, 2026-12-23): under the net stood "+0" and "+10" in small letters, he asked in ten fights "ten of what?",
-// and learned in the fourth that Bosun and Whisk had to stand there. A picture of what it asks is lit while it is so. By the
+// and learned in the fourth that Bosun and Whisk had to stand there. A picture of what it asks stands there while it is so. By the
 // orders as they stand (board.ts `deeds`) what this turn would lose is tipped over and in the colour of loss before END TURN;
-// what is lost for good sinks out of her plate, and its row is gone. As the fight is won, those done go up into the net.
+// what is lost sinks out of her plate, and its row is gone. As the fight is won, those done go up into the net.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
@@ -22,27 +22,23 @@ type Deed = FallView["deeds"][number];
 
 /** How tall one deed's row is under the net, in px. */
 export const DEED_ROW = 28;
-/** Lost for good: only what touched her cannot be made good again. */
-const lost = (d: Deed): boolean => d.deed === "untouched" && !d.now;
+/** Lost, and for good: no deed is ever done again in the same fight (run.ts `deedDone`). */
+const lost = (d: Deed): boolean => !d.now;
 
 const CSS = `
-[data-deed][data-moves] [data-deed-has="true"] { animation: deed-has 420ms cubic-bezier(.3,1.5,.5,1); }
-@keyframes deed-has { from { scale: .5; } 55% { scale: 1.35; } }
 [data-won] [data-deed] { transition: opacity .3s linear .3s; opacity: 0; }
 [data-won] [data-deed][data-moves][data-done] { transition: none; opacity: 1; animation: deed-paid calc(.42s * var(--pace, 1)) cubic-bezier(.5,0,.8,.6) calc(.5s * var(--pace, 1)) both; }
 @keyframes deed-paid { 25% { translate: 0 4px; } to { translate: -14px var(--up); scale: .3; opacity: 0; } }
 `;
 
-/** Each thing it asks for, as itself and small: what is not so is its shape alone, pale, as an empty place is. */
+/** What it asks for, as itself and small. */
 function Asks(props: { readonly it: Deed; readonly tall: number; readonly tips: boolean }) {
   const { it, tall } = props;
   const one = (i: number, picture: ReactNode, style: CSSProperties): ReactNode => (
-    <span key={i} data-deed-has={it.has[i]} style={{ position: "absolute", lineHeight: 0, ...style, ...(it.has[i] === true ? {} : { filter: "brightness(0) invert(1)", opacity: 0.34 }) }}>{picture}</span>
+    <span key={i} style={{ position: "absolute", lineHeight: 0, ...style }}>{picture}</span>
   );
   const box = (wide: number): CSSProperties => ({ position: "relative", flex: "none", width: wide, height: tall, ...(props.tips ? { rotate: "32deg" } : {}) });
   if (it.deed === "untouched") return <span style={box(tall)}>{one(0, <Glyph name="health" size={tall - 2} />, { left: 1, top: 1 })}</span>;
-  // A crowd is a small school, two behind the one that leads it.
-  if (it.deed === "crowd") return <span style={box(Math.round(tall * 1.7))}>{it.has.map((_, i) => one(i, <Art artKey={ART.crew("fry")} w={tall * 1.05} h={tall * 0.5} fit="contain" />, { left: tall * (i === 1 ? 0.65 : 0), top: tall * 0.27 * i - 1 + tall * 0.02 }))}</span>;
   const w = tall * 1.32;
   return <span style={box(Math.round(w + tall * 0.95))}>{TOGETHER.map((key, i) => one(i, <Art artKey={ART.crew(key)} w={w} h={tall} fit="contain" />, { left: i * tall * 0.95, top: i * 1.5 - 1 }))}</span>;
 }
@@ -50,13 +46,13 @@ function Asks(props: { readonly it: Deed; readonly tall: number; readonly tips: 
 /** One deed: what earns it, and what it pays. */
 function Row(props: { readonly it: Deed; /** Whether it is done as this turn would leave it. */ readonly then: boolean; readonly moves: boolean; /** Its row, from the top. */ readonly i: number }) {
   const { it, then } = props;
-  const goes = it.now && !then;
+  const goes = !then;
   const tip = useTip({ title: DEED_NAME[it.deed], line: `${it.pays} catch more if, as you win, ${it.says}.${goes ? " This turn loses it." : ""}` }, { page: THING.term(TERM.deeds) });
-  const on = goes ? LOSS : then ? "var(--game-glow)" : "var(--line)";
+  const on = goes ? LOSS : "var(--game-glow)";
   return (
-    <span {...tip} role="img" aria-label={`${DEED_NAME[it.deed]}: ${it.pays} catch more, ${it.now ? "so now" : "not now"}`} data-deed={it.deed} {...(props.moves ? { "data-moves": "" } : {})} {...(it.now ? { "data-done": "" } : {})} style={{ ["--up" as string]: `${-40 - props.i * DEED_ROW}px`, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, boxSizing: "border-box", pointerEvents: "auto", background: "var(--ink)", borderRadius: 9, border: `2px solid ${on}`, height: DEED_ROW - 2, padding: "0 4px 0 2px", fontSize: 16 }}>
+    <span {...tip} role="img" aria-label={`${DEED_NAME[it.deed]}: ${it.pays} catch more`} data-deed={it.deed} data-done="" {...(props.moves ? { "data-moves": "" } : {})} style={{ ["--up" as string]: `${-40 - props.i * DEED_ROW}px`, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, boxSizing: "border-box", pointerEvents: "auto", background: "var(--ink)", borderRadius: 9, border: `2px solid ${on}`, height: DEED_ROW - 2, padding: "0 4px 0 2px", fontSize: 16 }}>
       <Asks it={it} tall={21} tips={goes} />
-      <span style={{ fontFamily: "var(--font-display)", lineHeight: 1, color: goes ? LOSS : then ? "var(--game-glow)" : "var(--paper)", opacity: goes || then ? 1 : 0.75 }}>+{it.pays}</span>
+      <span style={{ fontFamily: "var(--font-display)", lineHeight: 1, color: on }}>+{it.pays}</span>
     </span>
   );
 }

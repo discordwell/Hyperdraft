@@ -51,9 +51,9 @@ function sharpens(all: readonly string[]): void {
   ready.push(...all); if (runs) return; runs = true;
   void (async () => { while (ready.length > 0) { await still(); const now = ready; ready = []; await focus(now); } runs = false; })();
 }
-/** In the dark nobody sees it change. Else the picture of the page that lies over it meanwhile stands still: nothing may move there, no page that is just coming and no ship on its way onto it (filmed 2026-12-24: the ships of a fight came seconds late). */
+/** In the dark nobody sees it change. Else the picture of the page that lies over it meanwhile stands still: nothing may move there, no page that is just coming and no ship on its way onto it (filmed 2026-12-24: the ships of a fight came seconds late; and the chart stood there twice, once as large as she comes to it and once as it is). */
 const isDark = (): boolean => document.body.dataset['dark'] !== undefined;
-async function still(): Promise<void> { const { dataset } = document.documentElement; while (!isDark() && ('turnTo' in dataset || 'goesTo' in dataset || comesStill())) await new Promise((done) => setTimeout(done, 50)); }
+async function still(): Promise<void> { const { dataset } = document.documentElement; while (!isDark() && ('turnTo' in dataset || 'goesTo' in dataset || 'travels' in document.body.dataset || comesStill())) await new Promise((done) => setTimeout(done, 50)); }
 /** In so many ms the page grows sharp (asked for so, 2026-12-24). */
 const FOCUS = 330;
 function paint(all: readonly string[]): void {
