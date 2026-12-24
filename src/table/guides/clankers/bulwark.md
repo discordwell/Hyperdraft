@@ -20,7 +20,7 @@ Lieutenant with a Stunner Arm or a Mortar on it shoots for that much more. A sho
 
 Containment Recall sends a tall robot back to the hand, and its guns fall into the yard in your turn. It is your best program against Forge and Ethos, and nothing special against Mirth.
 
-Repair Subroutine turns the damage on a wall into a hit on theirs: let a wall soak first.
+Repair Subroutine hits every robot of theirs for 1: against Mirth that breaks half a floor. It needs a damaged robot of yours, so let a wall block first.
 
 Containment Sergeant before a big fight, Burnout Protocol or a Recall: each part that comes off, on either side, costs their workshop 1.
 
@@ -34,9 +34,9 @@ Vault Bracer takes no mount: it goes over the gun of a robot that is full.
 
 Forge: Recall for the one robot they have put everything on. A big gun of theirs from the yard on a robot of yours wins most of these matches.
 
-Ethos is the hard one. Mortar Lieutenant, Embankment and Bastion Frame belong in your first four turns there: with a Lieutenant by then you win three of five, without one of five. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it; but it and the Sergeant come after those three.
+Ethos: Mortar Lieutenant, Embankment and Bastion Frame belong in your first four turns there, the Lieutenant above all. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it; but it and the Sergeant come after those three.
 
-Mirth: Workshop Sprinkler. Dig for it in the first hand: with it by your fourth turn you win five of six, without it one of four. It does nothing worth 3 compute against the others.
+Mirth: Workshop Sprinkler. Laid as soon as you can pay for it, you win six of ten; never laid, one of three. It is empty after four attacks, and one small robot sent alone uses one up, so build while it lasts. Then Repair Subroutine breaks what they have kept at home. The Sprinkler does nothing worth 3 compute against the others.
 
 ## Traps
 

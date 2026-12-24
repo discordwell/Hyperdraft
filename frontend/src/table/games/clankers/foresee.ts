@@ -14,6 +14,8 @@ export interface Foreseen {
   /** Parts that come off. */
   lost: ReadonlySet<string>;
   shop: Partial<Record<Who, unknown>>;
+  /** What is left in the machines that run dry. */
+  water: ReadonlyMap<string, number>;
   /** The attack as it would stand. */
   attack: Clankers['attack'];
   /** When a workshop goes to its number, or under which condition, where that is not the move itself. */
@@ -23,7 +25,7 @@ export interface Foreseen {
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
 /** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
-export const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
+export const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
 
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
@@ -74,5 +76,5 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
     shop.you = back;
     conditions.you = 'back';
   }
-  return { body, power, lost, shop, attack, if: conditions };
+  return { body, power, lost, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
 }
