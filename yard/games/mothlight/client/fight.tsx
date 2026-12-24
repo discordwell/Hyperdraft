@@ -12,6 +12,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
+import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
@@ -179,26 +180,10 @@ export function nothingLeft(m: Pick<Props["model"], "obs" | "legal">, enc: Encou
 /** How the button that ends the turn shows it. A lamp that is lit is no card's word: it burns where ending now lights the wick, and where nothing else is left to do. */
 export const endShows = ({ glows, would }: Ending, action: ActionKey | null, ready: boolean): Readonly<Record<string, string>> => ({ ...(glows && action !== null ? { "data-lit": "" } : {}), ...(ready && action !== null ? { "data-ready": "" } : {}), ...(would ? { "data-would": "" } : {}) });
 
-/** A press on End turn while it says what the card held would leave: it lays the card back, and the turn goes on. */
-export const laysBack = (says: Pick<Ending, "would">, drop: () => void) => (e: Pick<MouseEvent, "preventDefault" | "stopPropagation">): void => {
-  if (!says.would) return;
-  e.preventDefault();
-  e.stopPropagation();
-  drop();
-};
-
-/**
- * What ends the turn, whose words follow the card held (`goes`) until the pointer or the keys are on it: from there they
- * are the turn's as it is. A finger comes without either: its press lays the card back first, and the words are true.
- * From film, 2026-12-23: at 7 health a Cocoon was lifted, End turn said "−5 health", and its press ended the run by 11.
- */
-export function Ends(props: { readonly m: Props["model"]; readonly enc: EncounterView; readonly goes: readonly string[]; readonly drop: () => void; readonly children: (says: Ending) => ReactNode }) {
-  const [on, setOn] = useState(false), says = endingOf(props.m, props.enc, on ? [] : props.goes), off = () => setOn(false);
-  return (
-    <span style={{ display: "contents" }} onPointerEnter={(e) => setOn(e.pointerType !== "touch")} onPointerLeave={off} onFocus={(e) => setOn(e.target.matches(":focus-visible"))} onBlur={off} onClickCapture={laysBack(says, props.drop)}>
-      {props.children(says)}
-    </span>
-  );
+/** What ends the turn, whose words follow the card held (`goes`) until the pointer or the keys are on it (the shell's `TurnEnds`). */
+export function Ends(props: { readonly m: Props["model"]; readonly enc: EncounterView; readonly goes: readonly string[]; readonly children: (says: Ending) => ReactNode }) {
+  const says = endingOf(props.m, props.enc, props.goes);
+  return <TurnEnds held={says.would}>{(counts) => props.children(counts || !says.would ? says : endingOf(props.m, props.enc, []))}</TurnEnds>;
 }
 
 function EndTurn({ says, says: { cost, wick }, action, ready, dress }: { readonly says: Ending; readonly ready: boolean; readonly action: ActionKey | null; readonly dress: Dress | null }) {
@@ -330,7 +315,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
               <b>Done</b>
             </ActionButton>
-          ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes} drop={() => send({ kind: "local", msg: { t: "drop" } })}>{(says) => <EndTurn says={says} action={end} ready={nothingLeft(m, enc)} dress={dress} />}</Ends>}
+          ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes}>{(says) => <EndTurn says={says} action={end} ready={nothingLeft(m, enc)} dress={dress} />}</Ends>}
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}

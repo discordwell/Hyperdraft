@@ -228,6 +228,8 @@ ${cornerStyle}
 .story-picture { position: absolute; inset: 0; animation: story-in 620ms ease-out both; }
 .story-picture:first-child { animation-delay: 210ms; }
 .story-picture > * { animation: story-nears 14s ease-out both; }
+.story-picture > .story-told { position: absolute; inset: 0; animation: none; }
+.story-told > canvas { display: block; width: 100%; height: 100%; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
 .story-shade, .story-row { animation: page-dark 420ms ease-in-out both; }
@@ -240,7 +242,6 @@ ${cornerStyle}
 .story-row > :last-child { justify-self: end; }
 .story button { text-transform: lowercase; padding: 0 28px; min-height: 50px; font-size: 21px; }
 .story button::first-letter { text-transform: uppercase; }
-.story-row [data-control="rules"] { align-self: center !important; width: 50px; min-width: 50px; height: 50px; padding: 0 !important; }
 .story[data-still] * { animation: none !important; }
 @keyframes story-in { from { opacity: 0; } }
 @keyframes story-nears { from { scale: 1.05; } }

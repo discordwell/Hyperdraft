@@ -195,6 +195,18 @@ const RULES: Readonly<Record<string, string>> = {
   moth_3_rib: "One of the three that guard the heart. While any of them stands, the heart takes only half the damage.",
   moth_3_crab: `Each hit does ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.n] : []))[0]} less, until one of ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.cracks] : []))[0]} or more cracks its shell.`,
 };
+/** What each sign looks like, for whoever saw one and does not know its name. */
+const SIGN_LOOKS: Readonly<Record<string, string>> = {
+  grit: "fire with a drop inside", exposed: "eye with a clock hand", shaken: "two wavy lines", bleeding: "drop of blood", energy: "candle on a dish", lantern: "lantern with a flame", guard: "shield", hit: "sword slanting up", hesitate: "pause in a circle",
+  habit: "two arrows round a diamond", junk: "card with a black blot", exhausted: "crossed out card on fire", twice: "two cards", turn: "hourglass", later: "arrow out of a card", foe: "horned mask", draw: "card with an arrow down", discard: "card with an arrow up", deck: "two tall cards",
+  upgrade: "arrow up from a line", relic: "star", health: "heart", gold: "button with four holes", map: "folded map", fights: "two crossed swords", elite: "two crossed bones", rest: "bed with a z", unknown: "question mark", last: "flag",
+  "foe-dial": "compass needle", "foe-mourns": "crying face in a veil", "foe-thief": "fish hook", "foe-guard": "shield with an arrow", "foe-shut": "shell on a card", "foe-flinches": "broken sword", "foe-answers": "two arrows opposite ways", "foe-twin": "two linked rings", "foe-nails": "nail in a board",
+  "foe-tide": "horse", "foe-rights": "rocking bowl with an arrow", "foe-arms": "tentacle with a lamp", "foe-fog": "face in fog", "foe-rings": "ringing bell", "foe-fears": "closed eye with lashes", "foe-asleep": "two z sleeping", "foe-tolls": "bell", "foe-leads": "crown", "foe-splits": "cracked in two halves",
+  "foe-locks": "padlock", "foe-calls": "music notes", "foe-withdraws": "turtle", "foe-joins": "three drops together", "foe-cornered": "two slanted lines pulled apart", "foe-baits": "fishing rod with a ball", "foe-last": "man with a sword on a rock", "foe-heavy": "anchor", "foe-mends": "heart with a plus",
+  "foe-eats": "flame in a mouth with teeth", "foe-learns": "snail shell", "foe-falls": "big drop and two small", "foe-swallows": "arrow into a mouth", "foe-hatches": "cracked egg", "foe-burns": "burning candle with wax", "foe-buries": "card in a grave with a shovel", "foe-wing": "wing", "foe-pulls": "moon over waves with arrows up",
+  "foe-crust": "hexagon in a hexagon", "foe-shoal": "two fish", "foe-swells": "sword and an arrow up", "foe-drinks": "flame over a cup", "foe-counts": "metronome", "foe-hide": "scales", "foe-spines": "spiky star", "foe-wave": "big wave curling", "foe-down": "man lying down", "foe-planks": "planks falling in the water",
+  "foe-drawn": "closed shell dome", "foe-hushed": "music note crossed out", "foe-belly": "card in a circle", "foe-aloft": "bird over a shadow", "foe-rising": "arrow up to a line", "foe-new": "clock", "foe-next": "two people one behind", "foe-returns": "arrow up out of water",
+};
 const LOOKS: Readonly<Record<string, string>> = {
   moth_1_boss: "red black buoy round gold crown", moth_1_catfish: "blue catfish whiskers", moth_1_clam: "clam shell gold coin", moth_1_crab: "red blue crab with a bottle cap", moth_1_egg: "speckled egg in a nest", moth_1_gull: "white seagull with bread", moth_1_horse: "blue horse white mane wave", moth_1_jelly: "teal jellyfish bell",
   moth_1_master: "octopus captain cap lamps many arms", moth_1_nest: "black seagull on a nest", moth_1_port: "red fish lantern chain", moth_1_star: "green fish lantern chain", moth_1_post: "red post with a rope", moth_1_puff: "red pufferfish bellows", moth_1_ray: "dark blue manta ray", moth_1_seal: "teal seal in a captain's hat", moth_1_snuff: "red cloak candle snuffer", moth_1_sprat: "small silver red fish", moth_1_wright: "hammerhead shark hammer apron",
@@ -321,6 +333,7 @@ export const entries: OwnEntries = {
     { id: "map", name: "Between fights", words: ["chart", "fight", "hard-fight", "dark-water", "cove", "shop", "wreck", "beacon", "deck", "upgrade", "relic", "buttons", "hard"] },
   ],
   wordSigns: WORD_SIGNS,
+  signLooks: SIGN_LOOKS,
   groups: GROUPS,
   groupOf: (id) => GROUP_OF.get(id) ?? "made",
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),

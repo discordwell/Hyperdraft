@@ -3,13 +3,14 @@
 // ever plays it (as on the desk: fight.tsx). A drag plays it too. A tap on anything else says all it stands for.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ActionKey, Point, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { AimLayer } from "../../../../packages/shell/src/ui/AimLayer.tsx";
 import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { takeLayBack } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -90,6 +91,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const over = useOver();
   useCalm(true);
+  useEffect(() => takeLayBack(() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }), [send]);
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -230,7 +232,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         {choice === null ? (
           <>
             <span className="ph-stake" style={at(l.lantern)}><OnOne small act={o.run.act} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} /></span>
-            <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} action={endTurnKey(m.legal)} ready={nothingLeft(m, enc)} l={l} />}</Ends>
+            <Ends m={m} enc={enc} goes={would}>{(says) => <EndTurn says={says} action={endTurnKey(m.legal)} ready={nothingLeft(m, enc)} l={l} />}</Ends>
           </>
         ) : (
           <Choosing left={choice.remaining} top={choice.choice === "topdeck"} upTo={choice.own?.ev === "burnUpTo"} choose={held === null ? null : chosen(held.uid)} done={m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null} l={l} />

@@ -1,31 +1,42 @@
-// The story a run begins with, a screen at a time (intro.ts has its words). It is told over the sea the title stands on:
-// each picture comes up over the one before, the first over that sea, and the last goes off the sea again, where the
-// lanterns wait.
+// The story a run begins with, a screen at a time (intro.ts has its words). It is played in one piece over the sea the
+// title stands on (telling.tsx), and at its end Pip flies down to that sea, where the lanterns wait. Where it can't be
+// played each screen has its picture: that comes up over the one before, and the last goes off the sea again.
 
 import type { CSSProperties, ReactElement } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Intro, IntroDrawn } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { INTRO } from "./intro.ts";
 import { overWindow, windowIn } from "./phone/edges.ts";
+import { DIVE_MS, FADES } from "./opening.ts";
 import { unitOf } from "./shore.tsx";
+import type { Telling } from "./telling.tsx";
+import { Told, useTelling } from "./telling.tsx";
 import { fadeAway } from "./turning.ts";
 
 const SCREENS = INTRO.screens;
-/** How long the last picture takes to go, in ms. */
-const GOES_MS = 460;
+/** How long the last picture takes to go, and the words over the played one, in ms. */
+const GOES_MS = 460, SAID_MS = 180;
 
 function Story({ screen, box, level, skip, dots, go }: IntroDrawn): ReactElement {
   const at = SCREENS.indexOf(screen), still = level === "off";
   const page = useRef<HTMLDivElement>(null), stays = useRef(still);
   stays.current = still;
+  // It is played from its beginning or not at all: one that comes late would begin again before somebody who has read half of it.
+  const ready = useTelling(), [played] = useState(ready), telling = useRef<Telling>(null);
   useLayoutEffect(() => {
     const el = page.current;
     return () => {
       // The layer the shell draws this in goes with it.
       const over = el?.closest('[data-region="intro"]')?.parentElement?.parentElement ?? null;
-      if (el !== null && over !== null && !stays.current) fadeAway(el, over, GOES_MS);
+      if (el === null || over === null || stays.current) return;
+      if (telling.current === null) return void fadeAway(el, over, GOES_MS);
+      // Over the controls of the page it goes to, too.
+      const copy = fadeAway(el, over, FADES.ms, FADES.from, "var(--z-dialog)");
+      if (copy === null) return;
+      for (const x of copy.querySelectorAll(".story-foot, .story-shade")) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SAID_MS, fill: "forwards" });
+      telling.current.leaves(copy, DIVE_MS + 60);
     };
   }, []);
   const { w, h } = windowIn(box);
@@ -34,7 +45,7 @@ function Story({ screen, box, level, skip, dots, go }: IntroDrawn): ReactElement
   return (
     <div ref={page} className="story" data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px` } as CSSProperties}>
       <div className="story-sky" style={overWindow(box)}>
-        {drawn.map(({ picture, i }) => (
+        {played ? <div className="story-picture"><Told page={at} still={still} telling={telling} /></div> : drawn.map(({ picture, i }) => (
           <div key={picture} className="story-picture" {...(i === at ? { "data-region": "intro-picture" } : i > at ? { "data-next": "" } : {})}>
             <Art artKey={picture} w={w} h={h} fit="cover" />
           </div>
