@@ -58,6 +58,16 @@ describe("the Town Clock", () => {
         for (const end of ["ride", `land:${land.foe}`]) expect(s.run.hp - endTurn(game, s, end).state.run.hp).toBe(costs);
       }
   });
+  // Regression (2026-12-24, played by hand): a Bailiff who had come for a debt bore the clock's sign over his head too.
+  it("says what it will strike over itself, and over nobody who stands beside it", () => {
+    for (const [turn, id] of [[1, "strikes_next"], [2, "strikes_hour"]] as const) {
+      const beside = read(game, fightOf(game, fight("a1-first-boots"), ["brace"], { difficulty: "hard" })).enc.enemies[0]!;
+      const s = edit(game, at(4, turn), (es) => void es.enc.enemies.push({ ...structuredClone(beside), uid: 90 as typeof beside.uid }));
+      const o = observe(game, s).screen;
+      if (o.view !== "encounter") throw new Error("no fight");
+      expect(o.enemies.map((e) => (e.traits ?? []).filter((t) => (t.id as string).startsWith("strikes_")).map((t) => [t.id, t.n]))).toEqual([[[id, 4]], []]);
+    }
+  });
   it("does not strike once a landing has felled it", () => {
     const s = having(at(12, 2), 0, 2000);
     expect([viewOf(s).lands[0]!.landing.endsFight, viewOf(s).lands[0]!.landing.trick]).toEqual([true, undefined]);
@@ -394,6 +404,16 @@ describe("the Prizefighter", () => {
     let s = start("a2-ring");
     for (let i = 0; i < 3; i++) s = landed(having(s, 14, 100));
     expect([he(s).maxHp - he(s).hp, s.run.hp]).toEqual([300, 90]);
+  });
+  // LAND said the whole blow (20) where Yank had him hit her for half of it.
+  it("has LAND say the blow as it comes, halved by a card that halves it as she lands or before", () => {
+    for (const card of ["yank", "hush_money"] as const) {
+      const dealt = plantHand(game, fightOf(game, fight("a2-ring"), [card, ...Array.from({ length: 11 }, () => "brace")], { hp: 90, difficulty: "hard" }), [card]);
+      const s = edit(game, play(game, edit(game, having(dealt, 0, 20 * PUNCH.each[1]), (es) => void (es.run.gold = 50)), inHand(game, dealt, card)[0]!).state, (es) => void (es.enc.player.block = 0));
+      const comes = Math.floor((PUNCH.whole[1] + 20) / 2);
+      expect(land(s).landing.trick, card).toMatchObject({ says: `Then he hits you for ${comes}.`, mark: { n: `${comes}` } });
+      expect(90 - landed(s).run.hp, card).toBe(comes);
+    }
   });
 });
 

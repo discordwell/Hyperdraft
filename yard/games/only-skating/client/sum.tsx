@@ -78,7 +78,7 @@ export const partsSaid = (parts: readonly TimesPart[]): string =>
     }),
   ].join(", ");
 
-/** What one kind of trick on the bar brings to the multiplier, however it brings it: how many of it lie there, and what they add. */
+/** What one kind of trick brings to the multiplier, however it brings it: how many of it lie on the bar, and what they add. One counted that lies nowhere there (a blessing's spin) is in what they add. */
 export type KindPart = { readonly kind: Kind; readonly n: number; readonly adds: number };
 /**
  * The multiplier's parts by what lies on the bar: each kind with all it adds, what the kinds add together, and what is no
@@ -89,7 +89,7 @@ export function byKind(parts: readonly TimesPart[]): { readonly kinds: readonly 
   const of = parts.find((p) => p.what === "tricks"), adds = (what: TimesPart["what"]): number => parts.find((p) => p.what === what)?.adds ?? 0;
   const kinds = KINDS.map((kind): KindPart => {
     const n = of?.of?.[kind] ?? 0;
-    return { kind, n: kind === "spin" ? Math.max(n, parts.find((p) => p.what === "spin")?.n ?? 0) : n, adds: (of === undefined ? 0 : (n * of.adds) / of.n) + (kind === "spin" ? adds("spin") : kind === "flip" ? adds("flips") : 0) };
+    return { kind, n, adds: (of === undefined ? 0 : (n * of.adds) / of.n) + (kind === "spin" ? adds("spin") : kind === "flip" ? adds("flips") : 0) };
   });
   return { kinds: kinds.filter((k) => k.n > 0 || k.adds !== 0), together: adds("kinds"), given: givenBy(parts), rest: parts.filter((p) => p.what in PART_GLYPH || p.what === "most") };
 }
@@ -124,14 +124,15 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
   const { kinds, together, given, rest } = byKind(props.parts), was = props.was === undefined ? null : byKind(props.was);
   const adds = (x: number, before: number | undefined): ReactNode => <span style={was !== null && before !== x ? wouldCome() : { color: "var(--game-spin)" }}>+{figure(x)}</span>;
   const signs = (k: KindPart): ReactNode => {
-    const had = was === null ? k.n : (was.kinds.find((x) => x.kind === k.kind)?.n ?? 0);
+    // One sign at the least: a spin that a blessing counts lies nowhere on the bar.
+    const drawn = (x: KindPart | undefined): number => (x === undefined ? 0 : Math.max(1, x.n)), had = drawn(was === null ? k : was.kinds.find((x) => x.kind === k.kind));
     return k.n > SIGNS ? (
       <>
         <Glyph name={kindGlyph(k.kind)} size={size} />
         <span {...(props.of !== undefined && was === null ? { "data-value-of": VALUE.bar(k.kind) } : {})} style={had === k.n ? {} : wouldCome()}>{k.n}</span>
       </>
     ) : (
-      Array.from({ length: k.n }, (_, i) => <Glyph key={i} name={kindGlyph(k.kind)} size={size} style={{ ...(i === 0 ? {} : { marginLeft: size * -0.12 }), ...(i < had ? {} : wouldCome()) }} />)
+      Array.from({ length: drawn(k) }, (_, i) => <Glyph key={i} name={kindGlyph(k.kind)} size={size} style={{ ...(i === 0 ? {} : { marginLeft: size * -0.12 }), ...(i < had ? {} : wouldCome()) }} />)
     );
   };
   return (

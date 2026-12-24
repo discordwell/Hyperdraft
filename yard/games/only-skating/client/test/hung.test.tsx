@@ -54,7 +54,7 @@ const does = (s: GameState, key: string): GameState => {
   return r.state;
 };
 /** Each piece by its kind: where it is and the number on it. */
-const pieces = (html: string): Readonly<Record<string, string>> => Object.fromEntries([...html.matchAll(/data-hung="(\w+)" data-hung-is="(\w+)".*?<\/span>([^<]*)<\/span>/g)].map((m) => [m[1]!, `${m[2]} ${m[3]}`]));
+const pieces = (html: string): Readonly<Record<string, string>> => Object.fromEntries([...html.matchAll(/data-hung="(\w+)" data-hung-is="(\w+)".*?<\/svg>([^<]*)<\/span>/g)].map((m) => [m[1]!, `${m[2]} ${m[3]}`]));
 /** What the cards in her hand are stamped with, left to right. */
 const stamps = (html: string): readonly string[] => [...html.matchAll(/data-stale="".*?(?:<\/svg>|<\/i>|<\/span>)?(\+\d+)<\/span>/g)].map((m) => m[1]!);
 
@@ -67,7 +67,8 @@ describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collecti
   });
   it("says before a card is played what it makes of his hit, then has the piece over her, then in the pool with a ×2", async () => {
     const s = dealt("hard"), n = pieceHits(true), kick = uidOf(s, "kickflip");
-    expect(await page(s, size, "kickflip")).toContain(`data-would-hit="${n}"`);
+    expect(await page(s, size)).not.toContain(`data-blow="${n}"`);
+    expect(await page(s, size, "kickflip")).toContain(`data-blow="${n}"`);
     const played = does(s, `play:${kick}`), on = await page(played, size);
     expect(pieces(on)).toMatchObject({ flip: `loose ${n}`, spin: `up ${n}` });
     expect(pieces(await page(does(played, "endTurn:ride"), size))).toMatchObject({ flip: `down ×${COLLECTION.counts}`, spin: `up ${n}` });

@@ -107,7 +107,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   plain: { svg: cut("M4 1.5h16v21H4ZM10.2 7.5v2.7H7.5v3.6h2.7v2.7h3.6v-2.7h2.7v-3.6h-2.7V7.5Z"), title: "Plain card" },
   // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).
   grip: { svg: look("grip"), title: "Grip" },
-  closing: { svg: look("closing"), title: "Closing in" },
+  // Whoever comes at her, and which way (the owner's sheet, 2026-12-24).
+  closing: { svg: dot(17.6, 5.2, 2.7) + cut("M13.4 22V11.6q0-2.6 2.6-2.6h3.2q2.6 0 2.6 2.6V22h-3v-6h-2.4v6z") + cut("M10.6 8.6v3.2H11v3H10.6v3.2L2 13.3z"), title: "Closing in" },
   held: { svg: cut("M1.5 1.5h21V5.5h-21ZM10.5 5.5h3v3.5h-3Z" + burst(7, 7.2, 3.2, 12, 15.6)), title: "Hanging" },
   decay: { svg: cut("M1.5 2h21v5h-21ZM4 10h4v4H4ZM11 11.5h4v4h-4ZM17.5 9.5h3.5V13h-3.5ZM7 17.5h3.5V21H7ZM15.5 18.5h3v3h-3Z"), title: "Decay" },
   wipeout: { svg: `<g transform="matrix(1 0 0 -1 0 13)">${board(6.5, 3, 21)}</g>` + cut(burst(7, 6.8, 3, 12, 16.8)), title: "Wipe-out" },

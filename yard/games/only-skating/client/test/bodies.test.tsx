@@ -11,6 +11,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../packages/shell/node/figures.ts";
 import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
+import type { Blow } from "../../../../packages/shell/src/cinema/figure/blows.ts";
+import { BLOWS as ROWS } from "../../../../packages/shell/src/cinema/figure/blows.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
@@ -30,11 +32,11 @@ import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
-import { INTENT_CHIP, phoneLayoutOf } from "../phone/table.ts";
+import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
 import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
-const IDS = Object.keys(BODIES) as BodyId[];
+const IDS = Object.keys(BODIES) as BodyId[], BLOWS: Readonly<Record<string, Blow>> = ROWS;
 type Felled = NonNullable<Told["felled"]>;
 /** The names of a file's nodes. */
 const namesIn = (glb: Buffer): readonly string[] => (JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))) as { nodes: { name?: string }[] }).nodes.map((n) => n.name ?? "");
@@ -126,7 +128,7 @@ describe("the bodies out of files", () => {
 
   // Regression (2026-12-23): the badge stood where the figure drawn in code ended, and lay across the head of every body out of a file, the tip of the Mummer's tuft and half of the troopers' helmets.
   // Regression (2026-12-24): under the signs at a phone's corner it lay on his face.
-  it("stands what hangs over a foe's head over all of his body, or beside his head under a phone's corner, as he stands, breathes and guards himself", async () => {
+  it("stands what hangs over a foe's head over all of his body, or beside his head where a phone has no room there, as he stands, breathes and guards himself", async () => {
     const figures = new Map<BodyId, Figure>(), cases = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly { readonly enemy: string }[] }>>;
     const boxes = [["desk", { size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], ["phone", { size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [string, DesignBox, LayoutOf])[];
     /** How wide the badge is to either side of him, and how much one of a kind may stand under it by, in his heights. */
@@ -151,6 +153,8 @@ describe("the bodies out of files", () => {
           }
         };
         for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
+        // And in every stance by which he tells what he will do.
+        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!].waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
         const stood = top;
         (cast.animate(6, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } }), look());
         if (strikes["guard"] === "bow") expect(top, `${foe} bows`).toBe(stood);
@@ -164,7 +168,7 @@ describe("the bodies out of files", () => {
           if (f.intent.ends !== true || f.intent.y <= soles - Math.max(...tops) * drawn + 2) expect(f.intent.y, `${foe} on a ${name}`).toBeLessThanOrEqual(soles - Math.max(...tops) * drawn + 2);
           else {
             const head = Math.max(...[...left].filter(([high]) => (high / 100) * drawn > soles - f.intent.y).map(([, x]) => x));
-            expect(f.intent.x + INTENT_CHIP.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
+            expect(f.intent.x + OVER_HEAD.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
           }
         }
       }

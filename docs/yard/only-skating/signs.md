@@ -176,7 +176,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
-| The Prizefighter | `fists` | +7: how much harder he hits for what he has lost | a line that leaves him standing | **hits you harder** 23, on the landing and large: the blow that comes back after it |  |
+| The Prizefighter | `fists` | 8: what he hits for now | a line that leaves him standing | **hits you harder** 23, on the landing and large: the blow that comes back after it |  |
 
 ### Act 3
 
@@ -245,7 +245,7 @@ the park. Everything else that was a word, and what stands there now:
 | --- | --- | --- |
 | Under the wheel, every turn | Energy | nothing: the wheel is the picture |
 | The board, every fight | the name, the sentence, the note, "It pays …" | the sentence large at the start, then the sign |
-| LAND and RIDE ON, a place's trick | "Down the stairs", "Kick the pram", "A hole caves in", "He starts again", "Let them eat" | the place's own thing, small and awake, on the button that does it |
+| LAND and RIDE ON, a place's trick | "Down the stairs", "Kick the pram", "A hole caves in", "He starts again", "Let them eat" | what it does is under the pointer; what it costs her has the place's own thing beside it (frame.md, "What a turn costs her") |
 | LAND and RIDE ON at the Pay Wagon | "A plate off", "2 plates off" | the plate and the health it takes: 40, 80 |
 | LAND | "All down" | the mark for one who falls, × how many |
 | LAND, a grown line | "Ultimate" | its star, which stands there already |
@@ -253,8 +253,8 @@ the park. Everything else that was a word, and what stands there now:
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
-| Over RIDE ON | "Whistled: land the line" | RIDE ON struck through with the whistle on it; LAND stays lit |
-| Over RIDE ON in the park | "Answer them first" | nothing: the four answers are lit and RIDE ON is not |
+| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the whistle on it; LAND stays lit |
+| Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
 | Beside LAND, at Hold It | "Ride it once first." (said twice) | LAND struck through, with the ride's arrow and a 1 |
 | Over the crowd's wish | "next +0.25" | the wanted kind's sign and +0.25 |
 | The four answers in the park | "9 cards in your deck" | the deck and 9 |
