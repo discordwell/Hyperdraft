@@ -46,7 +46,7 @@ export function PhoneLaid(props: { readonly r: Rect; readonly tile: Rect; readon
   const glyph = windowGlyph(cardData(playedGame(props.o), props.card.card));
   const g = Math.round(Math.min(tile.h, tile.w) * 0.62);
   return (
-    <ActionButton actionKey={KEY.lift(props.uid)} tip={ownClicks(props.tip)} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2, ...props.style }}>
+    <ActionButton actionKey={KEY.lift(props.uid)} tip={ownClicks(props.tip)} attrs={{ "data-at-once": "" }} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2, ...props.style }}>
       {/* Its chips stand over it and take no press: its own reaches over them, as an empty block's does (as asked, 2026-12-23). */}
       {props.reach > 0 && <span data-laid-reach={props.uid} aria-hidden="true" style={{ position: "absolute", left: 0, top: -props.reach, width: r.w, height: props.reach }} />}
       <span style={{ display: "block", paddingTop: tile.y - r.y }}>

@@ -88,6 +88,17 @@ export function courseOf(o: DelveObs | null): CourseView | null {
   return v === undefined ? null : (v as unknown as CourseView);
 }
 
+/**
+ * The page's own turn while its Work is replayed, till the replay has begun the next: what the cards still in her hand
+ * wear. Null at any other time, a lay's replay too, when the newest page's turn speaks for them.
+ * Regression (the second half played through, 2026-12-24): a Work's step has the next turn ready from its first frame, and
+ * the hand took its widths and its shade from there, so at every press of WORK a Mattock shrank to one block, a Rubble lit
+ * up, and the cards beside them moved over, a second before any of them was thrown away.
+ */
+export function workedTurn(m: Pick<Model, "obs" | "shown" | "view">): CourseTurn | null {
+  const o = pageObs(m), now = encounterOf(o?.inner ?? null)?.turn;
+  return o === null || o === m.obs || now === encounterOf(m.obs?.inner ?? null)?.turn || m.view?.inner.encounter?.turn !== now ? null : o.turn;
+}
 /** What the foes' own rules have done to something of hers in the page's own turn, as far as its replay has come. */
 export function foesDid(m: Pick<Model, "obs" | "shown" | "view">): readonly FoeSign[] {
   const turn = encounterOf(pageObs(m)?.inner ?? null)?.turn;
