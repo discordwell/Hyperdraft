@@ -330,6 +330,8 @@
 .t-table[data-game=hearthstone] .t-hand-card { aspect-ratio: 146 / 190; border-radius: 6px; }
 .t-table[data-game=hearthstone] .t-hand-card::after { box-shadow: none !important; }
 .t-table[data-game=hearthstone] .t-hand-card[data-held][data-raised] { transform: translate(var(--up-x, var(--x)), 4%) scale(1.14); } /* one that points at a stone does not lie over the stones */
+/* The card that is open is let go once the pointer goes up out of the place where it lay: it stood over the stones one was on the way to. */
+.t-table[data-game=hearthstone] .hs-hand .t-hand-card[data-read]:not([data-held])::before { top: -6px; }
 .hs-hand[data-can=spot] { box-shadow: 0 0 calc(40 * var(--u)) calc(12 * var(--u)) rgb(255 222 140 / .55); }
 .hs-controls { pointer-events: none; } /* it lies over your deck and graveyard */
 .hs-controls .t-controls { position: absolute; inset: 0; display: block; }
