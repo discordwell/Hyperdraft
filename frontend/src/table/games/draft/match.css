@@ -61,8 +61,8 @@
 .t-table[data-game=draft] :is(.mx-unit[data-doom] > .mx-unit-in, .mx-unit[data-down] > .mx-half > .mx-unit-in) > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1) !important; }
 .t-table[data-game=draft] .mx-skull { background: none; } .t-table[data-game=draft] .mx-skull svg { width: 1.5em; height: 1.05em; padding: .1em .12em .1em .42em; clip-path: polygon(.28em 0, 100% 0, 100% 100%, .28em 100%, 0 68%, 0 32%); background: radial-gradient(circle at .3em 50%, #c8bfe0 0 .06em, #d9453a .07em .13em, transparent .14em), var(--mx-ink); color: #fff3cf; transform: rotate(-7deg) translateY(-22%); }
 
-/* what a blow took stands clear of the die */
-.t-table[data-game=draft] .t-float[data-of$='.life'] { margin-left: 30px; }
+/* A life that changes says by how much beside the die and never on it: over their head, and over your lamp. */
+.t-table[data-game=draft] .t-float[data-of$='foe.life'] { translate: -100% -50%; margin-left: -56px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { translate: 0 -50%; margin-left: 56px; }
 
 /* what a newcomer is told, on their half before the first turn */
 [data-dress=car] .dc-tells { top: calc(var(--far) + var(--row) / 2); display: grid; gap: .3em; padding: 0 max(24px, calc(50cqw - 560px)); font-size: clamp(16px, 1.55cqw, 26px); line-height: 1.25; } .dc-tells > span { text-wrap: balance; }
@@ -87,7 +87,7 @@
 [data-dress=car] .mx-small.t-button { background: rgb(255 249 236 / .92); }
 @media (max-width: 700px) {
   .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { inset: -2px; box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 4px var(--t-aim); } .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 6px var(--t-aim), 0 0 16px 5px var(--t-aim); } .t-table[data-game=draft] .mx-land[data-can=spot]::after { inset: 1px; border-radius: 9px 9px 5px 5px; }
-  .t-table[data-game=draft] .t-float[data-of$='.life'] { margin-left: 14px; }
+  .t-table[data-game=draft] .t-float[data-of$='.life'] { font-size: 25px; } .t-table[data-game=draft] .t-float[data-of$='foe.life'] { margin-left: -28px; } .t-table[data-game=draft] .t-float[data-of$='you.life'] { margin-left: 28px; }
   [data-dress=car] .dc-tells { font-size: 16px; line-height: 1.2; padding: 0 14px; }
   .mx[data-dress=car] { --rail: 88px; --right: 66px; --sill: 6px; --far: 10.4cqh; --near: 10.4cqh; --row: 18cqh; --mid: 4.4cqh; }
   [data-dress=car] .mx-horizon { --lw: 42px; gap: 3px; } [data-dress=car] .mx-far .mx-horizon { padding: 5px 0 calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-horizon { padding: calc(var(--sill) + 4px) 0 5px; }
@@ -104,7 +104,7 @@
 /* The end: the loser's shutters come down one after the other, the lamp goes out, their number tips over. */
 [data-dress=car][data-lost=foe] .mx-horizon[data-who=foe] .dr-shutter, [data-dress=car][data-lost=you] .mx-horizon[data-who=you] .dr-shutter { transform: none; transition: transform .16s calc(.5s + var(--at, 0) * 70ms) cubic-bezier(.5, 0, 1, 1); }
 .mx-horizon > :nth-child(2) { --at: 1; } .mx-horizon > :nth-child(3) { --at: 2; } .mx-horizon > :nth-child(4) { --at: 3; } .mx-horizon > :nth-child(5) { --at: 4; } .mx-horizon > :nth-child(6) { --at: 5; } .mx-horizon > :nth-child(n+7) { --at: 6; }
-[data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die, [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
+[data-dress=car][data-lost=foe] .mx-player[data-who=foe] .dr-die:not([data-broken]), [data-dress=car][data-lost=you] .mx-player[data-who=you] .dr-die:not([data-broken]) { animation: dr-tips .7s .12s cubic-bezier(.3, 0, .4, 1) both; }
 /* What they play is held up at the right, under the hand it comes out of and beside the end of their row, where it will stand: clear of both lives and of the buttons. */
 @media (min-width: 700px) { .t-table[data-game=draft] .t-announce-card { left: auto; right: 12px; top: calc(var(--t-strip) + 11vh); } }
 @keyframes dr-tips { 30% { transform: translateY(-20px) rotate(-24deg); } 62% { transform: translateY(5px) rotate(64deg); } 80% { transform: translateY(0) rotate(52deg); } 100% { transform: translateY(3px) rotate(58deg); } }

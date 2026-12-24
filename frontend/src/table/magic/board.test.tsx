@@ -307,6 +307,20 @@ describe('the draft', () => {
   });
 
   // The critic, 24 December 2026: "28, then 29" for the 1 their Soul Warden gives, and not a word of the ninja's blow; and in the fight he wore the snail.
+  // The critic, 2026-12-24: over whom Control Magic would take stood the arrow of one that goes back to the hand.
+  it('who changes sides has an arrow to the side where it will stand, and not the one back to the hand', async () => {
+    const takes = card('Control Magic', { types: ['Enchantment'], line: 'Enchantment — Aura', power: undefined, toughness: undefined, base: undefined }), cards = { ...board().cards, takes };
+    const you = side('p1', { hand: ['takes'], hand_size: 1 });
+    ahead = board({ stack: [], you: { ...you, hand: [], hand_size: 0, creatures: ['seer'], others: ['takes'] }, foe: side('p2'), cards: { ...cards, takes: { ...takes, on: 'seer' } } });
+    await sit('draft', board({ stack: [], active: 'you', you, foe: side('p2', { creatures: ['seer'] }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Control Magic', kind: 'cast', source: 'takes', targets: ['seer'] }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=takes]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    await waitFor(() => expect(document.querySelector('[data-thing=seer][data-can]')).not.toBeNull());
+    document.querySelector<HTMLElement>('[data-thing=seer]')!.focus();
+    await waitFor(() => expect(document.querySelector('[data-thing=seer]:not([data-ghost]) .mx-crosses')?.getAttribute('data-to')).toBe('you'), { timeout: 8000 });
+  });
+
   it('a ninja looked at in a fight shows the end of that fight with him in it: his number, and the life that is left', async () => {
     const lane = (attacker: string, through: number) => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through });
     const fights = (l: Lane, foe: number) => ({ by: 'you' as const, stage: 'blocked' as const, lanes: [l], result: { you: 20, foe, dies: [] }, could: [] });

@@ -7,7 +7,8 @@ import { copyOf, still, type Lands } from '../kit/motion';
 import { exiledOf, goesAway, takesIn } from './away';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast, useFallen } from './clock';
-import { flares, gives, jolts, weigh } from './felt';
+import { DRAWS, reach } from './reach';
+import { flares, gives, jolts, stepsBack, weigh } from './felt';
 import { RIP } from './rip';
 import { blinks, doesOf, goes, strikeOf, type Hit, type Mark } from './strikes';
 import { frameOf } from './mana';
@@ -74,13 +75,13 @@ const LIES = '.mx-row, .mx-lanes, .mx-far, .mx-near, .mx-mat';
 export function Blows() {
   const { table, el, card, board } = usePlay<MagicBoard>();
   const { beat, beatMs, step, coming, lookingBack } = table;
-  const own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), count = useRef(0), left = useRef<{ n: number | undefined; ids: string[] } | null>(null);
+  const own = useRef<HTMLDivElement>(null), veil = useRef<HTMLElement>(null), sheet = useRef<HTMLCanvasElement>(null), bits = useRef<Bits | null>(null), count = useRef(0), left = useRef<{ n: number | undefined; ids: string[] } | null>(null);
   const [drawn, setDrawn] = useState<Drawn[]>([]);
   useEffect(() => {
     bits.current = sheet.current && new Bits(sheet.current);
   }, []);
   const lay = (id: string) => {
-    const home = own.current?.getBoundingClientRect(), r = el(`thing:${id}`)?.getBoundingClientRect();
+    const home = own.current?.getBoundingClientRect(), of = el(`thing:${id}`), r = (of?.querySelector('.dr-die') ?? of)?.getBoundingClientRect(); // a player is where their die is
     return home && r?.width ? { x: r.left + r.width / 2 - home.left, y: r.top + r.height / 2 - home.top, w: r.width, h: r.height } : null;
   };
   const draw = (some: Omit<Drawn, 'key'>[]) => {
@@ -98,6 +99,7 @@ export function Blows() {
     if (beat?.kind !== 'blow') return;
     const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set((beat.falls as string[] | undefined) ?? []), struck = new Set<string>();
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
+    if (last) say('brink');
     draw(hits.flatMap(([from, to, one], nth) => {
       // Several who come for a player at once are one blow to them: its light, its sound and its weight are of all together.
       const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), again = !whom && struck.has(to), n = whom ? one : hits.reduce((sum, [, t, m]) => sum + (t === to ? m : 0), 0);
@@ -105,15 +107,16 @@ export function Blows() {
       struck.add(to);
       if (again) { /* heard already */ } else if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
       else if (whom || !last) say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
-      if (last && !whom && !again) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); // the last blow is one
+      if (last && !whom && !again) { say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 }); say('breaks', { after: felt / 1000, pan: pan(b.x) }); } // the last blow is one
       const mine: Omit<Drawn, 'key'>[] = whom || way === 'throw' ? [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, spent: !whom, size: Math.min(1.5, 0.8 + n * 0.09), late: lands, flew: lands - wind }] : [];
+      if (last && !whom && !again) mine.push({ mark: 'smash', x: b.x, y: b.y, from: null, n: null, size: 0.8, late: lands, flew: 0 });
       if (!a || still()) return mine;
       if (!whom && !again) startles(el(`thing:${to}`), b.x - a.x, n, felt, last);
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
       if (body && !moved.has(from)) {
         moved.add(from);
         // The one that is struck by whom it strikes only leans into it: they meet where it stands.
-        const met = hits.some(([other, back], i) => i < nth && other === to && back === from), near = met ? 0.12 : Math.max(0.2, 1 - (Math.min(b.h, b.w) * 0.42 + a.h * 0.3) / far);
+        const met = hits.some(([other, back], i) => i < nth && other === to && back === from), near = met ? 0.12 : Math.max(0.2, 1 - (Math.min(b.h, b.w) * 0.42 + (last && !whom ? a.w * 0.8 /* the die is seen to break */ : a.h * 0.3)) / far);
         body.animate(goes(way, dx * near, dy * near, clock), { duration: over });
         thing!.animate([{ zIndex: met ? 29 : 30 }, { zIndex: met ? 29 : 30 }], { duration: over });
       }
@@ -125,6 +128,12 @@ export function Blows() {
       return mine;
     }));
     if (still()) return;
+    const fell = last && hits.map(([, t]) => t).find((t) => !card(t)), end = fell && lay(fell);
+    if (end) {
+      veil.current?.style.setProperty('--at', `${end.x}px ${end.y}px`);
+      const over = own.current?.parentElement?.querySelectorAll<HTMLElement>('.mx-lanes .mx-unit, .mx-lanes .mx-through, .mx-buttons') ?? []; // what lies higher than the veil
+      stepsBack([...over].filter((e) => !hits.some(([by]) => by === e.dataset.thing)), veil.current, wind, beatMs);
+    }
     const [from, to] = [lay(hits[0][0]), lay(hits[0][1])], most = last ? 14 : Math.max(...hits.map(([, t, n]) => (card(t) ? n * 0.55 + (dying.has(t) ? 2 : 0) : n)));
     if (from && to && most >= 1.5) jolts(lying(), to.x - from.x, to.y - from.y, most, felt, false);
     const mine = hits.filter(([, t]) => t === board.you.id).reduce((sum, [, , n]) => sum + n, 0);
@@ -161,11 +170,25 @@ export function Blows() {
     const item = el(`thing:${top.id}`), source = by ? el(`thing:${by}`) : item ?? (top.card ? el(`thing:${top.card}`) : null), from = source && lay(by ?? (item ? top.id : top.card!));
     const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
     const out = coming ? exiledOf(board, coming.board, top.text) : null;
-    if (first) say(does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (does === 'kill' ? 70 : 0)) / 1000, pan: pan(first.x) });
+    if (first) say(does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (does === 'kill' ? 70 : does === 'seize' ? 110 : 0)) / 1000, pan: pan(first.x) });
     if (still() || !first) return;
     let strikes: Animation | null = null;
     const gone: Animation[] = [];
-    const dx = from ? first.x - from.x : 0, dy = from ? first.y - from.y : 1, clock = { wind, lands, felt: lands + 60, over: lands + 340 };
+    if (does === 'seize') {
+      const grips = lands + 60, row = own.current?.parentElement?.querySelector(`.mx-row[data-who=${top.by}]`)?.getBoundingClientRect(), home = own.current!.getBoundingClientRect(), pull = { x: 0, y: row ? (row.top + row.height / 2 - home.top - first.y) * 0.55 : 0 };
+      const thing = el(`thing:${hits[0]}`), far = from ? Math.hypot(first.x - from.x, first.y - from.y) || 1 : 1, short = from ? (first.h * 0.34) / far : 0; // the hand lies on its edge, and who it is stays to be seen
+      if (from) {
+        (source!.querySelector<HTMLElement>('.mx-unit-in') ?? source!).animate(goes('throw', first.x - from.x, first.y - from.y, { wind, lands, felt: grips, over: beatMs, last: false }), { duration: beatMs });
+        bits.current?.add([reach({ from: source === item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, to: { x: first.x - (first.x - from.x) * short, y: first.y - (first.y - from.y) * short }, pull, wind, lands, grips, until: beatMs, colour: EDGES[frameOf(top.card ? card(top.card) : undefined)] ?? EDGES.C, size: Math.min(1.5, first.h / 120) })]);
+      }
+      flares(thing?.querySelector<HTMLElement>('.mx-unit-in'), lands - 20, grips, 1.4);
+      const drags = thing?.animate([
+        { transform: 'none', zIndex: 29 }, { transform: 'none', zIndex: 29, offset: lands / beatMs, easing: 'ease-out' }, { transform: `translateY(${-Math.sign(pull.y) * 7}px) scale(.95)`, zIndex: 29, offset: grips / beatMs, easing: DRAWS },
+        { transform: `translate(${pull.x}px, ${pull.y}px) scale(1.05)`, zIndex: 29 },
+      ], { duration: beatMs, fill: 'forwards' });
+      return () => drags?.cancel(); // from there they walk to their new place
+    }
+    const dx = from ? first.x - from.x : 0, dy = from ? first.y - from.y : 1, clock = { wind, lands, felt: lands + 60, over: lands + 340, last: false };
     if (source === item && item && from && does !== 'burn') {
       item.toggleAttribute('data-laid', blink); // it lies level when the frame takes it
       strikes = item.animate([
@@ -288,7 +311,8 @@ export function Blows() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
-  return (
+  return (<>
+    <i ref={veil} className="mx-veil" aria-hidden />
     <div ref={own} className="mx-blows" aria-hidden>
       <i className="mx-ache" />
       <canvas ref={sheet} className="mx-bits" />
@@ -303,7 +327,7 @@ export function Blows() {
         </span>
       ))}
     </div>
-  );
+  </>);
 }
 
 /** What stands beside a player's number feels the blow: the lamp on your table jumps and its light goes for a moment, the one across the table winces. */
