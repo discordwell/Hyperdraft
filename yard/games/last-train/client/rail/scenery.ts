@@ -895,7 +895,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x, struck: bearing.scratched(who) } : undefined;
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
-        if (figure?.kind === "down") downs.draw(figure, root, layer, at.w, stage, moving);
+        if (figure?.kind === "down") downs.draw(figure, root, layer, at.w, where(who)?.y ?? root.y, stage, moving);
         const since = thrown.get(who);
         if (since !== undefined && moving) falls.start(who, at.art, "comes", since, railNow());
         thrown.delete(who);

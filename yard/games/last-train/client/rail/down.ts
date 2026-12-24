@@ -32,7 +32,7 @@ const HOPS = { ms: 170, high: 16, rocks: 0.16 } as const;
 type Root = { readonly x: number; readonly y: number; readonly rotation: number };
 type Layer = { readonly pivot: { readonly x: number; readonly y: number }; readonly scale: { readonly x: number; readonly y: number } };
 
-/** Whether what goes by these heights, one a frame, has landed: it has come down, and comes no lower. */
+/** Whether what is at `y`, one a frame, from the ground under it, has landed: it has come down, and comes no lower. */
 export class Lands {
   private last: number | null = null;
   private drops = false;
@@ -79,8 +79,8 @@ export class Down {
     this.lands = this.flies = null;
   }
 
-  /** `f` as he is drawn this frame: `root` where he stands, `layer` his drawing on it, `w` px wide. */
-  draw(f: StageFigure, root: Root, layer: Layer, w: number, t: number, moving: boolean): void {
+  /** `f` as he is drawn this frame: `root` where he stands, `layer` his drawing on it, `w` px wide, `ground` the row under him, which is on its way too. */
+  draw(f: StageFigure, root: Root, layer: Layer, w: number, ground: number, t: number, moving: boolean): void {
     if (f.id !== this.who) return;
     if (!moving) this.snap();
     const px = w / BOOT.w;
@@ -92,7 +92,7 @@ export class Down {
       return { x: root.x + dx * cos - dy * sin, y: root.y + dx * sin + dy * cos };
     };
     const middle = on(BOOT.w / 2, BOOT.h / 2);
-    if (this.lands?.at(middle.y) === true) {
+    if (this.lands?.at(middle.y - ground) === true) {
       this.lands = null;
       says(landsHeard(f.art.slice("enemy/".length)));
     }
