@@ -19,14 +19,14 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/clear_your_head": [38, 45],
   // His grin and the hat on his heart, with the clubs behind his shoulder; his head is near the upper edge.
   "card/come_on_in": [47, 14],
-  // The thumb at the nose and the taped fingers; at 50 the hand is cut off.
-  "card/crack_wise": [41, 42],
+  // His grin at the thumb; further left the hand stands without his face.
+  "card/crack_wise": [53, 42],
   // The table, with the man at its far side who falls and his own hat at the near one.
   "card/cut_me_in": [48, 20],
   // The bald man with his hand over his mouth, and the edge of the photograph.
   "card/dig_up_dirt": [48, 35],
-  // The stool's seat over the bald man who ducks, and the face it meets.
-  "card/drunk_and_disorderly": [54, 40],
+  // The stool's seat and the face it meets.
+  "card/drunk_and_disorderly": [73, 40],
   // The bottle and the hat: the one lies at the upper left, over the other.
   "card/duck": [31, 16],
   // The white palm with the envelope, in the lower half.
