@@ -181,7 +181,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
   usePaintings(table.steps);
   const { you: mine, foe: theirs } = table.page?.decks ?? {};
-  useEffect(() => [mine, theirs].forEach((deck) => deck && deckAhead(deck.id)), [mine, theirs]);
+  useEffect(() => [theirs, mine].forEach((deck) => deck && deckAhead(deck.id)), [mine, theirs]); // of theirs several cards are seen with every turn, of yours one is drawn
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
   useEffect(() => { // the great curtain is painted while they are still at the doors
     if (hangs !== undefined) warmGreat(s, greatPower(hangs), at);

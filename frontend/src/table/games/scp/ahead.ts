@@ -47,7 +47,7 @@ export function useHouseAhead() {
   }, []);
 }
 
-const wanted: [art: string, width: number][] = [], NEXT_TO = 3; // at once: what the match itself asks for goes by the same line
+const wanted: [art: string, width: number][] = [], NEXT_TO = 6; // at once: on a line with a delay one after the other takes seconds
 let going = 0;
 function fetchNext() {
   while (going < NEXT_TO && wanted.length) {
@@ -74,6 +74,10 @@ export function usePaintings(steps: readonly Step<Scp>[]) {
         const card = raw.card ? board.cards[raw.card] : undefined;
         if (known(card) && (raw.what === 'open' || raw.what === 'lock')) fetchAhead(pic(card.art, 1280));
       }
+    }
+    for (const { by, source, board: { cards } } of steps.slice(-12)) { // what they are about to hold up does not wait for the rest of its deck
+      const card = by === 'foe' && source ? cards[source] : undefined;
+      if (known(card)) for (const width of [SMALL, LARGE]) unpackAhead(card.art, width);
     }
     const board = steps[steps.length - 1]?.board;
     for (const card of Object.values(board?.cards ?? {})) if (known(card) && card.kind === 'door') paintingAhead(card.art, 700);

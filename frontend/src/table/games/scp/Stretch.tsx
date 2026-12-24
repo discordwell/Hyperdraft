@@ -11,7 +11,7 @@ import { bakedHall, hallLights, POWER } from './lamps';
 import { box, doorway, onBoard, unit, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { known, placeNumber, sideOf, type Card, type Run, type Scp } from './types';
-import { SLAM_MS, shake } from './tempo';
+import { LIE_MS, SLAM_MS, shake } from './tempo';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 
@@ -48,25 +48,33 @@ export function HallLight({ run, s, seen, on, glow, ready }: { run: Run | null; 
   );
 }
 
-/** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken. */
-function Leaves({ door, open, half, wide }: { door: Card | undefined; open: boolean; half: boolean; wide: boolean }) {
+/** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken; of one that is wrecked they come loose,
+ *  and fall one after the other into the next stretch (2026-12-24: gone for good, it slid aside like any other). */
+function Leaves({ door, open, half, wide, falls }: { door: Card | undefined; open: boolean; half: boolean; wide: boolean; falls: Now['falls'] }) {
   const { table } = usePlay<Scp>(), first = useRef(open), slam = first.current && !open && !table.lookingBack, own = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!slam) return;
     say('slam-door', { after: still() ? 0 : SLAM_MS / 1000 });
     shake(own.current, 0.9, SLAM_MS);
   }, [slam]);
+  useEffect(() => { // heard with it is `wreck` of `sound.ts`
+    if (falls === 'down' && !table.lookingBack) LIE_MS.forEach((ms, i) => shake(own.current, 1 - 0.35 * i, ms));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [falls]);
   return (
-    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined}>
+    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-wide={wide ? '' : undefined} data-slam={slam ? '' : undefined} data-falls={falls}>
       {(['l', 'r'] as const).map((side) => (
         <div key={side} className={`scp-leaf scp-leaf-${side}`}>
           {known(door) ? <Painting art={door.art} width={700} focus={focusOf(door)} /> : <span className="scp-leaf-blind" />}
         </div>
       ))}
+      {falls === 'down' && <i className="scp-burst scp-lands" aria-hidden>{LANDS.map(([x, w, half], i) => <i key={i} className="scp-dust" style={{ '--x': x, '--y': 94, '--w': w, '--i': 0, '--gives': `${LIE_MS[half] - 60}ms` } as CSSProperties} />)}</i>}
       {slam && <i className="scp-sparks" aria-hidden>{SPARKS.map(([x, y, a], i) => <i key={i} style={{ '--x': x, '--y': y, '--a': `${a}deg`, '--i': i } as CSSProperties} />)}</i>}
     </div>
   );
 }
+/** The dust that flies up where a half comes down: where, how much of it, and of which half. */
+const LANDS: [x: number, w: number, half: 0 | 1][] = [[8, 300, 0], [36, 360, 0], [66, 340, 1], [94, 280, 1]];
 /** Where they fly from the seam, how high on it, and which way. */
 const SPARKS = [[-1, 18, -150], [1, 24, -35], [-1, 41, 170], [1, 47, 12], [-1, 63, -165], [1, 70, -20], [1, 82, 30], [-1, 88, 150]];
 
@@ -111,6 +119,8 @@ interface Now {
   /** They go through: the halves are out of the way. */
   wide: boolean;
   take: Move | undefined;
+  /** It is wrecked with this blow: its halves come loose, and then they are down. */
+  falls: 'loose' | 'down' | undefined;
 }
 
 /** The last curtain. For whoever knows what lies behind it, it is drawn aside as far as the one on the table is (`Room`). */
@@ -139,7 +149,7 @@ export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: num
         {!last ? been.current && <Beyond run={run} at={at + 1} s={s} hall={hall} />
           : run.office ? <OfficeTable cards={guards === 'you' ? board.you.hand : []} count={board[guards].hand_size} take={now?.take} />
           : <Hung card={there ? board.cards[there] : undefined} heat={heat} place={placeNumber(run.place)} guards={guards === 'you'} />}
-        {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} />}
+        {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} falls={now?.falls} />}
         {!last && !known(door) && <b className="scp-doorway-q">?</b>}
         {children}
       </div>
