@@ -464,7 +464,7 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "star":
       return f.hit * 0.25;
     case "scareByPush":
-      return fright(share(k.push)) * k.caged;
+      return fright(share(k.push * (f.loose - 1 + k.caged)));
     case "scareByStatuses":
       return fright(n * 0.5);
     case "scareByHype":

@@ -14,10 +14,11 @@ import { CROWD_TROPHIES, crowd, guestTitle, guestsOf } from "../../mechanics/cag
 import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, cagePush, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
-import { cageCardText, cageOpText, cageView } from "../../mechanics/cage/words.ts";
+import { REFUSED, cageCardText, cageOpText, cageView } from "../../mechanics/cage/words.ts";
+import { cannotPlay } from "../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, TrophyKey } from "../../mechanics/types.ts";
 import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
-import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, inHand, play, putIn, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { cardFaults, cardsOf, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
@@ -276,17 +277,30 @@ describe("the chain and the crowd's bill", () => {
     expect([short.fright(1), short.fright(2), short.fright(3)]).toEqual([6, 6, 1]);
   });
 
-  // 2026-12-24: the whole push in the cage, what is over a nerve in it.
-  it("Peer Pressure frightens its thing by as much as the cage pushes, one and a half times that on its better face, and no other", () => {
-    const pressed = (tier: "base" | "upgraded"): readonly number[] => {
-      const r = fakeRoom([{ nerve: 8, push: 4, fright: 8 + 3 }, { nerve: 40, push: 9 }, { nerve: 20, push: 3 }], { inside: [1] });
-      playKind(r, "peer_pressure", 2, undefined, tier);
+  // 2026-12-24: what is loose pushes for it as what is in the cage does, each with what is over its nerve, and never its own thing.
+  it("Peer Pressure frightens its thing by as much as everything else here pushes, one and a half times that on its better face, and no other", () => {
+    const pressed = (tier: "base" | "upgraded", on: number, inside: readonly number[] = [1]): readonly number[] => {
+      const r = fakeRoom([{ nerve: 8, push: 4, fright: 8 + 3 }, { nerve: 40, push: 9 }, { nerve: 40, push: 3 }], { inside: [...inside] });
+      playKind(r, "peer_pressure", on, undefined, tier);
       return [r.fright(2), r.fright(3)];
     };
-    expect([pressed("base"), pressed("upgraded")]).toEqual([[7, 0], [11, 0]]);
-    const empty = fakeRoom([{ nerve: 40, push: 9 }]);
-    playKind(empty, "peer_pressure", 1);
-    expect([empty.fright(1), empty.said("idle").length]).toEqual([0, 1]);
+    // 4 and the 3 over its nerve in the cage, and the 3 of the loose one, or on that one the other's 9.
+    expect([pressed("base", 2), pressed("upgraded", 2), pressed("base", 3)]).toEqual([[7 + 3, 0], [15, 0], [0, 7 + 9]]);
+    const empty = fakeRoom([{ nerve: 40, push: 9 }, { nerve: 20, push: 5 }]);
+    playKind(empty, "peer_pressure", 2);
+    expect([empty.fright(1), empty.fright(2), empty.said("idle").length]).toEqual([0, 9, 0]);
+  });
+
+  it("Peer Pressure is refused while nobody else is here, and not while one is in the cage", () => {
+    const deck = ["peer_pressure", ...Array.from({ length: 7 }, () => "duck" as const)] as const;
+    const why = (room: "moth" | "eyes", inside: readonly number[]): string | null => {
+      const s = fightOf(room, deck), uid = deckOf(s, "peer_pressure")[0]!;
+      return cannotPlay(read(edit(s, (es, c) => {
+        toHand(es, uid);
+        for (const i of inside) putIn(es, c, es.enc.enemies[i]!.uid);
+      })), uid);
+    };
+    expect([why("moth", []), why("eyes", []), why("eyes", [1])]).toEqual([REFUSED.nobodyElse(), null, null]);
   });
 
   it("Bring a Friend frightens every loose thing of its thing's class, its thing among them", () => {
@@ -379,7 +393,7 @@ describe("the Crowd's words, worth and what they grow with", () => {
       ["group_photo", "for each thing in the cage", "for each thing in the cage"],
       ["packed_house", "for each thing in the cage", "for each thing in the cage"],
       ["help_me_out", "what runs in puts up half its push in bars. Put up 4 now.", "what runs in puts up ¾ of its push in bars. Put up 4 now."],
-      ["peer_pressure", "Frighten a thing by as much as the cage pushes.", "Frighten a thing by 1½ times as much as the cage pushes."],
+      ["peer_pressure", "Frighten a thing by as much as everything else here pushes.", "Frighten a thing by 1½ times as much as everything else here pushes."],
       ["bring_friend", "Frighten a thing 11, then every other loose thing of its class 6.", "Frighten a thing 15, then every other loose thing of its class 10."],
       ["domino", "All its Fright also lands to its right, and on past what breaks.", "All its Fright also lands on both sides, and on past what breaks."],
       ["conga_line", "Frighten every loose thing 5. If one runs in, do it again. Loud 3.", "Frighten every loose thing 5. If one runs in, do it again, 3 harder each time. Loud 3."],

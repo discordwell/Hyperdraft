@@ -32,8 +32,9 @@ export const CROWD_KINDS = {
   // which stays (page.look-alike; the contract's skeleton, A3 r1 p1).
   squeeze_in: { name: "Squeeze In", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("barsByPush", 100), c("bars", 3)), upgraded: again(face(0, c("barsByPush", 100), c("bars", 3), c("usedUpOn", 2))) },
   mixed_company: { name: "Mixed Company", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 3), c("barsByClasses", 6)), upgraded: face(0, c("bars", 3), c("barsByClasses", 9)) },
-  // 2026-12-24: the push in the cage onto one thing, so the fuller and the louder the cage, the more it frightens, and what
-  // he dreads at the door is what he wants here. Aimed, so a lone big thing has the whole of it (A3 r2, judge-bold B21).
+  // 2026-12-24: the others push one to it, loose or in the cage. So it is most in a full room and less with every door that
+  // shuts, and the small one beside the big one takes the most. (It read the cage's push alone for a day: in one hand of six
+  // of a run it did anything.)
   peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scareByPush", 100)), upgraded: face(0, c("scareByPush", 150)) },
   // The bridge from heads into Hype, the Show's count.
   group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },

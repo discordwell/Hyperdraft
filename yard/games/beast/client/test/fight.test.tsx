@@ -1135,7 +1135,7 @@ describe("a card's face on the cage", () => {
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
   // push where it frightens by half of it; Trending's dropped its draw; Buffering's was blank under its picture.
-  // 2026-12-24: it frightens by the whole push, which is written as the push alone; the shares are the pool's converters',
+  // 2026-12-24: it frightens by the whole push of everything else, which is written as the push alone; the shares are the pool's converters',
   // Barricade's half of his Block as bars.
   it("writes a share as the share, a draw for every so much Hype as one for every, and a card never played as a move lost", () => {
     const carry = cardNumbers(o, face("carry_set"));
@@ -1166,10 +1166,11 @@ describe("a card's face on the cage", () => {
     // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
     // the page): it said "Nothing is loose to aim it at right now" with two things loose.
     const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
-    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
       "Dr. Gears takes one thing at a time: play a card you don't aim first.",
       "The cage is empty: there is nothing to shut in a cell of its own.",
       "No loose thing is halfway to breaking.",
+      "Nobody else is here.",
       "Nobody is in the cage to swap places with.",
       "No card you played this turn is in your discard pile.",
       "Something keeps every loose thing from walking in.",

@@ -125,9 +125,10 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
   });
 
-  // Looker-first-timer F3: Peer Pressure on an empty cage, and Worth the Hype at no Hype, did nothing and said nothing.
+  // Looker-first-timer F3: a card that counts the cage on an empty one (Peer Pressure then, Head Count since 2026-12-24),
+  // and Worth the Hype at no Hype, did nothing and said nothing.
   it("F3: a reader that reads nothing says why", () => {
-    expect(playKind(handOf(packFight([...STARTER, "peer_pressure"]), ["peer_pressure"]), "peer_pressure").lines).toContain("The cage is empty: there is nothing in it to read.");
+    expect(playKind(handOf(packFight([...STARTER, "head_count"]), ["head_count"]), "head_count").lines).toContain("The cage is empty: there is nothing in it to read.");
     expect(playKind(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), "unboxing").lines).toContain("You have no Hype to read.");
   });
 

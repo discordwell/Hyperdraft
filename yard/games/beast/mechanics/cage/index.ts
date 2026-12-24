@@ -48,7 +48,7 @@ import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
-import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
+import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
@@ -594,6 +594,8 @@ export const cage: Mechanic = {
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
     if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
+    // Peer Pressure reads what everything but its thing pushes with: one thing alone has nobody to push it.
+    if (evs.includes("scareByPush") && aloneHere(st, cagePort(es, null))) return REFUSED.nobodyElse();
     if (evs.includes("runNow") && pickRunners(st, cagePort(es, null)).length === 0) return REFUSED.runNone();
     // A card a thing on the board keeps him from playing (cage/foes; 2026-12-22).
     const kept = st.foes === undefined ? null : foesShut(pointOf(es, st), cardInfo(es, card)!);

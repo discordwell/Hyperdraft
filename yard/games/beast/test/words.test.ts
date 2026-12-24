@@ -391,6 +391,7 @@ describe("the narration's lines and the end-turn control's names", () => {
     // A card's refusal follows "cannot play:", lower case as core's (T5 r7, looker-screen S11).
     expect(REFUSED.lockEmpty()).toMatch(/^the cage is empty: [^.]*[^.]$/);
     expect(REFUSED.runNone()).toBe("no loose thing is halfway to breaking");
+    expect(REFUSED.nobodyElse()).toBe("nobody else is here");
     for (const r of [REFUSED.hypeNone(), REFUSED.hypeNone(true), REFUSED.nothing()]) expect(r).toMatch(/^[a-z][^.]*[^.]$/);
   });
 

@@ -82,8 +82,8 @@ describe("a card of the hand says the Fright its play gives", () => {
       for (const [on, text] of [[0, says(f)], [0, says(f, 0)], ...(set.alone === true ? [] : [[1, says(f, 1)] as const])] as const) {
         const got = lands(f, on), said = faceFright(text);
         if (got === null) continue;
-        // With no thing pointed at, what Double Take doubles and what Boo!'s thing is about to hit him for are known on no thing in particular.
-        if (faceOf(k, tier)!.effect.some((op) => op.op === "mech" && (op.ev === "doubleFright" || op.ev === "scareByBlow")) && text === says(f) && set.alone !== true) continue;
+        // With no thing pointed at, what Double Take doubles, what Boo!'s thing is about to hit him for and what everything but Peer Pressure's pushes are known on no thing in particular.
+        if (faceOf(k, tier)!.effect.some((op) => op.op === "mech" && (op.ev === "doubleFright" || op.ev === "scareByBlow" || op.ev === "scareByPush")) && text === says(f) && set.alone !== true) continue;
         held++;
         if (said !== got[on]) off.push(`${name} on ${on} lands ${got[on]}: ${text}`);
         const others = faceOthers(text);
@@ -97,6 +97,14 @@ describe("a card of the hand says the Fright its play gives", () => {
   it("Boo! says no number of several things till one is pointed at: each is about to hit him for its own", () => {
     const f = room("boo", 0), alone = room("boo", 0, { alone: true });
     expect([says(f), says(f, 1), says(alone)].map((t) => /\(\d+ now\)/.test(t))).toEqual([false, true, true]);
+  });
+
+  it("Peer Pressure says none of several either, and over one what all the others push", () => {
+    const f = room("peer_pressure", 0), push = viewOf(f).things.map((t) => t.push);
+    expect([says(f), says(f, 1)]).toEqual([
+      "Frighten a thing by as much as everything else here pushes. Quiet.",
+      `Frighten a thing by as much as everything else here pushes (${push[0]! + push[2]!} now). Quiet.`,
+    ]);
   });
 
   it("goes back to what lands on a bare thing where none is pointed at, whatever is on one of them", () => {

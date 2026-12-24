@@ -264,7 +264,7 @@ export type CardData = {
  *   for each; B7). `star` (n 0): one more Starstruck on it (core status: its hits softer until it is caged; B6). `prize` (n 0): it holds a prize (core `hesitate`: it loses
  *   its next move).
  * - `scareByHype`: frighten it n for each Hype (Worth the Hype's reader; its floor is a `scare` before it).
- * - `scareByPush`: frighten it n percent of the push in the cage (Peer Pressure).
+ * - `scareByPush`: frighten it n percent of what everything else here pushes with, loose and in the cage (Peer Pressure).
  * - `scareByStatuses`: frighten it n for each kind of mark on it (rules.ts `statusNames`).
  * - `doubleFright`: its Fright doubles (n 0; Double Take).
  * - `louder`: for the rest of this turn it alone hears the noise of his cards, n times more (2026-12-24; Louder!; copies
@@ -510,7 +510,7 @@ export type ScalesCount =
   | "turns before this one" | "cards played this turn" | "cards left in your hand" | "quiet cards this turn"
   | "aims at it this turn" | "points its hits lose" | "Starstruck on what is loose" | "what its move would have hit for"
   | "things that count as 2" | "cells shut this fight" | "things shut in this run"
-  | "the push of what is loose" | "the Loud of your other cards";
+  | "the push of what is loose" | "the Loud of your other cards" | "the push of everything else";
 export const SCALES_COUNTS: readonly ScalesCount[] = [
   "your Hype", "this turn's Loud", "loud cards of 3 or more", "your bars", "the push in the cage",
   "things in the cage", "things in the cage with no panic", "classes in the cage", "panic in the cage", "kinds of mark on it", "its Fright", "cards drawn this turn",
@@ -520,7 +520,7 @@ export const SCALES_COUNTS: readonly ScalesCount[] = [
   "turns before this one", "cards played this turn", "cards left in your hand", "quiet cards this turn",
   "aims at it this turn", "points its hits lose", "Starstruck on what is loose", "what its move would have hit for",
   "things that count as 2", "cells shut this fight", "things shut in this run",
-  "the push of what is loose", "the Loud of your other cards",
+  "the push of what is loose", "the Loud of your other cards", "the push of everything else",
 ];
 
 // ---- the cage's fight state and run state (2.4 to 2.9, 7, 12.2) ----------------------------------------------------

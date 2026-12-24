@@ -204,7 +204,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "scareByHype":
       return `frighten ${who} ${num} for each Hype`;
     case "scareByPush":
-      return `frighten ${who} by ${shareOf(k, "as much as the cage pushes")}`;
+      // In these words, as asked (2026-12-24).
+      return `frighten ${who} by ${shareOf(k, "as much as everything else here pushes")}`;
     case "scareByStatuses":
       // 2026-12-22, the owner's round: "mark" is the game's word for all eight, and its tip names them from the list the
       // rule counts (wiki/terms.ts; rules.ts `statusNames`), so the words and the count cannot part.
@@ -732,7 +733,7 @@ const AGAIN: ReadonlySet<string> = new Set(["scareRun", "scareRunUp"]);
  * about to hit him for. Regression (2026-12-24, played by mouse): with three loose Boo! said "0 now" of the first, which wound up, over
  * two that were about to hit him.
  */
-const WAITS: ReadonlySet<string> = new Set(["doubleFright", "scareByBlow"]);
+const WAITS: ReadonlySet<string> = new Set(["doubleFright", "scareByBlow", "scareByPush"]);
 
 /**
  * The numbers a card's words make now, in their order, played on `on`; with none named, on a thing with nothing on it,
@@ -1334,6 +1335,8 @@ export const REFUSED = {
   lockEmpty: (empty = true): string => (empty ? "the cage is empty: there is nothing to shut in a cell of its own" : NOBODY_TO_SHUT),
   pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is halfway to breaking",
+  // In these words, as asked (2026-12-24).
+  nobodyElse: (): string => "nobody else is here",
   // I'll Pay You to Get In (2026-12-24): nobody loose would walk in for what he has, or whatever he paid.
   tooDear: (least: number, has: number): string => `the cheapest here asks ${least} prize money, and you have ${has}`,
   allKept: (): string => "something keeps every loose thing from walking in",

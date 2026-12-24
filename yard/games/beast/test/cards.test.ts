@@ -196,12 +196,12 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([cageIn(after).inCage, cageIn(after).panic]).toEqual([[first], {}]);
     expect([moved(s, after, boss), moved(s, after, second)]).toEqual([0, 0]);
   },
-  // 2026-12-24: the push in the cage, on its thing.
+  // 2026-12-24: the push of everything else here, on its thing.
   peer_pressure: (t) => {
     const { s, uid } = one("eyes", "peer_pressure", t, inCage([1, 0]));
     const eyes = thingAt(s, 0);
     const after = play(s, uid, eyes).state;
-    // One D-Class in the cage pushes 4.
+    // The one D-Class beside it, in the cage, pushes 4.
     expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([(4 * num("peer_pressure", t, "scareByPush")) / 100 + loud("peer_pressure", t), {}]);
   },
   never_seen: (t) => {

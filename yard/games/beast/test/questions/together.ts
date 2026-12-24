@@ -638,6 +638,21 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "peer-counts": {
+    says: "fact",
+    shows: "With nothing in the cage, Peer Pressure frightens the Eyes by the loose D-Class's push of 4. On the D-Class it is the Eyes' 11, 3 past its nerve, and in the cage it then pushes 7, which is what the next one frightens the Eyes. With the D-Class shut in a cell the Eyes are alone, and the card can't be played.",
+    plays: [
+      {
+        setup: EYES([card("Peer1", "peer_pressure"), card("Peer2", "peer_pressure"), card("Peer3", "peer_pressure"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), card("Peer4", "peer_pressure"), ...Array.from({ length: 4 }, (_, i) => card(`More${i + 1}`, "surprise"))]),
+        script: [
+          ...plays("Peer1>Eyes"), now(...fright(THINGS.moth.push, 0)),
+          ...plays("Peer2>Moth"), now(...fright(THINGS.moth.push, THINGS.eyes.push), ...thing(1, { inCage: true })),
+          ...plays("Peer3>Eyes"), now(...thing(0, { fright: THINGS.moth.push + THINGS.moth.push + THINGS.eyes.push - THINGS.moth.nerve })),
+          ...plays("Bars1", "Bars2"), end(), now(turn(2), can("Peer4", false, "Eyes"), can("More1", true, "Eyes")),
+        ],
+      },
+    ],
+  },
   "shelves-where": {
     says: "yes",
     shows: "Of three Ducks, one is played, one is in the hand and a better one in the draw pile. Picking the one in the hand uses all three up, for 4 Block each. With the D-Class shut in, all three are in the deck.",

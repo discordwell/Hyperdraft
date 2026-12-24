@@ -850,11 +850,11 @@ describe("corners the words leave to the rules", () => {
     expect(r.caged).toEqual([[1]]);
   });
 
-  it("frightening by half the push in the cage rounds a half up, as sim.py plays Peer Pressure: a push of 9 frightens 5", () => {
+  it("frightening by a share of what everything else pushes rounds down: by half again as much, a push of 9 frightens 13", () => {
     const r = fakeRoom([at(MOTH), at(GUARD), BIG], { inside: [1, 2] });
     expect(cagePush(r.s, r.port, r.ctx)).toBe(9);
-    applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
-    expect(r.fright(3)).toBe(5);
+    applyCardEv(r.s, r.port, "scareByPush", 150, 3, r.ctx);
+    expect(r.fright(3)).toBe(13);
   });
 
   it("Double Take doubles a thing's Fright with its panic: a moth Star Power took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {

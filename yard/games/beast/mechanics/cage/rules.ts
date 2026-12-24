@@ -3,9 +3,9 @@
 // unit proves every promise of the cage on a fake room (test/helpers/fake-room.ts) before the module wires them to the
 // engine (`cage/index.ts`, `cage/port.ts`). Owned by the T4 unit "rules".
 //
-// Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Peer Pressure rounds half the push up
-// (`(boxPush + 1) // 2`); Rattle the Bars, Everybody Back In and Cornered round down; a burst leaves a
-// thing at half its nerve rounded down. Where the words decide a case the simulation played another way, the words win, each
+// Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Rattle the Bars, Everybody Back In and Cornered
+// round down; a burst leaves a thing at half its nerve rounded down. Peer Pressure rounds down as every other share does,
+// as asked (2026-12-24; sim.py rounds it up). Where the words decide a case the simulation played another way, the words win, each
 // named at its line: a Jumpy thing hears every Loud number twice in the cage too, Louder!'s own Loud counts among those it lifts,
 // and Check the Locks draws for every 8 bars with no top.
 //
@@ -192,6 +192,20 @@ function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly Pushing[
   const woken = s.stored?.awake === true ? asleepIn(s) : 0;
   return [...pushing.map((th) => ({ of: th.uid, push: pushOf(s, port, ctx, th) })), ...Array.from({ length: woken }, () => ({ of: null, push: STORAGE.push }))];
 }
+
+/**
+ * What everything here but `uid` pushes with (Peer Pressure; as asked, 2026-12-24): what is on the bars, and each loose
+ * thing by the push on its plate, each once. What is shut away pushes no more, one asleep under Shush Storage not yet, and
+ * under Traffic Jam the cage has its one push.
+ */
+export function pushOfRest(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): number {
+  const on = pushesIn(s, port, ctx), one = countsAlone(s, port, ctx);
+  const off = loose(s, port).filter((th) => !on.some((x) => x.of === th.uid)).map((th) => ({ of: th.uid, push: pushOf(s, port, ctx, th) }));
+  return [...(one === null ? on : [one]), ...off].reduce((sum, x) => sum + (x.of === uid ? 0 : x.push), 0);
+}
+
+/** Whether one loose thing is all there is here, with nothing in the cage, asleep in there or not. */
+export const aloneHere = (s: CageState, port: CagePort): boolean => s.inCage.length === 0 && asleepIn(s) === 0 && loose(s, port).length === 1;
 
 /** The one push that counts under Traffic Jam (`jamNow`), the first of equals; null while every push counts, and with none on the bars. */
 export function countsAlone(s: CageState, port: CagePort, ctx: RuleCtx): Pushing | null {
@@ -1059,8 +1073,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "scareByPush":
       if (aim === undefined) return;
-      if (s.inCage.length === 0) idle(port, "emptyCage");
-      frighten(s, port, ctx, aim.uid, Math.ceil((cagePush(s, port, ctx) * n) / 100));
+      if (pushOfRest(s, port, ctx, aim.uid) === 0) idle(port, "noPush");
+      frighten(s, port, ctx, aim.uid, shareFloor(pushOfRest(s, port, ctx, aim.uid), n));
       return;
     case "scareByStatuses":
       if (aim === undefined) return;

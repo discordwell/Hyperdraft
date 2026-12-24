@@ -954,6 +954,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`Do Chills count for ${cardName("cardboard_box")}?`, `Does it matter if I frightened it before ${cardName("cardboard_box")}?`, `Why did a thing hit me after ${cardName("cardboard_box")}?`],
     },
   ],
+  [c("peer_pressure")]: [
+    {
+      id: "peer-counts",
+      q: `Who counts for ${cardName("peer_pressure")}?`,
+      a: `Everything here but the thing you aim at: what is loose and what is in your cage, each by its push. What is shut in a cell no longer counts, so it is worth most before your first door shuts.`,
+      also: [`Does ${cardName("peer_pressure")} count loose things?`, `Does ${cardName("peer_pressure")} work with an empty cage?`, `Why can't I play ${cardName("peer_pressure")}?`],
+    },
+  ],
   [c("clear_shelves")]: [
     {
       id: "shelves-where",

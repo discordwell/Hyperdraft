@@ -432,6 +432,7 @@ describe("Shush Storage", () => {
     expect(cage(fightIn(dealt, state, "guards")).stored).toMatchObject({ heads: 1, push: 0 });
   });
 
+  // Everything else here pushes for it, and here all of that is in the cage: the Eyes, and who sleeps there.
   it("the ones asleep push nothing for his cards either, and a loud card first makes each push for Peer Pressure", () => {
     const s = holding(after(4, "eyes"), ["peer_pressure", "hello"], 1);
     const on = (x: GameState): number => (cage(x).things.find((t) => t.uid === (read(s, dealt).enc.enemies[1]!.uid as unknown as number))!).fright;
