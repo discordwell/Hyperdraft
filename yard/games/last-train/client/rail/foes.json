@@ -23,7 +23,7 @@
   "devil_table": { "gait": "wheels", "burst": true, "star": true, "rails": true },
   "drover": { "gait": "air", "burst": true, "star": true, "drawn": { "attack": 0.85, "hit": 0.9 }, "foot": 0.48 },
   "drum": { "gait": "trolley", "burst": true, "foot": 0.546 },
-  "fence": { "gait": "trolley", "round": true, "burst": true, "star": true, "foot": 0.366 },
+  "fence": { "gait": "trolley", "round": true, "burst": true, "star": true, "foot": 0.364, "level": { "hit": -1.8 } },
   "fence_rider": { "gait": "hooves", "burst": true, "foot": 0.513 },
   "gandy_dancer": { "gait": "trolley", "burst": true, "foot": 0.609, "round": true },
   "gun_car": { "gait": "wheels", "rails": true, "throws": "parcels", "burst": true, "star": true, "level": { "hit": 0 } },
