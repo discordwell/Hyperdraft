@@ -201,6 +201,19 @@ function ask(m: Media): void {
   m.el.preload = "auto";
 }
 
+/**
+ * Lets go of a file that is still coming for a page that is gone: the line is for the page that stands. Regression
+ * (2026-12-24, over 130 KB a second): the press that began a run had the title's track of 2 MB on its way beside the first
+ * page's own, which came half as fast for it, and nobody ever heard the title's.
+ */
+function letGo(m: Media): void {
+  touch(m);
+  m.asked = false;
+}
+
+/** `HTMLMediaElement.NETWORK_LOADING`: its file is on its way. */
+const COMES = 2;
+
 /** So long after its file did not come does a bed ask for it again, s, one time after the other. After the last it is named, and each press asks once more. */
 const AGAIN = [1, 4, 15, 40] as const;
 
@@ -417,7 +430,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const drawn = new Set(this.wanted.filter((id) => this.beds.has(id) || this.over.has(id) || this.isDrawn(id)));
     // A layer drawn before the loop it lies on waits for it.
     const there = new Set([...drawn].filter((id) => drawn.has(this.under(id) ?? id)));
-    const kept = ground === undefined || (there.has(ground) && !this.isComing(ground)) ? null : this.ground;
+    const heard = this.beds.get(this.ground ?? "")?.playing === true || !this.isFile(this.ground);
+    const kept = ground === undefined || (there.has(ground) && !this.isComing(ground)) || !heard ? null : this.ground;
     for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
     if (kept === null) this.ground = ground ?? null;
     for (const id of this.wanted) if (there.has(id) && !this.beds.has(id) && !this.over.has(id)) this.startBed(id, this.audio.beds[id]);
@@ -491,6 +505,11 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const bed: AudioBed | undefined = this.audio.beds[id];
     const base = bed === undefined || "files" in bed ? undefined : bed.layerOf;
     return base !== undefined && this.wanted.includes(base) ? base : null;
+  }
+
+  private isFile(id: string | null): boolean {
+    const bed: AudioBed | undefined = this.audio.beds[id ?? ""];
+    return bed !== undefined && "files" in bed;
   }
 
   /** Whether a bed can start now; a drawn loop that cannot is asked for, and the beds are laid again once it is there. */
@@ -640,10 +659,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       m.source.disconnect();
       m.source.connect(gain);
       now.stop = (at) => {
+        if (!now.playing) return letGo(m);
         m.pause = setTimeout(
           () => {
             m.pause = null;
             el.pause();
+            if (el.networkState === COMES && bed.goesOn !== true) letGo(m);
           },
           Math.max(0, (at - ctx.currentTime) * 1000) + 50,
         );

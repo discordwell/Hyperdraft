@@ -287,6 +287,70 @@ describe("the last page's music while the next is on its way", () => {
   });
 });
 
+// Regression (2026-12-24, over 130 KB a second): the press that began a run had the title's track of 2 MB on its way beside the
+// first page's own, which came half as fast for it.
+describe("a track of a page that is gone", () => {
+  /** Files that come when they are let; `on`: those on their way. */
+  class Line extends RecordingWorld {
+    readonly on = new Set<string>();
+    readonly come = new Map<string, () => void>();
+    override element(files: readonly string[]): HTMLMediaElement | null {
+      const el = super.element(files)!, name = files[0]!, play = el.play.bind(el), drop = el.removeAttribute.bind(el);
+      return Object.assign(el, {
+        play: () => (this.on.add(name), new Promise<void>((ok) => this.come.set(name, () => void play().then(ok)))),
+        removeAttribute: (what: string) => (this.on.delete(name), drop(what)),
+      });
+    }
+  }
+  const at = async () => {
+    const world = new Line(), p = page(world);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    return { ...p, world };
+  };
+
+  it("does not go on coming where nobody has heard it yet, and comes anew once it is wanted again", async () => {
+    const p = await at();
+    expect([...p.world.on]).toEqual(["fight.webm"]);
+    p.player.setBeds(["hard"]);
+    await flush();
+    expect([...p.world.on]).toEqual(["hard.webm"]);
+    p.player.setBeds(["fight"]);
+    await flush();
+    expect([...p.world.on]).toEqual(["fight.webm"]);
+    expect(p.el("fight.webm")!.src).toBe("fight.webm");
+    p.world.come.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    expect(p.player.probe().errors).toEqual([]);
+  });
+
+  it("does not go on coming once it has died away, and stays where the whole of it is there", async () => {
+    vi.useFakeTimers();
+    const p = await at(), el = p.el("fight.webm")!;
+    p.world.come.get("fight.webm")!();
+    await flush();
+    const leaves = async (networkState: number) => {
+      Object.assign(el, { networkState });
+      p.player.setBeds(["home"]);
+      await flush();
+      vi.advanceTimersByTime(20_000);
+      const { src } = el;
+      p.player.setBeds(["fight"]);
+      await flush();
+      p.world.come.get("fight.webm")!();
+      await flush();
+      return src;
+    };
+    expect(await leaves(1)).toBe("fight.webm");
+    expect(await leaves(2)).toBe("");
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    vi.useRealTimers();
+  });
+});
+
 // Regression (2026-12-24, one who played a hosted game): two tracks whose files did not come once, the line having broken for a
 // moment, were silent for the rest of the visit, and named as of a kind the browser does not play.
 describe("a track whose file does not come", () => {
