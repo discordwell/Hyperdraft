@@ -439,8 +439,8 @@ export const bigLoudOne = part({
 /** Whom a Long Lance hits next on the way out; undefined: nobody is left to the right, or it is on its way back. */
 const onward = (c: C, id: string, done: readonly string[]): string | undefined => (c.thing(id) && new Set(done).size === done.length ? behind(c, done.at(-1) ?? null)?.id : undefined);
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 4, places: 1, n: {},
-  // The throw goes through the whole row and costs nothing, so that throwing pays; one place, for two weighed more than the throw (asked for so, 2026-12-24).
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 2, places: 1, n: {},
+  // The throw goes through the whole row and costs nothing, so that throwing pays; one place, for two weighed more than the throw; and a grip of 2, for the throw alone is worth more than a Palm (asked for so, 2026-12-24).
   text: "Can throw what it grabs at once, through every ship to the right. It comes back whole to this hand.",
   job: "one throw through the whole row",
   on: {
@@ -450,11 +450,11 @@ export const longNose = part({
     comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
   },
   own: {
-    name: "Comes Round", grip: 5, text: "On its way back it hits every ship again.",
+    name: "Comes Round", grip: 3, text: "On its way back it hits every ship again.",
     // With nobody left to the right it goes from the last one it hit back to the first.
     on: { fliesOn: (c, _a, _n, id, done) => { const row = [...new Set(done)]; return onward(c, id, done) ?? (c.thing(id) ? row.toReversed()[done.length - row.length] : undefined) ?? null; } },
   },
-  metal: { name: "Gathers Wrecks", grip: 5, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
+  metal: { name: "Gathers Wrecks", grip: 3, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
 });
 
 /** This shoots at the weakest foe, and stays. */
