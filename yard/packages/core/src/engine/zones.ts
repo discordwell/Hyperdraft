@@ -395,7 +395,7 @@ function take(enc: EncounterState, uid: CardUid): Zone {
       break;
     case "habits":
       piles.habits = piles.habits.filter((u) => u !== uid);
-      if (es.enc.habitsTwice?.includes(uid) === true) es.enc.habitsTwice = es.enc.habitsTwice.filter((u) => u !== uid);
+      if (enc.habitsTwice?.includes(uid) === true) enc.habitsTwice = enc.habitsTwice.filter((u) => u !== uid);
       break;
     case "resolving":
       piles.resolving = null;
