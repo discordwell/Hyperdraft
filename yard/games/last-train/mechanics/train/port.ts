@@ -56,6 +56,7 @@ import {
   toExhausted,
   toHandOrDiscard,
   wordsOf,
+  wouldFell,
 } from "../../../../packages/core/src/index.ts";
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
@@ -383,6 +384,8 @@ export function portOf(es: EncSim): TrainPort {
     },
     showsNext: (foe, moves, turns) => showsNext(es, foe as EnemyUid, moves as readonly ActionId[], turns),
     movesNow: (foe) => movesNow(es, foe as EnemyUid),
+    fells: (foe, n, by, attack, most) => wouldFell(es, sourceOf(by, attack), foe as EnemyUid, n, attack, most),
+    bares: (foe) => void loseBlock(es, enemy(foe), Infinity),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

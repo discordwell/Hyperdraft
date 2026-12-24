@@ -26,6 +26,7 @@ import { pageObs } from "../shape.tsx";
 import { Sheet } from "../sheet/Sheet.tsx";
 import { INK } from "../skin.tsx";
 import { Standing } from "../staged.tsx";
+import { picturesOver } from "../pages.tsx";
 import { asTextTo } from "../text.ts";
 import { PHONE_FACE } from "./pages.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
@@ -46,7 +47,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
   const chart = useRef<HTMLDivElement>(null);
   // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
   useOpenedByPress();
-  useOpens(chart, m, "no strip");
+  useOpens(chart, m, "no strip", picturesOver(m).length > 0);
   const tx = useTextPx();
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
