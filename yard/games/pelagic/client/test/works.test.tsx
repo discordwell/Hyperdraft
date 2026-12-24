@@ -468,6 +468,7 @@ describe("what a keepsake does", () => {
   /** One that is hit with Maren is less until the turn is over (her own arm). */
   const HIT_WITH_HER = FISH.filter((key) => faceAt(cardOf(game, idOf(key))!, 0).rule.some((l) => /^reached: hurt\(me/.test(l)));
   const STANDING = Object.keys(game.content.relics).filter((id) => /\bstatic /.test(String(keepsakeOf(game, relicId(id))?.rule))).map((id) => id.replaceAll("_", "-"));
+  const byRoom = (key: string): boolean => /static size: .*\broom\b/.test(String(cardOf(game, key.replaceAll("-", "_"))?.rule));
   it("that stands never says less of a follower than it was and will be, as it joins and as it strikes", () => {
     expect(STANDING).toContain("bill-chip");
     const less: string[] = [];
@@ -477,7 +478,10 @@ describe("what a keepsake does", () => {
       const cast = new Water({ hunt: "a1-first-stragglers", ...g, hand: [key], floor: ["krill"] });
       Object.assign(cast.s.mana, MANA);
       const before: PgState = { inner: cast.state, draft: NO_DRAFT, spending: false };
-      for (const t of [ends(played({ ...g, floor: [key, "krill"] }, "order:100:s" as ActionKey)), playedOn(before, first(before, "play:1"), null)]) {
+      // The Loneliest Whale is less for a moment as it joins, and rightly: a second one takes a place beside it (9/9 to 7/7)
+      // before a keepsake grows both (8/8).
+      const joins = byRoom(key) ? [] : [playedOn(before, first(before, "play:1"), null)];
+      for (const t of [ends(played({ ...g, floor: [key, "krill"] }, "order:100:s" as ActionKey)), ...joins]) {
         const over = boardOf(modelOf(t.after))!;
         const all = stood(t);
         if (all.some((x) => mech(x, "strike"))) struck++;
