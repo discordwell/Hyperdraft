@@ -22,6 +22,12 @@ test("the lift's last trip with somebody still on the lid, who goes home after i
   }
 });
 
+test("a pull goes through while an explanation is open", () => {
+  // It only closed the explanation, the piano stayed level, and somebody ended the turn in the belief that he had thrown (a stranger, 12-24). The shell lets through what is marked so.
+  const page = drawn({ w: 844, h: 390 }, "phone", (props) => <FightPage {...props} />, {}, RUN.fight());
+  expect(page.match(/<div[^>]* data-end="[01]"[^>]*>/g)!.map((x) => x.includes("data-tip-through"))).toEqual([true, true]);
+});
+
 test("what each can carry next turn is a number on a phone, and a row of dots where there is room for one", () => {
   // Two rows of dots, a loss and a count lay over each other between the ends, at the lift (12-24).
   const f: Fight = landing([7, 7], [["sitter", 7, 100]]);

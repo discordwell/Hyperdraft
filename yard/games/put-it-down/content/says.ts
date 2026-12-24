@@ -44,6 +44,8 @@ export const TO_AN_ACT = 13;
 export const floorOf = (act: number, row: number): number => (act - 1) * TO_AN_ACT + row + 1;
 /** Where the piano stands in it when a run ends. */
 export const onFloor = (n: number): string => `Floor ${n} of ${FLOORS}`;
+/** And when the act is won: "Floor 13 of 40" under the ending had two strangers ask whether they were through (12-24). */
+export const cleared = (n: number): string => `The first ${n} floors are behind them.`;
 /** The small picture of the whole house beside the map, for whoever points at it. `floor`: where the piano is now, 0 while it stands in the street. */
 export const HOUSE = (floor: number): { readonly title: string; readonly line: string } => ({ title: floor === 0 ? "In the street" : onFloor(floor), line: `The piano is for the girl at the top, ${FLOORS - floor} floors up.` });
 /** A piano that an earlier run left in the house: on which floor, whose it is now, and how many runs ago that was. */

@@ -20,7 +20,7 @@ import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
 import { RunCorner, faceOf, floorNow, uidOf } from "./parts.tsx";
-import { SettingsPage } from "./settings.tsx";
+import { RulesPage, SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
 import { cueOf } from "./sound.ts";
 import { TitlePage } from "./title.tsx";
@@ -100,6 +100,7 @@ export default defineGame<Shape>({
     services: { pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
     ending: EndPage,
     settings: SettingsPage,
+    rules: RulesPage,
     drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
     full: ["map"],
     corner: RunCorner,

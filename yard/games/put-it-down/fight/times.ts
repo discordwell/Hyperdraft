@@ -27,8 +27,8 @@ export const CAKE_MS = 1360;
 const quick = (chain: number): number => Math.max(0.58, 1 - 0.14 * chain);
 /** How far down the lid one is, 0 to 1, at a share of the slide: hardly at first, then faster and faster. */
 export const falls = (u: number): number => u ** 2.1;
-/** The share of the slide at which he passes the `i`th of `far` places. */
-export const passes = (i: number, far: number): number => (i / far) ** (1 / 2.1);
+/** The share of the slide at which he passes the `i`th of `far` places. A slide of no place passes none. */
+export const passes = (i: number, far: number): number => (far <= 0 ? 0 : (i / far) ** (1 / 2.1));
 /** A weight nobody holds presses one rung down at a time, and this is when the first and each next one does. */
 export const PRESS = { first: 420, each: 170, most: 6 } as const;
 /** With the last of them gone, nobody wants it put down any more, and they put it down: from when to when. Her end comes to the floor a little after his. */

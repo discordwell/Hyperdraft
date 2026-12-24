@@ -284,6 +284,8 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     const p = w.place + dir;
     if (p < 0 || p >= PLACES) {
       if (f.shut[end]) {
+        // A crate that stands at a shut end goes nowhere: said as a slide of no place it stopped the page (a stranger, floor 10, 12-24).
+        if (far === 0) return;
         lose(w, off(count()), lost);
         return slid();
       }

@@ -7,9 +7,9 @@ import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { RecordNotice, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { SETTINGS_DRAWER, type Store } from "../../../packages/shell/src/app/store.ts";
-import type { Difficulty, GameShape } from "../../../packages/shell/src/game.ts";
-import { hasPlayed, lessonKey, lessonLeft, playLesson } from "../../../packages/shell/src/lesson/play.ts";
+import { underIt } from "../../../packages/shell/src/app/starts.ts";
+import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import type { Difficulty } from "../../../packages/shell/src/game.ts";
 import { DIFFICULTIES, DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -38,15 +38,6 @@ export function onceSeen(go: () => void): void {
   requestAnimationFrame(() => setTimeout(go));
 }
 
-/** The owner, 12-24: the tutorial does not open by itself. The shell still lays it over a browser's first fight unless it was left once: whoever starts a run without it has left it. */
-function leavesLesson(store: Store<GameShape>): void {
-  try {
-    if (!lessonLeft(store)) store.deviceStore()?.setItem(lessonKey(store.game.ns), "passed");
-  } catch {
-    // A browser that keeps nothing.
-  }
-}
-
 /**
  * The owner, 12-24: "every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on". One press
  * starts; there is no page with a second START behind it. Only where a run is saved do REGULAR and HARD ask for a second press, in their own
@@ -57,7 +48,7 @@ export function TitlePage({ box: { size } }: Props) {
   const { shell } = useSnap();
   const [asks, ask] = useState<Difficulty | null>(null), [goesBy, goBy] = useState<string | null>(null);
   const { words } = store.game, phone = useForm() === "phone";
-  const going = goingOn(shell.save), goes = going?.first === true, wide = phone ? 1 : 2, fresh = !hasPlayed(store) && !lessonLeft(store);
+  const going = goingOn(shell.save), goes = going?.first === true, wide = phone ? 1 : 2, fresh = !store.played;
   /** What starts is written larger than what is beside it. */
   const large = (says: ReactNode): ReactNode => <span style={phone ? undefined : { fontSize: 25 }}>{says}</span>;
   /**
@@ -72,22 +63,19 @@ export function TitlePage({ box: { size } }: Props) {
   };
   const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => leaves("continue", () => store.send({ kind: "continue" })), down: goesBy === "continue", first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
-    control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${difficultyLine(words, v)}` }, says: large(asks === v ? "Press again" : DIFFICULTY_NAME[v]),
+    control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${difficultyLine(words, v)}` }, says: large(asks === v ? "Press again" : <>{DIFFICULTY_NAME[v]}{((line) => line !== null && <small style={{ display: "block", fontSize: phone ? 11 : 14, textTransform: "none", letterSpacing: 0 }}>{line}</small>)(underIt(words, v))}</>),
     first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, down: goesBy === `new-${v}`, moveOn: "start",
     go(e) {
       if (asks !== v && store.givesUp() !== null) return ask(v);
       // The second half of a double click is no answer.
       if (asks === v && e.detail > 1) return;
-      leaves(`new-${v}`, () => {
-        leavesLesson(store);
-        store.send({ kind: "newRun", difficulty: v, variant: shell.variant });
-      });
+      leaves(`new-${v}`, () => store.send({ kind: "newRun", difficulty: v, variant: shell.variant }));
     },
   });
   const items: readonly Item[] = [
     ...(goes ? onward : []),
     ...DIFFICULTIES.map(start),
-    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: large("Tutorial"), go: () => leaves("lesson", () => playLesson(store)), down: goesBy === "lesson", first: !goes && fresh }),
+    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: large("Tutorial"), go: () => leaves("lesson", () => store.openTutorial()), down: goesBy === "lesson", first: !goes && fresh }),
     ...(goes ? [] : onward),
     press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
     press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => openWiki() }),

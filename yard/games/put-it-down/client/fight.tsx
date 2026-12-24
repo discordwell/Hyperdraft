@@ -45,9 +45,11 @@ const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 const RAISED = { w: 226, h: 304 } as const;
 /** The room at the ends of the hand's row: the piles at its left, UNDO with END TURN at its right. A full hand comes out of the middle and up to the piles. */
 const PILES = 120, SIDE = 284;
-const rowAt = (n: number, w: number): { readonly x: number; readonly w: number } => {
-  const x = Math.max(PILES, Math.min(SIDE, w - SIDE - n * (HAND.w + HAND.gap)));
-  return { x, w: w - SIDE - x };
+/** With what fills the lift or the cage on it END TURN is wider, and UNDO beside it lay under the seventh key (a stranger, 12-24). */
+const LIFT_SIDE = 312;
+const rowAt = (n: number, w: number, side: number): { readonly x: number; readonly w: number } => {
+  const x = Math.max(PILES, Math.min(side, w - side - n * (HAND.w + HAND.gap)));
+  return { x, w: w - side - x };
 };
 /** The widest a covered key is in a phone's hand. */
 const LOW_W = 88;
@@ -219,7 +221,8 @@ export function FightPage(props: Props) {
     const cost = costNow(f, uid);
     const face = { ...faceOf(id, level, uidOf(uid)), cost: cost === null ? null : cost[0] + cost[1] };
     const ways = plays.filter((x) => x.uid === uid);
-    return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
+    // A key for one of them is aimed: it lies where it is and an arrow goes from it, so that it covers nobody, and let go beside him it lies as before (two strangers, 12-24).
+    return { uid: face.uid, face, ways, aims: ways.some((x) => x.at.startsWith("who-")), waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
   /** What each comes to as the fight stands: held over somebody it says that of him, and before one takes it, on the key itself. */
   const comes = new Map(f.lesson ? [] : f.hand.map((uid) => [uidOf(uid), nowOf(f, uid) ?? undefined]));
@@ -228,8 +231,10 @@ export function FightPage(props: Props) {
   // The lesson's words lie on the piano's front (skin.tsx), and its one key beside them.
   // While they are dealt they lie as all of them will.
   const many = Math.max(cards.length, m.view?.deals ?? 0);
-  const row = on === null ? rowAt(many, w) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
-  const places = [...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board, on !== null) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
+  const row = on === null ? rowAt(many, w, f.lift === null && f.cage === undefined ? SIDE : LIFT_SIDE) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
+  /** A push held over somebody who can't be pushed says why he can't. */
+  const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
+  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board, on !== null) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   const table: Rect = on === null ? board : { x: 0, y: 0, w, h: on.bed };
   const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */

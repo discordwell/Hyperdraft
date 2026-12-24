@@ -23,7 +23,7 @@ import type { Mine } from "../content/index.ts";
 import { MORNING, book } from "../content/index.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { EVENTS } from "../content/events.ts";
-import { BOARD, KEYS, RESTS, TELLS, cameDown, oftener, onFloor } from "../content/says.ts";
+import { BOARD, KEYS, RESTS, TELLS, cameDown, cleared, oftener, onFloor } from "../content/says.ts";
 import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
@@ -479,7 +479,7 @@ export function EndPage(props: Props) {
   return (
     <Page
       {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} keys="end" title={page.won ? ENDINGS.won : ENDINGS.lost}
-      says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{onFloor(floor)}{!page.won && <Beaten phone={phone} at={obs.chart.at} />}{!(phone && !page.won) && <EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} />}</span>}
+      says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{page.won ? cleared(floor) : onFloor(floor)}{!page.won && <Beaten phone={phone} at={obs.chart.at} />}{!(phone && !page.won) && <EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} />}</span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: phone ? 19 : 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },
         press({ control: `new-${other}`, tip: { title: DIFFICULTY_NAME[other], line: `Start a new run on ${DIFFICULTY_NAME[other]} now.` }, says: DIFFICULTY_NAME[other], go: () => send({ kind: "newRun", difficulty: other, variant: null, again: true }), moveOn: "new-run" }),

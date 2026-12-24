@@ -126,7 +126,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   andup: key("common", "rock", "his", 2, [{ v: "mount" }, { v: "more", n: 1 }], { cost: 1 }),
   overto: key("common", "rock", "his", 0, [{ v: "mirror" }, { v: "draw", n: 1 }], { does: [{ v: "mirror" }, { v: "draw", n: 2 }] }),
   again: key("uncommon", "rock", "hers", 0, [{ v: "again", n: 5 }, { v: "draw", n: 1 }], { does: [{ v: "again", n: 8 }, { v: "draw", n: 1 }] }),
-  rock: key("uncommon", "rock", "hers", 1, [{ v: "fro", n: 2, each: 6 }], { does: [{ v: "fro", n: 3, each: 8 }] }, once),
+  rock: key("uncommon", "rock", "hers", 1, [{ v: "fro", n: 2, each: 4 }], { does: [{ v: "fro", n: 3, each: 6 }] }, once),
   seasick: key("common", "rock", "his", 0, [{ v: "chorus", n: 10, per: "swing", each: 24 }], { does: [{ v: "chorus", n: 14, per: "swing", each: 33 }] }),
   seesaw: key("uncommon", "rock", "both", 2, [{ v: "mount" }, { v: "mirror" }, { v: "more", n: 1 }, { v: "draw", n: 1 }], { cost: 0 }),
   aswere: key("rare", "rock", "both", 2, [{ v: "rewind" }, { v: "more", n: 1 }, { v: "draw", n: 1 }], { cost: 0 }),
