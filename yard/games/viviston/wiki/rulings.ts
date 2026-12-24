@@ -68,7 +68,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   politeCough: { as: ["If the ship breaks before the last of them, the rest are lost. A wound it squeezes once, like any hand. A hand that holds a hand on a ship holds no ship."], metal: ["If a ship breaks, the rest go on to the next one to the right."] },
   sundayBest: { as: ["If whoever struck is gone, the blow is stopped all the same and hurts nobody."], metal: ["It need not hold anything itself, but it must not have let go this turn. Two of them do not send back a second blow."] },
   goodSilver: { as: ["Each Flaying Edge on the ship adds its own."], own: ["From the moment it holds the ship."] },
-  fishSlice: { as: ["A half is not cut again. A second Breaker's Saw comes for the next ship that breaks."], metal: ["Never more than the hull the ship had."] },
+  fishSlice: { as: ["A half is not cut again. A second Breaker's Saw comes when the second ship breaks."], metal: ["Never more than the hull the ship had."] },
   afterYou: { as: ["Not a ship, a wound or a hand. The ship keeps the gift even when it is caught, and one that is caught already can be given one too."], metal: ["A ship that is caught or kept still does not act, so the gift waits."] },
   wisdomTooth: { as: ["It is gone even if you take none of the three. In the last fight nothing grows.", "A Mimic Bud that has become its copy for a fight is not replaced."] },
   churchOrgan: { as: ["Thrown at a wound, nothing follows. Wrecks in your bays do not fly."], own: ["Its wrecks do not come back, if it has grown both ways."] },
