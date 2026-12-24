@@ -43,7 +43,7 @@ def burnt(name: str) -> str:
 def _burn(name: str) -> Row:
     whom = {"any target": "Yes. It may hit a player, a creature or a planeswalker.", "target creature or planeswalker": "No, only a creature or a planeswalker.",
             "target creature": "No, only a creature."}[burnt(name)]
-    return (name, f"Can I aim {name} at the player?", f"{whom} {_BURNS[name]}", f"{name} on the player", f"{name} on a creature or the player",
+    return (name, f"Can I aim {name} at the player?", f"{whom} {_BURNS[name]}", f"{name} on the player", f"can {name} hit a creature",
             f"what can {name} hit", f"how much damage does {name} do", f"{name} now or keep it")
 
 
@@ -105,8 +105,11 @@ def about() -> list[Row]:
         ("Burnout Bashtronaut", "Why does Burnout Bashtronaut hit for twice its power?", "Its owner has a speed of 4, the yellow arrows at the flag, and that gives it double strike: it deals its damage twice, once before the others and once with them. "
          "It also gets +1/+0 for each 2 mana its owner pays. Only two creatures together can block it.",
          "goblin says 2/1 but hits for 4", "goblin hits twice", "bashtronaut max speed", "how do i block burnout bashtronaut"),
-        ("Burst Lightning", "Burst Lightning now for 2 damage, or keep it for 4?", "Now, if 2 damage kills a creature that hurts you or gives them mana. With five lands it deals 4, to the player too. So keep it late in a match, or when they are nearly dead.",
-         "burst lightning for 2 now or keep it till 5 lands", "burst lightning kicker", "can burst lightning hit the player", "should i wait with burst lightning"),
+        ("Burnout Bashtronaut", "How does my speed go up?", "It begins at 1 when Burnout Bashtronaut comes. Once in each of your own turns it goes up by 1 when the other side loses life, to 4 at most. "
+         "Damage you do in their turn does not count for it. The yellow arrows at the flag show it.",
+         "shocked him in his turn but speed didnt go up", "my speed did not go up", "how do i get to max speed", "speed is still 1", "what is speed"),
+        ("Burst Lightning", "Burst Lightning for 2 damage, or later for 4?", "Now, if 2 damage kills a creature that hurts you or gives them mana. With five lands it deals 4, to the player too. So keep it late in a match, or when they are nearly dead.",
+         "burst lightning for 2 now or keep it till 5 lands", "burst lightning kicker", "can burst lightning hit the player", "should i wait with burst lightning", "burst lightning now or keep it"),
         ("Hexing Squelcher", "Does Hexing Squelcher stop their counterspells?", "Yes. Hexing Squelcher cannot be countered, and while it is on the table none of your spells can. So cast it before the expensive ones. Whoever aims at a creature of yours also pays 2 life for it, or nothing happens.",
          "blue player counters everything does squelcher stop that", "how do i stop them from countering", "against counterspells", "squelcher ward 2 life"),
         ("Nova Hellkite", "Nova Hellkite with warp for 3, or wait for 5 mana?", "For 3 it attacks at once for 4, deals 1 damage to a creature and leaves at the end of the turn. On a later turn you cast it out of exile for 5: then it stays, and deals its 1 damage again. So with 3 mana it is mostly right to begin with warp.",
@@ -123,13 +126,13 @@ def about() -> list[Row]:
         ("Aang's Iceberg", "How do I get back what Aang's Iceberg took?", "Destroy the Iceberg, with Get Lost or Maelstrom Pulse for example: then the card comes back as if it had just been cast. A token is gone for good. Your own Iceberg you can cast in their turn, when their attacker is on its way.",
          "iceberg took my creature", "when should i cast aangs iceberg", "iceberg on a token", "sacrifice the iceberg"),
         ("Day of Judgment", "What does Day of Judgment leave standing?", "Everything that is no creature: lands, artifacts, enchantments and planeswalkers. All creatures die, yours too. A land that earthbend has made a creature dies as well, but comes back at once, tapped and as an ordinary land.",
-         "day of judgment and my walking forest is the land lost", "does day of judgment kill lands", "what survives a board wipe", "day of judgment my own creatures", "do i lose my land when all creatures die"),
+         "day of judgment and my walking forest is the land lost", "does day of judgment kill lands", "what survives a board wipe", "day of judgment my own creatures", "do i lose my land when all creatures are destroyed"),
         ("Day of Judgment", "Day of Judgment now, or wait one more turn?", "Now, when they have two good creatures more than you, or when their next attack would leave you nearly dead. Wait when you survive that attack well and they will probably add another creature. Never cast a creature of your own right before it.",
          "wipe the board now or wait one more turn", "when should i destroy all creatures", "kill everything now or later"),
         ("Get Lost", "What can Get Lost destroy?", "A creature, an enchantment or a planeswalker, in their turn too. No artifact, and no land unless it is a creature at that moment. They get two Maps for it, so do not spend it on something small.",
          "get lost on a land", "get lost now or keep it", "why did they get two maps"),
         ("Seam Rip", "What can Seam Rip take?", "Anything of theirs that costs 2 or less, but no land. A token costs nothing, so it can take one. What counts is the cost printed on the card: Quantum Riddler counts 5, also when they cast it for 2 with warp. When Seam Rip is destroyed, the card comes back.",
-         "he warped the riddler for 2 can seam rip take it", "seam rip on a warped creature", "seam rip on a token", "how do i get my card back from seam rip", "mana value with warp"),
+         "he warped the riddler for 2 can seam rip take it", "seam rip on a warped creature", "seam rip on a token", "how do i get my card back from seam rip", "does warp change the mana value"),
         ("Stock Up", "Does Stock Up count as drawing cards?", "No. You look at the top five, take two into your hand and put the rest under your library. So The Unagi of Kyoshi Island gives them nothing for it, and Quantum Riddler gives you no third one. With a nearly empty library leave it: it takes two cards more.",
          "stock up", "stock up which cards"),
         ("No More Lies", "How do I play around No More Lies?", "Keep 3 mana more than your spell costs. When No More Lies takes effect you are asked for 3, and if you pay, your spell happens. If you do not, it is exiled. Hexing Squelcher makes all your spells safe from it.",
@@ -232,7 +235,7 @@ def about() -> list[Row]:
         ("Ultima", "What does Ultima do besides destroying?", "It ends your turn on the spot, so attack and lay your land before. All artifacts and creatures are destroyed. Enchantments, planeswalkers and lands stay, unless they are creatures.",
          "ultima ends the turn", "ultima my turn is over"),
         ("Ugin, Eye of the Storms", "How do I get rid of Ugin, Eye of the Storms?", "Get Lost, Maelstrom Pulse, Bitter Triumph or The End is enough. Or attack him: he begins with 7 loyalty, and each damage takes 1. Countering him does not save what he exiles, for that happens as he is cast. He takes only what has a colour, so no ordinary land.",
-         "attack ugin or his face", "ugin exiled my card", "beat ugin", "ugin 7 loyalty", "what can ugin take"),
+         "ugin exiled my card", "beat ugin", "ugin 7 loyalty", "what can ugin take"),
 
         # lands
         ("Fabled Passage", "When does the land from Fabled Passage come ready?", "When you have four lands or more with it. Otherwise it comes tapped. For cards that count lands coming to you it counts twice.",
@@ -247,6 +250,10 @@ def about() -> list[Row]:
               ("Restless Reef", 4, "It is a 4/4 with deathtouch, and each attack puts four cards of a library into the graveyard, which wins matches when libraries are small."))),
         ("Demolition Field", "What can Demolition Field destroy?", "A land of theirs that is not basic, such as Restless Reef or Soulstone Sanctuary. It costs 2 and Demolition Field itself. Then both of you may fetch a basic land, so neither has fewer.",
          "demolition field", "destroy a land"),
+        *((name, f"What does the choice as {name} comes mean?", f"{name} shows you the top card of your library. Leave it there if you want to draw it next, otherwise put it into your graveyard. "
+           f"The land comes tapped, so lay it in a turn in which you need no mana from it. It counts as {listed(sorted(_subtypes(name)))}, but it is not a basic land.",
+           f"{name} top card", f"{name} surveil", f"when should i lay {name}")
+          for name in _ALL if "Land" in str(ALL_CARDS[name].characteristics.types).title() and "surveil 1" in ALL_CARDS[name].text),
         ("Mistrise Village", "How do I use Mistrise Village against a counterspell?", "Pay a blue mana and tap it, before you cast: the next spell you cast this turn cannot be countered. So it costs you two lands more.",
          "mistrise village", "my spell cannot be countered"),
         ("Multiversal Passage", "Is Multiversal Passage a basic land?", "No. It has the kind you choose, so a Verge counts it, but it is still not basic: Sunspine Lynx deals damage for it, and Demolition Field can destroy it. Choose the colour you lack.",
@@ -255,4 +262,24 @@ def about() -> list[Row]:
          "ba sing se earthbend", "attack with a land"),
         ("Escape Tunnel", "What is Escape Tunnel good for?", "Early it fetches a basic land, which counts once more for everything that counts lands. Late you give it up so that a creature with power 2 or less cannot be blocked. Power you add after that is no longer looked at.",
          "escape tunnel cant be blocked"),
+
+        # about no one card
+        ("#cards", "Which lands count for landfall?", "Every land that comes onto your side of the table: the one you lay, one a card fetches out of your library, and one that comes back after earthbend. "
+         "So with Fabled Passage it happens twice in a turn. A land that goes to your hand does not count, and neither does one of theirs.",
+         "what triggers landfall", "landfall twice in one turn", "does a fetched land count", "how do i get more landfall"),
+        ("#cards", "What happens to a land that earthbend has woken?", "It is a land and a creature with haste: if it is not tapped it can attack at once, and it still gives mana. When it dies or is exiled it comes back tapped, as an "
+         "ordinary land. Sent back to your hand it stays there, and you have to lay it again.",
+         "he put my land creature back in my hand why doesnt it come back", "my land became a creature", "my woken land died", "is my land lost", "do i lose a land that was a creature", "my forest is a creature"),
+        ("#cards", "Can I kill a land that has become a creature?", "Yes, as long as it is one. Restless Reef and the other Restless lands are creatures only until the end of the turn, so use an instant when they attack "
+         "you. Soulstone Sanctuary stays one, so any spell for creatures will do. A land woken by earthbend comes back when it dies.",
+         "can i kill the land that turns into a monster", "how do i stop restless reef", "kill a land creature", "destroy a land that attacks me"),
+        ("#cards", "What do I do with a Map?", "Pay 1 in your main phase and give it up: a creature of yours explores. You see the top card of your library. A land goes to your hand. Otherwise the creature gets a +1/+1 "
+         "counter, and you say whether the card stays on top or goes to your graveyard.",
+         "how do i use a map token", "what does explore do", "what is the map for"),
+        ("#cards", "Why did the Otter or the Monk grow?", "They have prowess: each spell of its owner that is no creature gives +1/+1 until the end of the turn. So attack first and cast such a spell after they have chosen "
+         "their blocks.",
+         "why did the otter grow", "monk got bigger", "how does prowess work", "tokens with the star sign"),
+        ("#fight", "Attack the planeswalker or the player?", "The planeswalker, when your attack brings its loyalty to 0 or close to it, because it helps them every turn. The player, when that wins this turn or the "
+         "next. You may send some creatures at one and some at the other.",
+         "attack ugin or his face", "attack vivien or the player", "should i attack the planeswalker", "hit the planeswalker or go for the player"),
     ]

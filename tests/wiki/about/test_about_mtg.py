@@ -184,7 +184,7 @@ def test_hired_claw_and_soulstone_sanctuary():
     assert life(match) == (22, 18), "and a Demon"
 
 
-@plays("mtg", "Why does Burnout Bashtronaut hit for twice its power?", "Burst Lightning now for 2 damage, or keep it for 4?")
+@plays("mtg", "Why does Burnout Bashtronaut hit for twice its power?", "Burst Lightning for 2 damage, or later for 4?")
 def test_bashtronaut_and_burst_lightning():
     match = table({"board": ["Burnout Bashtronaut"] + ["Mountain"] * 6, "hand": ["Shock"]}, {"board": [SENTINEL]}, bot=lambda: Passer([f"{SENTINEL} blocks"]))
     go(match, "Burnout Bashtronaut", "{2}"), go(match, "Burnout Bashtronaut", "{2}")
@@ -829,6 +829,100 @@ def test_mistrise_village_and_escape_tunnel():
     assert size(match, CUB) == (3, 3)
     attack(match, CUB)
     assert life(match)[1] == 17
+
+
+# ------------------------------------------------------------------------------------------------ about no one card
+
+@plays("mtg", "How does my speed go up?")
+def test_speed():
+    speed, more = lambda m: m.board()["you"]["speed"], {"library": ["Forest"] * 9}
+    match = table({"board": ["Mountain"] * 6, "hand": ["Shock"] * 3 + ["Burnout Bashtronaut"], **more}, more)
+    go(match, "Shock", "on them")
+    assert speed(match) == 0, "nobody has a speed yet"
+    do(match, "Cast Burnout Bashtronaut")
+    assert speed(match) == 1
+    go(match, "Shock", "on them"), go(match, "Shock", "on them")
+    assert speed(match) == 2, "once a turn"
+    for then in (3, 4, 4):
+        rest(match)
+        attack(match, "Burnout Bashtronaut")
+        assert speed(match) == then
+    match = table({"board": ["Mountain"] * 5, "hand": ["Burnout Bashtronaut", "Shock"], **more}, more, bot=lambda: Passer(["Nothing"]))
+    do(match, "Cast Burnout Bashtronaut"), do(match, "End turn")
+    while match.board()["active"] != "foe":
+        do(match, next(l for l in labels(match) if l.startswith("Go on")))
+    go(match, "Shock", "on them")
+    assert speed(match) == 1 and life(match)[1] == 18, "not in their turn"
+
+
+SURVEIL = [n for n in said._ALL if "surveil 1" in ALL_CARDS[n].text and not ALL_CARDS[n].mana_cost]
+
+
+@plays("mtg", *(f"What does the choice as {n} comes mean?" for n in SURVEIL))
+@pytest.mark.parametrize("name", SURVEIL)
+def test_lands_that_show_the_top_card(name):
+    for goes in (True, False):
+        match = table({"hand": [name], "library": ["Shock", "Forest"]}, {})
+        do(match, f"Play {name}")
+        do(match, next(l for l in labels(match) if ("graveyard" in l) == goes and "Shock" in l or not goes and "top" in l))
+        assert (names(match, "you", "graveyard") == ["Shock"]) == goes and one(match, name)["tapped"]
+    match = table({"board": ["Demolition Field", "Island", "Island"]}, {"board": [name]})
+    assert may(match, "Demolition Field", name), "not basic"
+
+
+@plays("mtg", "Which lands count for landfall?", "What happens to a land that earthbend has woken?", "What do I do with a Map?")
+def test_landfall_earthbend_and_a_map():
+    chocobo = "Sazh's Chocobo"
+    match = table({"board": ["Forest"] * 6 + [chocobo], "hand": [CUB, SENTINEL, "Forest"], "library": ["Swamp", "Shock", "Shock"]}, {})
+    do(match, f"Cast {CUB}"), go(match, "Choose your Forest (6")
+    assert size(match, "Forest") == (1, 1) and may(match, "Attack them with Forest") and size(match, chocobo) == (0, 1)
+    do(match, f"Cast {SENTINEL}"), go(match, "Map on your", SENTINEL)
+    assert "Swamp" in names(match, "you", "hand") and size(match, chocobo) == (0, 1), "into the hand is not onto the table"
+    lay(match, "Swamp")
+    assert size(match, chocobo) == (1, 2)
+    match = table({"board": ["Forest"] * 4, "hand": [SENTINEL], "library": ["Shock"] * 3}, {})
+    do(match, f"Cast {SENTINEL}"), go(match, "Map on your", SENTINEL)
+    assert may(match, "Map: Leave Shock on top") and may(match, "Map: Put Shock into your graveyard")
+    go(match, "Leave Shock")
+    assert size(match, SENTINEL) == (4, 5)
+
+    match = table({"board": ["Forest"] * 2 + ["Mountain", chocobo], "hand": [CUB, "Shock"]}, {})
+    do(match, f"Cast {CUB}"), go(match, "Choose your Forest (1")
+    go(match, "Cast Shock on your Forest")
+    assert "Forest" not in names(match, "you", "creatures") and len(names(match, "you", "lands")) == 3 and size(match, chocobo) == (1, 2), "it came back, and that counts"
+    match = table({"board": ["Forest", (ELVES, {"tapped": True}), "Mountain", chocobo], "hand": [CUB]}, {"board": ["Island"] * 2 + ["Mountain"] * 2 + ["Plains"] * 2 + [("Island", {"tapped": True})],
+                  "hand": ["Jeskai Revelation"], "library": ["Swamp"] * 9}, bot=lambda: Passer(["Cast Jeskai Revelation on your Forest and you"]))
+    do(match, f"Cast {CUB}"), go(match, "Choose your Forest")
+    assert size(match, "Forest") == (1, 1)
+    do(match, "End turn"), on(match)
+    assert "Forest" in names(match, "you", "hand") and names(match, "you", "lands") == ["Mountain"] and size(match, chocobo) == (0, 1), "back in the hand it stays there"
+
+
+@plays("mtg", "Can I kill a land that has become a creature?")
+def test_a_land_that_is_a_creature_dies_like_one():
+    for land, others in (("Restless Reef", ["Swamp", "Island"] * 2), ("Soulstone Sanctuary", ["Swamp"] * 4)):
+        match = table({"board": ["Swamp"] * 2, "hand": ["Bitter Triumph", "Shock"]}, {"board": [*others, land]}, active="foe", bot=lambda: Passer([f"{land}: ", "Attack"]))
+        go(match, "Cast Bitter Triumph on their", land), go(match, "discard")
+        go(match, "Choose your Shock") if may(match, "Choose your Shock") else None
+        assert land in names(match, "foe", "graveyard")
+        match = table({"board": ["Swamp"] * 2, "hand": ["Bitter Triumph", "Shock"]}, {"board": [*others, land]})
+        assert not may(match, "Bitter Triumph"), "now it is only a land"
+
+
+@plays("mtg", "Why did the Otter or the Monk grow?", "Attack the planeswalker or the player?")
+def test_prowess_and_attacking_a_planeswalker():
+    match = table({"board": ["Mountain", "Island"], "hand": ["Stormchaser's Talent"], "library": ["Shock"] * 9}, {"board": [ELVES], "library": ["Forest"] * 9}, bot=lambda: Passer([f"{ELVES} blocks"]))
+    do(match, "Cast Stormchaser's Talent"), rest(match)
+    do(match, "Attack them with Otter"), do(match, "Declare the attack")
+    if may(match, "Cast Shock on them"):
+        do(match, "Cast Shock on them")
+    on(match)
+    assert names(match, "foe", "graveyard").count(ELVES) == 1 and life(match)[1] == 18
+    assert size(match, "Otter") == (2, 2), "larger until the end of the turn"
+
+    match = table({"board": [CLAW, SENTINEL]}, {"board": [("Ugin, Eye of the Storms", {"counters": {"loyalty": 1}})]})
+    go(match, "Attack their Ugin", CLAW), go(match, "Attack them with", SENTINEL), do(match, "Declare the attack"), on(match)
+    assert names(match, "foe", "others") == [] and life(match)[1] == 16
 
 
 def test_every_question_is_played_and_every_card_has_one():

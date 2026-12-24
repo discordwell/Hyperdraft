@@ -252,6 +252,24 @@ def test_what_people_ask_of_a_fight_is_so():
     assert may_block(regent, [SENTINEL, bat, spider]) == {bat, spider}, "flying and reach block what flies"
     assert may_block(CUB, [SENTINEL, (ELVES, {"tapped": True})]) == {SENTINEL}
 
+    mask = "Burnout Bashtronaut"
+    for others in ([], [CUB]):
+        match = table({"board": [SENTINEL, *others]}, {"board": [mask]}, active="foe", bot=lambda: Passer(["Attack"]))
+        do(match, f"{SENTINEL} blocks")
+        assert not may(match, "Declare the blocks"), "menace takes two"
+        if others:
+            do(match, f"{CUB} blocks")
+            assert may(match, "Declare the blocks")
+    match = table({"board": [CUB], "hand": ["Forest", ELVES]}, {"board": [CUB]}, bot=lambda: Passer(["Attack"]))
+    do(match, f"Attack them with {CUB}"), do(match, "Declare the attack")
+    assert may(match, "Play Forest"), "the second main phase"
+    do(match, "Play Forest"), do(match, f"Cast {ELVES}"), do(match, "End turn")
+    assert {match.board()["cards"][a.source]["name"] for a in match.legal() if a.kind == "guard"} == {ELVES}, "what attacked lies tapped in their turn"
+    twice = table({"board": ["Mountain"] * 2, "hand": ["Shock"] * 2}, {"board": ["Mightform Harmonizer"]})
+    for left in (["Mightform Harmonizer"], []):
+        do(twice, next(l for l in labels(twice) if l.startswith("Cast Shock") and "Harmonizer" in l))
+        assert names(twice, "foe", "creatures") == left, "two and two are four"
+
     poison = fight([revenant], [bat, regent, spider], revenant, wants=[f"{regent} blocks"])
     assert names(poison, "foe", "graveyard") == [regent] and side(poison)["life"] == 23, "deathtouch kills, lifelink heals"
     hoof = table({"board": ["Forest"] * 8 + [CUB], "hand": ["Craterhoof Behemoth"]}, {"board": [ELVES]}, bot=lambda: Passer([f"{ELVES} blocks"]))
