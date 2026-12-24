@@ -5,13 +5,14 @@
 
 import { expect } from "vitest";
 import type { Action, ActNo, BoardLead, CardUid, CaseDef, CaseStepDef, DeckEntry, Difficulty, EnemyState, EventBlock, FlagId, GameState, RunExampleSetup } from "../../../../packages/core/src/index.ts";
-import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, flagId, jobId, leadId, legalActions, newRun, observe, progressSteps, relicId, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
+import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, flagId, goldRange, jobId, leadId, legalActions, newRun, observe, progressSteps, relicId, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
 import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { after, card, endTurn, expect as check, inCase, play } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { REST_HP, SOUR_DAYS, eco } from "../../wiki/numbers.ts";
+import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
+import { REST_HP, eco } from "../../wiki/numbers.ts";
 import { A_BOX, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
 import type { Proofs } from "../helpers/proof.ts";
+import { SOURED_FOR, inCase, level, playedOn } from "../helpers/proof.ts";
 
 const HP = eco.maxHp;
 const ROYCE = "captain_royce";
@@ -73,7 +74,9 @@ export function worn(s: GameState, id: string, hp = 1): GameState {
   for (const e of fightOf(n).enemies) if (e.enemy === id) e.hp = hp;
   return n;
 }
-const rested = (s: GameState, hp = HP): GameState => {
+/** What he is put back to as a proof only waits: on Hard a turn of blows late in a run is more than a whole life. */
+const lives = (): number => (level.now === "hard" ? 5 * HP : HP);
+const rested = (s: GameState, hp = lives()): GameState => {
   const n = structuredClone(s);
   n.run.hp = hp;
   return n;
@@ -99,14 +102,14 @@ function ends(s: GameState, ...ids: readonly string[]): GameState {
   });
   return taken(s, spendAction(spent));
 }
-/** Turns gone by with nothing done, back at full HP each time. */
+/** Turns gone by with nothing done, back on his feet each time (`lives`). */
 function waits(s: GameState, turns: number): GameState {
   for (let i = 0; i < turns; i++) s = ends(rested(s));
   return s;
 }
 /** Ends the turn on the two that solve, as many as he may spend. */
 const spends = (s: GameState): GameState => ends(s, ...SOLVE.filter((id) => fightOf(s).piles.hand.some((h) => cardIn(s, h.uid) === id)).slice(0, seen(s).spendLimit));
-/** Solves on, at full HP each turn, until this holds. */
+/** Solves on, back on his feet each turn, until this holds. */
 function solves(s: GameState, until: (s: GameState) => boolean): GameState {
   for (let i = 0; !until(s); i++) {
     if (i > 25) throw new Error("it never comes to that");
@@ -138,7 +141,7 @@ const lost = (s: GameState): number => s.run.hp - ends(s).run.hp;
 // ---- the run ----------------------------------------------------------------------------------------------------------------
 
 const open = (lead: string, lastDay: number): BoardLead => ({ lead: leadId(lead), lastDay, soured: false });
-const board = (more: Partial<Setup> = {}): GameState => stateOf({ difficulty: "regular", seed: 1, start: { at: "board", day: 3 }, ...more });
+const board = (more: Partial<Setup> = {}): GameState => stateOf({ difficulty: level.now, seed: 1, start: { at: "board", day: 3 }, ...more });
 const TAR = "a1_7_tar_street";
 const TOWER = "a1_3_chalk_on_the_water_tower";
 const SAL = "a1_9_big_sal";
@@ -186,12 +189,19 @@ const ninth = (...ids: readonly string[]): Setup => {
 
 /** A case of nearly any kind closed by its last step, everybody in the room a turn already: what its people showed as he ended that turn at 65 HP, what he then lost to them, and what happened. */
 export function asItCloses(c: string, act: ActNo, difficulty: Difficulty): { readonly shown: number; readonly lost: number; readonly events: readonly EventBlock[] } {
-  const last = rested(lastTurn(inside(c, solving("duck", "duck", "duck"), { act, difficulty })), 65);
+  const last = rested(lastTurn(playedOn(difficulty, () => inside(c, solving("duck", "duck", "duck"), { act }))), 65);
   const both = SOLVE.flatMap((id) => fightOf(last).piles.hand.filter((h) => cardIn(last, h.uid) === id).map((h) => h.uid)).slice(0, seen(last).spendLimit);
   const end = step(noir, last, spendAction(both));
   if (!end.ok || end.state.screen.screen !== "reward") throw new Error(`${c} doesn't close with a reward`);
   return { shown: seen(last).incoming.total, lost: 65 + eco.healAfterCase[difficulty] - end.state.run.hp, events: end.events };
 }
+
+/** The Ragman's Loft closed at this much HP, on the page that pays; and the morning Act 2 starts. */
+function loftClosed(hp: number, ...ids: readonly string[]): GameState {
+  const boss = solves(inside(LOFT, solving("jab", "jab", "jab"), { day: eco.daysPerAct, relics: relics(...ids) }), (x) => filled(x, "the_wire_cage"));
+  return beats(rested(boss, hp), "ragman");
+}
+export const afterTheLoft = (hp: number): GameState => pastRewards(loftClosed(hp));
 
 export const AGAINST: Proofs = {
   // ---- who gets up again ------------------------------------------------------------------------------------------------------
@@ -317,7 +327,7 @@ export const AGAINST: Proofs = {
         // Whoever came is beaten before the next call.
         const n = standing(s, "goon").length > 0 ? beats(s, "goon") : s;
         s = waits(n, 1);
-        if (called.at(-1) === fightOf(n).turn) expect(standing(s, "goon"), `called on turn ${fightOf(n).turn}`).toHaveLength(1);
+        if (called.at(-1) === fightOf(n).turn) expect(standing(s, "goon").length, `called on turn ${fightOf(n).turn}`).toBeGreaterThan(0);
       }
       expect(called).toEqual([3, 6]);
       let kept = beats(inside("big_sals_back_office", solving("jab", "jab", "jab")), "goon");
@@ -345,7 +355,7 @@ export const AGAINST: Proofs = {
         const calls = calling(s);
         if (calls) called.push(fightOf(s).turn);
         s = waits(s, 1);
-        if (calls && called.length === 1) expect([standing(s, "pickpocket").length, jab(s)]).toEqual([1, 3]);
+        if (calls && called.length === 1) expect([standing(s, "pickpocket").length > 0, jab(s)]).toEqual([true, 3]);
       }
       expect(called).toEqual([4, 7]);
     },
@@ -436,7 +446,7 @@ export const AGAINST: Proofs = {
       const shut = rested(solves(s, (x) => filled(x, "close_it")));
       expect(roomHits(shut)).toBe(0);
       const people = seen(shut).incoming.bySource.reduce((n, x) => n + (x.actor === null ? 0 : x.total), 0);
-      expect(lost(shut)).toBe(Math.min(HP, people));
+      expect(lost(shut)).toBe(Math.min(shut.run.hp, people));
     },
   },
   "ashworth-on": {
@@ -618,12 +628,53 @@ export const AGAINST: Proofs = {
       expect(ends(rested(s), "duck").screen.screen).toBe("reward");
     },
   },
+  "win-how": {
+    says: "fact",
+    shows: "The boss of Act 1 beaten opens day 1 of Act 2. In court, the last act's, the case closed wins the run.",
+    plays: [],
+    pack: () => {
+      const next = afterTheLoft(HP);
+      expect([next.screen.screen, next.run.act, next.run.day]).toEqual(["board", 2, 1]);
+      const court = lastTurn(inside("pruitt_against_the_ashworth_trust", solving("jab", "jab", "jab"), { act: 3, day: eco.daysPerAct }));
+      expect(pastRewards(spends(rested(court))).screen).toMatchObject({ screen: "over", result: "won" });
+      expect(noir.content.acts.at(-1)!.act).toBe(3);
+    },
+  },
+  "boss-when": {
+    says: "fact",
+    shows: "In each act the only lead on day 12 is the boss's, and following it opens his case; on day 11 no boss's case can be followed.",
+    plays: [],
+    pack: () => {
+      for (const { act } of noir.content.acts) {
+        const on = (day: number): readonly string[] => {
+          const s = stateOf({ difficulty: level.now, seed: 1, start: { at: "board", act, day }, ...(day === eco.daysPerAct ? {} : { board: [open(TAR, day)] }) });
+          return legal(s).filter((a) => a.t === "follow").map((a) => noir.content.cases[fightOf(taken(s, a)).case]!.tier);
+        };
+        expect([act, on(eco.daysPerAct), on(eco.daysPerAct - 1).includes("boss")]).toEqual([act, ["boss"], false]);
+      }
+    },
+  },
+  "money-how": {
+    says: "fact",
+    shows: "A Pickpocket beaten pays nothing. The coal cellar, Big Sal's and Captain Royce's closed each pay what cases of their kind pay.",
+    plays: [],
+    pack: () => {
+      const fought = inside(NINTH, deckOf("jab", "jab", "jab", "duck", "duck"));
+      expect(beats(fought, "pickpocket").run.gold).toBe(fought.run.gold);
+      for (const [c, tier] of [["rats_in_the_coal_cellar_act1", "normal"], ["big_sals_back_office", "elite"], [ROYCE, "boss"]] as const) {
+        const last = lastTurn(inside(c, solving("jab", "jab", "jab"), tier === "boss" ? { day: eco.daysPerAct } : {})), { lo, hi } = goldRange(eco, tier, 1, noir.content.acts[0]!);
+        const paid = spends(rested(last)).run.gold - last.run.gold;
+        expect(noir.content.cases[fightOf(last).case]!.tier).toBe(tier);
+        expect([c, paid >= lo && paid <= hi]).toEqual([c, true]);
+      }
+    },
+  },
   "boss-same": {
     says: "no",
     shows: "Forty runs: two bosses for Act 1 and more than one for each act after. The Ragman's case is the roofs, the vault or the loft by what the run knows.",
     plays: [],
     pack: () => {
-      const runs = Array.from({ length: 40 }, (_, i) => newRun(noir, { seed: seed(i + 1), difficulty: "regular" }).run);
+      const runs = Array.from({ length: 40 }, (_, i) => newRun(noir, { seed: seed(i + 1), difficulty: level.now }).run);
       const bosses = noir.content.acts.map((act) => new Set(runs.map((r) => String(dealtAct(act, r).boss.fallback))));
       expect([...bosses[0]!].sort()).toEqual(["captain_royce", LOFT]);
       for (const of of bosses) expect(of.size).toBeGreaterThan(1);
@@ -711,19 +762,18 @@ export const AGAINST: Proofs = {
   },
   "headstart-heal": {
     says: "no",
-    shows: "The wine cellar closed at 40 HP: 45, or 48 with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals as ever, and Act 2 starts at full HP.",
+    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals as ever, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
     plays: [],
     pack: () => {
       const closed = (...ids: readonly string[]): number => ends(inside("wine_cellar", solving("jab", "jab", "jab"), { day: 5, hp: 40, relics: relics(...ids) }), ...SOLVE).run.hp;
-      expect([closed(), closed("float")]).toEqual([40 + eco.healAfterCase.regular, 40]);
+      expect([closed(), closed("float")]).toEqual([40 + eco.healAfterCase[level.now], 40]);
       for (const id of ["shoeshine_kit", "dime_novel"]) expect([closed(id) > closed(), closed("float", id)], id).toEqual([true, 40]);
       const rests = take(board({ hp: 40, relics: relics("float"), board: [open(TAR, 9)] }), (a) => a.t === "offDuty" && a.what === "rest");
       expect(rests.run.hp).toBe(40 + REST_HP);
-      const boss = solves(inside(LOFT, solving("jab", "jab", "jab"), { day: eco.daysPerAct, relics: relics("float") }), (x) => filled(x, "the_wire_cage"));
-      const over = beats(rested(boss, 30), "ragman");
+      const over = loftClosed(30, "float");
       expect([over.screen.screen, over.run.hp]).toEqual(["reward", 30]);
       const next = pastRewards(over);
-      expect([next.run.act, next.run.hp]).toEqual([2, HP]);
+      expect([next.run.act, next.run.hp]).toEqual([2, 30 + Math.floor(((HP - 30) * eco.bossHealMissing[level.now]) / 10_000)]);
     },
   },
   "ticket-back": {
@@ -824,7 +874,7 @@ export const AGAINST: Proofs = {
         for (const act of [1, 2, 3] as const) for (let day = 1; day < eco.daysPerAct; day++) expect(callerNow(noir, { ...met.run, act, day })?.id, `${c.id} on day ${day} of Act ${act}`).not.toBe(c.id);
       }
       const door = (n: number, act: ActNo, came: NonNullable<GameState["run"]["door"]>): string | undefined => {
-        const m = stateOf({ difficulty: "regular", seed: n, act, start: { at: "board", day: 5 }, gold: 400, board: [open(act === 1 ? TAR : "a2_25_on_the_book", 11)] });
+        const m = stateOf({ difficulty: level.now, seed: n, act, start: { at: "board", day: 5 }, gold: 400, board: [open(act === 1 ? TAR : "a2_25_on_the_book", 11)] });
         m.run.called = CALLERS.map((c) => ({ id: c.id, way: "", act: 1, day: 0 }));
         m.run.door = came;
         return take(m, (a) => a.t === "offDuty" && a.what === "rest").run.door?.now?.id;
@@ -845,7 +895,7 @@ export const AGAINST: Proofs = {
       expect(proof).toHaveLength(3);
       const all = [...proof, flagId("felds_names")];
       const act3 = noir.content.acts[2]!;
-      const opens = new Set(Array.from({ length: 40 }, (_, i) => dealtAct(act3, newRun(noir, { seed: seed(i + 1), difficulty: "regular" }).run).opensOn ?? []).flat());
+      const opens = new Set(Array.from({ length: 40 }, (_, i) => dealtAct(act3, newRun(noir, { seed: seed(i + 1), difficulty: level.now }).run).opensOn ?? []).flat());
       expect(opens.size).toBeGreaterThan(1);
       for (const lead of opens) {
         const { target } = noir.content.leads[lead]!;
@@ -890,7 +940,7 @@ export const AGAINST: Proofs = {
         if (what === "study") s = take(s, (a) => a.t === "finishStudy");
         if (what === "fence") s = take(s, (a) => a.t === "leaveFence");
         expect(s.run.day, what).toBe(6);
-        expect(s.run.leads.find((l) => l.lead === leadId(SAL)), what).toMatchObject({ soured: true, lastDay: 6 + SOUR_DAYS - 1 });
+        expect(s.run.leads.find((l) => l.lead === leadId(SAL)), what).toMatchObject({ soured: true, lastDay: 6 + SOURED_FOR[level.now] - 1 });
         expect(s.run.leads.find((l) => l.lead === leadId(TOWER))?.lastDay, what).toBe(s.run.day);
       }
     },

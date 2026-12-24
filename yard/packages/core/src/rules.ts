@@ -123,6 +123,8 @@ export type TextCtx = {
    * so the card says what it grows with and not only what it comes to now.
    */
   readonly inHand?: true;
+  /** The thing being worded lowers the spend limit, so one card may be all there is to spend (rule 29). */
+  readonly oneIsEnough?: boolean;
 };
 
 /** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */

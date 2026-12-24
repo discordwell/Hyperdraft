@@ -620,7 +620,7 @@ export const SYMBOLS = {
     svg: `<g transform="rotate(-22 11 14)"><path d="M.6 14.2c1.2-.2 2-.9 2.6-2.2C4.8 8.6 7.8 6.6 11.4 6.6s6.6 2 8.2 5.4c.6 1.3 1.4 2 2.6 2.2-1.2.2-2 .9-2.6 2.2-1.6 3.4-4.6 5.4-8.2 5.4s-6.6-2-8.2-5.4c-.6-1.3-1.4-2-2.6-2.2Z"/><path d="M6.6 13.6c.8-2 2.4-3.2 4.6-3.4" ${CUT(1.6)}/></g><path d="M12.6 5.2C12.8 2 15.6.2 20 1c-.4 3.9-3.2 5.7-7.4 4.2Z"/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",
+    line: "After its last day it gets harder, with 2 fewer cards to choose from. It stays {days} more days.",
   },
   consequence: {
     family: "run",
