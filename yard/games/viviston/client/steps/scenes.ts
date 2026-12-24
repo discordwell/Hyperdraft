@@ -164,7 +164,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { b: "palm", f: [24, 2], g: [24, 2], blow: { by: "f", ns: [6] } }, steps: [
       { says: "Catch every ship", acts: ["grab:b:g", "grab:me:f"], caught: ["f", "g"] },
       { says: "One turn caught", acts: ["end"], caught: ["f", "g"] },
-      { says: "Two turns: she wins", acts: ["end"], now: { f: "wreck", g: "wreck" } },
+      { says: "Two turns: you win", acts: ["end"], now: { f: "wreck", g: "wreck" } },
     ] },
     own: { cast: { f: [40, 2], blow: { by: "f", ns: [6] } }, steps: [
       { says: "Catch a ship", acts: ["grab:me:f"], caught: ["f"] },
@@ -174,7 +174,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     metal: { cast: { b: "holdStill", f: [24, 3], box: 7, blow: { by: "f", ns: [6] } }, steps: [
       { says: "Catch a ship", acts: ["grab:b:f"], caught: ["f"] },
       { says: "Let go, hold anything", acts: ["drop:b", "grab:me:box"], caught: ["f"] },
-      { says: "One turn: she wins", acts: ["end"], now: { f: "wreck" } },
+      { says: "One turn: you win", acts: ["end"], now: { f: "wreck" } },
     ] },
   },
   growingPains: {
@@ -346,7 +346,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { f: [36, 9], box: 7, s: 7, t: 7, all: true }, steps: [
       { says: "Hold a container", acts: ["grab:me:box", "end"], arrow: null },
       { says: "Throw it: all follow", acts: ["throw:box:f"], during: true, hits: ["f"] },
-      { says: "Her back is empty", acts: [] },
+      { says: "Your bays are empty", acts: [] },
     ] },
     own: { cast: { f: [18, 9], box: 7, s: 7, t: 7, all: true }, steps: [
       { says: "Hold a container", acts: ["grab:me:box", "end"], arrow: null },
@@ -396,28 +396,28 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   bilgePump: {
     as: { cast: { box: 7, w: 9, blood: 4 }, steps: [
       { says: "It holds anything", acts: ["grab:me:w"] },
-      { says: "Her blood runs out", acts: ["end"], during: true },
+      { says: "Your blood runs out", acts: ["end"], during: true },
       { says: "A container instead", acts: [] },
     ] },
     metal: { cast: { f: [24, 9], box: 7, w: 9, blood: 4 }, steps: [
       { says: "It holds anything", acts: ["grab:me:w"] },
       { says: "Blood out: one thrown", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
-      { says: "She lives", acts: [] },
+      { says: "You live", acts: [] },
     ] },
   },
   lap: {
     as: { cast: { p: "colin", w: 9 }, steps: [
-      { says: "Hold one of us", acts: ["grab:me:p"] },
+      { says: "Hold a person", acts: ["grab:me:p"] },
       { says: "What they do: twice", acts: ["end"], during: true, arrow: ["p", "w"], hits: ["w"] },
       { says: "And again next turn", acts: ["end"], during: true, arrow: ["p", "w"], hits: ["w"] },
     ] },
     own: { cast: { p: "usher", q: "colin", w: 9 }, steps: [
-      { says: "Hold one of us", acts: ["grab:me:p"] },
+      { says: "Hold a person", acts: ["grab:me:p"] },
       { says: "Next turn, another", acts: ["end", "grab:me:q"] },
       { says: "Both do it twice", acts: ["end"], during: true, arrow: ["q", "w"], hits: ["w"] },
     ] },
     metal: { cast: { b: "greatArm", f: [60, 20], p: "tam" }, steps: [
-      { says: "Hold one of us", acts: ["grab:b:f", "grab:me:p", "end", "end"], arrow: null },
+      { says: "Hold a person", acts: ["grab:b:f", "grab:me:p", "end", "end"], arrow: null },
       { says: "What they do: twice", acts: ["end"], during: true, arrow: ["p", "f"], hits: ["f"], by: "p" },
       { says: "They ask for nothing", acts: [], arrow: null },
     ] },
@@ -456,7 +456,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   qlucian: { as: { cast: { me: "palm", p: "lucian", f: [40, 9], g: [40, 9], blow: { by: "g", ns: [8] } }, steps: [
     { says: "Grab a ship", acts: ["grab:me:f"] },
     { says: "The other strikes it", acts: ["end"], during: true, arrow: ["g", "f"], hits: ["f"], by: "g" },
-    { says: "Then us again", acts: [], arrow: null },
+    { says: "Then you again", acts: [], arrow: null },
   ] } },
   qpetty: { as: { cast: { me: "palm", p: "petty", f: [40, 9], w: 0, blow: { by: "f", ns: [8], at: "w" }, deck: true }, steps: [
     { says: "A blow will come", acts: [], arrow: ["f", "w"] },

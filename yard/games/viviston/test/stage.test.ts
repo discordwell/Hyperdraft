@@ -1158,7 +1158,7 @@ test("two containers that are lifted as one are two in the corner and in the bar
   await lies(stage, s);
   expect(bar?.now.containers).toBe(5);
   expect(bar?.goes.containers).toBeUndefined();
-  const corner = written.find((q) => q.s === "Hers now") as Written;
+  const corner = written.find((q) => q.s === "Yours now") as Written;
   expect(written.filter((q) => q.s === "5" && q.x < 140 && Math.abs(q.y - corner.y) < 70)).toHaveLength(1);
   stage.dispose();
 });
@@ -1643,14 +1643,14 @@ test("a ship that goes away unbroken has no green cross, and says in red what it
   const s = step(K, s0, "end").state, stage = up();
   expect(s.foes[0]!.acts).toEqual([{ t: "leave" }]);
   await lies(stage, s);
-  expect(written.map((q) => q.s).join(" ")).toMatch(/Leaves with our\s+container\./);
+  expect(written.map((q) => q.s).join(" ")).toMatch(/Leaves with your\s+container\./);
   expect(written.map((q) => q.s)).not.toContain("✕");
   expect(clashes()).toEqual([]);
   const key = keys(K, s).find((k) => /^grab:.*:f1$/.test(k)) as string, it = step(K, s, key), then = it.state as unknown as Fight;
   stage.show({ see: then, next: then, played: { n: 1, key, events: it.events as readonly Ev[] }, clock: () => null, legal: new Set(keys(K, it.state, true)) });
   for (let i = 1; i < 60; i++) frame?.(1000 + 100 * i);
   expect(written.map((q) => q.s).join(" ")).not.toMatch(/Leaves/);
-  expect(noted).toMatch(/It dropped our container\.$/);
+  expect(noted).toMatch(/It dropped your container\.$/);
   stage.dispose();
 });
 

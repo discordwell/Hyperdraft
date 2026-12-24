@@ -163,7 +163,7 @@ export const everybodyPull = part({
   },
   metal: {
     // As strong as her bays are full (asked for so, 2026-12-23).
-    name: "Full Harness", text: "Instead: +{each} grip for every {crates:word} containers in her bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
+    name: "Full Harness", text: "Instead: +{each} grip for every {crates:word} containers in your bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
     now: { text: "+{sum} now.", n: (c, _a, n) => ({ sum: laden(c, n) }) },
     on: { power: (c, _a, n, g) => g + laden(c, n) },
   },
@@ -172,7 +172,7 @@ export const everybodyPull = part({
 export const raw = part({
   id: "raw", name: "Pain Reflex", family: "grown", rarity: "common", looks: "spine", grip: 3, places: 1, n: { each: 2 },
   text: "+{each} grip for each wound no hand is on.",
-  job: "stronger the worse she looks",
+  job: "stronger the worse you look",
   now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * c.openWounds().length }) },
   on: { power: (c, _, n, g) => g + n.each * c.openWounds().length },
   own: {
@@ -194,7 +194,7 @@ export const itchyPalm = part({
   on: { letGo: (c, a, n) => c.plus(a, n.more) },
   own: {
     // What a hand gives by opening costs her nothing; stowing is what it learns from now (asked for so, 2026-12-23).
-    name: "Loading Fibre", text: "Each time a hand of hers stows, +{stows} grip for this fight.",
+    name: "Loading Fibre", text: "Each time a hand of yours stows, +{stows} grip for this fight.",
     on: { stowed: (c, a, n) => c.plus(a, n.stows), otherStowed: (c, a, n) => c.plus(a, n.stows) },
   },
   metal: {

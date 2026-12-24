@@ -872,7 +872,7 @@ export class Stage {
   private loosens(f: Foe, next: Next | null, end: readonly Ev[] | undefined): (Token & { readonly says: string }) | null {
     const free = next?.free.get(f.id); if (free === undefined) return null;
     if (end?.some((e) => e.t === "letgo" && e.from === f.id && e.why === "made") === true) return { icon: "loose", color: WARN, says: "Tears loose as the turn ends." };
-    return { ...(free.grip === null || free.pull === null ? { icon: "loose" as const } : { n: `→${free.grip}/${free.pull}`, size: Math.min(1, Math.max(0.8, fine(this.phone, this.z) / this.iconPx())) }), ...(free.grip === null || free.pull === null ? { dots: 1 } : {}), color: TO_COME, says: `Free next turn${free.grip === null || free.pull === null ? "." : `: grip ${free.pull} holds it, and our hands will have ${free.grip}.`}` };
+    return { ...(free.grip === null || free.pull === null ? { icon: "loose" as const } : { n: `→${free.grip}/${free.pull}`, size: Math.min(1, Math.max(0.8, fine(this.phone, this.z) / this.iconPx())) }), ...(free.grip === null || free.pull === null ? { dots: 1 } : {}), color: TO_COME, says: `Free next turn${free.grip === null || free.pull === null ? "." : `: grip ${free.pull} holds it, and your hands will have ${free.grip}.`}` };
   }
   private get trial(): boolean { return this.o.her.rests === true; }
   /** Where that is which blocks for a rib: on trial in the row of its own, over the bay beside it (`look/stand.ts`; asked for so, 2026-12-23). */
@@ -2381,7 +2381,7 @@ export class Stage {
     if (this.refusal !== null && focus === this.refusal.at && this.now - this.refusedAt > reads(this.refusal.text) + 2) this.refusal = null;
     // The keys cannot point: a hand taken up by its number and brought nowhere yet is what is asked about.
     const it = focus ?? (this.grab !== null && lastBy() === "keys" && this.stepped?.at !== this.mouse ? this.grab.by : null);
-    const palm = it === null ? undefined : handOf(v, it), sign = it === null || !this.iconic || this.grab !== null ? undefined : this.iconAt(this.mouse), whole = it === null || it === this.refusal?.at ? null : it === "blood" ? { title: "Her blood", words: "" } : this.words(v, it), /* an icon explains itself, and the ship all of itself */ words = whole === null || sign === undefined || sign.id !== it ? whole : { title: sign.title ?? whole.title, words: sign.says }, told = words === null || (this.finger && this.pill !== null) || (palm !== undefined && this.saysAll(v, palm, words)) ? null : words;
+    const palm = it === null ? undefined : handOf(v, it), sign = it === null || !this.iconic || this.grab !== null ? undefined : this.iconAt(this.mouse), whole = it === null || it === this.refusal?.at ? null : it === "blood" ? { title: "Your blood", words: "" } : this.words(v, it), /* an icon explains itself, and the ship all of itself */ words = whole === null || sign === undefined || sign.id !== it ? whole : { title: sign.title ?? whole.title, words: sign.says }, told = words === null || (this.finger && this.pill !== null) || (palm !== undefined && this.saysAll(v, palm, words)) ? null : words;
     if (it !== null) this.asked = new Set([it, ...(about ?? [])]);
     this.card = this.o.tell(told === null || it === null ? null : { told, ...(this.trial ? { stands: this.saysOf(it) } : {}), now: momentOf(rules, v), /* in the new look its words and the icons say it whole, and small drawings under them were not to be read (asked for so, 2026-12-23) */ steps: palm === undefined || this.trial ? null : stepsNow(v, palm.id), art: palm === undefined ? null : painted(rules.slot(palm)), at: this.cardAt(v, it), clear: this.spares(v, it) }) ?? null;
     void rules;
@@ -3229,7 +3229,7 @@ export class Stage {
     if (after !== v.blood || was !== after) { const over = this.trial, px = (this.phone ? 28 : 38) * z; this.then(t, `→${after}`, was, after, true, over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide, over ? y - 52 * z : y + 4 * z, px, after < v.blood ? OURS : C.good, "left");
       // What a blunt blow takes at once stands apart from what her wounds bleed: a hand on a wound helps only against the one of them (asked for so, 2026-12-23).
       const took = this.iconic && this.fate !== null && !this.busy ? this.fate.end.events : [], sum = (of: (e: Ev, i: number) => boolean): number => took.reduce((n, e, i) => n + (of(e, i) ? (e.n ?? 0) : 0), 0), block = sum((e) => e.t === "batter"), bleeds = sum((e) => e.t === "bleed" && e.rib != null), burn = sum((e, i) => e.t === "bleed" && e.rib == null && took[i - 1]?.t !== "batter");
-      if (block > 0) { t.font = font(px); const all = [{ icon: "block" as const, n: block, says: `Blunt blows take ${block} as this turn ends, and leave no wound.` }, ...(bleeds > 0 ? [{ icon: "bleeds" as const, n: bleeds, says: `Our wounds bleed ${bleeds} as this turn ends.` }] : []), ...(burn > 0 ? [{ icon: "burn" as const, n: burn, says: `Ships burn us for ${burn} as this turn ends.` }] : [])]; this.puts(t, { id: "blood" }, all.map((q) => ({ ...q, color: OURS })), { x: (over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide) + t.measureText(`→${after}`).width + 16 * z, y: over ? y - 52 * z : y + 4 * z }, "left"); }
+      if (block > 0) { t.font = font(px); const all = [{ icon: "block" as const, n: block, says: `Blunt blows take ${block} as this turn ends, and leave no wound.` }, ...(bleeds > 0 ? [{ icon: "bleeds" as const, n: bleeds, says: `Your wounds bleed ${bleeds} as this turn ends.` }] : []), ...(burn > 0 ? [{ icon: "burn" as const, n: burn, says: `Ships burn you for ${burn} as this turn ends.` }] : [])]; this.puts(t, { id: "blood" }, all.map((q) => ({ ...q, color: OURS })), { x: (over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide) + t.measureText(`→${after}`).width + 16 * z, y: over ? y - 52 * z : y + 4 * z }, "left"); }
     }
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
@@ -3385,7 +3385,7 @@ export class Stage {
     if (leads()) return;
     const z = this.z, won = end?.over === "won", at = v.over !== null || this.lies === null ? v : this.lies, y = this.bar + 24 * z;
     if (this.iconic) { this.held(t, v, at, won); return; }
-    write(t, this.going !== null ? "Hers" : "Hers now", 26 * z, y, 21 * z, won || this.going !== null ? C.lamp : C.lagoon, "left");
+    write(t, this.going !== null ? "Yours" : "Yours now", 26 * z, y, 21 * z, won || this.going !== null ? C.lamp : C.lagoon, "left");
     const keeps = this.o.rules.keeps(at).flatMap((id) => { const q = thingOf(at, id) ?? thingOf(v, id); return q === undefined ? [] : [q]; }), crates = keeps.filter((q) => q.kind === "crate"), rest = keeps.filter((q) => q.kind !== "crate");
     t.save(); t.translate(48 * z, y + 40 * z); box(t, crates[0] === undefined ? null : this.paint(crates[0].id), 44 * z); t.restore();
     write(t, this.crates(at, v), 78 * z, y + 41 * z, 28 * z, C.chalk, "left");

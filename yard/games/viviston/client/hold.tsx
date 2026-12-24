@@ -137,7 +137,7 @@ export function HandsPage(props: Props) {
           racks: <><Box i={obs.containers} racks={obs.racks.all} size={phone ? 9 : 14} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>,
         }} />
         {/* These words, and only the first two times (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one: pull it to her ribs to keep it, to her mouth for blood, to a cubicle for a container.</p>}
+        {says && page.strip.open && !page.feasts && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one: pull it to your ribs to keep it, to your mouth for blood, to a cubicle for a container.</p>}
       </div>
     </Page>
   );

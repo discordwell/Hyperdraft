@@ -9,7 +9,7 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 /** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now (asked for so by the lead, 2026-12-23). Held, it was a shield and broke without a word, so half gone it tears itself out of our hands, once, and comes down with all it has (a player's report, 2026-12-23). */
 export const usualChannels = foe({
   act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 7, big: 11, small: 2, clerks: 2, late: 2, half: 2, ram: 24 },
-  text: "Can't be caught before the {opens:nth} turn. Until it is, our first {late:word} acts a turn happen next turn, unless they're hits. Once it's half gone, it tears loose, and rams us the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
+  text: "Can't be caught before the {opens:nth} turn. Until it is, your first {late:word} acts a turn happen next turn, unless they're hits. Once it's half gone, it tears loose, and rams you the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
@@ -128,6 +128,6 @@ export const everythingInItsPlace = foe({
 export const station = foe({
   act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 12 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
-  text: "Strikes when it's open. A hand on a shut one holds it shut. We don't have to break it.",
+  text: "Strikes when it's open. A hand on a shut one holds it shut. You don't have to break it.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

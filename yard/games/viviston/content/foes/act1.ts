@@ -30,7 +30,7 @@ export const greaser = foe({
 /** What takes a thing out of your hand? */
 export const bailiff = foe({
   act: 1, blunt: true, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
-  text: "Takes the container, wreck or missile we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in our hands, it strikes.",
+  text: "Takes the container, wreck or missile you've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in your hands, it strikes.",
   plan: (f, _turn, roll, n) => [f.has.length > 0 ? { t: "leave" } : { t: "shot", rib: roll(5), n: n.hit }],
   on: {
     look: (c, f) => {
@@ -65,7 +65,7 @@ export const tagalong = foe({
 /** What isn't worth killing? */
 export const bumboat = foe({
   act: 1, hull: 16, pull: 3, wreck: 4, parts: CARRIES.bumboat, n: {}, meek: true, bars: 0.15,
-  text: "Keeps whatever we throw at anybody else, until it's caught.",
+  text: "Keeps whatever you throw at anybody else, until it's caught.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     look: dropsWhenCaught,
@@ -90,7 +90,7 @@ export const wrecker = foe({
 /** Is one hand worth another? */
 export const limpet = foe({
   act: 1, hull: 16, pull: 4, wreck: 4, parts: CARRIES.limpet, n: {},
-  text: "Sticks to our strongest hand until other hands catch it.",
+  text: "Sticks to your strongest hand until other hands catch it.",
   plan: (f, _turn, _roll, _n, c) => [c.s.arms.some((a) => a.stuck === f.id) ? { t: "none" } : { t: "stick" }],
   on: {
     look: (c, f) => {

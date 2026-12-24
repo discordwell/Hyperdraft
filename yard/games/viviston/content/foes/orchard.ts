@@ -36,7 +36,7 @@ const gone = (c: C, act: Act): void => { const x = c.thing(act.id ?? null); if (
 /** Which hand is free to pick, and what do you leave it? Each fruit is worth the same to both: our blood and its hull, a hand's grip and its own, a container and one more bay it strikes. Half gone it bears all at once, as a dying tree does; and whoever breaks it with fruit on it has that as well. */
 export const orchard = foe({
   act: 2, hull: 180, pull: 17, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
-  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "A fruit ripens on it every turn. Pick it with a free hand, and we get blood, grip or a container. Leave it, caught or not, and the ship gets stronger.",
+  text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "A fruit ripens on it every turn. Pick it with a free hand, and you get blood, grip or a container. Leave it, caught or not, and the ship gets stronger.",
   plan: (f, turn, roll, n) => {
     const more = Number(f.memo["more"] ?? 0);
     if (turn === 1) return [{ t: "shot", rib: roll(5), n: n.first }];
@@ -48,9 +48,9 @@ export const orchard = foe({
     drinks: { text: "Takes the ripe fruit, and mends {n}.", run: (c, f, n, act) => { gone(c, act); c.mendFoe(f, Math.min(n.drop2, Math.max(0, f.max - f.hull))); } },
   },
   fruits: {
-    drop: { name: "Blood", text: "Pick it, and we get {x} blood. Leave it until it's ripe, and the ship mends {drop2}.", when },
+    drop: { name: "Blood", text: "Pick it, and you get {x} blood. Leave it until it's ripe, and the ship mends {drop2}.", when },
     fist: { name: "Grip", text: "Pick it, and that hand has {x} more grip for this fight. Leave it until it's ripe, and it takes {fist2} more grip to catch the ship.", when },
-    box: { name: "Container", text: "Pick it, and we get a container with {x} in it. Leave it until it's ripe, and the ship strikes one more bay every turn.", when },
+    box: { name: "Container", text: "Pick it, and you get a container with {x} in it. Leave it until it's ripe, and the ship strikes one more bay every turn.", when },
   },
   on: {
     enter: (c, f, n) => { for (let age = RIPE; age >= 0; age--) sets(c, f, n, age); },

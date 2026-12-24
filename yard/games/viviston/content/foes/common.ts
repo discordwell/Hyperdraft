@@ -31,4 +31,4 @@ export function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): voi
  * what one does, and nobody else has it (asked for so, 2026-12-23).
  */
 export const graze = (n: number): Act => ({ t: "graze", n, always: true });
-export const GRAZES = { graze: { text: "Burns us for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;
+export const GRAZES = { graze: { text: "Burns you for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;

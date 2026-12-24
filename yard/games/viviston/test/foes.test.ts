@@ -99,7 +99,7 @@ it("a window that is said to be lit next is, and no other that stands there, als
 
 // The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
 describe("a ship's line is true however dark the city is", () => {
-  const every = Object.keys(KINDS).filter((kind) => /burns us for \{graze\} a turn/i.test(KINDS[kind]!.text));
+  const every = Object.keys(KINDS).filter((kind) => /burns you for \{graze\} a turn/i.test(KINDS[kind]!.text));
   // A little of it on nearly every ship asked nothing of whoever plays: it is the nature of two (asked for so, 2026-12-23).
   it("is said by the two whose nature it is, and by nobody else", () => expect(every.sort()).toEqual(["leastSaid", "tick"]));
   it.each(every)("%s burns us every turn, as it says", (kind) => {

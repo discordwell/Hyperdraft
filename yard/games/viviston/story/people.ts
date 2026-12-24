@@ -72,7 +72,7 @@ export const PEOPLE = {
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
-    name: "Doctor Weight", was: "the surgeon who grew us", from: "boss", great: true,
+    name: "Doctor Weight", was: "the surgeon who grew you", from: "boss", great: true,
     look: "Fingers that divide, and divide again, down to the width of a nerve.",
     pic: "Doctor Weight, a xenosurgeon of about sixty, a tall, spare, very upright woman with dark brown skin, close-cropped white hair and a calm, exact face. The one change: her hands. The fingers are half as long again as ours, each with one joint more, and at the last joint every finger divides into three finer ones. She holds both hands before her chest. A long, plain surgical coat of steel grey with a high collar, sleeves to the elbow.",
   },
@@ -82,7 +82,7 @@ export const PEOPLE = {
     pic: "Low Fever, an officer of an ancient, cold, alien court, who had a human body made for himself and was put off his ship because it is too warm: a very tall, very straight, ageless man with skin of an exact, even, pale platinum colour, silver-white hair drawn back without one strand out of place, and a face so symmetrical that one looks twice. The one change is that he is warm, and it shows from across a room: from the breastbone up through the throat, and in the ears, the nose, the lips and all ten fingers, a deep rose light glows through the skin from inside, as through a hand held before a strong lamp, with the fine branching of the veins dark in it, while the brow, the cheekbones and the shoulders stay pale platinum; a faint steam rises from his shoulders in the cold, and his eyes are half closed with pleasure. A severe, pale gold robe of state, open at the throat and breast, and round it, clutched with both hands, an enormous, cheap, tartan wool blanket.",
   },
   wilf: {
-    name: "Wilf Okafor", was: "left us and came back", from: "signal", great: true,
+    name: "Wilf Okafor", was: "left you and came back", from: "signal", great: true,
     look: "Two arms, two legs, knees: a single human body, and quite new.",
     pic: "Wilf Okafor, who was one of four hundred people in one single great body, and stepped out of it, and has gone back to being one man: thirty-one, slight, shy, dark brown skin, short hair, a very ordinary, very kind face. The one change is that he has none: two arms, two legs, ten fingers, the most ordinary human body there is, and quite new: he has one trouser leg rolled up and is looking at his own knee with quiet amazement, and then at us. A cardigan, a shirt buttoned one button wrong.",
   },
@@ -156,7 +156,7 @@ export const PEOPLE = {
     pic: "Fourth Gate, who served the Court for sixty years as a living gate, reading a bedtime story to a child of his, in a different voice for each animal: a terrato, broad and flat as a round door and ridged like a bulkhead, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; rust red, worn smooth along the edge where the gate closed. A child lies against him, nearly asleep; one tentacle holds a small picture book before the nearest eyes, another has the blanket, a third holds on to the wall.",
   },
   sunny: {
-    name: "Sunny Ramaswamy", was: "bookmaker, bets that we are slow", from: "anywhere",
+    name: "Sunny Ramaswamy", was: "bookmaker, bets that you are slow", from: "anywhere",
     look: "Antlers, in velvet, with the stakes hung on them.",
     pic: "Sunny Ramaswamy, a bookmaker who pays when fights go badly, a plump, splendid, amused Tamil woman of fifty with one eyebrow up. The one change: a pair of tall, slim, finely branching antlers that rise from her piled-up black hair, still in soft dark brown velvet, and hung with thin gold chains and dozens of tiny brass tags without writing. A close-draped evening gown of heavy aubergine silk, rings on every finger. She holds up three fingers.",
   },
