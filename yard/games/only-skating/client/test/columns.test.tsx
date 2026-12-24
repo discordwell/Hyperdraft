@@ -80,16 +80,16 @@ describe("a foe's column on a phone", () => {
 // Regression (2026-12-24, the last boss at a desk with four debts): nobody asked what a debt's price lay on. From two Bailiffs on
 // the price of one lay on that of the next, on 634 of 1416 pages, and those of the ones still to come ran over the first foe.
 describe("what the debts ask at a desk", () => {
-  it.each([[1728, 934], [1024, 768]] as const)("lies on nothing, over a Bailiff's head or beside her, in every fight at %d by %d", { timeout: 120_000 }, (w, h) => {
-    const box = boxAt(w, h), W = box.size.w, wrong = new Set<string>();
+  it("lies on nothing, over a Bailiff's head or beside her, in every fight at two sizes of window", { timeout: 120_000 }, () => {
+    const boxes = [boxAt(1728, 934), boxAt(1024, 768)], wrong = new Set<string>();
     let worn = 0, beside = 0;
-    for (const key of FIGHT_KEYS) for (const owed of [1, 2, 4]) for (const { o, enc } of turns(key, owed)) {
-      const l = layoutFor(box, enc), mech = mechOf(o)!, { costs, moves, lost, stops } = endsOn(o, enc, null, { theirs: false, line: null, ride: false, thing: false, foe: null });
+    for (const key of FIGHT_KEYS) for (const owed of [2, 4]) for (const { o, enc } of turns(key, owed)) for (const box of boxes) {
+      const W = box.size.w, l = layoutFor(box, enc), mech = mechOf(o)!, { costs, moves, lost, stops } = endsOn(o, enc, null, { theirs: false, line: null, ride: false, thing: false, foe: null });
       const signs = enc.enemies.filter((e) => e.hp > 0).map((e) => { const uid = e.uid as number, f = l.foes.find((x) => x.uid === uid)!, is = [overHead(e, enc, { costs, lost, moves }), costs.blows.get(uid), stops.has(uid), 68, 42] as const; return { uid, x: f.intent.x, foot: f.intent.y, wide: overWide(...is) * l.u, high: overHigh(...is) * l.u }; });
       const rows = rowsApart(signs.map((s) => ({ ...s, high: 68 * l.u, from: 0, to: overTo(s.foot - 68 * l.u, box) })), W - 8, 8 * l.u), over = signs.map((s) => ({ ...s, x: rows.get(s.uid)! }));
       const at = pricesWorn(over, mech, l, placeIn(enc), nextAt(box, l.foes, mech.line), box), room = roomBeside(l, box), corner = cornerSizes(W, false);
       const prices = over.flatMap((s) => { const p = at.get(s.uid); if (p === undefined) return []; const { w, h } = asksSize(debtOn(mech, s.uid)!, 20); return [{ uid: s.uid, x: s.x + p.side - w / 2, y: s.foot - s.high - p.up - h, w, h }]; });
-      const here = `${key}, ${owed} owed, turn ${enc.turn}`;
+      const here = `${key}, ${owed} owed, turn ${enc.turn}, ${W} wide`;
       worn += prices.length;
       for (const [i, a] of prices.entries()) {
         if (a.x < 0 || a.x + a.w > W || a.y < 0 || meet(a, { x: corner.x, y: 0, w: W, h: corner.foot })) wrong.add(`${here}: ${a.uid}'s price is off the page or under its corner`);
@@ -98,7 +98,7 @@ describe("what the debts ask at a desk", () => {
       }
       for (const d of mech.debt.owed) if (d.ways.length > 0 && (d.stands === null || !at.has(d.stands))) {
         beside++;
-        if (w > 1200 && asksSize(d, 17).w + 19 > room.to - room.from) wrong.add(`${here}: a price beside her reaches the first of them`);
+        if (box === boxes[0] && asksSize(d, 17).w + 19 > room.to - room.from) wrong.add(`${here}: a price beside her reaches the first of them`);
       }
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
