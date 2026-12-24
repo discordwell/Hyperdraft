@@ -204,8 +204,10 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   // What fell just before and is still to be read: his own goes up, clear of this one, and its sum has been read. Where there is no room for that it stays, and this one stands beside it: it
   // went half under the bar (12-24). In the lift it goes as this one lands.
   // One that will be gone when the first of these lands takes no room from them: the boy's stood on his face, clear of a "-40" that was no longer there (12-24).
-  const lands = glides ? Math.min(...falling.filter((o) => !caged.has(o.uid)).map((o) => onFrame(moves.falls.get(o.uid) ?? 0))) / rate : 0;
+  // With motion off those of the moment before go as these come, for all stand still.
+  const lone = falling.filter((o) => !caged.has(o.uid)), lands = lone.length === 0 ? 0 : glides ? Math.min(...lone.map((o) => onFrame(moves.falls.get(o.uid) ?? 0))) / rate : Infinity;
   const there = [...air.querySelectorAll<HTMLElement>("[data-fell]:not([data-caged])")], airs = there.filter((o) => staysFor(o) > lands), passing = there.filter((o) => !airs.includes(o));
+  if (!glides) for (const o of passing) o.remove();
   for (const { uid, falls: { high } } of falling) if (!caged.has(uid)) for (const older of airs.filter((o) => o.dataset["fell"] === uid)) {
     const up = goesUp({ ...fell.get(older)!, high: Number.parseFloat(older.style.fontSize) }, high, least, airs.filter((o) => o !== older).map((o) => fell.get(o)!));
     if (up === null) continue;
@@ -215,8 +217,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   }
   // With motion off a number stays where it is while others come to stand under it: it makes room for the notice, and for what they say ("7 x 5" lay on her "167", 12-24).
   const still: readonly Stood[] = glides ? [] : [...(notice === null ? [] : [notice]), ...saidIn(root)];
-  const free = falling.filter((o) => !caged.has(o.uid)), clear = standClear(free.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...still], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
-  const places = new Map(free.map((o, i) => [o.uid, clear[i]!]));
+  const clear = standClear(lone.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...still], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
+  const places = new Map(lone.map((o, i) => [o.uid, clear[i]!]));
   if (still.length > 0) for (const o of airs) ((it, to) => { if (to.top !== it.top || to.x !== it.x) Object.assign(o.style, { left: `${to.x - 80 * q}px`, top: `${to.top}px` }), fell.set(o, to); })(fell.get(o)!, standClear([{ ...fell.get(o)!, his: fell.get(o)!.x }], [...still, ...airs.filter((x) => x !== o).map((x) => fell.get(x)!), ...clear], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q)[0]!);
   for (const { uid, n, sum, size: own } of falling) {
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0, cage = inside.get(uid);
