@@ -80,7 +80,7 @@
   "mono_red_netdeck": "Kill or block each early creature at once, because damage spells finish you when your life is low. Send back a slow hand. Nobody can gain life while [Sunspine Lynx] is in play.",
   "golgari_midrange_netdeck": "They have many kill spells, so do not rely on one creature. [Unholy Annex] draws them a card each turn. With a Demon such as [Demon Wall] it takes 2 life from you, without one 2 from them. Kill the Demon, or destroy the Annex.",
   "simic_ouroboroid_netdeck": "Kill the small creatures that give mana, and keep an answer for [Ouroboroid]. They have a few counterspells, so cast it when they have less than two mana left.",
-  "sc32_2026_02_03_1st_mono_green_landfall_netdeck": "[Mightform Harmonizer] and a land or two make an attacker huge. Keep a small blocker back, because it seldom has trample. Save [Get Lost], [Negate] or [Maelstrom Pulse] for [Earthbender Ascension] and [Sapling Nursery], which stay when you destroy all their creatures.",
+  "sc32_2026_02_03_1st_mono_green_landfall_netdeck": "Kill [Sazh's Chocobo] and [Badgermole Cub] while they are small. [Mightform Harmonizer] and a land or two make an attacker huge, so keep a small blocker back: it seldom has trample. Save [Get Lost], [Negate] or [Maelstrom Pulse] for [Earthbender Ascension] and [Sapling Nursery], which stay when you destroy all their creatures.",
   "sc32_2026_02_03_4th_izzet_lessons_netdeck": "They burn your small creatures, then attack with a big flier. Save your best kill spells for [Nova Hellkite] and [Quantum Riddler].",
   "sc64_2026_02_02_7th_ub_netdeck": "They need time to reach six black mana, so attack early. Counter [Doomsday Excruciator] if you can. Once it comes you have only six draws left, so draw nothing extra.",
   "azorius_simulacrum_netdeck": "From turn four on they can destroy all creatures, so hold some back. Later, keep three mana to pay for [No More Lies].",
@@ -134,7 +134,8 @@
     "aim at the player or at a creature",
     "where do i aim lightning strike",
     "shock the elf or save it for the player",
-    "kill the small creature or keep the spell"
+    "kill the small creature or keep the spell",
+    "shock the creature or their face"
    ]
   },
   {
