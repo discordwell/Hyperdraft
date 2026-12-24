@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
+import { useSeasoned } from '../../seasoned';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
@@ -458,7 +459,7 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
 /** The open hand stops after your own spells. On a phone the button with the flag opens the cord, where the flags are set, and the hand is there; at a desk the cord is always there. */
 function Buttons({ phone }: { phone: boolean }) {
   const { table, game, board } = usePlay<MagicBoard>(), [cord, setCord] = useState(false);
-  const { moves } = table, main = game.endMove?.(moves), hold = moves.find((m: Move) => m.kind === 'hold'), wary = !!board.stops?.hold;
+  const { moves } = table, main = game.endMove?.(moves), wary = !!board.stops?.hold, more = useSeasoned(game.id) || wary, hold = more ? moves.find((m: Move) => m.kind === 'hold') : undefined;
   // Asked at a step that a flag stops at, with nothing on its way and no block to make: the flag comes down here.
   const here = !board.stack.length && !wary && board.ask?.kind !== 'block' && board.stops?.[board.active].includes(board.step) ? moves.find((m) => m.kind === 'stop' && m.placement === `${board.active}:${board.step}`) : undefined;
   // The critic, 2026-12-23, on what it says: "Off: what you cast happens at once if they do not answer. On: you may answer your own spell first."
@@ -469,7 +470,7 @@ function Buttons({ phone }: { phone: boolean }) {
       <div className="ty-turn" data-open={cord && hold ? '' : undefined}>{phone && <p>Where you stop <b>in your turn</b> <b data-foe="">in theirs</b></p>}<Cord />{phone && always}</div>
       <div className="ty-buttons">
         <div className="ty-beside">
-          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
+          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
           {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => setCord(!cord)}><Flag /></button> : always}
         </div>

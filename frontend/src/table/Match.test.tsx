@@ -1327,6 +1327,23 @@ describe('a match in the page', () => {
     });
   });
 
+  // A Burst Lightning let go in the middle of the table burned one's own Hired Claw, which lay there (2026-12-24, Magic).
+  it('a card let go on what one hardly ever means asks for whom it is, and a press there does it', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, asksFirst: (m) => m.targets[0] === 'imp' });
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    under(imp);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('.t-note')?.textContent).toBe('Choose what it goes for, or put it back'));
+    expect([screen.getByLabelText('Bolt').dataset.held, moves()]).toEqual(['click', []]);
+    point('pointerdown', imp, 50, 20);
+    point('pointerup', imp, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   describe('a click or a tap never spends a card', () => {
     const cards = { ...board().cards, cub: { name: 'Cub', health: 2 }, owl: { name: 'Owl' } };
     const all = [
