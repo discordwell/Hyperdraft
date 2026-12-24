@@ -593,8 +593,9 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
     return n
 
 
-def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
-    """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it."""
+def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None, fires: Optional[str] = None) -> None:
+    """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it; ``fires``: the
+    one that does it from where it stands."""
     if n > 0:
         if 0 < s.seats[i].life <= n:
             s.cause = cause
@@ -602,7 +603,7 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None
             key = i, cause, by or ""
             s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
-        note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
+        note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause, fires=fires)
 
 
 def did_most(s: State) -> Optional[tuple[str, str, int]]:
