@@ -1367,6 +1367,19 @@
     "hit": "knocked back on the heels of his boots, for once bolt upright: head flung back, horns to the sky, forelock on end, eyes round, one arm thrown wide and the lantern swung up behind his shoulder in the other fist; the breath bursts out through his nose in two short jets of pale steam, and the whistle on his ring stands straight out in it and shrills"
    }
   },
+  "copy_works": {
+   "name": "The Copy Works",
+   "like": "train",
+   "wide": true,
+   "who": "The Copy Works, the Devil's iron foundry on wheels, which casts a train of its own from any train it runs beside",
+   "look": "A foundry on one short chassis, side-on, as tall as it is long. In front stands one narrow casting house of slate-blue iron plates, twice as tall as wide, under a steep peaked roof with one fat chimney; low in its front gapes a big round furnace mouth with a thick pale steel rim, glowing lemon-white. Behind the house turns one enormous treadmill wheel, nearly as tall as the house. In it walk two thin oxen side by side toward screen-left, one half a head in front: the near one alive, lilac-grey and tired; the other the very same ox cast in pale steel, with rivets for eyes. From the ridge of the roof rises the arm: flat bars crossed in pairs and pinned, three open diamonds one above the other, leaning back toward screen-right over the wheel; its tip holds a long thin pointer and a short fat spout. It is read by its silhouette: a tall house, one great wheel, a zigzag arm high over both. No face. The arm and the eaves are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "rolling along level toward screen-left, the arm folded over the roof with its pointer and spout hanging quite still, both oxen in the middle of the very same step",
+    "attack": "a blow of the arm: it has shot out from the roof, up and toward screen-left, its diamonds pulled long and flat, and its pointer strikes there, high in front of the house, with a hard lemon-white flash; from the spout beside it fly three fat drops of white-hot iron, forward, none lower than the furnace mouth, which blazes wide. House, wheel and oxen stay in the same place",
+    "hit": "the whole foundry rocked back on its great wheel, the small front wheels just off the line, the roof jolted askew on the house and the chimney leaning; the arm has sprung back and folded up crooked over the wheel, one bar loose on its pin, the furnace mouth gone dark; the grey ox has stopped and looks out between the spokes, not at all sorry, while the steel one beside him walks on",
+    "cast": "the arm is out at work and not in this picture: on the ridge of the roof stand only the two short posts and the thick round pin it turns on, with nothing above them; the furnace mouth is wide open and lemon-white, and both oxen lean into the same long step. No arm, no pointer, no spout anywhere. The house, the great wheel and the chassis stay in the same place"
+   }
+  },
   "riverboat_queen": {
    "name": "The Riverboat Queen",
    "like": "machine",
@@ -1467,6 +1480,16 @@
    "look": "Four cows packed close side by side in one small cattle pen, and the pen goes wherever they go. It has no floor: it is only a low square wall of three broad solid boards, one above another, nailed to stout corner posts, and it hangs on the cows' shoulders and comes down to their knees. Over its top board look out four heads close together, and below its lowest board stand a few of their legs. All four have kind, eager faces and big dark eyes; one rests her chin on the top board, and the smallest can only just see over it, so that no more than her eyes and her ears show. They are real cattle drawn in a painted style, with no tags, no clothes and no hands. It is read by its silhouette: a wooden box with cows' heads on top and cows' legs below. One is white, one a pale dun, one a soft grey and the small one slate with a white face; the boards are a pale ash grey with round pale steel nail heads",
    "poses": {
     "idle": "standing still in a row inside their pen, all four heads looking toward screen-left with their ears up, very pleased, as if nobody would notice about the pen"
+   }
+  },
+  "copy_arm": {
+   "name": "The arm of the Copy Works",
+   "like": "train",
+   "wide": true,
+   "who": "The arm of the Copy Works, the arm of the Copy Works, by itself",
+   "look": "Flat iron bars crossed in pairs and pinned where they cross and where they meet, so that they make five open diamonds of the same size in one level row, each as tall as it is long, with nothing at all inside them; one round pin at every joint. At its right end the last two bars meet in one thick round hub, on which it turns. At its left end the first two bars meet in a square block that holds two tools: a long thin pointer, straight out toward screen-left, and right under it a short fat spout hanging down, its lip lemon-white. The bars are deep raspberry pink, a cool bluish pink and never scarlet; pins, hub, block, pointer and spout are pale steel.",
+   "poses": {
+    "idle": "stretched out level from the hub at the right to the pointer at the left, quite still"
    }
   },
   "bet_chip": {
@@ -2252,6 +2275,11 @@
    "char.bessemer.burst": "1838a64e2398",
    "char.bessemer.hit": "84bd7b86ef73",
    "char.bessemer.idle": "f65f258b65bd",
+   "char.copy_arm.idle": "f6b7feb1c7d1",
+   "char.copy_works.attack": "fa2a3c642439",
+   "char.copy_works.cast": "03e66d5a6ced",
+   "char.copy_works.hit": "d5fefd9db91d",
+   "char.copy_works.idle": "990b5cc0df35",
    "char.bet_chip.idle": "4029956848d3",
    "char.riverboat_queen.attack": "7ef4e3ab5faf",
    "char.riverboat_queen.hit": "c77eb6e7d379",

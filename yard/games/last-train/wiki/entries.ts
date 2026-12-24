@@ -157,6 +157,14 @@ const FOES: OwnEntries["foes"] = {
     rule: "It builds models out of its own health until two stand. And every turn, building or not, it hits you and your back carriage.",
     looks: "town factory houses hamster wheel bus boss act 2",
   },
+  bessemer: {
+    rule: "It drops Cinders into your ash pan on its first turn, and has 1 Strength for each Cinder in there. With enough of them in it, it bursts.",
+    looks: "furnace crucible melting pot steel fire wagon boss act 2",
+  },
+  copy_works: {
+    rule: "On its first turn, and every second one after, it casts a copy of each of your carriages. On the turns between, the copies hit you for half the damage your carriages deal.",
+    looks: "foundry factory wheel ox crane arm clone copies iron train boss act 2",
+  },
   company_house: {
     rule: "The Company Town throws it onto the line ahead. When your turn ends, your train runs into it.",
     hint: "It hits with whatever you leave standing.",

@@ -348,6 +348,8 @@ export function trainLine(ev: string, n: number, text: string, holds: Holds | nu
   if (said?.word === "hook") return hookLine(said.car!, holds);
   // From the front carriage, and with none under it, it does something else, and shows it (`chipOf`; the core's hit).
   if (ev === "kick") return "destroys the carriage it stands on and climbs aboard the one ahead";
+  // Once it has cast your train it casts only what has been coupled since.
+  if (ev === "cast" && n > 0) return text.replace("each of your carriages", n === 1 ? "1 carriage" : `${n} carriages`);
   if (ev === "rob") return `takes ${n} money if any of its damage reaches you`;
   return text;
 }
@@ -370,7 +372,7 @@ const DRAG_RULE = "That many of your back carriages sit out until you Highball."
  * through, that what a carriage can't take goes on to the next one, and also that she takes it.
  */
 const carHitLine = (through: boolean): string => `What your Block doesn't stop destroys ${through ? "one carriage after the other. Each" : "the carriage. The carriage"} takes up to ${trainTuning(game).hold} of it, and you take the rest.`;
-/** Said of a sign that comes to nothing as the turn stands. */
+/** Said of a sign that comes to nothing as the turn stands, on a line of its own. */
 const IDLE_SIGN = "Nothing comes of it this turn.";
 
 /**
@@ -389,6 +391,7 @@ function comesOfWord(ev: string, act: FoeWork): number | null {
     case "light": return does(act.lights !== null);
     case "freeze": return does(act.rests !== null);
     case "turn": return does(act.turns);
+    case "cast": return act.casts.length;
     case "hook":
     case "pull":
     case "tip":
@@ -449,7 +452,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       if (climbs) return { glyph: "board", n: null, times: 1, tip: said("climbs aboard your back carriage") };
       const glyph = foeSign(p.ev)?.glyph ?? "act";
       const comes = act === null ? null : comesOfWord(p.ev, act);
-      if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? ` ${IDLE_SIGN}` : takes.says}` };
+      if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? `\n${IDLE_SIGN}` : takes.says}` };
       const n = comes ?? p.n;
       const tip = p.ev === "drag" ? `${said(trainLine(p.ev, n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, n, p.text, holds))}${isTakes(glyph) ? takes.says : ""}`;
       return { glyph, n: (isTakes(glyph) ? takes.n : null) ?? signNumber(p.ev, n), times: 1, tip };
@@ -534,7 +537,8 @@ export const isBet = (p: PartView): boolean => (p.part === "mech" ? p.ev === "be
 
 /**
  * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
- * Highball drops is 1 Strength more for Old Bessemer. A move that lands fewer hits than it has, or more, keeps its own.
+ * Highball drops is 1 Strength more for Old Bessemer, and what a Highball makes your carriages deal comes back from their
+ * copies. A move that lands fewer hits than it has, or more, keeps its own.
  */
 export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
   const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
@@ -543,8 +547,8 @@ export function asItLands(parts: readonly PartView[], act: FoeWork | null): read
   return parts.map((p) => {
     if (p.part !== "hit") return p;
     i += p.hits;
-    // One whose number its own words count is passed over, not left out.
-    return p.text !== undefined ? p : { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+    const perHit = act.hits[i - 1]?.amount ?? p.perHit;
+    return { ...p, perHit, ...(p.text === undefined ? {} : { text: p.text.replace(NOW, ` (${perHit} now)`) }) };
   });
 }
 
@@ -593,6 +597,7 @@ function meantIn(i: IntentView, enemy: string, town: number | null | undefined, 
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
+      if (word?.ev === "copies") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
       if (word?.ev === "bill") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, at: "each loaded carriage", say: only(tip).replace(NOW, ""), tone: "hurts" };
       const at = car !== undefined && isFoeCar(car) ? FOE_CAR[car] : glyph === "car-hit" ? FOE_CAR.rear : p.part === "status" && p.on === "enemies" ? "every foe" : undefined;
       const tone = glyph === "hit" || glyph === "car-hit" ? "hurts" : p.part === "status" || p.part === "block" ? "quiet" : undefined;

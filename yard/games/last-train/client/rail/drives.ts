@@ -36,6 +36,7 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   // The one its front house stood before.
   "enemy/company_town_two": [-0.02, 0.95],
   "enemy/bessemer": [0.36, 0.77],
+  "enemy/copy_works": [0.6, 0.88],
   "enemy/bessemer_two": [0.36, 0.77],
   "enemy/riverboat_queen": [0.45, 0.16],
   "enemy/rail_gang": [0.353, 0.282],

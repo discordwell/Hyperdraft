@@ -23,10 +23,11 @@ import { comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
-import { LEVER, RAIL, bareTrain, leverPlace, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
+import { LEVER, RAIL, bareTrain, goesUnder, leverPlace, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { isLow, nearEnd } from "./beds.ts";
+import type { Copied } from "./rail/copies.ts";
 import { aboardOf } from "./rail/parts.ts";
 import type { HouseUp } from "./rail/house.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
@@ -119,6 +120,8 @@ export type Running = {
   readonly block?: number;
   /** The carriages each foe's hook holds, by its figure, in JSON (rail/lost.ts `holds`); absent for none. */
   readonly hooked?: string;
+  /** The copies a foe has cast of her carriages, on its own line (rail/copies.ts `Copied`), in JSON; absent where nobody casts any. */
+  readonly copies?: string;
   /** What a foe that bets has on her rake, by her figure (rail/pot.ts `Pots`), in JSON; absent for none. */
   readonly pot?: string;
   /** How the boss comes who is on his way (arrival.ts `Coming.how`); absent for none. */
@@ -150,7 +153,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
@@ -161,6 +164,14 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
 function houseUp(l: TrainLayout, view: LtView): Pick<Running, "house"> {
   const f = l.foes.find((x) => isUp(view, x.uid));
   return f === undefined ? {} : { house: JSON.stringify({ who: f.id, x: f.feet.x, y: f.feet.y, h: f.height } satisfies HouseUp) };
+}
+
+/** Who goes under her train with one of its own, and which of her carriages it has a copy of (rail/copies.ts). */
+function castBy(view: LtView, foes: LayoutInput["foes"]): Pick<Running, "copies"> {
+  const by = foes.find((f) => goesUnder(f.kind));
+  if (by === undefined) return {};
+  const cards = Object.fromEntries(Object.entries(view.cars).filter(([, card]) => card != null && view.riding.copies?.[String(card)] !== undefined));
+  return { copies: JSON.stringify({ who: FIG.foe(by.uid), cards } as Copied) };
 }
 
 /** What the scenery reads of a fight's Block, its hooks, what is bet and what is laid (`Running`), each left out where there is none. */

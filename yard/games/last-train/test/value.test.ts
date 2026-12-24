@@ -94,6 +94,7 @@ describe("the copy of the train it plays ahead on", () => {
     s.turn.lineup = [7];
     s.turn.landing = { struck: null, none: 0, took: [], gone: [] };
     s.turn.returned = [7];
+    s.turn.copied = { "7": 3 };
     s.fight.blockLeft = { turn: 2, n: 5 };
     const copy = copyTrain(s);
     expect(copy).toEqual(s);

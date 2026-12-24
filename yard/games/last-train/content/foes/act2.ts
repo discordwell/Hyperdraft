@@ -141,4 +141,11 @@ export const ACT2_FOES = {
     name: "Old Bessemer", role: "boss", hp: 500, data: { at: "alongside", bursts: { at: 8, step: 4, per: 10 } }, stands: { tall: 1.5, on: "rails" },
     cycle: [move("Pig Iron", "club", [hit(18), word("ash", 4)], 2), move("Strike While It's Hot", "flame", [hit(9, 2)], 2), move("When It Rains, It Pours", "flame", [hit(24)], 2)],
   },
+  // A foundry on wheels, a boss of its own. On its first turn, and every second after, it hits and casts an iron copy of each
+  // carriage that has none; on the turns between, the copies hit with half of what their carriages have dealt that turn
+  // (mechanics/train/foe-words/copies.ts). So a train of any kind has to do with it by turn 2.
+  copy_works: {
+    name: "The Copy Works", role: "boss", hp: 420, data: { at: "alongside" }, stands: { tall: 1.3, on: "rails", under: true },
+    cycle: [move("Casting Call", "club", [hit(20), word("cast")], 1), move("Same to You", null, [word("copies", 14)], 1)],
+  },
 } as const satisfies FoeRows;

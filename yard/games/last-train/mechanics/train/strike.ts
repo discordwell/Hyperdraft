@@ -6,6 +6,7 @@ import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, shareOf } from "./acts.ts";
 import { aimOf, foesThere } from "./aim.ts";
+import { copyDealt } from "./foe-words/copies.ts";
 import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
@@ -106,6 +107,7 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   if (car !== null) {
     const k = String(car.card);
     s.run.damage[k] = (s.run.damage[k] ?? 0) + took;
+    copyDealt(s, car.card, took);
     happens(ctx, "hits", { ...aboutOf(d), foe, n: took }, d.chain);
   }
   d.dealt += took;
