@@ -112,11 +112,11 @@ function LastMeeting(props: Props) {
   // Its music comes with it, in the fight: on this page there is only the one tone it is met by, and that ends with the page (asked for so, 2026-12-23).
   useEffect(() => { sound.still(0); sound.absolute(); return () => sound.hush(); }, []);
   if (obs === null) return null;
-  const ship = obs.chart.stops.find((s) => s.kind === "boss")?.group ?? null;
+  const last = obs.chart.stops.find((s) => s.kind === "boss"), ship = last?.group ?? null;
   return (
     <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "met" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
       <h1>{ship === null ? BERTH : groupName(ship)}</h1>
-      <p>{obs.lights > 0 ? CITY.fires : SEAM.dark}</p>
+      <p>{obs.lights > 0 ? (last?.back === undefined ? CITY.fires : CITY.among) : SEAM.dark}</p>
     </StoryPage>
   );
 }
