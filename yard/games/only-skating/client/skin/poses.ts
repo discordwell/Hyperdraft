@@ -62,7 +62,8 @@ export const bent = (a: number): number => a < 0 ? .45*a : a;
 export type Does = { readonly what: 'aims' | 'whistles' | 'orders'; readonly by: number; readonly kicks: number; readonly dips?: number };
 /**
  * Legs under way: how many steps are done, how much of the gait they are in, 0 standing to 1, and how far the near one is into a kick, -1 its knee up for it to 1 as it lands.
- * `does`: what his hands are at meanwhile. `opens`: how far what takes hold of her stands open, 0 shut to 1.
+ * `does`: what his hands are at meanwhile. `opens`: he goes for her wheels with what he has in his hand, and how far
+ * that stands open, 1 as wide as it goes to -1 shut.
  */
 export type Steps = { readonly at: number; readonly by: number; readonly kick: number; readonly does?: Does; readonly opens?: number };
 /** Takes a foot (`s`: -1 the near one, 1 the far) to where it is in its step or its kick, in the rig's units, and gives how far its knee goes with it. A foot in the air goes forward, to the left. */

@@ -84,6 +84,8 @@ const does:Readonly<Record<Does['what'],Stance>>={
 };
 // The kick of his pistol: his arm up and back, in the same three.
 const KICKS:Pt=[12,13,-.66];
+// How much lower and further on he has what he takes hold of her wheels with than what he strikes her with, in the same three.
+const LOW:Pt=[-7,-6,.3];
 
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought',
@@ -110,7 +112,8 @@ function person(base:T.Group,id:Person,rank:number) {
   const deck=skater ? board(base) : null;
   const joints:T.Object3D[]=[body,coat,head,weapon,other];
   const jaws=priest ? weapon.children.filter(part=>part.name==='jaw') : [];
-  joints.push(...jaws);
+  const blades=jaws.flatMap(jaw=>jaw.children.filter(part=>part.name==='blade'));
+  joints.push(...jaws,...blades);
   weapon.name='weapon';
   // The grip of it runs up through his hand, and its mouth ends it where he strikes with it too.
   if(pistol) {
@@ -197,6 +200,8 @@ function person(base:T.Group,id:Person,rank:number) {
       near[2]+=((act?.dips??0)-does.aims[0][2])*aims;
       near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
     }
+    // At her wheels he goes in lower and further than for a blow.
+    if(steps?.opens!==undefined && k>0) near.forEach((n,i)=>{ near[i]=n+LOW[i]!*k; });
     // The far hand to his mouth, wherever that is by now.
     if(whistles) {
       head.updateMatrix();
@@ -204,8 +209,10 @@ function person(base:T.Group,id:Person,rank:number) {
       far[0]+=mouth.x*whistles; far[1]+=mouth.y*whistles;
     }
     if(pistol) other.visible=whistles>.4;
-    // Its jaws open about their pin.
-    for(const jaw of jaws) { const open=-jaw.scale.x*.42*(steps?.opens??0); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
+    // Its jaws open about their pin, and its blades go to until their points meet.
+    const opens=steps?.opens??0;
+    for(const blade of blades) blade.rotation.z=.155*Math.max(0,-opens);
+    for(const jaw of jaws) { const open=-jaw.scale.x*.42*Math.max(0,opens); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
     for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides) {
       const hip=point(s*5.7,0,0);
       const width=thin?8:skater?13:11;
