@@ -204,13 +204,15 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   for (const x of s.foes) for (const act of x.acts) if ((act.always === true || !f.caught(x)) && typeof act.rib === "number" && act.n !== undefined && (act.in ?? 0) <= 0) comes[act.rib] = (comes[act.rib] ?? 0) + act.n;
   for (const x of s.things) if (typeof x.land === "number") comes[x.land] = (comes[x.land] ?? 0) + x.n;
   const bare = comes.flatMap((n, r) => (n > 0 && f.front(r) === undefined ? [r] : [])).sort((p, q) => (comes[q] ?? 0) - (comes[p] ?? 0));
+  // And the free bays that the words of her hands speak of: what stands there may be worth more than before a blow (asked for so, 2026-12-24).
+  const worst = bare.slice(0, 2), spoken = [...new Set(s.arms.flatMap((a) => f.baysOf(a)))].filter((r) => !worst.includes(r) && f.front(r) === undefined).slice(0, 2);
   const out: string[][] = [];
   const crated = new Set<string>();
   const answers = answersDrops(k, f), handsOn = answersDrift(k, s);
   for (const key of f.keys()) {
     const [verb, who = "", to = ""] = key.split(":");
     if (key === "end" || twins.has(who) || idle(f, key, answers, handsOn)) continue;
-    if (verb === "put" && !bare.includes(Number(to))) continue;
+    if (verb === "put" && !bare.includes(Number(to)) && !spoken.includes(Number(to))) continue;
     const x = verb === "grab" || verb === "move" ? f.thing(to) : undefined;
     const drop = `drop:${who}`;
     // Off her back one container is like another, but for the rib it lay on.
@@ -233,7 +235,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
       if (bare[0] !== undefined && x.home !== bare[0]) out.push([key, `put:${to}:${bare[0]}`]);
       continue;
     }
-    for (const rib of bare.slice(0, 2)) if (x.home !== rib) out.push([key, `put:${to}:${rib}`]);
+    for (const rib of [...worst, ...spoken]) if (x.home !== rib) out.push([key, `put:${to}:${rib}`]);
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (handsOn) for (const g of s.foes) out.push([key, drop, `throw:${to}:${g.id}`]);
   }
@@ -265,7 +267,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     // What bars the way goes by hands, not by grip: all of them at once, then.
     if (gang.length < 2 || (need > 0 && !f.kind(x).bars)) continue;
     out.push(gang);
-    if (need <= 0 && bare[0] !== undefined) out.push([...gang, `put:${x.id}:${bare[0]}`]);
+    if (need <= 0) for (const rib of [...bare.slice(0, 1), ...spoken]) out.push([...gang, `put:${x.id}:${rib}`]);
   }
   return out;
 }
