@@ -567,11 +567,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const from = taken.current?.x ?? card.left, half = card.width / 2;
     return x >= Math.min(card.left, from - half) && x <= Math.max(card.right, from + half);
   }, [el]);
+  /** Below the hand, with a card out of it: that is on the way back, and not the table (the draft on a phone: Mulldrifter let go in the strip under
+   * the hand was cast and had drawn two cards, 2026-12-24). */
+  const underHand = useCallback((x: number, y: number): boolean => {
+    const r = live.current.inHand ? el('hand')?.getBoundingClientRect() : undefined;
+    return !!r && y >= r.bottom && x >= r.left && x <= r.right;
+  }, [el]);
   /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
    * anywhere else there it is put back. A board marks with `data-hand` where else that is so: a hand it draws itself, one's own
    * half of the floor. */
   const athome = useCallback((x: number, y: number): boolean => onself(x, y) || beneath(x, y) || (live.current.hold !== null && (
-    within(el('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath]);
+    within(el('hand'), x, y) || underHand(x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath, underHand]);
 
   /** The spot that answers for this one to what is held (`game.leads`), if there is one among `spots`. */
   const ledBy = useCallback((spot: Spot, spots: ReadonlyMap<Spot, readonly Move[]>, held: Hold | null, here: Board): Spot | null => {
