@@ -20,13 +20,14 @@ import type { Settlement } from "../feats.ts";
 import { debtOf, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotMoved, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
-import { barLanded, holds, withFirst } from "./bar.ts";
+import { barCounted, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
 import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { onceOff, readerNow, staleKind } from "./cardop.ts";
+import { plainCounts } from "./effects.ts";
 import { blowOf, growing, hitsOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV, oathsNow } from "./foes.ts";
@@ -67,7 +68,7 @@ const figure = (x: number): string => String(Number(x.toFixed(2)));
 
 /** The settlement a landing would make now, on the input the debt settles from. */
 const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement; readonly owed: number } => {
-  const input = { ...featsInput(es, barLanded(es, s.bar)), first: withFirst(es) };
+  const input = { ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) };
   return { settled: settle(input), owed: input.debts.length };
 };
 
@@ -435,7 +436,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
   const price = words.length;
-  if (whistles(es, s, 1)) words.push("Every foe loses its turn.");
+  if (whistles(es, s, 1)) words.push("Every foe loses its turn, and nobody closes in.");
   if (did !== null) words.push(did.says);
   // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
   if (s.cards.length > 0 && rideTimes(es.game) > 1) words.push(`Your line triples: ${s.trickPoints + s.plainPoints} points to ${(s.trickPoints + s.plainPoints) * rideTimes(es.game)}.`);
@@ -466,14 +467,14 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const skate = open ? skateFor(es, s) : null;
   const line = counted(es, s, null);
   const parts = timesNow(es, s);
-  const [waits, beats] = [holdsFor(es, s), stampOf(es, s)];
+  const [waits, beats, basics] = [holdsFor(es, s), stampOf(es, s), plainCounts(es, s)];
   const ride = ridePrice(es, s);
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...((x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
-    lead: leadOf(s.bar),
+    lead: leadOf(barCounted(es, s.bar)),
     grip: s.grip,
     closing: { turns: s.closing, next: closingHit(es, s), anyway: hadEnough(es) },
     held: s.held,
@@ -583,6 +584,8 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
       return `A golden hand comes down: a ${GREETING[handAt(LINE_TUNING, ev.n)?.greeting ?? "high_five"]}.`;
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
+    case LINE_EV.lapped:
+      return ev.n > 1 ? "Two laps: everything that says Ride happens twice." : "A lap: everything that says Ride happens.";
     case LINE_EV.closedIn:
       return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
     case LINE_EV.enough:

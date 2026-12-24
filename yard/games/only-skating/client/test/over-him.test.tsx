@@ -16,7 +16,7 @@ import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import { OverHim, overSays } from "../does.tsx";
+import { OverHim, overSays, overWide } from "../does.tsx";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
 import client from "../index.tsx";
@@ -87,6 +87,28 @@ describe("what stands over a foe", () => {
       }
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
+    expect(seen).toBeGreaterThan(1000);
+  });
+
+  // Regression (2026-12-24, three Troopers on a phone, five against her at a desk): a small deed was reckoned narrower than it
+  // is drawn and the turns somebody waits not at all, so that the next man's blow lay on the last sign of the one before him.
+  it("is reckoned as wide as it is drawn, so that nothing over one lies on the next one's", { timeout: 120_000 }, () => {
+    const narrow = new Set<string>();
+    let seen = 0;
+    for (const f of FIGHT_KEYS) for (const o of moments(f, 4)) for (const e of encounterOf(o)?.enemies ?? []) for (const [h, deed] of [[43, 28], [68, 34], [68, 42]] as const) {
+      const enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...REST }), uid = e.uid as number, intent = overHead(e, enc, ends), of = ends.costs.blows.get(uid), stops = ends.stops.has(uid);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OverHim, { figure: `foe:${uid}` as never, uid, intent, over: of, stops, h, deed })));
+      // What each deed has inside its rim: its room at both ends (cost.tsx), its signs, and its letters at the narrowest.
+      const px = (style: string, name: string): number => Number(new RegExp(`${name}:[^;"]*?\\* ?([\\d.]+)\\)`).exec(style)?.[1] ?? NaN);
+      const deeds = html.split('data-deed=""').slice(1).map((x) => x.split("</span></span>")[0]!).map((x) => {
+        const inner = /<span style="([^"]*)"/.exec(x.slice(x.indexOf(">") + 1))![1]!, letters = text(x.slice(x.indexOf(">") + 1).replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, "")).length, signs = (x.match(/<svg/g) ?? []).length;
+        return 3 + 2 * Number(/padding:0 [^;"]*?\* ?([\d.]+)\)/.exec(inner)![1]) + signs * px(inner, "font-size") + letters * px(inner, "font-size") * 0.38;
+      });
+      seen += deeds.length;
+      const least = (html.includes("data-splash") ? (h * 78) / 68 : 0) + deeds.reduce((n, w) => n + w + 5, 0) - (html.includes("data-splash") ? 0 : 5);
+      if (html !== "" && !(overWide(intent, of, stops, h, deed) >= least - 1)) narrow.add(`${f}, ${e.name}, ${deed}: ${Math.round(overWide(intent, of, stops, h, deed))} for at least ${Math.round(least)}`);
+    }
+    expect([...narrow].slice(0, 20)).toEqual([]);
     expect(seen).toBeGreaterThan(1000);
   });
 

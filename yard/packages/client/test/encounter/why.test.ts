@@ -14,7 +14,7 @@ import { cannotPlay, plainWhy } from "../../src/encounter/why.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { NOTES } from "../../src/run/hub/Margin.tsx";
+import { NOTES } from "../../src/run/hub/notes.ts";
 import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
 
 function sectionFour(): Store {
@@ -72,7 +72,7 @@ describe("why a card cannot be played, on the screen", () => {
     expect(store.getSnapshot().status).toBe("Nobody to hit.");
     store.setStatus(null);
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
-    expect(drop(store, m, { uid: attack!.uid, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("refused");
+    expect(drop(store, m, { uid: attack!.uid, from: "hand", x: m.layout.stage.x + 300, y: m.layout.stage.y + 60, zone: null, target: null })).toBe("refused");
     expect(store.getSnapshot().status).toBe("Nobody to hit.");
   });
 });
@@ -94,7 +94,9 @@ describe("the wave note's mark", () => {
     for (const markup of [cellar, render(sectionFour())]) {
       expect(markup).not.toContain("data-wave-tail");
       expect(markup).not.toContain('data-stander="waiting"');
+      // And nothing for the note on who comes next to point at: it points at the sign at the door.
+      expect(markup).not.toContain("data-tell=");
     }
-    expect(NOTES.find((n) => n.id === "wave")!.at).toBe('[data-wave-tail="tell"], [data-stander="waiting"][data-due="true"]');
+    expect(NOTES.find((n) => n.id === "wave")!.at).toBe("[data-tell]");
   });
 });

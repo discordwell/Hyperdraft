@@ -1,10 +1,10 @@
-// The card under the pointer as it is dragged: the slip, whole, and over a foe only what it takes to know it by, clear of
-// his numbers. The shell draws its own card there (ui/DragLayer.tsx) and gives it its place; this is drawn over that one,
-// which is not seen.
+// The card as it is dragged: the slip, whole, and over a foe only what it takes to know it by, clear of his numbers. The
+// shell draws its own card there (ui/DragLayer.tsx) and gives it its place, by its own middle, wherever it was taken (the
+// owner, 2026-12-24, brief 5.148); this is drawn over that one, which is not seen.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import type { Rect } from "../../../../packages/shell/src/game.ts";
+import type { Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { DragBack, DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { drags, drawnAt, heldAt } from "../../../../packages/shell/src/ui/drag.ts";
@@ -15,13 +15,30 @@ import { Entry, EntrySlip } from "./Entry.tsx";
 import type { EntrySpot, Form, Measure } from "./lay.ts";
 import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
-/** Over a foe it is its cost and its name alone and hangs above its middle, which says whom it is on, so that he, what he is about to do and what it would do to him can be read. */
+/** Over a foe it is its cost and its name alone and hangs above its middle, or above the finger, so that he, what he is about to do and what it would do to him can be read. */
 export const OVER_A_FOE = { w: 168, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
-const FINGER = 22, TOP = 8;
+const FINGER = 22;
 
 /** How large a jar hangs at the mouse, and over a finger. */
 const JAR = { desk: 76, phone: 58 } as const;
+
+/** A slip in the air: as large as it was raised in the row. */
+const slipFor = (card: HandCard, spot: EntrySpot, measure: Measure) => {
+  const says = { title: nameOf(card.face), text: card.face.text };
+  return spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, measure);
+};
+
+/**
+ * The box a thing stands in as it is taken up, by where the press is and where it was seen: a slip by the spot it was taken at,
+ * a jar (`spot` null) by its middle; over a finger either hangs whole.
+ */
+export function takenUp(card: HandCard, spot: EntrySpot | null, press: Point, seen: Rect, phone: boolean, measure: Measure): Rect {
+  const jar = phone ? JAR.phone : JAR.desk, { w, h }: Size = spot === null ? { w: jar, h: jar } : slipFor(card, spot, measure);
+  if (phone) return { x: press.x - w / 2, y: press.y - FINGER - h, w, h };
+  const [across, down] = spot === null || !(seen.w > 0 && seen.h > 0) ? [0.5, 0.5] : [(press.x - seen.x) / seen.w, (press.y - seen.y) / seen.h];
+  return { x: press.x - across * w, y: press.y - down * h, w, h };
+}
 
 export function Dragged(props: { readonly cards: readonly HandCard[]; /** What she carries in jars, and which picture is whose. */ readonly jars: readonly HandCard[]; readonly pictures: ReadonlyMap<number, string>; /** The places of the cards in the row. */ readonly spots: readonly EntrySpot[]; readonly phone: boolean; readonly measure: Measure }): ReactNode {
   const held = useSyncExternalStore(drags.subscribe, drags.get, drags.get), back = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
@@ -31,15 +48,14 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** What s
   if (jar !== undefined) return <>{hides}<HeldJar card={jar} picture={props.pictures.get(uid)!} held={held} back={back} phone={props.phone} /></>;
   // Let go over nothing, it goes back into its place as any slip does (ui/hand/moves.ts).
   if (held === null) return hides;
-  const spot = props.spots[props.cards.indexOf(card)]!, says = { title: nameOf(card.face), text: card.face.text }, face = { ...card.face, uid: -1 };
-  // As large as it was raised in the row.
-  const laid = spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, props.measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, props.measure);
-  const small = held.over !== null && held.over !== TABLE, r = small ? heldAt(drawnAt(held, OVER_A_FOE)) : placeOf(held, laid, props.phone);
+  const laid = slipFor(card, props.spots[props.cards.indexOf(card)]!, props.measure), face = { ...card.face, uid: -1 };
+  const small = held.over !== null && held.over !== TABLE, foot = props.phone ? held.y - (held.at ?? held).y : 0;
+  const r = heldAt(drawnAt(held, small ? { ...OVER_A_FOE, above: OVER_A_FOE.above + foot } : laid));
   return (
     <>
       {hides}
       {/* What is played flies from here (stage/fx/fx.ts `played`). */}
-      <div data-peek="" data-peek-of={uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(small ? UNDER : {}), left: r.x, top: Math.max(TOP, r.y), width: r.w, height: r.h }}>
+      <div data-peek="" data-peek-of={uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(small ? UNDER : {}), left: r.x, top: r.y, width: r.w, height: r.h }}>
         {small ? <Entry face={{ ...face, marks: [] }} w={r.w} h={r.h} written={SHORT} paint cut measure={props.measure} /> : <EntrySlip face={face} laid={laid} paint zone="drag" />}
       </div>
     </>
@@ -55,9 +71,9 @@ function HeldJar(props: { readonly card: HandCard; readonly picture: string; rea
     const from = { x: back.x + back.w / 2, y: back.y + back.h / 2 }, to = back.home;
     return <div key={back.id} data-slip="home" aria-hidden="true" style={{ ...AIR, left: from.x - size / 2, top: from.y - size / 2, animation: `yard-home ${back.ms}ms cubic-bezier(.3, .1, .2, 1) both`, ...({ "--home-x": `${to.x + to.w / 2 - from.x}px`, "--home-y": `${to.y + to.h / 2 - from.y}px`, "--home-size": Math.min(1, to.w / size), "--home-begins": back.begins } as CSSProperties) }}>{drawn}</div>;
   }
-  const over = held.over !== null && held.over !== TABLE, y = phone ? held.y - FINGER - size : held.y - size / 2;
+  const over = held.over !== null && held.over !== TABLE, r = heldAt(drawnAt(held, { w: size, h: size }));
   return (
-    <div data-peek="" data-peek-of={card.uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(over ? UNDER : {}), left: held.x - size / 2, top: Math.max(TOP, y), width: size, height: size }}>
+    <div data-peek="" data-peek-of={card.uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(over ? UNDER : {}), left: r.x, top: r.y, width: size, height: size }}>
       {drawn}
       {!over && (
         <span style={{ position: "absolute", ...(phone ? { bottom: 0 } : { top: 0 }), right: size + 8, width: "max-content", maxWidth: 236, boxSizing: "border-box", padding: "5px 10px 6px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", fontSize: phone ? 16 : 18, lineHeight: 1.22 }}>
@@ -72,7 +88,3 @@ const SHORT: Form = { form: "close", px: WORDS_PX[0], head: { beside: true, line
 const AIR: CSSProperties = { position: "absolute", zIndex: "var(--z-flight)", pointerEvents: "none" };
 /** Whatever is said of the play over him lies on it. */
 const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };
-
-/** About the middle of the entry it was lifted as, which says what it is on; a finger's hangs over the finger. */
-const placeOf = (held: DragState, laid: { readonly w: number; readonly h: number }, finger: boolean): Rect =>
-  finger ? { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h } : heldAt(drawnAt(held, laid));

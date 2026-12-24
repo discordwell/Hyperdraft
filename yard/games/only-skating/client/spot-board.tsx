@@ -333,7 +333,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
       <>
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
         {props.takes != null && <TakesRing place={DROP.thing} at={{ x: p.x, y: p.y + size.h * 0.2 }} wide={size.w} takes={props.takes} phone={props.phone === true} />}
-        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: true }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
+        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: 1 }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
       </>
     );
   }
@@ -360,7 +360,7 @@ const THING = { desk: { w: 204, h: 170 }, phone: { w: 152, h: 138 } } as const;
 /** On a phone the place's rule is said over the top of the stage: the button and the name of what it does stay under it. */
 const UNDER_THE_RULE = 88;
 /** And under who is next in, who stands there under the rule: that sign lay over LAND on the pots (2026-12-23). */
-const NEXT_IN = 27;
+const NEXT_IN = 38;
 /** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
 const OVER_KERB = 24;
 

@@ -6,13 +6,13 @@
 
 import type { Difficulty } from "@yard/core";
 import type { Past, RunEnd, Streak } from "../../../../shell/src/session/past.ts";
-import { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, runKeptOf, withRun } from "../../../../shell/src/session/past.ts";
+import { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, runKeptOf, withRun, withoutRun } from "../../../../shell/src/session/past.ts";
 import { firstPast as firstPastOf, storedPast as storedPastOf, writePast as writePastOf } from "../../../../shell/src/session/save.ts";
 import { namespaceOf } from "../../../../shell/src/game.ts";
 import type { KeyValueStore } from "../../../../shell/src/session/save.ts";
 
 export type { Past, RunEnd, Streak };
-export { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, withRun };
+export { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, withRun, withoutRun };
 
 /** This game's name in the browser's storage: its keys are `yard.noir.*` (keys.ts STORAGE_PREFIX). */
 const NS = namespaceOf("noir");
@@ -47,10 +47,4 @@ export function endWords(e: RunEnd): string | null {
   }
   if (e.row >= 2) return `That ends ${e.row} straight ${on}. ${e.best > e.row ? `Your best is ${e.best}.` : "It was your best."}`;
   return e.best >= 2 ? `Your best ${on} is ${e.best} straight.` : null;
-}
-
-/** What giving a run up costs its count, said before a new one takes its place; null when it costs nothing. `ends`: the wins in a row it ends, which says by itself that it counts as lost. */
-export function givesUpWords(difficulty: Difficulty, ends: number): string | null {
-  const on = `on ${DIFFICULTY_NAME[difficulty]}`;
-  return ends >= 2 ? `That ends your ${ends} straight ${on}.` : ends === 1 ? `That counts as a loss ${on}.` : null;
 }

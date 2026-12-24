@@ -3,7 +3,7 @@
 // The browser's own order is gfx/input/drag-click.touch.spec.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DragStore, cancelDrags, carry, startDrag } from "../src/ui/drag.ts";
+import { DragStore, cancelDrags, carry, pressFor, startDrag } from "../src/ui/drag.ts";
 import { TIP_PRESS_MS, tips } from "../src/ui/Tip.tsx";
 
 let win: EventTarget;
@@ -63,6 +63,19 @@ describe("a card lifted a little and let go", () => {
       expect(click(), "the browser's own click, wherever the mouse had got to").toBe(true);
     });
   }
+
+  // Regression (2026-12-24): a press on a face that lay over another card's place was the click of the card under it, or none.
+  it("is the click of the card it is for, where the press came down on another's face", async () => {
+    vi.stubGlobal("MouseEvent", Event);
+    const store = new DragStore(), clicked = vi.fn();
+    const card = Object.assign(new EventTarget(), { isConnected: true, getAttribute: () => "hand", closest: () => null });
+    card.addEventListener("click", clicked);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: (what: string) => (what === '[data-card-uid="7"]' ? [card] : []) }));
+    startDrag({ uid: 7, from: "hand", event: pressFor(pointerAt(0, "pointerdown", { x: 100, y: 600 }, "mouse") as unknown as PointerEvent), card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    win.dispatchEvent(pointerAt(90, "pointerup", { x: 100, y: 600 }, "mouse"));
+    await Promise.resolve();
+    expect([store.get(), clicked.mock.calls.length, click(), click()]).toEqual([null, 1, true, false]);
+  });
 
   // Regression (2026-12-23): a card raised over its row stands over the table, and one pressed there and moved 8 px was played.
   it("was taken nowhere, whatever lies under it, until it is well away from where it was pressed", () => {
@@ -219,16 +232,26 @@ describe("a card lifted off a board", () => {
 describe("a card taken up by a click", () => {
   const taken = (store: DragStore, onLost: () => void = () => undefined) => carry({ uid: 7, from: "hand", card: { x: 80, y: 560, w: 120, h: 170 }, at: { clientX: 100, clientY: 600 }, onLost, store });
 
-  it("goes with the mouse with no button held, held where it was clicked, until it is laid down", () => {
+  it("goes with the mouse with no button held, from where it was clicked, until it is laid down", () => {
     const store = new DragStore();
     const stop = taken(store);
     expect(store.get()).toMatchObject({ uid: 7, x: 100, y: 600, grab: { x: 20, y: 40 }, carried: true });
     win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
-    expect(store.letGo(7), "what it is played from").toEqual({ x: 380, y: 260, w: 120, h: 170 });
+    expect(store.letGo(7), "what it is played from").toEqual({ x: 340, y: 215, w: 120, h: 170 });
     stop(false);
     expect([store.get(), store.getBack()]).toEqual([null, null]);
     win.dispatchEvent(pointer("pointermove", { x: 500, y: 300 }, "mouse"));
     expect(store.get()).toBeNull();
+  });
+
+  it("is aimed where it goes to one of several: over what the game says, and nothing of it flies back", () => {
+    const store = new DragStore();
+    const stop = carry({ uid: 7, from: "hand", card: { x: 80, y: 560, w: 120, h: 170 }, at: { clientX: 100, clientY: 600 }, aims: true, over: (x) => (x > 300 ? "foe" : null), onLost: () => undefined, store });
+    expect(store.get()).toMatchObject({ carried: true, aims: true, over: null });
+    win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
+    expect(store.get()).toMatchObject({ x: 400, y: 300, grab: { x: 20, y: 40 }, over: "foe" });
+    stop(true);
+    expect([store.get(), store.getBack()]).toEqual([null, null]);
   });
 
   it("goes back to its place when it is put down, or when something opens over the page", () => {

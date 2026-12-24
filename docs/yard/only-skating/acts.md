@@ -342,7 +342,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
 | The Strongbox | size only |  |  | a place | boss; Act 1, its boss |
 | Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 2, one hard fight's own |
-| The Provost's Whistle | denies | every foe's turn at a line's second ride | When a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
+| The Provost's Whistle | denies | every foe's turn at a line's second ride | When a line rides on a second time, every foe loses its turn, and nobody closes in. | a place | common; Act 1, one hard fight's own |
 | Shopping Cart | size only |  |  | a place | uncommon; Act 1, a shop |
 | Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you, and that can kill you. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |

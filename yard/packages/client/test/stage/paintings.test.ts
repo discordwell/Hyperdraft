@@ -105,7 +105,7 @@ function scene(cast: readonly Cast[]): StageScene {
  * A stage whose figures have the paintings the loaded art lists (`painted`, as app.ts reads them off the loaded views,
  * which load `posesOf`), or a stage that knows none (`painted` absent: the stage before art top-up 4).
  */
-function stage(cast: readonly Cast[], o: { readonly painted: boolean; readonly how?: HowDone; readonly hits?: number; readonly guards?: boolean; readonly level?: "light" | "lively"; readonly reduced?: boolean; readonly views?: ReadonlyMap<Who, ActorView> }): Director {
+function stage(cast: readonly Cast[], o: { readonly painted: boolean; readonly how?: HowDone; readonly hits?: number; readonly guards?: boolean; readonly level?: "light" | "lively"; readonly reduced?: boolean; readonly views?: ReadonlyMap<Who, ActorView>; readonly joints?: readonly string[] }): Director {
   let d: Director | null = null;
   const env: DirectorEnv = {
     playPose: () => "book",
@@ -117,6 +117,7 @@ function stage(cast: readonly Cast[], o: { readonly painted: boolean; readonly h
     ...(o.views !== undefined ? { head: (who: Who, pose: string) => o.views?.get(who)?.headIn(d!.rigs.get(who)!, pose) ?? null } : {}),
     ...(o.painted
       ? {
+          ...(o.joints !== undefined ? { jointed: (_: Who, pose: string) => o.joints!.includes(pose) } : {}),
           painted: (who: Who, pose: string) => {
             const r = d?.rigs.get(who);
             return r !== undefined && posesOf(r.id, r.role).includes(pose);
@@ -430,6 +431,24 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
     expect(look(d, 1, t + BOSS_LANDS_MS - 200)).toMatchObject({ pose: "defeat", from: { fall: true } });
     expect(look(d, 1, t + 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
     expect(rig(d, 1).value.at(t + 3000)).toBeLessThan(0.5);
+  });
+
+  // Regression (a film of a whole run, 2026-12-24): the biggest fall of an act was half a second of standing still and one cut.
+  it("has a boss with a body of his own reel back and go down on his legs, and lie in his painting as the thud sounds", async () => {
+    await art();
+    const poses = (d: Director, t: number, till: number): string[] => [...new Set(Array.from({ length: Math.ceil(till / 20) }, (_, i) => look(d, 1, t + i * 20).pose))];
+    const boss = stage([{ uid: 1, id: "hale", role: "boss" }], { painted: true, joints: ["reels", "goes"] });
+    const x = look(boss, 1, 0).x;
+    const t = kill(boss, 1);
+    expect(poses(boss, t, BOSS_LANDS_MS + 200)).toEqual(["reels", "goes", "defeat"]);
+    expect(look(boss, 1, t + BOSS_LANDS_MS - 1).pose).toBe("goes");
+    expect(look(boss, 1, t + BOSS_LANDS_MS + 1)).toMatchObject({ pose: "defeat", from: null, ink: false, drain: 0 });
+    expect(look(boss, 1, t + BOSS_LANDS_MS).x, "he gave ground").toBeGreaterThan(x + 20);
+    // One of a room goes down at once, and goes with the light, in his own colours.
+    const one = stage([{ uid: 1, id: "big_sal", role: "elite" }, { uid: 2, id: "goon" }], { painted: true, joints: ["reels", "goes"] });
+    const at = kill(one, 1);
+    expect(poses(one, at, 600)).toEqual(["goes", "defeat"]);
+    for (let ms = 0; ms < 1000; ms += 50) expect(look(one, 1, at + ms)).toMatchObject({ ink: false, drain: 0 });
   });
 });
 

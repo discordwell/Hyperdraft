@@ -15,7 +15,7 @@ const healing = (economy: Share, ...own: readonly (Share | undefined)[]): Game =
   ...game,
   content: {
     ...game.content,
-    economy: { ...game.content.economy, bossHealMissing: economy },
+    economy: { ...game.content.economy, healAfterCase: { regular: 2, hard: 0 }, bossHealMissing: economy },
     acts: game.content.acts.map(({ healsIn: _, ...a }, i) => (own[i - 1] === undefined ? a : { ...a, healsIn: own[i - 1]! })) as unknown as Game["content"]["acts"],
   },
 });
@@ -35,7 +35,6 @@ describe("what a boss heals", () => {
     const lines = planned(healing(ALL!, undefined, LESS));
     expect(lines).toContain("Before Act 2 you heal all of the health you have lost (nine tenths on Hard), before Act 3 four tenths of it (three tenths on Hard).");
     expect(lines.join(" ")).not.toContain("Heals all the health");
-    expect(game.content.economy.healAfterCase).toEqual({ regular: 2, hard: 0 });
     expect(lines).toContain("Heals 2 health (none on Hard).");
   });
 

@@ -38,6 +38,8 @@ import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
 import { PLATE, SET, countryOf, heroArt } from "../shape.tsx";
+import { play, rest } from "../spot-play.ts";
+import { HIS } from "../stands.ts";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { blankCanvas } from "./canvas.ts";
@@ -110,6 +112,31 @@ describe("the kept look, vigil", () => {
   // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
   it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
     for (const id of ["prizefighter", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
+  });
+
+  // A stranger's report (2026-12-24): he stood bent and harmless under a 56, and with both fists up under a small number.
+  it("draws the Prizefighter as his next blow is, higher with every third of it and in one painting, however hurt he is", () => {
+    const stands = (blow: number, hurt: number): readonly [high: number, paintings: number] => {
+      play(HIS.blow, blow);
+      play(HIS.hurt, hurt);
+      const { root, animate } = makeCast("enemy/prizefighter");
+      animate(0, 0, 0);
+      root.updateMatrixWorld(true);
+      const box = new T.Box3(), seen = new Set<string>();
+      root.traverseVisible((o) => {
+        if (!(o instanceof T.Mesh)) return;
+        seen.add(o.name);
+        box.expandByObject(o, true);
+      });
+      return [box.max.y, seen.size];
+    };
+    for (const hurt of [0, 0.9]) {
+      const [loose, guard, raised] = [stands(0.1, hurt), stands(0.45, hurt), stands(0.8, hurt)];
+      expect([loose[1], guard[1], raised[1]]).toEqual([1, 1, 1]);
+      expect(guard[0]).toBeGreaterThan(loose[0] + 0.05);
+      expect(raised[0]).toBeGreaterThan(guard[0] + 0.05);
+    }
+    rest();
   });
 
   it("has two settings, the asked step and one step beyond (L138), each a plug for the shell's stage", () => {

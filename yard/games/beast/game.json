@@ -1,6 +1,7 @@
 {
   "id": "beast",
   "title": "Everybody Back In",
+  "icon": { "picture": "yard/games/beast/cover.webp", "crop": [690, 225, 220] },
   "cover": "yard/games/beast/cover.webp",
   "hook": "You’re SCP-9538, the Beast of YouTube. A mass containment breach just ruined day 99 of “100 Days Inside a Top-Secret Facility.”",
   "pack": {

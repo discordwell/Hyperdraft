@@ -25,6 +25,7 @@ import { SHEET } from "./sheet.ts";
 import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
 import { THEIRS } from "./skin/palette.ts";
+import { unit, unitOf } from "./unit.ts";
 
 export { PALETTE };
 
@@ -76,7 +77,15 @@ export const vigil: Skin = {
   // The kinds of trick a card lays on the line, by their signs, and the points it adds.
   card: { pinned: (pinned, h) => <CardSigns pinned={pinned} h={h} /> },
   // The owner's sheet, 2026-12-24: "It never lies on what it explains. No line about right-click."
-  tips: { sayHold: false, cardWord: "beside" },
+  // "All explanations: the paper slip", 268 wide, never over what it explains (sheet.ts, `SLIP`).
+  tips: {
+    sayHold: false,
+    cardWord: "beside",
+    slip: (page, picture) => {
+      const k = Math.max(unitOf(page), page.form === "phone" ? 14 / 15 : 14 / 18), paper = picture("thing/paper");
+      return { wide: Math.round(268 * k), ...(page.form === "phone" ? { card: Math.round(390 * k) } : {}), style: { ...unit(k), ["--paper-of" as string]: paper === null ? "none" : `url("${paper}")` } };
+    },
+  },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.

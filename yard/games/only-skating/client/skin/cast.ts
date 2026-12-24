@@ -285,7 +285,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const heel = knight ? 25 : levy ? 15.5 : 11;
     const rock = -h*(levy ? .97 : knight ? .46 : scuff ? 0 : .61);
     base.rotation.set(0,trick ? trick.turn : move === 'spin' ? Math.PI*4*t : 0,rock);
-    base.position.x = heel*base.scale.x*(1-Math.cos(rock));
+    base.position.x = heel*base.scale.x*(1-Math.cos(rock)); base.position.z = 0;
     base.position.y = -.5-heel*base.scale.x*Math.sin(rock);
     if (trick) {
       // Head over heels goes about her middle.
@@ -293,6 +293,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       base.rotation.set(0,trick.turn,tip,'ZYX');
       base.position.x = base.scale.x*(trick.at[0]+mid*Math.sin(tip));
       base.position.y = -.5+base.scale.y*(trick.at[1]+mid*(1-Math.cos(tip)));
+      base.position.z = base.scale.x*(trick.near ?? 0);
     }
     const idle = Math.sin(t*2.38), fall = move === 'defeat';
     const drop = fall && !scuff && !old;

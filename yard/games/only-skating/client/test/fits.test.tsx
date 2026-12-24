@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Row } from "../does.tsx";
 import { rowsApart } from "../does.tsx";
-import { landLook, landWide } from "../land.tsx";
+import { landLook, landOut, landRoom, landWide, nearest } from "../land.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
 import type { FightPlace } from "../shape.tsx";
@@ -38,19 +38,34 @@ describe("what stands over their heads", () => {
     expect(rowsApart([row(1, 100, 100), row(2, 180, 100, 160)], 400, 4)).toEqual(new Map([[1, 100], [2, 180]]));
     expect(rowsApart([{ ...row(1, 100, 100), from: 90 }, row(2, 180, 100)], 400, 4)).toEqual(new Map([[1, 140], [2, 244]]));
   });
+  // Regression (2026-12-24, the Last Park on a phone): what Velvet would lend stood past the page's right end, since she stands by it.
+  it("ends on the page, whoever it is over", () => {
+    expect(rowsApart([row(1, 380, 100)], 400, 4)).toEqual(new Map([[1, 350]]));
+  });
 });
 
 // Regression (2026-12-23): the sign stood at a foe's feet and hid him from the knee down, so that nobody was seen to walk or strike.
 describe("LAND's strip", () => {
   it("stands on the stone under a foe's health, clear of his boots, with its price inside his own column", () => {
-    for (const { l, phone, at } of pages([1, 3, 5])) {
+    for (const { l, phone, box, at } of pages([1, 3, 5])) {
       const top = phone ? landTop(l) : Math.round(LINES.land * l.u);
-      // `parts`: something of the price stands beside it, as the blow that comes back or the place's coin (land.tsx).
-      for (const parts of [false, true]) for (const f of l.foes) {
-        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts);
+      // `parts`: how many things stand beside the price, as the blow that comes back or the place's coin (land.tsx). With them it may go out over his column, and over nobody's strip and no joint.
+      for (const parts of [0, 1, 2, 3]) for (const [i, f] of l.foes.entries()) {
+        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, landRoom(l, box.size.w - (phone ? 0 : tailW(box)))), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
         expect(top, `${at}: his number and his bar`).toBeGreaterThanOrEqual(f.plate.y + f.plate.h);
-        expect(landWide(look) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        expect(landWide({ ...look, parts: 0 }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        if (wide > f.plate.w) {
+          expect(x + wide / 2, `${at}: past the way on`).toBeLessThanOrEqual(box.size.w - (phone ? 0 : tailW(box)));
+          for (const j of l.kerb.joints) expect(Math.abs(j - x), `${at}: foe ${i} over a joint`).toBeGreaterThanOrEqual(wide / 2);
+        }
       }
+    }
+  });
+  // Regression (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3.
+  it("ends with its price before the next one's begins, up to four of them", () => {
+    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const parts of [0, 1, 2, 3]) {
+      const near = nearest(l.foes) / l.u, look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, near, landRoom(l, box.size.w - (phone ? 0 : tailW(box))));
+      expect(landWide(look) + landOut(look), `${at}: ${JSON.stringify(look)}`).toBeLessThanOrEqual(near);
     }
   });
 });
@@ -64,7 +79,7 @@ describe("the word LAND", () => {
       for (const place of Object.keys(SET) as FightPlace[])
         for (const n of [1, 2, 3, 4]) {
           const l = (phone ? phoneLayoutOf : layoutOf)(fits.box, Array.from({ length: n }, (_, i) => ({ uid: i + 1, enemy: "trooper" })), place);
-          for (const parts of [false, true]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
+          for (const parts of [0, 1, 2, 3]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
         }
     }
   });

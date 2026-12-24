@@ -36,8 +36,8 @@ const TAKES = { lies: [1.15, 0.05], stands: [0.55, 0.55] } as const;
 const OVER_HER = 0.3;
 /** So much is left free beside him, a share of his height. */
 const BY_HIM = 0.06;
-/** With so much of the page between them he stayed where he stood. */
-const APART = 0.2;
+/** With so much between them, in his own heights, he stayed across the place from her: on a phone everybody is smaller and the page is not. */
+const APART = 1;
 /** She lies so far from the side of one who has no legs, a share of her height. */
 const OFF_HIM = 0.08;
 
@@ -63,7 +63,7 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood">, ending: Endin
   // Where the last blow threw her: how far, the stage says.
   const fell: Standing = { feet: { x: hero.feet.x + (seen?.her.thrown ?? 0) * hero.height, y: hero.feet.y }, height: hero.height };
   const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...cameTo(at, fell, enemy, seen) };
-  const beside = him !== null && him.feet.x - fell.feet.x > W * APART;
+  const beside = him !== null && him.feet.x - fell.feet.x > him.height * APART;
   const her: Standing = beside ? { ...fell, feet: { x: him.feet.x - (hasLegs(him.enemy) ? OVER_HER * him.height : reachOf(him.enemy).left * him.height + OFF_HIM * fell.height), y: him.feet.y } } : fell;
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = her.feet.x - back * her.height;
   const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Piece, coat, gloss, sides } from './kit.ts';
 import { ARCH, HAND, type Fire457, fireNow } from './fire-now.ts';
-import type { Giant } from './scp_2317.ts';
+import { GONE, type Giant } from './scp_2317.ts';
 import { FURNACE_COMES, FURNACE_OPENS } from '../unlocks.ts';
 
 // SCP-457 in the Doorman's furnace (2026-12-24, after the painter's six pictures of him): a man for whom down is up. His
@@ -145,15 +145,15 @@ const FULL: Way = {
   tie: [[2, 175, 16], [13, 179, 21], [26, 192, 20], [31, 219, 12]], blade: 4.6,
   tints: { low: tint(0xb81a20), high: tint(0xfa8f22), cuff: tint(0xb0171f), edge: tint(0xffb02e), root: tint(0xc0201f), middle: tint(0xf9801c), end: tint(0xffdf4a), hairRoot: tint(0xffb52e), hairEnd: tint(0xfff08a), tie: tint(0xb01232), trousers: TROUSERS }, glow: .3,
 };
-/** Gone out: on the floor, his arms round his knees, all that flew hanging down again. */
+/** Gone out: on the floor, his arms round his knees, all that flew hanging down again. He is what the player has just done, so he is seen at once in the dark of it (asked for so, 2026-12-24): large, his coat and his hair light, its edge yellow. */
 const OUT: Way = {
-  x: 4, hem: [16, 12, -4], collar: [2, 68, 2], coat: [25, 20, 16.5, 16, 14, 6.4], deep: .8,
+  x: 4, hem: [17, 12, -16], collar: [2, 68, 2], coat: [25, 20, 16.5, 16, 14.5, 7.6], deep: .8,
   head: [-3, 88, 6], skull: [10.4, 17], hair: .12, smiles: -.5, hollow: 0,
   hips: [6, 17], knees: [[-25, 52, 18], [-9, 55, 14]], feet: [[-30, 13, 22], [-12, 12, 20]], legs: [7.8, 5], shoes: 1,
-  holds: [[-11, 59, 8], [-29, 41, 22]], rests: [[16, 59, 6], [17, 38, 24], [-10, 35, 36]], sleeve: [7.4, 6.4, 5.6], hand: .9, reach: 30,
-  tails: [[[4, 40, -10], [6, 28, -10], [8, 18, -10], [9, 9, -8]], [[8, 40, -10], [16, 26, -8], [22, 16, -4], [26, 8, 0]], [[12, 40, -10], [28, 26, -8], [38, 16, -4], [46, 7, 0]], [[14, 40, -10], [34, 26, -12], [48, 16, -10], [58, 7, -8]]], broad: [11, 10],
-  tie: [[1, 64, 15], [0, 56, 18], [-1, 47, 20], [-1, 36, 20]], blade: 3.2,
-  tints: { low: tint(0x6c6b71), high: tint(0x88868c), cuff: tint(0x716f76), edge: tint(0xd9a32c), root: tint(0x79777d), middle: tint(0x716f76), end: tint(0x65636a), hairRoot: tint(0xe5a52e), hairEnd: tint(0xf5c84e), tie: tint(0x9a1a30), trousers: TROUSERS }, glow: .02,
+  holds: [[-14, 56, -5], [-41, 40, 4]], rests: [[20, 56, -3], [23, 37, 20], [-9, 34, 36]], sleeve: [7.4, 6.4, 5.6], hand: .9, reach: 30,
+  tails: [[[4, 40, -10], [6, 28, -10], [8, 20, -10], [9, 15, -8]], [[8, 40, -10], [16, 26, -8], [21, 18, -4], [25, 15, 0]], [[12, 40, -10], [26, 27, -8], [34, 19, -4], [41, 15, 0]], [[14, 40, -10], [31, 27, -12], [43, 19, -10], [51, 15, -8]]], broad: [11, 10],
+  tie: [[1, 64, 15], [1, 54, 19], [3, 36, 20], [4, 18, 19]], blade: 3.6,
+  tints: { low: tint(0x7b7880), high: tint(0x9a979e), cuff: tint(0x8b888f), edge: tint(0xffc531), root: tint(0x85828a), middle: tint(0x7d7a82), end: tint(0x747179), hairRoot: tint(0xffbb34), hairEnd: tint(0xffdc62), tie: tint(0xc0203a), trousers: tint(0x45434c) }, glow: .24,
 };
 /** How big he is once he has burned anything at all. */
 const FIRST = .42;
@@ -163,7 +163,7 @@ const wayOf = (big: number): Way => (big < FIRST ? mix<Way & Mixed>(THIN as Way 
 /** The tips of his fingers, and where they lay hold of the arch as he leans out. */
 const TIPS: V3 = [(HAND.x - .5) * ARCH.w, (1 - HAND.y) * ARCH.h, -20], EDGE: V3 = [89, 152, 34];
 /** How deep in the arch he stands, how far he comes out of it to strike, and how far he leans. */
-const STANDS_AT = -34, COMES = 74, LEANS = .46;
+const STANDS_AT = -34, COMES = 120, LEANS = .46;
 
 type Arch = readonly [half: number, high: number, shoulder: number];
 const MOUTH: Arch = [87, 268, 184];
@@ -214,7 +214,7 @@ function pool(): THREE.BufferGeometry {
 }
 
 /** When it comes up and its door swings open, how long the door takes to fall shut, how long he sits before it does, how long he takes to swell, and his blow, in seconds. */
-const inSeconds = (x: { readonly after: number; readonly ms: number }) => ({ after: x.after / 1000, takes: x.ms / 1000 }), RISES = inSeconds(FURNACE_COMES), OPENS = inSeconds(FURNACE_OPENS), SHUTS = { after: .85, takes: .42 } as const, SWELLS = .6, STRIKES = 1.0;
+const inSeconds = (x: { readonly after: number; readonly ms: number }) => ({ after: x.after / 1000, takes: x.ms / 1000 }), RISES = inSeconds(FURNACE_COMES), OPENS = inSeconds(FURNACE_OPENS), SHUTS = { after: 1.5, takes: .42 } as const, SWELLS = .6, STRIKES = 1.0;
 
 /** He and his furnace, as `now` says he is there. */
 export function makeFire(key: string, now: () => Fire457 | null = fireNow): Giant {
@@ -273,8 +273,8 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     face.ball(skin, s * 9.6, -1, -.5, 1.7, 3, 2);
     cheeks.ball(hollow, s * 6.6, -4.4, 5.3, 2.5, 3.4, 1.6, s * .3);
     eyes.ball(ink, s * 4.1, 0, 8.35, 1.9, 2, .9);
-    face.cord(ink, .75, [s * 6.6, 5.2, 7.1], [s * 4.4, 4.8, 8.7], [s * 1.9, 4, 9.1]);
   }
+  const brows = sides.map((s) => { const p = piece(head); p.cord(ink, .75, [s * 2.2, .4, -1.6], [0, 0, 0], [s * -2.5, -.8, .4]); p.position.set(s * 4.4, 4.8, 8.7); return p; });
   eyes.position.y = 2.3;
   sweat.ball(coat(0xe8f6ff, .1, .3), 7.4, 0, 6.2, 1.3, 2.1, 1);
   const mouth = soft(head, material, 10, 6), cap = soft(head, material, 10, 24), locks = LOCKS.map((at) => ({ at, it: soft(head, material, 11, 9) }));
@@ -295,10 +295,9 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
 
   const seen = motionOf();
   const animate = (time: number): void | readonly [number, number] => {
-    // The stage keeps who leaves it a moment longer: with the fight over it is nowhere.
     const is = now();
     all.visible = is !== null;
-    if (is === null) return;
+    if (is === null) return GONE;
     const { big, out, leans, comes, opens, glows } = seen(time, is);
     all.visible = comes > 0;
     all.scale.y = all.scale.x * max(.01, comes);
@@ -317,6 +316,8 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     man.position.z = STANDS_AT + COMES * leans;
     body.position.set(foot[0], foot[1], 0);
     body.rotation.z = turn;
+    const large = 1 + .38 * out;
+    body.scale.setScalar(large);
     const inBody = (p: V3): V3 => { const [dx, dy] = [p[0] - foot[0], p[1] - foot[1]]; return [dx * cos(-turn) - dy * sin(-turn), dx * sin(-turn) + dy * cos(-turn), p[2] - man.position.z]; };
     const here = (p: V3): V3 => [p[0] + x - foot[0], p[1] - foot[1], p[2]];
     const breath = sin(time * 1.7) * .5 * flies, { tints, glow } = it;
@@ -327,12 +328,15 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     const at = here(it.head), [wide, high] = it.skull, throat: V3 = [(top[0] + at[0]) / 2, at[1] - high * .72, (top[2] + at[2]) / 2];
     neck.set({ at: [[top[0], top[1] - 6, top[2]], throat, [at[0], at[1] - high * .5, at[2]]], wide: [it.coat[5]! * .66, it.coat[5]! * .62, it.coat[5]! * .66], tint: [SKIN], glow: .3 });
     const c = it.coat[5]!;
-    collar.set({ at: [[top[0], top[1] - c * .8, top[2] + c * .3], [top[0], top[1] + c * .2, top[2] - c * .1], [top[0], top[1] + c * 1.1, top[2] - c * .7]], wide: [c * 1.35, c * 1.2, c * 1.45], deep: [c * 1.1, c, c * 1.15], tint: [tints.high, tints.high, tints.edge], glow });
+    collar.set({ at: [[top[0], top[1] - c * .8, top[2] + c * .3], [top[0], top[1] + c * .2, top[2] - c * .1], [top[0], top[1] + c * 1.1, top[2] - c * .7]], wide: [c * 1.35, c * 1.2, c * 1.45], deep: [c * 1.1, c, c * 1.15], tint: [tints.high, tints.high, mix(tints.edge, tints.high, out)], glow });
     for (const [k, s] of sides.entries()) {
       // Its edge is piped, down the front and along the hem.
       const leaf = [[.5, .95, .42], [.62, .83, .68], [.3, .68, .42], [.03, .5, .1]] as const, edge = leaf.map(([a, up, w]): readonly [number, number] => [a + w * c / (torso.front(1, up)[0] - torso.front(0, up)[0]), up]);
       lapels[k]!.set({ at: leaf.map(([a, up]) => torso.front(s * a, up, 1.4)), wide: leaf.map(([, , w]) => c * w), deep: [1.2, 1.4, 1.4, 1], tint: [tints.high, tints.high, mix(tints.low, tints.high, .7)], glow: glow + .05 });
-      pipes[k]!.set({ at: [...edge.map(([a, up]) => [s * a, up]), [.05, .34], [.04 + s * .05, .2], [s * .34, .07], [s * .7, .02]].map(([a, b]) => torso.front(max(-.97, min(.97, a!)), b!, 1.6)), wide: [c * .1 + .25], tint: [tints.edge], glow: glow + .1 });
+      const flown = [...edge.map(([a, up]) => [s * a, up]), [.05, .34], [.04 + s * .05, .2], [s * .34, .07], [s * .7, .02]].map(([a, b]) => torso.front(max(-.97, min(.97, a!)), b!, 1.6));
+      // Hanging down again, it goes round his collar, down the lapel and along the open coat to the floor.
+      const hung = (): readonly V3[] => [[top[0] + s * c * .95, top[1] + c * 1.2, top[2] - c * 1.4], [top[0] + s * c * 1.45, top[1] + c * .95, top[2] - c * .3], [top[0] + s * c * 1.3, top[1] + c * .1, top[2] + c * .8], torso.front(s * .62, .8, 3), torso.front(.12 + s * .3, .62, 2.4), torso.front(.16 + s * .34, .4, 2.4), torso.front(.16 + s * .42, .2, 2.2), torso.front(.1 + s * .7, .03, 2)];
+      pipes[k]!.set({ at: out > 0 ? mix(flown as unknown as Mixed, hung() as unknown as Mixed, out) as unknown as readonly V3[] : flown, wide: [c * .1 + .25 + .7 * out], tint: [tints.edge], glow: glow + .1 + .25 * out });
     }
     for (const [k, p] of buttons.entries()) { p.position.set(...torso.front(.05 + .3 * c / it.coat[3]!, .42 - .13 * k, .4)); p.scale.setScalar(.5 + .085 * c); }
     knot.set({ at: [[top[0], top[1] - c * .1, top[2] + c * 1.0], [top[0], top[1] - c * .55, top[2] + c * 1.25], [top[0], top[1] - c * 1.9, top[2] + c * 1.25]], wide: [c * .42, c * .36, c * .26], tint: [tints.tie], glow: .06 });
@@ -371,33 +375,33 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     up.visible = out < .5 && leans < .3; flat.visible = out < .5 && !up.visible; other.visible = out >= .5;
     up.position.set(w1[0] - 1.5, w1[1] + 18.5 * big1, w1[2] + 1); up.scale.setScalar(big1); 
     flat.position.set(w1[0], w1[1], w1[2]); flat.scale.setScalar(big1); flat.rotation.z = -turn;
-    other.position.set(w1[0] - 1, w1[1] - 1, w1[2] + 3); other.scale.setScalar(it.hand);
+    other.position.set(w1[0] - 1, w1[1] - 1, w1[2] + 3); other.scale.setScalar(it.hand); other.rotation.z = 1.35;
     grip.visible = leans > .3; rest.visible = !grip.visible;
     grip.position.set(w2[0] + 6 * cos(turn), w2[1] - 6 * sin(turn), w2[2] + 2); grip.scale.setScalar(it.hand); grip.rotation.z = -turn;
-    rest.position.set(w2[0] - 4.5 * it.hand, w2[1] - 5.5 * it.hand * flies, w2[2] - 3 * flies + 3 * out); rest.scale.setScalar(it.hand);
+    rest.position.set(w2[0] - 4.5 * it.hand, w2[1] - 5.5 * it.hand * flies, w2[2] - 3 * flies + 3 * out); rest.scale.setScalar(it.hand); rest.rotation.z = -1.35 * out;
 
     // His head, turned to him, and what burns on it.
     head.position.set(at[0] - .6 * leans, at[1] + .5 * breath, at[2]);
     head.scale.set(wide / 10, high / 16, wide / 10);
     head.rotation.set(.22 * out, -.34 + .1 * sin(time * .6) * flies, -turn * .5 + .03 * sin(time * 1.1) * flies + .1 * out);
     eyes.scale.y = max(.12, (1 - max(0, sin(time * .9 + 1)) ** 220) * (1 - .35 * out));
+    for (const [k, s] of sides.entries()) brows[k]!.rotation.z = -.24 * s * out;
     cheeks.visible = it.hollow > .3;
     sweat.visible = out > .9;
     sweat.position.y = 5 - 3 * ((time * .35) % 1);
     const m = it.smiles;
     mouth.set({ at: [[-3.7, -8.2 + 1.3 * max(0, m) - .5 * max(0, -m), 7.5], [-1.6, -8.5 - .55 * m, 8.35], [1.6, -8.5 - .55 * m, 8.35], [3.7, -8.2 + 1.3 * max(0, m) - .5 * max(0, -m), 7.5]], wide: [.62], tint: [INK], glow: 0 });
-    cap.set({ at: [[.8, 3.6, -4.2], [.7, 9.5, -2.4], [.5, 17, .2]], wide: [10.2, 10.3, 7.4], deep: [6.2, 8.8, 7.2], tint: [tints.hairRoot], glow: glow + .06 });
+    cap.set({ at: [[.8, 3.6 - 5 * out, -4.2], [.7, 9.5, -2.4], [.5, 17, .2 + 1.4 * out]], wide: [10.2, 10.3 + .5 * out, 7.4 + 1.2 * out], deep: [6.2, 8.8 + 1.6 * out, 7.2 + 1.4 * out], tint: [tints.hairRoot], glow: glow + .06 });
     for (const [k, { at: [lx, ly, lz, long, side], it: lock }] of locks.entries()) {
+      lock.mesh.visible = out < .8;
       const l = 20 * long * it.hair, a = side + .1 * flies * sin(time * 3.4 + k * 1.7), b = side * 1.6 - .16 * flies * sin(time * 3.4 + k * 1.7 - 1), r = 3.1 + .5 * it.hair;
       lock.set({ at: [[lx, ly, lz], [lx + sin(a) * l * .4, ly + cos(a) * l * .4, lz], [lx + sin(a) * l * .55 + sin(b) * l * .25, ly + cos(a) * l * .55 + cos(b) * l * .25, lz], [lx + sin(a) * l * .5 + sin(b * .3) * l * .5, ly + l, lz]], wide: [r * 1.2, r * 1.06, r * .62, r * .16], tint: [tints.hairRoot, mix(tints.hairRoot, tints.hairEnd, .6), tints.hairEnd], glow: glow * 1.5 + .06 });
     }
     smoke.mesh.visible = out > .6;
     if (smoke.mesh.visible) {
-      const k = step(.6, 1, out), from: V3 = [it.head[0] + x + 2, it.head[1] + 20, 4];
+      const k = step(.6, 1, out), from: V3 = [foot[0] + (it.head[0] + x + 2 - foot[0]) * large, foot[1] + (it.head[1] + 20 - foot[1]) * large, 4];
       smoke.set({ at: Array.from({ length: 9 }, (_, i): V3 => [from[0] + 5 * sin(i * 1.25 - time * 1.6) * min(1, i / 3), from[1] + i * 9.5 * k, from[2]]), wide: [1, 1.5, 1.6, 1.3, .2], tint: [tint(0xd9dee6)], glow: .3 });
     }
-    // Out over the stage, and so drawn over the cage (front.ts).
-    if (leans > .02) return [-.62, 0];
   };
   animate(0);
   return { root, animate };

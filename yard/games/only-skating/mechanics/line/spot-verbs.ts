@@ -72,6 +72,8 @@ export type SpotRow = {
   readonly more?: Says;
   /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
   readonly comes?: string;
+  /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: a debt's Bailiff), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */
+  readonly passes?: string;
   readonly name: string;
   readonly thing: string;
   /**
@@ -338,6 +340,9 @@ export function theirs(es: EncSim): number[] {
   const debts = new Set(bailiffsStanding(es).map((b) => b.uid));
   return es.enc.enemies.filter((e) => e.hp > 0 && !debts.has(e.uid as number)).map((e) => e.uid as number);
 }
+
+/** What stands on one the place's rule passes over: the page has him stand clear of the others for it, with the place's thing struck out over him (client/table.tsx). */
+export const NO_PART = "no_part";
 
 /** Those of them left standing by an end of the turn, left to right. */
 export const leftUp = (es: EncSim, end: SpotEnd): number[] => theirs(es).filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid) || end.landing.up.includes(uid));

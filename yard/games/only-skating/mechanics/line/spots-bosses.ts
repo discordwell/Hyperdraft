@@ -151,6 +151,8 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
  * that half the strong decks rode on until one landing had him down, and his blow had never grown (docs/yard/only-skating/bosses.md).
  */
 export const PUNCH = { whole: [4, 8], each: [80, 70] } as const;
+/** His rule as it stands on him, by its trait's name. */
+export const HITS_BACK = "hits_back";
 const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
   const uid = kindOf(es, "prizefighter")[0];
   return uid === undefined ? null : enemyByUid(es, uid as EnemyUid);
@@ -161,8 +163,11 @@ const lost = (he: EnemyInFight): number => he.maxHp - he.hp;
 const takes = (he: EnemyInFight, landing: Landing): number => (landing.fells.includes(he.uid) ? he.hp : Math.max(0, (landing.hurts[he.uid] ?? 0) - he.block));
 /** What waits for him in her line. */
 const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length === 0 ? 0 : takes(he, landingOf(es, s, he.uid)));
-/** His blow as things stand, or once `landing` is over and nothing waits. */
-const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor((lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing))) / PUNCH.each[+isHard(at.es)]!);
+/** The points his blow is made of as things stand, or once `landing` is over and nothing waits; and the blow. */
+const counted = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing));
+const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor(counted(at, he, landing) / PUNCH.each[+isHard(at.es)]!);
+/** The number over his head: his blow with whatever halves it. */
+const blow = (at: SpotAt, he: EnemyInFight): number => blowsOf(at.es, he)[0] ?? punch(at, he);
 
 // ---- the Two Brothers ----------------------------------------------------------------------------------------------------
 
@@ -374,7 +379,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "fists",
     sign: (h, at) => {
       const he = at === null ? null : fighterOf(at);
-      return figure(at === null || he === null ? PUNCH.whole[+h]! : (blowsOf(at.es, he)[0] ?? punch(at, he)));
+      return figure(at === null || he === null ? PUNCH.whole[+h]! : blow(at, he));
     },
     pays: [],
     place: true,
@@ -393,9 +398,20 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he.uid) : punch(at, he, end.landing);
       return n === undefined ? null : { n, later: true, says: `Then he hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
     },
+    // He stands as the number over his head is, from the least to the most it can be, and how hurt he is shows on him beside that.
     at: (at) => {
       const he = fighterOf(at);
-      return he === null ? 1 : lost(he) / he.maxHp;
+      return he === null ? 1 : Math.min(1, Math.max(0, (blow(at, he) - PUNCH.whole[+isHard(at.es)]!) / Math.floor(he.maxHp / PUNCH.each[+isHard(at.es)]!)));
+    },
+    things: (at) => {
+      const he = fighterOf(at);
+      return { hurt: he === null ? 1 : lost(he) / he.maxHp };
+    },
+    stands: (at, uid) => {
+      const he = fighterOf(at);
+      if (he === null || he.uid !== uid) return [];
+      const hard = +isHard(at.es), n = counted(at, he);
+      return [{ id: HITS_BACK, name: "He hits back", says: `${PUNCH.whole[hard]}, and 1 more for each ${PUNCH.each[hard]} you have landed on him or have waiting to land${n === 0 ? "" : `, ${n} so far`}.` }];
     },
   },
   // One of them is always up in the air and can't get down, and whoever is on the ground sees to her. The road to the dome
