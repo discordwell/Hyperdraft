@@ -27,7 +27,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { ActKind, FoeData } from "../mechanics/types.ts";
 import { PAGES } from "./pages.ts";
-import { runLines } from "./parts.ts";
+import { HOOKED, ONE_WAITS, bossNames, runLines } from "./parts.ts";
 import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 import type { TermId } from "./reads.ts";
 import { CLIMBS_AGAIN, T, actOn, cardsThat, fittingNumber, numberOn, reading } from "./reads.ts";
@@ -53,6 +53,8 @@ const fit = (k: FittingKey): string => FITTINGS[k].name;
 const foe = (k: FoeKey): string => FOES[k].name;
 /** A foe's name inside a sentence, where its article is no capital: "Beat the Hangman Express". */
 const inside = (name: string): string => name.replace(/^The /, "the ");
+/** "The Hangman Express", or with more: "The Hangman Express, the Night Mail or Old Joe". */
+const either = (names: readonly string[]): string => [names.slice(0, -1).map((x, i) => (i === 0 ? x : inside(x))).join(", "), names.length > 1 ? inside(names.at(-1)!) : names[0]!].filter((x) => x !== "").join(" or ");
 /** Names in a list that opens a sentence. */
 const listed = (xs: readonly string[]): string => {
   const said = xs.map((x, i) => (i === 0 ? x : inside(x)));
@@ -132,7 +134,7 @@ export const terms: GameTerms = {
       forms: ["carriages?"],
       short: "A place on your train for one card. The card you lay on it couples when you end your turn, and activates in every pass.",
       page: [
-        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}. Late in Act 1 ${inside(foe("hangman"))} takes your back one, and you have it again once that foe is beaten.`,
+        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}. ${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
         `${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
         "A carriage with a card on it is loaded, whether the card works or not. It costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
@@ -922,7 +924,7 @@ export const terms: GameTerms = {
       name: "a carriage short",
       kind: "term",
       forms: ["a carriage short", "back carriage taken"],
-      short: `Late in Act 1 ${inside(foe("hangman"))} takes your back carriage, with Buck in it. Beat that foe and the carriage comes back.`,
+      short: `${HOOKED} takes your back carriage, with Buck in it. Beat that foe and the carriage comes back.`,
       page: ["Until then your train is one carriage short in every fight."],
       rules: ["train.back-car"],
     }),
@@ -967,7 +969,8 @@ export const terms: GameTerms = {
       forms: ["[Bb]oss(?:es)?"],
       short: "The foe at the end of an act. Beat it, and the train rolls on to the next act.",
       page: [
-        `${foe("hangman")} waits at the end of Act 1, and ${inside(foe("company_town"))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
+        `${either(bossNames(1))} waits at the end of Act 1, and ${inside(either(bossNames(2)))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
+        ...ONE_WAITS,
         `A boss pays ${pays("boss")} money and offers you rare cards only. The last one pays nothing.`,
         `After it you heal ${mended(eco.bossHealMissing.regular)}.`,
       ],

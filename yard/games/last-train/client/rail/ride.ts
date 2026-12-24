@@ -8,6 +8,8 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
+import type { Ground } from "../../content/foes/rows.ts";
+import { standsOf } from "../../content/keys.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
 import type { Missile } from "./shots.ts";
@@ -41,7 +43,13 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  */
 export type Rig = "engine" | "town" | "model" | "horse";
 type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
-const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
+/** A boss with no row in foes.json yet, by what its own row says it goes on (content/foes/rows.ts `stands`). */
+const BY_GROUND: Readonly<Record<Ground, Foe>> = { rails: { gait: "wheels", rails: true }, road: { gait: "wheels" }, water: { gait: "wheels" }, sky: { gait: "air" } };
+const foeOf = (art: string): Foe | undefined => {
+  const kind = art.replace(/^enemy\//, "");
+  const on = standsOf(kind)?.on;
+  return ((FOES as Readonly<Record<string, unknown>>)[kind] as Foe | undefined) ?? (on === undefined ? undefined : BY_GROUND[on]);
+};
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
 export const throwsOf = (art: string): "hook" | Missile => foeOf(art)?.throws ?? "iron";
 /** Whether a foe's attack picture is of the blow as it lands, not of a blow held up. */

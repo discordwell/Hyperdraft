@@ -8,6 +8,7 @@ import type { Size } from "../../../packages/shell/src/game.ts";
 import type { lostLayout } from "./ends.ts";
 import { STOPS } from "./ends.ts";
 import { art } from "./art.tsx";
+import type { Bosses } from "./chart.tsx";
 import { foesOf, waitingAt } from "./chart.tsx";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -39,7 +40,7 @@ const NAMES: readonly string[] = game.content.acts.map((a) => a.name);
 const FELL = 1.4;
 
 /** `went`: the stops she took in each act, the last of them the one she fell at. */
-export function RunTicket(props: { readonly l: Lay; readonly went: readonly (readonly StopSeen[])[]; readonly says: string; readonly comes: (part: "ticket" | "rest") => CSSProperties }) {
+export function RunTicket(props: { readonly l: Lay; readonly went: readonly (readonly StopSeen[])[]; readonly bosses: Bosses; readonly says: string; readonly comes: (part: "ticket" | "rest") => CSSProperties }) {
   const { l, went } = props;
   const { col: C, lead, painted: PT, k, rest } = l;
   const { x, y, w: TW, h: TH } = l.ticket;
@@ -93,7 +94,7 @@ export function RunTicket(props: { readonly l: Lay; readonly went: readonly (rea
   /** The sign of a stop she took, `up` as large as the others. */
   const sign = (s: StopSeen, a: number, cx: number, foot: number, up: number): ReactNode =>
     s.kind === LAST_STOP ? (
-      <image href={art.picture(waitingAt(a).art) ?? ""} x={cx - 27 * k * up} y={PT + foot * k - 42 * k * up} width={54 * k * up} height={42 * k * up} preserveAspectRatio="xMidYMax meet" />
+      <image href={art.picture(waitingAt(a, props.bosses).art) ?? ""} x={cx - 27 * k * up} y={PT + foot * k - 42 * k * up} width={54 * k * up} height={42 * k * up} preserveAspectRatio="xMidYMax meet" />
     ) : (
       <g transform={`translate(${n1(cx)} ${n1(PT + foot * k)})`}>
         <StopSign kind={s.kind} foes={foesOf(s)} u={0.43 * k * up} />
