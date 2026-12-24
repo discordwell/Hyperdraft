@@ -30,8 +30,8 @@ export function ropesOff(s: LineState): SpotArrival {
   return { does: "rope", n: kind === null ? 0 : 1, ...(kind === null ? {} : { kind }), asks: "He ropes off the kind you land most of. Two kinds level: nothing.", says: kind === null ? "" : `Who steps in ropes you off: no ${KIND_WORD[kind].many} next turn.` };
 }
 
-/** What Block she has left over, onto himself. `left`: how much that is as she stands. */
-export const takesBlock = (left: number): SpotArrival => ({ does: "collect", n: left, asks: "He takes the Block you have left, and wears it.", says: left === 0 ? "" : `Who steps in takes the ${left} Block you have left, and wears it.` });
+/** What Block she has left over, onto himself. `left`: how much that is as she stands, or null where her turn goes on and nobody can say yet. */
+export const takesBlock = (left: number | null): SpotArrival => ({ does: "collect", n: left ?? 0, asks: "He takes the Block you have left, and wears it.", says: left === 0 ? "" : left === null ? "Who steps in takes the Block you have left as your turn ends, and wears it." : `Who steps in takes the ${left} Block you have left, and wears it.` });
 
 /** The trick with the most points of this landing, out of her piles until he falls. */
 export function hangsBest(es: EncSim, s: LineState): SpotArrival {
@@ -73,10 +73,13 @@ export function alikes(s: LineState): number {
   return kinds.filter((k, i) => i > 0 && k === kinds[i - 1]).length;
 }
 
+/** Whether it comes to anything: what Block she has left is only known once she has had what her landing gives her. */
+export const comesToMuch = (a: SpotArrival): boolean => a.n > 0 || a.does === "collect";
+
 /** One of them does it. */
 export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): void {
   const by = uid as EnemyUid;
-  if (a.n <= 0 || (enemyByUid(es, by)?.hp ?? 0) <= 0) return;
+  if (!comesToMuch(a) || (enemyByUid(es, by)?.hp ?? 0) <= 0) return;
   switch (a.does) {
     case "lift":
       return lineEnemyOp.apply(es, s, "lift", a.n, by);

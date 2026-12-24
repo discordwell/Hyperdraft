@@ -25,10 +25,10 @@ import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
 import { aim } from "../ui/aim.ts";
-import { useGlide } from "../ui/glide.ts";
+import { useGlide } from "../../../../shell/src/ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
-import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { LiveRegion } from "../../../../shell/src/ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
 import { Corner } from "../ui/Corner.tsx";
@@ -319,7 +319,7 @@ export function App() {
       {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
-      {snap.screen !== "encounter" && <Undo frame={f} />}
+      <Undo frame={f} />
       {snap.wayOpen && <WayBack frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}

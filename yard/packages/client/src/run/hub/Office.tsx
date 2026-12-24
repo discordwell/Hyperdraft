@@ -169,15 +169,19 @@ export function floorSeen(layout: OfficeLayout, pic: Rect, screenH: number): Off
   return { ...layout, props };
 }
 
+/** The wiki's page of what each thing in the office opens. */
+const HOT_PAGE: { readonly [K in CityThing]?: string } = { wall_map: "t:lead", door: "t:lead", case_file: "t:lead", calendar: "t:day", deck: "t:deck", notebook: "t:flag" };
+
 /**
  * A clickable thing in the office: its box, and its name on a small plaque under it that shows only under the pointer
  * or the keyboard's focus (first-run.new.md 18: "nothing carries a plaque: each thing names itself when the pointer
  * rests on it").
  */
 function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; /** What it is, for whoever holds it to ask; under a mouse its plaque names it. */ readonly says: string; readonly onClick: () => void; readonly lit?: boolean; /** It is the way out to the map. */ readonly out?: boolean; /** What it is the page's only way to, by its name. */ readonly control?: string | undefined; readonly children?: ReactNode }) {
-  const tip = useTip({ page: null, title: props.aria, line: props.says, only: null });
+  const page = HOT_PAGE[props.thing] ?? null;
+  const tip = useTip({ page, title: props.aria, line: props.says, only: null });
   return (
-    <button type="button" {...tip} className="hot" data-thing={props.thing} data-control={props.control} data-move-on={props.out === true ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-page={page ?? undefined} data-control={props.control} data-move-on={props.out === true ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
       {props.label !== null && <span className="hot-label">{props.label}</span>}
     </button>
@@ -186,7 +190,7 @@ function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly la
 
 /** The telephone while nobody rings: no press, but a finger held on it is told what it is for. */
 function Telephone(props: { readonly at: Rect }) {
-  const tip = useTip({ page: null, title: "Telephone", line: "It rings when somebody has a case for you.", only: null }, { focusable: false });
+  const tip = useTip({ page: "t:lead", title: "Telephone", line: "It rings when somebody has a case for you.", only: null }, { focusable: false });
   return <span {...tip} role="img" aria-label="Telephone" style={{ ...pos(props.at), position: "absolute" }} />;
 }
 
@@ -240,18 +244,18 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
   const r = pos(thingRect(props.pic, props.thing));
   const idle = props.off === "rest" && d.n === "+0";
   return open ? (
-    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-page={OFF_DUTY_PAGE[props.off]} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
       <span className="hot-label">
         {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
       </span>
     </button>
   ) : props.off === "study" ? (
     // Closed today, still looked in: Study's upgrades, none pressable (peek look, defect 11).
-    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} style={r} onClick={() => store.askDayOff(props.off)}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-page={OFF_DUTY_PAGE[props.off]} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} style={r} onClick={() => store.askDayOff(props.off)}>
       <Padlock />
     </button>
   ) : (
-    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
+    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-page={OFF_DUTY_PAGE[props.off]} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
       <Padlock />
     </span>
   );
@@ -388,7 +392,7 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   if (seen.length === 0) return null;
   return (
     <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
-      <Fact sym="again" tone="paper" size={20} tip={{ page: null, title: "Scenes", line: "Watch the scenes between the acts again." }} />
+      <Fact sym="again" tone="paper" size={20} tip={{ page: "t:act", title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
           <Art assetKey={c.panels[0]!.panel.replace(".", "/")} act={c.act} fit="cover" />
@@ -904,7 +908,7 @@ function PaperFoot() {
  * office; BUILD-WORDS W4). Its name is the words table's, "Ida's paper" (VOICE.md: never "carbon").
  */
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
-  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, through: true, extra: { key: "ida-paper", node: <PaperFoot /> } });
+  const tip = useTip({ page: null, title: "Ida's paper", line: "", width: OPEN_W + 24, through: true, extra: { key: "ida-paper", node: <PaperFoot /> } });
   const pad = useTapPad(true);
   return (
     <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))}>
@@ -939,7 +943,7 @@ function BlotterKit(props: { readonly kit: readonly KitPieceView[]; readonly pic
 /** Act 2 from day 7: a gray kid glove across Ida's paper, over its witness line; pointed at, it names itself alone. */
 function Glove(props: { readonly pic: Rect }) {
   const r = propRect(officeNow(), props.pic, "glove");
-  const tip = useTip({ title: "A gray glove", line: "" });
+  const tip = useTip({ page: null, title: "A gray glove", line: "" });
   const pad = useTapPad(true);
   if (r === null) return null;
   return (
@@ -965,6 +969,7 @@ function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; read
   // As wide as the paper opens, or for a tall thing (the handbill) as tall as a wide one would stand.
   const w = aspect >= 1 ? OPEN_W : Math.round(OPEN_W * 0.62 * aspect);
   const tip = useTip({
+    page: null,
     title: "",
     line: "",
     width: w + 24,

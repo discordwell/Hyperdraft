@@ -8,7 +8,7 @@
 // The fan-out is one action per card in hand (at most 10), never a subset, so
 // a search sees at most 10 children per decision.
 
-import type { CardUid, StepKey } from "../ids.ts";
+import type { CardUid, EnemyUid, StepKey } from "../ids.ts";
 import type { Action } from "../actions.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, ModuleWord } from "../state.ts";
@@ -71,17 +71,20 @@ export function handChoiceOptions(enc: EncounterState): Action[] {
 /**
  * Takes one card: on top of the draw pile, so the last one chosen is drawn
  * first (rule 89), Exhausted (rule 6), or handed to the module whose word
- * asked, with the step it was put `on`. The choice ends when no choices or no cards are left.
+ * asked, with the step it was put `on` or the enemy it was given `to`. The choice ends when no choices or no cards are left.
  */
-export function chooseCard(es: EncSim, uid: CardUid, on?: StepKey): void {
+export function chooseCard(es: EncSim, uid: CardUid, on?: StepKey, to?: EnemyUid): void {
   const enc = es.enc;
   const pending = enc.pending;
   if (pending === null || pending.choice.choice === "scryPlace") throw new Error("chooseCard: no hand choice is pending");
   if (!choosable(enc).includes(uid)) throw new Error(`chooseCard: card ${uid} is not one to choose`);
   const choice = pending.choice;
+  // What the module does with the card happens whole before the next is asked for, so nothing waits for an answer while it does.
+  enc.pending = null;
   if (choice.choice === "topdeck") toDrawTop(es, uid);
-  else if (choice.by !== undefined) mechTakeChosen(es, choice.by, uid, on);
+  else if (choice.by !== undefined) mechTakeChosen(es, choice.by, uid, on, to);
   else toExhausted(es, uid);
+  drive(es);
   const remaining = choice.remaining - 1;
   enc.pending = { choice: { ...choice, remaining }, stack: pending.stack };
   if (remaining > 0 && enc.outcome === null && choosable(enc).length > 0) return;
