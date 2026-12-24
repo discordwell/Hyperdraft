@@ -6,6 +6,7 @@ import type { CardUid, DrinkingView, EndTurnPlan, EnemyId, IfClearedView, Status
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim, stopsOf } from "./answer.ts";
+import type { ComingRewrite } from "./band.ts";
 import type { Held } from "./places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
@@ -143,6 +144,14 @@ export function putOn(session: Session | null, options: readonly PlayOption[]): 
   });
   const [one, ...rest] = each;
   return one !== undefined && rest.every((x) => x.size === one.size && [...one].every(([k, n]) => x.get(k) === n)) ? one : new Map();
+}
+
+/** The steps the one play held out asks something else of (Judge Birdsall): the pencil on them says so before it is played. */
+export function rewrittenBy(session: Session | null, options: readonly PlayOption[]): Map<StepKey, ComingRewrite> {
+  const only = options.length === 1 ? options[0]! : null;
+  const out = new Map<StepKey, ComingRewrite>();
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "rewritten") out.set(e.step, { n: null, later: false, stop: null, against: false, says: null });
+  return out;
 }
 
 /** What each man a card can be pinned on would then be worth to the case (Pin It on Him), with what is on him already. */
