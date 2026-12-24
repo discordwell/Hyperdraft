@@ -320,13 +320,13 @@ const TEMPER_FORECAST: ModuleExample = {
 };
 
 // course.stands and course.spike, promise 33. A3 r1 (B3, LN167 R2, 2026-12-12): Light the Room rings at every Work; it
-// grows by nothing, and lifts the cards to its right only by the lights lit, from the third (2026-12-22), so alone it lifts nothing.
+// grows by nothing, and lifts the cards to its right by the lights lit, from the third (2026-12-22), and the next card always (2026-12-24).
 // The A3 r1 fixer (2026-12-12; bold.spike-proved) made it no light; A4 r2 (2026-12-18, the owner's LN442) made it a light
 // again: it lights every foe from its Work on, stays lit beside the course, and counts as one of the lights lit.
 const LIGHT_ROOM: ModuleExample = {
   id: "light-room",
   // The integrator (2026-12-12; LN167 R2, P-lamplight's measure): Light the Room leaves its block after its Work.
-  title: "Light the Room keeps its block for the Work it is laid, then stands beside the blocks still lit and rings at every Work; it is a light, and alone, one light lit, it lifts nothing",
+  title: "Light the Room keeps its block for the Work it is laid, then stands beside the blocks still lit and rings at every Work; it is a light, and alone it lifts the next card only",
   teaches: [],
   setup: {
     ...base,
@@ -338,13 +338,14 @@ const LIGHT_ROOM: ModuleExample = {
   },
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
-    // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the third.
+    // The Pick to its right is the next card, so it fires a tier higher (2026-12-24). Light the Room is the one light lit, and it
+    // lifts all from the third.
     { act: { do: "endTurn", payload: "{Light}@0,{PickA}@2" } },
     {
       // A4 r2 (2026-12-18, LN442, LN444): it is a light, so the foe behind the front one is lit and its move shows, and
       // the lights lit are one.
       expect: [
-        { check: "enemyHp", enemy: "D1", is: 18 },
+        { check: "enemyHp", enemy: "D1", is: 15 },
         { check: "enemyHp", enemy: "D2", is: 23 },
         { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" },
         { check: "observed", id: "course", at: "blocks.0.free", is: true },
