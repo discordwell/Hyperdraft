@@ -426,9 +426,9 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
-/** On the run's last page, her way through it; between fights, her way through the act. */
+/** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : state.screen.screen === "board" ? { dug: dugHere(g, state.run) } : {};
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
 
 /** The foes that stand on a page, from the left. */
 const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);

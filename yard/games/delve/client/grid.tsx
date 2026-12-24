@@ -51,6 +51,12 @@ export function layerOf(m: Model): RunLayer<string> {
   return map === null ? { passed: [], open: [] } : { passed: [], open: [], map };
 }
 
+/** The ways on from where she stands, by their stops: what is lit on the map where no way is taken from it (map-over.tsx). */
+export function waysAhead(map: MapFacts): Readonly<Record<string, true>> {
+  const from = (id: string): boolean => (map.at === null ? !map.paths.some(([, to]) => to === id) : map.paths.some(([a, to]) => a === map.at && to === id));
+  return Object.fromEntries((map.next ?? map.stops.map((s) => s.id).filter(from)).map((id) => [id, true]));
+}
+
 /** The map's stops open now, each by the legal action that goes there (a `travel`). */
 export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<string, ActionKey>> {
   return Object.fromEntries(legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [[l.action.action.stop, l.key] as const] : [])));
@@ -170,7 +176,7 @@ export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under its sign; its sentence a tooltip, as the stop's own says it. */
-function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
+export function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
   const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false });
   return (
     <span

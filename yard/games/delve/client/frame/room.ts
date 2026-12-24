@@ -13,6 +13,12 @@ export const WALL = { desk: 48, phone: 20 } as const;
 /** The two stones at the top of that rock, each. On a phone what is pressed of the rock reaches as far left as they do (as asked, 2026-12-23). */
 export const STONE = { desk: { w: 48, h: 38 }, phone: { w: 44, h: 44 } } as const;
 
+/** The signs in the corner of every page of a run, one stone each, from the top down: "deck, map, wiki, menu" (as asked, 2026-12-24; the same in every game). */
+export const CORNER = ["deck", "map", "rules", "settings"] as const;
+export type Corner = (typeof CORNER)[number];
+/** How far down the page those stones reach. */
+export const cornerFoot = (form: Form): number => (form === "phone" ? 1 : 6) + CORNER.length * STONE[form].h;
+
 /** A phone's piles lie on the belt beside the pack (../phone/fight.tsx `phoneFightLayout`): how wide, and how far from the page's right edge. */
 export const PILES_ON_BELT = { w: 48, right: 74 } as const;
 /** How wide she and her plate are on a phone's page with things across it: the crusher's own width at the stall (../phone/pages.tsx `TAKE_OUT_W`). */
