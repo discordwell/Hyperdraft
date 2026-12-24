@@ -416,13 +416,13 @@ export function tellChips(tell: TellView, ctx: IntentContext): Chip[] {
 /**
  * The aim preview (ui-v2 D13; ui-v2-additions section 1; rules 180 to 182): what a blow that clears the room brings,
  * the tag at the end of the target's bar. The door with the faces of who comes in and how many, the door with its
- * loop for an elite's or boss's last wave coming back, or the case's folder for a case the blow closes (passed by
- * fighting, or cracked when its fall fills the last steps).
+ * loop for an elite's or boss's last wave coming back, everybody on the floor for a case passed by fighting, or the case's
+ * folder when its fall fills the last steps.
  */
 export function aimChip(c: IfClearedView): Chip {
   const sets = clearedFlags(c);
   const title = `Clears the room · ${sets.length === 0 ? c.text : c.text.slice(0, c.text.indexOf(SETS))}`;
-  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, page: "t:passed", line: sets.length === 0 ? words("folder").line : `${words("folder").line} ${setsLine(sets)}` }, hit: null };
+  if (c.then === "passed") return { family: "case", sym: "rout", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, page: "t:passed", line: sets.length === 0 ? words("rout").line : `${words("rout").line} ${setsLine(sets)}` }, hit: null };
   // Screen look 2, defect 1 (2026-12-04): a kill that fills the case's last steps closes it, and nobody comes in.
   if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, page: "t:case", line: "That fills the last steps, so the case closes before anyone else comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);

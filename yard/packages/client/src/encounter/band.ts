@@ -5,7 +5,7 @@
 // to be done concurrently or they can be done in parallel". So the band is the
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
-// beat is open; a Defeat is the burst with its enemy's face; a filled step is
+// beat is open; a Defeat is a man on the floor with its enemy's face; a filled step is
 // stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
@@ -67,7 +67,7 @@ export type Tile = {
   readonly label: string;
 };
 
-export type BandBeat = { readonly state: TileState; /** Any one of them is enough. */ readonly any: boolean; readonly tiles: readonly Tile[] };
+export type BandBeat = { readonly state: TileState; /** Any one of them is enough. */ readonly any: boolean; /** It opens as a turn starts, and has yet to (core BeatView `nextTurn`). */ readonly waits: boolean; readonly tiles: readonly Tile[] };
 
 export type Band = {
   /** The case's name: the band's tooltip title (the title block's words, audit 5.3 C2). */
@@ -236,7 +236,7 @@ function ways(goals: StepView["goals"], placed: number, after: number | undefine
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null): TipWords {
   if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
@@ -255,6 +255,7 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
+  if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
@@ -273,7 +274,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
   const beats = enc.beats.map((b, bi): BandBeat => {
-    const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
+    const beatState: TileState = bi < open ? "done" : bi === open && b.nextTurn !== true ? "open" : "locked";
+    const waits = b.nextTurn === true ? (enc.beats[bi - 1]?.steps.at(-1)?.name ?? null) : null;
     const tiles = b.steps.map((s): Tile => {
       const p = shown.get(s.key);
       const filled = p?.filled ?? s.filled;
@@ -302,11 +304,11 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? null,
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
-    return { state: beatState, any: b.any === true, tiles };
+    return { state: beatState, any: b.any === true, waits: b.nextTurn === true, tiles };
   });
 
   const now = enc.optional;

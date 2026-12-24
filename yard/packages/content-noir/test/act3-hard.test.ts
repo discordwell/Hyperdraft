@@ -166,6 +166,36 @@ describe("The Midnight Reading's second man (core `WaveDef.hardFromTheStart`)", 
   });
 });
 
+describe("The Midnight Reading's steps on Hard (core `BeatDef.nextTurn`, `CaseDef.hardBeats`)", () => {
+  const sees = (x: GameState) => { const v = observe(game, x).screen; if (v.view !== "encounter") throw new Error("the fight is over"); return v; };
+  const track = (x: GameState) => sees(x).beats.map((b) => [b.state, b.steps[0]!.placed]);
+  /** One symbol short of the open step, with one of its own on top of the hand and one of the step after it next. */
+  const short = (x: GameState, own: string, after: string): GameState => edit(x, (y) => {
+    const open = progressSteps(enc(y).progress).find((st) => !st.filled)!;
+    open.placed = asks(y, open.key) - 1;
+    [own, after].forEach((card, i) => print(y, enc(y).piles.hand[i]!.uid, card));
+  });
+  const spend = (x: GameState, n: number) => end(game, x, enc(x).piles.hand.slice(0, n).map((h) => h.uid));
+
+  it("open a turn apart, the last of them there only on Hard: what is over as one is done is lost, so the case takes three turns at least", () => {
+    const start = open("the_midnight_reading", "hard"), [six, four, three] = ["read_them_something_else", "cut_the_tower", "take_the_list"].map((k) => asks(start, k));
+    expect([track(start), sees(start).beats.map((b) => b.nextTurn === true)]).toEqual([[["open", 0], ["locked", 0], ["locked", 0]], [false, true, true]]);
+    const tower = spend(short(start, "one_book", "one_key"), 2);
+    expect(track(tower)).toEqual([["done", six], ["open", 0], ["locked", 0]]);
+    const list = spend(short(tower, "one_key", "one_lips"), 2);
+    expect(track(list)).toEqual([["done", six], ["done", four], ["open", 0]]);
+    expect(enc(list).turn).toBe(3);
+    expect(three).toBeGreaterThan(1);
+    expect(track(spend(list, 1)).at(-1)).toEqual(["open", 1]);
+  });
+
+  it("run on into each other on Regular, and the cut tower closes the case", () => {
+    const tower = spend(short(open("the_midnight_reading", "regular"), "one_book", "one_key"), 2);
+    expect(track(tower)).toEqual([["done", 5], ["open", 1]]);
+    expect(spend(short(tower, "one_key", "one_lips"), 1).screen.screen).not.toBe("encounter");
+  });
+});
+
 describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsUp.soon`)", () => {
   const upIn = (s: GameState): number | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.down ?? []).map((d) => d.up - v.turn)[0] : undefined; };
   it("is Matron Pruce once nobody is asleep in the ward", () => {

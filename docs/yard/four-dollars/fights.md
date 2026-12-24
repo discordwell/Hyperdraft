@@ -947,7 +947,7 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 
 *Five men under hot towels, and one of them is Ashworth.*
 
-- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend lifts a towel." Beside End Turn: "Any card lifts a towel".
+- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend on a towel lifts it." Beside End Turn: "A card on a towel lifts it". (Until 2026-12-24 it said "Any card you spend lifts a towel", but one spent on the case lifts none.)
 - **Who:** five chairs, dealt in any order, and the shoes that stick out say who is in each: buckled shoes, hobnailed boots, crocodile with the price still on, red sandals, gray spats. Nobody says so. The man nearest you gets up at the end of every turn, his face over his chair the turn before. Judge Amory: 11 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: he sizes you up, 2 Shaken on you, and the turn after his valet hits for 10. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn, so wake him first. The Barber, 95, *gets up*, stands at the first chair with his razor: 10, and 5 more for each friend of his on his feet, the judge, the commissioner and Lindauer. Beat one and it takes 5 less.
 - **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel, or wait till he gets up. Then *Serve the papers*, boot or lips 8, exhibits filling it: he goes into the mirrors with lather on his face. Then *Past the striped pole*, boot or key 3. The others go on getting up.
 - **Pays:** 22 to 30 gold and a card.
@@ -1126,12 +1126,12 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 
 - **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
 - **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, and a Lamplighter on T4 who has come for the name on the air: 12 a turn, *answer: lips*. On Hard he stands there from the start and nobody comes after him: 22 a turn from T2, so each turn the lips the first step asks for are a part of the case or a turn without him.
-- **Asks:** *Read them something else*, book or lips 6, and *Cut the tower*, key or boot 4.
+- **Asks:** *Read them something else*, book or lips 5, and *Cut the tower*, key or boot 4. On Hard 6 and 4, and then *Take the list from him*, book or lips 3; there each opens the turn after the one before it is done and nothing goes on it before, so the case takes three turns at least.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
 - **Rewards:** decks whose good cards are worth spending.
 - **Best:** spend what he reads, on the step or on the Lamplighter. **Wrong:** hit the man at the microphone.
 - **Cost** 10 · Comes as Evidence, Quiet Job · **Needs** silences; gets up
-- **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there. With the Lamplighter there from the start on Hard (2026-12-24) it costs the strongest 7, where it cost 5, on the same twelve boards.
+- **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there. With the Lamplighter there from the start on Hard (2026-12-24) it cost the strongest 7, where it cost 5, on the same twelve boards; with the third step and each a turn after the other, 8, in 3.5 turns.
 
 #### 63. After Hours at Lindauer's
 The department store, the street windows · plate `district/lantern_row`
