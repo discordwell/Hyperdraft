@@ -7,7 +7,7 @@
 import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
 import type { HandRow, HandRules } from "./hand-row.ts";
-import { handRowOf, inPlace, madeWay, onAt, rowAfter, seenAt, seenOn } from "./hand-row.ts";
+import { handRowOf, inPlace, madeWay, madeWayPast, onAt, rowAfter, seenAt, seenOn } from "./hand-row.ts";
 
 /** On the element a card stands in, its uid: what a press by a finger is on. */
 export const HAND_PLACE = "data-hand-place";
@@ -62,7 +62,7 @@ export function useHandOn() {
     const lies: HandLies = {
       row,
       at,
-      way: madeWay(row, at),
+      way: rested === null ? madeWay(row, at) : madeWayPast(row, at, cards.indexOf(rested)),
       // By the row as the pointer's last move left it, which a press that comes with that move meets before it is drawn.
       under: (e, finger) => {
         const now = laid.current ?? row;
