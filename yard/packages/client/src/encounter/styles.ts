@@ -271,6 +271,9 @@ button.enc-block { --tick: 1.05; }
 .enc-optional[data-hot="true"] { border-style: solid; border-color: var(--step-join-done); background: color-mix(in srgb, var(--spot) 60%, transparent); }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
+/* The next press closes the case without it: struck through, its pay too. */
+.enc-optional[data-leaves="true"]::after { content: ""; position: absolute; inset: calc(-2 * var(--u)); border-radius: inherit; pointer-events: none; z-index: 1; background: linear-gradient(to top right, transparent calc(50% - 2.5px), var(--chip-harm-rim) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)); }
+.enc-optional[data-leaves="true"] .enc-tile, .enc-optional[data-leaves="true"] .enc-pay { opacity: 0.6; }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
 /* On the step pressed to go first, at its corner: a name begins 11 units from the tile's edge, so the sign ends there (3px: the tile's border). */

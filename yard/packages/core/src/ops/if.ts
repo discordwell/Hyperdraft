@@ -11,7 +11,7 @@ import type { OpModule } from "../rules.ts";
 import { isThroughBlock } from "../ops.ts";
 import { cardDef } from "../engine/lookup.ts";
 import { evalCondition, pushEffect } from "../engine/interpreter.ts";
-import { clauses, conditionText } from "../text/render.ts";
+import { clauses, conditionText, opLess } from "../text/render.ts";
 
 export const ifOp: OpModule<"if"> = {
   execute(op, ctx, es) {
@@ -38,6 +38,7 @@ export const ifOp: OpModule<"if"> = {
     const lead = `${cond}, ${then}`;
     return otherwise === "" ? lead : `${lead}; otherwise, ${otherwise}`;
   },
+  less: (op, tc) => [...op.then, ...op.else].map((o) => opLess(tc, o)).find((s) => s !== null) ?? null,
 };
 
 /** A condition's words for its other side: "if X" reads "unless X", and "unless X" reads "if X". */

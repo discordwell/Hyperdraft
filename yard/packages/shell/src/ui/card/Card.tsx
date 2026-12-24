@@ -512,10 +512,11 @@ function NewRules(props: { readonly text: string; readonly was: string; readonly
   );
 }
 
+/** A card face down. `data-back`: where a game's sheet lays its own picture of one. */
 export function CardBack(props: { readonly w: number; readonly h: number }) {
   const d = Math.round(props.w / 5);
   return (
-    <div style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+    <div data-back style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
       <svg width={d} height={d * 1.4} viewBox="0 0 10 14">
         <path d="M5 0L10 7L5 14L0 7Z" style={{ fill: "currentColor" }} />
       </svg>
