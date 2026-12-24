@@ -10,7 +10,7 @@ const STRIKE = 'Attacking ends your turn.'; // the lead's words, 2026-12-24
 const RESTS_MS = 600; // whoever strikes at once is told by the bell, and whoever waits there reads it too
 const REST = 4; // px
 const STRUCK = 'hyperdraft:table:kindling-struck', KNOWS = 3; // how often they have struck; after that the bell alone says it, for the words lay across the enemy at every blow (2026-12-24)
-const BESIDE = 236; // px it needs to the left of a finger, where neither that nor the number over the enemy is covered
+const BESIDE = 262; // px it needs to the left of a finger, where neither that nor the number over the enemy is covered: over their bench its first letter was cut off
 
 export function Tools() {
   const { aimed } = usePlay(), strikes = aimed?.kind === 'attack';

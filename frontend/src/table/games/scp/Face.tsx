@@ -58,13 +58,19 @@ export function Back({ side }: { side?: string }) {
   </svg></div></div>;
 }
 
+/** How wide a card is painted in the hand, and where it is read: there the small painting lies under the large one until that has come (2026-12-24). */
+export const SMALL = 160, LARGE = 320;
+
 /** `short`: there is not the money for it now, and its price says so. */
 export function Face({ card, size, short }: FaceProps<Card> & { short?: boolean }) {
   const side = card?.side;
   if (!known(card)) return <Back side={side} />;
   return (
     <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side} data-short={short ? '' : undefined}><div className="scp-card-in">
-      <Painting className="scp-card-art" art={card.art} width={size === 'large' ? 320 : 160} focus={focusOf(card)} alt="" />
+      <div className="scp-card-art">
+        <Painting art={card.art} width={SMALL} focus={focusOf(card)} />
+        {size === 'large' && <Painting art={card.art} width={LARGE} focus={focusOf(card)} />}
+      </div>
       {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && card.kind !== 'door' && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
       <div className="scp-card-foot">
         <b>{card.name}</b>
