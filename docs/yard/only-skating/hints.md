@@ -58,14 +58,14 @@
 - **No Hand Tricks** (`no_hands`): Each hand trick you play costs you health while it stands. Body Armour is a grind, and still puts a hand trick on the bar and gives you Grip.
 - **No Flips** (`no_flip`): Each flip trick you play costs you health while it stands. Feeble is a grind and Nosebone a hand trick, and both put a flip on the bar for nothing.
 - **Greedygut** (`brute`): When he has hold of you he is the only one you can land on. Land on him, or keep 2 Grip to tear loose and ride. When he shows Bib Up he doesn't hit.
-- **Crawler** (`crawler`): Each one you leave standing calls another on its second move. Fell all of them in one landing if you can. Only at Acquired is it better to leave them up.
+- **Crawler** (`crawler`): Each one you leave standing calls another on its second move, so fell all of them in one landing if you can. Two fights are different: at The Teeming let your landing stop in one of them, because that shuts its hole, and at Acquired leave them up.
 - **Bought Skater** (`bought`): Pass It On makes your next landing a fifth smaller. Fell him before he does it, or bring more than you need next time.
 - **Licensed Privateer** (`privateer`): Collect the Fee costs you coin only if you ride. Land on the turn he shows it.
 - **Front Trooper** (`front_trooper`): What gets past your Block when he shows Snatch the Bag costs you as much coin as health. Block that one whole. Each one you fell makes the rest hit softer.
 - **Crater Attendant** (`crater_attendant`): After Rope It Off you can't play grinds for a turn. Have Block from other cards, and if you ride into his Polish, play your poorest trick last.
 - **The Huntsman** (`huntsman`): His Trophy Knife misses if you take enough health off him that turn, and the move says how much. It comes on turns 2, 5 and 8, so have a landing ready. Fell him with three kinds of trick, or he gets back up.
 - **Gorged Crawler** (`swarm_mother`): Land on this one before the small ones. Its bites grow every time, and it calls more Crawlers as long as it stands.
-- **Suet the Cook** (`cook`): Land on the pot as soon as your line reaches its heat. Anything over that is lost, so spend the rest of the turn on Block. Tipping the pot also gets you out of a grab. When the last pot is over, bring everything you have.
+- **Suet the Cook** (`cook`): Land on the pot as soon as your line reaches its heat. Anything over that is lost, so play Block with the rest of your energy before you land. Tipping the pot also gets you out of a grab. When the last pot is over, bring everything you have.
 - **Gallery Attendant** (`deep_attendant`): If you ride while he shows Polish, he takes your last two tricks. Land that turn, or play two poor ones last.
 - **Mummer** (`mummer`): Your Cue hits twice as hard if you ride, so land that turn. When he shows Take a Bow he doesn't hit, and that is the turn to ride.
 - **Long Mask** (`seer`): You can't see his move while you ride, but he only has two. Have Block for Foreseen, the harder one, and neither can hurt you.
