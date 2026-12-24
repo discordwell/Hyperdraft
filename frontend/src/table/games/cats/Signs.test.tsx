@@ -65,7 +65,7 @@ it('tells of a cat you lead what you can count on and the best it may bring, and
   const told = (one: ReturnType<typeof lead>) => {
     [bet, here] = [one, true];
     const { container, unmount } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over="bowl" />)}</>);
-    const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => [t.closest('[data-who]')?.getAttribute('data-who'), t.querySelector('svg')?.getAttribute('aria-label'), t.dataset.way, t.dataset.kind]);
+    const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => [t.closest('[data-who]')?.getAttribute('data-who'), t.getAttribute('aria-label'), t.dataset.way, t.dataset.kind]);
     unmount();
     here = false;
     return all;
@@ -85,5 +85,14 @@ it('says what kind of numbers those are', () => {
   expect(says(answered([3, 0], [5, 0]), points([3, 7, 14], [-2, 0, 5]))).toBe('You can count on 3 points, at best you get 14. The best answer they are likely to have brings them 5 points, at worst they lose 2.');
   expect(says(answered([0, 0], [1, 2]), points([0, 0, 6], [0, 0, 1]))).toBe('You cannot count on anything, at best you get 6 points. The best answer they are likely to have brings them 1 point, at worst nothing.');
   expect(says(answered([0, 1], [0, 0]))).toBe('You can count on your cats getting 1 better. The best answer they are likely to have brings them nothing.');
+  expect(says(answered([0, 1], [0, 0]), { you: { points: [0, 0, 0], better: [0, 2, 3] }, foe: { points: [0, 0, 0], better: [0, 0, 0] } })).toBe('You can count on your cats getting 1 better, at best 3 better. The best answer they are likely to have brings them nothing.');
   expect(says(answered([-4, 0], [0, 2]))).toBe('It may well cost you 4 points. The best answer they are likely to have makes their cats 2 better.');
+});
+
+it('says in words how many of theirs a cat beats', () => {
+  expect(rivalsSay([['a', 3, true], ['b', 9, false], ['c', 1, false]], false)).toBe('Your cat beats 2 of the 3 cats they may answer with.');
+  expect(rivalsSay([['a', 3, true], ['b', null, null], ['c', 1, false]], true)).toBe('Your cat beats 1 to 2 of the 3 cats that may lie under the blanket.');
+  expect(rivalsSay([['a', 3, false], ['b', 9, false]], false)).toBe('Your cat beats all of the 2 cats they may answer with.');
+  expect(rivalsSay([['a', 3, true], ['b', 9, true]], false)).toBe('Your cat beats none of the 2 cats they may answer with.');
+  expect(([false, null, true] as const).map((b) => rivalsSay([['a', 3, b]], false).slice(0, 18))).toEqual(['Your cat beats the', 'Your cat may beat ', 'Your cat loses to ']);
 });

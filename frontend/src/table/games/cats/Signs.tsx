@@ -91,6 +91,8 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
 /** Half of a cat that hangs from a finger, and of a ticket beside it, in the 390 of a phone. */
 const HANGS = 62;
+/** Half of the widest ticket there, "−22 … +13", and a little air. */
+const WIDE = 38;
 /** On a phone the cat that is carried hangs over the place, and over what it would bring: that stands at the end of the place where she is not, px
  * from its sign (`ends`: the left and the right one). On the couch, where the sign is in the middle, it is the left arm; elsewhere where it
  * always is, at the right, until she comes there. Null: where it always is. */
@@ -99,8 +101,9 @@ function useClear(on: boolean, place: PlaceName, ends: readonly [number, number]
   useLayoutEffect(() => {
     if (!on || !ends) return stand(null);
     const [left, right] = ends, clear = () => {
-      const x = pointer.current.x - own.current!.getBoundingClientRect().left, by = (end: number) => Math.abs(x - end) < HANGS * k;
-      stand(place === 'couch' ? (by(left) ? right : left) : by(right) ? left : null);
+      const from = own.current!.getBoundingClientRect().left, x = pointer.current.x - from, by = (end: number) => Math.abs(x - end) < HANGS * k;
+      const whole = (end: number) => Math.max(WIDE * k - from, Math.min(innerWidth - WIDE * k - from, end)); // the ticket stands about it
+      stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
     };
     clear();
     window.addEventListener('pointermove', clear);

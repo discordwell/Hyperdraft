@@ -119,10 +119,12 @@ export function answeredSays(bet: Bet & { answered: Answered }): string {
   const { you, foe } = bet.answered, points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
   const mine = you.points > 0 ? `You can count on ${points(you.points)}` : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `You can count on your cats getting ${step(you.better)}` : 'You cannot count on anything';
   const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
-  /** The other end, where that is another number of points. */
+  /** The other end of it, where that is another number. */
   const other = (who: Who, when: string, whose: string): string => {
-    const all = leadBrings(bet, who), sure = bet.answered[who].points, n = all?.kind === 'points' ? all.by[who === 'you' ? 2 : 0] : sure;
-    return n === sure ? '' : n ? `, ${when} ${whose} ${n > 0 ? 'get' : 'lose'} ${sure ? Math.abs(n) : points(n)}` : `, ${when} nothing`;
+    const all = leadBrings(bet, who), n = all?.by[who === 'you' ? 2 : 0], sure = all && bet.answered[who][all.kind];
+    if (!all || n === undefined || n === sure) return '';
+    if (all.kind === 'better') return `, ${when} ${n ? step(n) : 'nothing'}`;
+    return n ? `, ${when} ${whose} ${n > 0 ? 'get' : 'lose'} ${sure ? Math.abs(n) : points(n)}` : `, ${when} nothing`;
   };
   return `${mine}${other('you', 'at best', 'you')}. The best answer they are likely to have ${theirs}${other('foe', 'at worst', 'they')}.`;
 }

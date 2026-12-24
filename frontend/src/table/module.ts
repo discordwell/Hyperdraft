@@ -260,6 +260,8 @@ export interface GameModule<B extends Board = Board> {
   endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** Whether a move whose last answer a finger has pointed out is made by the big button (`pickWord` is its word), as an answer to them is. Default: by a second touch. */
+  fires?: (move: Move, board: B) => boolean;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
    * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
    * thing up, and the button or the next one does it. */
@@ -293,7 +295,7 @@ export interface GameModule<B extends Board = Board> {
   between?: (board: B) => boolean;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
-  /** What a mode or a number choice of a move is called. Default: the move's label. */
+  /** What a mode or a number choice of a move is called. Default: the move's label. Null: it is left out where there is another way. */
   modeName?: (move: Move, board: B) => ReactNode;
   /** A thing on the board whose one use is drawn on it, as a hero's power is: pressed, it shows what it does, and pressed again it does it.
    * No menu with one line comes up; pressed anywhere else, it is put back. `touch`: it is a finger. `play.again` is that use while it is held. */
