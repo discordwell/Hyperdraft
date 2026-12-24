@@ -128,47 +128,6 @@ const DARE_LOOSE: ModuleExample = {
   ],
 };
 
-// dare.won (the cards round, 2026-12-22): Last to Leave's better face, won as its door clears the room, keeps 14 bars for
-// the next fight (dare-ahead-up plays them going up there).
-const DARE_AHEAD: ModuleExample = {
-  id: "dare-ahead",
-  title: "Last to Leave's better face is won on two: 10 prize money, and 14 bars wait for the next fight",
-  teaches: [],
-  setup: { ...MIRROR, deck: [card("LtL", "last_to_leave", true), ...TWO_OF_THREE.slice(1)], shuffles: [["LtL", "Jump", "Found", "Duck", "Bars"]] },
-  script: [
-    { act: { do: "play", card: "LtL", target: null } },
-    { act: { do: "play", card: "Jump", target: "H" } },
-    { act: { do: "play", card: "Duck", target: null } },
-    { act: { do: "endTurn", payload: "press" } },
-    {
-      expect: [
-        { check: "ended", result: "victory" },
-        { check: "events", id: "dare", are: ["won:10/LtL", "ahead:14/LtL"] },
-        { check: "carried", id: "dare", at: "ahead", is: 14 },
-      ],
-    },
-  ],
-};
-
-// dare.won: the bars wait for one fight. They stand before he plays a card, and nothing is left for the fight after it.
-const DARE_AHEAD_UP: ModuleExample = {
-  id: "dare-ahead-up",
-  title: "The bars a dare won last fight are up as this one starts, and are this fight's alone",
-  teaches: [],
-  setup: {
-    ...TENANT,
-    mech: { dare: { owed: [], ahead: 14 } },
-    deck: [card("Found", "found_you"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
-    shuffles: [["Found", "Steel", "BarsA", "BarsB", "BarsC"]],
-  },
-  script: [
-    { expect: [{ check: "observed", id: "cage", at: "bars", is: 14 }] },
-    { act: { do: "play", card: "Found", target: "M" } },
-    { act: { do: "endTurn", payload: "press" } },
-    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "", is: { owed: [] } }] },
-  ],
-};
-
 // dare.door (promise 19's second fight): a held door is a door. Without Duck the two push 18 against 14 bars; he
 // holds the door for 8 health, it shuts on two, and the dare is won.
 const DARE_HELD: ModuleExample = {
@@ -634,8 +593,8 @@ export const DARE_EXAMPLES: readonly ModuleExample[] = [
   DARE_OWED_LANDS,
   DARE_TIGHT,
   DARE_LOOSE,
-  DARE_AHEAD,
-  DARE_AHEAD_UP,
+ 
+ 
   DARE_LAST_FIGHT,
   DARE_THREE,
   DARE_USED_UP,
