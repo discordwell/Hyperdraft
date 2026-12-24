@@ -649,7 +649,7 @@ describe("a Dazzle on the hunter", () => {
   };
   /** Her third turn against one that strikes three times, a Glow ink made: a Dazzle is on it. */
   const lit = ((): State => {
-    const w = new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["nip", "krill"], food: 6 });
+    const w = new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["nip", "krill", "jet-away"], food: 6 });
     w.end();
     const s: State = { inner: w.state, draft: NO_DRAFT, spending: false };
     return go(s, inkKey([{ card: mechOf(engine.observe(s))!.fall.hand.find((c) => c.name === "Nip")!.card, colour: "glow" }]));
@@ -694,15 +694,14 @@ describe("a Dazzle on the hunter", () => {
 
   // Regression (a stranger's run, 2026-12-24): the light lay on "a strike Jet Away had already made miss".
   it("neither lies on a strike that misses nor may be moved to it, and leaves it if she had put it there", () => {
-    const inner = structuredClone(lit.inner) as unknown as { screen: { enc: { mech: { fall: { flags: Record<string, number> } } } } };
-    inner.screen.enc.mech.fall.flags["turn.miss"] = 1;
     const [first, ...others] = strikes(lit).map((x) => x.ref);
-    for (const light of [undefined, [first!]]) {
-      const missed: State = { ...lit, inner: inner as unknown as State["inner"], draft: { ...NO_DRAFT, ...(light === undefined ? {} : { light }) } };
+    const jet = mechOf(engine.observe(lit))!.fall.hand.find((c) => c.name === "Jet Away")!.card;
+    for (const s of [lit, go(go(lit, KEY.light([others[0]!])), KEY.light([first!]))]) {
+      const missed = go(s, keys(s).find((k) => k.startsWith(`play:${jet}`)) as ActionKey);
+      expect(strikes(missed).find((x) => x.ref === first)!.amount).toBe(0);
       const { lit: on, may } = turnOf(missed).lights;
       expect(on).toHaveLength(1);
       expect([...on, ...may].sort()).toEqual([...others].sort());
-      expect(keys(missed)).not.toContain(KEY.light([first!]));
     }
   });
 
