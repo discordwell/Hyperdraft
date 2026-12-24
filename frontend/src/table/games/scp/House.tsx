@@ -1,6 +1,6 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
@@ -119,6 +119,27 @@ function useRose(n: number): number {
   return rose.on ? rose.times : 0;
 }
 
+const APART = 10; // px between the tape and the card
+/** Whose trade it is to let a card go on the one that lies there. At a desk it goes along at the side of the card that is held: under
+ *  it, no more than its lower edge was seen (2026-12-24). On a phone the picture is small, and it hangs from that. */
+function Trade({ by, beside }: { by: Card; beside: boolean }) {
+  const own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!beside) return;
+    let next = 0;
+    const follow = () => {
+      next = requestAnimationFrame(follow);
+      const tape = own.current, held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect(), home = (tape?.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+      if (!tape || !held?.width || !home) return;
+      const wide = tape.offsetWidth, right = held.right + APART + wide < window.innerWidth;
+      Object.assign(tape.style, { left: `${(right ? held.right + APART : held.left - APART - wide) - home.left}px`, top: `${held.top + held.height / 2 - tape.offsetHeight / 2 - home.top}px`, translate: 'none' });
+    };
+    follow();
+    return () => cancelAnimationFrame(next);
+  }, [beside]);
+  return <span ref={own} className="scp-meant scp-tape scp-trade"><By card={by} /><Sign is="swap" /></span>;
+}
+
 function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: number; s: Site; seen: Scp; flight: Flight | null; looked: boolean }) {
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
@@ -152,7 +173,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape" data-ready={play.marked?.placement === cell.place ? '' : undefined}>Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
-        {trade && <span className="scp-meant scp-tape scp-trade"><By card={trade} /><Sign is="swap" /></span>}
+        {trade && <Trade by={trade} beside={!s.phone} />}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
         {lock && !hold && !(meant && aimed?.kind === 'heat') && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}

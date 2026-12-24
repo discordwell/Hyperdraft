@@ -41,8 +41,17 @@ class Reach(NamedTuple):
     counters: int  # and in damage counters, to the Active
 
 
+def asks_on(g: Game, m: Mon, a: Attack) -> bool:
+    """Whether this attack is being made and asks for more, with a part of its damage paid for already."""
+    q = g.asked
+    return q is not None and q.comes_to is not None and q.source == a.name and m is g.seats[q.seat].active
+
+
 def reach(g: Game, me: int, m: Mon, a: Attack) -> Reach:
     foe = g.seats[1 - me]
+    if asks_on(g, m, a):  # "up to 180" stood on the card while one Energy of four was thrown, and 240 could come (2026-12-24)
+        now, most = g.asked.comes_to
+        return Reach(now, most, most, 0)
     if a.name == "Genome Hacking":  # one of theirs, chosen
         own = [reach(g, me, m, x) for x in g.face(foe.active).attacks if x.name != a.name]
         return Reach(0, *(max((x[i] for x in own), default=0) for i in (1, 2, 3)))
@@ -499,7 +508,7 @@ class Pokemon(TableGame):
                 known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - all_of_it),
                           "knocks_out": 0 < g.left(target) <= max(all_of_it, chosen),
                           "weakness": bool(most and g.weakness(1 - whose, g.face(target)) == card.type)}
-                if n:
+                if n and not asks_on(g, m, a):
                     known["made_of"] = made_of(g, whose, m, target, known["damage"])
                 if a.anywhere:
                     known["anywhere"] = True

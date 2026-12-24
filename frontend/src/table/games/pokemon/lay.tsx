@@ -63,7 +63,7 @@ export function useLaid(id: string): { n: number; energy?: Type; left: number | 
 /** The attack as it is with what is chosen for it: what it does, and whether that is enough. */
 export function useHarm(a: Strike, by: string): Strike {
   const { laid, table } = usePlay<PokemonBoard>(), board = table.step?.board, ask = board?.ask;
-  if (!ask?.lay?.harm || ask.source !== a.name || by !== board!.you.active) return a;
+  if (!ask?.lay?.harm || ask.source !== a.name || by !== board!.you.active || !(laid.size || ask.lay.got)) return a; // "up to 240" until one is chosen
   const now = takes(board!, laid, board!.foe.active!);
   return { ...a, now, now_most: undefined, knocks_out: fallen(board!, laid).includes(board!.foe.active!) };
 }

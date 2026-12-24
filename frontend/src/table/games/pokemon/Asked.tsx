@@ -5,7 +5,7 @@ import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { between } from './gives';
 import { Chosen, Tray } from './lay';
-import { Bead } from './signs';
+import { Bead, Counters } from './signs';
 import { Scan } from './Mon';
 import type { Card, PokemonBoard, Question } from './types';
 
@@ -74,8 +74,14 @@ function Spread(is: { ask: Question; stop?: Move }) {
   );
 }
 
-/** What is asked, as one question: the rules count the answers. With what an attack does for each Energy, where it asks how many. */
-const askedFor = ({ words, source, lay }: Question) => (lay?.harm ? `${source}: ${lay.harm[1] - lay.harm[0]} for each Energy` : lay?.of ? words.replace(/ \(\d+ of \d+\)$/, '') : words);
+/** What is asked, as one question: the rules count the answers. */
+const askedFor = ({ words, lay }: Question) => (lay?.of ? words.replace(/ \(\d+ of \d+\)$/, '') : words);
+
+/** What the attack that asks does with all that is chosen for it. */
+function ComesTo({ words, harm }: { words: string; harm: number[] }) {
+  const n = harm[Math.min(usePlay<PokemonBoard>().laid.size, harm.length - 1)];
+  return <span className="pk-comes-to" role="img" aria-label={`${n} damage`} data-own-touch="" data-say={`${words.replace(/\d+(?= damage now)/, String(n))}.`}><Counters n={n} /></span>;
+}
 
 /** On a wide page the cards of a spread are as much smaller as it takes for every kind to be seen at once. A phone slides them. */
 function fit(cards: HTMLElement) {
@@ -157,7 +163,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
     )}
     {ask.lay && !ask.lay.of ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
       onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
-      <strong>{askedFor(ask)}</strong>
+      {ask.lay?.harm ? <ComesTo words={ask.words} harm={ask.lay.harm} /> : <strong>{askedFor(ask)}</strong>}
       {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
     </div>}
