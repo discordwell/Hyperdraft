@@ -9,7 +9,9 @@ import { P } from '../palette.ts';
 import { DECK, follows, type SpotSet } from '../spot.ts';
 
 /** What comes down a drain. */
-const BROWN = 0x7a5c3c, FOAM = 0xd2c6aa, MURK = 0x4d402e;
+const BROWN = 0x7a5c3c, FOAM = 0xd2c6aa;
+/** The same standing: darker than the concrete round it, with the lamp on its edge and its ripples. */
+const MURK = 0x2b2e25, DEEP = 0x211f18, LIT = 0xb3a988, RIPPLE = 0x77765f;
 
 const set: SpotSet = {
   ground: 'none',
@@ -85,10 +87,10 @@ const set: SpotSet = {
 
     // What stands in it already, up from the bottom to the gauge's top: the water itself with the light on it, its edge along the far bank, and its cut face at the deck, lapping.
     const pool = k.part(k.back(0)), lap = k.part(k.back(.93)), face = k.part(deck), full = .2;
-    flat(pool, MURK, floor, [[.3, 1.84], [1.1, 1.84], [1.4, 4.08], [-.4, 4.08]], 0);
-    for (let i = 0; i<26; i++) { const u = .28+r()*.74, d = 2+r()*2, long = .03+r()*.07; flat(pool, FOAM, floor, [[u, d], [u+long*.5, d-.012], [u+long, d], [u+long*.5, d+.02]], -1); }
+    flat(pool, plain(MURK), floor, [[.3, 1.84], [1.1, 1.84], [1.4, 4.08], [-.4, 4.08]], 0);
+    for (let i = 0; i<26; i++) { const u = .28+r()*.74, d = 2+r()*2, long = .03+r()*.07; flat(pool, plain(RIPPLE), floor, [[u, d], [u+long*.5, d-.012], [u+long, d], [u+long*.5, d+.02]], -1); }
     const laps = (lift: number): XY[] => [[x(brow)-80, -150], ...Array.from({ length: 76 }, (_, i): XY => [x(brow)-80+i*24, lift+5*Math.sin(i*.83)+4*Math.sin(i*.37)]), [x(brow)-80+75*24, -150]];
-    plate(lap, FOAM, [[-1400, -3], [1400, -3], [1400, 2], [-1400, 2]], 0, 2, 0); plate(face, BROWN, laps(0), -26, 2, 0); plate(face, FOAM, laps(6), -30, 2, 0);
+    plate(lap, plain(RIPPLE), [[-1400, -3], [1400, -3], [1400, 2], [-1400, 2]], 0, 2, 0); plate(face, plain(DEEP), laps(0), -26, 2, 0); plate(face, plain(LIT), laps(4), -30, 2, 0);
     // Its face comes up from under the floor: dry, no crest of it stands over what they stand on.
     const rises = follows(.8, (t) => {
       const h = full*t; pool.visible = lap.visible = face.visible = t>0;
