@@ -7,6 +7,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Miss, Step } from "./lesson.ts";
+import type { Fell } from "./table.tsx";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
@@ -79,10 +80,10 @@ export const givesLine = (gives: readonly { readonly glyph: string; readonly n: 
   `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
 /** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
-export const fellsLine = (fells: readonly string[], wins = false): string =>
-  ([["falls", "before it acts", "before they act"], ["then-falls", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
-    .flatMap(([glyph, one, all]) => {
-      const n = fells.filter((x) => x === glyph).length;
+export const fellsLine = (fells: readonly Fell[], wins = false): string =>
+  ([["before", "before it acts", "before they act"], ["after", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
+    .flatMap(([how, one, all]) => {
+      const n = fells.filter((x) => x === how).length;
       return n === 0 ? [] : [n === 1 ? ` A foe falls ${one}.` : ` ${n} foes fall ${all}.`];
     })
     .join("") + (wins ? " That wins the fight." : "");

@@ -149,8 +149,8 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   // His carriage rolls back past hers, and her whistle goes after it.
   devil_table: { lies: "train.torn", parts: [["train.brake", 0, { rate: 0.8, dip: 14 }], ["train.clatter", 700, { rate: 0.7, gain: -2 }], ["train.clatter", 1250, { rate: 0.62, gain: -6 }], ["whistle.long", 1500, { dip: 10 }]] },
   riverboat_queen: { lies: "goes.bursts", parts: [["whistle.long", 0, { rate: 0.8, gain: -6, dip: 14 }], ["goes.bursts", 170, { rate: 1.1, dip: 18 }], ["goes.house", 390, { dip: 8 }], ["goes.ploughs", 630], ["falls.machine", 900, { rate: 0.85, gain: -3 }]] },
-  // His corks, each a little higher than the one before; he sits down in the road; his organ's last breath, and the great bottle.
-  medicine_show: { lies: "goes.house", parts: [["voice.clown", 0, { dip: 14, rate: 0.9 }], ...POPS_MS.map((t, i): GoesBy["parts"][number] => ["by.shot", t, { rate: 1.5 + 0.09 * i, gain: -5 }]), ["goes.thrown", 900], ["voice.tuba", 1080, { rate: 0.62, gain: -2 }], ["goes.house", 1480, { dip: 16 }], ["goes.bursts", 1600, { rate: 1.35, gain: -3 }]] },
+  // His corks, each a little higher than the one before; he sits down in the road; his wagon goes over and the great flask is on him; and what that does to him.
+  medicine_show: { lies: "goes.house", parts: [["voice.clown", 0, { dip: 14, rate: 0.9 }], ...POPS_MS.map((t, i): GoesBy["parts"][number] => ["by.shot", t, { rate: 1.5 + 0.09 * i, gain: -5 }]), ["goes.thrown", 900], ["goes.house", 1480, { dip: 16 }], ["goes.bursts", 1480, { rate: 1.35, gain: -3 }], ["voice.tuba", 1660, { rate: 0.62, gain: -2 }], ["voice.clown", 2060, { rate: 0.75, gain: -4 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
   // He drops, and she whistles as she takes the moon; a cow is heard at the top of it, and each carriage as it is down again.

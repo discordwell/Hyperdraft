@@ -25,8 +25,11 @@ describe("every card as it is bettered", () => {
       let changes = cheaper ? 1 : 0;
       // The same parts: one that still costs what it did says so once the card's own cost is another.
       expect(now.length, c.id).toBe(was.length);
-      if (!cheaper) expect(now.map((s) => s.name), c.id).toEqual(was.map((s) => s.name));
+      const unnumbered = (parts: typeof now) => parts.map((s) => s.name.replace(/\d+/g, "#"));
+      if (!cheaper) expect(unnumbered(now), c.id).toEqual(unnumbered(was));
       now.forEach((side, i) => {
+        // A part's own cost is marked in its name (Milk It couples for 0 once it is bettered).
+        if (!cheaper) changes += changeIn(was[i]!.name, side.name).flat().filter((p) => !("text" in p)).length;
         const runs = changeIn(was[i]!.text, side.text);
         const reads = runs.map((run) => run.map((p) => ("text" in p ? p.text : p.now)).join("")).filter((x) => x !== "").join(" ");
         expect(reads.replace(/ (?=[.,;:!?])/g, ""), `${c.id} ${side.name}`).toBe(side.text.trim());

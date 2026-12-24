@@ -130,13 +130,13 @@ export function collecting(o: LtObs): Staging | null {
   if (was === undefined) return null;
   const all = drawnTrain(was);
   const gone = new Set(all.bills);
-  const kept = { ...all, bills: [], cars: all.cars.filter((_, i) => !gone.has(i + 1)), seated: all.seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: Math.min(s.seat, Math.max(1, all.cars.length - gone.size)) } : s)) };
+  const kept = { ...all, bills: [], labels: [], cars: all.cars.filter((_, i) => !gone.has(i + 1)), seated: all.seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: Math.min(s.seat, Math.max(1, all.cars.length - gone.size)) } : s)) };
   // Its tail and what it lost are what is seen, so a long train's engine may be out of the picture on the left.
   const at = { x: 0, w: 4, feet: ON_RAIL, h: 0.17 };
   const train = trainWith(kept, at);
   const back = 0.55 - Math.max(...train.map((f) => f.x));
   // Of a train of the let-go carriages alone, the carriages: no engine, no Daisy, no caboose.
-  const loose = trainWith({ cars: all.cars.filter((_, i) => gone.has(i + 1)), bills: [...gone].map((_, i) => i + 1), seated: [] }, at).filter((f) => f.art !== ART.engine && f.art !== "player" && f.art !== ART.caboose);
+  const loose = trainWith({ cars: all.cars.filter((_, i) => gone.has(i + 1)), bills: [...gone].map((_, i) => i + 1), labels: [], seated: [] }, at).filter((f) => f.art !== ART.engine && f.art !== "player" && f.art !== ART.caboose);
   const from = Math.min(...loose.map((f) => f.x));
   return {
     picture: backdropOf(3), low: 0.2, focus: 0.5,
@@ -398,7 +398,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
       <style>{LIT}</style>
       <div data-region="stop" data-stop={stop.key ?? stop.kind} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, ...L.line }}>
         {place}
-        <CountOver count={lt.count} rect={cars === null ? null : { ...cars, x: cars.x - left }} />
+        <CountOver o={lt} rect={cars === null ? null : { ...cars, x: cars.x - left }} />
         {/* Over the picture's top left corner, where no scene is painted with a face. */}
         <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
           <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>

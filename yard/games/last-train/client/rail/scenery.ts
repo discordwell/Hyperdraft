@@ -18,7 +18,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -60,6 +60,7 @@ import { Ride, afloat, onRails } from "./ride.ts";
 import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
 import { rings, shoot } from "./shots.ts";
+import { Show } from "./show.ts";
 import { Signs } from "./signs.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
@@ -154,6 +155,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const bearing = new Bearing();
   const arrival = new Arrival(atlas);
   const drives = new Drives(marks);
+  const show = new Show(marks);
   const signs = new Signs();
   const house = new House(outlines, marks);
   const ropes = new Ropes();
@@ -223,7 +225,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const armless = copies.of === f.id && copies.lays(stage) ? { pose: "cast" } : {};
     if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...armless };
     if (own === null) return null;
-    const rides = { ...drives.carry(f, bearing.carry(f, bowed(f, own), stage, foes(), drives.out(f.id)), stage), ...armless };
+    const rides = { ...show.carry(f, drives.carry(f, bearing.carry(f, bowed(f, own), stage, foes(), drives.out(f.id)), stage), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
     return travel.leads(c, scaleNow());
   };
@@ -384,8 +386,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const f = scene?.figures.find((x) => x.id === who);
       if (f === undefined) return true;
       const n = b.n ?? 0, first = blow[1] === "drives", at = figure(who);
+      const flings = blow[3] as Fling | undefined;
+      if (flings === "juggles") {
+        show.throws(f, { lands: t + dur, size: Number(blow[2]) as Size, at: () => figure(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), k });
+        return true;
+      }
+      if (flings === "weight" && first) show.tosses(f, t, t + dur - SHOT_MS, () => figure(who), k);
       const { on } = pot.goes(who, t + dur - SHOT_MS, t + dur + EMPTY_MS);
-      drives.strikes(f, { chips: CHIP_INK[on], ...(blow[3] === undefined ? {} : { flings: blow[3] as Fling }), lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
+      drives.strikes(f, { chips: CHIP_INK[on], ...(flings === undefined ? {} : { flings }), lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
       return true;
     }
     if (b.cue.startsWith("shade:")) {
@@ -406,6 +414,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       case "bows":
         bows.set(who, { at: t, ms: dur });
         return true;
+      case "juggles":
+      case "cures": {
+        const f = scene?.figures.find((x) => x.id === who);
+        if (f === undefined) return true;
+        if (b.cue === "juggles") show.juggles(f, b.n ?? 1, t, () => figure(who), k);
+        else show.cures(f, b.n ?? 1, t, t + dur, () => figure(who));
+        return true;
+      }
       case "heaves":
         house.heaves(who, t);
         return true;
@@ -462,6 +478,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       case "serves":
         diner.serves(b.n ?? 1, t, t + dur, () => loadOf(FIG.hero));
         return true;
+      case "comesBack": {
+        const { points, drops } = DROPS_BACK_MS;
+        if (diner.of === who) diner.dropsBack(t + (points / (points + drops)) * dur, t + dur, b.n ?? 1);
+        return true;
+      }
       case "leaves":
         if (diner.of === who) diner.leaves(t);
         return true;
@@ -552,6 +573,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         arts.clear();
         thrown.clear();
         drives.clear();
+        show.clear();
         signs.clear();
         ropes.clear();
         lash.clear();
@@ -692,6 +714,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       house.snap();
       thrown.clear();
       drives.clear();
+      show.clear();
       signs.clear();
       ropes.clear();
       lash.clear();

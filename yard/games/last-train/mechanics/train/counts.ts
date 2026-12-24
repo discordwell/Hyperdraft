@@ -12,7 +12,6 @@
 // | drawn | cards drawn past the hand | fight | (none) | "The extra cards my train got me this turn." | turn, card | turn | hurts and hand at turn-start |
 // | hook | cards on the hook | foe | the train | "The cars the Hangman's hook took: each one makes his engine hit harder." | foes | turn, card | costs at foes |
 // | built | models built | foe | the train | "How many models the Town has built: each one is bigger than the last." | foes | (none) | costs at foes |
-// | hardest | the hardest car's damage last run | fight | the train | "What my hardest-hitting car did last run: the Devil reaches for that one." | turn | turn | spurs at foes |
 //
 // Each `read` and `set` reads and writes the train's state only (`hook` and `built` on the foe that holds them: the hook
 // car and the Town); `set` to 0 is "taken away" for the reading of what a count does.
@@ -22,9 +21,7 @@
 // are the free ones at the back, the cars behind them moving up in order (every record keyed by a flatcar with them);
 // cards drawn past the hand move this turn's drawn cards with them (a draw raises both);
 // the hook's cards are hooked from the rear car by the enemy word `hook:rear` and dropped to the discard pile with the
-// engine's Strength, as its car's fall drops them; the hardest car's damage moves the car that dealt the most. The
-// hardest car's damage is read only while the Devil stands, the one foe that reads it (as beast's big noise is read only
-// in a deck that reads it): elsewhere the screen keeps no count that does nothing (LN174).
+// engine's Strength, as its car's fall drops them.
 //
 // The claims are the ones play shows: each is read in a fight of the probe pack (test/counts.test.ts), and in whole runs
 // by the reading `content.counts-explained` uses (sim counts.ts `readCounts`, greedy and the first-time player on 8 dev
@@ -47,7 +44,7 @@ import { ctxOf, portOf } from "./port.ts";
 export const CORE_MECHANICS = ["the boiler", "the train"] as const;
 
 /** The ids of the counts the train declares, in the order 12.4 and LN286 list them. */
-export const TRAIN_COUNT_IDS = ["heat", "drag", "free", "repeats", "drawn", "hook", "built", "hardest"] as const;
+export const TRAIN_COUNT_IDS = ["heat", "drag", "free", "repeats", "drawn", "hook", "built"] as const;
 export type TrainCountId = (typeof TRAIN_COUNT_IDS)[number];
 
 const whole = (n: number): number => Math.max(0, Math.round(n));
@@ -113,29 +110,6 @@ function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined
     enemyOpApply(ctx, "hook:rear", 0, hookCar ?? null);
   }
 }
-
-/** The hardest car's damage last run set to n: the car that dealt the most (the front car on a tie or none) dealt n, and no car more. */
-function setHardest(s: TrainState, n: number): void {
-  const want = whole(n);
-  if (want === 0) {
-    s.lastRun = {};
-    return;
-  }
-  const cards = coupled(s).map((f) => String(s.cars[at(f)]));
-  let best: string | null = null;
-  for (const c of cards) if (best === null || (s.lastRun[c] ?? 0) > (s.lastRun[best] ?? 0)) best = c;
-  if (best === null) return;
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(s.lastRun)) out[k] = Math.min(v, want);
-  out[best] = want;
-  s.lastRun = out;
-}
-
-/** The most a car dealt in the last whole run. */
-export const hardest = (s: TrainState): number => Math.max(0, ...Object.values(s.lastRun));
-
-/** Whether the Devil stands: the one foe that reads the hardest car (10.3, Reach), and so the one fight the screen keeps that count in. */
-const devilStands = (es: EncSim): boolean => foeWith(es, "devil") !== null;
 
 export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   {
@@ -276,23 +250,5 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     mechanic: "the train",
     // The Company Town's own count, read only in its fight (ask T4-counts-reading answered: core CountDef.standsIn).
     standsIn: ["a2_town"],
-  },
-  {
-    id: "hardest",
-    name: "the hardest carriage's damage last pass",
-    on: "fight",
-    read: (es, s) => (devilStands(es) ? hardest(s) : 0),
-    set: (_es, s, n) => setHardest(s, n),
-    says: "What my hardest-hitting carriage did last pass: the Devil reaches for that one.",
-    // The Devil's Reach is made with it or without it (taken away, he pulls the front car): what changes is which car
-    // goes, and so what the next run makes (count, in the foes' turn, where the copies part).
-    claims: {
-      raisedBy: ["turn"],
-      loweredBy: ["turn"],
-      does: [{ move: "count", when: "foes" }],
-    },
-    mechanic: "the train",
-    // The Devil's own count, read only while he stands (ask T4-counts-reading answered: core CountDef.standsIn).
-    standsIn: ["a3_devil"],
   },
 ];

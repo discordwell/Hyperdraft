@@ -156,7 +156,7 @@ export function Bench(props: {
   const rows = L.rolls === null ? <div {...hers} data-zone={props.zone} data-lies="">{things.map(kind)}</div> : null;
   return (
     <div ref={page} data-region="bench" data-bench={props.what} role={works === undefined ? "dialog" : undefined} aria-label={props.title} onClick={beside} style={{ position: "absolute", inset: 0 }}>
-      <TrainSaid count={pageObs(props.model)?.count} />
+      <TrainSaid o={pageObs(props.model)} />
       {props.car !== false && (
         <div data-rolls="">
           <NearCar r={L.car} />
