@@ -128,7 +128,7 @@ export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | 
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "coming" | "spins" | "styles" | "felled" | "linePoints" | "otherFlipsTurn";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | "lap" | "topAll" | "sharpens" | "crumple" | "learns" | StandKey;
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | "lap" | "topAll" | "sharpens" | "crumple" | "learns" | "weakest" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
 export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints" | "neverStale" | "plainTimes" | "plainAdds" | "closingTimes";
@@ -549,6 +549,10 @@ export type LineState = {
    * halved first. Set as she rides or goes round, over as her next turn starts or as she lands. Absent, it does not.
    */
   crumples?: 1 | 2;
+  /** The foe each card picked that holds one to his weakest hit (You're Doing Great), kept for the fight by the card, and whether that hit goes stale; it holds while the card lies in the line. Absent, none has. */
+  picked?: readonly { readonly card: number; readonly foe: number; readonly tires: boolean }[];
+  /** How often each foe has made a hit that goes stale since she last landed, by uid; absent, nobody has. */
+  tired?: Readonly<Record<string, number>>;
   /** Whoever came up out of the undercity with her (`LineRun`). */
   company: Company;
   /** The kind of trick that counts for nothing in this fight (`boards.ts`, No.); null on any other board. */

@@ -21,7 +21,7 @@ import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
-import { fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
+import { clausesOf, fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
@@ -51,6 +51,10 @@ export function foeLabel(es: EncSim, uid: number): string {
 const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as EnemyUid)?.hp ?? 0) > 0;
 const holdsCard = (s: LineState): boolean => s.cards.length > 0;
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
+
+/** Whether a card may be aimed at this foe now: one that lands the line at whoever she may land on, any other at anybody standing, also at one who is out of reach of a landing or while she is Grabbed. */
+export const aimsAt = (es: EncSim, s: LineState, enemy: EnemyUid, card: CardUid): boolean =>
+  clausesOf(es, card).some((c) => c.on === "play" && c.do.some((d) => d.act === "land")) ? landable(es, s).includes(enemy) : standing(es, enemy as number);
 
 /** The foes she may land on now: every one standing in reach, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {

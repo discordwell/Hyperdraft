@@ -29,6 +29,7 @@ import { PART_ROWS, partDid, partKey } from "./parts.ts";
 import { landMidTurn } from "./payload.ts";
 import { closesFor, lendHealth, wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
+import { picks } from "./weakest.ts";
 import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct, wornDo } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -282,6 +283,8 @@ type ActRow = {
   readonly worth: (n: number, p: Prices, d: Do) => number;
   readonly terms: readonly string[];
   readonly reads?: readonly string[];
+  /** It lasts for as long as its card lies in the line, and its words say so ("In the line: "), though it begins as the card is played. */
+  readonly lasts?: true;
   /** Its words are the whole of it, with nothing of when before them ("This stays in the line when you land."). */
   readonly bare?: true;
   /** It is the foes' doing, not hers: "Spend all your Block. Every foe loses that much health." */
@@ -740,6 +743,13 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     worth: (n, p) => (6 + 3 * n) * p.block - 4 * p.point,
     terms: [],
     reads: ["line", "block"],
+  },
+  weakest: {
+    apply: (at, n) => at.mine !== null && picks(at.es, at.s, at.by as number, at.aim, n >= 2),
+    say: (n) => `the foe you pick only makes its weakest hit${n >= 2 ? ", and that goes stale" : ""}`,
+    worth: (n, p) => (7 + 2 * n) * p.block,
+    lasts: true,
+    terms: [],
   },
   // Only a card that is hers for the run learns: what one of this fight alone would have is gone with it.
   learns: {
@@ -1327,7 +1337,8 @@ export function clauseWords(c: Clause, style: boolean): string {
   const does = (c.on === "third" || c.on === "first") && c.do.every((d) => ACTS[d.act].tricks === true);
   // Points for each health lost say when by what they count; anything else has to say it.
   const moment = style ? MOMENTS[c.on].style : `${MOMENTS[c.on].trick}${c.on === "hurt" && c.do.every((d) => d.per !== "lost") ? "when you lose health, " : ""}`;
-  const lead = bare ? "" : does ? moment.replace(/, $/, " ") : moment;
+  const lasts = c.on === "play" && c.do.every((d) => ACTS[d.act].lasts === true);
+  const lead = bare ? "" : lasts ? MOMENTS.while.trick : does ? moment.replace(/, $/, " ") : moment;
   const theirs = c.do[0] !== undefined && ACTS[c.do[0].act].theirs === true;
   const spend = c.spend === undefined ? "" : c.spend === "all" ? `${purseOf(c).all}${c.do[0]?.act === "points" ? ", " : theirs ? ". " : " to "}` : purseOf(c).some(c.spend);
   // Whatever lands the line in their turn, no turn of hers goes on after it.

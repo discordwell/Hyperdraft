@@ -1,12 +1,13 @@
-// From the Top, Crumple Zone and One of These Days, each played on a real fight: the line that is the next hand, the points
-// that take the hits, and the fall that makes a card better for the rest of the run.
+// From the Top, Crumple Zone, One of These Days and You're Doing Great, each played on a real fight: the line that is the next
+// hand, the points that take the hits, the fall that makes a card better for the rest of the run, and the foe who only makes
+// his weakest hit.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import type { CardKey, PartKey } from "../content/keys.ts";
-import { STARTER, card, part } from "../content/keys.ts";
+import type { CardKey, FightKey, PartKey } from "../content/keys.ts";
+import { STARTER, card, fight, part } from "../content/keys.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
@@ -18,6 +19,8 @@ const game: Game = withTestFoes(pack);
 
 /** Cards a test puts in her hand later on. */
 const SPARE: readonly CardKey[] = ["lap_of_honour", "one_of_these_days"];
+/** The cards played at somebody. */
+const AIMED: readonly CardKey[] = ["stomp", "doing_great"];
 type Set = { readonly fixed?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly foe?: string; readonly hits?: number };
 /** These cards in hand and energy for all of them, against a foe of 999 health who hits for 3 (`dummy`). */
 const at = (keys: readonly CardKey[], { fixed = [], parts = [], foe = "dummy" }: Set = {}): GameState =>
@@ -27,7 +30,7 @@ const at = (keys: readonly CardKey[], { fixed = [], parts = [], foe = "dummy" }:
     es.run.relics = parts.map((k) => part(k));
   });
 const foes = (s: GameState): readonly number[] => read(game, s).enc.enemies.map((e) => e.uid as number);
-const cast = (s: GameState, k: CardKey): GameState => play(game, s, inHand(game, s, k)[0]!, k === "stomp" ? foes(s)[0]! : null).state;
+const cast = (s: GameState, k: CardKey): GameState => play(game, s, inHand(game, s, k)[0]!, AIMED.includes(k) ? foes(s)[0]! : null).state;
 const all = (s: GameState, keys: readonly CardKey[]): GameState => keys.reduce(cast, s);
 const played = (keys: readonly CardKey[], set?: Set): GameState => all(at(keys, set), keys);
 const line = (s: GameState): LineState => lineIn(game, s);
@@ -49,7 +52,7 @@ const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoin
 
 describe("their words", () => {
   it("say what happens in a turn", () => {
-    expect((["from_the_top", "crumple_zone", "one_of_these_days"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
+    expect((["from_the_top", "crumple_zone", "one_of_these_days", "doing_great"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
       [
         [
           "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
@@ -62,6 +65,10 @@ describe("their words", () => {
         [
           "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 5 more points for good.",
           "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 3 more points for good for each trick in the line.",
+        ],
+        [
+          "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
+          "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit, and that goes stale.",
         ],
       ]
     `);
@@ -171,5 +178,53 @@ describe("One of These Days", () => {
     const s = fallen(["one_of_these_days", "one_of_these_days"]);
     expect(Object.values(line(s).notches)).toEqual([5, 5]);
     expect(Object.values(line(fallen(["one_of_these_days", "double_take"])).notches)).toEqual([5]);
+  });
+});
+
+describe("You're Doing Great", () => {
+  /** A fight of the game's own with these cards in hand, everybody with 999 health and she with as much. */
+  const fighting = (key: FightKey, keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState =>
+    edit(game, plantHand(game, fightOf(game, fight(key), [...STARTER, ...STARTER, ...keys, "doing_great", "stomp"]), keys, 20), (es) => {
+      for (const c of Object.values(es.run.deck)) if (fixed.includes(c.card as string as CardKey)) Object.assign(c, { tier: 1 });
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 999, maxHp: 999 });
+      es.run.hp = 999;
+    });
+  const shows = (s: GameState, i = 0): string => viewed(s).enemies[i]!.intent!.text!;
+  const held = (s: GameState, i = 0): boolean => viewed(s).enemies[i]!.traits?.some((t) => t.id === "weakest") === true;
+  /** Her hand is these cards again. */
+  const hands = (s: GameState, keys: readonly CardKey[]): GameState => plantHand(game, s, keys, 20);
+  const on = (s: GameState, k: CardKey, i: number): GameState => play(game, s, inHand(game, s, k)[0]!, foes(s)[i]!).state;
+
+  it("turns him to his weakest hit at once and holds him to it while it lies in the line, and he goes back to his own order after she lands", () => {
+    const own = [0, 1, 2, 3].reduce<GameState[]>((all) => [...all, ride(all.at(-1)!).state], [fighting("a2-hunt", [])]).map((s) => shows(s));
+    const blow = own.findIndex((x) => x.includes("Knife")), before = own.slice(0, blow).reduce((s) => ride(s).state, fighting("a2-hunt", []));
+    expect(shows(before)).toBe(own[blow]);
+    const s = cast(hands(before, ["doing_great"]), "doing_great");
+    expect([shows(s), held(s)]).toEqual([own[0], true]);
+    const next = ride(ride(ride(s).state).state).state;
+    expect([shows(next), held(next)]).toEqual([own[0], true]);
+    const after = land(next);
+    expect(held(after)).toBe(false);
+    expect([0, 1, 2].reduce<GameState[]>((all) => [...all, ride(all.at(-1)!).state], [after]).some((x) => shows(x).includes("Knife"))).toBe(true);
+  });
+
+  it("fixed, that hit is whole, then a half, a quarter and nothing, and whole again once she lands", () => {
+    const s = cast(fighting("a1-orders", ["doing_great", "hung_up"], ["doing_great", "hung_up"]), "doing_great");
+    const seenOn = (x: GameState): number => Number(/(\d+) damage/.exec(shows(x))![1]);
+    const [a, b, c, d] = [0, 1, 2].reduce<GameState[]>((all) => [...all, ride(all.at(-1)!).state], [s]).map(seenOn);
+    expect([b, c, d]).toEqual([Math.round(a! / 2), Math.round(a! / 4), 0]);
+    const kept = land(ride(cast(s, "hung_up")).state);
+    expect([held(kept), seenOn(kept)]).toEqual([true, Math.round(a! / 2)]);
+  });
+
+  it("goes to anybody who stands, and a card that lands goes to the one who holds her", () => {
+    const s = cast(hands(ride(fighting("a2-boss", [])).state, ["ollie_180", "doing_great", "stomp"]), "ollie_180");
+    const goes = (k: CardKey): number => observe(game, s).legal.filter((l) => l.action.t === "play" && l.action.card === inHand(game, s, k)[0]).length;
+    expect([goes("doing_great"), goes("stomp")]).toEqual([foes(s).length, 1]);
+  });
+
+  it("done again it has the same foe, and nobody else is held", () => {
+    const s = cast(on(fighting("a1-pilgrims", ["doing_great", "double_take"]), "doing_great", 1), "double_take");
+    expect([line(s).cards.map((c) => c.key), held(s, 0), held(s, 1)]).toEqual([["doing_great", "double_take", "doing_great"], false, true]);
   });
 });
