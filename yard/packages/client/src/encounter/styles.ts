@@ -327,7 +327,7 @@ button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on
 button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9%); filter: grayscale(0.9) brightness(0.72); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
-/* The padlock on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
+/* The sign on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
 .foe-lock { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--plate); color: var(--on-plate); --cut: var(--plate); border: 2px solid var(--on-plate); box-sizing: border-box; transition: scale 120ms var(--ease-out), background 120ms, color 120ms; }
 .foe-lock[data-refuses] { scale: 1.6; background: var(--mark); color: var(--paper); --cut: var(--mark); border-color: var(--paper); z-index: 1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }

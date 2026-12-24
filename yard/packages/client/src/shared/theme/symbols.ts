@@ -394,7 +394,8 @@ export const SYMBOLS = {
   },
   wheel: {
     family: "case",
-    svg: `<path fill-rule="evenodd" d="M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8Zm0 2.8a7.6 7.6 0 0 1 7.3 5.5L14.4 11a2.6 2.6 0 0 0-4.8 0L4.7 9.9A7.6 7.6 0 0 1 12 4.4ZM4.4 12.6l5 1.1c.3.7.8 1.2 1.4 1.5v4.3a7.6 7.6 0 0 1-6.4-6.9Zm8.8 6.9v-4.3c.6-.3 1.1-.8 1.4-1.5l5-1.1a7.6 7.6 0 0 1-6.4 6.9Z"/>`,
+    // The car on two wheels. The steering wheel is his who drives (Sym.tsx `at_the_wheel`).
+    svg: `<g transform="translate(1.6 1.8) rotate(-20 5 18)"><path d="M1.2 15V7.4C1.2 6.5 1.8 6 2.6 6h9c.6 0 1 .3 1.3.8l1.9 3.4 5.8.9c1 .1 1.6.8 1.6 1.8V15Z"/><path d="M4 8.4h7l1.4 2.7H4Z" fill="var(--cut)"/><circle cx="5.6" cy="16" r="3.4" stroke="var(--cut)" stroke-width="1.4"/><circle cx="17.4" cy="16" r="3.4" stroke="var(--cut)" stroke-width="1.4"/></g><path d="M1.4 22.6h21.2" ${S} stroke-width="1.7"/>`,
     name: "The wheel",
     title: "The wheel",
     line: "{n} to everyone in the car, you too.",
@@ -556,13 +557,21 @@ export const SYMBOLS = {
     line: "Played and spent cards.",
     key: "X",
   },
-  // The draw pile's own shape with an eye on its top card: a lone eye beside the word said nothing of where they lie.
-  eye: {
+  // The draw pile's own shape with its top card turned up: the cards on it you know.
+  window: {
     family: "table",
-    svg: `<path d="M7.4 1.6H19.4a2.2 2.2 0 0 1 2.2 2.2V17.6" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M4 5.2H15.6A1.8 1.8 0 0 1 17.4 7V21A1.8 1.8 0 0 1 15.6 22.8H4A1.8 1.8 0 0 1 2.2 21V7A1.8 1.8 0 0 1 4 5.2ZM3.8 14C5.4 11.2 7.4 10 9.8 10S14.2 11.2 15.8 14C14.2 16.8 12.2 18 9.8 18S5.4 16.8 3.8 14Z"/><circle cx="9.8" cy="14" r="2.4"/>`,
+    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8Z"/><path d="M4.6 7.8H15v6.4H4.6Z" fill="var(--cut)"/><circle cx="9.8" cy="10.4" r="1.5"/><path d="M6.8 14.2c.2-1.8 1.2-2.6 3-2.6s2.8.8 3 2.6Z"/><path d="M5.4 17h8.8M5.4 19.8h5.6" ${CUT(1.5)}/>`,
     name: "Window",
     title: "Window, {n}",
     line: "The cards you've seen on top of your draw pile, drawn left to right.",
+  },
+  // The same pile with an eye on it: looking, not what has been seen.
+  eye: {
+    family: "table",
+    svg: `<path d="M7.4 1.6H19.4a2.2 2.2 0 0 1 2.2 2.2V17.6" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M4 5.2H15.6A1.8 1.8 0 0 1 17.4 7V21A1.8 1.8 0 0 1 15.6 22.8H4A1.8 1.8 0 0 1 2.2 21V7A1.8 1.8 0 0 1 4 5.2ZM3.8 14C5.4 11.2 7.4 10 9.8 10S14.2 11.2 15.8 14C14.2 16.8 12.2 18 9.8 18S5.4 16.8 3.8 14Z"/><circle cx="9.8" cy="14" r="2.4"/>`,
+    name: "Scry",
+    title: "Scry {n}",
+    line: "Look at the next {n} cards of your draw pile. Put them in the order you like, or discard them.",
   },
   exhaust: {
     family: "table",
@@ -703,7 +712,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: null,
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
@@ -727,7 +736,9 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  table: ["deck", "discard", "window", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
+  words: ["eye", "discard", "exhaust"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
   /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
