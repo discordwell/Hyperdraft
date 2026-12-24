@@ -1259,6 +1259,20 @@ test("a hand that is pulled from one ship to another has nothing on the way, and
   }
 });
 
+// A hand that was led round her head had two arms for some pictures, and one of them ended in nothing (2026-12-24). It keeps the one it has until it takes hold; then that comes from her back, and the hand does not go behind her first.
+test("a hand led up to a ship has another arm once: as its wrist passes her back, or, led round her head, as it takes hold; and it is seen all the way", async () => {
+  try { for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const round of [false, true]) {
+    rests = whole = true; off = shape; const { under } = lying(w, h), along = (x: number): boolean => x > 0.2 * w && x < 0.8 * w; herBack.at = (x) => (along(x) ? under(x).y : null); herBack.belly = (x) => (along(x) ? under(x).y + 0.12 * w : null);
+    const s = board({ hand: ["palm:3", "palm:4"], foes: [{ kind: "picket", acts: [] }], turn: 3 }), stage = up(w, h, phone, false), seam = stage as unknown as Pulls; stage.finger = phone; await lies(stage, s); let now = 9000; const says = `${w}, ${round ? "round her head" : "past her"}`;
+    const from = { ...seam.p("a0") }, ship = { ...seam.p("f1") }, way = round ? [from, { x: 0.96 * w, y: from.y }, { x: 0.96 * w, y: ship.y }, ship] : [from, { x: from.x, y: ship.y }, ship], sides: number[] = [], its = (): Reach => reached.find((q) => q.id === "a0")!;
+    const goes = (): Reach => { frame?.((now += 16)); const q = its(); expect(q, says).toBeDefined(); expect(q.comes ?? 1, `${says}: it is seen`).toBe(1); sides.push(q.out!.y); return q; }, changes = (): number => sides.filter((q, i) => i > 0 && q !== sides[i - 1]).length;
+    stage.down(from); for (let k = 1; k < way.length; k++) for (let i = 1; i <= 40; i++) { const [a, b] = [way[k - 1]!, way[k]!], had = sides.at(-1), q = { x: a.x + ((b.x - a.x) * i) / 40, y: a.y + ((b.y - a.y) * i) / 40 }; stage.move(q); const r = goes(); if (had !== undefined && had !== r.out!.y) expect(Math.abs(r.root.x - r.palm.x), `${says}: right under its wrist`).toBeLessThan(1.5 * r.size); }
+    expect(changes(), `${says}: while it is led`).toBe(round ? 0 : 1); expect(sides.at(-1), says).toBe(round ? 1 : -1);
+    done.length = 0; stage.up(ship); expect(done).toEqual(["grab:a0:f1"]); const held = step(K, s, "grab:a0:f1").state as unknown as Fight; stage.show({ see: held, next: held, played: null, clock: () => null, legal: new Set(keys(K, held as never, true)), since: { from: s as unknown as Fight, acts: ["grab:a0:f1"] } });
+    for (let i = 0; i < 60; i++) goes(); expect(its().on, says).not.toBeNull(); expect(changes(), `${says}: once in all`).toBe(1); expect(sides.at(-1), says).toBe(-1); stage.dispose();
+  } } finally { herBack.at = herBack.belly = () => null; }
+});
+
 // "I pulled a hand off the Raider to take the Lurker with it. The Raider stayed as it was, and then it came loose" (a stranger, 2026-12-24).
 test("a hand pulled off a caught ship shows that ship loose while it is in the air, over the dark and over one that will not have it, and what that puts out of reach; back on it all is as before", async () => {
   rests = whole = true; off = shape;
