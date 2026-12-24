@@ -10,6 +10,7 @@ import type { DragBack, DragState } from "../../../../packages/shell/src/ui/drag
 import { drags, drawnAt, heldAt } from "../../../../packages/shell/src/ui/drag.ts";
 import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { blowSaid, perCrack } from "../../mechanics/words.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { Entry, EntrySlip } from "./Entry.tsx";
 import type { EntrySpot, Form, Measure } from "./lay.ts";
@@ -49,14 +50,19 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** What s
   // Let go over nothing, it goes back into its place as any slip does (ui/hand/moves.ts).
   if (held === null) return hides;
   const laid = slipFor(card, props.spots[props.cards.indexOf(card)]!, props.measure), face = { ...card.face, uid: -1 };
-  const small = held.over !== null && held.over !== TABLE, foot = props.phone ? held.y - (held.at ?? held).y : 0;
+  const small = held.over !== null && held.over !== TABLE, blow = small ? blowSaid(face.text) : null, foot = props.phone ? held.y - (held.at ?? held).y : 0;
   const r = heldAt(drawnAt(held, small ? { ...OVER_A_FOE, above: OVER_A_FOE.above + foot } : laid));
   return (
     <>
       {hides}
       {/* What is played flies from here (stage/fx/fx.ts `played`). */}
       <div data-peek="" data-peek-of={uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(small ? UNDER : {}), left: r.x, top: r.y, width: r.w, height: r.h }}>
-        {small ? <Entry face={{ ...face, marks: [] }} w={r.w} h={r.h} written={SHORT} paint cut measure={props.measure} /> : <EntrySlip face={face} laid={laid} paint zone="drag" />}
+        {small ? (
+          <>
+            <Entry face={{ ...face, marks: [] }} w={r.w} h={r.h} written={SHORT} paint cut measure={props.measure} />
+            {blow !== null && <span data-lands={blow.n} className="display" style={LANDS}>{blow.n}{blow.times > 1 && !perCrack(face.text) && <small style={{ fontSize: 18, marginLeft: 3 }}>&times;{blow.times}</small>}</span>}
+          </>
+        ) : <EntrySlip face={face} laid={laid} paint zone="drag" />}
       </div>
     </>
   );
@@ -85,6 +91,8 @@ function HeldJar(props: { readonly card: HandCard; readonly picture: string; rea
   );
 }
 const SHORT: Form = { form: "close", px: WORDS_PX[0], head: { beside: true, lines: 2 }, whole: false };
+/** What each hit of it lands for on him: with his health alone she had to work it out (player 10, 2026-12-24). */
+const LANDS: CSSProperties = { position: "absolute", left: "100%", top: 0, bottom: 0, marginLeft: -1, padding: "0 11px", display: "flex", alignItems: "center", fontSize: 28, lineHeight: 1, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
 const AIR: CSSProperties = { position: "absolute", zIndex: "var(--z-flight)", pointerEvents: "none" };
 /** Whatever is said of the play over him lies on it. */
 const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };

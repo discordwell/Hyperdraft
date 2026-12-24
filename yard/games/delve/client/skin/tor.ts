@@ -13,6 +13,7 @@ import { plain, standIn, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { solid } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
+import type { Left } from "./remains.ts";
 import { Model, Raster, cached } from "./voxels.ts";
 
 /** How many boulders it has on it at so much Rise, and how many plates before it at so much Guard. */
@@ -95,6 +96,10 @@ const BLOCKS: readonly (readonly [x: number, up: number, size: number, kind: Kin
   [-7,17,9,"slate",-35,2,110,7], [7,17,9,"rock",41,2,130,9], [-6,7,8,"rock",-20,1,150,9], [6,7,8,"slate",19,1,170,10],
 ];
 
+/** Whose picture lies in pieces: the one that comes apart as it falls does not lie there as it stood. */
+export const APART = "enemy/delve_tor";
+/** The hole it stood in is so many cells right of its corner and up from it. */
+const IN = { x: MIDDLE+4*.625, up: 2-MIDDLE*.25 } as const;
 /** How it lies over so many of its sides. */
 const lain = (side: number, sides: number) => round(-side*90*sides);
 /** Before the rock there is less floor than on its meadow: how much of their way from the back to the front its blocks have there. */
@@ -104,18 +109,16 @@ const CLOSER = .4;
  * block where it came to rest, `k` cells to one of its own, the hole's middle over the picture's. Regression (a run filmed
  * 2026-12-23): it had come apart into stones, and on the next page it lay there whole, on its side.
  */
-export const remains = cached(6, key => {
-  const k = Number(key), front = Math.round(9*k), r = new Raster(Math.ceil(134*k), front+Math.ceil(16*k));
+export const remains = cached(6, (key): Left => {
+  const k = Number(key), own = corner(APART, k), front = Math.round(9*k), r = new Raster(Math.ceil(134*k), front+Math.ceil(16*k));
   const lay = (m: Model, x: number, up: number) => {
     const s = m.stand(false, k), left = Math.round(r.w/2+x*k)-s.x, foot = Math.round(front+up*k)-s.y;
     s.raster.pixels.forEach((ink, i) => { if (ink) r.fill(left+i%s.raster.w, foot+s.raster.h-1-Math.floor(i/s.raster.w), 1, 1, ink); });
   };
-  lay(pit(8), 0, 0);
+  lay(pit(8), 0, own.up/k+IN.up);
   for (const [x, , size, kind, to, sides, , near] of [...BLOCKS].sort((a, b) => a[7]-b[7])) lay(turned(lain(Math.sign(x), sides), m => cube(m, kind, size)), to, size/2-near*CLOSER);
-  return r;
+  return { raster: r, x: r.w/2, foot: 0, feet: { x: r.w/2-own.x-IN.x*k, up: front } };
 });
-/** Whose picture lies in pieces: the one that comes apart as it falls does not lie there as it stood. */
-export const APART = "enemy/delve_tor";
 /** The small one off its head as it lies by her, its eyes out, and how far from her in shares of how tall the whole of it stood. */
 export const lastOfIt = cached(4, key => head(false, 0).stand(false, Number(key)).raster);
 export const BY_HER = .42;
@@ -140,6 +143,7 @@ export class Tor extends Boss {
   private gone = 0;
   private shakes = 0;
   protected override readonly falls = FALL.all;
+  protected override readonly thrown = [FALL.parts-40, FALL.parts+300] as const;
 
   protected override clear() {
     super.clear();
@@ -306,7 +310,7 @@ export class Tor extends Boss {
 
   /** It cracks down the middle, and gold light comes out of it; its halves lean apart and come down as blocks, which roll and lie; a hole goes on down into the dark where it stood, and a small one, its eyes lit, rolls to her feet and goes out. */
   override fallen(v: View, stands: Stands, front: boolean) {
-    const f = this.fell;
+    const f = this.goingTo(v.t);
     if (f === null) return;
     const e = v.t-f.t0, h = f.height, k = this.cell(h, v.unit), own = plain(f.art), foot = corner(own, k), art = `${own}+r${this.boulders.to}p0c2`;
     /** Where a cell of it is on the stage (px). */
@@ -329,15 +333,15 @@ export class Tor extends Boss {
     burst(v, part(e, FALL.parts-60, FALL.parts+260), 103, 40, middle.x, f.y-h*.36, h*1, h*.3, [...SHARDS, ...GOLD]);
     if (e < FALL.parts-40) return;
     // From the back to the front, each block from where it was in its half.
-    const lean = LEANS*Math.PI/180;
+    const lean = LEANS*Math.PI/180, close = this.rests === null ? 1 : CLOSER;
     const boulders = Array.from({ length: this.boulders.to }, (_, i) => { const side = i%2 ? 1 : -1; return [side*(i > 1 ? 22 : 17), i > 1 ? 34 : 20, 10, "boulder", side*(70+i*5), 4, 20+i*20, 6-4*(i > 1 ? 1 : 0)] as const; });
     for (const [n, [x0, up0, size, kind, to, sides, late, near]] of [...BLOCKS, ...boulders].entries()) {
       const t0 = FALL.parts-40+late, side = Math.sign(x0), a = side*lean, x1 = side*8+(x0-side*8)*Math.cos(a)+up0*Math.sin(a), up1 = up0*Math.cos(a)-(x0-side*8)*Math.sin(a);
       const drops = part(e, t0, t0+190+up0*3.4), hops = part(e, t0+190+up0*3.4, t0+430+up0*3.4), rolls = part(e, t0+190, t0+520+Math.abs(to)*5), land = size/2;
       const x = x1+(to-x1)*(.45*drops+.55*out(rolls)), up = drops < 1 ? up1+(land-up1)*fall(drops) : land+Math.sin(Math.PI*hops)*(3+up0*.09)+size*.2*Math.abs(Math.sin(sides*Math.PI*rolls))*(1-hops);
-      put(v, stone(`${kind}:${size}:${round(-side*(LEANS*(1-drops)+90*sides*(.4*drops+.6*out(rolls))))}:${k}`), middle.x+x*k*v.unit, f.y+(near-up)*k*v.unit);
+      put(v, stone(`${kind}:${size}:${round(-side*(LEANS*(1-drops)+90*sides*(.4*drops+.6*out(rolls))))}:${k}`), middle.x+x*k*v.unit, f.y+(near*close-up)*k*v.unit);
       const down = t0+190+up0*3.4;
-      burst(v, part(e, down, down+300), 110+n, 8, middle.x+(x1+(to-x1)*.6)*k*v.unit, f.y+near*k*v.unit, h*.24, h*.1, EARTH);
+      burst(v, part(e, down, down+300), 110+n, 8, middle.x+(x1+(to-x1)*.6)*k*v.unit, f.y+near*close*k*v.unit, h*.24, h*.1, EARTH);
     }
     this.last(v, e, f, middle.x, k);
   }

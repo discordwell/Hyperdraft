@@ -4,8 +4,11 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AudioSound, GameAudio, GameClient } from "../src/game.ts";
+import { folded, unfolded } from "../src/audio/fold.ts";
 import { installAudio } from "../src/audio/install.ts";
+import { mixOf } from "../src/audio/pick.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
+import { Takes } from "../src/audio/takes.ts";
 import type { Spared } from "../src/ui/spare.ts";
 import { sparing } from "../src/ui/spare.ts";
 import { RecordingWorld } from "../node/audio-world.ts";
@@ -82,6 +85,49 @@ describe("a game's sounds", () => {
       if (at >= 3) await p.moments(1);
     }
     expect(played).toEqual([0, 0, 0, 1, 2, 0, 1, 2]);
+  });
+});
+
+describe("a take", () => {
+  // Regression (2026-12-24, over a whole run): every take stood in the page as it is played for the page's life, 25 MB in one
+  // game and 39 MB in another.
+  it("is kept folded but for the last played, and laid out again where it is played", async () => {
+    const laid: string[] = [], sounds = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`s${i}`, { bus: "effects", variants: 1, ms: 20, level: -i, draw: () => undefined } satisfies AudioSound]));
+    class Laying extends RecordingWorld {
+      override empty(sound: AudioSound, variant: number, length: number, rate: number) {
+        laid.push(Object.keys(sounds).find((id) => sounds[id] === sound)!);
+        return super.empty(sound, variant, length, rate);
+      }
+    }
+    const takes = new Takes(sounds, new Laying(), mixOf(undefined), (why) => expect.unreachable(why));
+    await takes.drawn();
+    expect(laid).toEqual([]);
+    const play = (from: number, to: number) => { for (let i = from; i < to; i++) expect(Math.max(...takes.next(`s${i}`)!.buffer.getChannelData(0))).toBeGreaterThan(0); };
+    play(0, 30);
+    expect(laid).toEqual(Object.keys(sounds));
+    play(10, 30);
+    expect(laid).toHaveLength(30);
+    play(0, 1);
+    expect(laid.slice(30)).toEqual(["s0"]);
+  });
+
+  it("is heard as it was drawn, to 90 dB under its own peak, however soft it is", async () => {
+    for (const peak of [1, 0.001]) {
+      const world = new RecordingWorld(), sound: AudioSound = { bus: "effects", variants: 1, ms: 50, level: 0, draw: () => undefined };
+      const drawn = await world.take(sound, 0, 48_000), x = drawn.getChannelData(0);
+      for (let i = 0; i < x.length; i++) x[i]! *= peak;
+      const again = unfolded(folded(drawn), world.empty(sound, 0, x.length, 48_000)).getChannelData(0);
+      expect(Math.max(...x.map((v, i) => Math.abs(v - again[i]!))) / Math.max(...x.map(Math.abs))).toBeLessThan(10 ** (-90 / 20));
+    }
+  });
+
+  it("that is drawn because it is asked for is heard from the buffer it was drawn in", async () => {
+    const p = await page(), empty = vi.spyOn(p.world, "empty");
+    p.world.now = 1;
+    p.player.onTouch({ sound: "coin" });
+    await flush();
+    expect(p.world.started).toHaveLength(1);
+    expect(empty).not.toHaveBeenCalled();
   });
 });
 

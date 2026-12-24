@@ -38,6 +38,7 @@ import { installSkin } from "./theme/css.ts";
 import { showText } from "./theme/text.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
+import { tapEach } from "./ui/each-finger.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
@@ -268,6 +269,7 @@ watchHand(root, {
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
+tapEach(() => tips.holdOnly());
 keepClicks();
 keepPresses(store);
 watchPressed(() => store.atWork());

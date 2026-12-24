@@ -4,7 +4,7 @@ import { FLOOR, type Room } from "../room.ts";
 import { ball, disc, dusk, placed } from "./strokes.ts";
 
 // The showers (2026-12-23): white tiles from wall to wall and one shower on, and wet grey hands have gone up the tiles from
-// the floor to its tap. The hands of this room come up through the plugholes; somebody turned that water on.
+// the floor to its tap. Somebody climbed there, and somebody turned that water on.
 
 const { deep, steel, light } = ROOM_INKS.showers;
 

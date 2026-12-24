@@ -4,7 +4,7 @@ import { NOTHING } from "../../../../packages/shell/src/cinema/sight.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { actNamed } from "./acts.ts";
 import { makeCast } from "./cast.ts";
-import { Piece, gloss, ink, plum, white } from "./kit.ts";
+import { Piece, gloss, plum } from "./kit.ts";
 import { MOTIONS, READY } from "./motions.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { ROOM, type Room } from "./places.ts";
@@ -13,17 +13,15 @@ import { buildScenery, isScenery, type SceneryName } from "./scenery.ts";
 import type { Put, Shot } from "./shots.ts";
 import type { At, Shade, Staged, Turn } from "./staged.ts";
 
-// What a card's picture is taken of (stills.ts takes it): him, the hall moth, the cage and whatever stands about, lit, and
+// What a card's picture is taken of (stills.ts takes it): him, the D-Class, the cage and whatever stands about, lit, and
 // the eye. A shot is stood in one of two ways: `act`, his own act for the card, cut close on both from straight before
 // them; or `staged`, from a place of its own, with a vanishing point.
 
 export type Set = {
   readonly scene: THREE.Scene;
   readonly him: ReturnType<typeof makeCast>;
-  /** The thing he does it to, stood once in `crowd` for each that is in the picture; its eyelids, and its mouth as it cries out. */
+  /** Whom he does it to, stood once in `crowd` for each that is in the picture. */
   readonly thing: ReturnType<typeof makeCast>;
-  readonly lids: THREE.Object3D;
-  readonly gasp: THREE.Object3D;
   /** The hair on the back of his head, which no fight sees and so he is built without. */
   readonly mane: THREE.Object3D;
   readonly crowd: THREE.Group;
@@ -33,12 +31,20 @@ export type Set = {
   readonly lamps: Lamps;
   /** What stands about, built once each. */
   readonly built: Map<string, THREE.Object3D>;
+  /** Who else of the cast has been in a picture, built once each. */
+  readonly cast: Map<string, ReturnType<typeof makeCast>>;
   readonly material: THREE.Material;
 };
 type Lamps = { readonly sky: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly key: THREE.DirectionalLight; readonly spark: THREE.PointLight; /** As every picture has them. */ readonly own: { readonly sky: number; readonly rim: number; readonly key: number; readonly from: THREE.Vector3 } };
 
 export const castHim = (): Set["him"] => makeCast("hero", true);
-export const castThing = (): Set["thing"] => makeCast("enemy/hall_moth");
+const THING = "enemy/hall_moth";
+export const castThing = (): Set["thing"] => makeCast(THING);
+/** Stands him as a picture has him, held still: afraid, 0 to 1 (his hands at his head and his mouth open), or asleep where he sits. */
+function stands(thing: Set["thing"], afraid: number, sleeps = false): void {
+  thing.becomes!(sleeps ? `${THING}+sleeps` : THING);
+  thing.animate(0, 0, afraid);
+}
 
 export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss();
@@ -46,12 +52,6 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   const sky = scene.children.find((one) => one instanceof THREE.HemisphereLight)!, [rim, key] = scene.children.filter((one) => one instanceof THREE.DirectionalLight) as [THREE.DirectionalLight, THREE.DirectionalLight];
   // Always there, so that no shader is made anew for a picture that lights it.
   const spark = new THREE.PointLight(0xffffff, 0, 0, 1.6);
-  // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
-  const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
-  for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
-  gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);
-  gasp.ball(0xb64c80, 0, -5, 23.4, 3.8, 3, 1.4);
-  for (const one of [lids, gasp]) { one.finish(material); body.add(one); }
   // On his own head (hero.ts), row over row, the way his ruff goes.
   const mane = new Piece();
   for (let row = 0; row < 4; row++) for (let k = -4 + (row % 2) / 2; k <= 4; k++) {
@@ -65,7 +65,7 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   plain.visible = false;
   scene.add(him.root, crowd, spark, plain);
   return {
-    scene, him, thing, lids, gasp, mane, crowd, material, built: new Map(),
+    scene, him, thing, mane, crowd, material, built: new Map(), cast: new Map(),
     flat: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), eye: new THREE.PerspectiveCamera(40, WIDE / HIGH, .02, 60),
     lamps: { sky, rim, key, spark, own: { sky: sky.intensity, rim: rim.intensity, key: key.intensity, from: key.position.clone() } },
   };
@@ -125,15 +125,14 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
     it.scale.setScalar(tall * high);
   };
   const scared = shot.kind === "scare";
-  thing.animate(scared ? .12 : 1.2, scared ? 1 : 0, 0);
-  set.lids.visible = false;
-  set.gasp.visible = shot.kind !== "block";
+  stands(thing, scared ? .8 : 0);
   shot.things.forEach((at, k) => {
     const one = thing.root.clone();
     put(one, at, head.z - .9 - .1 * k);
     one.rotation.z = face * (scared ? .3 - .22 * k : k * .1);
     crowd.add(one);
   });
+  stands(thing, 0);
   return { face, eye: camera };
 }
 
@@ -187,6 +186,17 @@ function turned(it: THREE.Object3D, [about, over = 0, aside = 0]: Turn = [0]): v
   it.rotation.set(over, about, aside, "ZYX");
 }
 
+function other(set: Set, who: string): ReturnType<typeof makeCast> {
+  const it = set.cast.get(who) ?? makeCast(who);
+  set.cast.set(who, it);
+  return it;
+}
+/** What the picture needs that no picture before it had, each a piece of work of its own: SCP-682 alone is as much as he is. */
+export const lacks = (set: Set, { staged: shot }: Shot): readonly (() => void)[] => [
+  ...(shot?.others ?? []).filter(({ who }) => !set.cast.has(who)).map(({ who }) => () => { other(set, who); }),
+  ...(shot?.things ?? []).filter(({ name }) => !set.built.has(name)).map(({ name }) => () => { thingOf(set, name); }),
+];
+
 function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   const { him, thing, crowd, eye } = set, body = shot.him;
   him.root.visible = body !== undefined;
@@ -204,16 +214,21 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     him.root.position.set(...(body.at ?? [0, 0, 0])).sub(off.multiply(him.root.scale).applyEuler(him.root.rotation));
     if (body.shade !== undefined) worn(him.root, body.shade);
   }
-  for (const moth of shot.moths ?? []) {
-    thing.animate(moth.beat ?? .5, 0, moth.thrown ?? 0);
-    set.lids.visible = moth.sleeps === true;
-    set.gasp.visible = moth.gasps === true;
+  for (const who of shot.people ?? []) {
+    stands(thing, Math.max(who.thrown ?? 0, who.gasps === true ? .4 : 0), who.sleeps);
     const one = thing.root.clone();
-    stood(one, moth.at, moth.tall, moth.turn, moth.shade);
+    stood(one, who.at, who.tall, who.turn, who.shade);
     crowd.add(one);
   }
   // The flash of a blow is in the coat all of them share: out, or whoever is thrown makes every one of them white.
-  thing.animate(.5, 0, 0);
+  stands(thing, 0);
+  for (const { who, at, tall, turn, blow = 0 } of shot.others ?? []) {
+    const it = other(set, who);
+    it.animate(0, blow, 0);
+    const one = it.root.clone();
+    stood(one, at, tall, turn, undefined);
+    crowd.add(one);
+  }
   for (const { name, at, size = 1, turn, shade } of shot.things ?? []) {
     const one = new THREE.Group().add(thingOf(set, name));
     stood(one, at, size * UNIT, turn, shade);

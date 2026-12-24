@@ -112,7 +112,7 @@ it("says a thing's Fright on its line, and never its name and its rule again", (
     expect(plate(page, t.uid), t.name).not.toContain(`data-tip="${t.name}"`);
   }
   const { waits: _, ...first } = things[0]!;
-  const loose: CageThing = { ...first, name: "Night Guard", fright: 3, nerve: 14, panic: 0, inCage: false };
+  const loose: CageThing = { ...first, name: "Site Security", fright: 3, nerve: 14, panic: 0, inCage: false };
   expect(frightLine(loose)).toMatch(/^Fright 3 of 14/);
   expect(frightLine({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at, so he pushes 2 harder\.$/);
   expect(frightLine({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
