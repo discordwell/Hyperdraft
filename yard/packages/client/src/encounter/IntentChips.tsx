@@ -35,7 +35,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes, pinChip } from "./chips.ts";
+import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes, pinChip, waitsInLine } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -216,7 +216,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   // The card over him would stop him: his move is struck out while it hangs there.
   const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
-  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
+  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps, inLine: waitsInLine(m.enc, uid) };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
@@ -226,7 +226,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const him = m.enc.enemies.find((x) => x.uid === uid);
   const idles = props.plan !== null && intent === null && him !== undefined && him.intentHidden !== true && pattern !== null && ([...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0) || keptWaiting(store.game.content, him.enemy));
   const pinned = props.pin ?? him?.pinned;
-  const moves: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const moves: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null, ctx.inLine)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   const chips = pinned === undefined ? moves : [pinChip(pinned, props.pin !== undefined), ...moves];
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;

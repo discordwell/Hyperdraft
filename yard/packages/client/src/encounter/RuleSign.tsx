@@ -13,7 +13,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { EncounterModel } from "./model.ts";
 import { ruleDrawing } from "./rule-things.ts";
-import { pageOfRoom } from "../shared/wiki/pages.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 
 /** A hand of cards against a dealer's number (a room rule's `pot`): what each card left in your hand is worth to it. */
 type Pot = { readonly number: number; readonly wins: number; readonly costs: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
@@ -26,8 +26,7 @@ const viewOf = (m: EncounterModel): CaseView | undefined => m.enc.mech?.["case"]
 export function signWords(m: EncounterModel): TipWords | null {
   const says = viewOf(m)?.says;
   if (says === undefined || (says.sign.off === true && says.short === "")) return null;
-  // A room with nobody in it has a page of its own; what the rule of another says is the word's.
-  const pot = potNow(m), page = pageOfRoom(m.enc.case.id) ?? "t:odd-rule";
+  const pot = potNow(m), page = pageOfCase(m.enc.case.id);
   // Where the number counts what is left, it is said first what it counts, and the rule after it.
   if (says.count !== undefined) return { page, title: says.count, line: says.news === true ? `${says.short}. ${says.line}` : says.line };
   const title = pot !== null ? `He has ${pot.number}, you hold ${pot.yours}` : says.short === "" ? "The odd rule here" : says.short;

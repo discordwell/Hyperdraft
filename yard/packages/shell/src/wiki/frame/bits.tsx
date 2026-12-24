@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, HintAt, Marked, Pic as PicKey, SignEntry, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
-import { bare, runs } from "../../../../wiki/src/entries.ts";
+import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
 import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
@@ -578,7 +578,7 @@ function SignRow(props: { readonly to: string; readonly of: SignEntry; readonly 
 }
 
 /** An entry as a row: its picture, its name, one line. One that is still ahead says so and no more. `apart`: what tells it from another of its name. A hint's place on its page is drawn as a hint, and a sign's among the signs as a sign. */
-export function Row(props: { readonly to: string; readonly n?: number | undefined; readonly on?: boolean; readonly apart?: string | undefined }) {
+export function Row(props: { readonly to: string; /** The one of its ways that was named, which is what the row says and leads to. */ readonly way?: string | undefined; readonly n?: number | undefined; readonly on?: boolean; readonly apart?: string | undefined }) {
   const { w } = useFrame();
   const shut = useShut();
   const x = w.at.get(props.to), hint = w.hints.get(props.to), sign = w.signs.get(props.to);
@@ -586,16 +586,17 @@ export function Row(props: { readonly to: string; readonly n?: number | undefine
   if (sign !== undefined) return <SignRow to={props.to} of={sign} n={props.n} on={props.on} />;
   if (x === undefined) return null;
   const hidden = shut(x);
+  const way = hidden !== null || x.kind !== "v" || props.way === undefined ? undefined : x.it.ways?.find((v) => v.id === props.way);
   const wide = props.to.startsWith("c:") || props.to.startsWith("v:");
   return (
-    <To to={props.to} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
+    <To to={way === undefined ? props.to : wayAt(props.to, props.way!)} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
         <b>
           {hidden === "met" ? "Something you have not met yet" : cap(props.apart === undefined ? nameOf(x.it) : x.it.name)}
           {hidden === null && props.apart !== undefined && <em className="wk-apart">{props.apart}</em>}
         </b>
-        <i>{hidden === null ? <Plain text={few(lineOf(x))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
+        <i>{hidden === null ? <Plain text={few(way === undefined ? lineOf(x) : bare(`${wayName(way)}: ${[way.asks, way.gives].filter((s) => s !== undefined).join(". ")}`))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>
   );

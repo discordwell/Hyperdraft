@@ -71,6 +71,8 @@ export type IntentContext = {
   readonly steps: readonly StepView[];
   /** Your health now, for changing places with somebody. */
   readonly hp?: number;
+  /** He stands in a line behind the one who hits (`waitsInLine`). */
+  readonly inLine?: boolean;
 };
 
 /**
@@ -185,7 +187,16 @@ const pause = (tip: TipWords): Chip => ({ family: "none", sym: "hesitate", times
 const IDLE = words("hesitate").line;
 
 /** One whose move only passes the time: the name of it, where it is known. */
-export const passes = (name: string | null): Chip => pause(name === null ? words("hesitate") : { ...words("hesitate"), title: name });
+export const passes = (name: string | null, inLine = false): Chip => {
+  const { title, line, ...rest } = words("hesitate");
+  return pause({ ...rest, title: name ?? title, line: inLine ? `${line} He waits in line, and hits once he stands in front.` : line });
+};
+
+/**
+ * Whether he waits behind a man who alone reaches you (mechanics case/rooms/act1/stairs.ts). Regression (somebody new,
+ * 2026-12-24): over the men on the stairs it said they do nothing this turn, and nowhere that each hits as he comes to the front.
+ */
+export const waitsInLine = (enc: Pick<EncounterView, "enemies">, uid: number): boolean => enc.enemies.some((e) => e.uid !== uid && e.traits?.some((t) => t.id === "at_the_front") === true);
 
 /** Parts that are cards of yours in his hands (core parts.ts `card`). */
 type His = Extract<PartView, { part: "hit" }> | (Extract<PartView, { part: "block" }> & { readonly card?: string; readonly uid?: number });
@@ -215,7 +226,7 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip
 
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
-  if (i.hesitate || i.action === HESITATE.id) return [passes(null)];
+  if (i.hesitate || i.action === HESITATE.id) return [passes(null, ctx.inLine)];
   if (i.nothing !== null) return [pause({ title: i.name, line: nothingLine(i), page: "t:intent" })];
   const out: Chip[] = [];
   /** Who would come, by name, where nobody more of them can. */
@@ -389,7 +400,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   if (out.length === 0 && nobody !== null) return [pause({ title: i.name, line: `It does nothing now: no more ${orList(nobody)} can come.`, page: "t:intent" })];
   if (out.length > 0) return out;
   // A man's move that only passes the time, but one that counts the turns to something.
-  return [ctx.actor !== null && !COUNTS.test(i.action) ? passes(i.name) : comingChip(i)];
+  return [ctx.actor !== null && !COUNTS.test(i.action) ? passes(i.name, ctx.inLine) : comingChip(i)];
 }
 
 /** A move whose name ends in how many turns are left. */

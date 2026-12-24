@@ -42,9 +42,9 @@ export const readingOrder = (at: readonly (Box | null)[]): readonly number[] =>
   at.flatMap((b, i) => (b === null ? [] : [{ i, row: Math.round((b.y + b.h / 2) / ROW), x: b.x }])).sort((a, b) => a.row - b.row || a.x - b.x).map((t) => t.i);
 
 const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-/** The name that is written on a lit thing, or null: a card and a small sign have none, nor what says it itself, nor what is named already (`again`). */
-export function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, again: boolean, bare: readonly string[] | undefined): string | null {
-  if (t.kind === "card" || t.kind === "sign" || name === "" || bare?.includes(t.to) === true || again) return null;
+/** The name that is written on a lit thing, or null: a card and a small sign have none, nor one of the ways of a thing, nor what says it itself, nor what is named already (`again`). */
+export function tagOf(t: Pick<LitThing, "to" | "way" | "kind" | "wears">, name: string, again: boolean, bare: readonly string[] | undefined): string | null {
+  if (t.kind === "card" || t.kind === "sign" || t.way !== undefined || name === "" || bare?.includes(t.to) === true || again) return null;
   // A thing with words of its own is known by them, a button by what it does: a name would only lie over them.
   if (t.kind === "thing" && /\p{L}{3}/u.test(t.wears)) return null;
   return ` ${plain(t.wears)} `.includes(` ${plain(name)} `) ? null : name;
@@ -153,9 +153,9 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
       {order.map((i) => {
         const t = lit.things[i]!, b = at[i]!, x = w.at.get(t.to);
         // What is still ahead is called what the page itself calls it.
-        const name = x === undefined ? "" : shut(x) === null ? cap(x.it.name) : t.title;
-        const tag = tagOf(t, name, seen.has(namedAs(t, i)), draw.bare);
-        seen.add(namedAs(t, i));
+        const own = draw.own?.includes(t.to) === true && t.title !== "", name = x === undefined ? "" : own ? t.title : shut(x) === null ? cap(x.it.name) : t.title;
+        const as = own ? `${t.to} ${t.title}` : namedAs(t, i), tag = tagOf(t, name, seen.has(as), draw.bare);
+        if (t.way === undefined) seen.add(as);
         return (
           <button
             key={i}
@@ -163,7 +163,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
             data-wk-lit={i}
             data-wk-lit-to={t.to}
             className={cls("wk-lit", `wk-lit-${t.kind}`, t.kind === "sign" && "wk-small", i === on && "wk-on")}
-            aria-label={name || t.title}
+            aria-label={(t.way === undefined ? name : "") || t.title}
             style={{ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, zIndex: over.get(i) }}
             onFocus={() => props.onPoint(i)}
           >

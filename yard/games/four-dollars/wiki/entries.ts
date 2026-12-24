@@ -112,7 +112,7 @@ const PLAIN: OwnEntries["plain"] = {
   step: "One thing you came here to do. Its circles say which symbols it asks for, and how many.",
   beat: "What you can work on now. The next steps open when all of these are done.",
   held: "When all that is left to do is beat somebody, your symbols are not lost. They wait for the next steps.",
-  "on-fill": "Many steps do something the moment they are full: they send somebody home, or bring somebody in.",
+  "on-fill": "The sign under a step is what it does the moment it is full: it pays you, sends somebody home, or brings somebody in.",
   "optional-step": "You can leave it. If you fill it as well, it pays you something extra.",
   rewrite: "Somebody changes what a step asks for. The symbols you have put on it stay there.",
   defeat: "This step is done when you have beaten the one it names.",
@@ -476,44 +476,71 @@ function growsLine({ def }: CaseFacts): readonly string[] {
   return [last - first === 1 ? `${who} more health from day ${last} on.` : `${who} more health each day you wait, until day ${last}.`];
 }
 
+/** The odd rule of a case, a sentence each. */
+const oddRule = (id: string): readonly string[] => (noirOwn.caseParts?.(id, noir) ?? []).filter((p) => p.title === "The odd rule").flatMap((p) => p.lines);
+const isHouse = (id: string): boolean => id.startsWith("the_ashworth_house");
+/** What the room does. */
+const roomLines = (f: CaseFacts): readonly string[] => (isHouse(f.def.id) ? ["Every other turn a Faceless Guest steps out of the mirror."] : (ROOMS[f.def.id] ?? sceneLines(f)));
+/** What fills the red track, and what comes of it. */
+const redTrack = (f: CaseFacts): readonly string[] => (f.rival === null || isHouse(f.def.id) || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full, ${plainly(f.rival.result).replace(/^The /, "the ").replace(/"([^"]+)"/g, "“$1”")}.`]);
+
 const fightLines: OwnEntries["fightLines"] = (id) => {
-  const f = facts.get(id)!, house = id.startsWith("the_ashworth_house");
-  const odd = (noirOwn.caseParts?.(id, noir) ?? []).filter((p) => p.title === "The odd rule").flatMap((p) => p.lines);
+  const f = facts.get(id)!;
   return [
-    ...odd,
+    ...oddRule(id),
     ...stepLines(f),
-    ...(house ? ["Every other turn a Faceless Guest steps out of the mirror."] : (ROOMS[id] ?? sceneLines(f))),
+    ...roomLines(f),
     ...(f.optional === null ? [] : [`You can leave this one: “${f.optional.name}” (${asked(f.optional.text)}). ${cap(filled(f.optional.reward.replace(/([^.!?])$/, "$1.")))}`]),
-    ...(f.rival === null || house || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full, ${plainly(f.rival.result).replace(/^The /, "the ").replace(/"([^"]+)"/g, "“$1”")}.`]),
+    ...redTrack(f),
     ...growsLine(f),
   ].map(comes);
 };
 
-// ---- the rooms with nobody in them ----------------------------------------------------------------------------------
+// ---- a case, step by step -------------------------------------------------------------------------------------------
 
-/** The cases nobody comes to: no foe's page could tell of them, so each is told as an event with a way for each step (events.ts). */
-const roomCases = [...facts.values()].filter((f) => enemiesOfCase(content, f.def).size === 0);
+/** The cases nobody comes to: no foe's page could tell of them, so their events are all there is of them (`toldIn`). */
+const nobody = (f: CaseFacts): boolean => enemiesOfCase(content, f.def).size === 0;
 /** A room whose steps are open for a turn each, filled or not (mechanics rooms/act2/lines.ts), and what is remembered of one left alone. */
 type Lines = { readonly rule?: { readonly id?: string; readonly warns?: Readonly<Record<string, string>> } };
 
-function roomEntry(f: CaseFacts): EventEntry {
-  const { def, steps, optional } = f, at = new Map(steps.map((s) => [s.key as string, s]));
-  const { rule } = (def.mech?.["case"] ?? {}) as Lines, turnly = rule?.id === "lines";
-  const odd = (noirOwn.caseParts?.(def.id, noir) ?? []).filter((p) => p.title === "The odd rule").flatMap((p) => p.lines);
-  const text = (odd.length > 0 ? odd : [...(ROOMS[def.id] ?? sceneLines(f))]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you\./, "$1 hits you for $2 every turn.")).join(" ");
-  const ways = def.beats.flatMap((b, i): Way[] => {
-    const next = def.beats[i + 1], many = b.steps.length > 1 && b.any !== true;
-    const then = turnly ? "" : next === undefined ? (many ? "When all of these are full, the case closes." : "The case closes.") : cap(opensNext(b, next).trim().replace(/^Then /, ""));
-    return b.steps.map(({ key }) => {
-      const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), onHard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill), hard = onHard === "" ? "" : `On Hard, ${onHard}`;
-      const left = rule?.warns?.[key] === undefined ? "" : `Nothing. ${rule.warns[key]!}.`;
-      return { name: turnly ? `Turn ${i + 1}: ${s.name}` : s.name, asks: asked(s.text), gives: [does, hard, left, then].filter((x) => x !== "").join(" ") || "Nothing, but it doesn't ring any more." };
-    });
-  });
-  const leave = optional === null ? [] : [{ name: `You can leave this one: ${optional.name}`, asks: asked(optional.text), gives: cap(filled(optional.reward.replace(/^Gain /, "you get ").replace(/([^.!?])$/, "$1."))) }];
-  return { id: def.id, name: def.name, kind: "room", act: def.act, ...(def.act > 1 ? { waits: { act: def.act } } : {}), pic: `bg/case/${def.id}`, ...(text === "" ? {} : { text }), ways: [...ways, ...leave] };
+/** What comes once a step is full: the next ones by their names, or the end of the case. */
+function thenComes(b: CaseDef["beats"][number], next: CaseDef["beats"][number] | undefined): string {
+  const full = b.steps.length === 1 ? "" : b.any === true ? "With one of these full, " : `When ${b.steps.length === 2 ? "both" : "all"} of these are full, `;
+  return cap(`${full}${next === undefined ? "the case closes" : `${listed(next.steps.map((s) => `“${s.name}”`))} ${next.steps.length === 1 ? "opens" : "open"}`}.`);
 }
-export const rooms: readonly EventEntry[] = roomCases.map(roomEntry);
+
+/** Everybody who is there from the first turn. */
+function whoStands({ def }: CaseFacts): readonly string[] {
+  const n = new Map<string, number>();
+  for (const e of def.enemies) if (e.ifFlag === undefined) n.set(content.enemies[e.enemy]!.name, (n.get(content.enemies[e.enemy]!.name) ?? 0) + 1);
+  return n.size === 0 ? [] : [`There from the start: ${listed([...n].map(([name, many]) => (many === 1 ? name : `${name} (${many})`)))}.`];
+}
+
+/** A case as an event with a way for each step: what it asks for, what it does as it fills, and what comes then. A press on a step of the fight leads to its own here. */
+function caseEntry(f: CaseFacts): EventEntry {
+  const { def, steps, optional } = f, at = new Map(steps.map((s) => [s.key as string, s]));
+  const { rule } = (def.mech?.["case"] ?? {}) as Lines, turnly = rule?.id === "lines", empty = nobody(f);
+  const odd = oddRule(def.id), more = def.hardBeats ?? [];
+  const text = [
+    ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you\./, "$1 hits you for $2 every turn.")),
+    ...whoStands(f), ...(empty ? [] : redTrack(f)),
+  ].join(" ");
+  const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
+    const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), hard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill);
+    const left = rule?.warns?.[key] === undefined ? "" : `Nothing. ${rule.warns[key]!}.`;
+    return { id: key, ...(when === null ? {} : { when }), name: s.name, ...(s.text === s.name ? {} : { asks: asked(s.text) }), gives: comes([does, hard === "" ? "" : `On Hard, ${hard}`, left, then].filter((x) => x !== "").join(" ")) || "Nothing, but it doesn't ring any more." };
+  };
+  const ways = def.beats.flatMap((b, i) => {
+    const next = def.beats[i + 1], hard = next === undefined && more[0] !== undefined ? ` On Hard, ${listed(more[0].steps.map((s) => `“${s.name}”`))} ${more[0].steps.length === 1 ? "opens" : "open"} first.` : "";
+    return b.steps.map(({ key }) => wayOf(b, key, turnly ? `Turn ${i + 1}` : null, turnly ? "" : `${thenComes(b, next)}${hard}`));
+  });
+  const onHard = more.flatMap((b, i) => b.steps.map(({ key }) => wayOf(b, key, "On Hard", thenComes(b, more[i + 1]))));
+  const leave = optional === null ? [] : [{ id: def.optional!.key, when: "You can leave this one", name: optional.name, asks: asked(optional.text), gives: cap(filled(optional.reward.replace(/^Gain /, "you get ").replace(/([^.!?])$/, "$1."))) }];
+  return { id: def.id, name: def.name, kind: empty ? "room" : "case", act: def.act, ...(def.act > 1 ? { waits: { act: def.act } } : {}), ...(empty ? { pic: `bg/case/${def.id}` } : {}), ...(text === "" ? {} : { text }), ways: [...ways, ...onHard, ...leave] };
+}
+export const rooms: readonly EventEntry[] = [...facts.values()].filter(nobody).map(caseEntry);
+/** The cases with people in them: their turns are on the people's pages, and here is what there is to do. */
+export const fought: readonly EventEntry[] = [...facts.values()].filter((f) => !nobody(f)).map(caseEntry);
 
 // ---- the days -------------------------------------------------------------------------------------------------------
 
@@ -611,6 +638,8 @@ export const entries: OwnEntries = {
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
     "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins", "how much money do I get", "how do I get money"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
     "s:rest": ["how do I rest"], "s:hard": ["what is a hard case", "hard cases"], "s:boss": ["what is the boss", "what do I get for beating the boss", "what does a boss pay"], "s:shop": ["what is the shop", "where is the shop"],
+    "t:boot": ["shoe", "foot", "footprint"], "t:lens": ["magnifying glass", "magnifier", "glass", "loupe", "eye"], "t:lips": ["mouth", "lipstick", "kiss"], "t:key": ["keys", "door key"], "t:book": ["books", "notebook", "open book"],
+    "t:on-fill": ["money under a step", "what is the money under a step", "the sign under a step", "what are the signs under a step"],
     "t:favor": ["favor"], "t:incoming": ["broken heart"], "t:undo": ["take back", "how do I undo"],
   },
   beside: BESIDE,

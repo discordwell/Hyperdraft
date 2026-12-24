@@ -11,6 +11,7 @@ import { Fact } from "../run/parts.tsx";
 import { overThePage } from "../shared/ui/Beside.tsx";
 import { ofTheCorner } from "../shared/ui/Corner.tsx";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { paced } from "../shared/app/pace.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -205,7 +206,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   return (
     <>
       {slip !== null && at !== null && (
-        <div ref={el} data-region="says" className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+        <div ref={el} data-region="says" data-thing={pageOfCase(m.enc.case.id)} className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
           <span role="note" className="enc-says" style={at.beside ? undefined : { paddingTop: at.top }}>
             {slip.line}
           </span>

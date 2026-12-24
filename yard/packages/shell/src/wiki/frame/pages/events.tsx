@@ -5,7 +5,7 @@
 // gives"; "What is still ahead stays behind one press."
 
 import type { EventEntry, EventKind } from "../../../../../wiki/src/entries.ts";
-import { bare } from "../../../../../wiki/src/entries.ts";
+import { bare, wayName } from "../../../../../wiki/src/entries.ts";
 import { Copy, Exact, Head, Pic, Plain, SmallAsks, To, Wide, cls, useShut } from "../bits.tsx";
 import { actName, entry, headOf, once, picOf, untold } from "../made.ts";
 import { reading, useFrame, useReading } from "../state.ts";
@@ -17,7 +17,7 @@ function Tile(props: { readonly of: EventEntry }) {
   const shut = useShut();
   const v = props.of;
   const hidden = shut(w.at.get(`v:${v.id}`)) !== null;
-  const ways = (v.ways ?? []).map((x) => x.name).join(" · ");
+  const ways = (v.ways ?? []).map(wayName).join(" · ");
   return (
     <To to={`v:${v.id}`} className={cls("wk-evt", v.pic === undefined && "wk-evt-bare")} opens={hidden}>
       {v.pic !== undefined && !hidden && <Wide pic={v.pic} alt="" />}
@@ -30,6 +30,26 @@ function Tile(props: { readonly of: EventEntry }) {
     </To>
   );
 }
+
+/** Many of a kind, by name alone, in the order of their letters. */
+function Names(props: { readonly of: readonly EventEntry[] }) {
+  const { w } = useFrame(), shut = useShut();
+  const all = [...props.of].sort((a, b) => bareName(a).localeCompare(bareName(b)));
+  return (
+    <div className="wk-allw">
+      {all.map((v) => {
+        const hidden = shut(w.at.get(`v:${v.id}`)) !== null;
+        return (
+          <To key={v.id} to={`v:${v.id}`} opens={hidden}>
+            {hidden ? "?" : <Plain text={v.name} />}
+          </To>
+        );
+      })}
+    </div>
+  );
+}
+/** A name as it is looked for in a list: without its "The". */
+const bareName = (v: EventEntry): string => v.name.replace(/^(The|An?) /, "");
 
 function OfKind(props: { readonly kind: EventKind | null; readonly events: readonly EventEntry[] }) {
   const { w, reached, form } = useFrame();
@@ -55,6 +75,8 @@ function OfKind(props: { readonly kind: EventKind | null; readonly events: reado
           <button type="button" className="wk-btn" onClick={() => reading.open(`act:${act}`)}>
             Show me {xs.length === 1 ? "it" : `all ${xs.length}`}
           </button>
+        ) : kind?.byName === true ? (
+          <Names of={xs} />
         ) : (
           <div className="wk-eg">
             {xs.map((v) => (
@@ -96,12 +118,12 @@ export function EventsPage() {
   );
 }
 
-export function EventPage(props: { readonly id: string; readonly ask: string | null }) {
+export function EventPage(props: { readonly id: string; readonly ask: string | null; readonly way?: string | null }) {
   const { w, reached } = useFrame();
   const v = entry(w, "v", props.id);
   if (v === null) return null;
   const kind = w.e.eventKinds.find((k) => k.id === v.kind);
-  const like = w.e.events.filter((x) => x.id !== v.id && x.kind === v.kind && x.act === v.act && !untold(w.at.get(`v:${x.id}`), reached));
+  const like = kind?.byName === true ? [] : w.e.events.filter((x) => x.id !== v.id && x.kind === v.kind && x.act === v.act && !untold(w.at.get(`v:${x.id}`), reached));
   return (
     <>
       <div className={cls("wk-one-event", v.pic === undefined && "wk-bare")}>
@@ -121,7 +143,7 @@ export function EventPage(props: { readonly id: string; readonly ask: string | n
               {v.says.by !== undefined && <cite>{v.says.by}</cite>}
             </blockquote>
           )}
-          <WaysOf of={v} />
+          <WaysOf of={v} first={props.way ?? null} />
           {v.note !== undefined && (
             <p className="wk-quiet wk-note">
               <Plain text={v.note} />

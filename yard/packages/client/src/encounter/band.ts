@@ -20,7 +20,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
-import { pageOfRoom } from "../shared/wiki/pages.ts";
+import { pageOfCase, pageOfStep } from "../shared/wiki/pages.ts";
 import type { Laid } from "./laid.ts";
 import { laidOf } from "./laid.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
@@ -259,7 +259,7 @@ function takesWords(g: Extract<StepView["goals"][number], { readonly goal: "symb
 }
 
 function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null): TipWords {
-  if (found !== null) return { page: "t:step", title: s.name, line: found };
+  if (found !== null) return { page: pageOfStep(enc.case.id, s.key), title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
   const opened = laid?.open === true ? laid : null;
@@ -286,7 +286,7 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
   if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
-  return { page: "t:step", title: opened !== null ? `${s.name} · ${opened.toGo} to go` : twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
+  return { page: pageOfStep(enc.case.id, s.key), title: opened !== null ? `${s.name} · ${opened.toGo} to go` : twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>, found: string | null): string {
@@ -378,7 +378,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
             // What one does with it they do say (a first half hour, 2026-12-23: the dashed box in the Dance with lips, a ring and a heart was explained by nothing).
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: pageOfStep(enc.case.id, o.key), title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -417,7 +417,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
-  return { name, beats, optional, meter, fist, tip: { page: pageOfRoom(enc.case.id) ?? "t:case", title: name, line: sentence(summary) } };
+  return { name, beats, optional, meter, fist, tip: { page: pageOfCase(enc.case.id), title: name, line: sentence(summary) } };
 }
 
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */

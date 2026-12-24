@@ -3,7 +3,7 @@
 // `games/<id>/wiki/entries.ts` (entries-own.ts) and `games/<id>/wiki/hints.ts` (hints.ts). Node side; the page that shows
 // it imports entries.ts alone.
 
-import type { Game } from "@yard/core";
+import type { CaseDef, EnemyDef, Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
 import type { Address, AnyEntry, Ask, Entries, EventEntry, Marked, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
 import { ENTRIES_V, coursesIn, linksOf, signsIn } from "./entries.ts";
@@ -144,9 +144,10 @@ function howOf({ own }: EntriesFrom, told: Told, m: Marker): Entries["how"] {
   return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), ...(run === undefined ? {} : { run: stepsBy(m, run) }) };
 }
 
-function eventBy(m: Marker, v: EventEntry): EventEntry {
+/** `here`: who stands in the fight it tells of, so that a name of theirs is theirs. */
+function eventBy(m: Marker, v: EventEntry, here: readonly Address[]): EventEntry {
   const to = `v:${v.id}` as Address;
-  const mark = (s: string): string => m.mark(s, to, v.waits?.act ?? 1);
+  const mark = (s: string): string => m.mark(s, to, v.waits?.act ?? 1, here);
   return { ...v, ...(v.text === undefined ? {} : { text: mark(v.text) }), ...(v.ways === undefined ? {} : { ways: v.ways.map((w) => ({ ...w, ...(w.asks === undefined ? {} : { asks: mark(w.asks) }), gives: mark(w.gives) })) }) };
 }
 
@@ -160,12 +161,22 @@ function rowsBy(...from: readonly (readonly Row[] | undefined)[]): readonly Row[
   }).slice(0, ROWS);
 }
 
-export function buildEntries(from: EntriesFrom): Entries {
-  const { game, terms, own, title, wiki } = from;
+export function buildEntries(given: EntriesFrom): Entries {
+  const { game, terms, title, wiki } = given;
   const c = game.content;
+  const unsaid = new Set([...(terms.unsaid ?? []), ...(given.own.unsaid ?? [])]), comesBack = wiki.comesBack ?? {};
+  /** Who stands in the fight an event tells of, by the event's id; nobody in any other. */
+  const standIn = ((all) => (v: Pick<EventEntry, "id">): readonly EnemyDef[] => (all.get(v.id)?.enemies ?? []).map((e) => c.enemies[e.enemy]!))(new Map<string, CaseDef>(Object.values(c.cases).map((f) => [f.id, f])));
+  // A fight told as an event waits as the fight does: for whoever stands in it that nobody is told of yet.
+  const keptBack = (v: EventEntry): EventEntry => {
+    const hidden = standIn(v).map((d) => foeWaits({ game, unsaid, comesBack }, d)).find((w) => w?.unsaid === true);
+    return hidden === undefined ? v : { ...v, waits: { ...v.waits, ...hidden } };
+  };
+  const own: OwnEntries = given.own.events === undefined ? given.own : { ...given.own, events: given.own.events.map(keptBack) };
+  const from: EntriesFrom = { ...given, own };
+  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, fightParts: wiki.own.caseParts, health: wiki.own.health, unsaid, comesBack };
   const pairs = own.goes === undefined ? goesBy(terms.terms, from.hints?.ways, own.pairsBy) : () => [];
   const goesWith = (to: Address): readonly Row[] => pairs(to).map((r) => ({ ...r, with: r.with.filter((x) => own.without?.[x] === undefined) }));
-  const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, fightParts: wiki.own.caseParts, health: wiki.own.health, unsaid: new Set([...(terms.unsaid ?? []), ...(own.unsaid ?? [])]), comesBack: wiki.comesBack ?? {} };
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));
   const m = markerOf(goals, byName, new Set(own.everyday ?? []));
@@ -216,7 +227,7 @@ export function buildEntries(from: EntriesFrom): Entries {
     fights,
     aims: own.aims ?? {},
     relics: relicsOf(game, own, m).map((x) => known("r", thing("r", x))),
-    events: (own.events ?? []).map((v) => known("v", eventBy(m, v))),
+    events: (own.events ?? []).map((v) => known("v", eventBy(m, v, standIn(v).map((d): Address => `e:${d.id}`)))),
     eventKinds: own.eventKinds ?? [],
     stops: (own.stops ?? []).map((s) => known("s", { ...s, ...(s.text === undefined ? {} : { text: s.text.map((x) => m.mark(x, s.word === undefined ? `s:${s.id}` : `t:${s.word}`, 1)) }) })),
     words: words.map((x) => known("t", x)),

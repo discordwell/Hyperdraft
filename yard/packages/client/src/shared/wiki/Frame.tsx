@@ -80,8 +80,8 @@ function PicOf(props: PicLook) {
   return <Art assetKey={assetKey} act={act} fit={fit} within={{ w, h }} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(pic.startsWith("e:") ? { style: { objectPosition: "50% 100%" } } : {})} />;
 }
 
-/** `bare`: END TURN says its own name, and on a step a name lies over the circles one came to read. */
-const DRAW: Draw = { Card: CardOf, shape: 1 / TALL, tiers: (id) => facesOf(id).length, Pic: PicOf, Sign: SignIn, bare: ["t:turn", "t:step"] };
+/** `bare`: END TURN says its own name. `own`: somebody who only looks on is called by the name he has. */
+const DRAW: Draw = { Card: CardOf, shape: 1 / TALL, tiers: (id) => facesOf(id).length, Pic: PicOf, Sign: SignIn, bare: ["t:turn"], own: ["t:bystander"] };
 
 // ---- the page under it -----------------------------------------------------------------------------------------------------
 
@@ -95,12 +95,27 @@ function cardOn(el: Element): { readonly face: { readonly upgraded: boolean; rea
   return { face: { title, tier, upgraded: tier > 0 }, el };
 }
 
+/**
+ * What lies on the page to be read and lets every press through, the slip with a fight's odd rule (encounter/Says.tsx), takes
+ * hits for as long as the page is read. Regression (somebody new, 2026-12-24): in the wiki's picture of the fight it was dark,
+ * and nothing there led to the rule.
+ */
+function hitThrough<T>(root: HTMLElement, read: () => T): T {
+  const slips = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out]')];
+  for (const el of slips) el.style.pointerEvents = "auto";
+  try {
+    return read();
+  } finally {
+    for (const el of slips) el.style.removeProperty("pointer-events");
+  }
+}
+
 /** Where it opens: at the page asked for, else on the page he is on with its things lit, else, where nothing on it has an entry (the title), at how the game is played. */
 function opensAt(page: string | null, inRun: boolean, form: "desk" | "phone"): string | null {
   lit = [];
   if (page !== null) return page === PLAN_PAGE ? "/plan" : page;
   const root = inRun ? document.querySelector<HTMLElement>('[data-region="app"]') : null;
-  lit = root === null ? [] : litOn(root, { page: pageOfThing, card: cardOn }, form);
+  lit = root === null ? [] : hitThrough(root, () => litOn(root, { page: pageOfThing, card: cardOn }, form));
   return lit.length === 0 ? "/how" : null;
 }
 
@@ -178,6 +193,13 @@ function Open(props: { readonly state: WikiState }) {
   );
 }
 
+/**
+ * What the corner's signs take of the wiki, wide and high: the line that is asked and every small page keep off them.
+ * Regression (somebody new, 2026-12-24, a phone): it said how wide they are and not how high, so they lay over the right
+ * end of a foe's small page and cut "43 to 68 health" off.
+ */
+export const cornerRoom = (signs: number): CSSProperties => ({ "--corner-w": signs === 0 ? "0px" : signs > 4 ? "var(--his-tabs)" : "var(--his-signs)", "--corner-h": signs === 0 ? "0px" : "var(--his-head)" }) as CSSProperties;
+
 function Framed(props: { readonly state: WikiState; readonly entries: Entries }) {
   const { state } = props;
   const w = madeOf(props.entries);
@@ -210,8 +232,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
     if (state.stack.at(-1) === null && things.length === 0) wiki.open("/how");
   }, []);
   return (
-    // The line that is asked leaves the corner's signs their place.
-    <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none", ...({ "--corner-w": signs.length === 0 ? "0px" : signs.length > 4 ? "var(--his-tabs)" : "var(--his-signs)" } as CSSProperties) }}>
+    <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none", ...cornerRoom(signs.length) }}>
       <WikiRoot
         w={w}
         draw={DRAW}
@@ -227,6 +248,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
         types={types}
         // The corner's sign shuts it where the page has one.
         shuts={!signs.includes("rules")}
+        backToLit
         Plan={Plan}
         answers={hostedPage()}
       />

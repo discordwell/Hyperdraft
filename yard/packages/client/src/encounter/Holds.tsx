@@ -10,6 +10,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { ruleDrawing } from "./rule-things.ts";
 import { NameLines } from "../shared/ui/card/Name.tsx";
 
@@ -27,7 +28,7 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const view = m.live ? (m.enc.mech?.["case"] as CaseView | null | undefined) : undefined;
   const now = view?.now as { readonly wants?: Wants | null; readonly marked?: Marked | null } | null | undefined;
   const pic = view?.says?.sign.pic ?? null;
-  const said = (title: string): TipWords => ({ page: "t:odd-rule", title, line: view?.says?.line ?? "" });
+  const said = (title: string): TipWords => ({ page: pageOfCase(m.enc.case.id), title, line: view?.says?.line ?? "" });
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
   if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, pic, words: said(now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`) });
   const hits = now?.wants?.hits ?? 0;

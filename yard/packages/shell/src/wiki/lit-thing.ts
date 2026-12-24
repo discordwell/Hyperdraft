@@ -8,6 +8,8 @@ export type LitKind = "card" | "foe" | "thing" | "sign";
 export type LitThing = {
   /** Its page. */
   readonly to: string;
+  /** It is one of that page's ways, a step of the case it tells of: the page tells it first (entries.ts `wayAt`). */
+  readonly way?: string;
   readonly kind: LitKind;
   /** What is drawn of it, part beside part (a figure and the plate at its feet). Of each the first that is still drawn counts: a card held up, and then the same card in its row. */
   readonly parts: readonly (readonly Element[])[];

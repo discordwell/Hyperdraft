@@ -28,7 +28,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip, clearedFlags, swapChip } from "./chips.ts";
+import { aimChip, clearedFlags, swapChip, waitsInLine } from "./chips.ts";
 import { Drawing, Sym, TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
@@ -434,6 +434,6 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const taught = useSnap().profile.taught.includes(ENEMY_PRESS);
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
-  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), ...(e === undefined ? {} : { inLine: waitsInLine(m.enc, e.uid) }) };
   return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

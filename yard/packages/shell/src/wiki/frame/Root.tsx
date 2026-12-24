@@ -11,6 +11,7 @@
 import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
+import { wayIn } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
 import { sheetAsText } from "../../theme/text.ts";
 import type { WhyBody } from "../ask-site.ts";
@@ -35,7 +36,7 @@ import { NowPage } from "./pages/now.tsx";
 import { RelicPage, RelicsPage } from "./pages/relics.tsx";
 import { WordPage, WordsPage } from "./pages/words.tsx";
 import type { Frame, LitPage } from "./state.ts";
-import { FrameContext, reading, useFrame, useReading } from "./state.ts";
+import { FrameContext, pageOfLit, reading, useFrame, useReading } from "./state.ts";
 import { Table } from "./Table.tsx";
 
 /** How the wiki is walked and left; the shell's is its store (wiki/store.ts). */
@@ -71,6 +72,8 @@ export type WikiRootProps = {
   readonly types: boolean;
   /** Nothing of the game's stands over it that shuts it: it has a way out of its own. */
   readonly shuts: boolean;
+  /** BACK leads from a page to the lit page it was opened from, and from there out; else out from anywhere. */
+  readonly backToLit?: true;
   /** Nothing of the client's stands under it: it paints its own ground. */
   readonly ground?: true;
   readonly lost?: Frame["lost"];
@@ -169,7 +172,7 @@ export function WikiRoot(props: WikiRootProps) {
    * The owner's Mac, 2026-12-24: "SEE IT, which leads to the thing on the page".
    */
   const see = (tos: readonly string[], page: string): void => {
-    const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => t.to === to && now[n] != null)).find((n) => n >= 0) ?? -1;
+    const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => (t.to === to || pageOfLit(t) === to) && now[n] != null)).find((n) => n >= 0) ?? -1;
     if (i < 0) return go(page, line);
     mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true };
     clear();
@@ -204,7 +207,8 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => {
     const was = things.current;
     things.current = lit.things;
-    if (on >= 0 && was[on]?.to !== lit.things[on]?.to) clear();
+    const page = (of: LitPage["things"]): string | null => (of[on] === undefined ? null : pageOfLit(of[on]));
+    if (on >= 0 && page(was) !== page(lit.things)) clear();
   }, [lit.things]);
   // Opened again, the wiki is as hard as the run is.
   useEffect(() => () => reading.set({ hard: null }), []);
@@ -231,7 +235,7 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => (props.types ? nav.onTypes(() => onTable.current && input.current?.focus({ preventScroll: true })) : undefined), [nav, props.types]);
 
   // ---- what is asked ----
-  const found = useResults(lists ? line : "", frame, props.lit.reasons);
+  const found = useResults(lists ? line : "", frame, props.lit);
   useEffect(() => (pick(null), choose(0)), [line]);
   /** Asks what is typed: the lists come with it, and what was pointed at goes. */
   const ask = (q: string): void => {
@@ -312,7 +316,7 @@ export function WikiRoot(props: WikiRootProps) {
       const i = Number(thing.dataset["wkLit"]);
       setLists(false);
       // A finger points with its first press and goes on with its second; keys have pointed by coming there.
-      return finger && e.detail > 0 && was !== i ? point(i) : go(lit.things[i]?.to ?? null);
+      return finger && e.detail > 0 && was !== i ? point(i) : go(lit.things[i] === undefined ? null : pageOfLit(lit.things[i]));
     }
     const asks = at.closest<HTMLElement>("[data-wk-ask]");
     if (asks !== null) {
@@ -332,8 +336,8 @@ export function WikiRoot(props: WikiRootProps) {
       // A link asked for in a window of its own is the browser's.
       if (leads.tagName === "A" && (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0)) return;
       e.preventDefault();
-      if (!w.at.has(to) && !to.startsWith("/")) return;
-      if (leads.dataset["wkOpens"] !== undefined) reading.open(to);
+      if (!w.at.has(wayIn(to).to) && !to.startsWith("/")) return;
+      if (leads.dataset["wkOpens"] !== undefined) reading.open(wayIn(to).to);
       return go(to, at.closest("[data-wk-found]") === null ? "" : line);
     }
     if (at.closest("[data-wk-peek], [data-wk-found], button, input, select, label") !== null) return;
@@ -426,7 +430,8 @@ export function WikiRoot(props: WikiRootProps) {
   };
 
   // The place over the shelf leads out to the page the player was on, and from its list and back to it as it stands.
-  const over: Over = table ? { list: lit.things.length === 0 ? null : () => go(NOW) } : { back: place.on !== "now" ? nav.close : stack.at(-2) === null ? nav.back : () => go(null) };
+  const byLit = props.backToLit === true && lit.things.length > 0 && stack.includes(null);
+  const over: Over = table ? (byLit && stack.length > 1 ? { out: nav.close } : { list: lit.things.length === 0 ? null : () => go(NOW) }) : { back: place.on !== "now" ? (byLit ? () => go(null) : nav.close) : stack.at(-2) === null ? nav.back : () => go(null) };
   const tray = held.length > 0 && !table && place.on !== "side";
   const asks = props.answers ? (q: string) => <AskWhole q={q} /> : undefined;
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.
@@ -519,7 +524,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "plan": return Plan === undefined ? <Nothing /> : <Plan />;
       }
     case "entry": {
-      const { to, ask } = place, x = w.at.get(to), id = to.slice(2);
+      const { to, ask, way } = place, x = w.at.get(to), id = to.slice(2);
       const why = shutBy(x?.it, reached, opened, to);
       if (why !== null) return <Ahead to={to} why={why} act={x?.it.waits?.act} secret={x?.it.waits?.unsaid === true || x?.it.waits?.secret === true} />;
       switch (x?.kind) {
@@ -527,7 +532,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "e": return <FoePage id={id} ask={ask} lit={props.lit} />;
         case "r": return <RelicPage id={id} ask={ask} />;
         case "t": return <WordPage id={id} ask={ask} />;
-        case "v": return <EventPage id={id} ask={ask} />;
+        case "v": return <EventPage id={id} ask={ask} way={way} />;
         case "s": return <StopPage id={id} ask={ask} />;
         case "d": return <DeckPage id={id} ask={ask} />;
         case "u": return <OwnPage id={id} ask={ask} />;
@@ -623,15 +628,18 @@ function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high 
 }
 
 /** What the place over the shelf does: on the lit page it leads to its list, where there is anything on it, and elsewhere back. */
-type Over = { readonly list: (() => void) | null } | { readonly back: () => void };
+type Over = { readonly list: (() => void) | null } | { readonly back: () => void } | { /** Out of the wiki, from the lit page one has come back to. */ readonly out: () => void };
 
-/** The way from the lit page to its list, for whoever would rather read than point. */
-const AsList = (props: { readonly onClick: () => void; readonly children: ReactNode }) => (
-  <button type="button" className="wk-back wk-aslist" data-wk-aslist="" onClick={props.onClick}>
-    {props.children}
-    <span className="wk-lab">As a list</span>
-  </button>
-);
+/** What stands over the shelf on the lit page: the way to its list, for whoever would rather read than point; or, once one has come back to it from a page, the way out. */
+const Beside = (props: { readonly over: Exclude<Over, { readonly back: () => void }>; readonly pic: (name: "list" | "back") => ReactNode }) => {
+  const { over, pic } = props, out = "out" in over, does = out ? over.out : over.list;
+  return does === null ? null : (
+    <button type="button" className="wk-back wk-aslist" {...(out ? { "data-wk-home": "" } : { "data-wk-aslist": "" })} onClick={does}>
+      {pic(out ? "back" : "list")}
+      <span className="wk-lab">{out ? "Back" : "As a list"}</span>
+    </button>
+  );
+};
 
 /** The shelf of a phone held upright: a row along the foot, the page the player was on small at its beginning. */
 function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
@@ -644,11 +652,7 @@ function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
           <span className="wk-hole" style={{ width: holeWide(box, form), height: holeOf(box, form) }} />
         </button>
       ) : (
-        over.list !== null && (
-          <AsList onClick={over.list}>
-            <FrameSign name="list" size={FOOT_PIC} />
-          </AsList>
-        )
+        <Beside over={over} pic={(name) => <FrameSign name={name} size={FOOT_PIC} />} />
       )}
       <div className="wk-tabs" ref={row} onScroll={look}>
         {w.sections.map((s) => (
@@ -672,14 +676,17 @@ function Shelf(props: { readonly form: Form; readonly on: SectionId | null; read
           <span className="wk-hole" style={{ height: hole }} />
           <span className="wk-lab">Back</span>
         </button>
-      ) : over.list !== null ? (
-        <AsList onClick={over.list}>
-          <span className="wk-hole" style={{ height: hole }}>
-            <FrameSign name="list" size={Math.round(hole * 0.7)} />
-          </span>
-        </AsList>
-      ) : (
+      ) : "list" in over && over.list === null ? (
         <span className="wk-back" style={{ height: hole + t.back }} />
+      ) : (
+        <Beside
+          over={over}
+          pic={(name) => (
+            <span className="wk-hole" style={{ height: hole }}>
+              <FrameSign name={name} size={Math.round(hole * 0.7)} />
+            </span>
+          )}
+        />
       )}
       <div className="wk-tabs" ref={tabs}>
         {w.sections.map((s) => (

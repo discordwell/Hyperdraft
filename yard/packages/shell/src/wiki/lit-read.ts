@@ -13,6 +13,7 @@
 // is lit.ts, and packages/client has one of its own).
 
 import type { Form } from "../layout/screens.ts";
+import { wayIn } from "../../../wiki/src/entries.ts";
 import { ATTR } from "../page.ts";
 import type { LitThing, Part, Pile, Stands } from "./lit-thing.ts";
 
@@ -227,8 +228,10 @@ function thingsOn(page: HTMLElement, on: LitOn, form: Form, cards: ReadonlyMap<s
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
     const who = ownerOf(parts) ?? (main.to.startsWith("e:") ? under(main.r) : null);
     const kind = card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing";
+    const { to, way } = wayIn(main.to);
     return {
-      to: main.to,
+      to,
+      ...(way === null ? {} : { way }),
       kind,
       // A card in its button: the button's box and the card's are one part.
       parts: card !== null ? [main.drawn] : [...parts.map((p) => p.drawn), ...(kind === "thing" ? standsIn(main.r, clear).map((c) => [c.el]) : [])],

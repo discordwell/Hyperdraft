@@ -61,7 +61,8 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     const to = `c:${def.id}` as Address;
     const kind = typeOf?.(def.id as never) ?? names[def.type];
     const group = own.groups === undefined ? groupOfKind(kind) : own.groupOf?.(def.id);
-    const words = [...new Set([...m.words(cardTextAt(tc, def, 0)), ...(own.signsOn?.(def.id) ?? [])])];
+    const face = [...new Set(own.signsOn?.(def.id) ?? [])];
+    const words = [...new Set([...m.words(cardTextAt(tc, def, 0)), ...face])];
     const starts = c.starterDeck.filter((x) => x === def.id).length;
     const does = own.does?.(def.id) ?? doesBy(game, def);
     const goes = own.goes?.(to) ?? [];
@@ -69,7 +70,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     return {
       id: def.id, name: def.name, kind, rarity: def.rarity, ...(group === undefined ? {} : { group }),
       tiers: tiersOf(game, own, def, (s) => m.mark(s, to)),
-      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
+      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
     };
   });
 }

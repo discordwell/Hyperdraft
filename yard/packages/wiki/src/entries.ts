@@ -118,6 +118,8 @@ export type CardEntry = Entry & {
   readonly does?: readonly string[];
   /** The ids of the words it uses, in the order they are read. */
   readonly words?: readonly string[];
+  /** Those of them that stand on its face as signs: the symbols at its foot. */
+  readonly face?: readonly string[];
   /** What goes well with it, at most three rows of five. */
   readonly goes?: readonly Row[];
   /** How many of it one starts with. */
@@ -247,7 +249,7 @@ export type RelicEntry = Entry & {
 };
 
 /** One way through an event: what it asks, what it gives, and where it leads (whom one then fights, what follows from it later). */
-export type Way = { readonly name: string; readonly asks?: Marked; readonly gives: Marked; readonly leads?: readonly Address[] };
+export type Way = { /** By which a page leads to this one alone (`wayAt`), and which has it found by its own name: a step of a case, which stands on the page. */ readonly id?: string; /** What stands before its name: "Turn 3", "On Hard". */ readonly when?: string; readonly name: string; readonly asks?: Marked; readonly gives: Marked; readonly leads?: readonly Address[] };
 
 export type EventEntry = Entry & {
   /** The kind of event it is, by the id of `Entries.eventKinds`. */
@@ -263,7 +265,7 @@ export type EventEntry = Entry & {
   readonly note?: string;
 };
 /** A kind of event: where one meets it, and the stop on the map that holds it. */
-export type EventKind = { readonly id: string; readonly name: string; readonly line?: string; readonly stop?: string; readonly pic?: Pic };
+export type EventKind = { readonly id: string; readonly name: string; readonly line?: string; readonly stop?: string; readonly pic?: Pic; /** There is one of these for every fight: they are listed by name alone, and none is shown beside another. */ readonly byName?: true };
 
 /** A stop on the map: what it is, and what one can do there. */
 export type StopEntry = Entry & { readonly line: string; readonly pic?: Pic; readonly text?: readonly Marked[]; /** The word that explains it further. */ readonly word?: string };
@@ -471,6 +473,16 @@ const PATHS: Readonly<Record<Kind, string>> = { c: "cards", e: "foes", r: "relic
 
 /** An entry's place behind the game's own address: `/foes/slag-ladle`. */
 export const pathOf = (to: Address): string => `/${PATHS[to[0] as Kind]}/${slugged(to.slice(2))}`;
+
+/** A way as it is called on a page. */
+export const wayName = (w: Pick<Way, "when" | "name">): string => (w.when === undefined ? w.name : `${w.when}: ${w.name}`);
+/** Where one way of an event is told, before its others: `v:down_the_stairs?way=cellar`. */
+export const wayAt = (to: string, way: string): string => `${to}?way=${encodeURIComponent(way)}`;
+/** Such an address taken apart again; `way` null: the whole of the entry. */
+export function wayIn(page: string): { readonly to: string; readonly way: string | null } {
+  const [to = "", query = ""] = page.split("?");
+  return { to, way: new URLSearchParams(query).get("way") };
+}
 
 /** What a path names: an entry, a section, or nothing this wiki has. */
 export function placeOf(path: string, among: ReadonlyMap<string, Address>): { readonly to: Address } | { readonly section: SectionId } | null {

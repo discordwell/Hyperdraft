@@ -6,10 +6,10 @@
 
 import type { ReactNode } from "react";
 import type { CardEntry } from "../../../../../wiki/src/entries.ts";
-import { find } from "../../../../../wiki/src/find.ts";
+import { cardsWith, find } from "../../../../../wiki/src/find.ts";
 import { CARD_W, CardBox, Chance, Copy, Exact, Friends, Head, Plain, Rar, SmallAsks, To, WordList, cls, rarityName, useListWide } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
-import { cap, headOf, once, rarer, sideOf, untold } from "../made.ts";
+import { cap, entry, headOf, once, rarer, sideOf, untold } from "../made.ts";
 import type { Filter, Reading, Sort } from "../state.ts";
 import { NO_FILTER, SORTS, reading, useFrame, useReading } from "../state.ts";
 import { Sign as FrameSign } from "../../signs.tsx";
@@ -34,9 +34,10 @@ const cheaper = (a: string, b: string): number => (Number.isNaN(Number(a || "x")
 /** The cards that are all of what is asked for. */
 export function passing(w: Wiki, f: Filter, up: boolean): readonly CardEntry[] {
   const hits = f.q === "" ? null : new Set(find(w.index(), f.q)?.hits.filter((h) => h.doc.section === "cards").map((h) => h.doc.to));
+  const having = f.word === "" ? null : new Set(cardsWith(w.e, f.word).map((c) => c.id));
   return w.e.cards.filter(
     (c) =>
-      (f.group === "" || c.group === f.group) && (f.cost === "" || costOf(c, up) === f.cost) && (f.rarity === "" || c.rarity === f.rarity) && (f.does === "" || c.does?.includes(f.does) === true) && (f.kind === "" || c.kind === f.kind) && (hits === null || hits.has(`c:${c.id}`)),
+      (f.group === "" || c.group === f.group) && (f.cost === "" || costOf(c, up) === f.cost) && (f.rarity === "" || c.rarity === f.rarity) && (f.does === "" || c.does?.includes(f.does) === true) && (f.kind === "" || c.kind === f.kind) && (having === null || having.has(c.id)) && (hits === null || hits.has(`c:${c.id}`)),
   );
 }
 
@@ -154,6 +155,7 @@ export function CardsPage() {
         {cut && (
           <p className="wk-count">
             <b>{xs.length}</b> of {all.length}
+            {filter.word !== "" && ` with ${cap(entry(w, "t", filter.word)?.name ?? filter.word)}`}
             {filter.q !== "" && ` with “${filter.q}”`}
             <button type="button" className="wk-word" onClick={() => reading.set({ filter: NO_FILTER })}>
               Show all
