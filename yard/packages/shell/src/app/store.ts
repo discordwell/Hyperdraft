@@ -1221,14 +1221,14 @@ export class Store<G extends GameShape> {
   }
 
   /**
-   * Draws the run's introduction over the page (a new run, a press on the title or the new-run page, or a frame tagged
-   * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run, what
-   * the story has shown since follows it (GameClient.storySince).
+   * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
+   * screen `at` (from 0, held to the screens it has); nothing for a game with none. Read on the new-run page, what the
+   * story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
     const first = this.game.words.intro;
-    if (first === undefined) return;
-    const since = this.screen === "game" ? [] : (this.game.storySince?.(this.modelNow()) ?? []);
+    if (first === undefined || this.screen === "title") return;
+    const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
     const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
     this.intro = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
@@ -1249,9 +1249,10 @@ export class Store<G extends GameShape> {
     if (this.intro === null) return;
     this.intro = null;
     this.introAt = 0;
-    // Read on the title or the new-run page, it leads back there.
+    // Read on the new-run page, it leads back there.
     if (this.screen !== "game") return this.emit();
     if (this.boardsNext) this.openBoards();
+    else if (this.coachedDue()) this.openCoached();
     else {
       const { session } = this, opens = session === null ? undefined : this.comesIn(session);
       if (session === null || opens === undefined) this.emit();
@@ -1327,16 +1328,13 @@ export class Store<G extends GameShape> {
   // -------------------------------------------------------------------------
   // The lesson on the fight page (game.ts `Coached`; wiki/Coached.tsx draws it and says when a step is done)
 
-  /**
-   * Nothing of the game was ever played on this device: no lesson, no fight of a run, no run remembered. A title lights
-   * its Tutorial by it (as asked, 2026-12-24: a tutorial is one of the three things to start, and opens by a press alone).
-   */
-  get neverPlayed(): boolean {
-    const { storage } = this.deps, { ns } = this.game;
-    return this.pastNow.last.length === 0 && readTaught(storage, ns) === null && readGuide(storage, ns) === null && (storage?.getItem(storageKey(ns, KEY.lesson)) ?? null) === null;
+  /** Whether the run just begun is this browser's first, by a player's own hand: no lesson yet, no fight of a run, no run remembered. */
+  private coachedDue(): boolean {
+    const { storage } = this.deps;
+    return this.game.coached !== undefined && storage !== null && this.deps.uncounted !== true && this.session?.mode === "run" && readTaught(storage, this.game.ns) === null && readGuide(storage, this.game.ns) === null && this.pastNow.last.length === 0;
   }
 
-  /** Opens the lesson at its first step, over the run on the page or from the title. */
+  /** Opens the lesson at its first step, over the run on the page or from the title. It is never opened by itself again on this device. */
   openCoached(): void {
     const steps = this.game.coached?.steps ?? [];
     const begins = steps[0]?.begins;

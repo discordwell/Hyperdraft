@@ -1,5 +1,5 @@
-// The lesson (game.ts `Coached`; app/store.ts `openCoached`, wiki/Coached.tsx): it opens where it is asked for, the run waits
-// as it stood, and nothing of the lesson reaches its save. From yard/:
+// The lesson (game.ts `Coached`; app/store.ts `openCoached`, wiki/Coached.tsx): a browser's first run opens on it as the
+// introduction closes, the run waits as it stood, and nothing of the lesson reaches its save. From yard/:
 //   node_modules/.bin/vitest run --config packages/shell/vitest.config.ts packages/shell/test/coached.test.ts
 
 import { createElement } from "react";
@@ -28,33 +28,50 @@ const guide = ["a", "b", "c"].map((id) => ({ id, says: () => `The guide's ${id}.
 const game: GameClient<TinyShape> = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying a letter" } }, coached, tutorial: guide };
 
 const at = (store: Store<TinyShape>) => store.getSnapshot().shell.coached?.at ?? null;
-/** A new run by a player's hand, its introduction pressed past, and the lesson asked for over it. */
+/** A new run by a player's hand, its introduction pressed past. */
 const begun = (opts: Parameters<typeof testStore>[0] = {}) => {
   const storage = opts.storage ?? memoryStore();
   const { store } = testStore({ game, ...opts, storage });
   store.newRun("regular");
   store.closeIntro();
-  store.openCoached();
   return { store, storage };
 };
 
 describe("the lesson", () => {
-  // As asked, 2026-12-24: a tutorial is one of the title's three things to start, and does not open by itself.
-  it("opens by a press alone, and a title knows whether anything was ever played here", () => {
-    const storage = memoryStore(), { store } = testStore({ game, storage });
-    expect(store.neverPlayed).toBe(true);
-    store.newRun("regular");
-    store.closeIntro();
-    expect(at(store)).toBeNull();
-    store.toTitle();
-    store.openCoached();
+  it("opens as the first run's introduction closes, and never again by itself on that device", () => {
+    const { store, storage } = begun();
     expect(at(store)).toBe(0);
     store.endCoached();
     expect(at(store)).toBeNull();
-    expect(store.neverPlayed).toBe(false);
+    store.newRun("regular");
+    store.closeIntro();
+    expect(at(store)).toBeNull();
+    const again = testStore({ game, storage }).store;
+    expect(again.continueRun()).toBe(true);
+    expect(at(again)).toBeNull();
+  });
+
+  // Regression (2026-12-23): the guide under the introduction's pictures wrote its flag, and no browser met the lesson.
+  it("is still due after the introduction was drawn over the first fight, whose guide waits", () => {
+    const storage = memoryStore();
+    const { store } = testStore({ game, storage });
+    store.newRun("regular");
+    render(store, createElement(TutorialLayer, { page: "fight", covered: true }));
+    store.closeIntro();
+    expect(at(store)).toBe(0);
+  });
+
+  it("is not opened for one who has had the guide, on a page under test hooks, for a fixture, or where nothing is kept", () => {
     const met = memoryStore();
     writeGuide(met, game.ns, "done");
-    expect(testStore({ game, storage: met }).store.neverPlayed).toBe(false);
+    expect(at(begun({ storage: met }).store)).toBeNull();
+    expect(at(begun({ uncounted: true }).store)).toBeNull();
+    const { store } = testStore({ game, storage: null });
+    store.newRun("regular");
+    store.closeIntro();
+    expect(at(store)).toBeNull();
+    store.newRun("regular", { mode: "fixture" });
+    expect(at(store)).toBeNull();
   });
 
   it("gives the run back as it stood, and nothing played in it reaches the save", () => {

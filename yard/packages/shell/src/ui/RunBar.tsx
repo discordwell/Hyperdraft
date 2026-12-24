@@ -134,8 +134,7 @@ export function RulesControl(props: { readonly stop?: boolean }) {
   return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
 }
 
-/** On the control that shows the introduction again: here, and on a title that has it (Store.story). */
-export const STORY_TIP = { title: "The story", line: "Shows the story so far." } as const;
+const STORY_TIP = { title: "The story", line: "Shows the story so far." } as const;
 
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
