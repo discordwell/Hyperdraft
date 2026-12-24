@@ -22,7 +22,7 @@ export function straysOf({ own, draws }: Pick<EntriesFrom, "own" | "draws">, e: 
   const words = (ids: readonly string[]): Address[] => ids.map((id) => `t:${id}` as const);
   const said: Readonly<Record<string, readonly string[]>> = {
     plain: words(Object.keys(own.plain ?? {})), first: words(own.first ?? []), wordSigns: words(Object.keys(own.wordSigns ?? {})), wordGroups: words((own.wordGroups ?? []).flatMap((g) => g.words)),
-    foes: Object.keys(own.foes ?? {}).map((id) => `e:${id}`), looks: Object.keys(own.looks ?? {}), asks: Object.keys(own.asks ?? {}), beside: Object.keys(own.beside ?? {}),
+    foes: Object.keys(own.foes ?? {}).map((id) => `e:${id}`), looks: Object.keys(own.looks ?? {}), asks: Object.keys(own.asks ?? {}), beside: Object.keys(own.beside ?? {}), everyday: own.everyday ?? [],
     questionsOn: Object.values(own.questionsOn ?? {}).flatMap((to) => to ?? []),
   };
   const pics = [...picsOf(e)].filter((p) => (/^[a-z]:/.test(p) ? !there.has(p) : draws?.(p) === false));

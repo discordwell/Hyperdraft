@@ -205,7 +205,7 @@ export function StopPage(props: { readonly id: string; readonly ask: string | nu
       <div className="wk-cols">
         <SmallAsks on={`s:${s.id}`} asked={props.ask} />
         {word !== null && <SmallAsks on={`t:${word.id}`} title="Asked before" asked={props.ask} />}
-        <Exact lines={[...(s.text ?? []), ...(word === null ? [] : [word.short, ...(word.exact ?? [])])]} />
+        <Exact lines={[...(s.text ?? []), ...(word === null ? [] : [word.short, ...(word.exact ?? [])])]} later={word?.later} of={`t:${s.word ?? s.id}`} />
       </div>
       {kinds.map((k) => (
         <OfKind key={k.id} kind={k} events={w.e.events.filter((v) => v.kind === k.id && !untold(w.at.get(`v:${v.id}`), reached))} />

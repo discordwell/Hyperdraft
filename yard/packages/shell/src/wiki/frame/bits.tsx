@@ -102,30 +102,32 @@ export function Ground(props: { readonly pic: PicKey | null }) {
 
 /** How far outside of what is seen a thing is drawn already, in the window's px. */
 const AHEAD = 700;
-let watcher: { readonly on: IntersectionObserver; readonly told: Map<Element, () => void> } | null = null;
+let watcher: { readonly leaf: Element; readonly on: IntersectionObserver; readonly told: Map<Element, () => void> } | null = null;
 function watch(el: Element, near: () => void): () => void {
-  if (typeof IntersectionObserver === "undefined") {
+  const leaf = el.closest(".wk-leaf");
+  // What stands outside of the page that scrolls (the cards that are held) is in sight.
+  if (leaf === null) {
     near();
     return () => {};
   }
-  watcher ??= (() => {
+  if (watcher?.leaf !== leaf) {
+    watcher?.on.disconnect();
     const told = new Map<Element, () => void>();
-    // The box that scrolls is the frame's leaf, which clips what is under it: its own margin counts from there.
+    // The leaf clips what is under it: the margin counts from there.
     const on = new IntersectionObserver((seen) => {
       for (const s of seen) if (s.isIntersecting) told.get(s.target)?.();
-    }, { root: document.querySelector(".wk-leaf"), rootMargin: `${AHEAD}px` });
-    return { on, told };
-  })();
+    }, { root: leaf, rootMargin: `${AHEAD}px` });
+    watcher = { leaf, on, told };
+  }
   const { on, told } = watcher;
   told.set(el, near);
   on.observe(el);
   return () => {
     told.delete(el);
     on.unobserve(el);
-    if (told.size === 0) {
-      on.disconnect();
-      watcher = null;
-    }
+    if (told.size > 0) return;
+    on.disconnect();
+    if (watcher?.on === on) watcher = null;
   };
 }
 
@@ -157,7 +159,7 @@ export function Face(props: { readonly id: string; readonly tier: number; readon
 }
 
 function PlainCard(props: { readonly id: string; readonly tier: number; readonly w: number }) {
-  const { w } = useFrame();
+  const { w, draw } = useFrame();
   const c = entry(w, "c", props.id);
   const tier = c?.tiers[props.tier] ?? c?.tiers[0];
   if (c === null || tier === undefined) return null;
@@ -167,12 +169,27 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
         <span>{tier.name ?? c.name}</span>
         <span>{tier.cost ?? ""}</span>
       </b>
+      {c.art !== undefined && (
+        <span className="wk-plain-art">
+          <draw.Pic pic={c.art} w={props.w} h={Math.round(props.w * 0.5)} fit="cover" />
+        </span>
+      )}
       {tier.text.map((s, i) => (
         <p key={i}>
           {s.side !== undefined && <strong>{s.side} </strong>}
           <Txt text={s.text} still />
         </p>
       ))}
+      {(c.stats ?? []).length > 0 && (
+        <p className="wk-stats">
+          {c.stats!.map((s) => (
+            <span key={s.label}>
+              <strong>{s.value}</strong> {s.label}
+            </span>
+          ))}
+        </p>
+      )}
+      {c.flavor !== undefined && <p className="wk-flavor">{c.flavor}</p>}
     </div>
   );
 }
@@ -341,19 +358,28 @@ export function SmallAsks(props: { readonly on: string; readonly title?: string;
   );
 }
 
-/** The rules of it to the letter. */
-export const Exact = (props: { readonly lines: readonly Marked[] | undefined; readonly children?: ReactNode }) =>
-  (props.lines ?? []).length === 0 && props.children == null ? null : (
+/** The rules of it to the letter. `later`: the ones that say what is still to come, of the entry `of`, behind a press that says `more`. */
+export function Exact(props: { readonly lines: readonly Marked[] | undefined; readonly later?: readonly Marked[] | undefined; readonly of?: Address; readonly more?: string }) {
+  const { opened } = useReading();
+  const { lines = [], later = [] } = props, key = `later:${props.of ?? ""}`;
+  const shut = later.length > 0 && !opened.has(key), said = shut ? lines : [...lines, ...later];
+  if (said.length === 0 && !shut) return null;
+  return (
     <section className="wk-exact">
       <h3>To the letter</h3>
-      {(props.lines ?? []).map((l, i) => (
+      {said.map((l, i) => (
         <p key={i}>
           <Txt text={l} />
         </p>
       ))}
-      {props.children}
+      {shut && (
+        <button type="button" className="wk-more-to" onClick={() => reading.open(key)}>
+          {props.more ?? "There is more to it. Show me."}
+        </button>
+      )}
     </section>
   );
+}
 
 /** The words a card or a relic uses, each in a plain sentence. */
 export function WordList(props: { readonly ids: readonly string[] | undefined; readonly most?: number }) {

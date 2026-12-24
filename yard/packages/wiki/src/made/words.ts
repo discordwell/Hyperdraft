@@ -1,8 +1,10 @@
 // The words of a wiki, from the game's terms (registry.ts): what a person says of each stands in the game's `wiki/entries.ts`,
 // and where nobody has, they are listed by what they are, the ones most cards speak of first.
 
+import { moduleRules } from "../ask.ts";
 import type { EntriesFrom } from "../build-entries.ts";
 import type { Address, CardEntry, WordEntry } from "../entries.ts";
+import { heldApart } from "../own.ts";
 import type { GameTerm } from "../registry.ts";
 import type { Marker } from "./mark.ts";
 
@@ -24,7 +26,18 @@ function mostSpoken(cards: readonly CardEntry[]): readonly string[] {
   return [...n].filter(([, k]) => k > 1).sort((a, b) => b[1] - a[1]).slice(0, FIRST).map(([w]) => w);
 }
 
-export function wordsOf({ terms, own, draws }: EntriesFrom, m: Marker, listed: readonly WordGroup[], cards: readonly CardEntry[]): WordEntry[] {
+/** A word's rules apart: those that stand open, and what the game's wiki holds back of them (own.ts `WikiOwn.held`). */
+function rulesApart({ game, rules, wiki }: Pick<EntriesFrom, "game" | "rules" | "wiki">): (lines: readonly string[]) => { readonly open: readonly string[]; readonly later: readonly string[] } {
+  const held = [...moduleRules(game), ...(rules ?? [])].filter((r) => wiki.own.held?.rules?.[r.id] !== undefined).map((r) => ({ text: r.text, ...heldApart(wiki.own, r) }));
+  return (lines) => {
+    const parts = lines.map((line) => held.find((r) => r.text === line) ?? { open: line, held: "" });
+    return { open: parts.flatMap((p) => (p.open === "" ? [] : [p.open])), later: parts.flatMap((p) => (p.held === "" ? [] : [p.held])) };
+  };
+}
+
+export function wordsOf(from: EntriesFrom, m: Marker, listed: readonly WordGroup[], cards: readonly CardEntry[]): WordEntry[] {
+  const { terms, own, draws, wiki, game } = from;
+  const apart = rulesApart(from), ends = new Set(wiki.own.held?.terms ?? []), last = Math.max(...game.content.acts.map((a) => a.act));
   const groups = new Map(listed.flatMap((g) => g.words.map((w) => [w, g.id] as const)));
   const firsts = own.first ?? mostSpoken(cards);
   return terms.terms.map((t): WordEntry => {
@@ -33,7 +46,7 @@ export function wordsOf({ terms, own, draws }: EntriesFrom, m: Marker, listed: r
     // A word whose own name is one of the page's signs is drawn by it.
     const sign = own.wordSigns?.[t.id] ?? t.glyph ?? (draws?.(`glyph:${t.id}`) === true ? t.id : undefined);
     const first = firsts.indexOf(t.id) + 1;
-    const exact = t.page.filter((x) => x !== t.short);
-    return { id: t.id, name: t.name, ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }) };
+    const { open: exact, later } = apart(t.page.filter((x) => x !== t.short));
+    return { id: t.id, name: t.name, ...(ends.has(t.id) ? { waits: { act: last } } : {}), ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to, last)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }) };
   });
 }

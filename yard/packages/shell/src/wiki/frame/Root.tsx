@@ -19,7 +19,6 @@ import { Sign as FrameSign } from "../signs.tsx";
 import { Head, Pic, To, cls } from "./bits.tsx";
 import { FRAME_CSS } from "./css.ts";
 import type { Draw } from "./draw.ts";
-import type { Results } from "./Found.tsx";
 import { Found, leadsTo, useResults } from "./Found.tsx";
 import type { Place, Wiki } from "./made.ts";
 import { placeFrom, sectionOf, shutBy, tabOf } from "./made.ts";
@@ -162,7 +161,7 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => (props.types ? nav.onTypes(() => onTable.current && input.current?.focus({ preventScroll: true })) : undefined), [nav, props.types]);
 
   // ---- what is asked ----
-  const found = useResultsIn(frame, line);
+  const found = useResults(line, frame);
   useEffect(() => choose(0), [line]);
 
   // ---- what is pointed at ----
@@ -348,11 +347,6 @@ export function WikiRoot(props: WikiRootProps) {
       </div>
     </FrameContext.Provider>
   );
-}
-
-/** What the line finds, asked for where the frame's context is not yet given. */
-function useResultsIn(frame: Frame, line: string): Results | null {
-  return useResults(line, frame);
 }
 
 /** The page of a place. */

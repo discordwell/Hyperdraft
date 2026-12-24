@@ -13,7 +13,7 @@ import { WaysOf } from "./pages/events.tsx";
 import type { Wiki } from "./made.ts";
 import { cap, headOf, picOf, shutBy, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
-import type { LitPage } from "./state.ts";
+import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
 
 /** One line of what was found: an entry, or a question on its page. */
@@ -49,8 +49,9 @@ export const leadsTo = (r: Result): string => (r.ask === undefined ? r.to : aske
 /** The page a question stands on, with the question lit. */
 export const askedAt = (a: Ask): string => `${pathOf(a.on)}?ask=${a.id}`;
 
-export function useResults(line: string): Results | null {
-  const { w, reached } = useFrame(), { opened } = useReading();
+/** What the line finds; for the root, which gives the frame to all others. */
+export function useResults(line: string, frame: Frame): Results | null {
+  const { w, reached } = frame, { opened } = useReading();
   return useMemo(() => (line.trim() === "" ? null : resultsOf(w, line, reached, opened)), [w, line, reached, opened]);
 }
 

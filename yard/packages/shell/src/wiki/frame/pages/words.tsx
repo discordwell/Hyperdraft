@@ -96,7 +96,7 @@ export function WordPage(props: { readonly id: string; readonly ask: string | nu
       </div>
       <div className="wk-cols">
         <SmallAsks on={`t:${x.id}`} asked={props.ask} />
-        <Exact lines={[...(short === said ? [] : [x.short]), ...(x.exact ?? [])]} />
+        <Exact lines={[...(short === said ? [] : [x.short]), ...(x.exact ?? [])]} later={x.later} of={`t:${x.id}`} />
       </div>
       {some.length > 0 && (
         <section className={cls("wk-friends")}>

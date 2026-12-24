@@ -123,7 +123,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                   <b>
                     {f?.name}
                     {l.of > 1 && <i>{NTH[l.nth]}</i>}
-                    {(l.row.from ?? 1) > 1 && <i>comes on turn {l.row.from}</i>}
+                    {l.row.when !== undefined ? <i>{l.row.when}</i> : (l.row.from ?? 1) > 1 && <i>comes on turn {l.row.from}</i>}
                   </b>
                 </To>
                 {turns.map((t) => {
@@ -220,12 +220,10 @@ const SCENE = { desk: { high: 340, foe: 300, other: 190 }, phone: { high: 178, f
 
 export function FoePage(props: { readonly id: string; readonly ask: string | null; readonly lit: LitPage }) {
   const { w, hard, form, lost } = useFrame();
-  const { opened } = useReading();
   const f = entry(w, "e", props.id);
   const [chosen, choose] = useState<string | null>(null);
   const [way, setWay] = useState(0);
   if (f === null) return null;
-  const shutLater = (f.later ?? []).length > 0 && !opened.has(`later:e:${f.id}`);
   const fights = f.fights.flatMap((id) => w.fights.get(id) ?? []);
   // The fight one stands in is the one one asks about.
   const fight = fights.find((x) => x.id === chosen) ?? fights.find((x) => x.id === props.lit.fight?.id) ?? fights[0] ?? null;
@@ -234,6 +232,8 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const twins = rows.filter((r) => r.foe === f.id).length;
   const health = rows.find((r) => r.foe === f.id)?.health ?? f.health;
   const by = neighbours(w, f), at = SCENE[form];
+  /** The event this fight is told as, whose choices lead into it. */
+  const told = (fight?.event === undefined ? undefined : w.at.get(`v:${fight.event}`)) ?? null;
   const beside = [...others, ...Array.from({ length: Math.max(0, twins - 1) }, () => f)].slice(0, form === "phone" ? 2 : 3);
   const step = (id: string, on: boolean) => (
     <To to={`e:${id}`} className={cls("wk-step", on ? "wk-step-on" : "wk-step-back")} title={entry(w, "e", id)?.name ?? ""}>
@@ -302,6 +302,15 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
           )}
           <HardSwitch />
         </div>
+        {told !== null && (
+          <p className="wk-big">
+            You meet it in{" "}
+            <To to={told.to} className="wk-k">
+              {told.it.name}
+            </To>
+            , and what you choose there says what comes of it.
+          </p>
+        )}
         <Track rows={rows} me={f.id} />
         {(fight?.lines ?? []).map((l, i) => (
           <p key={i} className="wk-quiet wk-fightline">
@@ -311,13 +320,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
         {lost != null && fight !== null && lost.fight === fight.id && <lost.Button />}
       </section>
       <div className="wk-cols">
-        <Exact lines={shutLater ? f.exact : [...(f.exact ?? []), ...(f.later ?? [])]}>
-          {shutLater ? (
-            <button type="button" className="wk-more-to" onClick={() => reading.open(`later:e:${f.id}`)}>
-              There is more to this fight. Show me.
-            </button>
-          ) : null}
-        </Exact>
+        <Exact lines={f.exact} later={f.later} of={`e:${f.id}`} more="There is more to this fight. Show me." />
         <div>
           <SmallAsks on={`e:${f.id}`} asked={props.ask} />
           <WordList ids={f.words} />
