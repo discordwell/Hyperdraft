@@ -21,7 +21,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { useNameLeast } from "../plate/PlateParts.tsx";
-import type { Hover, TipWords } from "../Tip.tsx";
+import type { Hover, Press, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
@@ -967,12 +967,15 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
   const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
   const hover = (el: HTMLDivElement): Hover => ({ id: id.current, el, words, anchor: () => el, reduced: false });
+  const pressOf = (el: HTMLDivElement): Press => ({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) });
   const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
   return {
     ref,
     on: {
       onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === "mouse" && props.read !== true && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+        const el = e.currentTarget;
+        if (e.pointerType !== "mouse") return !outer(el) && el.closest(EXPLANATION) === null ? tipStore.fingerOver(pressOf(el), e.pointerId) : undefined;
+        if (props.read !== true && !outer(el)) tipStore.hover(hover(el));
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
         if (e.pointerType === "mouse") tipStore.unhover(id.current);
@@ -988,7 +991,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
         by.current = e.pointerType;
         if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
           took.current = false;
-          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
+          tipStore.touchDown(pressOf(el), at(e), e.nativeEvent);
         }
         props.onPointerDown?.(e);
       },
