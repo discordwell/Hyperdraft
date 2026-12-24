@@ -446,6 +446,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .fence-list { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; margin: -14px; padding: 14px; }
 /* While the wares are laid out, or his cards dealt, they come over the list's edges (goods.ts). */
 :is(.fence-list, .study-grid)[data-laying] { overflow: visible; }
+[data-laying] button:not(:focus-visible) { outline-color: transparent !important; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }

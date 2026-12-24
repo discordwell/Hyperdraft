@@ -28,7 +28,8 @@ export function useGoods(page: { readonly current: HTMLElement | null }, visit: 
     const all = goods(el);
     if (all.length === 0) return;
     el.dataset["laying"] = "true";
-    const ways = all.map((g) => g.el.animate([{ transform: g.from }, { transform: "none" }], { duration: paced(g.ms), delay: paced(g.at), easing: "cubic-bezier(0.16, 0.8, 0.3, 1)", fill: "backwards" }));
+    // Nothing of a thing is seen before it sets out.
+    const ways = all.map((g) => g.el.animate([{ transform: g.from, opacity: 0 }, { opacity: 1, offset: 0.02 }, { transform: "none" }], { duration: paced(g.ms), delay: paced(g.at), easing: "cubic-bezier(0.16, 0.8, 0.3, 1)", fill: "backwards" }));
     const lands = all.map((g) => g.at + g.ms);
     for (const at of new Set([Math.min(...lands), Math.max(...lands)])) sound("laid", { inMs: paced(at) });
     const press = (): void => ways.forEach((w) => w.finish());
