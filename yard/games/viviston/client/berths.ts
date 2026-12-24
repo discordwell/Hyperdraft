@@ -44,8 +44,10 @@ const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): numbe
 export const CALLS = "lookThree";
 /** How wide the ring round it is, from its middle. */
 export const CALLED = 29;
+/** Rank and the four before it are one file, and from afar its own eight slabs stand for all of them (asked for so, 2026-12-24). */
+export const fromAfar = (foes: SeenStop["foes"]): SeenStop["foes"] => { const whole = foes.filter((f) => f.id === "knowYourStation"); return whole.length > 0 ? whole : foes; };
 /** Whose ships lie beside their stop on the chart: of those she can take now. Who ends the act is that stop itself. */
-export const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? [] : open ? foes : []); };
+export const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? [] : open ? fromAfar(foes) : []); };
 
 /** From how near one sees the city: a handful of lights, then the branches they hang on, then every window. */
 export type Nearness = "far" | "middle" | "near";

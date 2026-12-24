@@ -26,7 +26,7 @@ const NEXT = 60;
 /** The blow is in the armour, and then in her: near enough to be one. */
 const BEHIND = 25;
 /** What has no edge and no teeth: before a blunt blow only such a one is heard, and whoever strikes bluntly with something else is heard by the blow alone (asked for so, 2026-12-23). */
-const DULL: ReadonlySet<Weapon | Bite> = new Set<Weapon | Bite>(["ram", "hammer", "weight", "press", "missile", "lurker.look", "scavenger.look", "fuse.look", "precedent.look", "harrow.look", "capstan.look", "muster.look"]);
+const DULL: ReadonlySet<Weapon | Bite> = new Set<Weapon | Bite>(["ram", "hammer", "weight", "press", "missile", "lurker.look", "scavenger.look", "fuse.look", "precedent.look", "harrow.look", "capstan.look", "muster.look", "stone.look"]);
 /** The blows of one ship that come within so many ms of each other are one row, and each after the first is so many dB softer: four together are no louder than one that is heavy (asked for so, 2026-12-23). */
 const ROW = 1600, SOFTER = [4, 5.5, 6.5] as const;
 /** From when a thing stands in her until the hand that brought it slackens. ms */
@@ -88,7 +88,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
   const NONE = { by: "", at: -ROW, nth: 0 };
   let row = NONE;
   /** How softly one more blow is heard that comes after others of the same ship. */
-  const inRow = (by: string | null | undefined): How => { const at = performance.now(), /* those of the Muster strike as one, and are one row */ who = kinds.get(by ?? "") === "muster" ? "muster" : (by ?? ""), nth = who !== "" && who === row.by && at - row.at < ROW ? row.nth + 1 : 0; row = { by: who, at, nth }; return nth === 0 ? {} : { less: SOFTER[Math.min(nth, SOFTER.length) - 1]! }; };
+  const inRow = (by: string | null | undefined, order = ""): How => { const at = performance.now(), /* those of the Muster strike as one, and are one row; a blow that another one gave the order for is none of the row before it */ who = kinds.get(by ?? "") === "muster" ? "muster" : (by ?? "") + order, nth = who !== "" && who === row.by && at - row.at < ROW ? row.nth + 1 : 0; row = { by: who, at, nth }; return nth === 0 ? {} : { less: SOFTER[Math.min(nth, SOFTER.length) - 1]! }; };
 
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}, blunt = false): void => {
@@ -102,7 +102,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
   /** One more blow of theirs lands, and how what it does is heard. With what a ship strikes is heard with the first of its row alone: it is one gesture along her, however often it hits (asked for so, 2026-12-23). */
-  const hits = (by: string | null | undefined, n: number, blunt = false): How => { const how = inRow(by); if (how.less === undefined || waits === by) strikes(by, n, {}, blunt); return how; };
+  const hits = ({ by, order }: Ev, n: number, blunt = false): How => { const how = inRow(by, order); if (how.less === undefined || waits === by) strikes(by, n, {}, blunt); return how; };
   const takes = (by: string | null | undefined): void => {
     const kind = kinds.get(by ?? "") ?? "", tool = takesOf(kind);
     if (isOfNewLook(kind)) return kind === "wrecker" ? sound.taking("magnet") : sound.bite(biteOf(kind));
@@ -165,6 +165,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
       case "gone": return isBox(id) ? sound.burst(10) : undefined;
       case "blast": return isOfNewLook(kinds.get(id) ?? "") ? sound.bite(biteOf(kinds.get(id) ?? ""), n + 8, { gain: 2 }) : sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
+      // The block of the Adjutant is down: that was its order, and somebody else strikes (asked for so, 2026-12-24).
+      case "seals": return sound.bite("stone.look", 14, { gain: -2 });
       // Sentence is down on her, with all that its five blows come to.
       case "falls": rams(id); return sound.downs(n);
       case "gun": return strikes(id, n, { gain: -5 });
@@ -180,7 +182,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
-      case "block": { const how = hits(e.by, n); return !isBox(id) || e.left === 0 ? undefined : sound.rack({ ...how, gain: 4, rate: 0.88 }); }
+      case "block": { const how = hits(e, n); return !isBox(id) || e.left === 0 ? undefined : sound.rack({ ...how, gain: 4, rate: 0.88 }); }
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
@@ -205,14 +207,14 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": { const was = rammed, how = hits(e.by, n, e.soft !== undefined);
+      case "wound": { const was = rammed, how = hits(e, n, e.soft !== undefined);
         // It came as a blunt blow, and Thin Skin made a wound of it: the blow first, and then the cut opens in it (asked for so, 2026-12-24).
         if (e.soft !== undefined) { sound.batter(n, { ...how, gain: -4 }); return sound.wound(n, { ...how, after: 190, gain: -3 }); }
         // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
         if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
         sound.wound(n, { ...how, after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { ...how, after: 1000 * weighs(n).stop }) : undefined; }
       // A blunt one opens nothing: what it is struck with leads, and all of her is pushed by it. Nothing of it rings on, however heavy it is (asked for so, 2026-12-23).
-      case "batter": { const was = rammed, how = hits(e.by, n, true); return sound.batter(n, { ...how, after: BEHIND, ...(rammed !== was ? { gain: -5 } : {}) }); }
+      case "batter": { const was = rammed, how = hits(e, n, true); return sound.batter(n, { ...how, after: BEHIND, ...(rammed !== was ? { gain: -5 } : {}) }); }
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;

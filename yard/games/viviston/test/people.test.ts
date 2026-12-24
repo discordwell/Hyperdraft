@@ -13,6 +13,9 @@ import { copy, forecast, keys, lay, start, step } from "../fight/engine.ts";
 import { tell } from "../fight/words.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
+import cut from "../look/faces.json" with { type: "json" };
+import { cutFrom } from "../look/faces-from.ts";
+import { FACES } from "../look/people.ts";
 import { allowed, ask, board, type Board, end, K, night, press, stowKey } from "./board.ts";
 import * as run from "./quick.ts";
 
@@ -787,4 +790,9 @@ describe("crane", () => {
     // One there, and two and two in the five others.
     expect(begin({ places, deck: Array.from({ length: 6 }, () => "greatArm") }).arms.length).toBe(4);
   });
+});
+
+describe("everybody small and round", () => {
+  // Regression (2026-12-24): a face of 34 dots in the bar was the whole painting of its person, 600 KB for one of them, and a fight waited for it.
+  it("is cut out of today's painting (node look/faces.mjs makes them)", () => { expect(cut).toEqual(Object.fromEntries(Object.keys(FACES).map((id) => [id, cutFrom(id)]))); });
 });

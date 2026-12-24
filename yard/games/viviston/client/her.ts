@@ -9,7 +9,6 @@ import { plusOf } from "../rules/plus.ts";
 import { seatsOf } from "../rules/reckon.ts";
 import { along, boxPart } from "./racks.ts";
 import type { Part } from "./ship.ts";
-import { MODELS as KINDS } from "../ship/kinds.ts";
 
 /** What of the run she is drawn from. */
 export type Body = {
@@ -49,7 +48,9 @@ export const MAYBE = "maybe";
 
 /** What stands for a kind that the ship cannot draw yet. */
 const KIN: Readonly<Record<string, string>> = { bell: "mast", cable: "tendril", clamp: "claw", fan: "sail", furnace: "engine", heart: "gland", hook: "claw", horn: "spine", jaw: "maw", lamp: "eye", net: "tendril", tongue: "tendril" };
-const kindOf = (looks: string | undefined, or: string): string => (looks === undefined ? or : looks in KINDS ? looks : (KIN[looks] ?? or));
+/** What the ship can draw: the names of `MODELS` in `ship/kinds.ts` (`test/ship.test.ts`), for with it all that she was built of before came ahead of the title. */
+export const KINDS: ReadonlySet<string> = new Set(["container", "rib", "arm", "claw", "maw", "eye", "gland", "plate", "spine", "lung", "sail", "engine", "mast", "nerve", "tendril", "tongue", "fan", "jaw", "heart", "lamp", "cable", "hook", "horn", "furnace", "clamp", "net", "bell", "gun", "battery"]);
+const kindOf = (looks: string | undefined, or: string): string => (looks === undefined ? or : KINDS.has(looks) ? looks : (KIN[looks] ?? or));
 
 /** A card as a part, before anything says where. */
 export function lookOf(card: Pick<CardInDeck, "id" | "way" | "both">, id: string): Part {
