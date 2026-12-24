@@ -16,7 +16,7 @@ import { game } from "../../content/index.ts";
 import { LESSON_STEPS, lessonStart } from "../../content/lesson.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
-import { aheadOf, behindOn, firstBehind } from "../offered.tsx";
+import { aheadOf, behindOn, firstAhead } from "../offered.tsx";
 import { engine, pagesNext } from "../engine.tsx";
 import { overBelt, phoneRoom } from "../frame/room.ts";
 import type { Hour } from "../plan.ts";
@@ -141,7 +141,7 @@ describe("what is painted while the title stands", () => {
   it("is the garden a run begins in, and the one place all the lesson's boards lie in", () => {
     const m = opened(save("run-elite")).getSnapshot().model;
     for (const b of BOXES) {
-      const [garden, ...lesson] = [...firstBehind(m, b)].flat();
+      const [garden, ...lesson] = [...firstAhead(m, b)].flatMap((x) => x?.behind ?? []);
       expect(garden).toBe(gardenBehind(overBelt(b.size, b.form === "phone" ? "phone" : "desk")));
       for (const step of LESSON_STEPS) expect(behindOn(m, engine.observe(engine.starts![lessonStart(step)]!(7)), b), `${step}, ${b.form} ${b.size.w}`).toEqual(lesson);
     }

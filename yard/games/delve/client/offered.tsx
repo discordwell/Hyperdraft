@@ -120,29 +120,34 @@ export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string
 
 const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form === "phone" ? "phone" : "desk"));
 
-/** What stands behind the first pages START may open, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place. */
-export function* firstBehind(m: Model, box: DesignBox): Generator<readonly string[], void> {
-  yield [gardenOn(box)];
+type First = { readonly behind: readonly string[]; readonly faces: readonly RowAhead[] };
+/** What the first pages START may open are drawn with, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place, with the first board's hand. */
+export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
+  yield { behind: [gardenOn(box)], faces: [] };
   const board = engine.starts![lessonStart(LESSON_STEPS[0]!)]!(0);
-  yield [];
+  yield null;
   const o = engine.observe(board);
-  yield behindOn(m, o, box);
+  yield null;
+  yield { behind: behindOn(m, o, box), faces: facesOn(m, o, box) };
 }
 
-/** Has them painted while the title or the new run's page stands. */
-export function useFirstBehind(m: Model, box: DesignBox): void {
-  const { w, h } = box.size;
+/** Has them drawn while the title or the new run's page stands. */
+export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
+  const { w, h } = box.size, [faces, setFaces] = useState<readonly RowAhead[]>([]);
   useEffect(() => {
     if (typeof requestIdleCallback !== "function") return;
-    const all = firstBehind(m, box), one = () => {
+    setFaces([]);
+    const all = firstAhead(m, box), one = () => {
       const { done, value } = all.next();
       if (done) return;
-      value.forEach(groundAhead);
+      value?.behind.forEach(groundAhead);
+      if (value !== null && value.faces.length > 0) setFaces(value.faces);
       call = requestIdleCallback(one);
     };
     let call = requestIdleCallback(one);
     return () => cancelIdleCallback(call);
   }, [w, h, box.form]);
+  return <FacesAhead key={`${w}:${h}:${box.form}`} rows={faces} card={Card} />;
 }
 
 /** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */

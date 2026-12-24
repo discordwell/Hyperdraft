@@ -72,7 +72,7 @@ import { ActMap, layerOf, mapStands, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
-import { DrawnAhead, rockOf, useFirstBehind, useFirstPictures } from "./offered.tsx";
+import { DrawnAhead, DrawnFirst, rockOf, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -1521,11 +1521,11 @@ const byForm =
 function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"] }) {
   const phone = useForm() === "phone", { size } = props.box, { w, h } = size, { hook } = useStore().game.words;
   useFirstPictures(size);
-  useFirstBehind(props.model, props.box);
   return <div className="mine-title" data-lively={useLively() ? "" : undefined}>
     <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
+    <DrawnFirst model={props.model} box={props.box} />
   </div>;
 }
 

@@ -14,10 +14,11 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { FaceAhead, RowAhead } from "../../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { LESSON_STEPS, lessonStart } from "../../content/lesson.ts";
 import { engine, turnsNext } from "../engine.tsx";
 import { facesOn, laidOn, raisedOn } from "../faces.ts";
 import client from "../index.tsx";
-import { aheadOf } from "../offered.tsx";
+import { aheadOf, firstAhead } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
@@ -72,6 +73,15 @@ describe("the faces set ahead", () => {
         expect(all(hand ? rows.slice(0, 1) : rows), at).toEqual(drawn);
         if (hand) expect(all(rows.slice(1)), at).toEqual(all(raisedOn(store.getSnapshot().model, b)));
       }
+    }
+  });
+
+  it("on the title are the hand of the lesson's first board, which START opens", () => {
+    const store = storeOf(engine.starts![lessonStart(LESSON_STEPS[0]!)]!(7));
+    for (const b of BOXES.slice(0, 3)) {
+      const drawn = drawnIn(store, b, /^hand$/), ahead = [...firstAhead(map, b)].flatMap((x) => x?.faces ?? []);
+      expect(drawn.length).toBeGreaterThan(0);
+      expect(all(ahead.slice(0, 1))).toEqual(drawn);
     }
   });
 
