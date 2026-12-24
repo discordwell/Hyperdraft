@@ -14,9 +14,11 @@ const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
 const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
 /** Costs two, hits for nine, and covers you for five. */
 const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
+/** A lens and a key, and it costs two. */
+const LOOKS = card("test_looks", ["lens", "key"], { ...HEAVY.base, cost: 2 } as unknown as ReturnType<typeof face>);
 /** Neither hits nor covers. */
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -352,6 +354,23 @@ describe("Act 3's elites", () => {
     expect(seen(s).energy).toBe(usual + 2);
   });
 
+  it("the Croupier: his wheel looked into makes a black of the red that is due, and then it asks to be looked into again; the rule's sign says the color he shows", () => {
+    const shows = (x: GameState) => {
+      const v = seen(x), says = (v.mech!["case"] as { says: { short: string; sign: { pic: string } } }).says;
+      return [foe(x, "Valentine Orr")[0]!.intent!.action, v.optional!.filled, says.sign.pic, says.short.split(":")[0]!.split(" ")[0]];
+    };
+    const s = start("the_croupier", LOOKS);
+    const black = pitch(s, 2), red = end(s);
+    expect([shows(red), shows(black)]).toEqual([["comes_up_red", false, "fist", "Red"], ["black_for_red", true, "energy", "Black"]]);
+    expect([red.run.hp - end(red).run.hp, black.run.hp - end(black).run.hp]).toEqual([2 * 18, 0]);
+    // It has paid, his own black is next, and the red after it is a red again.
+    const paid = end(black);
+    expect([seen(paid).energy - seen(black).energy, shows(paid), shows(end(paid))]).toEqual([2, ["comes_up_black", false, "energy", "Black"], ["comes_up_red", false, "fist", "Red"]]);
+    // It asks the same again: its own number on Hard, and no more words than the one that counts.
+    const asks = (x: GameState) => seen(x).optional!.goals;
+    expect([asks(paid), asks(start("the_croupier", LOOKS, [], 900, [], "hard"))]).toEqual([3, 4].map((count) => [{ goal: "symbols", accepts: ["lens", "key"], count }]));
+  });
+
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
     // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
     const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
@@ -401,6 +420,17 @@ describe("Act 3's elites", () => {
     expect(s.screen.screen).not.toBe("encounter");
     expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[1]));
     expect(s.run.gold).toBe(0);
+  });
+});
+
+describe("the Bailiff's writ", () => {
+  it("read on turn 1 leaves him nothing in writing: no tag goes on that turn or later", () => {
+    const relics = Object.keys(noir.content.relics).slice(0, 3) as RelicId[];
+    const BOOKS = { ...PUNCH, id: cardId("test_books"), symbols: ["book", "book"] } as unknown as CardDef;
+    (game.content.cards as unknown as Record<string, CardDef>)[BOOKS.id] = BOOKS;
+    let s = pitch(start("the_bailiff_calls", BOOKS, [], 900, relics), 2);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    for (let t = 0; t < 3; t++, s = act(s, "endTurn:")) expect(observe(game, s).run.relics.filter((r) => r.off === true)).toEqual([]);
   });
 });
 

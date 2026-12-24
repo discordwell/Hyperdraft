@@ -246,7 +246,7 @@ export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly 
  * Rule 184: where its figures wait in the picture (null: out of sight), and the way in it comes by (null: the right
  * edge); the mechanical conversion (A4) waits out of sight and comes in at the edge.
  */
-export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via" | "onItsTurn"> = {}): WaveDef {
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via" | "onItsTurn" | "ifQuiet"> = {}): WaveDef {
   return { enemies, turn, ...(upTo === undefined ? {} : { upTo }), ...staging };
 }
 

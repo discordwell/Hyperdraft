@@ -1024,7 +1024,7 @@ Crale and Sons, the back room · a room of its own, `case/the_undertaker`
 - **Breaks:** clearing the room.
 - **Best:** Shake the pallbearers, leave them up, and hit Crale or ask. **Wrong:** Back Alley Rules and Mop the Floor, and a man who hits for 46.
 - **Cost** 20 · **Needs** own rule (men beaten); gets up (his)
-- **On Hard** the first thing he nails up is your best card, *answer: key*. It comes back free when *The one that's nailed shut* is open.
+- **On Hard** he hits for 22, and 8 more for every man you've beaten. On T1 he nails up the best card left in your hand with the 2 more (*answer: key*, for both). It is marked in your hand all turn, so you can play it or spend it instead, and it comes back free when *The one that's nailed shut* is open. Beaten while a Pallbearer stands, he is on his feet again as your next turn starts, with half his health; with none of them standing he lies there for two turns. The arrow by him has the number, 1 or 3, before you beat him, and over him once he lies there. What stops it: the register, which sends them home, and a son sent home is no man beaten there, so he hits no harder for it (on Regular he still does, 6 for each); the sons down first, and he hits for 8 more each, and another comes in every turn; or his two other steps done, and he stays down.
 - **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
@@ -1047,15 +1047,15 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
-- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 14, and 26 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce.
+- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 14, and 26 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce. The sign shows what the color he has on the wheel does: a fist on red, energy on black.
 - **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
-- **Asks:** *The wheel*, lens or key 5, and *The house book*, book or lips 4. Beat Orr.
+- **Asks:** *The house book*, book or lips 4 (6 on Hard). Beat Orr. On the side: *The wheel*, lens or key 3 (4 on Hard), makes his next red a black. Once it has turned it is open again, for the red after that.
 - **Pays:** an elite's prize.
-- **On Hard** he stands you a drink on T1: 3 Drunk, and 1 more energy next turn, *answer: lips*.
+- **On Hard** he raises the stake on T1, *answer: lips*: you have 2 more energy next turn, and every red to come costs you 14 more. A deck that can look into the wheel for each red takes the energy. One that can't pays for it on T2, T4 and T6.
 - **Breaks:** scrying only to throw junk away. A Hangover on top costs nothing, so on red it is the best card you own. Rewards Tip-Off, Palm a Card, Stack the Deck.
 - **Best:** a free card on red, a two-cost on black, turn about: drawing one card changes what lies there. **Wrong:** end a red turn with Haymaker on the table, for 36.
 - **Cost** little for a deck that looks, 18 to 36 a time for one that doesn't · **Needs** own rule (what the top card costs); gets up
-- **Built** 2026-12-22, without the 25 gold for closing it on black. At 13 an energy and 130 health it cost 4. At these numbers: 9 played carefully (18 fights), 10 one turn ahead and 14 blind (8 each), in about four turns; nobody died. The careful ones close it in three or four turns and pay for one red.
+- **Built** 2026-12-22, without the 25 gold for closing it on black. At 13 an energy and 130 health it cost 4. At these numbers: 9 played carefully (18 fights), 10 one turn ahead and 14 blind (8 each), in about four turns; nobody died. The careful ones close it in three or four turns and pay for one red. The wheel was a step like the others until 2026-12-24: filled once, it was black for good, and from turn 4 no symbol mattered while about 180 health were left to beat down. So it opens again for each red, and since a step that empties itself can't be one the case closes on, it stands on the side.
 
 #### 58. The Other Mr. Sloane
 Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
@@ -1124,7 +1124,7 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 *The announcer is crying, and he can't stop reading out your cards.*
 
 - **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
-- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*.
+- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*; with the Usher down before that, he is in with your next turn.
 - **Asks:** *Read them something else*, book or lips 6, and *Cut the tower*, key or boot 4.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
 - **Rewards:** decks whose good cards are worth spending.

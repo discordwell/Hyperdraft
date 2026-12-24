@@ -10,8 +10,10 @@ import type { RoomRule } from "../rule.ts";
 type Data = { readonly who: EnemyId; readonly of: number; readonly writ: StepKey };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
-/** What the first one goes on, on your first turn with him there. */
-const first = (es: EncSim): RelicId | null => (es.enc.turn === 1 && es.enc.enemies.some((e) => e.enemy === dataOf(es).who) ? nextToTag(es) : null);
+const writRead = (es: EncSim): boolean => progressSteps(es.enc.progress).some((x) => x.key === dataOf(es).writ && x.filled);
+
+/** What the first one goes on, on your first turn with him there; none with the writ read by then. */
+const first = (es: EncSim): RelicId | null => (es.enc.turn === 1 && !writRead(es) && es.enc.enemies.some((e) => e.enemy === dataOf(es).who) ? nextToTag(es) : null);
 
 export const firstTagRule: RoomRule = {
   id: "first_tag",
@@ -27,8 +29,8 @@ export const firstTagRule: RoomRule = {
     },
   },
   observe: (es) => {
-    const { of, writ } = dataOf(es);
-    if (progressSteps(es.enc.progress).some((x) => x.key === writ && x.filled)) return { short: "He has nothing in writing", sign: { off: true } };
+    const { of } = dataOf(es);
+    if (writRead(es)) return { short: "He has nothing in writing", sign: { off: true } };
     const relic = first(es);
     return { left: { n: of - (es.enc.tagged?.length ?? 0), of }, ...(relic === null ? {} : { short: `First tag: ${relicDef(es.game.content, relic).name}` }) };
   },

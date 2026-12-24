@@ -140,9 +140,9 @@ const shortNow = (now: Json | undefined): string | null => {
  * health is a symbol, and what the rule itself says of its sign (`now.sign`).
  */
 function saysNow(es: EncSim, says: Says, now: Json | undefined): Says {
-  const { left, sign } = (now ?? {}) as { readonly left?: { readonly n: number }; readonly sign?: Partial<RuleSign> };
+  const { left, sign, line } = (now ?? {}) as { readonly left?: { readonly n: number }; readonly sign?: Partial<RuleSign>; readonly line?: string };
   const pint = roomOf(es).health === undefined ? {} : forSale(es) === null ? { off: true as const } : { n: `\u2212${forSale(es)!.price}` };
-  return { ...says, short: shortNow(now) ?? says.short, sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
+  return { line: line ?? says.line, short: shortNow(now) ?? says.short, sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
 }
 
 function caseView(es: EncSim): CaseView | null {
@@ -262,6 +262,7 @@ export const caseModule: Mechanic = {
   enemyOp: {
     apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
+    now: (es, s, ev, n) => ruleOf(es)?.hears?.[ev]?.now?.(es, s, n) ?? n,
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],

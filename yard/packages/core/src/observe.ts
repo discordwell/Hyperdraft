@@ -28,7 +28,7 @@ import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encount
 import { paysGold, priceOf } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
-import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown, upOf } from "./engine/down.ts";
+import { everybodyRises, fallEnds, getsUpOf, getsUpSays, lying, mayGetUp, soonerWhen, standingHealth, staysDown, upOf, upSoon } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
@@ -234,7 +234,7 @@ export type TellView = {
   readonly at: Mark | null;
 };
 
-/** Rule 188: a trait an enemy carries, drawn where statuses sit, with no count; `says` is its tooltip. */
+/** Rule 188: a trait an enemy carries, drawn where statuses sit; `says` is its tooltip, `n` the number of one that changes. */
 export type TraitView = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
 
 export type EnemyView = {
@@ -487,7 +487,7 @@ export type DrinkingView = {
 export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null };
 
 /** Somebody lying beaten who will get up (engine/down.ts): who, the turn he stands on, and the health he stands with. */
-export type DownView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly up: number; readonly hp: number; readonly maxHp: number };
+export type DownView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly up: number; readonly hp: number; readonly maxHp: number; /** What has him up with your next turn, in words that end a sentence, whether it does as things are now, and the turn he stands on without it; absent, he keeps his own time. */ readonly soon?: { readonly when: string; readonly now: boolean; readonly else: number } };
 
 export type EncounterView = {
   readonly view: "encounter";
@@ -1329,11 +1329,17 @@ function cagedView(es: EncSim): CagedView[] {
   return es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged, enemy: d.enemy, name: enemyDef(es.game.content, d.enemy).name, cast: d.cast }]));
 }
 
+/** What can have one lying up with your next turn, whether it does now, and the turn he stands on without it (content `EnemyDef.getsUp.soon`, on Hard). */
+function soonOf(es: EncSim, enemy: EnemyId, own: number): Pick<DownView, "soon"> {
+  const when = es.run.difficulty === "hard" ? soonerWhen(es.game.content, getsUpOf(es, enemy)!) : null;
+  return when === null ? {} : { soon: { when, now: upSoon(es, enemy), else: own } };
+}
+
 /** Those lying beaten who will get up (engine/down.ts), in the order of the row. */
 function downView(es: EncSim): DownView[] {
   return lying(es)
-    .map((d) => [d.enemy, upOf(es, d)] as const)
-    .map(([e, up]) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
+    .map((d) => [d.enemy, upOf(es, d), d.up] as const)
+    .map(([e, up, own]) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp, ...soonOf(es, e.enemy, own) }))
     .sort((a, b) => a.uid - b.uid);
 }
 
@@ -1341,9 +1347,11 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const until = everybodyRises(es) ? "" : progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  const { after, soonWithout } = getsUpOf(es, e.enemy)!;
-  const early = soonWithout === undefined || es.run.difficulty !== "hard" ? "" : ` With no ${enemyDef(es.game.content, soonWithout).name} left, it's the next turn.`;
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${early}${until}` }];
+  const up = getsUpOf(es, e.enemy)!;
+  const hard = es.run.difficulty === "hard";
+  // Where who is here decides how soon, the sign has the number: the one over him once he lies there.
+  const n = hard && up.soon !== undefined ? { n: upSoon(es, e.enemy) ? 1 : up.after + 1 } : {};
+  return [{ id: "gets_up", name: "Gets up", ...n, says: `${getsUpSays(es.game.content, up, `${standingHealth(es, e)} health`, hard)}${until}` }];
 }
 
 /**

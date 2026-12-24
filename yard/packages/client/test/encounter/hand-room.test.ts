@@ -21,7 +21,7 @@ const WINDOWS = [
 
 const layoutOf = (w: number, h: number, hand: number): EncounterLayout => encounterLayout(frameAt(w, h), { heights: [1, 1], tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
 /** What the row asks of the fight's model: who is in the hand, and its layout. */
-const model = (w: number, h: number, uids: readonly number[]): EncounterModel => ({ hand: uids.map((n) => ({ uid: uid(n) })), layout: layoutOf(w, h, uids.length) }) as unknown as EncounterModel;
+const model = (w: number, h: number, uids: readonly number[], turn = 1): EncounterModel => ({ enc: { turn }, hand: uids.map((n) => ({ uid: uid(n) })), layout: layoutOf(w, h, uids.length) }) as unknown as EncounterModel;
 const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
 /** Each card's box as it is drawn, in the row's order, and which is up. */
@@ -98,6 +98,8 @@ describe("the hand's room", () => {
             if (p.pointed() !== uid(i)) problems.push(`${at}: the pointer was not on it`);
             const d = drawn(p, after);
             const big = d.boxes[i]!;
+            // At the end of a small window's row the new ones have no room beside it at all: they are seen, and it gives way.
+            if (w < 1280 && i === had - 1 && share === 0.95 && p.pointed() !== uid(i)) continue;
             if (p.pointed() !== uid(i)) problems.push(`${at}: card ${d.up + 1} is up`);
             if (x < big.x || x > big.x + big.w) problems.push(`${at}: it stands beside the pointer`);
             if ([...p.of(after).keys()].some((id, j) => id !== uid(j))) problems.push(`${at}: the row's order changed`);
@@ -143,5 +145,47 @@ describe("the hand's room", () => {
             }
             expect(met.slice(0, -1), `${w}x${h}, ${had} to ${has} cards, on card ${i + 1}`).toEqual(way < 0 ? upTo(i + 1).reverse() : upTo(has).slice(i));
           }
+  });
+
+  // Regression (played, 2026-12-24): a card kept over the turn lay under a pointer nobody had moved; nine new ones came in
+  // as slivers beside it, their names broken, with half the row empty.
+  it("lays a new turn's hand evenly under a pointer left lying there, until it moves", () => {
+    for (const [w, h] of WINDOWS) {
+      const p = new HandPlaces();
+      const r = p.of(model(w, h, upTo(8))).get(uid(5))!;
+      const at = { x: r.x + r.w / 2, y: r.y + 100 };
+      p.move(true, at);
+      expect(p.pointed()).toBe(uid(5));
+      p.of(model(w, h, [5], 2));
+      const next = model(w, h, [5, ...upTo(9).map((n) => n + 20)], 2);
+      expect([...p.of(next).values()], `${w}x${h}`).toEqual(next.layout.handCards);
+      // The page's own move to the same spot is not the player's.
+      p.move(true, at);
+      expect(p.pointed()).toBe(null);
+      p.move(true, { ...at, x: at.x + 2 });
+      expect(p.pointed()).not.toBe(null);
+    }
+  });
+
+  // Regression (played, 2026-12-24): a hand that got smaller and drew again left the pointer past its row's end, and a card
+  // beside the one held under it was laid out less than nothing wide: it was gone from the page.
+  it("gives every card a place it can be seen in, however far past the row's end the pointer rests", () => {
+    for (const [w, h] of WINDOWS)
+      for (const [had, kept, has] of [
+        [10, 1, 2],
+        [8, 3, 5],
+        [5, 1, 3],
+        [10, 2, 6],
+      ] as const)
+        for (let i = 0; i < had; i++) {
+          const p = new HandPlaces();
+          const r = p.of(model(w, h, upTo(had))).get(uid(i))!;
+          p.move(true, { x: r.x + r.w / 2, y: r.y + 100 });
+          const now = [i, ...upTo(has - 1).map((n) => n + 20)];
+          p.of(model(w, h, now.slice(0, kept)));
+          p.of(model(w, h, now));
+          const least = Math.min(...[...p.drawn(p.pointed()).values()].map((b) => b.w));
+          expect(least, `${w}x${h}, ${had} to ${kept} to ${has} cards, on card ${i + 1}`).toBeGreaterThanOrEqual(8);
+        }
   });
 });

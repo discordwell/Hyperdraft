@@ -134,12 +134,15 @@ export const unionHallTheLastRally: CaseDef = {
   people: [{ who: DUNNE, at: 0.34 }],
   // Rule 185: from day 5 a second Union Man stands in the first wave and another Goon comes with the squad; from day 9 a
   // Torpedo comes on turn 2.
-  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
+  // The second Union Man is a move ahead of the first, so there is one Picket Sign on turn 2 and one on turn 3, not two at once.
+  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), { ...later(SPECIAL_POLICE, PICKET_CAPTAIN), skip: 1 }],
   waves: [
-    // On Hard the last men come a turn sooner, right behind him, so he puts the drum in first: turn 2 is the hall's own, and his bullets fly beside theirs.
+    // On Hard he puts the drum in first, so turn 2 is the hall's own and turn 3 is his.
     wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }], 2),
+    // One drum in the hall at a time: whoever has put the first Torpedo down gets the second, gun up, and whoever has not
+    // gets no second burst on top of his.
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
-    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
+    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, 1, { via: BACK_DOORS }),
   ],
   scene: { name: "The Union Hall", pattern: null },
   beats: [

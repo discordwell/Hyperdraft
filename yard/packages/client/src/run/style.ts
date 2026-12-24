@@ -1,12 +1,13 @@
 // The run screens' stylesheet (SPEC §7, §9): the case-file look of the board,
 // the receipt, the Fence, Study, the summary and Room 9, written only in the
 // skin's custom properties, so a re-skin restyles these screens with no edit
-// here. Installed once, the first time a run screen module loads in a page.
+// here. Installed once, the first time a run screen module loads in a page, in the place of the title's own part of it
+// (title-style.ts), which comes with the page's first script.
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
-import { FIRST, frontCss } from "./front.ts";
+import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 import { LOSS_CSS } from "./loss/style.ts";
 
@@ -21,7 +22,7 @@ export const RUN_CSS = `
 .run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
-.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }
+${PAGE_CSS}
 /* A page lies right of his leaf and his block, under the tabs. */
 .run-body { position: absolute; left: var(--his-column); right: 0; top: var(--his-head); bottom: 0; }
 .run-body[data-whole="true"] { left: 0; }
@@ -50,11 +51,7 @@ export const RUN_CSS = `
 .fight[data-under] ~ .run-screen .his-block-at { --from: -240px 0; }
 .fight[data-under] ~ .run-screen .deck-strip { --from: 0 120px; }
 @keyframes slides-on { from { translate: var(--from); } }
-.kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
-.typed { font-family: var(--font-type); line-height: 1.45; }
-.serif { font-family: var(--font-body); }
-.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
-.spot-fill { background: var(--spot); color: var(--on-spot); }
+${WORDS_CSS}
 
 /* Controls on paper: ink fill; knocked out to paper with a dashed ink frame when disabled (SPEC §9.2: a state is a shape). */
 .on-paper button { background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--ink); }
@@ -650,43 +647,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
 [data-form="phone"] .lead-when .by-day { font-size: 13px; }
 
-/* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
-   on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */
-${frontCss((n) => `calc(${n}px * var(--k))`)}
-.front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
-.front-side { position: absolute; inset: 0; }
-.front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
-.front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
-.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
-.front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
-.new-run-start { padding-bottom: calc(6px * var(--k)); }
-.front-small { gap: calc(16px * var(--k)); }
-button.front-choice, a.front-choice {
-  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: calc(24px * var(--k)); text-align: left; text-decoration: none; white-space: nowrap;
-  min-height: calc(50px * var(--k)); min-width: 0; padding: 0 calc(14px * var(--k)); margin-left: calc(-14px * var(--k)); border: 0; border-radius: 0; background: none; color: var(--paper);
-  font-family: var(--font-display); font-size: calc(33px * var(--k)); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1;
-}
-.front-choice[data-small] { font-size: max(17px, calc(26px * var(--k))); min-height: calc(40px * var(--k)); }
-.front-small .front-choice + .front-choice { margin-left: 0; }
-.front-choice[data-first] { width: calc(${FIRST.wide}px * var(--k)); min-height: calc(${FIRST.high}px * var(--k)); padding: 0 calc(20px * var(--k)); margin-left: 0; font-size: calc(42px * var(--k)); background: var(--spot); color: var(--on-spot); --cut: var(--spot); }
-.front-choice:not([data-first])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--spot); transform: translateX(-101%); transition: transform calc(90ms * var(--pace)) var(--ease-out); }
-.front-choice:not([data-first]) { transition: color calc(90ms * var(--pace)) linear, translate calc(90ms * var(--pace)) var(--ease-out); }
-.front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
-.front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
-.front .front-choice:hover { outline: none; }
-.title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
-.front .title-run { font-size: 0.72em; }
-.title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }
-/* What he leaves goes off at the left and what he came to comes in from there, a row after a row. */
-.front-side[data-goes] > * { animation: front-goes calc(100ms * var(--pace)) var(--ease-in) both; }
-.front-side[data-comes] > .front-menu > * { animation: front-comes calc(160ms * var(--pace)) var(--ease-out) both; }
-${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :nth-child(${i + 1}) { animation-delay: calc(${i * 40}ms * var(--pace)); }`).join("\n")}
-@keyframes front-goes { to { translate: calc(-640px * var(--k)) 0; } }
-@keyframes front-comes { from { translate: calc(-640px * var(--k)) 0; } }
-
-/* Title rain (SPEC §7.9). */
-.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
-@keyframes yard-coming { to { opacity: 0.55; } }
+${TITLE_CSS}
 
 /* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
@@ -728,16 +689,4 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :
 .receipt-exhibit-name { font-size: var(--fs-md); line-height: 1.15; }
 `;
 
-let installed = false;
-
-/** Adds the stylesheet to the page once. A no-op in Node, where tests render to markup. */
-export function installRunCss(doc: Document | undefined = globalThis.document): void {
-  if (installed || doc === undefined) return;
-  installed = true;
-  const el = doc.createElement("style");
-  el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + LOSS_CSS;
-  doc.head.appendChild(el);
-}
-
-installRunCss();
+installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + LOSS_CSS);

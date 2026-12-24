@@ -316,10 +316,12 @@ export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null
   const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;
   const standing = (enemy: EnemyId) => hereOf(es, enemy);
-  const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
+  // Of several kinds, the cap is said of those it can cut.
+  const over = cap === undefined ? [] : arrivals.filter((a) => standing(a.enemy) + a.count > cap);
+  const cuts = cap !== undefined && (comes.length < slots.length || over.length > 0);
   const upTo = cuts ? cap : null;
   const tc: TextCtx = { game: es.game, combat: null };
-  const capText = upTo === null ? "" : `, up to ${andList(arrivals.map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
+  const capText = upTo === null ? "" : `, up to ${andList((over.length > 0 ? over : arrivals).map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
   const text = `${capitalize(comeInText(arrivals))}${capText}${onInText(es, wave)}`;
   return { wave, arrivals, upTo, onIn: onInParts(es, wave), text, at: waveMark(kase, openBeatIndex(es.enc.progress.beats), wave) };
 }

@@ -18,7 +18,7 @@ import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { tuneBox } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
-import { placeWays, standSpec } from "./ways.ts";
+import { placeWays, roomSpec, standSpec } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -33,6 +33,7 @@ export function slipAt(m: EncounterModel, letters: number, size: number, file: {
   const him = speakerHead(m, { who: { by: "augie" } });
   const tell = m.enc.scene.tell;
   const waiting = tell === null ? [] : m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
+  const { at: hazard, intent: its } = m.enc.scene;
   const faces = [
     // Standing, whatever he does this moment: the slip stays where it came out.
     stands(augie.feet, augie.feet.y - augie.height, augie.height),
@@ -41,9 +42,10 @@ export function slipAt(m: EncounterModel, letters: number, size: number, file: {
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
     ...chips.map((c) => chipBox(c, u)),
     ...[tuneBox(m)].filter((r) => r !== null),
-    // And who comes next, over the heads that wait: at Lindauer's that sign lay on the rule's own words (2026-12-23).
     ...faceUpAt(m).map((c) => c.rect),
-    ...(waiting.length === 0 ? [] : placeWays(m, [standSpec(m, waiting, null, 1)]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }))),
+    // And what the room does, at its own place in the picture, and who comes next, over the heads that wait: at the
+    // Undertaker's the one lay on the rule's own words, at Lindauer's the other (2026-12-23).
+    ...placeWays(m, [...(hazard === null || its === null ? [] : [roomSpec(m, hazard)]), ...(waiting.length === 0 ? [] : [standSpec(m, waiting, null, 1)])]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u })),
   ];
   const covers = (l: Lies): number => {
     const [x, y] = [band.x + l.x, band.y + l.y];

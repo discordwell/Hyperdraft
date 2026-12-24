@@ -311,8 +311,8 @@ export type EnemyDef = {
   readonly getsUp?: {
     readonly after: number;
     readonly healthBps: Bps;
-    /** On Hard, with none of these standing, he is up with your next turn whatever `after` says. */
-    readonly soonWithout?: EnemyId;
+    /** On Hard, he is up with your next turn whatever `after` says, if as your turn ends one of these stands (`stands`), or none of them does. */
+    readonly soon?: { readonly who: EnemyId; readonly stands: boolean };
   };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;
@@ -700,6 +700,8 @@ export type WaveDef = {
   readonly afterTurnEnd?: true;
   /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
   readonly onItsTurn?: true;
+  /** On Hard it does not leave you alone: with nobody standing who would ever hit you, it is in with your next turn. */
+  readonly ifQuiet?: true;
 };
 
 /**

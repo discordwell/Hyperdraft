@@ -306,7 +306,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             asks: false,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -352,7 +352,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 export type ComingMove = { readonly intent: IntentView | null; readonly by: string | null; readonly later: boolean };
 
 /** What a coming move does to a step: how many more it will ask, or how many come off it ("all": whatever stands there next turn; null: the same count); next turn's; what stops it, where one symbol does; and a line of words. */
-export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; readonly says: string | null };
+export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; /** It makes the step longer, or takes off what stands on it. */ readonly against: boolean; readonly says: string | null };
 
 /**
  * The steps coming moves rewrite: the moves of the Scene and of everybody in the room, and what the told wave does as it
@@ -375,8 +375,9 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
     const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
     const n = d === 0 ? null : d;
     const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
+    const against = (typeof n === "number" && n > 0) || p.upTo !== undefined || p.back !== undefined || was?.against === true;
     const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
-    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
+    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, against, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }
   return out;
 }

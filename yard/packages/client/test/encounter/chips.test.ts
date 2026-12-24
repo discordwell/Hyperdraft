@@ -294,10 +294,10 @@ describe("a Rewrite a wave brings as it comes in", () => {
     const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
     expect(chips.map(look)).toEqual([
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
-      { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
+      { family: "harm", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
     expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
-    expect([...comingRewrites({ enc: e }, [{ intent: e.scene.intent, by: null, later: false }], tell)]).toEqual([["before_the_next_stop", { n: 1, later: false, stop: null, says: null }]]);
+    expect([...comingRewrites({ enc: e }, [{ intent: e.scene.intent, by: null, later: false }], tell)]).toEqual([["before_the_next_stop", { n: 1, later: false, stop: null, against: true, says: null }]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
     // The tell's row's first two chips: the door, then the pencil and its "+1".
@@ -316,10 +316,10 @@ describe("a man who goes for the case", () => {
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const e = o.screen; const him = e.enemies.find((x) => x.intent?.action === action)!;
     const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite")!;
-    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => [x.n, x.later, x.stop]) };
+    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => [x.n, x.later, x.stop]), family: chip.family, against: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => x.against) };
   }
-  it("says how many more the step will ask, on him and on the step", async () => {
-    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [[2, false, "lips"]] });
+  it("says how many more the step will ask, on him and on the step, in red on both: yellow is what somebody does for you", async () => {
+    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [[2, false, "lips"]], family: "harm", against: [true] });
   });
   // A player had thrown away both cards that would have stopped him before he saw which they were (2026-12-23).
   it("says a turn ahead what will come off the step, and what stops him, on him and on the step", async () => {
@@ -393,6 +393,15 @@ describe("the water's chips", () => {
     const chips = intentChips({ ...rising([harm("deep_shift", "Deep Shift", 4), { part: "drain", n: 1 }]), name: "Draining" }, ctx);
     expect(chips.map(look).at(-1)).toEqual({ family: "case", sym: "advance", times: null, n: "−1", riders: [], byThen: null, faces: [] });
     expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now.", page: "t:advance" });
+  });
+});
+
+describe("an offer", () => {
+  it("shows what it gives you as a gift and what it costs you in red (the Croupier raises the stake)", () => {
+    const parts = [{ part: "energy", n: 2 }, { part: "mech", by: "case", ev: "stake", n: 14, text: "every red costs you 14 more" }] as never;
+    const chips = intentChips({ action: "raises_the_stake" as never, name: "Raises the Stake", text: "Raises the Stake", hesitate: false, nothing: null, parts }, { actor: null, you: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, meter: null, steps: [] });
+    expect(chips.map((c) => [c.family, look(c).sym, look(c).n])).toEqual([["case", "energy", "+2"], ["harm", "fist", "+14"]]);
+    expect(chips[1]!.tip.line).toBe("Every red costs you 14 more.");
   });
 });
 
