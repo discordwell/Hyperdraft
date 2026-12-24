@@ -23,7 +23,7 @@ import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
-import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
+import { DOOM, LOSS, PLATE, TAKES } from "./board/skin-paint.ts";
 import { berth, hollowOf, placesOfSix, restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
@@ -234,8 +234,8 @@ const EDGE: CSSProperties = { boxShadow: "inset 0 0 0 4px var(--game-glow)", bac
 export const RING_COMES = "pg-ring";
 
 /**
- * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, the one the
- * card is over in lime. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
+ * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, in the green of
+ * every place that takes what is held (board/skin-paint.ts `pool`), the one the card is over broad and full of light. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
  * are lit by what is drawn there.
  */
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
@@ -245,7 +245,7 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
   if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
   if (!lit && place.startsWith("seat:")) return { borderStyle: "none", background: "none" };
-  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
+  return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : TAKES, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). Over a way in, clear of its cost too. */
