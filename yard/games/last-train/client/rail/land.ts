@@ -6,7 +6,7 @@ import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { TROLLEY_DECK, TROLLEY_GOES, gaitOf, onRails } from "./ride.ts";
+import { TROLLEY_GOES, onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
@@ -178,12 +178,12 @@ export const goesBy = (y: number, g: { readonly rail: number; readonly height: n
 /** Whether the title stands on it. */
 const moonlit = (g: Going): boolean => g.page === "title";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const railed = new Map<string, number | null>();
+const railed = new Map<string, boolean>();
 
-/** How far under a foe's feet the rail lies that it goes on, or null for one that goes on none; kept: it is asked of every foe every frame. */
-function railUnder(art: string): number | null {
+/** `onRails`, kept: it is asked of every foe every frame. */
+function railUnder(art: string): boolean {
   let on = railed.get(art);
-  if (on === undefined) railed.set(art, (on = onRails(art) ? (gaitOf(art) === "trolley" ? TROLLEY_DECK : 0) : null));
+  if (on === undefined) railed.set(art, (on = onRails(art)));
   return on;
 }
 
@@ -543,8 +543,7 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
 /** The row of the track that those who roll beside the train run on, infinity where nobody does. It lies on the ground, whatever lifts one of them off it. */
 export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
   Math.min(...g.standing.flatMap((f) => {
-    const down = railUnder(f.art);
-    return down === null || f.row === undefined || f.row <= g.rail + 40 ? [] : [f.row + down];
+    return f.row === undefined || f.row <= g.rail + 40 || !railUnder(f.art) ? [] : [f.row];
   }));
 
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
