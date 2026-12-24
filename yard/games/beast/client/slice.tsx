@@ -229,6 +229,13 @@ const paidBonus = (shown: Log<GameEvent>): boolean => {
   return said(shown);
 };
 
+/** What is told, with his camera on (filming.tsx). */
+function filmed<T extends CageTold | null>(told: T): T | Omit<CageTold, "film"> {
+  if (told?.film === undefined) return told;
+  const { film: _film, ...rest } = told;
+  return rest;
+}
+
 /** The room being won or lost as a cue of its last step lands: as the page shows it then, until the fight's end takes it off the page. */
 const roomTold = <R extends WonRoom | LostRoom>(room: R, view: View | undefined, told: CageTold | null): R => (view === undefined || view.encounter === null ? room : { ...room, view, told });
 
@@ -288,6 +295,8 @@ export const slice: Slice<Shape> = {
         return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
       case "lit":
         return local.told?.lamps === undefined ? local : { ...local, told: { ...local.told, lamps: "lit" } };
+      case "films":
+        return local.told === null || (local.told.film === undefined) === msg.on ? local : { ...local, told: msg.on ? filmed(local.told) : { ...local.told, film: "off" } };
       case "named":
         return local.told?.quiet === undefined ? local : { ...local, told: { ...local.told, quiet: "named" } };
       case "counted":
@@ -354,7 +363,7 @@ export const slice: Slice<Shape> = {
     };
   },
   onCue: (d, local, view) => {
-    const told = toldAfter(local.told, d);
+    const told = toldAfter(filmed(local.told), d);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
     const won = local.won === undefined ? undefined : healedWon(roomTold(local.won, view, told), d, view);

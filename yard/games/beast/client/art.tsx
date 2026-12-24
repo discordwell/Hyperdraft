@@ -1752,6 +1752,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_watchtower: "watchtower",
   beast_a3_gatehouse: "gatehouse",
   beast_a2_boss: "brass_lift",
+  // 2026-12-24, asked for so: a deep one, its seven steps seen at a glance.
+  beast_a2_boss_1471: "garage",
   beast_a3_mask: "curtain",
   beast_a2_nets: "shadow_board",
   beast_a2_rats: "rat_hole",

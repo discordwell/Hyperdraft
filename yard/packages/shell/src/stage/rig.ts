@@ -246,9 +246,9 @@ export function idleAt(r: Rig, now: number, lively: boolean): { readonly body: B
   return { body: { rise, nod, waist, hem: 0 }, sway, squash, lift, grow };
 }
 
-/** A stand-in's lean in `pose` (0 for a pose with its own picture or one with no lean). */
+/** A stand-in's lean in `pose` (0 for a pose with its own picture or one with no lean, and for one that is never seen to move: `goes`). */
 function standInLean(r: Rig, pose: string): number {
-  return r.pictured.has(pose) ? 0 : (STAND_IN_LEAN[pose] ?? 0);
+  return r.pictured.has(pose) || r.looks.goes === "at once" ? 0 : (STAND_IN_LEAN[pose] ?? 0);
 }
 
 /** A stand-in's lean at `t`, blended from the pose before over the cut's blend. */

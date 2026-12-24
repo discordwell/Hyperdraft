@@ -2,15 +2,18 @@
 // a card held is the number that stands once the card is laid, and its last step says what lands before it is taken. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/scp-1471.test.tsx
 
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { edit, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
@@ -18,14 +21,17 @@ import { follows } from "../../audio/cues.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audio } from "../audio.ts";
 import { HEAD } from "../corners.ts";
+import { Films } from "../filming.tsx";
 import { SKULL, blowOn } from "../from-far.ts";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { heldFace } from "../phone/fight.tsx";
-import type { CageTold, Shape } from "../shape.tsx";
+import { LAST_DOOR } from "../last-door.ts";
+import { wonModel } from "../room-behind.tsx";
+import type { CageTold, Model, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { layoutOf, sceneOf } from "../table.tsx";
+import { carriedOff, lastShut, layoutOf, sceneOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
 const HAND = ["duck", "put_up_bars", "surprise"] as const;
@@ -177,5 +183,95 @@ describe("SCP-1471 in the cage", () => {
     expect(s.feet.y - (SKULL.up - SKULL.high / 2) * s.height).toBeLessThanOrEqual(l.cage.y);
     expect(s.intent.y).toBeLessThanOrEqual(s.feet.y - s.height);
     expect(s.height).toBeGreaterThan(0.95 * him.height);
+  });
+
+  // Seen on the pages, 2026-12-24: the shut cell ended at its chest and grew round it as it was carried off, and on a phone its steps stood over the cage again from the press on.
+  it.each(SIZES)("is whole in its cell from the slam that wins the fight, which sets out as tall as it stood, and has no steps to go on the way: %s", (_, w, h) => {
+    const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90, room: "a2_boss_1471" }), id = thingFigure(f.things[0]!), clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.loadFixture(f.s as Shape["state"]);
+    store.send({ kind: "act", key: "endTurn:press" as never });
+    let slammed = 0, off = 0, cell: number | null = null;
+    for (let t = 0; store.replayer.busy() && t < 6000; t += 100, clock.advance(100)) {
+      const m = store.getSnapshot().model, l = layoutOf(m, boxOf([w, h])) as FightLayout | null;
+      if (l === null || l.stands === undefined) break;
+      const s = l.stands.get(id);
+      if (lastShut(m) !== null) {
+        slammed++;
+        expect(l.cage.y, `${t} ms`).toBeLessThan(s!.feet.y - s!.height);
+        expect(l.cage.y, `${t} ms`).toBeGreaterThanOrEqual(l.stage.y);
+        cell = l.cage.h;
+      } else if (carriedOff(m)) {
+        off++;
+        expect(l.stood!.h, `${t} ms`).toBe(cell);
+      }
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf([w, h]) })));
+      expect(markup, `${t} ms`).not.toContain('data-chip-glyph="steps"');
+    }
+    expect([slammed > 5, off > 5]).toEqual([true, true]);
+  });
+});
+
+// Asked for so (2026-12-24): it is only there while he films. His camera goes off and on again, once, over the shut cage.
+describe("the moment it falls", () => {
+  const FRAME = 20;
+  type Seen = { readonly t: number; readonly rec: string; readonly corners: boolean; readonly there: boolean; readonly still: boolean; readonly rest: string };
+  /** The win over one thing shut in alone, a picture each `FRAME`, with a press at each of `presses` (ms from END TURN). */
+  async function won(key: string, size: Wide, settings: Partial<Shape["model"]["shell"]["settings"]> = {}, presses: readonly ((x: Seen) => boolean)[] = []) {
+    const f = foeFight([{ key, in: true }], ["put_up_bars"], { bars: 200 }), id = thingFigure(f.things[0]!), clock = new ManualClock(), box = boxOf(size);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.setSettings(settings);
+    store.loadFixture(f.s as Shape["state"]);
+    const within = (what: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what);
+    const Camera = () => createElement(Films, { m: useSnap().model as unknown as Model });
+    const page = await mounted(within(createElement(Camera))), seen: Seen[] = [], left = [...presses];
+    await page.after(() => store.send({ kind: "act", key: "endTurn:press" as never }));
+    for (let t = 0; store.replayer.busy() && t < 8000; t += FRAME) {
+      const m = store.getSnapshot().model, scene = sceneOf(m, box);
+      if (m.shown === null || scene === null || !scene.figures.some((x) => x.id === HERO)) break;
+      const markup = renderToStaticMarkup(within(createElement(Page, { box }))), rec = /<span[^>]* data-rec="(on|off)".*?REC<\/span><\/span>/, corners = /<svg data-dress="item" aria-hidden="true"[^>]*z-live[^>]*><path.*?<\/svg>/;
+      const now: Seen = { t, rec: rec.exec(markup)![1]!, corners: corners.test(markup), there: scene.figures.some((x) => x.id === id), still: lastShut(m) === "boss", rest: markup.replace(rec, "").replace(corners, "") };
+      seen.push(now);
+      if (left[0]?.(now) === true) await page.after(() => { left.shift(); store.replayer.skip(); });
+      await page.after(() => clock.advance(FRAME));
+    }
+    return { seen, id, box, after: store.getSnapshot().model };
+  }
+  const dark = (x: Seen): boolean => x.rec === "off";
+
+  it.each(SIZES)("puts REC, the corners and it out together for half a second, all else as it was, and has them back before anything moves: %s", async (_, w, h) => {
+    const { seen } = await won("scp_1471", [w, h]), still = seen.filter((x) => x.still), off = seen.filter(dark);
+    for (const x of seen) expect([x.corners, x.there], `${x.t} ms`).toEqual([!dark(x), !dark(x)]);
+    expect(off.length * FRAME).toBeGreaterThanOrEqual(LAST_DOOR.boss.still / 3 - FRAME);
+    expect(off.at(-1)!.t - off[0]!.t, "once, and not in pieces").toBe((off.length - 1) * FRAME);
+    // It stands in the shut cage before and after, and what is besides them never changes.
+    for (const [side, xs, least] of [["before", still.filter((x) => x.t < off[0]!.t), 700], ["after", still.filter((x) => x.t > off.at(-1)!.t), 200]] as const) expect(xs.length * FRAME, side).toBeGreaterThan(least);
+    expect(off.every((x) => x.still)).toBe(true);
+    const [last] = still.filter((x) => x.t < off[0]!.t).slice(-1);
+    for (const x of off) expect(x.rest === last!.rest, `${x.t} ms`).toBe(true);
+  });
+
+  it("is off no shorter than can be seen at Fast and with motion reduced, inside the stillness there is", async () => {
+    for (const settings of [{ speed: "fast" }, { motion: "reduced" }] as const) {
+      const { seen } = await won("scp_1471", [1728, 934], settings), off = seen.filter(dark), says = JSON.stringify(settings);
+      expect(off.length * FRAME, says).toBeGreaterThanOrEqual(120 - FRAME);
+      expect(off.every((x) => x.still && !x.there), says).toBe(true);
+      expect(seen.at(-1)!.there, says).toBe(true);
+    }
+  });
+
+  it("never leaves the cage empty behind a press while it is", async () => {
+    const { seen, id, box, after } = await won("scp_1471", [1728, 934], {}, [dark, dark]);
+    expect(dark(seen.at(-1)!)).toBe(true);
+    const behind = wonModel(after)!;
+    expect(sceneOf(behind, box)!.figures.map((x) => x.id)).toContain(id);
+  });
+
+  it("is of its fight alone: no other boss puts REC out", async () => {
+    for (const key of ["director", "scp_3199", "grey", "scp_939", "scp_2006"]) {
+      const { seen } = await won(key, [1728, 934]);
+      expect(seen.some((x) => x.still), key).toBe(true);
+      expect(seen.filter((x) => dark(x) || !x.corners).map((x) => x.t), key).toEqual([]);
+    }
   });
 });

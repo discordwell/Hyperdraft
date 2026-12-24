@@ -1329,8 +1329,9 @@ export type StageTable = {
     readonly enters?: EnterLook;
     /**
      * It is never seen on its way: where the scene has it in another place, or at another size, it stands there on that
-     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways (Beast's SCP-1471,
-     * 2026-12-24: "it stands there, and then it stands here"). Absent: it walks, or rolls, there.
+     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways nor leans (Beast's SCP-1471,
+     * 2026-12-24: "it stands there, and then it stands here"). Where the scene has it no more it is gone on that frame,
+     * and back on the frame the scene has it again. Absent: it walks, or rolls, there.
      */
     readonly goes?: "at once";
     /** A blow its Block stops whole leaves it standing: no knock and no lean, and whoever struck it is thrown back. Absent: it braces. */
@@ -1651,6 +1652,8 @@ export type CardSlots = {
    * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
+  /** On a phone each upgrade of a held card says its pluses alone: they stand under the card's name in large, and in cards that small a long name was in letters no one reads. */
+  readonly upgradePlus?: true;
 };
 
 export type IntentChip = {
