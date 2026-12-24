@@ -71,7 +71,7 @@ import { BlockSaysNo } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
-import type { Asks, Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
+import type { Asks, Came, FightLayout, Held, LineItem, Mark, Placed, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { Breastplate, bareBlow, goldAhead, goldShown } from "./gold.tsx";
 import { AtNotch, NotchCalls, OreAtNotch } from "./waits.tsx";
@@ -419,14 +419,14 @@ export const stageWordsInk = (_place: Place): string | undefined => undefined;
  * What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, the place's stage, how its
  * row is drawn beside its neighbours' (phone/fight.tsx `headRows`), and what a joined row's press opens on a phone.
  */
-type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place; readonly row?: HeadRow | undefined; /** The turns one asleep has left, over his back. */ readonly turns?: { readonly n: number; readonly words: TipWords } | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
+type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: Placed["intent"]; readonly place: Place; readonly row?: HeadRow | undefined; /** The turns one asleep has left, over his back. */ readonly turns?: { readonly n: number; readonly words: TipWords } | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
 
 /** A foe's head: its intent's chips, or the unread stamp. */
 function FoeHead(props: HeadProps) {
   const phone = useForm() === "phone";
   const u = props.row?.u ?? 1;
   return (
-    <div data-head-of={props.figure} data-head-scale={u} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", /* Over its head, though its plate goes under another's (`FoeParts`). */ translate: "0 calc(var(--foe-under, 0) * -1 * var(--foe-tall, 0px) - var(--foe-up, 0px))", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
+    <div data-head-of={props.figure} data-head-scale={u} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: `translate(${props.p.ends === true ? -100 : -50}%, -100%)`, /* Over its head, though its plate goes under another's (`FoeParts`). */ translate: "0 calc(var(--foe-under, 0) * -1 * var(--foe-tall, 0px) - var(--foe-up, 0px))", zIndex: "var(--z-live)", color: stageWordsInk(props.place) }}>
       {props.row?.joined === true && props.says !== undefined ? (
         <JoinedHead figure={props.figure} intent={props.intent} u={u} says={props.says} />
       ) : (
@@ -685,10 +685,10 @@ function PlateTip(props: { readonly figure: FigureId; readonly r: Rect; readonly
   return <span {...tip} data-plate-tip={props.figure} aria-hidden="true" style={{ ...at(props.r), zIndex: "var(--z-live)" }} />;
 }
 
-/** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
-export const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
-  const w = f.height * aspect;
-  return { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
+/** A figure's box on the stage: its height up from its feet, as wide as its picture stands; or its body as it lies. */
+export const figureBox = (f: Pick<Placed, "feet" | "height" | "lies">, aspect: number): Rect => {
+  const { over, under, wide } = f.lies ?? { over: 1, under: 0, wide: aspect }, w = f.height * wide;
+  return { x: f.feet.x - w / 2, y: f.feet.y - over * f.height, w, h: (over + under) * f.height };
 };
 
 /** "a Starving Wolf", "an Eel", "one of the King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names). */
@@ -1621,7 +1621,11 @@ export function Fight(props: Props) {
   const plateStyle = plateInks(phone !== null);
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
   const rimHeld = waitingOf(m).length > 0;
-  const rowsOver = (es: typeof foes, ps: typeof plates) => headRows(es.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(ps[i]!.over, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
+  const headLeft = (e: (typeof foes)[number], w: number): number => (({ x, ends }) => x - (ends === true ? w : w / 2))(placed(foeFigure(e.uid as unknown as number)).intent);
+  const rowsOver = (es: typeof foes, ps: typeof plates) => headRows(es.map((e, i) => {
+    const marks = headMarks(ps[i]!.over, names), w = headWidth(marks, { joined: false, u: 1 }, phone === null ? "desk" : "phone");
+    return { x: headLeft(e, w) + w / 2, marks };
+  }), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
   const headRow = rowsOver(foes, plates);
   // The Gas Toad's gas, and what the blast would do now (gas.tsx).
   const gas = gasOn(m), toadHere = gas === null ? undefined : foes.find((e) => (e.uid as unknown as number) === gas.foe);
@@ -1640,7 +1644,7 @@ export function Fight(props: Props) {
   const awaited = phone === null || m.opening === null ? foes : rosterOf(m), theirs = awaited.map(plateNow), over = rowsOver(awaited, theirs);
   const heads = awaited.map((e, i) => {
     const w = headWidth(headMarks(theirs[i]!.over, names), over[i]!, "phone");
-    return { x: placed(foeFigure(e.uid as unknown as number)).intent.x - w / 2, w };
+    return { x: headLeft(e, w), w };
   });
   const free = phone === null ? null : freePlaces({ room: openingRoom(l), top: l.stage.y, wren: bodies[0]!, foes: [...awaited.map(bodyOf), ...heads], row: phone.phone.courseView, last: l.den.w > 0 ? l.den : cellAt(l.course, (course?.blocks.length ?? 1) - 1) });
   // On a phone a card picked up stands over Wren, clear of the foes and of what they do next.
@@ -1713,6 +1717,8 @@ export function Fight(props: Props) {
         const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear tall u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
+            {/* Up on another's back his body has a place of its own under a finger, over that one's column (2026-12-24, as asked: "pointing at him and at the Shell are two different things, by finger too"). */}
+            {phone !== null && own?.as === "rider" && f.feet.y < l.ground && <PhoneColumn figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} rows={rows} page={foePage(e.enemy)} />}
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
