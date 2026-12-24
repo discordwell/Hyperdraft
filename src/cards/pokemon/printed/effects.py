@@ -390,7 +390,7 @@ def _evolve_next(g: Game, me: int, done: tuple, left: int) -> None:
     can = [m.id for m in g.seats[me].bench if m.id not in done and _grows_to(g, me, m)] if left else []
     if can:
         g.ask(me, "target", "Evolution: which Pokémon evolves?", can, _evolve_who, done, left, stop="No more",
-              label="Evolve {}", source="Evolution")
+              label="Evolve {}", source="Evolution", idle=True)
     else:
         g.shuffle_deck(me)
 

@@ -152,6 +152,21 @@ const voices = {
     shatter(s, 0.02, 0.24, 9, 1500, 0.4);
   }, 1),
 
+  // ---- a row that is lifted, one stone after the other (Rises.tsx): five steps up, each a stone and a bowl; and down again
+  ...Object.fromEntries((['D4', 'F#4', 'A4', 'D5', 'F#5'] as const).flatMap((name, i) => [
+    [`rises${i + 1}`, voice(620, -7, (s) => {
+      thud(s, 0, 112 + i * 9, 0.16, 0.6);
+      clack(s, 0, 300 + i * 34, 0.55);
+      bowl(s, 0.004, note(name), 0.52, 1);
+      rush(s, 0, 0.13, 700 + i * 160, 2200 + i * 300, 0.35, 0.6);
+    }, 2)],
+    [`sinks${i + 1}`, voice(460, -11, (s) => {
+      bowl(s, 0, note(name) * 0.75, 0.3, 0.7);
+      drag(s, 0, 0.16, 760, 380, 0.7);
+      clack(s, 0.1, 230 + i * 14, 0.5, 124);
+    }, 2)],
+  ])),
+
   // ---- the blow: what is heard before it, by what strikes
   slash: voice(300, -9, (s) => rush(s, 0, 0.19, 900, 4200, 1)),
   claws: voice(300, -9, (s) => [0, 0.045, 0.09].forEach((at, i) => rush(s, at, 0.13, 1300 + i * 200, 3400, 0.7))),
