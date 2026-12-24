@@ -330,6 +330,16 @@ export function useWould(m: Model, uid: number | null, over: string | null): Loo
   return now === null ? says : { ...says, would: { now, then: { ...now, hp } } };
 }
 
+/** What a card held would do on each it can be for, by his `data-drop`, before it is over any of them; empty for one that is for nobody. */
+export function useOnEach(m: Model, uid: number | null): ReadonlyMap<string, Would> {
+  const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null;
+  const plays = !still || uid === null ? [] : playsOf(o, uid).filter((p) => p.target !== null);
+  const known = () => plays.filter((p) => ahead.read(o!, p.key) != null).length;
+  useSyncExternalStore(ahead.subscribe, known, known);
+  const now = plays.length === 0 ? null : numbersOf(o!);
+  return new Map(now === null ? [] : plays.flatMap(({ key, target }): [string, Would][] => ((then) => (then == null ? [] : [[DROP.foe(target!), { now, then }]]))(ahead.read(o!, key))));
+}
+
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
 export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | null {
   const all = ways.map((w) => w?.hp);

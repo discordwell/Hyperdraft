@@ -475,13 +475,14 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **The rule:** all fight, and he has hold of her as it opens. While a Greedygut has: a landing costs her 5 health with him on her jacket (3 on
   Regular), and Block doesn't stop it, unless it wins the fight. Or she rides on, with no Grip and no wipe-out for
   tearing loose, and he takes half of what the line would have landed on him for. The line is kept. As she drags him he
-  bites her for a tenth of that (a twentieth on Regular), which Block stops. Then he does what he shows.
+  bites her for a tenth of the health he loses by it (a twentieth on Regular), and Block doesn't stop that. Then he does
+  what he shows.
 - **Why:** he holds on to what he has caught, whatever it is doing.
 - **Pays:** half a landing, and the whole of it still to come.
 - **There:** a Greedygut (144), who ties his bib on first, so that being held is all of turn 1; then he bites. Then
   another, who has hold of her as he steps in and does nothing else that turn.
-- **The turn:** a line of 177 drags him for 88 and is bitten for 8, which the Block of the turn takes. A line of 350 fells
-  him and is bitten for 17. So a small line rides, a large one lands for 5, and Block moves the border.
+- **The turn:** a line of 177 drags him for 88 and is bitten for 8. One of 290 or more fells him and is bitten for 14. A
+  landing costs 5 and spends the line, a ride costs up to 14 and keeps it.
 - **Changed:** without the bite riding was always right: it cost nothing that landing wouldn't, and a good line felled him
   by the drag alone ([act3-asks.md](act3-asks.md)).
 
@@ -1085,7 +1086,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
 - **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
   empty. The fight is over there and then.
-- **As they step in** each takes 10 coin (6 on Regular): they have come all this way, and nobody was sent home to turn them round.
+- **As they step in** each takes 10 coin (6 on Regular), or 3 health (2) where she can't pay him: they have come all this way, and nobody was sent home to turn them round.
 - **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
   meets the others on the way back.
 - **Pays:** 30 coin, and the four who never come.
@@ -1241,7 +1242,7 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **Won in the fight** | The run's pay shown as it is won, on the board and flying to the deck, and claimed after. Core has the grants; the page has nothing for it. | the 28 that pay the run |
 | **A mark for the act** | A thing the run keeps until the act ends and a later fight reads: two men sent home, a face not known, a licence. | Pressed Men, Wanted, The Licensed |
 | **A ride the place answers** | What the place does as she rides on, before they act, with her line kept. The cards' own Ride clauses fire at the same moment, before it. | Boots on the Stair, Scouts, The Long Trench, A Long Way for a Bag |
-| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, met by Block, costing no Grip. | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy, The Ditch |
+| **A blow from the place** | Damage that is no landing, on whom the row says, counted in the preview; and on her, costing no Grip, met by Block (the Scouts' bite isn't). | The Bell Tower, Pressed Men Again, Spoken For, Scouts, Gravy, The Ditch |
 | **A card named by the fight** | The fight picks out one card of hers, and Fixes it, Doubles it, or puts points on it for good (the Notched Deck's notches). | Wrights, The Nave, One for the Wall |
 | **The next ones called off** | A wave that will not come. Next in empties while she looks. | The Floating Man, The Flyover |
 | **The fight over with them still up** | Everybody left walks off, whoever was coming doesn't, and it is won. | Pressed Men, The Long Trench, Acquired, The Play, Again, A Long Way for a Bag |

@@ -236,7 +236,7 @@ decks and twelve middling ones, one fight each on Hard; Scouts with twelve decks
 | More Attendants | the landing's last trick, or its Fix, twice | 6.2, 3.5 | 0.3, 3.3 | 10.0, 4.6 | 7.1, 4.0 |
 | Next in Line | 8 health for two at once | 10.5, 3.6 | 6.6, 2.6 | 9.6, 3.8 | 6.8, 3.0 |
 | Private View | 8 health, 25 coin or a card for each one felled | 12.1, 4.3 | 10.1, 5.3 | 17.5, 5.8 | 14.2, 5.0 |
-| Scouts | a tenth of what he is dragged for | | | 5.2, 3.0 | 6.7, 3.0 |
+| Scouts | a tenth of what he is dragged for (since then: of the health he loses) | | | 5.2, 3.0 | 6.7, 3.0 |
 
 No middling deck finds one of them dearer by more than a point or two, and none fell, where four had. A strong deck loses no
 more health than it did. What it pays now is a card for the rest of the run, coin or a short hand, and it chooses which.

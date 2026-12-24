@@ -19,7 +19,7 @@ deck's first turns in the Ditch and in Private View asked the same there as on H
 | More Attendants | whoever steps in throws out the last trick of the landing that let him in, for good; a Fixed one only loses its Fix | which card, and where in the line | `rope` 2 and that trick, `thrown` −1 (or `unfixed` −1) |
 | Next in Line | two stand in line until the last: as one falls the next takes his place at the back | one, or two for 8 health | `number` 2, `harder`, health −8 |
 | Private View | the landing that empties a room is paid for by the head: 8 health; mostly hand tricks 25 coin, mostly flips a card | with which kind, and one head or two | `cloth` with the kind ahead and by how many, health −16 (or `coin` 50, or `short` 2) |
-| Scouts | the man she drags bites her for a tenth of the drag | land or ride, and how large | `furrow` 8, `strikes` 88, health −5 |
+| Scouts | the man she drags bites her for a tenth of the health he loses, past Block | land or ride, and how large | `furrow` 8, `strikes` 88, health −5 |
 
 ## What holds for all five
 
@@ -252,7 +252,8 @@ as they step in (`onIn`).
 2. What a head costs goes by the kind of trick that landing has **most of on the bar** (`mostKind`, as the Plaza reads
    it), parts and wheels included.
 3. Most spins, most grinds, or two kinds level: **8 health** (5), and Block doesn't stop it.
-4. Most hand tricks: **25 coin** (15). What she hasn't got can't be taken.
+4. Most hand tricks: **25 coin** (15), as far as her coin goes. Each one she can't pay in full costs the 8 health (5)
+   in its place, and what is left over of her coin stays hers: with 30 coin two of them cost 25 coin and 8 health.
 5. Most flips: **a card** off her next hand. She always draws one.
 6. The health goes with the landing (`landCosts`). Coin and cards are taken as the next two step in (`takesCoin`,
    `cuts`), once for both of them together.
@@ -262,17 +263,19 @@ as they step in (`onIn`).
 
 | Where | Picture and number | Words |
 |---|---|---|
-| The sentence | | "The landing that clears a room costs you 8 health for each one it fells." |
-| Under it | | "With most hand tricks on the bar you pay 25 coin each instead, with most flips a card each. Block doesn't stop it, and the landing that wins costs nothing." |
-| The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
-| LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." |
-| NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "If most of that landing is hand tricks they take 25 coin for each one it fells; if it's flips, a card." |
+| The sentence, on the map and with most spins or grinds or none on the bar | | "The landing that clears a room costs you 8 health for each one it fells." |
+| With most hand tricks | | "The landing that clears a room costs you 25 coin for each one it fells." Where her coin goes only so far: "The landing that clears this room costs you 25 coin and 8 health." |
+| With most flips | | "Clearing a room takes a card off your next hand for each one that falls." |
+| Under it, what the other kinds would cost | | "With most hand tricks on the bar it's 25 coin each, if you can pay; with most flips you draw one card fewer next turn for each. The landing that wins is free." (or "with most spins or grinds it's 8 health each") |
+| The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing; two marks where she can pay for only one of them, `coin` 25 and `costs` −8. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
+| LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." With 30 coin: "It clears the room: you lose 8 health for the one you can't pay. They take 25 coin as they step in." With none: "It clears the room and you can't pay the coin: you lose 16 health." |
+| NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "Most of your bar is hand tricks: they take 25 coin for each one that landing fells." (", and you lose 8 health for the one you can't pay") or "Most of your bar is flips: you draw one card fewer next turn for each one that landing fells." |
 | RIDE ON | nothing of the place | |
 
 In the wiki: "The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one
 it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: 8 health each,
-which Block doesn't stop. Hand tricks: 25 coin each. Flips: a card each off your next hand, but you always draw one.
-Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that
+which Block doesn't stop. Hand tricks: 25 coin each as far as your coin goes, and 8 health for each one you can't pay
+in full. Flips: for each one you draw one card fewer next turn, but never less than one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that
 leaves somebody up costs nothing. Nor does the one that wins the fight."
 
 On the stage the cloth is off the mirror while this line would empty the room.
@@ -296,7 +299,9 @@ felled both for 16, or 357 felled the Framer, the Mummer's 11 went into Block, a
 **What can go wrong.** *Turn 1 clears the room*: that is when it is asked first. *Endless Block* stops none of the
 three, but it makes the slow way cheap. *A deck of one kind* can't choose what it pays with, only for how many: 16
 health in all, or 32. So whoever comes with 16 health or less needs hand tricks or flips, and the map says the price
-before she goes in. *A deck without coin* that lands hand tricks pays nothing: it is poor enough. *A hand with no trick
+before she goes in. *A deck without coin* that lands hand tricks pays
+health, as every price in coin does that she can't meet (`foes.ts` `paysFor`: one health for three coin). A Privateer's
+fee and those who step in at A Long Way for a Bag go by it too. *A hand with no trick
 of the wanted kind* pays health. *A deck that draws eight* feels the cards least, and has paid for the parts that do it.
 *Foes made to hesitate* change nothing: it is no move of theirs. *An Ultimate* is four of a kind on the bar, so it pulls
 the line its way. *A bar with symbols from the start* leans her line before she has played, and the sign says which way
@@ -307,8 +312,8 @@ any other.
 **The test** (`test/spots-hard.test.ts`, "Private View"; the tests of the ×10 go). Lines that fell both of the first
 room, three of one kind and one of another: spins and grinds cost 16 health whatever her Block, hand tricks 50 coin and
 no health, flips no health and two cards of the next hand. Two spins and two flips cost 16 health. A line that fells one
-costs nothing, and the next one, that fells the other, 8 health, 25 coin or a card. With 7 coin in her purse hand tricks
-cost 7. The landing that wins costs nothing. The sign, LAND and NEXT IN say beforehand what then went. Nobody's blow
+costs nothing, and the next one, that fells the other, 8 health, 25 coin or a card. With 0, 24, 25, 30 and 60 coin
+in her purse, for one and for two, what is said before is what goes. The landing that wins costs nothing. The sign, LAND and NEXT IN say beforehand what then went. Nobody's blow
 lands as he steps in. A Cannonball that lands on both pays for both.
 
 ## Scouts (`a2-first-scouts`)
@@ -318,12 +323,13 @@ too. A landing costs 5 health while one has her. Riding on drags him for half of
 line, and spends no Grip. So riding is always right: it costs nothing that landing wouldn't, and a good line fells him
 by the drag alone.
 
-**From now on.** One thing more. As she rides with a line up, he **bites her for a tenth of the drag** (a twentieth),
-rounded down, and Block stops it.
+**From now on.** One thing more. As she rides with a line up, he **bites her for a tenth of the health he loses by the
+drag** (a twentieth), rounded down, and Block doesn't stop it.
 
 1. The ride's drag is half of what the line would land on him for, as before.
-2. The bite comes first, then the drag. He bites though the drag fells him, and though it ends the fight. It is a hit on
-   a ride like any other: what gets through her Block takes a Grip.
+2. The bite comes first, then the drag. He bites though the drag fells him, and though it ends the fight. It counts what
+   the drag really takes off him: no more than he has left, and nothing of what his own Block stops. So a man of 144
+   bites for 14 at the most, however large the line. It is health lost and no hit: it takes no Grip.
 3. If he still stands he does what he shows as well, as before.
 4. A landing costs 5 health (3) while one has hold of her, and nothing if it wins, as before.
 5. The next one has hold of her as he steps in, as before. He doesn't hit her for 13 any more as he comes.
@@ -333,40 +339,42 @@ rounded down, and Block stops it.
 | Where | Picture and number | Words |
 |---|---|---|
 | The sentence | | "Landing costs 5 health. Ride on: he takes half the damage, and bites you." |
-| Under it | | "You needn't tear loose of him, and you keep the line. The bite is a tenth of what he takes, and then he does what he shows; Block stops both." |
-| The sign | `furrow` 8: what he bites for if she rides now, in the colour of a loss; no number while nothing is on the line. `strikes` 88, the drag, and 1/2 while nothing is on the line, as it is; `costs` −5, a landing. It rests while nobody has hold of her, as it does | "88 damage to them", "−5 of your health" |
+| Under it | | "You needn't tear loose of him, and you keep the line. The bite is a tenth of the health he loses and goes past Block, and then he does what he shows." |
+| The sign | `furrow` 8: what he bites for if she rides now, in the colour of a loss; no number while nothing is on the line. `strikes` 88, what the drag takes off him, and 1/2 while nothing is on the line, as it is; `costs` −5, a landing. It rests while nobody has hold of her, as it does | "88 damage to them", "−5 of your health" |
 | RIDE ON | `furrow`, `strikes` 88; health − all she loses by it | "You drag him along: he takes 88, and bites you for 8." |
 | LAND | health −5 | as before |
 | NEXT IN | his face and `grabbed`, and no blow any more | "He has hold of you then.", as before |
 
 In the wiki: "A Greedygut has hold of you from the start. While he has, a landing costs you 5 health, unless it wins the
 fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would
-have landed on him for. As you drag him he bites you for a tenth of that, though it fells him. Block stops the bite, and
-what gets through takes a Grip, as on any ride. If he still stands he does what he shows. The next one has hold of you
-as he steps in, and does nothing else that turn."
+have landed on him for. As you drag him he bites you for a tenth of the health he loses by it, though it fells him, and
+Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and
+does nothing else that turn."
 
-**The question.** Land or ride, and how large a line to ride with. The landing costs 5 whatever its size, the ride costs
-more the larger the line. Played with a strong deck: a line of 177 drags for 88 and is bitten for 8, which the Block of
-the turn took. A line of 350 fells him and is bitten for 17, one of 635 for 31. So the small line rides, the large one
-lands, and Block moves the border. Played with two decks at the door of Act 2: with a rail in hand it rode, kept 317 on
-the line and won on turn 2; without one it landed for 5.
+**The question.** Land or ride, and how large a line to ride with. A landing costs 5 whatever its size and spends the
+line; a ride costs up to 14 and keeps it. A line of 177 drags for 88 and is bitten for 8. One of 290 or more takes all of
+his 144 and is bitten for 14, and so is one of 1,600.
+
+**Why past Block, and why only what he loses.** The bite was a tenth of the whole drag, and Block stopped it. A deck with
+much Block then rode every turn for nothing, and one without was bitten for 79 by a man who had 79 left. Searched five
+turns deep with fourteen decks at the door of Act 2, landing on turn 1 was better for eight of them, riding for two, and
+for four it was the same; two of the eight ride later in the fight. With a landing at 8 and the bite a fifteenth it would
+be four, seven and three: the numbers to turn if everybody lands here.
 
 **More than one answer is right.**
 
 - *Ride small*, then land the line that has grown.
 - *Land large* and pay 5.
-- *Ride large behind Block* and keep it all.
+- *Ride large* for 14 and have the next one, who does nothing that turn, under the same line.
 
 **What can go wrong.** *Turn 1 fells him*: a landing for 5, or a drag for a bite of 15 and more with the line kept.
-*Endless Block* rides for nothing, as it does everywhere. *An empty line* drags nobody and is not bitten. *No Grip*: a
-bite that gets through her Block is a hit on a ride, so without a Grip she falls, for 4 more and with 2 energy the next
-turn. RIDE ON says so. *He is made to hesitate*: he bites all the same, since the place does it and not his move.
+*An empty line* drags nobody and is not bitten. *Much Block* takes what he shows and nothing of the bite. *He is made to hesitate*: he bites all the same, since the place does it and not his move.
 
 **The test** (`test/spots.test.ts` where Scouts stand now), with one Grip. A line of 100 ridden without Block: he has
-lost 50, she 7, his bite of 5 and the 2 they close in for. With 7 Block she loses nothing. A line of 400: he is out, she
-has lost 20 and no more, the next one has hold of her, and the line still lies there. RIDE ON's number is what she then
-loses, and the sign's what he bites for. An empty line: no drag, no bite. A line of 500 landed on him costs her 5, and
-nobody hits her as he steps in.
+lost 50, she 7, his bite of 5 and the 2 they close in for. With 80 Block she loses the 5. A line of 2,000 with 80 Block: he
+is out, she has lost 14 and no more, the next one has hold of her, and the line still lies there. With 30 Block of his own
+he loses 20 of the 50 and bites for 2. RIDE ON's number is what she then loses, and the sign's what he bites for. An empty
+line: no drag, no bite. A line of 500 landed on him costs her 5, and nobody hits her as he steps in.
 
 ## Beside the rooms nearest to them
 
@@ -390,7 +398,7 @@ the door of Act 2, two fights each. Health, then turns:
 | More Attendants | 5.2, 3.5 | 0.6, 3.5 | 10.1, 4.5 | 5.5, 4.0 |
 | Next in Line | 10.4, 4.0 | 7.0, 2.8 | 10.4, 4.1 | 7.6, 3.2 |
 | Private View | 11.3, 3.8 | 10.8, 5.5 | 14.4, 5.2 | 14.7, 5.8 |
-| Scouts | | | 6.8, 3.0 | 7.0, 3.0 |
+| Scouts (with the bite Block still stopped) | | | 6.8, 3.0 | 7.0, 3.0 |
 
 Middling decks lost two fights in the Ditch, two in Next in Line and one in Private View before, and none, none and one
 after. No strong deck lost any.
@@ -409,7 +417,7 @@ with 2,700 on the line, enough for the room.
 As built they were counted once more, one fight a deck: [level.md](level.md) has the rows, and they say the same.
 
 To make a room dearer or cheaper, turn its own number and not their health: the 500 of the Ditch (less is tighter), the
-8 for two in the line, the 8 a head, the tenth of the drag.
+8 for two in the line, the 8 a head, the tenth he bites for.
 
 ## What changed in the building
 
@@ -496,5 +504,6 @@ Each was laid over the rules and played by hand.
 - *A bite of 10 whatever the drag.* Riding stayed nearly free with a large line, and dear with a small one: the wrong
   way round.
 - *He bites and does nothing else that turn.* Two small rides killed him for nothing.
+- *A tenth of the whole drag, which Block stops.* Every deck with Block rode for nothing.
 - *The bite with the old blow of 13 beside it.* The room was 3 health dearer, and still 2 with a smaller bite or a
   smaller blow.
