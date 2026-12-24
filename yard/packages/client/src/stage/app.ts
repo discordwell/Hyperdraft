@@ -491,6 +491,11 @@ export class StageApp {
     this.tickLate();
   }
 
+  /** He goes back to another turn or another case: the scene laid out next stands as the first one did. */
+  anew(): void {
+    this.driver.director.anew();
+  }
+
   /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered (`late`). */
   private tickLate(): void {
     if (this.late || this.destroyed) return;
@@ -644,7 +649,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;

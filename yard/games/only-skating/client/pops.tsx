@@ -40,6 +40,12 @@ export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "r
 const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7) } 12% { opacity: 1; transform: none } 78% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-14px) } }
 @keyframes skate-held { 0% { opacity: 0 } 15% { opacity: 1 } 60% { opacity: 1 } 100% { opacity: 0 } }`;
 
+/** Where they stand: the lowest clear of her face, over her head, and all of them on the stage where it is high enough for them (a phone's isn't). `top`: the stage's. */
+export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, top: number): { readonly x: number; readonly y: number } {
+  const head = hero.feet.y - hero.height * 1.02;
+  return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: Math.max(head - POP_H, Math.min(head, top + (POPS - 1) * (POP_H + 6))) };
+}
+
 /** The parts at work over her head, `at` the left end and the top of the lowest; the next stands above it. */
 export function PartPops(props: { readonly pops: readonly PartPop[]; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number } }) {
   return (

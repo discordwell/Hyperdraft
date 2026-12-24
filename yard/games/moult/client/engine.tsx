@@ -19,7 +19,7 @@ import { beastsIn, insteadOf } from "../mechanics/beasts.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { struckIn } from "../mechanics/tally.ts";
 import type { EndCost } from "../mechanics/ends.ts";
-import { costAfter, endCost, oneOf, seamAfter, wokenIn } from "../mechanics/ends.ts";
+import { costAfter, endCost, seamAfter, wokenIn } from "../mechanics/ends.ts";
 import type { CameAt, EventAt } from "../mechanics/road.ts";
 import { cameAt, eventAt } from "../mechanics/road.ts";
 import { MOULT_KEY } from "./stage/keys.ts";
@@ -284,10 +284,17 @@ const played = (state: GameState) => gameForRun(game, state.run);
 /** What ending the turn costs her (`Tried.ends`): counted when the page asks, and once, for a count of every card of every hand would be thrown away. */
 function endsOf(state: GameState): NonNullable<Tried["ends"]> {
   const g = played(state), told = new Map<ActionKey | null, EndCost | null>();
-  return (about) => oneOf((about ?? [null]).flatMap((key) => {
+  const of = (key: ActionKey | null): EndCost | null => {
     if (!told.has(key)) told.set(key, key === null ? endCost(g, state) : costAfter(g, state, key as never));
-    return told.get(key) ?? [];
-  }));
+    return told.get(key) ?? null;
+  };
+  // A card that could go to several foes, and to none yet: where it matters to which, the turn costs what it does now. "1-27" on
+  // End turn was read as her own danger (player 11, 2026-12-24).
+  return (about) => {
+    if (about === null) return of(null);
+    const all = about.flatMap((key) => of(key) ?? []), as = (c: EndCost): string => JSON.stringify([c.least, c.most, c.dies, c.might ?? null, c.shell ?? null]);
+    return all.some((c) => as(c) !== as(all[0]!)) ? of(null) : all[0] ?? null;
+  };
 }
 
 /** The fight as a play would leave it (`Tried.after`): asked of the card she points at, and once. What that card would draw is not hers to know: only the foes' signs are read off it. */

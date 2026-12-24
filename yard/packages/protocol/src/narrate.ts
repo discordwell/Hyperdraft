@@ -627,7 +627,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Drunk ${e.after}.`);
         break;
       case "answered":
-        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}: ${e.ahead === true ? "next" : "this"} turn it does nothing.`);
+        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}${e.acts === true ? "." : `: ${e.ahead === true ? "next" : "this"} turn it does nothing.`}`);
         break;
       case "spendLimit":
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);

@@ -91,6 +91,7 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
   const events = new Set((own.events ?? []).map((v) => v.id));
   const pages = [
     ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !events.has(p.id) && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(own.pages ?? []).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, `u:${p.id}`, p.waits?.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };

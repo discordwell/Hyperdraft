@@ -5,14 +5,15 @@
 
 import { glyphs } from "../glyphs.tsx";
 
-/** `none`: a blow that took nothing and that no shield held. */
-export type Kind = "hit" | "held" | "none" | "bleeds" | "burns" | "heal" | "guard";
+/** `none`: a blow that took nothing and that no shield held; `missed`: one that went past. */
+export type Kind = "hit" | "held" | "none" | "missed" | "bleeds" | "burns" | "heal" | "guard";
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 const LOOKS: Readonly<Record<Kind, { readonly ink: string; readonly glyph: string | null; readonly sign: string; /** Beside the size of a blow's. */ readonly size: number }>> = {
   hit: { ink: "#fff6dc", glyph: null, sign: "−", size: 1 },
   held: { ink: "#a9d4ff", glyph: "guard", sign: "−", size: 0.8 },
   none: { ink: "#c4d0e2", glyph: null, sign: "", size: 1 },
+  missed: { ink: "#c4d0e2", glyph: null, sign: "Miss", size: 1 },
   bleeds: { ink: "#9df07c", glyph: "bleeding", sign: "−", size: 0.9 },
   burns: { ink: "#ffbe6a", glyph: "foe-burns", sign: "−", size: 0.9 },
   heal: { ink: "#7cf0c2", glyph: "health", sign: "+", size: 0.8 },
@@ -57,8 +58,8 @@ export function makeNumbers(host: HTMLElement, now: () => number) {
   return {
     /** `on`: the end of its health on its plate. What Bleeding takes stands there: the foe leaves its place to strike right after. `k`: the screen beside the desk's; `pace`: the speed asked for; `after`: how much later it lands. */
     say(kind: Kind, n: number, own: boolean, over: Box, on: Box | null, stage: { readonly w: number; readonly h: number }, k: number, pace: number, after = 0) {
-      if (n <= 0 && kind !== "none") return;
-      const look = LOOKS[kind], size = sizeOf(n) * look.size * k, says = `${look.sign}${n}`, drop = look.glyph === null ? 0 : size * 0.86;
+      if (n <= 0 && kind !== "none" && kind !== "missed") return;
+      const look = LOOKS[kind], size = sizeOf(n) * look.size * k, says = kind === "missed" ? look.sign : `${look.sign}${n}`, drop = look.glyph === null ? 0 : size * 0.86;
       const t = now();
       live = live.filter((x) => x.until > t);
       const box = placeFor(kind === "bleeds" && on !== null ? { ...on, y: on.y - size * 0.42, h: 0 } : over, own ? DOWN.pip : DOWN.foe, size * 0.6 * says.length + drop, size, live.map((x) => x.box), stage);

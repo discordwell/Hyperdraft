@@ -5,6 +5,7 @@
 // lit button. Until these are here nothing of a later minute is fetched:
 // not the wiki, not the track, no other picture.
 
+import { useEffect } from "react";
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { hasCome } from "../../../packages/shell/src/art/coming.ts";
 import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
@@ -66,6 +67,17 @@ comesFirst(
     return true;
   }),
 );
+
+/** While a run's last page is read, what the next one opens with comes: its first fights' sets and bodies, its map and her first cards. */
+export function useNextRun(): void {
+  useEffect(() => {
+    void (async () => {
+      await wantSets(FIGHT.spots);
+      await wantBodiesSoon([...HERS, ...FIGHT.bodies]);
+      if (!sparing()) await preloadArt([...firstPictures().map, ...firstPictures().fight].filter((url): url is string => url !== null && !hasCome(url)));
+    })();
+  }, []);
+}
 
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
