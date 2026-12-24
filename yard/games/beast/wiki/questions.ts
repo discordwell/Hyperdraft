@@ -20,7 +20,6 @@
 
 import { bossesOf } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
@@ -29,7 +28,6 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { DREAD_TROPHY } from "../mechanics/cage/ops/dread.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
-import { OUT_MOST } from "../mechanics/cage/rules.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { acts, actsNamed, bagFree, betterBlock, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, face, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, listedAnd, loud, manyHits, more, numberWord, ownMarkup, readMakes, removal, restHeals, saying, share, trophyPrices, trophySays } from "./pack.ts";
@@ -154,12 +152,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:cage": [
-    {
-      id: "full-but-outside",
-      q: "It has enough Fright, why won't it run in?",
-      a: "Drain Hands hold the thing right behind them until they run in themselves. A Lab Specimen waits while two things are in the cage, and the Thing in the White Room waits for your next turn's first card. Whatever waits outside still makes its moves.",
-      also: ["Its bar is full but it stays outside", "I scared it enough and it's not in the cage", "Why is it waiting?", "Its Fright is full and it still hits me", "Why won't it run in when its Fright is full?"],
-    },
     {
       id: "cage-by-turn-end",
       q: "Can I leave a thing in the cage until next turn?",
@@ -611,12 +603,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the door, the prize, the marks and the dares --------------------------------------------------------------------------
   "t:door": [
     {
-      id: "out-past-the-bars",
-      q: "The bars held, so why did one still get out?",
-      a: `The Same Thing steps back out if only one of the two is in the cage as the door shuts. Each of them can do that ${times(OUT_MOST)} in a fight, and after that it stays in. Anything else that gets past a door says so on it.`,
-      also: ["It escaped although I had enough bars", "The door shut and it's back in the room", "How often can it slip out like that?"],
-    },
-    {
       id: "door-twice",
       q: "Can the door shut twice in one turn?",
       a: "Yes. A card can shut it in the middle of your turn, and as your turn ends it shuts on whatever has run in since. The first door takes your bars, so the second needs new ones.",
@@ -997,72 +983,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
 
   // ---- the things of the first two acts --------------------------------------------------------------------------------------
-  "e:beast_moth": [
-    {
-      id: "moth-stays-out",
-      q: "Why didn't the moth follow the others in?",
-      a: "Drain Hands hold a Hall Moth that stands right behind them, so it stays out until they run in. In a room one hand long, no moth follows anything.",
-      also: ["The moth stayed outside", "Why won't the moth fly into the cage?", "Do sleeping moths follow?"],
-    },
-  ],
-  "e:beast_guard": [
-    {
-      id: "guard-shuts",
-      q: "Why did the door shut in the middle of my turn?",
-      a: `A loose Night Guard has his pole on your cage's door, and shuts it as soon as a card has run something in. With too few bars up, all that is in there walks out again, at ${burstShare} the Fright it breaks at, or less.`,
-      also: ["Why did the thing I caught walk straight out again?", "Who shut my cage?", "What is the long pole on my cage?"],
-    },
-    {
-      id: "guard-no-hold",
-      q: "Can I hold the door when the guard shuts it?",
-      a: "No. When the Night Guard shuts the door on too few bars, nobody asks you: what ran in walks straight out. You lose no health, your bars stay up, and it hits no harder for it.",
-      also: ["Can I pay health when the Night Guard slams the door?", "Does he ask me before he shuts the door?", "If it walks out past the guard, does it hit harder too?", "Do I lose my bars when the guard lets it out?"],
-    },
-    {
-      id: "guard-himself",
-      q: "Does the Night Guard shut the door when he runs in himself?",
-      a: "No. In the cage he shuts nothing, so your bars can go up after he has run in. If another Night Guard is still loose, that one shuts the door on him.",
-      also: ["What if the guard is the one I scare in?", "Do I need my bars up before the last guard breaks?", "What if both guards run in at once?"],
-    },
-    {
-      id: "guard-dare",
-      q: "If the Night Guard shuts the door on one thing, do I lose my dare on two?",
-      a: "Yes. His door is your next door, so it judges the dare. With too few bars the thing walks out, no door has shut, and the dare stays open.",
-      also: ["Does his door count for my dare?", `Can the guard ruin ${cardName("bet_cant")}?`, "What if he shuts it on my dare and my bars are short?"],
-    },
-  ],
-  "e:beast_chair": [
-    {
-      id: "chair-breaks-next",
-      q: "Can the Fright that rolls off a chair break the next thing?",
-      a: "Yes. What an Office Chair doesn't need rolls on to the next loose thing behind it, or to the nearest in front if there is none, and can run that in too. With nothing else loose it is gone.",
-      also: ["Where does it go if I scare the Office Chair too much?", "Does it roll on from one chair to the other?", "Does extra Fright on a chair hit something else?"],
-    },
-  ],
-  "e:beast_shoes": [
-    {
-      id: "shoes-count-all",
-      q: `Does ${cardName("put_up_bars")} count as one of the cards for the shoes?`,
-      a: `Yes. Every card you play counts, whatever it does, so if you open with ${cardName("put_up_bars")}, your next card misses the front heap. The count starts again each turn.`,
-      also: ["Do bars cards count for every second card?", "Does a card I don't aim at the shoes count?"],
-    },
-  ],
-  "e:beast_tapper": [
-    {
-      id: "tapper-quiet",
-      q: "Does the Thing in the Wall still walk in if I play quiet cards?",
-      a: "Yes. However many you play, it walks into the cage as your turn ends. After one Loud card it stays out that turn.",
-      also: ["Can I play cards in a turn without a sound?", "Can I play bars and have it walk in by itself?"],
-    },
-  ],
-  "e:beast_old_wing": [
-    {
-      id: "old-bars",
-      q: "I had enough bars, why didn't they hold the thing in the Old Wing?",
-      a: `Only bars that stood as your turn began hold the Thing in the Old Wing. Those you put up this turn count from next turn on. The second half of ${cardName("steel_bars")} goes up as a turn starts, so it counts at once.`,
-      also: ["Why don't my new bars count?", `Does ${cardName("steel_bars")} work on the Old Wing?`, "Which bars count as old?"],
-    },
-  ],
   "e:beast_scp_096": [
     {
       id: "shy-noise",
@@ -1093,30 +1013,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Why does he hit harder every turn?", "What does growing hits mean?", `Does +${COUNT} mean he pushes more?`, "Does a prize stop the Grey Man from getting stronger?"],
     },
   ],
-  "e:beast_a2_security": [
-    {
-      id: "net-back",
-      q: "When do I get my cards back from the guard's net?",
-      a: "The moment that Office Security guard runs into your cage. His net opens, and you can play the cards in it the same turn.",
-      also: ["Why do I only have four cards?", "Where did my fifth card go?", "Are the cards in the net lost?"],
-    },
-  ],
-  "e:beast_a2_typewriter": [
-    {
-      id: "types-into-cage",
-      q: "Why did the cage push harder after I ended my turn?",
-      a: "As your turn ended, the Typewriter typed your loudest card, and that noise lands in the cage too. Each point of it is 1 more push on each thing in there, and the bars are counted after it.",
-      also: ["Can the Typewriter burst my cage?", "Does the typing reach what is in the cage?", "Does it matter which card was my loudest?"],
-    },
-  ],
-  "e:beast_a2_masked": [
-    {
-      id: "burned-cell-pay",
-      q: "Do I lose the money when he burns a cell open?",
-      a: "Yes, but you can earn it again. What was in the cell is loose, halfway to breaking, and it pays once you shut it in.",
-      also: ["Does the Masked Man cost me prize money?", "Do I have to catch the ones he lets out again?"],
-    },
-  ],
   "e:beast_a2_scp_914": [
     {
       id: "machine-this-fight",
@@ -1127,22 +1023,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
 
   // ---- the things of the last act --------------------------------------------------------------------------------------------
-  "e:beast_a3_crawler": [
-    {
-      id: "spare-bars",
-      q: "How do I get rid of bars I have too many of?",
-      a: `Noise uses up spare bars: each point of Loud is 1 more push for each thing in the cage. ${cardName("rattle")} takes half your bars down.`,
-      also: ["Can I take bars down again?", "I have too many bars and it slips out"],
-    },
-  ],
-  "e:beast_a3_extra_dog": [
-    {
-      id: "dog-gets-up",
-      q: "If I catch the last other one, does the sitting dog hit me at once?",
-      a: `Yes. The Extra Dog looks round after the door has shut, and with nothing else loose it gets up and hits you ${times(ACT_THREE_THINGS.extra_dog.besides![0]!.times)} that same turn.`,
-      also: ["Does the dog attack the turn I shut the other one in?"],
-    },
-  ],
   "e:beast_a3_gate_one": [
     {
       id: "doorman-unlocks",

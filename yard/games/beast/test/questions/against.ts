@@ -9,20 +9,18 @@ import { loadClientPart } from "../../../../packages/shell/node/load.ts";
 import { expect } from "vitest";
 import { game } from "../../content/index.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
-import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { ACT_TWO_THINGS } from "../../content/act2/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { CORNERED, COUNTED, trophyId } from "../../content/keys.ts";
+import { COUNTED, trophyId } from "../../content/keys.ts";
 import { THINGS } from "../../content/things.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { FOES } from "../../mechanics/cage/foes/index.ts";
 import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { edit, putIn, toHand } from "../helpers/cage-fixture.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
-import { HP, WON, atBoss, bars, board, cageOf, canHold, canPlay, card as c, cells, end, hand, hp, inFight, intent, many, now, onto, play, seen, take, thing, turn, won } from "../helpers/proof.ts";
+import { HP, WON, atBoss, bars, board, cageOf, canPlay, card as c, cells, end, hand, hp, inFight, intent, many, now, onto, play, take, thing, turn, won } from "../helpers/proof.ts";
 
 // ---- a fight ------------------------------------------------------------------------------------------------------------
 
@@ -38,10 +36,8 @@ const stacks = (unit: string, status: string, is: number): Check => ({ check: "s
 /** What a move of a thing takes in all. */
 const hit = (m: { readonly hit: number; readonly times: number }): number => m.hit * m.times;
 
-const MOTH = THINGS.moth.moves.map(hit);
 const GUARD = THINGS.guard.moves.map(hit);
 const GREY = THINGS.grey.moves.map(hit);
-const TAP = hit(ACT_ONE_THINGS.tapper.moves[0]!);
 const BITE = ACT_ONE_THINGS.scp_939.moves[0]!.hit;
 /** Her guard's shots, in order. */
 const NET_GUN = ACT_TWO_THINGS.security.moves.map(hit) as [number, number];
@@ -108,70 +104,9 @@ const S3 = many(3, "Surprise", "surprise");
 const BARS2 = many(2, "Bars", "put_up_bars");
 const HELLOS = many(2, "Hello", "hello");
 /** Two guards, the first broken by three Surprise!s: 18 Fright on 14. */
-const guardOut = (first: readonly DeckEntry[]): ExampleSetup => fight("guards", ["G1", "G2"], [...first, ...S3, ...quiet(9)]);
-const BREAK_G1 = [play("Surprise1", "G1"), play("Surprise2", "G1"), play("Surprise3", "G1")];
 
 export const PROOFS: Proofs = {
   // ---- the things of Act 1 ----------------------------------------------------------------------------------------------
-  "moth-stays-out": {
-    says: "fact",
-    shows: "Of three moths the two not frightened fly in behind the first. At the drain the first hands run in and the moth stays out, for the second hands stand before it; as those run in it flies in behind them. In Feeding Time the bear runs in and the moth does not.",
-    plays: [
-      { setup: fight("moths", ["M1", "M2", "M3"], [...S3, ...quiet(2)]), script: [play("Surprise1", "M1"), play("Surprise2", "M1"), now(...[0, 1, 2].flatMap((n) => thing(n, { inCage: true })))] },
-      {
-        setup: fight("drain", ["H1", "H2", "Moth"], [...many(4, "Surprise", "surprise"), ...quiet(1)]),
-        script: [play("Surprise1", "H1"), play("Surprise2", "H1"), now(...thing(0, { inCage: true }), ...thing(2, { inCage: false })), play("Surprise3", "H2"), play("Surprise4", "H2"), now(...thing(1, { inCage: true }), ...thing(2, { fright: 4, inCage: true }))],
-      },
-      { setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], [...S3, ...quiet(2)]), script: [play("Surprise1", "Bear"), play("Surprise2", "Bear"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: false }))] },
-    ],
-    // No room one hand long has a Hall Moth keep its rule.
-    run: () => {
-      const rooms = Object.values(game.content.cases).filter((x) => oneHandOf(game, x.id) !== null && x.enemies.some((e) => e.enemy === "beast_moth"));
-      expect(rooms.length).toBeGreaterThan(1);
-      for (const x of rooms) expect((x.mech![CAGE] as { readonly plain?: readonly string[] }).plain, x.name).toContain("beast_moth");
-    },
-  },
-  "guard-no-hold": {
-    says: "no",
-    shows: "Three Surprise!s break the first guard on no bars: the second shuts the door in the middle of the turn, the first is loose again at half his 14, the health is whole and there is no door to hold. With the bars up first he is shut in. Out with 6 bars up, the 6 stand, no harder hits are on him and his 15 lands as 15; let out by a burst, a moth's hits are half again as hard.",
-    plays: [
-      { setup: guardOut([]), script: [...BREAK_G1, now(board("G1", "G2"), ...thing(0, { fright: 7, inCage: false }), hp(HP), turn(1), cells(0), canHold(false))] },
-      { setup: fight("guards", ["G1", "G2"], [...BARS2, ...S3]), script: [play("Bars1"), play("Bars2"), ...BREAK_G1, now(board("G2"), cells(1), turn(1))] },
-      { setup: guardOut([c("Bars", "put_up_bars")]), script: [play("Bars"), ...BREAK_G1, now(...thing(0, { fright: 7, inCage: false }), bars(6), stacks("G1", CORNERED, 0)), end(), now(turn(2), intent("G1", `Baton and Net ${GUARD[0]! + GUARD[1]!}`)), end(), now(hp(HP - GUARD[0]! - GUARD[1]!))] },
-      { setup: fight("tenant", ["Moth"], [...S3, ...quiet(9)]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), end(), now(intent("Moth", `Dive at the Light ${MOTH[1]! * 1.5}`))] },
-    ],
-  },
-  "shoes-count-all": {
-    says: "yes",
-    shows: "Put Up Bars first, and the Surprise! after it misses the front heap and the next one lands. Without it the first card, a Selfie, lands and the second misses; after three cards that turn, the first of the next lands again.",
-    plays: [
-      { setup: fight("gym", ["Guard", "Front", "Back"], [c("Bars", "put_up_bars"), ...S3, ...quiet(9)]), script: [play("Bars"), play("Surprise1", "Front"), now(...thing(1, { fright: 0 })), play("Surprise2", "Front"), now(...thing(1, { fright: 6 }))] },
-      {
-        setup: fight("gym", ["Guard", "Front", "Back"], [...many(2, "Selfie", "selfie"), c("Bars", "put_up_bars"), ...quiet(2), c("Next", "selfie"), ...quiet(6, "More")]),
-        script: [play("Selfie1", "Front"), now(...thing(1, { fright: 4 })), play("Selfie2", "Front"), now(...thing(1, { fright: 4 })), play("Bars"), end(), now(turn(2)), play("Next", "Front"), now(...thing(1, { fright: 8 }))],
-      },
-    ],
-  },
-  "tapper-quiet": {
-    says: "yes",
-    shows: "Five quiet cards, two of them bars, one aimed at it and one a Duck, and it walks in and the door shuts on it. One Trending, Loud 1, in their place, and it stays out and taps.",
-    plays: [
-      { setup: fight("padded", ["Wall"], [...BARS2, c("Bed", "under_bed"), c("Lean", "lean_on_it"), c("Duck", "duck")]), script: [play("Bars1"), play("Bars2"), play("Bed", "Wall"), play("Lean"), play("Duck"), now(...thing(0, { inCage: false })), end(), now(WON)] },
-      { setup: fight("padded", ["Wall"], [...BARS2, c("Loud", "turn_it_up"), ...quiet(8)]), script: [play("Bars1"), play("Bars2"), play("Loud"), end(), now(turn(2), ...thing(0, { inCage: false }), hp(HP - TAP), cells(0))] },
-    ],
-  },
-  "old-bars": {
-    says: "fact",
-    shows: "It pushes 8. Broken on turn one behind 12 bars of that turn, none counts and the door is short by its whole push. The same 12 put up a turn before hold it. One Steel Bars played on turn one is 6 then and 6 more as turn two starts, and all 12 count on turn two.",
-    plays: [
-      { setup: fight("years", ["Wing"], [...BARS2, c("Found", "found_you"), c("Scare", "jump_scare"), c("Surprise", "surprise")]), script: [play("Bars1"), play("Bars2"), play("Found", "Wing"), play("Scare", "Wing"), play("Surprise", "Wing"), now(...thing(0, { push: 8 + 5, inCage: true }), bars(12), seen("door.short", 8 + 5))] },
-      {
-        setup: fight("years", ["Wing"], [...BARS2, ...quiet(3), c("Scare", "jump_scare"), c("Found", "found_you"), ...quiet(3, "More")]),
-        script: [play("Bars1"), play("Bars2"), end(), play("Scare", "Wing"), play("Found", "Wing"), now(...thing(0, { push: 8 + 3, inCage: true }), bars(12), seen("door.short", 0)), end(), now(cells(1))],
-      },
-      { setup: fight("years", ["Wing"], [c("Steel", "steel_bars"), ...quiet(4), c("Scare", "jump_scare"), c("Found", "found_you"), ...quiet(3, "More")]), script: [play("Steel"), now(bars(6)), end(), now(turn(2), bars(12)), play("Scare", "Wing"), play("Found", "Wing"), now(...thing(0, { push: 8 + 3, inCage: true }), seen("door.short", 0))] },
-    ],
-  },
   "shy-noise": {
     says: "no",
     shows: "Hello, Everybody! puts 4 on SCP-096 and its sign stays; two turns on it sobs for 4. One Surprise! aimed at it, and the sign is the run for 12 at once.",
@@ -218,53 +153,6 @@ export const PROOFS: Proofs = {
   },
 
   // ---- the things of Act 2 ----------------------------------------------------------------------------------------------
-  "net-back": {
-    says: "fact",
-    shows: "Five are dealt and one hangs in the net: four in the hand, and the fifth in no pile he draws from. The guard breaks and runs in, and it is in the hand that instant and can be played.",
-    plays: [
-      {
-        setup: fight("a2_nets", ["Guard"], [c("Scare", "jump_scare"), c("Found", "found_you"), ...quiet(2), c("Fifth", "hello"), ...quiet(5, "More")]),
-        script: [now(hand("Scare", "Found", "Idle1", "Idle2"), { check: "pile", pile: "discard", is: [] }), play("Scare", "Guard"), now(canPlay("Fifth", null, false)), play("Found", "Guard"), now(...thing(0, { inCage: true }), hand("Idle1", "Idle2", "Fifth"), turn(1), canPlay("Fifth", null, true))],
-      },
-    ],
-  },
-  "types-into-cage": {
-    says: "fact",
-    shows: "Jump Scare, Loud 3, breaks a Typewriter: it pushes 7 and 7 of Barricade's bars hold it. As the turn ends another types the 3 again: it pushes 10, and the cage bursts. Once both others are in the cage nobody types, and what the bars hold they hold.",
-    plays: [
-      {
-        setup: fight("a2_typing", ["T1", "T2", "T3"], [c("Wall", "wall_of_sound"), c("Scare", "jump_scare"), ...quiet(8)]),
-        script: [play("Wall"), play("Scare", "T1"), now(...thing(0, { push: 7, inCage: true }), bars(6), seen("push", 7)), end(), now(turn(2), board("T1", "T2", "T3"), cells(0))],
-      },
-    ],
-  },
-  "burned-cell-pay": {
-    says: "yes",
-    shows: "A Lab Specimen is shut in and the Masked Man burns its cell: no cell stands, and it is loose with 4 of the 9 it breaks at. With all three shut in behind one door afterwards the fight pays 9, a cell of three, and nothing for the burned one.",
-    plays: [
-      {
-        setup: fight("a2_burned", ["L1", "Man", "L2", "Back"], [c("Scare1", "jump_scare"), ...BARS2, ...quiet(2), ...many(3, "Again", "jump_scare"), ...many(2, "Hello", "hello")], { hp: 300 }),
-        script: [play("Scare1", "L1"), play("Bars1"), play("Bars2"), now(cells(0)), end(), now(turn(2), cells(0), board("Man", "L2", "Back"), ...thing(2, { fright: 4, inCage: false }))],
-      },
-    ],
-    run: () => {
-      const paid = (burned: boolean): number => {
-        let s = room("a2_burned", ["surprise"], 300);
-        const first = inFight(s).enemies[0]!.uid;
-        s = edit(s, (es, cage) => {
-          putIn(es, cage, first);
-          cage.bars = 99;
-          if (!burned) cage.foes![inFight(s).enemies[1]!.uid]!.spent = true;
-        }, game);
-        s = press(s);
-        expect(cageOf(s).cells.length).toBe(burned ? 0 : 1);
-        const before = s.run.gold;
-        return press(allIn(s)).run.gold - before;
-      };
-      // One cell of three; or the one that stands and a cell of two.
-      expect([paid(true), paid(false)]).toEqual([9, 1 + 4]);
-    },
-  },
   "machine-this-fight": {
     says: "no",
     shows: "SCP-914 is given a card on each setting of its dial: one comes out upgraded, one is two, one is gone, one is halved. The fight won, the deck is card for card what it was before it.",
@@ -288,31 +176,6 @@ export const PROOFS: Proofs = {
   },
 
   // ---- the things of the last act ----------------------------------------------------------------------------------------
-  "spare-bars": {
-    says: "fact",
-    shows: "A Shutter Crawler pushes 6 on 14 bars, 8 to spare. Hype Man's Loud 3 makes it 9 on 14. Rattle the Bars makes it 6 on 7, and the door shuts on it, where on 14 it slips out.",
-    plays: [
-      {
-        setup: fight("a3_dock", ["C1", "C2", "C3"], [...S3, c("Bars", "put_up_bars"), c("Loud", "hype_man")], { relics: ["toolbox"] }),
-        script: [...["Surprise1", "Surprise2", "Surprise3"].map((x) => play(x, "C1")), play("Bars"), now(bars(14), ...thing(0, { push: 6, inCage: true })), play("Loud"), now(bars(14), ...thing(0, { push: 9 })), end(), now(cells(0), board("C1", "C2", "C3"))],
-      },
-      {
-        setup: fight("a3_dock", ["C1", "C2", "C3"], [...S3, c("Bars", "put_up_bars"), c("Rattle", "rattle"), ...quiet(5)], { relics: ["toolbox"] }),
-        script: [...["Surprise1", "Surprise2", "Surprise3"].map((x) => play(x, "C1")), play("Bars"), play("Rattle"), now(bars(7), seen("push", 6)), end(), now(cells(1), board("C2", "C3"))],
-      },
-    ],
-  },
-  "dog-gets-up": {
-    says: "yes",
-    shows: "With the Kennel Dog loose the Extra Dog sits and only the small one bites. With the Kennel Dog shut in by the turn's own door, the Extra Dog hits three times in that same turn.",
-    plays: [
-      { setup: fight("a3_extra_dog", ["Big", "Small"], quiet(10)), script: [end(), now(hp(HP - hit(ACT_THREE_THINGS.kennel_dog.opener![0]!)))] },
-      {
-        setup: fight("a3_extra_dog", ["Big", "Small"], [c("Scare", "jump_scare"), c("Surprise", "surprise"), ...BARS2, ...quiet(6)]),
-        script: [play("Scare", "Small"), play("Surprise", "Small"), now(...thing(1, { inCage: true })), play("Bars1"), play("Bars2"), end(), now(turn(2), cells(1), board("Big"), hp(HP - hit(ACT_THREE_THINGS.extra_dog.besides![0]!)))],
-      },
-    ],
-  },
   "doorman-unlocks": {
     says: "fact",
     shows: "In each of the three ways he comes, the first form shut in, by the turn's door and by A Hundred Days, and a second stands there. That one shut in, he comes no more: the open door stands alone.",
@@ -348,48 +211,6 @@ export const PROOFS: Proofs = {
   },
 
   // ---- the cage and the turn ---------------------------------------------------------------------------------------------
-  "full-but-outside": {
-    says: "fact",
-    shows: "A moth at 10 of 8 stays out behind loose hands, and goes in with them. One at 12 of 8 behind hands hits for its 4 as the turn ends, and a specimen that waits and the Thing in the White Room hit too. Of four Lab Specimens broken by one card two run in and two wait. The Thing in the White Room at 12 of 12 stays out, and runs in with the next turn's first card, a Duck.",
-    plays: [
-      { setup: fight("drain", ["H1", "H2", "Moth"], [c("Surprise", "surprise"), ...many(3, "Hello", "hello"), ...quiet(1)]), script: [play("Surprise", "Moth"), play("Hello1"), now(...thing(2, { fright: 10, inCage: false })), play("Hello2"), play("Hello3"), now(...[0, 1, 2].flatMap((n) => thing(n, { inCage: true })))] },
-      { setup: fight("a2_lab", ["S1", "S2", "S3", "S4"], [...many(3, "Hello", "hello"), ...quiet(2)]), script: [play("Hello1"), play("Hello2"), play("Hello3"), now(...[0, 1, 2, 3].flatMap((n) => thing(n, { fright: 12, inCage: n < 2 })))] },
-      {
-        setup: fight("a2_white_room", ["Clerk", "White"], [...S3, ...quiet(1), c("First", "duck"), ...many(5, "Duck", "duck")]),
-        script: [play("Surprise1", "White"), play("Surprise2", "White"), now(...thing(1, { fright: 12, inCage: false })), play("Surprise3", "White"), end(), now(turn(2), ...thing(1, { fright: 12, inCage: false })), play("Duck1"), now(...thing(1, { inCage: true }))],
-      },
-      { setup: fight("mirror", ["Hands", "Moth"], [...S3, ...quiet(9)]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), now(...thing(1, { fright: 12, inCage: false }), intent("Hands", "Feel for You: winds up, and hits for 13 next turn")), end(), now(hp(HP - MOTH[0]!))] },
-      // Two specimens behind a door that holds, and the two that wait nip as they were.
-      { setup: fight("a2_lab", ["S1", "S2", "S3", "S4"], [...many(3, "Hello", "hello"), ...BARS2]), script: [...["Hello1", "Hello2", "Hello3", "Bars1", "Bars2"].map((x) => play(x)), end(), now(cells(1), board("S3", "S4"), hp(HP - 2 * hit(ACT_TWO_THINGS.specimen.moves[0]!)))] },
-      // Broken behind a prize on the Clerk, who then only cuts: the White Room's own move still lands.
-      { setup: fight("a2_white_room", ["Clerk", "White"], [...S3, c("Prize", "prize"), c("First", "duck")]), script: [play("Prize", "Clerk"), play("Surprise1", "White"), play("Surprise2", "White"), play("Surprise3", "Clerk"), now(...thing(1, { fright: 12, inCage: false })), play("First"), end(), now(turn(2), hp(HP - Math.max(0, hit(ACT_TWO_THINGS.white.moves[0]!) - 5)))] },
-    ],
-  },
-  "out-past-the-bars": {
-    says: "fact",
-    shows: "One of the two broken behind bars enough: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. The other of the two steps out twice as well. Of the things of the first two acts that ask this in every room, it is the only one.",
-    run: () => {
-      let s = room("pair", ["surprise"], 300);
-      const [one, other] = inFight(s).enemies.map((e) => e.uid);
-      const doors = [other!, other!, one!, one!, one!].map((uid) => {
-        s = press(edit(s, (es, cage) => {
-          putIn(es, cage, uid);
-          cage.bars = 20;
-          es.run.hp = 300;
-        }, game));
-        const e = inFight(s).enemies.find((x) => x.uid === uid);
-        return { loose: e === undefined ? null : e.maxHp - e.hp, bars: cageOf(s).bars, cells: cageOf(s).cells.length };
-      });
-      expect(doors).toEqual([...Array.from({ length: 4 }, () => ({ loose: 9, bars: 0, cells: 0 })), { loose: null, bars: 0, cells: 1 }]);
-      expect(inFight(s).enemies.map((e) => e.uid)).toEqual([other]);
-      // Both in at once, and both stay in.
-      expect(cageOf(press(allIn(room("laundry", ["surprise"])))).cells.length).toBe(1);
-      expect(press(allIn(room("pair", ["surprise"]))).run.lastEncounter?.result).toBe("victory");
-      const slips = Object.entries(FOES).filter(([, f]) => f.slips !== undefined && f.slipsSays === undefined && f.onlySlips !== true).map(([k]) => k);
-      const early = slips.filter((k) => Object.values(game.content.enemies).some((e) => (e.mech?.[CAGE] as { readonly asks?: string } | undefined)?.asks === k && Math.min(...e.acts) < 3) || k in ACT_ONE_THINGS || k in ACT_TWO_THINGS || k in THINGS);
-      expect(early).toEqual(["twin"]);
-    },
-  },
   // Regression (2026-12-24): the answer was a bare "No.", and the one that Hard has at the door hits on the turn it comes in.
   "just-came-in": {
     says: "fact",
