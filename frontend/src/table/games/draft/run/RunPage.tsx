@@ -4,7 +4,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useTurning } from '../../../../turning';
 import { DRAFT, doorOf, playOf } from '../../../../routes';
 import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
-import { codeOf } from '../../../memory';
+import { codeOf, endLesson, lessonAt } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
 import { draft, handed, keep, unkeep, type Run } from './api';
@@ -23,6 +23,8 @@ export interface PartProps<R extends Run = Run> {
   show: (run: Run) => void;
   /** Where the person's AI has brought the run since, when one plays in their place: what it did here is shown first. */
   coming?: Run | null;
+  /** Ends the tutorial. Not there: this is none, or it has been ended. */
+  onSkip?: () => void;
 }
 
 const LOOK_MS = 2000;
@@ -37,6 +39,11 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   const [calling, setCalling] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
+  const [taught, setTaught] = useState(() => lessonAt('draft') === id);
+  const onSkip = taught ? () => {
+    endLesson('draft');
+    setTaught(false);
+  } : undefined;
   const show = useCallback((next: Run) => {
     setRun(next);
     setComing(null);
@@ -56,7 +63,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   const look = useCallback(() => {
     draft.look(id).then(show, (e) => {
       if (e instanceof TableError && (e.status === 404 || e.status === 410)) {
-        unkeep();
+        unkeep(id);
         setGone(e.message);
       } else setWrong('The server does not answer. Try again.');
     });
@@ -105,10 +112,10 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
         <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={onIntro}><BookSign /></button>
       </header>
       {run === null ? <span className="t-waiting dr-waiting" data-arriving="" aria-label="Loading" />
-        : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} />
+        : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} onSkip={onSkip} />
           : run.phase === 'spoils' ? <Spoils run={run} does={does} show={show} />
             : run.phase === 'over' ? <Over run={run} />
-              : <Build run={run} does={does} show={show} />}
+              : <Build run={run} does={does} show={show} onSkip={onSkip} />}
       {guest?.name && guest.said && guest.said.at + 1 >= stepsOf(run!) && <Said guest={guest} watch />}
       {calling && code && <CallBack name={guest!.name!} words={drafterWords(code)} onClose={() => setCalling(false)} />}
       {guest && guest.name === null && <Connect words={drafterWords(guest.code!)} onLeave={() => go(doorOf('draft'))} />}
