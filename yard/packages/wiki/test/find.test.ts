@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
-import { noEntries } from "../src/entries.ts";
+import { entryFaults, noEntries } from "../src/entries.ts";
 import { find, indexOf, shownOf, stem } from "../src/find.ts";
 
 const wiki: Entries = {
@@ -43,6 +43,14 @@ describe("what a player types", () => {
     expect([first("red crab"), first("pot on a chain"), first("armor"), first("guard")]).toEqual(["e:crab", "c:kettle", "t:block", "t:block"]);
   });
 
+  // The card games' lead, 2026-12-24: in a card game attack is no damage and mana no energy, and a question for the one found the other.
+  it("goes by the game's own list of other games' words where it gives one, and by none where that is empty", () => {
+    const by = (same: Entries["same"]) => { const at = indexOf({ ...wiki, ...(same === undefined ? {} : { same }) }); return (line: string) => find(at, line)?.hits.map((h) => h.doc.to) ?? []; };
+    expect([by(undefined)("trinket"), by({})("trinket"), by({ trinket: "drag" })("trinket")[0]]).toEqual([["r:lamp"], [], "t:drag"]);
+    expect(entryFaults({ ...wiki, same: { mana: "energy" } }).filter((f) => f.startsWith("same"))).toEqual([]);
+    expect(entryFaults({ ...wiki, same: { "Mana cost": "energy" } }).filter((f) => f.startsWith("same"))).toHaveLength(1);
+  });
+
   it("finds a card by the number on it", () => {
     expect(first("12 block")).toBe("c:high_wall");
   });
@@ -78,6 +86,15 @@ describe("what a player types", () => {
   it("answers what a word means with the word itself", () => {
     const s = shown("what is drag")!;
     expect([s.asksFirst, s.groups[0]?.section, s.groups[0]?.hits[0]?.doc.to]).toEqual([false, "words", "t:drag"]);
+  });
+
+  // Regression (two newcomers at the card games' wiki, 2026-12-24): "what does the snail mean" was answered with "What does it mean to counter a spell?".
+  it("does not take the question's own word for what is asked", () => {
+    const at = indexOf({ ...wiki, asks: [...wiki.asks, { id: "shut", on: "e:crab", q: "What does it mean to shut the shell?", a: "Nothing hurts it then." }] });
+    for (const line of ["what does the kettle mean", "meaning of kettle", "kettle means what"]) {
+      const s = shownOf(find(at, line)!);
+      expect([line, s.asksFirst, s.asks.map((a) => a.ask.id), s.groups[0]?.hits[0]?.doc.to]).toEqual([line, false, [], "c:kettle"]);
+    }
   });
 
   // The card games' lead, 2026-12-24: "a hint is found by the search only when it is written as a question".
