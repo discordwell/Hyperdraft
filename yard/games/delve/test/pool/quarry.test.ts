@@ -182,15 +182,6 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect(cracksOn(packWork([lay(1, "wedge", 0), lay(2, "brace", 1), lay(3, "pick", 2)], { foes: [{ hp: 99 }] }).f, 100)).toBe(M());
   });
 
-  it("Freeze and Thaw stays on its block and gives every foe M Cracks at every Work, the one it is set in and each after (LN452)", () => {
-    const f = fakeFight([{}, {}]);
-    const c = courseOf("hall");
-    workFn(c, [lay(1, "freezethaw", 0)], f.port, rulesWith("hall", []));
-    expect([c.built.map((b) => [b.uid, b.at]), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[[1, 0]], M(), M()]);
-    workFn(c, [], f.port, rulesWith("hall", []));
-    expect([cracksOn(f, 100), cracksOn(f, 101)]).toEqual([2 * M(), 2 * M()]);
-  });
-
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478).
   it("Cracking Hammer hits the front foe for M and gives it M Cracks, a foe with none; the foe behind gains none (LN465)", () => {
     const { f } = packWork([lay(1, "spalling", 0)], { foes: [{ hp: 99 }, { hp: 99 }] });
@@ -268,7 +259,7 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     // A4 r2 (LN452): the starters of Cracks.
     expect(text("scoring")).toBe(`Hit ${M()}. The next card's first hit also gives that many Cracks.`);
     expect(text("drillline")).toBe("This fight, each hit from this block also gives 3 Cracks.");
-    expect(text("freezethaw")).toBe(`Give every foe ${M()} Cracks each turn.`);
+    expect(text("freezethaw")).toBe("This fight, blocks you leave empty freeze. As they thaw next turn, each gives every foe 3 Cracks.");
     // A4 r3 (LN465): the common that hits and cracks.
     expect(text("spalling")).toBe(`Give ${M()} Cracks. Hit for as many as the foe has.`);
   });

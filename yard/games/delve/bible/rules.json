@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, a Freeze and Thaw, a Prospector's Lamp and a Look for Flaws keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -228,6 +228,15 @@
       ]
     },
     {
+      "id": "course.on-block",
+      "by": "course",
+      "text": "The marks of tools (Keld's Mark), a drilled hole and the light of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",
+      "kind": "behaviour",
+      "examples": [
+        "on-block"
+      ]
+    },
+    {
       "id": "course.stone",
       "by": "course",
       "text": "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one.",
@@ -239,7 +248,7 @@
     {
       "id": "course.frozen",
       "by": "course",
-      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "text": "A frozen block takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
       "kind": "behaviour",
       "examples": [
         "frozen"

@@ -161,7 +161,7 @@ export const POOL = {
   // A4 r2 (2026-12-18; the owner's LN452, LN453, LN460): starters of Cracks at each rarity, on more than the front foe.
   scoring: { name: "Starter Crack", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "statusByNext"], for: ["quarry", "edge"], decided: "2026-12-22: hit(front, M); the next card's first hit gives its foe as many Cracks as it deals past Guard (statusByNext dealt). Was hit(farthest, M), status(farthest, cracks, M)." },
   drillline: { name: "Drill the Line", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["drill"], for: ["quarry", "edge", "rise"], decided: "2026-12-24: drill(D + 1): the block it lies on is drilled for the fight, and each hit struck from there gives its foe that many Cracks too. Was statusPer(every, cracks, edges, D)." },
-  freezethaw: { name: "Freeze and Thaw", part: "P-quarry", arch: "quarry", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["status"], for: ["quarry"], decided: "A4 r2 (LN452): stands; status(every, cracks, M) at every Work: every foe gains Cracks, Work after Work." },
+  freezethaw: { name: "Freeze and Thaw", part: "P-quarry", arch: "quarry", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["freeze"], beside: true, for: ["quarry"], decided: "2026-12-24: freeze(D+1): beside the course; as a Work ends every frozen block thaws and gives every foe that many Cracks, and then the blocks left empty in it freeze for next turn. A4 r2 (LN452): stands; status(every, cracks, M) at every Work: every foe gains Cracks, Work after Work." },
   // A4 r3 (2026-12-19; the owner's LN465, LN478): the common that hits and cracks in one card.
   spalling: { name: "Cracking Hammer", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["status", "hitStatus"], for: ["quarry", "edge"], decided: "A4 r3 (LN465): an edge that hits the front foe and cracks it. 2026-12-22: status(front, cracks, M), then hitStatus(front, cracks, 1), and the Cracks stay." },
   swing: { name: "Once More", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["twice", "tier"], for: ["any"], decided: "as built: twice(next). 2026-12-22: and tier(next, LIFT)." },
@@ -537,7 +537,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
   },
   "P-quarry": {
     paths: ["yard/games/delve/content/pool/quarry.ts", "yard/games/delve/content/statuses.ts", "yard/games/delve/mechanics/course/ops/status.ts", "yard/games/delve/client/ops/status.tsx", "yard/games/delve/mechanics/course/ops/blocks.ts", "yard/games/delve/client/ops/blocks.tsx", "yard/games/delve/test/pool/quarry.test.ts"],
-    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), the status ops S1 to S8 with the port's status verbs, and what a block can carry (ops marks, drill, shine; 2026-12-24)",
+    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), the status ops S1 to S8 with the port's status verbs, and what a block can carry (ops marks, drill, shine, freeze; 2026-12-24)",
   },
   "P-neutral": {
     paths: ["yard/games/delve/content/pool/neutral.ts", "yard/games/delve/mechanics/course/ops/row.ts", "yard/games/delve/client/ops/row.tsx", "yard/games/delve/test/pool/neutral.test.ts"],

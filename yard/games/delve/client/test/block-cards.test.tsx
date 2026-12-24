@@ -9,7 +9,9 @@ import type { Row, Thing } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
 import { heldPlaces } from "../held-places.tsx";
+import { lyingOn } from "../on-block.tsx";
 import type { DelveState, Model } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
 
 const LEN = 5;
 const modelOf = (s: DelveState): Model => ((o) => ({ obs: o, shown: o, view: { ...engine.present(s), fired: 0 }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model)(engine.observe(s));
@@ -42,5 +44,15 @@ describe("a block in the light", () => {
     const lit = (c: CourseState): void => void (c.shines = [1]);
     expect(said(held([], ["hammer"], lit))).toEqual([[1, "+10 Cracks", "+10"]]);
     expect(said(held([], ["brace"], lit))).toEqual([]);
+  });
+});
+
+describe("Freeze and Thaw laid", () => {
+  it("says before Work which blocks will freeze, and what each will give as it thaws", () => {
+    const f = foeFight([{ key: "tender2", hp: 400, full: 400 }], ["freezethaw", null, "brace", null, null], { len: LEN, meadow: true });
+    const lay = (s: DelveState, uid: number, at: number): DelveState => ((r) => { if (!r.ok) throw new Error(r.reason); return r.state; })(engine.step(s, KEY.lay(uid, at)));
+    const s = lay(lay({ inner: f.s, row: [] }, Number(f.uids[0]), 0), Number(f.uids[2]), 2);
+    const { course, after } = engine.observe(s).turn!;
+    expect(after.blocks!.map((b, i) => lyingOn(course.blocks[i]!, b))).toEqual([[], [{ kind: "ice", then: { n: 3 } }], [], [{ kind: "ice", then: { n: 3 } }], [{ kind: "ice", then: { n: 3 } }]]);
   });
 });

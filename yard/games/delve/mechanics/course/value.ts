@@ -36,6 +36,7 @@ import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindHits, handStays } from "./ops/row.ts";
+import { thawGives } from "./ops/blocks.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
 import { courseTuning } from "./tuning.ts";
@@ -546,7 +547,10 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   for (const n of Object.values(c.sand ?? {})) v += SAND_TERM * FOE_HP * (magnitudeAt(t, placeTier(c.place) + n) - m);
   // A drilled hole gives its Cracks to one hit a turn, and those take health in every turn after it.
   const drilled = Object.values(c.holes ?? {}).reduce((a, n) => a + n, 0);
-  if (drilled > 0) v += FOE_HP * Math.min(LIES_CAP * foeHp, ((drilled * horizon * (horizon + 1)) / 2) * drawShare(es, c, t, (d) => d.ops.some((o) => HITS.has(o.op))));
+  const holes = drilled === 0 ? 0 : ((drilled * horizon * (horizon + 1)) / 2) * drawShare(es, c, t, (d) => d.ops.some((o) => HITS.has(o.op)));
+  // The ice of next turn gives its Cracks as it thaws, where something that stands has it do so.
+  const ice = c.rime.n === 0 ? 0 : c.rime.n * thawGives(c, data, t) * es.enc.enemies.length * horizon;
+  v += FOE_HP * Math.min(LIES_CAP * foeHp, holes + ice);
   return v;
 }
 

@@ -3,8 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
+import type { BlockView, CourseView } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { edit, read } from "../helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row, Thing } from "../helpers/foe-fight.ts";
@@ -14,6 +16,7 @@ const TIERS = [0, 1, 2, 3, 4] as const;
 /** A foe with no question of its own that outlasts the test. */
 const TENDER: FoePut = { key: "tender2", hp: 900, full: 900 };
 const courseIn = (s: GameState) => read(s, game).enc.mech!["course"] as unknown as CourseState;
+const blocksOf = (s: GameState): readonly BlockView[] => ((o) => (o.screen as unknown as { readonly mech: Record<string, CourseView> }).mech["course"]!.blocks)(observe(game, s));
 const cracks = (s: GameState): number[] => read(s, game).enc.enemies.map((e) => (e.statuses as Readonly<Record<string, number>>)[STATUS_ID.cracks] ?? 0);
 const fight = (row: Row, foes: readonly FoePut[] = [TENDER], opts: Parameters<typeof foeFight>[2] = {}): FoeFight => foeFight(foes, row, { len: 5, meadow: true, lit: true, ...opts });
 /** The turn after `s`, with health to spare: these tests go on longer than she would. */
@@ -133,5 +136,43 @@ describe("Look for Flaws", () => {
     }
     const full = fight([{ stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, { stands: "lode" }], [TENDER], { before: (_, c) => void (c.shines = [4]) });
     expect(cracks(asShown(full).next)[0]).toBeGreaterThan(0);
+  });
+});
+
+describe("Freeze and Thaw", () => {
+  const ice = (s: GameState): readonly number[] => (courseIn(s).rime.until >= read(s, game).enc.turn ? [...(courseIn(s).rime.at ?? [])].sort() : []);
+
+  it("blocks left empty freeze, take no card next turn, and as they thaw each gives every foe 2, 3, 4, 5 and 8 Cracks by its level", () => {
+    for (const tier of TIERS) {
+      const n = [2, 3, 4, 5, 8][tier]!;
+      let f = fight([null, { kind: "freezethaw", tier }, "pick"], [TENDER, TENDER]), s = asShown(f).next;
+      // Its own block was not left empty.
+      expect([ice(s), cracks(s)], `level ${tier}`).toEqual([[0, 3, 4], [0, 0]]);
+      f = after(f, s, [null, "pick"]);
+      expect(blocksOf(s).map((b) => [b.rime, b.thaws])).toEqual([[true, n], [false, undefined], [false, undefined], [true, n], [true, n]]);
+      s = asShown(f).next;
+      // Those three thawed and stay open; the one left empty beside them freezes.
+      expect([ice(s), cracks(s)]).toEqual([[2], [3 * n, 3 * n]]);
+      s = asShown(after(f, s, ["pick", "pick", null, "pick", "pick"])).next;
+      expect([ice(s), cracks(s)[1]]).toEqual([[], 4 * n]);
+    }
+  });
+
+  it("a block a foe froze gives as many; with two of these, both give and a block freezes once", () => {
+    const foes = (_: unknown, c: CourseState): void => void (c.rime = { n: 1, until: 1, at: [4] });
+    const one = asShown(fight(["brace", "freezethaw", "brace", "brace"], [TENDER], { before: foes }));
+    expect([cracks(one.next), ice(one.next)]).toEqual([[3], []]);
+    const f = fight(["freezethaw", "freezethaw", "brace", "brace"]), two = asShown(f).next;
+    expect(ice(two)).toEqual([4]);
+    expect(cracks(asShown(after(f, two, ["brace", "brace", "brace", "brace"])).next)).toEqual([6]);
+  });
+
+  it("leaves the leftmost block open when every one was left empty, and freezes none beside Salt the Ice", () => {
+    const f = fight(["freezethaw"]), s = asShown(f).next;
+    expect(ice(s)).toEqual([1, 2, 3, 4]);
+    const still = asShown(after(f, s, [])).next;
+    expect([ice(still), cracks(still)]).toEqual([[0], [12]]);
+    const salted = asShown(after(f, s, ["salt"])).next;
+    expect([ice(salted), cracks(salted)]).toEqual([[], [12]]);
   });
 });

@@ -3,7 +3,7 @@
 // `marks`, `holes`, `shines`), it is kept by its block (../lies.ts), and the page has one place and one sign for all of it
 // (client/on-block.tsx). A wide card over several counts the best of them once, as it does with sand.
 
-import type { CourseCardData, CourseState, FoeRef, WorkPort } from "../../types.ts";
+import type { CourseCardData, CourseState, CourseTuning, FoeRef, WorkPort } from "../../types.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { timesWord, works } from "./counts.ts";
 import { is } from "./family.ts";
@@ -28,6 +28,9 @@ export function cracksFrom(c: CourseState, port: Pick<WorkPort, "foes" | "status
   port.blockGives?.(from.card, foe, n);
 }
 
+/** The Cracks each frozen block gives every foe as it thaws, for all that stands (Freeze and Thaw). */
+export const thawGives = (c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number => c.built.filter(works).reduce((n, b) => n + data(b.card).ops.reduce((m, op) => m + (op.op === "freeze" ? sizeAt(t, op.stacks, b.tier) : 0), 0), 0);
+
 /** How many blocks the light of each Look for Flaws standing falls on, all together (../lies.ts `lightFalls`). */
 export const shining = (c: CourseState, data: (card: string) => CourseCardData): number => c.built.filter(works).reduce((n, b) => n + data(b.card).ops.reduce((m, op) => m + (op.op === "shine" ? stepsAt(op.n, b.tier) : 0), 0), 0);
 
@@ -37,7 +40,7 @@ const TOOL_SHARE = 0.5;
 /** The turns a Crack is priced over at the leaf (status.ts `CRACK_TICKS`, written out: its import closes a cycle). */
 const CRACK_TICKS = 3;
 
-export const BLOCK_OPS: Family<"drill" | "marks" | "shine"> = {
+export const BLOCK_OPS: Family<"drill" | "marks" | "shine" | "freeze"> = {
   // Keld's Mark (2026-12-24; it gave every tool a level for each turn with a tool to its right): once the Work is done every
   // tool laid in it leaves its mark on each block it lay on, left and right of the card in the Work it is laid too. A tool
   // that counts as two leaves two.
@@ -94,5 +97,27 @@ export const BLOCK_OPS: Family<"drill" | "marks" | "shine"> = {
     worth: (op, _n, thing, r) => FOE_HP * Math.min(stepsAt(op.n, thing.tier), r.c.len) * r.b.m * CRACK_TICKS * 0.5,
     scales: () => [],
     holds: true,
+  },  // Freeze and Thaw (2026-12-24; it gave every foe Cracks each turn): what she leaves empty pays, a turn late, and is shut in
+  // between. The ice of a foe thaws the same way and gives the same. A block just thawed freezes no more in that Work, so
+  // no block is shut two turns running, and two of these freeze it once and both give.
+  freeze: {
+    part: "P-quarry",
+    fields: { stacks: is.size },
+    fire: (op, x) => {
+      const ice = x.c.rime, n = sizeAt(x.r.t, op.stacks, x.tier);
+      x.later(() => {
+        if (ice.n > 0) {
+          if (x.c.rime.until === ice.until) x.c.rime = { n: 0, until: 0 };
+          x.port.emit("thawed", ice.n, { card: x.s.uid });
+          for (const foe of x.foes("every")) x.port.status(foe, "cracks", n * ice.n, x.s.uid);
+        }
+        const laid = new Set(x.slots.flatMap((s, b) => (s === null || s === undefined ? [] : Array.from({ length: s.width }, (_, i) => b + i))));
+        x.port.freeze?.(Array.from({ length: x.c.len }, (_, b) => b).filter((b) => !laid.has(b) && ice.at?.includes(b) !== true), x.s.uid);
+      });
+    },
+    words: (op, s) => `this fight, blocks you leave empty freeze. As they thaw next turn, each gives every foe ${s.n(op.stacks)} Cracks`,
+    // A block left empty in each Work.
+    worth: (op, _n, thing, r) => FOE_HP * sizeAt(r.t, op.stacks, thing.tier) * CRACK_TICKS * r.b.foes,
+    scales: () => [],
   },
 };

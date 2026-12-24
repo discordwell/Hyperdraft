@@ -78,7 +78,8 @@ export const QUARRY_KINDS = {
   // every foe Cracks for each tool of its Work.
   scoring: { name: "Starter Crack", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "statusByNext", at: "next", status: "cracks", stacks: "dealt" }] } },
   drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "drill", stacks: { m: 0, plus: 1, d: 1 } }] } },
-  freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // 2026-12-24: a short row pays next turn, and that turn's row is shorter for it. It gave every foe 5 Cracks each turn.
+  freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", beside: true, ops: [{ op: "freeze", stacks: { m: 0, plus: 1, d: 1 } }] } },
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
   // the front foe and cracks it, in one card, beside Wedge, Rock Drill and Starter Crack, the commons that already start
   // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.

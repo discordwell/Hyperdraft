@@ -31,13 +31,15 @@ describe("the Mender gets a fallen foe up, and strikes as well", () => {
     const one = asShown(f);
     expect([one.next.run.hp, f.foes.map((uid) => has(one.next, uid, CRACKS)! > 0)]).toEqual([66, [true, true, true]]);
 
-    const g = nextTurn(f, one.next, [two("freezethaw"), "brace", null, { kind: "featherplug", tier: 3 }, two("split")]);
+    // Eight Cracks more on each before either Work, which Freeze and Thaw gave a turn until 2026-12-24.
+    const cracked = (s: GameState): GameState => edit(s, (es) => es.enc.enemies.forEach((e) => void changeStacks(es, { unit: "enemy", uid: e.uid }, CRACKS, 8)), game);
+    const g = nextTurn(f, cracked(one.next), [null, "brace", null, { kind: "featherplug", tier: 3 }, two("split")]);
     expect(headOf(g, mender)).toMatchObject({ name: "Hammer", text: "Hammer 17 (batters your walls twice as hard; half of it from behind)" });
     const then = asShown(g);
     expect([then.next.run.hp, raised(then), then.said.at(-1), uids(then.next), at(then.next, mender).hp]).toEqual([55, [first], "Mender gets King's Miner up.", [first, mender], 24]);
     expect([at(then.next, first).hp, has(then.next, first, CRACKS), stateOfFoe(then.next, mender)?.lying]).toEqual([100, 0, [second]]);
 
-    const last = nextTurn(g, then.next, [null, two("spalling"), { kind: "featherplug", tier: 3 }, null, two("split")]);
+    const last = nextTurn(g, cracked(then.next), [null, two("spalling"), { kind: "featherplug", tier: 3 }, null, two("split")]);
     expect([last.s.run.hp - shown(last).lost, press(last).next.screen.screen]).toEqual([37, "reward"]);
   });
 

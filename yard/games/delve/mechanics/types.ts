@@ -388,6 +388,8 @@ export type PoolOp =
   /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Keld's Mark). */
   | { readonly op: "marks"; readonly n: Whole }
   /** While this stands, light falls on `n` blocks as each of her turns starts, others than the turn before: each hit from there gives its foe as many Cracks as the health it takes (Look for Flaws). */
+  /** While this stands, as a Work ends every frozen block thaws and gives every foe Cracks, and then the blocks left empty in it freeze for her next turn (Freeze and Thaw). */
+  | { readonly op: "freeze"; readonly stacks: Size }
   | { readonly op: "shine"; readonly n: Whole }
   | { readonly op: "drill"; readonly stacks: Size };
 
@@ -1117,6 +1119,8 @@ export type BasePort = {
   readonly pairs?: (by: number, twins: readonly [number, number]) => void;
   /** The Cracks that what lies on a card's block gives a foe for a hit of it (2026-12-24, ops/blocks.ts). Only a watched port has it. */
   readonly blockGives?: (card: number, foe: FoeRef, n: number) => void;
+  /** Those of these blocks that can freeze for her next turn do, for the card `card` (Freeze and Thaw, 2026-12-24). A fake fight without it freezes none. */
+  readonly freeze?: (blocks: readonly number[], card: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
@@ -1201,6 +1205,7 @@ export const COURSE_EVENTS = {
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
+  froze: "blocks left empty froze for her next turn (n: how many; about: the Freeze and Thaw)",
   sanded: "blocks were sanded for next turn (n: how many)",
   drilled: "a block was drilled for the fight (n: the Cracks each hit from it gives too; about: the card and the block)",
   gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",

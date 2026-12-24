@@ -255,6 +255,7 @@ const OP_SAYS: OpSays = {
   marks: () => ({ reads: [T.edge] }),
   drill: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
   shine: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
+  freeze: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
 };
 
 function opSays(o: CourseOp): Says {
@@ -530,6 +531,7 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
   "course.used-up": "Once a fight",
   "course.hand-stays": "Cards left in the hand",
   "course.hand-fires": "Activating from the hand",
+  "course.on-block": "What lies on a block",
   "course.stone": "Stones on the blocks",
   "course.frozen": "Frozen blocks",
   "course.snaps": "Snaps",
@@ -588,8 +590,9 @@ export const terms: GameTerms = {
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
         "Salt the Ice sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
+        "Keld's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the light of this turn. A wide card over several gains by the best of each, once.",
       ],
-      rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.stone", "course.frozen"],
+      rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.on-block", "course.stone", "course.frozen"],
     }),
     row({
       id: T.width,
@@ -680,7 +683,7 @@ export const terms: GameTerms = {
       forms: ["beside the blocks"],
       short: "Some things leave their block after the Work they are laid in, and stand beside the blocks for the rest of the fight. They take up no block and activate every turn. A light there stays lit.",
       page: [
-        "Those that do are Lampstone, Light the Room, Glowworm Jar, Ore Cart, Prospector's Lamp, Fault Line and Keld's Mark.",
+        "Those that do are Lampstone, Light the Room, Glowworm Jar, Ore Cart, Prospector's Lamp, Fault Line, Keld's Mark, Look for Flaws and Freeze and Thaw.",
         "They activate there as each later Work starts, before the cards on the blocks.",
       ],
       rules: ["course.stands"],
@@ -957,9 +960,10 @@ export const terms: GameTerms = {
       name: "frozen",
       kind: "term",
       forms: ["rime", "frozen", "freezes?", "thaws?"],
-      short: "A foe can freeze blocks for your next turn. A frozen block takes no card.",
+      short: "A frozen block takes no card for a turn. Some foes freeze blocks, and so does Freeze and Thaw.",
       page: [
-        "The Thaw freezes the blocks you strike it from.",
+        "The Thaw freezes the blocks you strike it from. Freeze and Thaw freezes the blocks you leave empty.",
+        "A frozen block thaws as your next Work ends. With Freeze and Thaw it gives every foe Cracks then, whoever froze it.",
         "A block where something stands does not freeze, and the last free block never does.",
         "Salt the Ice thaws every block, and none freezes before your next Work.",
       ],

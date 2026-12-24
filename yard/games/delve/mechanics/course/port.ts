@@ -16,6 +16,8 @@ import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, stillText, tellAbout, tiered } from "./words.ts";
+// After the ops: frost.ts reads one of them, and first here it would have the registry read before it is made.
+import { frozen } from "./foes/frost.ts";
 
 /** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
 export function ownName(game: Game, deck: RunState["deck"], card: number): string {
@@ -211,6 +213,10 @@ export function coursePort(es: EncSim): WorkPort {
       watch?.acts(at, card, tier, times, by);
       const say = (): string => (by === undefined ? actText(cardName(es, card), at, tier, byTier(es, card)) : stillText(cardName(es, card), at, cardName(es, by)));
       emitMech(es, COURSE, "acted", tier, say, { card: card as CardUid, block: at, ...(by === undefined ? {} : { own: { by } }) });
+    },
+    freeze: (blocks, card) => {
+      const at = frozen(es, courseState(es)!, blocks);
+      if (at.length > 0) emitAbout(es, "froze", at.length, { card });
     },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).

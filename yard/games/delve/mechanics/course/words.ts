@@ -734,6 +734,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `The seam gains ${n} ore.`;
     case "thawed":
       return n === 1 ? "A frozen block thaws." : `${n} frozen blocks thaw.`;
+    case "froze":
+      return n === 1 ? "A block left empty freezes." : `${n} blocks left empty freeze.`;
     case "sanded":
       return n === 1 ? "A block is sanded for next turn." : `${n} blocks are sanded for next turn.`;
     case "drilled":

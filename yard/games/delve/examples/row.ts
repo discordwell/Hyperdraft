@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, behind, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, on-block, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -561,6 +561,18 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     script: [
       work("{Lamp}@0,{Noon}@1,{Chisel}@2,{BraceA}@3"),
       { expect: [events("fired:1@0/Lamp", "built:1@0/Lamp", "fired:1@1/Noon", "fired:1@2/Chisel", "snapped:6", "fired:2@3/BraceA", "acted:1@1/Noon", "fired:1@-2/Mattock", "beside:1@0/Lamp")] },
+    ],
+  },
+  {
+    id: "on-block",
+    title: "A Pick marks its block for Keld's Mark and the next one is drilled: next turn a Mattock over both gains a level and gives 3 Cracks",
+    teaches: [],
+    setup: fight(7, [card("Mark", "mark"), card("PickA", "pick"), card("Line", "drillline"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Mark}@0,{PickA}@1,{Line}@2"),
+      { expect: [events("fired:1@0/Mark", "built:1@0/Mark", "fired:1@1/PickA", "snapped:6", "fired:1@2/Line", "drilled:3@2/Line", "acted:1@0/Mark", "toolsMarked:1/Mark", "beside:1@0/Mark"), seen("blocks.1.marks", 1), seen("blocks.2.hole", 3)] },
+      work("{Mattock}@1"),
+      { expect: [events("fired:1@-1/Mark", "fired:2@1/Mattock", "snapped:6", "acted:1@-1/Mark", "toolsMarked:1/Mark"), seen("blocks.1.marks", 2), seen("blocks.2.marks", 1)] },
     ],
   },
   {
