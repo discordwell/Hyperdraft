@@ -14,6 +14,7 @@ import type { FillAt } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { fillTo } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { useMoves } from "./door.tsx";
 import { isAfraid, lowPlate } from "./low-health.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -60,18 +61,22 @@ function Cells(props: { readonly hp: number; readonly max: number; readonly afte
   );
 }
 
-/** The battery's body at `rect`, its nub out to the right of it. */
+/**
+ * The battery's body at `rect`, its nub out to the right of it. It stands on every page, so in a fight it waits for nobody to
+ * walk in. Regression (filmed, 2026-12-23): his health went out for near half a second as each fight opened.
+ */
 export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect; readonly u?: number }) {
   const { rect, plate } = props;
   const u = props.u ?? 1.12, sign = Math.round(22 * (u / 1.12));
   const health = `health ${plate.hp} of ${plate.maxHp}`;
   return (
-    <>
+    <PresenceContext.Provider value={null}>
       <span aria-hidden="true" style={{ position: "absolute", left: rect.x + rect.w - 2, top: rect.y + rect.h / 2 - 10, width: 11, height: 20, borderRadius: "0 5px 5px 0", background: PALETTE.paper, border: `2px solid ${PALETTE.ink}`, borderLeft: "none", boxSizing: "border-box", zIndex: "var(--z-live)" }} />
       <Plate
         plate={{
           ...plate,
           statuses: [],
+          tip: `Health ${plate.hp} of ${plate.maxHp}. At 0 the run is over.`,
           instead: {
             said: health,
             drawn: (
@@ -91,6 +96,6 @@ export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect
       <span aria-hidden="true" style={{ position: "absolute", left: rect.x + 9, top: rect.y + rect.h / 2 - sign / 2, color: PALETTE.green, zIndex: "var(--z-live)", pointerEvents: "none", lineHeight: 0 }}>
         <Glyph name="health" size={sign} />
       </span>
-    </>
+    </PresenceContext.Provider>
   );
 }

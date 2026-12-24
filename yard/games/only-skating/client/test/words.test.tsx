@@ -19,7 +19,7 @@ import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
 import { creditsOf, CREDITS } from "../credits.ts";
-import { hardLine, regularLine, underIt } from "../hard.ts";
+import { hardLine, regularLine } from "../hard.ts";
 import { keywordsOf, registryOf, rulesTexts, termsOf, words } from "../index.tsx";
 import { faceKind } from "../table.tsx";
 
@@ -54,7 +54,7 @@ describe("the keywords", () => {
   it("mark a capitalised term only where the text says it so", () => {
     // The terms mark a card's words (the shell's keywords do so only for a game with no terms), and a capitalised form
     // matches only as written. A term the cards capitalise (Block, Grip, Hands) must never meet the same word in another
-    // sense: "Hold" would mark "the gods you hold" (Owe It) and "the line holds" (Wind Up) as Hold.
+    // sense: "Hold" would mark "the gods you hold" (Count Your Blessings) and "the line holds" (Wind Up) as Hold.
     const c = compileTerms(registryOf(game));
     const wrong = texts.flatMap((t) =>
       findTerms(c, t)
@@ -135,13 +135,7 @@ describe("HARD", () => {
     expect(e.healAfterCase.hard).toBe(e.healAfterCase.regular);
     expect(e.bossHealMissing.hard).toBeLessThan(e.bossHealMissing.regular);
     expect(words.hard).toMatch(/^Harder fights, and less healing between acts\. You start with/);
-    expect(words.regular).toMatch(/^Foes hit softer and fall sooner than on Hard\./);
-  });
-
-  it("says it in one line under each, from the same numbers", () => {
-    const junk = game.content.cards[game.content.hardJunk]!, e = game.content.economy;
-    expect(underIt(game.content)).toEqual({ regular: "Foes hit softer and fall sooner.", hard: `Harder fights, less healing between acts, and a ${junk.name} stuck in your deck.` });
-    expect(underIt({ ...game.content, economy: { ...e, bossHealMissing: { regular: 10000, hard: 10000 } } }).hard).toBe(`Harder fights and a ${junk.name} stuck in your deck.`);
+    expect(words.regular).toBe("Foes hit softer and fall sooner than on Hard.");
   });
 
   it("says harder fights and less healing where a pack's Hard has them", () => {

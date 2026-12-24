@@ -350,7 +350,7 @@ describe("the lines the slice reads aloud (T7 r5)", () => {
   // LN633, ask T3-park-bailiffs: whom the Last Park's Bailiffs collect for is the rules' fork (DEBT_TUNING.park.bailiffs),
   // so the story's picture and lines there name no account, and read true under either arm.
   it("puts Bailiffs on the Last Park's rails without saying whom they collect for", () => {
-    const park = scene(story.spine.bosses[3]!.scene);
+    const park = scene(story.spine.bosses.find((b) => b.act === 4)!.scene);
     const all = [...linesOf(park).flatMap((l) => [l.text, l.when ?? ""]), ...(park.drawn ?? []).map((d) => d.what), parties.collectors.want, parties.collectors.glance];
     expect(all.some((t) => /\bBailiffs\b[^;.]*\brails\b/.test(t))).toBe(true);
     expect(all.filter((t) => /\b(account|every run|whatever (she|Scuff) owes|for each debt)\b/i.test(t))).toEqual([]);
@@ -447,9 +447,9 @@ describe("the owner's words", () => {
     expect(says).toMatch(/\bmore\b/);
   });
 
-  it("has the Levy say booty in earnest, in the call (LN259)", () => {
-    const call = story.scenes.find((s) => s.act === 1 && s.slot === "call")!;
-    expect(call.lines!.some((l) => l.by === "chaser" && /\bbooty\b/.test(l.text))).toBe(true);
+  it("has the Levy say booty in earnest, as they give up on it (LN259)", () => {
+    const end = story.scenes.find((s) => s.act === 3 && s.day === 13)!;
+    expect(end.lines!.some((l) => l.by === "chaser" && /\bbooty\b/.test(l.text))).toBe(true);
   });
 
   it("has the mentor say it never ends well, in the intro (LN262)", () => {
@@ -467,26 +467,15 @@ describe("the owner's words", () => {
   });
 });
 
-// LN624: each kind of trick is one god's. T2 r4's referee, finding 1: no screen every run sees gave a god's name with its
-// kind, so a run could end without a player learning that spin is the Carver's.
+// LN624: each kind of trick is one god's. T2 r4's referee, finding 1: a run could end without a player learning that spin
+// is the Carver's. The gods' first offer is where every run learns it, and every Rest after it.
 describe("the gods' names", () => {
-  const kindWord = (k: string) => new RegExp(`\\b${k}\\b`, "i");
   const mark = (screen: string) => screens.marks.find((m) => m.screen === screen)?.why ?? "";
-
-  it("are written beside their kinds' signs in the intro's third picture, which every run sees", () => {
-    const intro = story.scenes.find((s) => s.slot === "intro")!;
-    const named = intro.lines!.find((l) => Object.values(gods).every((g) => (l.when ?? "").includes(g.name)));
-    expect(named, "a picture of the intro that names all four").toBeDefined();
-    // Each name in one clause with its own kind.
-    const clauses = (named!.when ?? "").split(/[,:;]\s*/);
-    for (const [kind, g] of Object.entries(gods)) expect(clauses.some((c) => c.includes(g.name) && kindWord(kind).test(c)), g.name).toBe(true);
-  });
 
   it("are shown on a blessing wherever the screen list offers one, and on a Rest's blot", () => {
     for (const screen of ["Neow (run start)", "Rest site"]) expect(mark(screen), screen).toMatch(/\bshows its own god's name and sign\b/);
     expect(mark("Rest site")).toMatch(/\bblot\b[^.]*\bthe act's god's sign\b[^.]*\bname\b/);
   });
-
 });
 
 // LN266, LN270, LN274: the theme's own names are another game's, and none is said or written anywhere in the bible. The
@@ -514,14 +503,15 @@ describe("the names that belong to another game", () => {
 });
 
 // LN261: the collector is met in every act by what he and his servants do to the ground, and is the last boss.
-describe("the three bosses and the villain behind them", () => {
+describe("the bosses and the villain behind them", () => {
   // Round 4 (LN613, LN620): the villain is fought, once, as the last act's boss, with the thing the gods keep in her.
-  it("are three people and then the villain herself, who is fought in the last act and nowhere else", () => {
-    const bosses = story.spine.bosses.map((b) => b.boss);
-    expect(bosses).toEqual(["boss-1", "boss-2", "boss-3", story.spine.villain]);
-    expect(story.spine.bosses.map((b) => b.act)).toEqual([1, 2, 3, 4]);
+  it("are each act's own, Lord Alabaster in his dome, and then the villain herself, who is fought in the last act and nowhere else", () => {
+    const inAct = (act: number) => [...new Set(story.spine.bosses.filter((b) => b.act === act).map((b) => b.boss))];
+    expect([inAct(1)[0], inAct(2)[0]]).toEqual(["boss-1", "boss-2"]);
+    // Act 3's is one man, whichever way he fights.
+    expect([inAct(3), inAct(4)]).toEqual([["boss-3"], [story.spine.villain]]);
     expect(story.scenes.filter((s) => s.fight === true && linesOf(s).some((l) => l.by === story.spine.villain) && s.slot !== "boss").map((s) => s.key)).toEqual([]);
-    const last = story.scenes.find((s) => s.key === story.spine.bosses[3]!.scene)!;
+    const last = story.scenes.find((s) => s.key === story.spine.bosses.at(-1)!.scene)!;
     expect(linesOf(last).some((l) => l.by === "holder")).toBe(true);
   });
 

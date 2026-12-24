@@ -225,6 +225,9 @@ export const STANCES = {
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The last Kennel Dog of a pack sits back with its head up while it waits for tomorrow (2026-12-22), and is quite still: its eyes stay on him.
   listens: (t: number): FoePose => ({ tip: -0.26 * ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320) }),
+  // The Grey Man while the next card costs him one of his hand (asked for so, 2026-12-24): his arm is half up already, the palm open for it
+  // (grey_man.ts's), he leans to it a little, and his field's own act goes on from there (room-acts.ts `palms`).
+  asks: (t: number): FoePose => ({ tip: 0.04 * ease(t, 0, 320) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
   // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it
@@ -306,6 +309,9 @@ export const STANCES = {
   // ---- each card in SCP-079's memory (2026-12-22; mechanics/cage/foes/scp_079.ts): elites3.ts draws them on its screen, and with the third the whole picture turns.
   mem_1: ofItsBody, mem_2: ofItsBody, mem_3: ofItsBody,
 
+  // ---- the eyes of the One from the Vents that are shut (2026-12-23; mechanics/cage/foes/vents.ts): lab_four.ts draws them.
+  eye_1: ofItsBody, eye_2: ofItsBody,
+
   // ---- SCP-106 behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts): his arm is in the wall up to the elbow (elites2.ts).
   in_wall: ofItsBody,
   // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
@@ -332,13 +338,15 @@ export const stoodSo = (so: Stance): boolean => isShut(so) || so === "closed" ||
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Whether a stance is a number drawn on a body, a key, a card in a memory, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|behind)_\d$/.test(so);
+/** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a place in a line, and no way to stand. */
+export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
 /** The cards in SCP-079's memory as the words of its art key; none for a thing with no memory. */
 export const memoryOn = (held: number | undefined): readonly Stance[] => ([1, 2, 3] as const).filter((n) => n <= (held ?? 0)).map((n) => `mem_${n}` as const);
+/** The eyes shut on the One from the Vents, of its two, while `finds` more cards of his reach it, as the words of its art key. */
+export const eyesShut = (finds: number): readonly Stance[] => ([1, 2] as const).filter((n) => n > finds).map((n) => `eye_${n}` as const);
 /** SCP-106's arm in the wall while he is behind a card, as a word of his art key. */
 export const inWall = (behind: unknown): readonly Stance[] => (behind === undefined ? [] : ["in_wall"]);
 /** The place `nth` in the spiders' line as a word of its art key: none for the first, who stands in front. */
@@ -395,6 +403,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   twin: "cocks",
   old_wing: "cocks",
   bear: "cocks",
+  scp_939: "crouches",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

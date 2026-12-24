@@ -8,7 +8,7 @@ export const typewriter: Foe = {
     "Each Typewriter still loose types, front first, and whatever that scares runs in before the next one types.",
     "The noise lands on everything not shut in, as loud as your card landed. It is typed before your bars are weighed.",
     "If two cards were as loud, it types the first. If you made no noise this turn, it types nothing.",
-    "What it types is not a card of yours: nothing makes it louder, and it is no part of the big noise.",
+    "What it types is not a card of yours: nothing makes it louder, and it doesn't count in this turn's Loud.",
     "In the cage it types nothing.",
   ],
   types: (x) => {

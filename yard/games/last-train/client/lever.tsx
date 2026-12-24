@@ -14,11 +14,15 @@
 //   to hurry the turn never comes to it (app/App.tsx `Presses`).
 // - By finger a tap pulls and a hold only reads: the page shows the notch's turn while the finger stays on it, its words
 //   in the bar's place (`onRead`, phone/band.tsx `PhoneNotch`), and lifting it pulls nothing. The tooltip of every other
-//   thing held would stand over the carriages and the plates whose numbers the notch changes.
+//   thing held would stand over the carriages and the plates whose numbers the notch changes. The way on changes none, so
+//   a hold there opens its tooltip. Regression (a player's look, 2026-12-24): KEEP ROLLING held by a finger said nothing.
 // - What the player rests on is told to the page (`onRest`), which shows that notch's turn (ahead.tsx `shownAhead`). A
 //   mouse left where it pressed rests on nothing until it moves.
 // - The way on takes no press of a row of them that began before what it leaves could be seen (come.ts `inARow`): one who
 //   presses on and on where he ended the turn hurries, and leaves nothing.
+//
+// - A card of the hand pointed at or held that would leave too little energy for a notch dims it as if it were played
+//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it.
 //
 // What a notch says without being pointed at: what its pull adds to the turn only ended, in the signs a card in the hand has
 // for the same (ahead.tsx `givesOver`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
@@ -65,6 +69,8 @@ export type NotchFace = {
   readonly cinders: number;
   /** Why it can't be pulled, as a player reads it; null where it can, or while the turn plays. */
   readonly why: string | null;
+  /** The card pointed at or held would leave too little energy for it: it stands dim as one that can't be paid, and can be pulled. */
+  readonly shuts: boolean;
   /** What Runaway Boiler burns Daisy for at the end this notch makes. */
   readonly burns: number;
   /** What the pull adds to the turn only ended (ahead.tsx `givesOver`): none on End turn, and while nothing is forecast. */
@@ -81,7 +87,7 @@ export type NotchFace = {
 
 /** The way on from where she stands: the one face, its one or two words, and what of the page it leaves (page.ts `data-move-on`). */
 export type WayOn = { readonly key: ActionKey | null; readonly words: readonly string[]; readonly title: string; readonly line: string; readonly leaves: string };
-const FREE = { energy: 0, cinders: 0, why: null, burns: 0, gives: [], fells: [], lights: 0 } as const;
+const FREE = { energy: 0, cinders: 0, why: null, shuts: false, burns: 0, gives: [], fells: [], lights: 0 } as const;
 
 // ---- the shapes --------------------------------------------------------------------------------------------------------
 
@@ -322,16 +328,18 @@ const CSS = `
 .lever-notch.lever-notch.lever-notch,.lever-notch.lever-notch.lever-notch:hover{position:absolute;min-width:0;min-height:0;padding:0;margin:0;border:none;border-radius:0;background:transparent;box-shadow:none;outline:none;opacity:1;text-transform:none;cursor:pointer}
 .lever-notch.lever-notch.lever-notch:disabled{cursor:not-allowed;opacity:1}
 .lever .notch{transition:transform .09s ease-out}
-.lever .notch .face{fill:${ink("bone")};stroke:${ink("plum")};stroke-width:2.6;transition:fill .09s}
+.lever .notch .face{fill:${ink("bone")};stroke:${ink("plum")};stroke-width:2.6;transition:fill .12s}
 .lever .notch .edge{fill:none;stroke:${ink("plum")};stroke-width:2.6}
 .lever .notch .gloss{fill:none;stroke:${ink("white")};stroke-width:5;stroke-linecap:round;opacity:.95}
+.lever .notch[data-shuts] .gloss{opacity:0}
+.lever :is(.notch :is(text,.gives,.price,.gloss,.hearth path),.fells,.fells rect){transition:fill .12s,color .12s,stroke .12s,opacity .12s}
 .lever .notch .price{color:${ink("plum")}}
 .lever .gives{color:${ink("plum")}}
 .lever .gives[data-n="0"]{opacity:.5}
-.lever .notch[data-poor] .gives{color:${ink("steel")}}
+.lever .notch:is([data-poor],[data-shuts]) .gives{color:${ink("steel")}}
 .lever .hearth path{fill:${ink("lemon")};stroke:${ink("plum")};stroke-width:2.4;stroke-linejoin:round}
 .lever .notch[data-lit] .hearth path{fill:${ink("white")}}
-.lever .notch[data-poor] .hearth path{fill:${ink("slate")}}
+.lever .notch:is([data-poor],[data-shuts]) .hearth path{fill:${ink("slate")}}
 .lever .fells{color:${ink("lemon")}}
 .lever .fells rect{fill:${ink("plum-deep")};stroke:currentColor;stroke-width:1.8}
 .lever .fells text{fill:currentColor}
@@ -348,10 +356,10 @@ const CSS = `
 .lever .notch[data-lit] .face{fill:${ink("white")};stroke:${ink("lemon")};stroke-width:5;paint-order:stroke}
 .lever .notch[data-lit][data-notch=wide] .face{fill:${ink("lemon")}}
 .lever .notch[data-lit][data-notch=wide] .edge{stroke:none}
-.lever .notch[data-poor] .face{fill:${ink("slate-deep")};stroke:${ink("plum")}}
-.lever .notch[data-poor] text{fill:${ink("steel")}}
-.lever .notch[data-poor] .price{color:${ink("bone")}}
-.lever .notch[data-poor] .price text{fill:${ink("bone")}}
+.lever .notch:is([data-poor],[data-shuts]) .face{fill:${ink("slate-deep")};stroke:${ink("plum")}}
+.lever .notch:is([data-poor],[data-shuts]) text{fill:${ink("steel")}}
+.lever .notch:is([data-poor],[data-shuts]) .price{color:${ink("bone")}}
+.lever .notch:is([data-poor],[data-shuts]) .price text{fill:${ink("bone")}}
 .lever[data-past~=end] .notch[data-notch=end] .face,.lever[data-past~=highball] .notch[data-notch=highball] .face,.lever[data-past~=wide] .notch[data-notch=wide] .face,.lever[data-past~=on] .notch[data-notch=on] .face{fill:${ink("lemon")}}
 .lever[data-rest] .notch[data-notch] .face{fill:${ink("slate")};stroke:${ink("plum")}}
 .lever[data-rest] :is(.gloss,.gives,.hearth,.fells){display:none}
@@ -604,6 +612,19 @@ const PULL_SEEN = 520;
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
 let stood = 0, drawn = 0;
 
+/** How long a notch a card dimmed stays dim once the pointer is off the card, in ms: it does not flicker as the pointer goes along the hand. */
+const COMES_BACK = 140;
+/** `now`, and for a moment after it is empty what it was last. */
+function useLingers(now: string): string {
+  const [last, setLast] = useState(now);
+  useEffect(() => {
+    if (now !== "") return setLast(now);
+    const timer = setTimeout(() => setLast(""), COMES_BACK);
+    return () => clearTimeout(timer);
+  }, [now]);
+  return now === "" ? last : now;
+}
+
 /** Whether a lever stands on the page: the one a page that comes now has is then the same. */
 export const leverStands = (): boolean => drawn > 0;
 
@@ -613,6 +634,7 @@ export function Lever(props: LeverProps) {
   const one = way !== null;
   const notches = (way === null ? props.notches : { on: { ...FREE, key: way.key, title: way.title, line: way.line, hotkey: "Enter" } }) as Readonly<Record<Stop, NotchFace>>;
   const stops: readonly Stop[] = one ? ["on"] : NOTCHES;
+  const shut = useLingers(stops.filter((n) => notches[n].shuts).join(" ")).split(" ");
   const { k, hub } = place;
   const store = useStore();
   const snap = useSnap();
@@ -849,13 +871,13 @@ export function Lever(props: LeverProps) {
       <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(held ? {} : says)} onPointerDown={(e) => (says?.onPointerDown(e), take(e))} onPointerMove={(e) => (held ? undefined : says?.onPointerMove(e), drag(e))} onPointerUp={(e) => (says?.onPointerUp(e), letGo(e, true))} onPointerCancel={(e) => (says?.onPointerCancel(e), letGo(e, false))} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {stops.map((n) => (
-        <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={restsOn} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
+        <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} shut={shut.includes(n)} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={restsOn} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
       ))}
       {svg(
         <>
           <path className="steel" d={teeth} />
           {lit !== null && <path className="way" d={arc(63.5, 2, STOP[lit] - 3)} />}
-          {way === null && NOTCHES.map((n) => <Fells key={n} notch={n} fells={notches[n].fells} poor={notches[n].why !== null} phone={phone} />)}
+          {way === null && NOTCHES.map((n) => <Fells key={n} notch={n} fells={notches[n].fells} poor={notches[n].why !== null || shut.includes(n)} phone={phone} />)}
           {way === null && NOTCHES.map((n) => notches[n].burns > 0 && <Burns key={n} notch={n} n={notches[n].burns} />)}
           {pulled === null && strapped !== null && <Strap before={strapped} />}
           <g ref={arm} data-arm="" transform={`rotate(${angle.current.toFixed(2)})`}>
@@ -876,7 +898,7 @@ const READS = 220;
 const HELD = 400;
 
 /** One notch: its face, its words and its button. */
-function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly hurry: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Stop, on: boolean) => void; readonly onRead?: ((notch: Stop | null) => void) | undefined; readonly onKnock: () => void; readonly onLift: () => void; readonly onPulled: () => void }) {
+function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; readonly face: NotchFace; readonly shut: boolean; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly hurry: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Stop, on: boolean) => void; readonly onRead?: ((notch: Stop | null) => void) | undefined; readonly onKnock: () => void; readonly onLift: () => void; readonly onPulled: () => void }) {
   const { notch, way, face: f, phone, live } = props;
   const { k } = props.place;
   const { box } = props.hit;
@@ -923,7 +945,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
     >
       <ActionButton
         actionKey={f.key}
-        tip={phone ? { ...tip, onPointerDown: (e) => (e.pointerType === "mouse" ? tip.onPointerDown(e) : undefined) } : tip}
+        tip={phone && way === null ? { ...tip, onPointerDown: (e) => (e.pointerType === "mouse" ? tip.onPointerDown(e) : undefined) } : tip}
         {...(poor && kind === "touch" ? { reason: f.why! } : {})}
         {...(notch === "on" ? { label: `${f.title}: ${f.line}`, onPressed: props.onPulled } : { control: CONTROLS[notch] })}
         {...(notch === "end" ? { moveOn: "end-turn" } : way !== null ? { moveOn: way.leaves } : {})}
@@ -932,7 +954,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
         style={{ ...over(props.hit, props.place), pointerEvents: live ? "auto" : "none" }}
       >
         <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: -box.x * k, top: -box.y * k }}>
-          <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} data-rests={way !== null && way.key === null ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>
+          <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} data-shuts={props.shut && !poor ? "" : undefined} data-rests={way !== null && way.key === null ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>
             <path className="face" d={FACES[notch]} />
             {notch === "wide" && !(poor && f.lights === 0) && (
               <>

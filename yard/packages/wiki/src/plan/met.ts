@@ -13,7 +13,7 @@ export const endsOf = (route: Route): readonly number[] => route.reduce<number[]
 /** What a run has met of several things: how many of them on average, and how often at least one. */
 export type Met = { readonly n: number; readonly any: number };
 /** By the end of each act. `each`: the points of every one of them; `any`: those of all of them as one group (`new Odds(plan, ids)`). */
-export const metBy = (route: Route, each: readonly (readonly Point[])[], any: readonly Point[], by: "free" | "seen"): readonly Met[] =>
+export const metBy = (route: Route, each: readonly (readonly Pick<Point, "free" | "seen">[])[], any: readonly Pick<Point, "free" | "seen">[], by: "free" | "seen"): readonly Met[] =>
   endsOf(route).map((at) => ({ n: each.reduce((n, points) => n + points[at]![by], 0), any: any[at]![by] }));
 
 /** The two ways a chance is counted, by the words of the press that sets it (`Point`). */
@@ -47,11 +47,11 @@ export function paidAlong(plan: Pick<RunPlan, "acts" | "stops">, route: Route): 
   });
   return { pays: [...sums.values()].filter((p) => p.most > 0), beside: [...beside], without: [...without] };
 }
-/** That sum in a line or two, with what is not in it in the same breath: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all, and what you do there can pay more: Unknown." */
+/** That sum in a line or two, then what is not in it: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all. Unknown stops can pay more, by what you do there." */
 export function paidSays({ pays, beside, without }: Paid): string {
   if (pays.length === 0) return "";
   const each = pays.map((p) => `${p.least === p.most ? p.most : p.least === 0 ? `up to ${p.most}` : `${p.least} to ${p.most}`} ${p.what}`);
-  const sum = each.length === 1 ? each[0]! : `${each.slice(0, -1).join(", ")} and ${each.at(-1)!}`;
-  const all = `Pays ${sum} in all${without.length === 0 ? "" : `, without ${without.join(" and ")}`}${beside.length === 0 ? "" : `, and what you do there can pay more: ${beside.join(", ")}`}.`;
-  return [all, ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : [])].join(" ");
+  const and = (of: readonly string[]): string => (of.length < 2 ? of.join("") : `${of.slice(0, -1).join(", ")} and ${of.at(-1)!}`);
+  const all = `Pays ${and(each)} in all${without.length === 0 ? "" : `, not counting ${and(without)}`}.`;
+  return [all, ...(beside.length === 0 ? [] : [`${and(beside)} stops can pay more, by what you do there.`]), ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : [])].join(" ");
 }

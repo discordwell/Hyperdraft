@@ -15,16 +15,19 @@ export const boxes = (n: number): string => s(n, "container");
 export const hands = (n: number): string => s(n, "hand");
 export const lights = (n: number): string => s(n, "light");
 
+/** On Regular, in the owner's words, the same in every game (asked for so, 2026-12-24). */
+const UNDOES = "Undo as far back as the last boss.";
+
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
   hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `You begin with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside your usual parts. A run from here counts in no row of wins.`,
   /** No line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
-  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: "A new run. Ships strike for less, all else is the same." } },
+  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: `A new run. Ships strike for less. ${UNDOES}` } },
   /** Its name on every page (asked for so, 2026-12-24). */
   tutorial: { title: "Tutorial", line: "Learn to fight in six short steps. No run begins, and you can leave at any time." },
-  regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
+  regular: { title: "Regular", line: `Ships strike for less. ${UNDOES}` },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
   /** `start`: the way it set out, unless it is the usual one. */

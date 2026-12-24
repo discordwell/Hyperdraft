@@ -371,7 +371,6 @@ export function fight(s: Stage, act:number, mask:boolean, pics:Record<string,str
     const crown=model.getObjectByName('crown')!;
     at.push({ x, foot, top: H/2-crown.getWorldPosition(new T.Vector3()).y/k-height*(g.key==='bailiff'?.218:.097) });
   });
-  if(world && 'reflect' in world) world.reflect?.(s.actors,k*sceneH,k*(H/2-band-sceneH/2));
   return mask||bare?'':fightOverlay(f,W,H,at,pics,s.step);
 }
 

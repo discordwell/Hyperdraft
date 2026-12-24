@@ -2,7 +2,7 @@
 // the acts' seams and the bosses' openings make of a run, through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, GameState, MapState } from "../../../packages/core/src/index.ts";
+import type { CaseId, Difficulty, GameState, MapState } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP,
   NEW_PROFILE,
@@ -136,9 +136,9 @@ describe("the plan of every act (synthesis 12.1)", () => {
     for (let n = 1; n <= 12; n++) expect(opens("hard", n), `seed ${n}`).not.toBe("Wolves at the Door");
   });
 
-  it("an act has three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
+  it("an act has two or three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
     for (const ids of MIDDLES) expect(new Set(ids.map((id) => caseDef(game.content, id).enemies.map((e) => e.enemy).join())).size, ids.join()).toBe(ids.length);
-    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 1]);
+    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 2]);
     expect(caseDef(game.content, MIDDLES[0]![0]!)).toMatchObject({ id: fightId(2), name: "An Old Tunnel" });
   });
 
@@ -149,8 +149,11 @@ describe("the plan of every act (synthesis 12.1)", () => {
       for (const id of ids.length > 1 ? ids : [])
         for (let n = 1; n <= 20; n++) {
           const { run } = newRun(game, { seed: seed(n), difficulty: "hard", profile: { ...NEW_PROFILE, runsPlayed: 1, met: { [id]: 1 } } });
-          const act = ACTS[i]!;
-          expect(makeMap(game, { ...run, act }, act).stops.find((s) => s.row === 3)!.case, `seed ${n}, after ${id}`).not.toBe(id);
+          const act = ACTS[i]!, { stops } = makeMap(game, { ...run, act }, act), at = (row: number) => stops.find((s) => s.row === row)!.case!;
+          // Act 3 has two, and one of them opens with the lone Miner the cold open The Miners has. The map's own rule comes
+          // first (`apart`: no fight right after one with the same foes), so there the other may stand twice running.
+          const opens = (c: CaseId) => caseDef(game.content, c).enemies.map((e) => e.enemy).join();
+          if (ids.some((x) => x !== id && opens(x) !== opens(at(0)))) expect(at(3), `seed ${n}, after ${id}`).not.toBe(id);
         }
   });
 });
@@ -200,7 +203,7 @@ describe("what each stop shows and does (LN28, LN46)", () => {
         }
         expect(new Set(hard).size, `seed ${n}, act ${act}`).toBe(hard.length);
       }
-    expect([...met].sort()).toEqual(["3 Standing Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Great Tor", "The King", "The Mason", "The Thaw"]);
+    expect([...met].sort()).toEqual(["3 Leaning Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Great Tor", "The King", "The Mason", "The Thaw"]);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of

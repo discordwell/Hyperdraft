@@ -19,6 +19,8 @@ export type Trick = {
   readonly grind: Grind | null;
   /** How high she goes, in her own heights. */
   readonly air: number;
+  /** How much deeper her knees are bent in the air than they are drawn, in the same (`under`). */
+  readonly bent?: number;
   readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | 'guard' | Five;
   /** Done as one of a landing's line: only the heart of it, on the spot. */
   readonly inLine?: boolean;
@@ -51,6 +53,8 @@ export type Stance = {
   /** Each hand's hold on the board, by the place on the deck and how much of it is taken; the front hand is `right`. */
   readonly left: Hold | null;
   readonly right: Hold | null;
+  /** Where her back foot treads on the ground beside the board, and how much of it is there. */
+  readonly kicks: Hold | null;
   /** How much of each mark the trick throws off, 0 to 1: the swoosh of a turn, of the board's flip, a grind's sparks. */
   readonly swoosh: number;
   readonly flick: number;
@@ -59,7 +63,7 @@ export type Stance = {
   readonly rail: number;
   /** The touch-down, 1 as the wheels hit and gone in a moment. */
   readonly thud: number;
-  /** How far her head is back to look up, and how far her front hand is closed to a fist, 0 to 1. */
+  /** How far her head is back to look up, and how far her front hand is closed to a fist, 0 to 1; below 0 it is held out flat (`PALM`). */
   readonly look: number;
   readonly clench: number;
 };
@@ -71,6 +75,8 @@ export const RAIL = 16;
 /** The part of a trick's time she rides back to her place in, after her wheels are down. */
 const BACK = .26;
 const ROLLING = 8.05;
+/** How high her ankle is where she stands on the ground. */
+export const TREADS = 4.5;
 
 const PLAIN: Trick = { turns: 0, flips: 0, shove: 0, grab: null, grind: null, air: .42, act: 'trick', ms: 760 };
 
@@ -161,11 +167,24 @@ const forms = {
   // Wound up over the board, and driven down through it.
   fly: [[-3, 52, 0], -.42, .3, [4, 19, 0], .34, 0, [-46, 96, -2], [36, 102, 3]],
   stomp: [[-12, 44, 0], .34, .5, [12, 15, 0], -.3, 0, [-48, 74, 0], [20, 88, 6]],
+  // Over the front foot, while the back one drives the ground away behind her.
+  drive: [[3, 34, 0], -.7, .56, [0, ROLLING, 0], 0, 0, [-33, 38, 12], [38, 42, 6]],
   land: [[-6, 28, 0], -.56, .42, [0, ROLLING, 0], 0, 0, [-34, 24, 16], [36, 30, 4]],
+  // Well over her front foot, on her way; and back over the other one, to stop.
+  coast: [[6, 35, 0], -.78, .5, [0, ROLLING, 0], 0, 0, [-34, 52, 2], [40, 40, 8]],
+  brake: [[-15, 37, 0], .1, .3, [0, ROLLING, 0], .2, 0, [-46, 58, 4], [26, 62, 10]],
   // Low, the front hand drawn back; up at full stretch to a hand, or behind a fist; down again with both arms in the air.
   load: [[-13, 29, 0], -.5, .1, [0, ROLLING, 0], 0, 0, [-44, 46, 4], [-9, 33, 17]],
   reach: [[-4, 51, 0], .04, .22, [-3, 18, 0], .42, 0, [-45, 61, -2], [37, 105, 12]],
   punch: [[-1, 48, 0], -.3, .5, [-2, 16, 0], .3, 0, [-42, 47, 10], [47, 76, 14]],
+  // What struck her still on her body: she is folded over it, her hips driven back, her head and both arms gone on towards it.
+  met: [[-14, 36, 0], -.74, .22, [-1, ROLLING, 0], -.05, 0, [4, 44, 19], [34, 40, 14]],
+  // Somebody has her by the jacket: her chest goes to him and her hips and both arms stay behind, the nose of the board pulled down.
+  held: [[-9, 37, 0], -.84, .3, [5, ROLLING, 0], -.07, 0, [-47, 62, -7], [-24, 78, 13]],
+  // A blow in the chest: back over the back foot, the front one up with the nose of the board.
+  struck: [[-25, 36, 0], .82, -.32, [10, ROLLING, 0], .46, -.1, [-66, 52, -10], [9, 92, 14]],
+  // Hardly anything left of her: down over bent knees, one hand to her ribs and the other hanging, her board as ever.
+  sore: [[-9, 33, 0], -.7, .3, [0, ROLLING, 0], 0, 0, [-27, 27, 9], [6, 39, 15]],
   // On her back on the stones, one arm flung out.
   down: [[-6, 9, 0], 1.38, -.1, [0, ROLLING, 0], 0, 0, [-62, 6, 14], [-20, 7, 22]],
   cheer: [[-5, 41, 0], -.02, .4, [0, ROLLING, 0], 0, 0, [-31, 104, 4], [27, 107, 9]],
@@ -180,15 +199,19 @@ function through(keys: readonly (readonly [number, Form])[], u: number): Ride {
   return next ? between(forms[form], forms[next[1]], smooth((u-t)/(next[0]-t))) : forms[form];
 }
 
-/** Where a hand holds the deck, and which hand it is. */
-const GRABS: Readonly<Record<Grab, { readonly hand: 'left' | 'right' | 'both'; readonly on: Pt; readonly pitch: number; readonly roll: number }>> = {
-  tail: { hand: 'left', on: [-35, 4, 0], pitch: .5, roll: -.1 },
-  nose: { hand: 'right', on: [35, 4, 0], pitch: -.42, roll: -.1 },
+/**
+ * Where a hand holds the deck, and which hand it is. The end that is held comes up to the hand, and she leans down over it
+ * (`over`, her hips, how far she leans and where the hand that is free is flung, where the curl of `grab` is not near enough): an arm
+ * has one length.
+ */
+const GRABS: Readonly<Record<Grab, { readonly hand: 'left' | 'right' | 'both'; readonly on: Pt; readonly pitch: number; readonly roll: number; readonly over?: readonly [hips: Pt, bank: number, free: Pt] }>> = {
+  tail: { hand: 'left', on: [-35, 4, 0], pitch: -.36, roll: -.1, over: [[-12, 37, 0], -.02, [28, 94, 0]] },
+  nose: { hand: 'right', on: [35, 4, 0], pitch: .3, roll: -.1, over: [[-9, 36, 0], -.7, [-30, 96, 0]] },
   toe: { hand: 'left', on: [-3, 1, 8], pitch: .12, roll: -.55 },
   heel: { hand: 'right', on: [5, 1, 8], pitch: .3, roll: -.5 },
   back: { hand: 'left', on: [-15, 1, -8], pitch: .38, roll: .5 },
   both: { hand: 'both', on: [0, 1, 8], pitch: .05, roll: -.5 },
-  foot: { hand: 'left', on: [-31, 4, 5], pitch: .62, roll: -.2 },
+  foot: { hand: 'left', on: [-31, 4, 5], pitch: -.12, roll: -.2, over: [[-18, 33, 0], .2, [18, 88, 0]] },
 };
 /** How the board sits on the rail: its pitch, roll, turn across it, and how high its middle is. */
 const GRINDS: Readonly<Record<Grind, { readonly pitch: number; readonly roll: number; readonly across: number; readonly y: number }>> = {
@@ -204,9 +227,19 @@ const hang = (w: number) => w <= 0 || w >= 1 ? 0 : 1-Math.abs(2*w-1)**2.3;
 const round = (turns: number) => Math.sign(turns)*Math.ceil(Math.abs(turns)-1e-6);
 const full = Math.PI*2;
 
-const REST: Omit<Stance, 'ride'> = { at: [0, 0], turn: 0, tip: 0, shove: 0, loose: 0, feet: 0, left: null, right: null, swoosh: 0, flick: 0, sparks: 0, rail: 0, thud: 0, look: 0, clench: 0 };
+const REST: Omit<Stance, 'ride'> = { at: [0, 0], turn: 0, tip: 0, shove: 0, loose: 0, feet: 0, left: null, right: null, kicks: null, swoosh: 0, flick: 0, sparks: 0, rail: 0, thud: 0, look: 0, clench: 0 };
 /** Rolling, with nothing under way. */
 export const ROLL: Stance = { ...REST, ride: forms.roll };
+
+/** From her place to the top of her hair at the top of a trick, in her heights: with her knees up over a board that turns under her, and on it (measured on a phone's page). */
+const HEAD = { over: 1.39, on: 1.19 } as const;
+/** The least she goes up all the same, and how much deeper her knees are bent at the most, for the rest of it. */
+const LEAST = .1, DEEPER = .09;
+/** A trick as high as there is `room` for it over her place, in her heights, so that her head stays in the picture: on a phone some places have hardly half of her over her. (The owner's watcher, 2026-12-23: for 300 ms of an Ollie Flip it did not.) */
+export function under(t: Trick, room: number): Trick {
+  const left = room-(t.flips !== 0 || t.shove !== 0 ? HEAD.over : HEAD.on), air = Math.max(LEAST, left);
+  return t.act !== 'trick' || t.grind !== null || t.air <= left ? t : { ...t, air: Math.min(t.air, air), bent: Math.min(DEEPER, Math.max(0, Math.min(t.air, air)-left)) };
+}
 
 /** The stance of a trick at `at` of its length, 0 to 1: the trick, then the way back to her place. */
 export function stanceOf(t: Trick, at: number): Stance {
@@ -247,13 +280,19 @@ function inTheAir(t: Trick, u: number): Stance {
   // A board that both flips and is held flips first, and is caught by the hand.
   const f = past(w, .1, t.grab ? .5 : .84);
   const hold = t.grab ? GRABS[t.grab] : null, on = held(u, flipped ? .46 : .27, flipped ? .53 : .38, .64, .74);
-  if (hold) { ride[4] = mix(ride[4], hold.pitch, on); ride[5] = mix(ride[5], hold.roll, on); }
-  if (flipped) { ride[5] += full*t.flips*f; ride[3][1] -= 5*held(w, .1, .3, .6, .84); }
-  const loose = flipped ? held(w, .08, .24, t.grab ? .42 : .7, t.grab ? .56 : .9) : 0;
+  // Where the board has come half round under her, or half over, her hand is where it was: on the other end of it, or its other edge.
+  const about = Math.round(2*t.shove) % 2 === 0 ? 1 : -1, over = Math.round(2*t.flips) % 2 === 0 ? 1 : -1, near = ([x, y, z]: Pt): Pt => [about*x, over*y, about*over*z];
+  if (hold) { ride[4] = mix(ride[4], hold.pitch, on); ride[5] = mix(ride[5], about*hold.roll, on); }
+  if (hold?.over) { const [hips, bank, free] = hold.over, its = hold.hand === 'left' ? 7 : 6; ride[0] = blend(ride[0], hips, on); ride[1] = mix(ride[1], bank, on); ride[its] = blend(ride[its], free, on); }
+  if (t.bent) ride[0][1] -= t.bent*TALL*held(w, .02, .2, .8, .98);
+  // One that comes down on its back is kicked over in a short hop, and she rolls out on its wheels.
+  const upset = over < 0, kicked = upset ? (round(t.flips)-t.flips)*past(u, .86, .98) : 0, hops = upset ? hang((u-.84)/.16) : 0;
+  if (flipped) { ride[5] += full*(t.flips*f+kicked); ride[3][1] -= 5*held(w, .1, .3, .6, .84); }
+  const loose = flipped ? held(w, .08, .24, t.grab ? .42 : .7, t.grab ? .56 : .9)+(upset ? held(u, .85, .89, .95, .99) : 0) : 0;
   return { ...REST, ride,
-    at: [drift(u, .5), y], turn: -full*turned, shove: Math.PI*2*t.shove*f, loose, feet: ride[3][1]+27,
-    left: hold && hold.hand !== 'right' ? { on: hold.hand === 'both' ? [-13, 1, 8] : hold.on, w: on } : null,
-    right: hold && hold.hand !== 'left' ? { on: hold.hand === 'both' ? [15, 1, 8] : hold.on, w: on } : null,
+    at: [drift(u, .5), y+15*hops], turn: -full*turned, shove: Math.PI*2*t.shove*f, loose, feet: ride[3][1]+27,
+    left: hold && hold.hand !== 'right' ? { on: near(hold.hand === 'both' ? [-13, 1, 8] : hold.on), w: on } : null,
+    right: hold && hold.hand !== 'left' ? { on: near(hold.hand === 'both' ? [15, 1, 8] : hold.on), w: on } : null,
     swoosh: spun ? held(u, .16, .3, .7, .86) : 0, flick: flipped ? held(w, .06, .2, t.grab ? .4 : .7, t.grab ? .55 : .9) : 0,
     thud: u < DOWN ? 0 : 1-clamp((u-DOWN)/.2) };
 }
@@ -304,15 +343,32 @@ function standing(act: 'brace' | 'look' | 'nod' | 'slide' | 'raise', u: number):
     const up = held(u, .1, .36, .78, 1);
     ride[0] = blend(ride[0], [-2, 45, 0], up); ride[1] = mix(ride[1], .06, up); ride[2] = mix(ride[2], .5, up);
     ride[3] = blend(ride[3], [4, 112, 4], up); ride[4] = .5*Math.sin(up*Math.PI)+.1*up;
-    s.loose = up; s.feet = 4.5; s.left = { on: [-19, -1, 7], w: up }; s.right = { on: [19, -1, 7], w: up };
+    s.loose = up; s.feet = TREADS; s.left = { on: [-19, -1, 7], w: up }; s.right = { on: [19, -1, 7], w: up };
   }
   return s;
 }
 
-/** She rides on: low over the board, a push, and forward on it; the street brings her back. */
+/** How she stops once she is where she goes to, ms. */
+const STOPS = 320;
+/**
+ * She comes in on her board: a last push as she comes into the picture, low and well over her front foot for the way, and
+ * her weight back and the nose up a hand as she stops; `ms` since she set out, `of` how long that way takes. Null once she
+ * stands. (The owner's watcher, 2026-12-23: "she rolls into a fight in one pose, no push and no lean".)
+ */
+export function comesIn(ms: number, of: number): Stance | null {
+  if (ms >= of+STOPS) return null;
+  const on = 1-past(ms, of*.2, of*.48), rides = past(ms, of*.12, of*.52), stops = past(ms, of*.72, of+60)*(1-past(ms, of+80, of+STOPS));
+  const over = between(forms.drive, forms.coast, rides), up = past(ms, of*.62, of);
+  const ride = copy(between(between(over, forms.roll, up), forms.brake, stops));
+  return { ...REST, ride, look: .5*rides*(1-up), ...(on > 0 ? { kicks: { on: [-30-34*(1-on), TREADS+10*(1-on), 12], w: on } } : {}) };
+}
+
+/** She rides on: her back foot comes down beside the board, stands there while she goes on past it, and gets up on the tail again; the street brings her back. */
 function pushes(u: number): Stance {
-  const ride = copy(through([[0, 'roll'], [.12, 'crouch'], [.3, 'crouch'], [.5, 'land'], [1, 'roll']], u));
-  return { ...REST, ride, at: [.34*TALL*past(u, .1, .4)*(1-past(u, .5, 1)), 0], swoosh: 0, sparks: 0 };
+  const DOWN = .15, LEAVES = .46, UP = .72, far = .28*TALL*past(u, .1, .52), on = held(u, .01, DOWN, LEAVES, UP);
+  const ride = copy(through([[0, 'roll'], [DOWN, 'drive'], [LEAVES, 'drive'], [UP, 'land'], [1, 'roll']], u));
+  // Over the edge of the board, and not through it.
+  return { ...REST, ride, at: [far*(1-past(u, .56, 1)), 0], kicks: { on: [3-far, TREADS+34*on*(1-on), 12], w: on } };
 }
 
 /** Her Block, as she holds it: the board is up this long after it began, and goes down again in the last of its time, ms. */
@@ -324,7 +380,7 @@ function guards(at: number, ms: number): Stance {
   const up = past(at, 20, GUARD.up)*(1-past(at, ms-GUARD.down, ms)), ride = copy(forms.roll);
   ride[0] = blend(ride[0], [-9, 36, 0], up); ride[1] = mix(ride[1], -.3, up); ride[2] = mix(ride[2], .28, up);
   ride[3] = blend(ride[3], [27, 48, 6], up); ride[4] = mix(ride[4], 1.44, up);
-  return { ...REST, ride, loose: up, feet: 4.5, left: { on: [-12, 4, 2], w: up }, right: { on: [15, 4, 2], w: up } };
+  return { ...REST, ride, loose: up, feet: TREADS, left: { on: [-12, 4, 2], w: up }, right: { on: [15, 4, 2], w: up } };
 }
 
 /** A landing's blow comes down this far through it. */
@@ -335,18 +391,25 @@ export function slamOf(force: number, seven20: boolean): Trick {
   return { ...PLAIN, act: 'slam', turns: seven20 ? 2 : force > .5 ? 1 : 0, air: .3+.32*force };
 }
 
-/** Up with the board under her knees, down on it with all her weight, off again, and home. */
+/** Where in it she is down on the ground again, off whom she struck: home, or past the last of them (director.ts `PAST`). */
+const SLAM_HOME = .84;
+/**
+ * Up with the board under her knees, down on whom she strikes with all her weight, off him again in one long hop, and home.
+ * (The owner's watcher, 2026-12-23: the sparks of her touch-down fell beside him, with the lower ground still far under her.)
+ */
 function stomp(t: Trick, u: number): Stance {
-  const hitAt = SLAM_LANDS, up = Math.sin(Math.PI/2*clamp(u/(hitAt*.62))), down = clamp((u-hitAt*.62)/(hitAt*.38))**2, off = clamp((u-hitAt)/.16);
-  const ride = copy(through([[0, 'crouch'], [.12, 'pop'], [.3, 'fly'], [hitAt-.06, 'fly'], [hitAt, 'stomp'], [hitAt+.07, 'stomp'], [hitAt+.2, 'land'], [.8, 'land'], [1, 'roll']], u));
+  const hitAt = SLAM_LANDS, up = Math.sin(Math.PI/2*clamp(u/(hitAt*.62))), down = clamp((u-hitAt*.62)/(hitAt*.38))**2, off = clamp((u-hitAt)/(SLAM_HOME-hitAt));
+  const ride = copy(through([[0, 'crouch'], [.12, 'pop'], [.3, 'fly'], [hitAt-.06, 'fly'], [hitAt, 'stomp'], [hitAt+.07, 'stomp'], [hitAt+.17, 'tuck'], [SLAM_HOME-.08, 'tuck'], [SLAM_HOME, 'land'], [.9, 'land'], [1, 'roll']], u));
   const top = t.air*TALL, chest = .26*TALL;
-  const y = u < hitAt ? mix(top*up, chest, down) : chest*(1-off*off)+10*Math.sin(Math.PI*off);
+  const y = u < hitAt ? mix(top*up, chest, down) : chest*(1-off)+.88*TALL*off*(1-off);
   return { ...REST, ride, at: [0, y], turn: -full*t.turns*past(u, .1, hitAt-.03), swoosh: t.turns ? held(u, .1, .2, hitAt-.02, hitAt+.12) : 0,
-    thud: u < hitAt+.16 ? 0 : 1-clamp((u-hitAt-.16)/.3) };
+    thud: u < SLAM_HOME ? 0 : 1-clamp((u-SLAM_HOME)/(1-SLAM_HOME)) };
 }
 
 /** The golden hand's moment: the two hands meet at `MEET` of it and come apart at `PART`, still between (its half is what motion off shows). */
 export const FIVE_PARTS = { MEET: .4, PART: .6 } as const;
+/** A hand held out flat (`Stance.clench`). */
+const PALM = -.2;
 const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 4], fist_bump: [13, 11] };
 /** Where they meet, in her units from her place: the top of her leap and the reach of her front hand. */
 export const FIVE_AT: Readonly<Record<Five, Pt>> = {
@@ -362,23 +425,82 @@ function meets(five: Five, u: number): Stance {
   // The weight of it goes through her: a shudder while the hands are together.
   const jar = u > MEET && u < PART ? Math.exp(-(u-MEET)*42)*Math.sin((u-MEET)*260)*2.4 : 0;
   return { ...REST, ride, at: [x*past(u, .24, MEET)-(x+13)*past(u, PART, DOWN)+13*past(u, .8, 1), u < PART ? top*rise+jar : top*(1-fall*fall)],
-    look: held(u, .04, .16, .6, .78), clench: five === 'fist_bump' ? held(u, .1, .2, .8, .92) : 0, thud: u < DOWN ? 0 : 1-clamp((u-DOWN)/.2) };
+    look: held(u, .04, .16, .6, .78), clench: (five === 'fist_bump' ? 1 : PALM)*held(u, .1, .2, .8, .92), thud: u < DOWN ? 0 : 1-clamp((u-DOWN)/.2) };
 }
 
 /** She comes off, goes down, and gets back on. */
 function offTheBoard(u: number): Stance {
   const down = held(u, .1, .34, .66, .94), ride = copy(between(forms.roll, rides.defeat, down));
   ride[3] = blend(forms.roll[3], [44, ROLLING, 0], down);
-  return { ...REST, ride, at: [-12*down, 10*hang(u/.3)], loose: down, feet: 4.5, thud: u < .32 ? 0 : 1-clamp((u-.32)/.2) };
+  return { ...REST, ride, at: [-12*down, 10*hang(u/.3)], loose: down, feet: TREADS, thud: u < .32 ? 0 : 1-clamp((u-.32)/.2) };
 }
 
-/** Knocked off it for good: over on her back, a little give as the stones take her, and her board goes on without her, off the picture. */
+/** A blow on her, in ms: how much of it is on her as it lands, when all of it is, how long that lasts and when she is back up, each for the lightest and what the hardest has more. */
+const REELS = { lands: .7, all: 60, holds: [90, 90], up: [320, 210] } as const;
+/** How far back over the stones it drives her, in her units, and how far a Block lets her be pushed and for how long. */
+const DRIVEN = { least: 5, more: 27 } as const, GIVES = { back: 6, up: 40, ms: 230 } as const;
+
+/** How soon she is folded over what lies on her, a share of the time it does; how much of that the lightest blow has; how far it pushes her, in her units; and how long the throw off it takes, ms. */
+const MET = { by: .5, least: .6, back: 3, throws: 55 } as const;
+
+/**
+ * What a blow does to her, `ms` after it landed, `hard` from 0 to 1. What struck her is on her for `on` ms first, where it
+ * is somebody's own hand or weapon: she folds over that, where she stands, and only then goes. It meets her in the chest: she goes back over her back
+ * foot, the board tips up under the front one, one arm comes up before her and the other goes out behind, and her head goes
+ * last, first down to her chest and then back. Null once she is up.
+ */
+export function reels(ms: number, hard: number, on = 0, pulled = false): Stance | null {
+  const up = REELS.up[0]+REELS.up[1]*hard, holds = REELS.holds[0]+REELS.holds[1]*hard;
+  if (ms >= up) return null;
+  if (pulled) {
+    // Stopped, and drawn after her own chest; then he lets go, and she sits back over her back foot and is up.
+    const had = clamp(ms/60), k = ms < on ? had*(2-had) : 1, free = past(ms, on, on+110), back = past(ms, on+80, up);
+    return { ...REST, ride: copy(between(between(forms.roll, forms.held, k), between(forms.struck, forms.roll, mix(.55, 1, back)), free)), at: [0, 0], look: (.8*k)*(1-free) };
+  }
+  const met = mix(MET.least, 1, hard), far = DRIVEN.least+DRIVEN.more*hard, struck = mix(.4, 1, hard);
+  if (ms < on) {
+    const k = met*(1-(1-clamp(ms/(on*MET.by)))**2);
+    return { ...REST, ride: copy(between(forms.roll, forms.met, k)), at: [-MET.back*k, 0], look: -1.4*k };
+  }
+  // Thrown off what lay on her, or struck on the frame it landed: then some of it is on her already.
+  const since = ms-on, full = on > 0 ? Math.max(holds, on+MET.throws) : holds, goes = (over: number) => 1-(1-clamp(since/over))**2;
+  const rises = 1-smooth((ms-full)/(up-full)), k = struck*(ms >= full ? rises : on > 0 ? goes(MET.throws) : mix(REELS.lands, 1, goes(REELS.all)));
+  const ride = copy(between(on > 0 && ms < full ? between(forms.roll, forms.met, met*(1-goes(MET.throws))) : forms.roll, forms.struck, k));
+  // On its back wheels, for as far as it is tipped.
+  ride[3][1] = ROLLING+21*Math.sin(Math.max(0, ride[4]));
+  const back = far*(ms >= full ? rises : on > 0 ? mix(MET.back*met/far, 1, goes(MET.throws)) : mix(REELS.lands, 1, goes(holds)));
+  return { ...REST, ride, at: [-back, 0], look: k*(1.5*past(since, 40, 130)-1.2*(1-past(since, 20, 90))) };
+}
+
+/** What a blow her Block stopped does to her: it is the board that takes it, and she gives a little behind it. */
+export function jarred(s: Stance, ms: number, hard: number): Stance {
+  const by = clamp(ms/GIVES.up)*(1-smooth((ms-GIVES.up)/(GIVES.ms-GIVES.up)))*mix(.7, 1.2, hard), ride = copy(s.ride);
+  if (by <= 0) return s;
+  ride[0] = [ride[0][0]-3*by, ride[0][1]-4*by, ride[0][2]]; ride[1] -= .1*by; ride[3][0] -= 5*by; ride[4] += .2*by;
+  return { ...s, ride, at: [s.at[0]-GIVES.back*by, s.at[1]], look: s.look-.7*by };
+}
+
+/**
+ * How she rides while less than a quarter of her health is left (table.tsx `sceneOf` `mood`), `low` of the way there from
+ * how she does otherwise: she breathes hard, and her head hangs. (The owner's watcher, 2026-12-23: "at 2 of 70 health she
+ * rides on in ordinary pose".) Every trick and every blow ends in it.
+ */
+export function worn(time: number, low: number): Stance {
+  const ride = copy(between(forms.roll, forms.sore, low)), breath = Math.sin(time*5.2);
+  ride[0][1] += 1.1*breath*low; ride[1] += .035*breath*low; ride[7][1] += .7*breath*low;
+  return { ...REST, ride, look: -1.5*low };
+}
+
+/** How soon she lies there, a share of the time her fall has (../beats.ts `ENDS_HER`): a third of a second, for she has a weight. (The owner's watcher, 2026-12-23: 130 ms were too quick for it.) */
+const LIES = .32;
+/** Knocked off it for good: thrown up off her feet, over and down on her back, a little give as the stones take her, and her board goes on without her, off the picture. */
 function falls(u: number): Stance {
-  const LIES = .11, down = clamp(u/LIES)**1.7, gives = u > LIES ? Math.sin(Math.PI*clamp((u-LIES)/.05))*3 : 0, away = past(u, .04, .62);
-  const ride = copy(between(forms.roll, forms.down, down));
+  const goes = clamp(u/LIES), down = goes**1.9, gives = u > LIES ? Math.sin(Math.PI*clamp((u-LIES)/.07))*4*(1-clamp((u-LIES)/.07)*.4) : 0, away = past(u, .04, .66);
+  // Bent back over the blow first, and then all of her over that.
+  const ride = copy(goes < .4 ? between(forms.roll, forms.struck, smooth(goes/.4)*.8) : between(between(forms.roll, forms.struck, .8), forms.down, smooth((goes-.4)/.6)*.35+.65*((goes-.4)/.6)**2));
   ride[0] = [ride[0][0], ride[0][1]+gives, ride[0][2]];
-  ride[3] = [-9*TALL*.42*away, ROLLING, 0];
-  return { ...REST, ride, at: [-14*down, 9*hang(u/LIES)], loose: clamp(u/.03), feet: 4.5, thud: u < LIES ? 0 : 1-clamp((u-LIES)/.16) };
+  ride[3] = [-9*TALL*.42*away, ROLLING, 0]; ride[4] = 0; ride[5] = 0;
+  return { ...REST, ride, at: [-20*goes, 13*hang(goes)], loose: clamp(u/.05), feet: TREADS, look: -1.1*down*(1-past(u, LIES, LIES+.08)), thud: u < LIES ? 0 : 1-clamp((u-LIES)/.16) };
 }
 
 /** Forward through the air and back as she rolls out, in her heights. */
@@ -389,12 +511,12 @@ const slide = (u: number, on: number, off: number) => TALL*(-.42*past(u, 0, on)+
 
 const copy = (r: Ride): Ride => [[...r[0]], r[1], r[2], [...r[3]], r[4], r[5], [...r[6]], [...r[7]]];
 
-/** From one stance to another: a trick begun before the last is over goes on from it. */
+/** From one stance to another: a trick begun before the last is over goes on from it. A board that came half round is the same from its other end, and need not come back under her feet. */
 export function betweenStances(a: Stance, b: Stance, t: number): Stance {
-  const near = (x: number, y: number) => y+(((x-y) % full)+full*1.5) % full-Math.PI;
+  const near = (x: number, y: number, round = full) => y+(((x-y) % round)+round*1.5) % round-round/2;
   const hold = (x: Hold | null, y: Hold | null): Hold | null => x === null && y === null ? null : { on: blend((x ?? y)!.on, (y ?? x)!.on, t), w: mix(x?.w ?? 0, y?.w ?? 0, t) };
   const from: Ride = copy(a.ride); from[5] = near(from[5], b.ride[5]);
   return { ride: between(from, b.ride, t), at: [mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t)], turn: mix(near(a.turn, b.turn), b.turn, t), tip: mix(near(a.tip, b.tip), b.tip, t),
-    shove: mix(near(a.shove, b.shove), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right),
+    shove: mix(near(a.shove, b.shove, full/2), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right), kicks: hold(a.kicks, b.kicks),
     swoosh: b.swoosh, flick: b.flick, sparks: b.sparks, rail: Math.max(b.rail, a.rail*(1-t)), thud: b.thud, look: mix(a.look, b.look, t), clench: mix(a.clench, b.clench, t) };
 }

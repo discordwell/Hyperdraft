@@ -80,7 +80,7 @@ it("one behind its door eats there and does not come at a moult", () => {
   expect(enc(does(out, "endTurn")).enemies[0]!.hp).toBe(foe().hp);
 });
 
-// One Blackbeetle was dead and the other up without its head: Plate, New Claws and Stand It Up were refused with "It ate last turn." (a hand run, 2026-12-23).
+// One Blackbeetle was dead and the other up without its head: Plate, Milk Claws and Stand It Up were refused with "It ate last turn." (a hand run, 2026-12-23).
 it.each(["plate", "milk", "stand", "cut"])("with nobody left that she can touch, %s", (card) => {
   const start = facing("a2_beetles", card), it = enc(start), { foes } = (it.mech!["moult" as never] as unknown as { beasts: { foes: Record<number, object> } }).beasts;
   for (const e of it.enemies) Object.assign(foes[e.uid as unknown as number]!, { in: true, n: 2 });

@@ -8,7 +8,7 @@
 
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { waitIdle } from "../../e2e/drive.ts";
+import { spendCard, waitIdle } from "../../e2e/drive.ts";
 import { dragPlay } from "../../e2e/drag-play.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
@@ -388,8 +388,8 @@ test("staged spends stay where they were through a scry and after it, and throug
   const uid = (n: string) => o.screen.hand.find((h) => h.name === n)!.uid;
   const jab = uid("Jab");
   const duck = uid("Duck");
-  // Staged by their SPEND bands, as the owner does.
-  for (const u of [jab, duck]) await page.locator(`[data-spend="${u}"]`).first().click();
+  // Staged by their symbols, then the slot.
+  for (const u of [jab, duck]) await spendCard(page, u);
   const staged = async () => (await hooks(page, (y) => (y as unknown as { staged(): { spend: number[] } }).staged())).spend;
   const slots = page.locator("[data-region=end-turn-clip] [data-staged=true], [data-staged=true][data-slot]");
   expect(await staged()).toEqual([jab, duck]);

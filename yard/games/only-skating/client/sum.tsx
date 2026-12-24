@@ -11,17 +11,18 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { look } from "./art.tsx";
-import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
+import { CardPicture } from "./card-plus.tsx";
+import { type Playback, type PlayedStep, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
-import { FIG, KINDS, VALUE, kindGlyph } from "./shape.tsx";
+import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
@@ -77,7 +78,7 @@ export const partsSaid = (parts: readonly TimesPart[]): string =>
     }),
   ].join(", ");
 
-/** What one kind of trick on the bar brings to the multiplier, however it brings it: how many of it lie there, and what they add. */
+/** What one kind of trick brings to the multiplier, however it brings it: how many of it lie on the bar, and what they add. One counted that lies nowhere there (a blessing's spin) is in what they add. */
 export type KindPart = { readonly kind: Kind; readonly n: number; readonly adds: number };
 /**
  * The multiplier's parts by what lies on the bar: each kind with all it adds, what the kinds add together, and what is no
@@ -88,7 +89,7 @@ export function byKind(parts: readonly TimesPart[]): { readonly kinds: readonly 
   const of = parts.find((p) => p.what === "tricks"), adds = (what: TimesPart["what"]): number => parts.find((p) => p.what === what)?.adds ?? 0;
   const kinds = KINDS.map((kind): KindPart => {
     const n = of?.of?.[kind] ?? 0;
-    return { kind, n: kind === "spin" ? Math.max(n, parts.find((p) => p.what === "spin")?.n ?? 0) : n, adds: (of === undefined ? 0 : (n * of.adds) / of.n) + (kind === "spin" ? adds("spin") : kind === "flip" ? adds("flips") : 0) };
+    return { kind, n, adds: (of === undefined ? 0 : (n * of.adds) / of.n) + (kind === "spin" ? adds("spin") : kind === "flip" ? adds("flips") : 0) };
   });
   return { kinds: kinds.filter((k) => k.n > 0 || k.adds !== 0), together: adds("kinds"), given: givenBy(parts), rest: parts.filter((p) => p.what in PART_GLYPH || p.what === "most") };
 }
@@ -103,7 +104,7 @@ function givenBy(parts: readonly TimesPart[]): readonly Gives[] {
 /** The picture of a card that gives, as small as a sign. */
 function Giver(props: { readonly by: Gives; readonly size: number }) {
   const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
-  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><Art artKey={art} w={w} h={h} fit="cover" /></span>;
+  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><CardPicture of={{ art, fixed: props.by.fixed === true }} w={w} h={h} /></span>;
 }
 
 /** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */
@@ -123,14 +124,15 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
   const { kinds, together, given, rest } = byKind(props.parts), was = props.was === undefined ? null : byKind(props.was);
   const adds = (x: number, before: number | undefined): ReactNode => <span style={was !== null && before !== x ? wouldCome() : { color: "var(--game-spin)" }}>+{figure(x)}</span>;
   const signs = (k: KindPart): ReactNode => {
-    const had = was === null ? k.n : (was.kinds.find((x) => x.kind === k.kind)?.n ?? 0);
+    // One sign at the least: a spin that a blessing counts lies nowhere on the bar.
+    const drawn = (x: KindPart | undefined): number => (x === undefined ? 0 : Math.max(1, x.n)), had = drawn(was === null ? k : was.kinds.find((x) => x.kind === k.kind));
     return k.n > SIGNS ? (
       <>
         <Glyph name={kindGlyph(k.kind)} size={size} />
         <span {...(props.of !== undefined && was === null ? { "data-value-of": VALUE.bar(k.kind) } : {})} style={had === k.n ? {} : wouldCome()}>{k.n}</span>
       </>
     ) : (
-      Array.from({ length: k.n }, (_, i) => <Glyph key={i} name={kindGlyph(k.kind)} size={size} style={{ ...(i === 0 ? {} : { marginLeft: size * -0.12 }), ...(i < had ? {} : wouldCome()) }} />)
+      Array.from({ length: drawn(k) }, (_, i) => <Glyph key={i} name={kindGlyph(k.kind)} size={size} style={{ ...(i === 0 ? {} : { marginLeft: size * -0.12 }), ...(i < had ? {} : wouldCome()) }} />)
     );
   };
   return (
@@ -195,7 +197,7 @@ export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | nul
 }
 
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */
-const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "mark", "sand"]);
+const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "place", "mark", "sand"]);
 
 export const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
@@ -224,23 +226,28 @@ export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null
 /** The width a number has there, its middle on the mark, on a page `wide`. */
 const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
 
+/** Where a foe's hand is as he holds something out to her, and how large that is, in his heights: from his feet, towards her and up. */
+const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
+
 /**
  * The marks on everybody in the fight that the shell puts a blow's number on (`ATTR.blowsOn`), and how one looks there: as
  * the count's own sum does, with no minus sign; what she loses is rose.
  */
 export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
   const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
-  const marks = [{ figure: FIG.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), at: chestOf(f, 1) }))];
+  // From the top of each as far again under the middle of its number.
+  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: chestOf(f, 1) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
   return (
     <>
       <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
 ${blows} [data-fx-sign] { display: none; }
 [data-fx="pop"][data-fx-of="hit"]:not([data-fx-who="${FIG.hero}"]) { --game-pop-floor: ${BLOW.floor * u}px; }
 [data-fx="pop"][data-fx-of="hit"][data-fx-who="${FIG.hero}"] { color: var(--game-rose); }`}</style>
-      {marks.map(({ figure, at }) => {
+      {marks.map(({ figure, at, top }) => {
         const w = roomAt(at, wide);
-        return <span key={figure} data-blows-on={figure} aria-hidden="true" style={{ position: "absolute", left: at.x - w / 2, width: w, top: at.y, height: 0, pointerEvents: "none" }} />;
+        return <span key={figure} data-blows-on={figure} aria-hidden="true" style={{ position: "absolute", left: at.x - w / 2, width: w, top, height: 2 * (at.y - top), pointerEvents: "none" }} />;
       })}
+      {l.foes.map((f) => <span key={f.uid} data-zone={handsOf(f.uid)} aria-hidden="true" style={{ position: "absolute", left: f.feet.x - (HANDS.ahead + HANDS.w / 2) * f.height, top: f.feet.y - (HANDS.up + HANDS.h / 2) * f.height, width: HANDS.w * f.height, height: HANDS.h * f.height, pointerEvents: "none" }} />)}
     </>
   );
 }
@@ -309,8 +316,12 @@ export function FourLit(props: Counted) {
   );
 }
 
-/** A trick's name as her deck has it. */
-const nameOf = (o: SkateObs, s: PlayedStep): string => o.run.deck.find((c) => (c.uid as number) === s.uid)?.name ?? "";
+/** A trick's name as her deck has it, or the step of the place she comes up by. */
+function nameOf(o: SkateObs, s: PlayedStep): string {
+  if (s.mark !== undefined) return `Step ${s.mark.on}`;
+  const card = o.run.deck.find((c) => (c.uid as number) === s.uid);
+  return card === undefined ? "" : cardLabel(card);
+}
 
 type SumSoFar = { readonly points: number; readonly times: number; readonly plain: number };
 /** What the multiplier takes is in its gold, and what goes on after it in bone, as on the card and on the kerb. */
@@ -335,7 +346,7 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
   const { p, i, u } = props;
   const s = p.steps[i]!;
   const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: 1, plain: 0 };
-  const put = s.points - from.points, after = s.plain - from.plain;
+  const put = s.mark?.adds ?? s.points - from.points, after = s.plain - from.plain;
   return (
     <>
       <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", gap: 10 * u, alignItems: "baseline", fontSize: 20 * u, lineHeight: 1 }}>
@@ -344,8 +355,9 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
         {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
-        <Sum s={s} px={COUNT * u} pop={slam(props.t - s.at, 1.28)} />
-        {s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ marginTop: 8 * u, fontSize: 18 * u }} />}
+        {/* Up the steps of a place it is one number, the same again with each and larger with each. */}
+        <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / props.p.landing.deals) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} />
+        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ marginTop: 8 * u, fontSize: 18 * u }} />}
       </div>
     </>
   );

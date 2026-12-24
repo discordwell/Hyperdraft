@@ -1,5 +1,7 @@
 // What the player pressed last, and where it lay: what comes of a press starts from there, though its page is gone by then.
 
+import { onTheWay } from "../../../../packages/shell/src/app/keys.ts";
+
 export type Spot = { readonly x: number; readonly y: number };
 export type Pressed = {
   readonly when: number;
@@ -42,7 +44,7 @@ if (typeof window !== "undefined") {
   }, true);
   // Undo by its key, and the way forward again, have no place, and nothing comes out of them.
   window.addEventListener("keydown", (e) => {
-    if (!(e.ctrlKey || e.metaKey) || !/^[yz]$/i.test(e.key)) return;
+    if (!onTheWay(e)) return;
     for (const h of hears) h();
     last = { when: performance.now(), undo: true, page: null, source: new DOMRect(), thing: null, cards: new Map() };
   }, true);

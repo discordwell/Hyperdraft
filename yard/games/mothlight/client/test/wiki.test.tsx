@@ -46,6 +46,8 @@ describe("a thing's wiki page", () => {
       ["Play Lantern Spark", "c:moth_pilot"],
       ["Oil Jar", "r:moth_jar"],
       ["Dark water", "t:dark-water"],
+      ["The Harbour Cat", "v:cat"],
+      ["A Wreck", "v:wreck"],
       ["Burned", "t:burn"],
       ["power", "t:power"],
       ["Next turn", "t:next-turn"],

@@ -15,8 +15,8 @@
 //
 // The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, with
 // where it stands under it (ran.ts `goesOn`), or after NEW RUN the way to the ending of one that is won (app/going-on.ts);
-// NEW RUN; and along the car's sill SETTINGS, CREDITS, PLAN A RUN in a build that has the page, and RULES. Each has its
-// tooltip; a save this build cannot load says why in one line. No other words.
+// NEW RUN; and along the car's sill SETTINGS, CREDITS, PLAN A RUN in a build that has the page, and RULES; and at the
+// foot TUTORIAL (app/Starts.tsx). Each has its tooltip; a save this build cannot load says why in one line. No other words.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -26,6 +26,7 @@ import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { REGULAR_UNDO, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -81,6 +82,7 @@ export function Title(props: Props) {
   useEffect(() => expects(!store.story), [store.story]);
   const l = titleLayout(size, form);
   const going = goingOn(save);
+  const { tutorial } = useStarts();
   const [first, second] = [{ ...at(l.first), fontSize: l.px.first }, { ...at(l.second), fontSize: l.px.second }];
   // Alone on the car it has both their rooms.
   const alone = { ...at({ ...l.first, h: l.second.y + l.second.h - l.first.y }), fontSize: l.px.alone };
@@ -121,7 +123,14 @@ export function Title(props: Props) {
           )}
         </div>
         <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={l.authority} name="cowtrans" />
-        <StartLink send={props.send} style={{ position: "absolute", left: l.start.x, top: l.start.y, height: 44, lineHeight: "44px", fontSize: l.start.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }} />
+        <div style={{ position: "absolute", left: l.start.x, top: l.start.y, display: "flex", alignItems: "center", gap: l.start.px * 1.4, fontSize: l.start.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }}>
+          {tutorial !== null && (
+            <button {...tutorial.button} {...lettered({ fontSize: l.px.small, height: 44, minWidth: 44, minHeight: 0 }, tutorial.lit)}>
+              TUTORIAL
+            </button>
+          )}
+          <StartLink send={props.send} style={{ height: 44, lineHeight: "44px" }} />
+        </div>
       </div>
       {/* What is lettered on the train goes with it (turn.tsx). */}
       <div data-region="title-board" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>

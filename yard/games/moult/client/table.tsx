@@ -22,6 +22,7 @@ import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
 import { figuresOf } from "./hand/figures.ts";
+import { comersOf } from "./stage/comers.ts";
 import type { Measure } from "./hand/lay.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
@@ -114,9 +115,9 @@ const UNDER = { ground: 86, plate: 3, page: 90, top: 80, intent: 74 };
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
 
-/** Who stands in the fight as the page shows it: until the replay has folded the fight's start in, nobody. */
+/** Who stands in the fight as the page shows it: until the replay has folded the fight's start in, nobody; and whoever has come in to strike since the turn ended. */
 export function standing(enc: EncounterView, v: View["encounter"] | null): readonly EnemyView[] {
-  return enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  return [...enc.enemies, ...comersOf(enc)].filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
 }
 
 type Foe = { readonly uid: number; readonly enemy: string };

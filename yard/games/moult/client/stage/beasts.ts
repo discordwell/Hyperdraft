@@ -149,6 +149,8 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       shoulders: rush({ wind: 380, wait: 120, go: 230, stop: 150, stay: 90, back: 560, step: 1.05, draw: { x: -0.07, sy: 0.96, rear: -0.03 }, hit: { x: 0.02, rot: 0.05, rear: -0.06 }, poses: ["rest", "rest"], force: 0.85 }),
       under: quiet({ wind: 640, stay: 300, draw: { rear: -0.24, x: 0.05 }, hit: { rear: -0.28, x: 0.12, sy: 0.96 }, poses: ["rest", "low"] }),
       throws: rush({ wind: 260, wait: 200, go: 130, stop: 120, stay: 420, back: 620, step: 1.1, draw: { rear: -0.3, sy: 0.92 }, hit: { rot: -0.04 }, poses: ["low", "throw"], mark: "shove", at: 0.1, force: 1 }),
+      // Her old shell goes over to it first (company.ts `strike`), and comes back off its horns.
+      tosses: point({ wind: 330, wait: 40, go: 300, stop: 130, stay: 200, back: 560, step: 0, draw: { rear: -0.3, sy: 0.92 }, hit: { rear: 0.12, rot: -0.06 }, poses: ["low", "throw"], from: [0.9, 0.42], flies: "jar", of: "cast/stand", at: 0.55, force: 0.9 }),
       lands: rush({ wind: 300, wait: 60, go: 260, stop: 180, stay: 120, back: 620, step: 1.15, leap: 0.5, draw: { sy: 0.88, sx: 1.04 }, hit: { rot: 0.16, rear: -0.1 }, poses: ["rest", "land"], mark: "press", at: 0.7, force: 1 }),
       lunge: rush({ wind: 150, wait: 0, go: 190, stop: 130, step: 1.1, hit: { rot: 0.04 }, poses: ["rest", "throw"], mark: "rake", force: 0.85 }),
     },
@@ -216,7 +218,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
     moves: {
       ...COMES_DOWN,
-      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
+      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 110, stay: 100, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
       plates: bite({ wind: 220, wait: 60, go: 70, stop: 70, stay: 60, back: 320, draw: { x: -0.1, lean: -0.06, sy: 0.94 }, hit: { lean: 0.14, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.42 }),
       crusher: rush({ wind: 340, wait: 230, go: 80, stop: 170, stay: 160, back: 480, step: 1, draw: { x: -0.14, lean: -0.24, bend: -0.12, rear: 0.08 }, hit: { lean: 0.3, reach: 0.12, sy: 0.95 }, poses: ["rest", "rest"], mark: "crush", at: 0.55, force: 1 }),
       leaves: rush({ wind: 220, wait: 90, go: 90, stop: 110, stay: 80, back: 380, draw: { x: -0.12, lean: -0.16 }, hit: { lean: 0.22, reach: 0.12 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }),

@@ -6,7 +6,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
+import { TURN_MS, standing, turnOf } from "../../../../packages/shell/src/app/turn.ts";
+import type { ActionKey, GameClient, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -24,15 +25,16 @@ import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packKinds, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay, worthLine } from "../stall.tsx";
 import { TRADE } from "../trade.tsx";
-import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { BAR, PRICE_TAG, goneWords, stockLine } from "../views.tsx";
+import { WALL, overBelt } from "../frame/room.ts";
+import { PRICE_TAG, goneWords, stockLine } from "../views.tsx";
 import { STRIP } from "../listed.tsx";
 import { faceOf } from "../table.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
+import { CRUSHER, IN_MOUTH, OVER_STONES } from "../skin/stall.ts";
 import { roadside } from "../skin/world.ts";
 import type { Place } from "../shape.tsx";
 import { faint, wordsOn } from "./legible.ts";
@@ -159,9 +161,8 @@ describe("the Trader's shelves (LN538, LN541)", () => {
   it("draws her own shelf apart, under its caption, each card at its price and none of them a fight's", () => {
     const page = pageOf(storeOf(withGold(base, 999)));
     const own = zone(page, 'data-zone="own"');
-    expect(page).toContain(">Only at a stall<");
-    expect(own.indexOf("data-own-caption")).toBeLessThan(own.indexOf("data-ware="));
-    expect(own).toContain("data-own-caption");
+    expect(own).toContain('data-caption="own"');
+    expect(own.indexOf('data-caption="own"')).toBeLessThan(own.indexOf("data-ware="));
     for (const c of fence.secondShelf!) {
       expect(own, c.card.name).toContain(html(c.card.name));
       expect(own, c.card.name).toContain(`<span>${c.price}</span>`);
@@ -227,10 +228,10 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     for (const [w, h] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) {
       const box = boxOf(w, h);
       const l = stallLayout(box.size, n);
-      const room = { w: box.size.w, h: box.size.h - BAR };
-      expect([w, h, l.stall + 40 + l.pack.w <= room.w - 32]).toEqual([w, h, true]);
+      const { h: high } = overBelt(box.size, "desk"), room = { w: box.size.w - WALL.desk + 8, h: high };
+      expect([w, h, l.stall + 16 + l.pack.w <= room.w - 32]).toEqual([w, h, true]);
       // Everything stands in the window, and nothing over anything else: the tag under a ware is on its shelf's board.
-      const all = [...[...l.first, ...l.own, ...l.keepsakes].map((r) => ({ ...r, h: r.h + 30 })), l.crusher, { ...l.leave, w: 100, h: 44 }, { x: room.w - 16 - l.pack.w, y: 16, ...l.pack }];
+      const all = [...[...l.first, ...l.own, ...l.keepsakes].map((r) => ({ ...r, h: r.h + 30 })), l.crusher, l.her.plate, { ...l.leave, w: 100, h: 44 }, { x: room.w - 16 - l.pack.w, y: 16, ...l.pack }];
       for (const [i, a] of all.entries()) {
         expect([w, h, i, a.x >= 16 && a.x + a.w <= room.w - 16 + 0.5, a.y >= 0 && a.y + a.h <= room.h - 16 + 0.5]).toEqual([w, h, i, true, true]);
         for (const b of all.slice(i + 1)) expect(a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5, `${w}x${h}: ${JSON.stringify([a, b])}`).toBe(true);
@@ -528,11 +529,11 @@ const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], 
 /** Where it stands in each act. */
 const ACTS: readonly Place[] = ["fell", "salt", "hall"];
 const STOCK = { first: 4, own: 2, keepsakes: 3 } as const;
-/** The scene as theatre.tsx `RoadsideStall` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page under the bar. */
+/** The scene as theatre.tsx `RoadsideStall` paints it in the page at `w` by `h`: 168 rows tall, as wide as the page over her belt. */
 function sceneAt(w: number, h: number, place: Place = "fell") {
   const box = boxOf(w, h);
   const at = stallLayout(box.size, STOCK);
-  const cell = (box.size.h - BAR) / 168;
+  const cell = overBelt(box.size, "desk").h / 168;
   return { r: roadside(place, Math.round(box.size.w / cell), 168, at.cart), at, cell, box: box.size };
 }
 
@@ -569,9 +570,9 @@ describe("the stall by the road (2026-12-23)", () => {
       for (const q of [...at.first, ...at.own, ...at.keepsakes]) {
         const name = `${place} ${w}x${h} ware at ${q.x},${q.y}`;
         // Its foot is the top of a board, within a cell of the picture, and the board under it is wood.
-        expect(Math.min(...cart.shelves.map((y) => Math.abs(box.h - BAR - y * cell - (q.y + q.h)))), name).toBeLessThanOrEqual(cell);
+        expect(Math.min(...cart.shelves.map((y) => Math.abs(overBelt(box, "desk").h - y * cell - (q.y + q.h)))), name).toBeLessThanOrEqual(cell);
         expect(wood.has(inkAt(q.x + q.w / 2, q.y + q.h + 2.5 * cell)), name).toBe(true);
-        expect(q.y, name).toBeGreaterThanOrEqual(box.h - BAR - (cart.hem + 1) * cell);
+        expect(q.y, name).toBeGreaterThanOrEqual(overBelt(box, "desk").h - (cart.hem + 1) * cell);
         expect(q.x, name).toBeGreaterThanOrEqual(cart.from * cell);
         expect(q.x + q.w, name).toBeLessThanOrEqual(cart.to * cell);
       }
@@ -583,8 +584,8 @@ describe("the stall by the road (2026-12-23)", () => {
       const { at, cell, box } = sceneAt(w, h);
       const name = `${w}x${h}`;
       expect(at.crusher.x, name).toBeGreaterThanOrEqual(at.cart.to * cell);
-      expect(at.crusher.x + at.crusher.w, name).toBeLessThanOrEqual(box.w - 32 - at.pack.w);
-      expect(Math.abs(at.crusher.y + at.crusher.h - (box.h - BAR - at.cart.ground * cell)), name).toBeLessThanOrEqual(cell);
+      expect(at.crusher.x + at.crusher.w, name).toBeLessThanOrEqual(box.w - WALL.desk + 8 - 32 - at.pack.w);
+      expect(Math.abs(at.crusher.y + at.crusher.h - (overBelt(box, "desk").h - at.cart.ground * cell)), name).toBeLessThanOrEqual(cell);
       expect(at.crusher.w / at.ware.w, name).toBeCloseTo(1.5, 1);
     }
   });
@@ -643,6 +644,7 @@ describe("taking a card out for gold (LN539)", () => {
       store.send(letGoAt(stall(base), uidIn(one), DROP.takeOut)!);
       expect(large(draw(store))).toContain(`data-card-uid="${uidIn(one)}"`);
       expect(draw(store)).toContain(`data-action-key="${html(one.key)}"`);
+      expect(draw(store)).toContain(`data-deck-after="${was.deck.length - 1}"`);
       expect([store.obs()!.inner.run.gold, store.obs()!.inner.run.deck.length]).toEqual([was.gold, was.deck.length]);
       store.cancel();
       expect(draw(store)).not.toContain('data-region="take-out"');
@@ -667,7 +669,7 @@ describe("taking a card out for gold (LN539)", () => {
         store.send({ kind: "local", msg: OPEN_REMOVAL });
         const open = draw(store);
         expect(open).toContain('data-region="take-out"');
-        expect(open).toContain(`>${TAKE_OUT_WORDS.trader.ask}<`);
+        expect(open).toContain('data-plank-sign="out"');
         expect(open).toContain(`data-control="${WAY_BACK}"`);
         for (const { c } of packKinds(stall(base), engine.observe(base).inner)) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
         // Regression (his phone, 2026-12-22): a second quick tap where the offer had been took a card out. No card's removal
@@ -682,7 +684,7 @@ describe("taking a card out for gold (LN539)", () => {
     expect(pageOf(storeOf(withGold(base, 40)))).not.toContain(`data-control="${TAKE_OUT.open}"`);
   });
 
-  it("takes out the card let go on the crusher or picked in the opened deck, for its price, and shows that card going down in it", () => {
+  it("takes out the card let go on the crusher or picked in the opened deck, for its price, and has it go down in it till nothing of it stands out", () => {
     const one = removeKeys(base)[0]!;
     for (const opened of [false, true]) {
       const store = storeOf(base);
@@ -693,14 +695,28 @@ describe("taking a card out for gold (LN539)", () => {
       const now = store.obs()!.inner.run;
       expect(now.gold).toBe(was.gold - fenceOf(base).removalPrice);
       expect(now.deck.map((c) => c.uid)).toEqual(was.deck.map((c) => c.uid).filter((u) => (u as unknown as number) !== uidIn(one)));
-      // The card that left goes down between its stones, and it takes no other.
+      // The card that left is under its stones, and it takes no other.
       const after = pageOf(store);
       expect(after).not.toContain('data-region="take-out"');
-      expect(after).toContain(`data-removed="${uidIn(one)}"`);
+      const card = new RegExp(`<span data-removed="${uidIn(one)}"[^>]*>`).exec(after)![0], px = (name: string): number => Number(new RegExp(`[";]${name}:(-?[\\d.]+)px`).exec(card)![1]);
+      const crusher = /<span data-removal="used"[^>]*>/.exec(after)![0], high = Number(/[";]height:([\d.]+)px/.exec(crusher)![1]), leans = (IN_MOUTH.leans * Math.PI) / 180;
+      const down = (Number(/translate:0 ([\d.]+)%/.exec(card)![1]) / 100) * px("height"), top = px("top") + down + px("height") / 2 - (px("height") * Math.cos(leans) + px("width") * Math.sin(leans)) / 2;
+      expect(top, "its upper corner, under the foot of the gap").toBeGreaterThanOrEqual(high * (1 - Math.min(...OVER_STONES.map(([, y]) => y)) / CRUSHER.h));
       expect(after).toContain(html(goneWords(engine.observe(base).inner.run.deck.find((c) => (c.uid as unknown as number) === uidIn(one))!.name).line));
       expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
       expect(after).not.toContain(`data-control="${TAKE_OUT.open}"`);
     }
+  });
+
+  // Regression (a run filmed, 2026-12-23): the opened deck stood over two thirds of the page in one frame, and was gone in one,
+  // where every drawer over a page comes and goes in a short fade.
+  it("opens and shuts over the page in the fade a drawer has", () => {
+    const store = storeOf(base), shuts = [SHUT_REMOVAL, OPEN_REMOVAL, SHUT_REMOVAL].map((msg) => {
+      store.send({ kind: "local", msg });
+      return standing(client.views, store.getSnapshot());
+    });
+    const turns = shuts.slice(1).map((to, i) => turnOf(client as unknown as GameClient<GameShape>, shuts[i]!, to, "normal")?.ms);
+    expect(turns).toEqual([TURN_MS.over, TURN_MS.over]);
   });
 
   it("gives back a card that may not leave, the Rubble of Hard", () => {
@@ -756,7 +772,7 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     const store = storeOf(withGold(frame(FRAME.trader), 999));
     store.send({ kind: "local", msg: OPEN_REMOVAL });
     for (const runs of [read(store), wordsOn(onPhone(store), css)]) {
-      expect(runs.filter((r) => r.text === TAKE_OUT_WORDS.trader.ask)).toHaveLength(1);
+      expect(runs.some((r) => r.text === "Back")).toBe(true);
       expect(faint(runs)).toEqual([]);
     }
   });
@@ -768,8 +784,7 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     for (const gold of [999, 40]) {
       for (const [w, h] of SIZES) {
         const runs = read(storeOf(withGold(base, gold)), w, h);
-        // Her line, her own shelf's caption, and the price of every ware are read, and none of them reads faint.
-        expect(runs.filter((r) => r.text === "Only at a stall"), `${gold} gold, ${w}x${h}`).toHaveLength(1);
+        // The price of every ware is read, and nothing reads faint.
         for (const p of prices) expect(runs.some((r) => r.text === String(p)), `${p} at ${gold} gold`).toBe(true);
         expect(faint(runs), `${gold} gold, ${w}x${h}`).toEqual([]);
       }
