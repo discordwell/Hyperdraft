@@ -28,6 +28,8 @@ export type Piece =
   | { readonly of: "throw"; readonly item: Item; readonly spin?: number }
   /** The course's own wall or cairns come down toward the foes. */
   | { readonly of: "fall"; readonly what: "wall" | "stones" }
+  /** The thing it is laid on, lit at every crack, until it leans at them and breaks. */
+  | { readonly of: "job" }
   /** The roof comes down on them. */
   | { readonly of: "roof" }
   /** Ore out of the face: on the ground, or `out` at every foe. */
@@ -183,8 +185,9 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_swing: ["spin", "block", in_("pick", 1.25), null, next],
   delve_doubleshift: ["spin", "block", in_("mattock", 1.45), in_("pick"), along],
   delve_grain: ["plant", "block", in_("steps"), null, { of: "prop", item: in_("steps") }, along],
-  delve_grease: ["hone", "here", in_("jar", .7), null, { of: "sparks", ink: I.gold }],
-  delve_lastjob: ["tap", "block", null, null, { of: "fall", what: "stones" }, dust],
+  // Never laid: she does this before the first blow of a card that has dug (plan.ts `by`), whose tool stays in her hand.
+  delve_grease: ["rub", "here", null, in_("ore", .5, I.gold), { of: "sparks", ink: I.gold }],
+  delve_lastjob: ["pat", "block", null, null, { of: "job" }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],
   delve_prop: ["plant", "block", in_("timber", 1.05), null, { of: "prop", item: in_("timber", 1.05) }],
@@ -217,7 +220,7 @@ const digging = (row: Row): Row => [row[0] === "bore" ? "bore" : "dig", "face", 
 /** Reach past the hand of what she holds, in cells at size 1; every other thing's is a tool's. */
 const LENGTH: Readonly<Partial<Record<Held, number>>> = { shield: 4, crest: 4, stone: 4, spike: 7, hurdle: 3, blade: 14, spade: 16, bar: 12, drill: 21, auger: 17, iron: 12, chisel: 10 };
 /** How far before her each motion does its work on a block: at arm's length of what it builds. */
-const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, topple: 18, look: 16, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
+const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, topple: 18, look: 16, pat: 17, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
 
 /** A card whose work comes once the whole row has fired (plan.ts `sets`): what she does as it fires. Its row in ACTS is that work. */
 export const SETS: Readonly<Record<string, Row>> = {

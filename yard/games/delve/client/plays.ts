@@ -39,6 +39,10 @@ const LEAD = {
   tended: 190,
   /** The same card once more: drawn back and done again where she is. */
   again: 170,
+  /** To the thing that stands, and two pats on it. */
+  pats: 520,
+  /** The grease rubbed in, before she sets out. */
+  rubs: 320,
 } as const;
 /** The shell starts nothing after a pose sooner than this (packages/shell/src/stage/timing.ts `pose`). */
 const LEAST = 140;
@@ -133,6 +137,24 @@ function metalOf(at: At): string | null {
   return name === undefined ? null : METAL[name];
 }
 
+/** The thing that stands which a card is laid on to have it go its last times, and its block: told as it is thrown down, and before that as it goes. */
+function jobOf(fired: Mech, card: string, list: Log<DelveEvent>, at: At): { readonly thing: string; readonly spot: Spot } | null {
+  if (!(cardData(game, card)?.ops ?? []).some((op) => op.op === "lastJob")) return null;
+  const from = list.indexOf(fired) + 1, rest = list.slice(from).flatMap(flat);
+  const told = rest.find((e): e is Mech => isCourse(e, "downed")) ?? rest.find((e): e is Mech => isCourse(e, "fired") && e.about?.block === fired.about?.block);
+  const thing = cardOf(told?.about?.card, at);
+  return told === undefined || thing === null ? null : { thing, spot: spotOf(told, thing) };
+}
+
+/** The card in the hand by which a card that dug does what it does elsewhere too (Elbow Grease), or null. */
+const greaseOf = (fired: Mech, at: At): string | null => {
+  const own = fired.about?.own as { readonly by?: number } | undefined;
+  return cardOf(own?.by, at);
+};
+
+/** Which of a Work's fires has her put the grease on: the first that is by it, and -1 for none. */
+const firstGrease = (fires: ReturnType<typeof firesOf>, at: At): number => fires.findIndex((f) => greaseOf(f.fired, at) !== null);
+
 /** Whether a card's fire only sets it going: what it does comes after this Work (the op's `after`). */
 const setsOf = (fired: Mech, card: string): boolean => fired.ev === "fired" && (cardData(game, card)?.ops ?? []).some((op) => "after" in op && op.after === true);
 
@@ -143,7 +165,8 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const card = cardOf(fired.about?.card, at);
   if (i < 0 || card === null) return null;
   const { does } = fires[i]!;
-  const spot = spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does), sets = setsOf(fired, card);
+  const job = jobOf(fired, card, list, at), by = greaseOf(fired, at), rubs = by !== null && firstGrease(fires, at) === i ? LEAD.rubs : 0;
+  const spot = job?.spot ?? spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does), sets = setsOf(fired, card);
   const move = moveOf(card, digs > 0, sets);
   let on = onOf(does);
   if (on.length === 0 && move.stand === "foe") {
@@ -162,9 +185,10 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const answered = last >= 0 && sent === null && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
     spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
+    ...(job === null ? {} : { thing: job.thing }), ...(by === null ? {} : { by: { card: by, ms: Math.round(paceOf(fires.length) * rubs) } }),
     metal: metalOf(at),
-    lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 ? LEAD.chained : LEAD.far) : LEAD.block))),
-    then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null },
+    lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (rubs + (job !== null ? LEAD.pats : nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 && rubs === 0 ? LEAD.chained : LEAD.far) : LEAD.block)))),
+    then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null, ...(firstGrease(fires, at) === i + 1 ? { rubs: true as const } : {}) },
   };
   return { beat: "pose", who: HERO, pose: card, as: "idle", plan };
 }

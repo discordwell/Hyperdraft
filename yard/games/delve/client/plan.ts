@@ -31,8 +31,12 @@ export type Plan = {
   readonly stood: boolean;
   /** Things of hers that stood are thrown down by it. Absent: none stood, and none are seen to fall (2026-12-23: stones went through three wolves, and hit nobody). */
   readonly falls?: true;
+  /** The thing that stands which it is laid on and has go its last times (One Last Job): it stands lit until it is thrown down (foe-looks.ts `JOB_DONE`). */
+  readonly thing?: string;
+  /** The card in the hand by which it does this, having dug (Elbow Grease), and how much of `lead` that takes her first: 0 from the second time in a Work on. */
+  readonly by?: { readonly card: string; readonly ms: number };
   /** The card that acts next in this Work, or null after the last. */
-  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
+  readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null; /** She stays where she is for it: the grease goes on first (`by`). */ readonly rubs?: true } | null;
 };
 
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
