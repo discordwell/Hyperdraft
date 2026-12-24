@@ -523,11 +523,12 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
-# How many of each a deck holds was settled by matches of Hard against itself: no pairing worse than 60 to 40. On Regular the horrors win 63 in 100 against the builder.
+# How many of each a deck holds was settled by matches of Hard against itself and of Regular against itself: no pairing worse than 60 to 40 on either
+# (2026-12-24; the closest to that line: Hard, the builder 59 against the horrors; Regular, the horrors 60 against the miner).
 DECKS: dict[str, list[str]] = {
-    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
-                      "Farm Plot", "Chest", "Beacon", "Alex's Scout"),
-                "Iron Door", "Snow Golem", *["Village Watchtower"] * 3, *["Iron Golem"] * 3],
+    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon"),
+                "Furnace", "Snow Golem", *["Alex's Scout"] * 3, *["Iron Golem"] * 3],
     "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
                     "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
               "Furnace", *["Strip Mine"] * 3],
@@ -536,7 +537,7 @@ DECKS: dict[str, list[str]] = {
     "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
                          "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
                    "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
-    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog",
-                      "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
-                "Wither Skeleton", *["Lost Soul"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog", "Herobrine",
+                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Creeper Ambush"),
+                "Whispering Wraith", "Wither Skeleton", *["Skinwalker"] * 3, *["Lost Soul"] * 3],
 }

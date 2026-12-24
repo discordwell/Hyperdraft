@@ -73,10 +73,12 @@ PLAYED = {
 }
 
 
-#: The Builder's list as it was dealt then: the moves name its cards by their place in the shuffled deck.
-THEN = {"builder": [name for name in ("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table",
-                                      "Furnace", "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout") for _ in range(2)]
-        + ["Snow Golem"] + ["Iron Golem"] * 3}
+#: The two lists as they were dealt then: a move names a card by its place in the shuffled deck.
+THEN = {name: [card for card in twice for _ in range(2)] + rest for name, twice, rest in (
+    ("builder", ("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace", "Farm Plot",
+                 "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"), ["Snow Golem"] + ["Iron Golem"] * 3),
+    ("horrors", ("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog",
+                 "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"), ["Wither Skeleton"] + ["Lost Soul"] * 3))}
 
 
 @pytest.mark.parametrize("match, at", [("raider", 31), ("raider", 42), ("builder", 28)])

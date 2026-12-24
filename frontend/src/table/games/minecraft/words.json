@@ -139,14 +139,14 @@
    "Wolf Pack",
    "Village Reinforcements",
    "Crafting Table",
-   "Furnace",
    "Farm Plot",
    "Chest",
-   "Beacon",
-   "Alex's Scout",
-   "Iron Door",
-   "Snow Golem",
    "Village Watchtower",
+   "Iron Door",
+   "Beacon",
+   "Furnace",
+   "Snow Golem",
+   "Alex's Scout",
    "Iron Golem"
   ],
   "miner": [
@@ -202,7 +202,6 @@
   ],
   "horrors": [
    "Hollowed Villager",
-   "Whispering Wraith",
    "Shadow Crawler",
    "Sleep-Stealer",
    "Ratman",
@@ -212,9 +211,10 @@
    "Fog Roll",
    "Drag to the Dark",
    "Goatman's Hex",
-   "Skinwalker",
    "Creeper Ambush",
+   "Whispering Wraith",
    "Wither Skeleton",
+   "Skinwalker",
    "Lost Soul"
   ]
  }
