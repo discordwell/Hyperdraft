@@ -158,7 +158,7 @@ const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) =>
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 const NIGHT = { Devil: 1 };
 /** The Devil's fight in the moon, with those cards in the first hand and Braces after them, and health enough to be hit for turns. */
-const underMoon = (...hand: Parameters<typeof fightOf>[2]): ExampleSetup => fightOf("a3_devil_moon", NIGHT, [...hand, ...spare(30 - hand.length)], { hp: 900, maxHp: 900 });
+const underMoon = (...hand: Parameters<typeof fightOf>[2]): ExampleSetup => fightOf("a3_devil_moon", NIGHT, [...hand, ...spare(30 - hand.length)], { hp: 900 });
 const MOONS = healthOf("devil_moon");
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
