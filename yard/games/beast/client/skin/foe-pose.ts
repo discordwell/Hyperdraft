@@ -28,6 +28,8 @@ export type FoePose = {
   readonly comes?: number;
   /** How far it is through laying an egg, and through coming out of one, 0 to 1, for a body of its own that does it (SCP-3199; kit.ts `Mood`). */
   readonly lays?: number;
+  /** How far it is through throwing a lock, 0 to 1, for an arm of its own that does it (the Doorman; lock-throw.ts, kit.ts `Mood`). */
+  readonly throws?: number;
   readonly hatches?: number;
 };
 

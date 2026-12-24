@@ -12,7 +12,7 @@ import type { FoeFight, FoePut, Row, Thing } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, nextTurn } from "./helpers/foe-fight.ts";
 
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
-const FULL = 100 * GEODE.parts, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], OUT = GEODE.out[1];
+const FULL = 100 * GEODE.parts, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], DUG = GEODE.dug[1], KNOCKED = GEODE.knocked[1];
 /** What its lid snaps for after it has shut so many times. */
 const snap = (shut: number): number => GEODE.snaps[1] + shut * GEODE.harder[1];
 const pick: Thing = { kind: "pick", tier: 2 }, mattock: Thing = { kind: "mattock", tier: 2 };
@@ -36,7 +36,7 @@ describe("The Geode", () => {
   it("grows one more ore for good at each notch its health comes past, from the next time it shuts", () => {
     // What three ore dug take brings it to its first notch, or leaves it one health over it.
     const NOTCH = FULL - 100;
-    const at = (over: number): FoeFight => fight([pick], {}, (es, c) => void ([es.enc.enemies[0]!.hp, c.seam.ore] = [NOTCH + 3 * OUT + over, 4]));
+    const at = (over: number): FoeFight => fight([pick], {}, (es, c) => void ([es.enc.enemies[0]!.hp, c.seam.ore] = [NOTCH + 3 * DUG + over, 4]));
     expect(oreIn(asShown(at(1)))).toBe(ORE);
     const f = at(0), past = asShown(f);
     expect(oreIn(past)).toBe(ORE + 1);
@@ -49,9 +49,9 @@ describe("The Geode", () => {
     const f = fight([pick, pick, "drive", "drive"], {}, filled(6)), t = asShown(f);
     expect(kinds(t)).toEqual(["empties", "fills"]);
     expect(t.signs[0]!.on).toEqual({ card: f.uids[1] });
-    expect(t.bites.map(([, n]) => n)).toEqual([3 * OUT, 3 * OUT]);
+    expect(t.bites.map(([, n]) => n)).toEqual([3 * DUG, 3 * DUG]);
     expect([t.hits.length, t.lost, courseIn(t.next).dug]).toEqual([2, snap(0), 6]);
-    expect(health(f, t)).toBe(FULL - 6 * OUT - t.hits.reduce((sum, [, n]) => sum + n, 0));
+    expect(health(f, t)).toBe(FULL - 6 * DUG - t.hits.reduce((sum, [, n]) => sum + n, 0));
   });
 
   it("asks for the order: with the hits first the same four cards take no more than the ore that comes out", () => {
@@ -59,7 +59,7 @@ describe("The Geode", () => {
     // Two ore knocked out, three dug, and the last one dug: the second Pick has only one to dig.
     expect(kinds(t)).toEqual(["knocks", "knocks", "empties", "fills"]);
     expect([t.hits, t.lost, courseIn(t.next).dug]).toEqual([[], snap(0), 4]);
-    expect(health(f, t)).toBe(FULL - 6 * OUT);
+    expect(health(f, t)).toBe(FULL - 2 * KNOCKED - 4 * DUG);
   });
 
   it("opens to the hit after the one that knocks its last ore out", () => {
@@ -69,18 +69,18 @@ describe("The Geode", () => {
   });
 
   // Regression (15 packs of real runs, 2026-12-24): four with hardly a digging card opened it by their hits, and one took 32 of
-  // its 820 in four turns, since a hit spent on an ore did nothing else. As asked: each ore takes the same, dug or knocked out.
-  it.each([[true, 25], [false, 14]])("loses the same for each ore that comes out, dug or knocked out (on Hard: %s)", (hard, out) => {
+  // its 820 in four turns, since a hit spent on an ore did nothing else. With the same for both, those four still paid 58.
+  it.each([[true, 25, 40], [false, 14, 22]])("loses more for an ore that a hit knocks out than for one dug (on Hard: %s)", (hard, dug, knocked) => {
     const lost = (row: Row): number => {
       const f = foeFight([{ key: "geode", full: FULL }], row, { hard, room: ROOM.id, before: filled(6) }), t = asShown(f);
       expect([kinds(t).includes("empties"), t.hits], "it is not open yet").toEqual([false, []]);
       return FULL - health(f, t);
     };
-    expect([lost(["drive", "drive", "drive"]), lost([pick]), lost(["drive", pick])]).toEqual([3 * out, 3 * out, 4 * out]);
+    expect([lost(["drive", "drive", "drive"]), lost([pick]), lost(["drive", pick])]).toEqual([3 * knocked, 3 * dug, knocked + 3 * dug]);
   });
 
   it("falls to a hit whose ore takes the last of its health, shut as it is", () => {
-    const f = fight(["drive", "drive"], { hp: OUT + 1 }, filled(6)), t = asShown(f);
+    const f = fight(["drive", "drive"], { hp: KNOCKED + 1 }, filled(6)), t = asShown(f);
     expect([t.next.screen.screen, kinds(t), t.lost]).toEqual(["reward", ["knocks", "knocks"], 0]);
   });
 

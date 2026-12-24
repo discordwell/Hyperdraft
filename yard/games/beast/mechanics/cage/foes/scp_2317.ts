@@ -4,15 +4,44 @@
 //
 // The push goes up by the same number with every chain, so one look says what the next turn asks for as well.
 
+import type { CageState, FoeState } from "../../types.ts";
+import type { PointCtx } from "../ops/family.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 export const CHAINS = { of: 7, each: 3 } as const;
+/** 2026-12-24, as asked: on the turns the Doorman winds up he throws the lock that has just sprung open. What it hits for, always. */
+export const LOCK = { regular: 9, hard: 15 } as const;
+
+type Chains = NonNullable<FoeState["chains"]>;
+/** The lock that sprang open as this turn started, by its place among the seven, while he has not thrown it; null for none. */
+export function looseLock({ off, sprung = off - 1, thrown = [] }: Chains): number | null {
+  return sprung === null || sprung < 0 || thrown.includes(sprung) ? null : sprung;
+}
+
+/** The lock the Doorman can throw this turn, and whose chain it held. */
+export function lockToThrow(s: CageState): { readonly uid: number; readonly lock: number } | null {
+  for (const [uid, { chains }] of Object.entries(s.foes ?? {})) {
+    const lock = chains === undefined ? null : looseLock(chains);
+    if (lock !== null) return { uid: Number(uid), lock };
+  }
+  return null;
+}
+
+/** He throws it, for `n`: a hit of its own number, as the Third Chair's ram is, which Block stops. It is gone from the rail. */
+export function throwLock({ s, port }: PointCtx, by: number, n: number): void {
+  const at = lockToThrow(s);
+  if (at === null) return;
+  const me = s.foes![at.uid]!, { chains } = me;
+  me.chains = { ...chains!, thrown: [...(chains!.thrown ?? []), at.lock] };
+  port.sign({ foe: by, kind: "throws", on: { thing: by }, n });
+  port.strikeFlat(by, n);
+}
 
 /** One chain comes off, while one is on. */
 function loosen(x: FoeCtx): void {
   const { off, of, each } = x.me.chains!;
   if (off >= of) return;
-  x.me.chains = { off: off + 1, of, each };
+  x.me.chains = { ...x.me.chains!, off: off + 1 };
   x.sign("chainOff", { thing: x.uid }, each);
 }
 
@@ -26,11 +55,15 @@ export const scp2317: Foe = {
   ],
   stays: true,
   enters: (x) => {
-    x.me.chains = { off: 0, ...CHAINS };
+    x.me.chains = { off: 0, ...CHAINS, sprung: null };
     x.s.inCage.push(x.uid);
   },
   pushes: (x) => (x.me.chains === undefined ? 0 : x.me.chains.off * x.me.chains.each),
-  starts: loosen,
+  starts: (x) => {
+    const { off, of } = x.me.chains!;
+    x.me.chains = { ...x.me.chains!, sprung: off < of ? off : null };
+    loosen(x);
+  },
   breaksIn: (x, push) => {
     x.sign("breaksIn", { thing: x.uid }, push);
     x.strikeFlat(push);
