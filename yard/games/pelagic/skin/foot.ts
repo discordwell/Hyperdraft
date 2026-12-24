@@ -1,6 +1,7 @@
 import { alive, hangs, moves, type Piece } from './alive.ts'
 import { p, type Act } from './palette.ts'
 import { YOLK } from './pool/holdfast.ts'
+import { GOLD, WHISKER } from './pool/sea_lion.ts'
 import { placement, portrait, profile, type Held } from './profile.ts'
 import { at, band, blob, type At } from './scenes/kit.ts'
 import { gradient, oval, path } from './sea.ts'
@@ -16,10 +17,10 @@ type Who = (act: Act, at: Spot) => readonly Piece[]
 /** One shape in ink that hangs there and moves its limbs as it does in a hunt. */
 const shape = (id: 'broadbill' | 'carmine'): Who => (act, { x, y, k }) =>
   [alive(stand(id,act,x+18*k,y,390*k,{ flip: true }),{ ink: p.ink, blinks: 0, ms: 5200, ways: [hangs(9*k,5*k,3400,0,1.2,[x,y])] })]
-/** A shape in ink with what is white of it left white. */
-function dipped(id: 'gloves', act: Act, held: Held, x: number, y: number, w: number, h: number, angle = 0) {
-  const art = profile(id,act,false,held), white = 'url(#coat'+p.foam.slice(1)
-  const inked = art.body.replace(/(fill|stroke)="(?!none)([^"]*)"/g, (_, role, color: string) => `${role}="${color.startsWith(white) ? p.foam : p.ink}"`)
+/** A shape in ink with what is white of it left white, or what is of the colours `keeps`. */
+function dipped(id: 'gloves' | 'sea_lion', act: Act, held: Held, x: number, y: number, w: number, h: number, angle = 0, keeps: readonly string[] = [p.foam]) {
+  const art = profile(id,act,false,held)
+  const inked = art.body.replace(/(fill|stroke)="(?!none)([^"]*)"/g, (_, role, color: string) => `${role}="${keeps.find(k => color === k || color.startsWith('url(#coat'+k.slice(1))) ?? p.ink}"`)
   return `<g transform="${placement(art,x,y,w,h,true,angle)}">${inked}</g>`
 }
 /** Broadbill is one line; Gloves is two paddles, their ends white in the black of him, and a following. */
@@ -29,6 +30,15 @@ const following: Who = (act, { x, y, k }) => [
     return moves(`<g opacity=".72">${portrait('silky',act,X,Y,w*k,90*k,true,angle,p.ink)}</g>`,[X-r,Y-r,2*r,2*r],hangs((13-3*i)*k,(4+2*i)*k,2300+500*i,800*i,2,[X,Y]))
   }),
   moves(dipped('gloves',act,{ coil: .55 },x-69*k,y,400*k,250*k,3),[x-300*k,y-150*k,470*k,300*k],hangs(8*k,5*k,3600,900,1.4,[x,y])),
+]
+
+/** All neck, whiskers and a gold tooth; and behind him, white in his wake, what he took. */
+const thief: Who = (act, { x, y, k }) => [
+  ...([[118,-92,16],[196,-38,-9],[238,36,24]] as const).map(([u,v,turn],i) => {
+    const X = x+u*k, Y = y+v*k, card = `<g transform="translate(${X} ${Y}) rotate(${turn}) scale(${k*(1-.1*i)})">${path('M-21 -30H21V30H-21Z',p.foam,p.ink,7)}${path('M-10 4Q0 -12 12 0L18 -7V9L12 3Q0 14 -10 4Z',p.ink)}</g>`
+    return moves(card,[X-45*k,Y-45*k,90*k,90*k],hangs((11-2*i)*k,(5+2*i)*k,2500+400*i,700*i,7,[X,Y]))
+  }),
+  moves(dipped('sea_lion',act,{ strike: .5 },x-40*k,y+10*k,420*k,310*k,2,[GOLD,WHISKER]),[x-290*k,y-190*k,520*k,390*k],hangs(9*k,6*k,3300,400,2,[x+40*k,y+30*k])),
 ]
 
 const lamp = gradient('lamp',['#fff3b8','#f2c14ecc','#c9862e55','#c9862e00'],true)
@@ -59,6 +69,7 @@ function bell() {
 const waiting: Readonly<Record<string,Who>> = {
   'boss-1': shape('broadbill'),
   'boss-1b': following,
+  'boss-1c': thief,
   // As Whisk sees her from above: her light alone.
   'boss-2': (_, { x, y, k }) => [
     moves(light(x-41*k,y+26*k,150*k,120*k),[x-191*k,y-94*k,300*k,240*k],{ ms: 2700, back: true, ease: 'ease-in-out', about: [x-41*k,y+26*k], steps: [{ seen: .74, size: .9 },{ seen: 1, size: 1.08 }] },hangs(10*k,6*k,4300,0)),

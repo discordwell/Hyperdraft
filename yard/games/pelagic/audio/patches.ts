@@ -371,6 +371,18 @@ const LOOM: { readonly [K in LoomSound]: Patch } = {
     s.rush(0.86, 1, 1300, 150, 0.8, 0.14, 0.6);
     for (const [f, a] of [[D2, 1], [up(D2, 7), 0.6], [up(D2, 13), 0.35]] as const) s.voice(0.7, 1.5, f * 0.94, f, a, 11, 0.35);
   }, 1, 0.55, 1.1),
+  // Round once, all in bubbles; and he barks at her, three times, the first the loudest.
+  "boss.rolls": fx(2400, -2.5, (s) => {
+    s.rush(0, 0.75, 180, 900, 1, 0.5, 0.8);
+    s.bubbles(0.05, 0.75, 30, 240, 1500, 0.55);
+    s.boom(0.6, 56, 0.5, 1.1, 0.5);
+    for (const [at, k] of [[0.78, 1], [1.12, 0.7], [1.42, 0.5]] as const) {
+      s.call(at, 0.24, [[0, 128], [0.25, 212], [0.6, 176], [1, 104]], k);
+      s.voice(at, 0.3, D2 * 1.5, D2, 0.9 * k, 12, 0.12);
+      s.grains({ at, span: 0.2, count: 26, dur: [0.004, 0.012], freq: [500, 1500], q: 2, db: [-18, -8] });
+    }
+    s.voice(0.7, 1.6, D2, D2, 0.7, 5, 0.3);
+  }, 1, 0.6, 1.1),
   // A stroke out of nowhere past her ear, and the colours run over him with a crackle.
   "boss.jets": fx(2200, -4.5, (s) => {
     s.rush(0, 0.1, 420, 3100, 0.8, 0.92, 1.2);

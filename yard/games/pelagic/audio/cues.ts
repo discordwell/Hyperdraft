@@ -54,7 +54,7 @@ export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.fold
 export type EndSound = (typeof ENDS)[number];
 
 /** A boss comes into its hunt (client/looms.ts `loomsHeard`): the hush while the light goes, its shape as it passes, and each in its own way. */
-export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets"] as const;
+export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets", "boss.rolls"] as const;
 export type LoomSound = (typeof LOOMS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */

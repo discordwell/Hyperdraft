@@ -10,7 +10,9 @@ import type { Made } from './make.ts'
 
 const { sin, cos, max, min, PI } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
-const COAT = '#7b4a35', DARK = '#4c2c2b', HAIR = '#b0713c', CHEST = '#d49a56', PALE = '#efcf95', PAD = '#d9a56a', GOLD = '#ffc93c'
+const COAT = '#7b4a35', DARK = '#4c2c2b', HAIR = '#b0713c', CHEST = '#d49a56', PALE = '#efcf95', PAD = '#d9a56a'
+/** The tooth that is not his own, and his whiskers: all that is seen in the black of him at the foot of the map (skin/foot.ts). */
+export const GOLD = '#ffc93c', WHISKER = '#f2d6a0'
 /** The most he can hold. */
 const MOST = 6
 
@@ -88,7 +90,7 @@ function bull({ body, moves }: Rig) {
     const j = upper.joint(36, -5, s * 18)
     for (const [a, x, y, far] of [[.3, -2, 0, 58], [.72, 3, -4, 60], [1.12, 9, -6, 52]] as const) {
       const on = (u: number, off: number, wide: number): Knot => [x - far * u * cos(a) + off * sin(a), y - far * u * sin(a) - off * cos(a), s * 17 * sin(u * 2), wide]
-      j.tube(PALE, [on(0, 0, 1.7), on(.3, 3, 1.5), on(.62, 4, 1.1), on(.86, 0, .8), on(1, -5, .1)], 1, undefined, 3)
+      j.tube(WHISKER, [on(0, 0, 1.7), on(.3, 3, 1.5), on(.62, 4, 1.1), on(.86, 0, .8), on(1, -5, .1)], 1, undefined, 3)
     }
     return { j, s }
   })
