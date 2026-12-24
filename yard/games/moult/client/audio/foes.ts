@@ -73,7 +73,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   snail_hunter: { on: "on.dome", size: 1.15, voice: "squeak", hit: "bite", hits: { reaches: "reaches" }, moves: { squeaks: "squeak" }, falls: "falls.small" },
   squire: { on: "on.flesh", size: 1, voice: "squire.voice", hit: "pole", hits: {}, says: { dresses: "squire.dresses" }, falls: "falls.small" },
   antlion: { on: "on.flesh", size: 0.86, voice: "sand.runs", hit: "sand.flung", hits: { jaws: "antlion.jaws" }, says: { climbs: "sand.runs" }, falls: "falls.big" },
-  slater: { on: "on.plates", size: 0.9, voice: "slater.voice", hit: "slater.leans", hits: {}, moves: { grows: "slater.grows" }, says: { halfCast: "moult.quick" }, falls: "falls.big" },
+  slater: { on: "on.plates", size: 0.9, voice: "slater.voice", hit: "slater.leans", hits: {}, moves: {}, says: { halfCast: "moult.quick" }, falls: "falls.big" },
   annis: { on: "on.plates", size: 1, voice: "annis.voice", hit: "blow.crusher", hits: { wedge: "wedge", mallet: "mallet", pulls: "prised", cutter: "blow.nip", cutter2: "blow.nip", kicks: "blow.body" }, moves: { mallet: "annis.voice", waits: "annis.voice" }, falls: "falls.big" },
   stag: { on: "on.dome", size: 0.72, voice: "stag.voice", hit: "charge", hits: { throws: "stag.throws", tosses: "cast.breaks", lands: "she.falls" }, moves: { under: "stag.under" }, falls: "falls.boss" },
   wallfish: { on: "on.chalk", size: 0.8, voice: "snail.voice", hit: "slater.leans", hits: { rasps: "snail.rasps", dart: "snail.dart", rolls: "slater.leans" }, moves: { draws: "snail.draws" }, says: { shuts: "snail.shuts", opens: "snail.draws" }, falls: "falls.boss" },
